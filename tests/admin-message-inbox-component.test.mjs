@@ -24,7 +24,7 @@ function mount(initial = Array.from({ length: 12 }, (_, i) => thread(i))) {
   const props = { threads: initial, onThreadsChange(value) { props.threads = value; } };
   const exports = {}, jsx = (type, props, key) => ({ type, props, key });
   vm.runInNewContext(compile(inbox.getText(ast) + '\nexport {AdminSupportInbox};'), {
-    exports, SupportMessageReadTracker: "ReadTracker", AdminInboxActions: "ArchiveControls", ADMIN_DATA_CHANGED: "changed", ...hooks, document, window, AbortController, Error, Set,
+    exports, RefreshButton: "RefreshButton", SupportMessageReadTracker: "ReadTracker", AdminInboxActions: "ArchiveControls", ADMIN_DATA_CHANGED: "changed", ...hooks, document, window, AbortController, Error, Set,
     requestAdminJson: (url, options) => new Promise((resolve, reject) => pending.push({ url, options, resolve, reject })),
     asRecordArray: value => Array.isArray(value) ? value : [], formatDate: () => '', readAdminSession: () => ({ account: { id: 'admin' } }),
     require: name => { assert.equal(name, 'react/jsx-runtime'); return { jsx, jsxs: jsx }; },
@@ -40,6 +40,7 @@ function mount(initial = Array.from({ length: 12 }, (_, i) => thread(i))) {
 
 test('support displays more than eight messages and keeps draft replies through refresh', async () => {
   const f = mount(); await f.complete(0);
+  assert.equal(f.all().find(node => node.type === 'RefreshButton').props.label, 'Refresh messages');
   assert.equal(f.all().filter(node => node.type === 'article' && node.props.className === 'support-inbox-thread').length, 12);
   f.all().find(node => node.type === 'textarea').props.onChange({ target: { value: 'Draft reply' } }); f.render();
   f.tick(); f.render(); assert.equal(f.all().filter(node => node.type === 'article' && node.props.className === 'support-inbox-thread').length, 12);

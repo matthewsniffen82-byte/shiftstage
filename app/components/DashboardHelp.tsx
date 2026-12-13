@@ -74,7 +74,7 @@ export default function DashboardHelp({ role, context: fallbackContext = "suppor
   const context = fallbackContext === "account-paused" || fallbackContext === "venue-approval" ? fallbackContext : areaContext;
   const [opened, setOpened] = useState(false);
   const [identity, setIdentity] = useState("");
-  const [initialView, setInitialView] = useState<HelpView>("messages");
+  const [initialView, setInitialView] = useState<HelpView>("assistant");
   const [openRevision, setOpenRevision] = useState(0);
   const launcher = useRef<HTMLButtonElement>(null);
   const opener = useRef<HTMLElement | null>(null);
@@ -125,7 +125,7 @@ export default function DashboardHelp({ role, context: fallbackContext = "suppor
       aria-label={unreadCount ? `Help & Messages, ${unreadCount} unread` : "Help & Messages"}
       onClick={() => {
         if (role === "admin" && !renderMessages) window.location.assign("/admin#admin-support");
-        else openDashboardHelp(accountId || readSession()?.account?.id || "", "messages");
+        else openDashboardHelp(accountId || readSession()?.account?.id || "", unreadCount ? "messages" : "assistant");
       }}>
       <svg className={styles.messageIcon} viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H7l-5 3V11.5a9.5 9.5 0 0 1 19 0Z" /><path d="M7 10h10M7 14h6" /></svg>
       Help &amp; Messages {Boolean(unreadCount) && <span className={styles.unreadBadge} aria-hidden="true">{unreadCount! > 99 ? "99+" : unreadCount}</span>}
@@ -143,14 +143,19 @@ function HelpDialog({ role, context, accountId, initialView, openRevision, rende
   const [question, setQuestion] = useState("");
   const [entries, setEntries] = useState<Entry[]>([]);
   const [mode, setMode] = useState<HelpView>(initialView);
-  const [draft, setDraft] = useState("");
+  const [draft, setDraft] = useState<{ text: string; subject?: string }>({ text: "" });
   const [messagesOpened, setMessagesOpened] = useState(initialView === "messages");
   const [draftRevision, setDraftRevision] = useState(0);
   const [showTopics, setShowTopics] = useState(false);
-  const topics = helpTopicsFor(role, context);
+  const topics = helpTopicsFor(role, context).filter(topic => topic.id !== "human" && topic.id !== "club-application-support");
+  const topicList = useRef<HTMLDivElement>(null);
+  const latestAnswer = useRef<HTMLDivElement>(null);
   const onboarding = role === "dancer" && context === "dancer-onboarding";
   const clubApproval = role === "venue" && context === "venue-approval";
   const section = helpSection(context);
+  const area = section?.label || (onboarding ? "Dancer setup" : clubApproval ? "Club application" : `${HELP_ROLE_LABELS[role]} dashboard`);
+  const subject = context === "support-only" || context === "dashboard" ? undefined
+    : area.startsWith(HELP_ROLE_LABELS[role]) ? area : `${HELP_ROLE_LABELS[role]} · ${area}`;
   useEffect(() => {
     // Approval can change the visible workspace while help is open. Reset only
     // local Quick Help, preserving the support conversation and handoff draft.
@@ -163,9 +168,14 @@ function HelpDialog({ role, context, accountId, initialView, openRevision, rende
   }, []);
   useEffect(() => { setMode(initialView); if (initialView === "messages") setMessagesOpened(true); }, [initialView, openRevision]);
   useEffect(() => {
-    // Open on the introduction and first topics; follow answers only once a
-    // conversation has started, rather than hiding the welcome text on mount.
-    if (log.current) log.current.scrollTop = entries.length ? log.current.scrollHeight : 0;
+    if (!log.current) return;
+    const target = showTopics ? topicList.current : latestAnswer.current;
+    if (entries.length && target && (showTopics || target.offsetHeight > log.current.clientHeight)) {
+      // Keep the first instruction visible even when a long answer fills the panel.
+      target.scrollIntoView({ block: "start" });
+    } else {
+      log.current.scrollTop = entries.length ? log.current.scrollHeight : 0;
+    }
   }, [entries, showTopics]);
 
   function ask(text: string) {
@@ -175,8 +185,8 @@ function HelpDialog({ role, context, accountId, initialView, openRevision, rende
     const response: Entry = result.kind === "answer"
       ? { who: "help", text: result.topic.answer, href: result.topic.href }
       : result.kind === "suggestions"
-        ? { who: "help", text: "These topics may help. Choose one, or send your question to the team.", topics: result.topics }
-        : { who: "help", text: `I don’t have a reliable answer for that question here. Browse the topics for ${section?.label || (onboarding ? "dancer setup" : clubApproval ? "your club application" : "this dashboard")}.` };
+        ? { who: "help", text: "Which of these did you mean?", topics: result.topics }
+        : { who: "help", text: renderMessages ? "I couldn’t find an answer here. Try another question about this screen." : "I couldn’t find an answer here. You can send your question to the MyDancr team." };
     setEntries(current => [...current, { who: "you" as const, text: trimmed }, response].slice(-30));
     setQuestion(""); setShowTopics(false);
   }
@@ -184,46 +194,68 @@ function HelpDialog({ role, context, accountId, initialView, openRevision, rende
     setEntries(current => [...current, { who: "you" as const, text: topic.title }, { who: "help" as const, text: topic.answer, href: topic.href }].slice(-30));
     setShowTopics(false);
   }
+  function editDraft(text: string) {
+    // Keep the original section on the draft and on retries if approval changes mid-conversation.
+    setDraft(current => ({ text, subject: current.text ? current.subject : subject }));
+  }
   function handoff() {
     if (renderMessages) { setMessagesOpened(true); setMode("messages"); return; }
-    if (!draft) {
-      const conversation = entries.slice(-6).map(entry => `${entry.who === "you" ? "Me" : "Help guide"}: ${entry.text}`).join("\n\n");
-      setDraft((question.trim() ? `My question: ${question.trim()}\n\n` : "") + conversation.slice(0, 3000));
-    }
+    // Keep the user's own question editable. Never send a help transcript automatically.
+    if (!draft.text) editDraft(question.trim() || entries.findLast(entry => entry.who === "you")?.text || "");
     setDraftRevision(current => current + 1); setMessagesOpened(true); setMode("messages");
   }
 
   return <dialog ref={dialog} className={styles.dialog} aria-labelledby={titleId} onCancel={event => { event.preventDefault(); onClose(); }} onClose={onClose} data-global-navigation-swipe="ignore">
     <header className={styles.header}>
-      <div><span className={styles.eyebrow}>{section?.label || (onboarding ? "Dancer setup" : clubApproval ? "Club application" : `${HELP_ROLE_LABELS[role]} dashboard`)}</span><h2 id={titleId}>Help &amp; Messages</h2></div>
+      <div><span className={styles.eyebrow}>{area}</span><h2 id={titleId}>Help &amp; Messages</h2></div>
       <button type="button" className={styles.close} data-close-control="" aria-label={mode === "messages" ? "Close messages" : "Close help"} onClick={onClose}>
         <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 6 12 12M18 6 6 18" /></svg>
       </button>
     </header>
     <nav className={styles.tabs} aria-label="Help and messages sections">
-      <button type="button" aria-pressed={mode === "messages"} onClick={() => { setMessagesOpened(true); setMode("messages"); }}>Messages</button>
       <button type="button" aria-pressed={mode === "assistant"} onClick={() => setMode("assistant")}>Quick Help</button>
+      <button type="button" aria-pressed={mode === "messages"} onClick={() => { setMessagesOpened(true); setMode("messages"); }}>Messages</button>
     </nav>
     <section className={styles.assistantPane} hidden={mode !== "assistant"} aria-label="Quick Help">
       <div className={styles.log} ref={log} role="log" aria-label="Help conversation" aria-live="polite" aria-relevant="additions">
-        <p className={styles.intro}>Quick answers about {section?.label || (onboarding ? "setting up your dancer profile" : clubApproval ? "your club application and approval" : `your ${HELP_ROLE_LABELS[role].toLowerCase()} dashboard`)}. {renderMessages ? "Open Messages to reply to accounts." : "For account-specific help, message the MyDancr Team."}</p>
-        {entries.map((entry, index) => <div className={`${styles.message} ${entry.who === "you" ? styles.mine : ""}`} key={index}>
+        {!entries.length && <h3 className={styles.intro}>How can we help?</h3>}
+        {entries.map((entry, index) => <div ref={index === entries.length - 1 ? latestAnswer : undefined} className={`${styles.message} ${entry.who === "you" ? styles.mine : ""}`} key={index}>
           <strong>{entry.who === "you" ? "You" : "MyDancr help"}</strong><p>{entry.text}</p>
           {entry.href && <a href={entry.href} onClick={onClose}>Open this section →</a>}
           {entry.topics && <div className={styles.topics}>{entry.topics.map(topic => <button type="button" key={topic.id} onClick={() => choose(topic)}>{topic.title}</button>)}</div>}
         </div>)}
-        {(!entries.length || showTopics) && <div className={styles.topics} aria-label="Help topics">{(showTopics ? topics : topics.slice(0, 4)).map(topic => <button type="button" key={topic.id} onClick={() => choose(topic)}>{topic.title}</button>)}</div>}
+        {(!entries.length || showTopics) && topics.length > 0 && (
+          <div className={styles.topics} ref={topicList} aria-label="Help topics">
+            {(showTopics ? topics : topics.slice(0, 4)).map(topic => (
+              <button type="button" key={topic.id} onClick={() => choose(topic)}>
+                {topic.title}
+                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m7.5 5 5 5-5 5" /></svg>
+              </button>
+            ))}
+          </div>
+        )}
+        {!entries.length && !topics.length && <p className={styles.introHint}>{renderMessages ? "Open Messages to read and reply to conversations." : "For help with your account, send a message to the MyDancr team."}</p>}
+        {(topics.length > 4 || (entries.length > 0 && topics.length > 0)) && (
+          <button type="button" className={styles.browse} aria-expanded={showTopics} onClick={() => setShowTopics(value => !value)}>
+            {showTopics ? "Hide topics" : "Browse topics"}
+          </button>
+        )}
       </div>
       <form className={styles.composer} onSubmit={event => { event.preventDefault(); ask(question); }}>
-        <label htmlFor={`${titleId}-question`}>Your question</label>
-        <div className={styles.inputRow}><input id={`${titleId}-question`} value={question} onChange={event => setQuestion(event.target.value)} maxLength={600} placeholder="How do I…" autoComplete="off" /><button type="submit" disabled={!question.trim()}>Ask</button></div>
+        <div className={styles.inputRow}>
+          <input aria-label="Ask a question" value={question} onChange={event => setQuestion(event.target.value)} maxLength={600} placeholder="Ask a question…" autoComplete="off" />
+          <button type="submit" disabled={!question.trim()}>Ask</button>
+        </div>
       </form>
-      <footer className={styles.actions}><button type="button" onClick={() => setShowTopics(value => !value)}>{showTopics ? "Hide topics" : "Browse topics"}</button><button type="button" onClick={handoff}>{renderMessages ? "Open messages" : "Message the MyDancr Team"}</button></footer>
+      <footer className={styles.actions}>
+        {!renderMessages && <span>Still need help?</span>}
+        <button type="button" onClick={handoff}>{renderMessages ? "Open messages" : "Message our team"}</button>
+      </footer>
     </section>
     <section className={styles.messagesPane} hidden={mode !== "messages"} aria-label="Messages">
       {messagesOpened && (renderMessages
         ? <div className={styles.adminMessages}>{renderMessages(mode === "messages")}</div>
-        : <DashboardHelpMessages role={role} accountId={accountId} draft={draft} onDraftChange={setDraft} draftRevision={draftRevision} active={mode === "messages"} />)}
+        : <DashboardHelpMessages subject={draft.text ? draft.subject : subject} role={role} accountId={accountId} draft={draft.text} onDraftChange={editDraft} draftRevision={draftRevision} active={mode === "messages"} />)}
     </section>
   </dialog>;
 }

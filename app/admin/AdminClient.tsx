@@ -2505,7 +2505,7 @@ function AdminSupportInbox({
     <div className="support-inbox-list" ref={messageContainer}>
       <SupportMessageReadTracker container={messageContainer} revision={threads} active={visible} accountId={accountId} />
       <div className="support-inbox-toolbar">
-      <button type="button" disabled={isRefreshing || Boolean(busyThreadId) || archiving} onClick={() => void refreshMessages()}>{isRefreshing ? "Refreshing…" : "Refresh"}</button>
+        <RefreshButton label="Refresh messages" busy={isRefreshing} disabled={Boolean(busyThreadId) || archiving} onClick={() => void refreshMessages()} />
       <AdminInboxActions disabled={Boolean(busyThreadId) || archiving} items={threads.map(thread => ({ kind: "support", id: String(thread.id), version: String(thread.lastMessageAt || ""), title: String(thread.subject || "Support message") }))}
         onStart={() => { actionInFlightRef.current = true; readAbortRef.current?.abort(); readAbortRef.current = null; setIsRefreshing(false); setArchiving(true); }}
         onSettled={() => { actionInFlightRef.current = false; setArchiving(false); void refreshMessages(); }}

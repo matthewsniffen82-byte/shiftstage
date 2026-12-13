@@ -21,6 +21,7 @@ test('knowledge entries reference existing product code and internal destination
   const allTopics = [...HELP_TOPICS, ...DANCER_ONBOARDING_HELP_TOPICS, ...CLUB_APPROVAL_HELP_TOPICS, ...SECTION_HELP_TOPICS];
   assert.equal(new Set(allTopics.map(topic => topic.id)).size, allTopics.length);
   for (const topic of allTopics) {
+    assert.ok(topic.title.endsWith('?'), topic.id);
     assert.ok(topic.sources.length, topic.id);
     for (const path of topic.sources) assert.ok(existsSync(new URL(`../${path}`, import.meta.url)), `${topic.id}: ${path}`);
     if (topic.href) assert.match(topic.href, /^\/(?!\/)/);
@@ -156,6 +157,32 @@ for (const query of ['', 'What will the weather be tomorrow?', 'Why was my accou
     assert.equal(matchHelpQuestion('dancer', query).kind, 'unknown');
   });
 }
+test('everyday phrasing maps to the right question on the active screen', () => {
+  for (const [role, section, question, id] of [
+    ['dancer', 'dancer-overview', 'Hey, how do I clock out?', 'dancer-checkin'],
+    ['dancer', 'dancer-overview', 'Hi, I need help checking out early', 'dancer-checkin'],
+    ['dancer', 'dancer-overview', 'Who can see me working now?', 'dancer-visibility'],
+    ['dancer', 'dancer-overview', 'Can u tell me where my requests are?', 'dancer-requests'],
+    ['dancer', 'dancer-overview', 'Can I schedule a shift for tomorrow?', 'dancer-schedule'],
+    ['customer', 'customer-alerts', 'How do I get notifications on my phone?', 'guest-push'],
+    ['venue', 'venue-approval', 'Where’s my approval email?', 'club-application-email'],
+    ['venue', 'venue-new-dancers', 'How do I approve a dancer’s profile?', 'club-new-dancers'],
+    ['venue', 'venue-new-dancers', 'How do I approve photos?', 'club-media'],
+  ]) {
+    const result = matchHelpQuestion(role, question, section);
+    assert.equal(result.topic?.id, id, question);
+  }
+  assert.equal(matchHelpQuestion('dancer', 'Hey, could you tell me my password?', 'dancer-account').kind, 'unknown');
+  assert.equal(matchHelpQuestion('dancer', 'Hi, why was my photo rejected?', 'dancer-profile').kind, 'unknown');
+  assert.equal(matchHelpQuestion('venue', 'Can you help me approve a dancer?', 'venue-approval').kind, 'unknown');
+});
+
+test('dancer overview describes check-out and the retirement of advance posting', () => {
+  const answer = question => matchHelpQuestion('dancer', question, 'dancer-overview').topic.answer;
+  assert.match(answer('How do I check out?'), /End Working Now, then Yes, end now/);
+  assert.match(answer('Can I schedule a shift?'), /can’t post a shift in advance/);
+});
+
 test('ambiguous questions offer choices instead of choosing an arbitrary answer', () => {
   assert.equal(matchHelpQuestion('dancer', 'photos and avatar').kind, 'suggestions');
 });

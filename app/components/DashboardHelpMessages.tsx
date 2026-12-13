@@ -5,6 +5,7 @@ import { HELP_ROLE_LABELS, helpEmailHref, helpSupportRole, type HelpRole } from 
 import { readSession, requestDashboardJson } from "../dashboard/dashboard-session";
 import { loadHelpThreads, sendHelpMessage, type HelpThread } from "./dashboard-help-support";
 import { DASHBOARD_HELP_UPDATED } from "./dashboard-help-events";
+import RefreshButton from "./RefreshButton";
 import SupportMessageReadTracker from "./SupportMessageReadTracker";
 import { MESSAGES_READ } from "./dashboard-message-unread";
 import styles from "./dashboard-help.module.css";
@@ -12,16 +13,15 @@ import styles from "./dashboard-help.module.css";
 const dependencies = { readSession, request: requestDashboardJson };
 function dateLabel(value: string) {
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? "" : date.toLocaleString();
+  return Number.isNaN(date.getTime()) ? "" : date.toLocaleString(undefined, { dateStyle: "short", timeStyle: "short" });
 }
 
-export default function DashboardHelpMessages({ role, accountId, draft, onDraftChange, draftRevision, active = true }: {
-  role: HelpRole; accountId: string; draft: string; onDraftChange: (value: string) => void; draftRevision: number; active?: boolean;
+export default function DashboardHelpMessages({ role, accountId, draft, onDraftChange, draftRevision, subject = `${HELP_ROLE_LABELS[role]} dashboard help`, active = true }: {
+  role: HelpRole; accountId: string; subject?: string; draft: string; onDraftChange: (value: string) => void; draftRevision: number; active?: boolean;
 }) {
   const id = useId();
   const [threads, setThreads] = useState<HelpThread[]>([]);
   const [selected, setSelected] = useState("");
-  const [subject, setSubject] = useState(`${HELP_ROLE_LABELS[role]} dashboard help`);
   const [replies, setReplies] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -35,6 +35,7 @@ export default function DashboardHelpMessages({ role, accountId, draft, onDraftC
   const sendAbort = useRef<AbortController | null>(null);
   const attempts = useRef(new Map<string, string>());
   const supportRole = helpSupportRole(role);
+  const unread = (thread: HelpThread) => thread.messages.some(item => item.senderRole === "admin" && !item.readAt);
   const conversation = threads.find(thread => thread.id === selected);
   const message = selected ? replies[selected] || "" : draft;
   const history = useRef<HTMLDivElement>(null);
@@ -73,7 +74,9 @@ export default function DashboardHelpMessages({ role, accountId, draft, onDraftC
     return () => { window.clearInterval(timer); document.removeEventListener("visibilitychange", load); window.removeEventListener(MESSAGES_READ, read); };
   }, [active, accountId, refresh]);
   useEffect(() => { if (draftRevision) { setSelected(""); setSendError(""); setConfirmation(""); } }, [draftRevision]);
-  useEffect(() => { if (history.current) history.current.scrollTop = history.current.scrollHeight; }, [conversation?.id, conversation?.messages.length]);
+  useEffect(() => {
+    if (active && history.current) history.current.scrollTop = history.current.scrollHeight;
+  }, [active, conversation?.id, conversation?.messages.length]);
 
   async function send(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -104,50 +107,63 @@ export default function DashboardHelpMessages({ role, accountId, draft, onDraftC
 
   return <div className={styles.handoff}>
     <SupportMessageReadTracker container={history} revision={conversation} active={active} accountId={accountId} />
-    {supportRole ? <>
-      <div className={styles.messageTools}>
-        {selected ? <button className={styles.back} type="button" disabled={busy} onClick={() => { setSelected(""); setConfirmation(""); setSendError(""); }}><span aria-hidden="true">‹</span> Conversations</button> : <h3>Team messages</h3>}
-        <button type="button" aria-label={loading ? "Refreshing messages" : "Refresh messages"} disabled={busy || loading} onClick={() => void refresh()}>{loading ? "Refreshing…" : "Refresh"}</button>
+    <div className={styles.messageTools}>
+      {selected ? <button className={styles.back} type="button" disabled={busy} onClick={() => { setSelected(""); setConfirmation(""); setSendError(""); }}>
+        <span aria-hidden="true">‹</span> Conversations
+      </button> : <h3>MyDancr team</h3>}
+      {supportRole && <RefreshButton label="Refresh messages" busy={loading} disabled={busy} onClick={() => void refresh()} />}
+    </div>
+    {loadError && <p role="alert" className={styles.error}>{loadError}</p>}
+    {selected && conversation && <div className={styles.threadHeading}>
+      <strong>{conversation.subject}</strong>
+      <span className={styles.meta}>{conversation.status}</span>
+    </div>}
+    {selected ? <div ref={history} className={styles.threadHistory} role="log" aria-label="Conversation with the team" aria-live="polite" aria-relevant="additions">
+      {conversation ? <>
+        {conversation.messages.map(item => <div key={item.id} data-support-message-id={item.senderRole === "admin" && !item.readAt ? item.id : undefined} className={`${styles.message} ${item.senderRole === "admin" ? "" : styles.mine}`}>
+          <strong>{item.senderRole === "admin" ? "MyDancr team" : "You"}</strong>
+          <p>{item.body}</p>
+          <small>{dateLabel(item.createdAt)}</small>
+        </div>)}
+        {!conversation.messages.length && <p>Your message was saved. Refresh messages to load the conversation.</p>}
+      </> : <p>This conversation is unavailable. Refresh messages or choose another conversation.</p>}
+    </div> : <div className={styles.threadList} aria-label="Previous conversations">
+      {!supportRole ? <p className={styles.introHint}>Write your question below, then choose Open email and send it from your email app. Replies will arrive in your email inbox.</p>
+        : loading && !threads.length ? <p role="status">Loading conversations…</p>
+        : !loadError && !threads.length && <div className={styles.welcome}>
+          <svg viewBox="0 0 32 32" aria-hidden="true">
+            <path d="M5 22V8a4 4 0 0 1 4-4h14a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H12l-7 5z" />
+            <path d="M11 11h10m-10 5h6" />
+          </svg>
+          <p>Send us a message and we’ll reply here.</p>
+        </div>}
+      {[...threads].sort((a, b) => Number(unread(b)) - Number(unread(a))).map(thread => (
+        <button type="button" key={thread.id} disabled={busy} onClick={() => { setSelected(thread.id); setConfirmation(""); setSendError(""); }}>
+          <span className={styles.threadHeading}>
+            <strong>{thread.subject}</strong>
+            {unread(thread) && <span className={styles.newMessage}>New message</span>}
+          </span>
+          <span className={styles.preview}>{thread.messages.at(-1)?.body}</span>
+          <small>{thread.status} · {dateLabel(thread.lastMessageAt)}</small>
+        </button>
+      ))}
+    </div>}
+    {confirmation && <p role="status" className={styles.srOnly}>{confirmation}</p>}
+    {sendError && <p role="alert" className={styles.error}>{sendError}</p>}
+    <form className={styles.composer} onSubmit={send}>
+      <div className={styles.inputRow}>
+        <textarea aria-label={selected ? "Your reply" : "Your message to MyDancr"} aria-describedby={id}
+          placeholder={selected ? "Write a reply…" : threads.length ? "Start a new conversation…" : "Type a message…"}
+          value={message} onChange={event => { if (selected) setReplies(current => ({ ...current, [selected]: event.target.value })); else onDraftChange(event.target.value); }}
+          maxLength={4000} rows={2} required disabled={busy || Boolean(selected && !conversation)} />
+        {supportRole ? <button className={styles.primary} type="submit" aria-label={busy ? "Sending…" : selected ? "Send reply" : "Send message"}
+          disabled={busy || !message.trim() || Boolean(selected && !conversation)}>{busy ? "Sending…" : "Send"}</button>
+          : draft.trim() && <a className={styles.primary} href={helpEmailHref(role, draft)}>Open email</a>}
       </div>
-      {loadError && <p role="alert" className={styles.error}>{loadError}</p>}
-      {selected ? <>
-        {conversation ? <>
-          <h3>{conversation.subject}</h3><p className={styles.meta}>Status: {conversation.status}</p>
-          <div ref={history} className={styles.threadHistory} role="log" aria-label="Conversation with the team" aria-live="polite" aria-relevant="additions">
-            {conversation.messages.map(item => <div key={item.id} data-support-message-id={item.senderRole === "admin" && !item.readAt ? item.id : undefined} className={`${styles.message} ${item.senderRole === "admin" ? "" : styles.mine}`}>
-              <strong>{item.senderRole === "admin" ? "MyDancr team" : "You"}</strong><p>{item.body}</p><small>{dateLabel(item.createdAt)}</small>
-            </div>)}
-            {!conversation.messages.length && <p>Your message was saved. Refresh messages to load the conversation.</p>}
-          </div>
-        </> : <p>This conversation is unavailable. Refresh messages to try again, or choose another conversation.</p>}
-      </> : <>
-        <p>Team replies appear here.</p>
-        {loading && !threads.length ? <p role="status">Loading conversations…</p> : null}
-        <div className={styles.threadList} aria-label="Previous conversations">
-          {threads.map(thread => <button type="button" key={thread.id} disabled={busy} onClick={() => { setSelected(thread.id); setConfirmation(""); setSendError(""); }}>
-            <span className={styles.threadHeading}>
-              <strong>{thread.subject}</strong>
-              {thread.messages.some(item => item.senderRole === "admin" && !item.readAt) && <span className={styles.newMessage}>New message</span>}
-            </span>
-            <small>{thread.status} · {dateLabel(thread.lastMessageAt)}</small>
-          </button>)}
-          {!loading && !loadError && !threads.length && <p>No conversations yet.</p>}
-        </div>
-        <h3>New message</h3>
-      </>}
-    </> : <><h3>Message the MyDancr Team</h3><p>Admin support uses email. Open the prepared message below and send it from your email app. Replies will arrive in your email inbox.</p></>}
-    {confirmation && <p role="status" className={styles.confirmation}>{confirmation}</p>}
-    <form onSubmit={send}>
-      {!selected && supportRole && <><label htmlFor={`${id}-subject`}>Subject</label><input id={`${id}-subject`} value={subject} onChange={event => setSubject(event.target.value)} maxLength={160} required disabled={busy} /></>}
-      <label htmlFor={`${id}-message`}>{selected ? "Your reply" : "Your message to MyDancr"}</label>
-      {!selected && <p className={styles.meta}>No passwords, codes or sign-in links.</p>}
-      <textarea id={`${id}-message`} className={styles.expandedMessage} placeholder={selected ? "Type your reply here…" : "Type your message here…"} value={message} onChange={event => { if (selected) setReplies(current => ({ ...current, [selected]: event.target.value })); else onDraftChange(event.target.value); }} maxLength={4000} rows={4} required disabled={busy || Boolean(selected && !conversation)} />
-      <div className={styles.compactSendRow}>
-        <small>{message.length.toLocaleString()} / 4,000</small>
-        {supportRole ? <button className={styles.primary} type="submit" disabled={busy || !message.trim() || Boolean(selected && !conversation)}>{busy ? "Sending…" : selected ? "Send reply" : "Send message"}</button>
-          : <><p>Opening the draft does not send it.</p>{draft.trim() ? <a className={styles.primary} href={helpEmailHref(role, draft)}>Open email</a> : <p>Add your question to prepare the email.</p>}</>}
+      <div className={styles.safety}>
+        <small id={id}>No passwords, codes or sign-in links.</small>
+        {message.length >= 3500 && <small>{message.length.toLocaleString()} / 4,000</small>}
       </div>
     </form>
-    {sendError && <p role="alert" className={styles.error}>{sendError}</p>}
   </div>;
 }

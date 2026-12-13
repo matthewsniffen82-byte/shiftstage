@@ -3,6 +3,7 @@ import { readFile } from "./helpers/dashboard-test-fs-promises.mjs";
 import test from "node:test";
 
 const dashboard = await readFile(new URL("../app/dashboard/DashboardClient.tsx", import.meta.url), "utf8");
+const dashboardStyles = await readFile(new URL("../public/dashboard-base.css", import.meta.url), "utf8");
 const help = await readFile(new URL("../app/components/DashboardHelp.tsx", import.meta.url), "utf8");
 
 test("dancer account details expose the sign-in editor before optional dashboard tools", () => {
@@ -20,7 +21,7 @@ test("notifications read like a compact inbox with quiet bulk actions", () => {
   assert.match(notifications, /className="notification-mark-read-button"[\s\S]*?Mark all read/);
   assert.match(notifications, /className="notification-clear-button"[\s\S]*?Clear all/);
   assert.doesNotMatch(notifications, /<Metric label="Unread"/);
-  assert.match(dashboard, /\.notification-clear-button \{[^}]*?justify-self: end;[^}]*?background: transparent;/);
+  assert.match(dashboardStyles, /\.notification-clear-button \{[^}]*?justify-self: end;[^}]*?background: transparent;/);
 });
 
 test("support and account controls have clear action hierarchy", () => {
@@ -29,11 +30,11 @@ test("support and account controls have clear action hierarchy", () => {
 
   assert.match(support, /<DashboardHelpShortcut/);
   assert.doesNotMatch(support, /<form|<textarea/);
-  assert.match(help, /Ask the assistant, message the team, and read replies in one place/);
-  assert.match(help, /Open Help &amp; support/);
-  assert.match(controls, /const accountHeading = ownsVenueWorkspace \? "Venue account & security" : "Account & security"/);
+  assert.match(help, /Quick answers &amp; team messages/);
+  assert.match(help, /onClick=\{\(\) => openDashboardHelp\([^\n]*>Open support/);
+  assert.match(controls, /const accountHeading = ownsVenueWorkspace \? "Club account & security" : "Account & security"/);
   assert.match(controls, /<h2>\{accountHeading\}<\/h2>/);
   assert.ok(controls.indexOf("Sign out") < controls.indexOf("Disable account"));
   assert.match(controls, /className="account-action-row account-danger-row"[\s\S]*?className="account-action-button danger-button"/);
-  assert.match(dashboard, /\.account-action-row \{[^}]*?grid-template-columns: minmax\(0,1fr\) auto;/);
+  assert.match(dashboardStyles, /\.account-action-row \{[^}]*?grid-template-columns: minmax\(0,1fr\) auto;/);
 });

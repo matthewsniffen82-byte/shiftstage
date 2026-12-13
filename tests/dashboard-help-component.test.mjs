@@ -4,6 +4,7 @@ import { createRequire } from 'node:module';
 import vm from 'node:vm';
 import test from 'node:test';
 import ts from 'typescript';
+import { refreshButtonModule } from './helpers/refresh-button.mjs';
 import * as knowledge from '../src/lib/dancr/dashboard-help.ts';
 import * as helpContexts from '../src/lib/dancr/dashboard-help-context.ts';
 import * as support from '../app/components/dashboard-help-support.ts';
@@ -42,7 +43,7 @@ function scrollPage() {
   return { document, window };
 }
 
-function fixture(role = 'customer', { messages = false, hash = '', startInMessages = false, renderMessages, onOpenChange, helpContext = 'dashboard' } = {}) {
+function fixture(role = 'customer', { messages = false, hash = '', unreadCount = 0, subject, renderMessages, onOpenChange, helpContext = 'dashboard' } = {}) {
   let active, draft = '', revision = 0;
   const renderInbox = renderMessages || (['admin', 'support'].includes(role) ? active => ({ type: 'AdminInbox', props: { active } }) : undefined);
   let session = { accessToken: 'example-token', account: { id: 'account-one', role: knowledge.helpSupportRole(role) || 'admin' } };
@@ -89,9 +90,10 @@ function fixture(role = 'customer', { messages = false, hash = '', startInMessag
       if (name === './dashboard-help-support') return support;
       if (name === './dashboard-help-events') return events;
       if (name === './dashboard-help-scroll') return { lockHelpPageScroll: () => lockHelpPageScroll(page.document, window) };
+      if (name === './RefreshButton') return refreshButtonModule;
       if (name === './DashboardHelpMessages') return messageExports;
       if (name === './SupportMessageReadTracker') return { default: 'ReadTracker' };
-      if (name === './dashboard-message-unread') return { useSupportUnreadCount: (_id, enabled) => enabled ? 2 : null, MESSAGES_READ: 'dancr:messages-read' };
+      if (name === './dashboard-message-unread') return { useSupportUnreadCount: (_id, enabled) => enabled ? unreadCount : null, MESSAGES_READ: 'dancr:messages-read' };
       if (name.endsWith('/dashboard-session')) return { readSession: () => session, requestDashboardJson: async (...args) => { calls.push(args); return respond(...args); } };
       if (name.endsWith('.css')) return { default: new Proxy({}, { get: (_, name) => name }) };
       throw new Error(`Unexpected import: ${name}`);
@@ -102,7 +104,10 @@ function fixture(role = 'customer', { messages = false, hash = '', startInMessag
   function attachConversationRef(node) {
     if (!node || typeof node !== 'object') return;
     if (node.props?.['aria-label'] === 'Help conversation' && node.props.ref && !node.props.ref.current) {
-      node.props.ref.current = { scrollTop: 0, scrollHeight: 900 };
+      node.props.ref.current = { scrollTop: 0, scrollHeight: 900, clientHeight: 350 };
+    }
+    if (node.props?.className?.startsWith('message ') && node.props.ref && !node.props.ref.current) {
+      node.props.ref.current = { offsetHeight: 120, scrollIntoView({ block }) { this.scrolledTo = block; } };
     }
     for (const child of [node.props?.children].flat(Infinity)) attachConversationRef(child);
   }
@@ -116,14 +121,13 @@ function fixture(role = 'customer', { messages = false, hash = '', startInMessag
   const studio = mount(exports.DancerStudioHelp, {});
   const accountLink = mount(exports.DashboardHelpShortcut, { panelId: 'customer-support', conversationCount: 1 });
   let view;
-  if (messages) view = mount(messageExports.default, () => ({ role, accountId: 'account-one', draft, draftRevision: revision, onDraftChange: next => { draft = next; } }));
+  if (messages) view = mount(messageExports.default, () => ({ role, accountId: 'account-one', subject, draft, draftRevision: revision, onDraftChange: next => { draft = next; } }));
   else {
     const initial = parent.render();
     if (!hash) find(initial, node => node.type === 'button' && plainText(node).includes('Help')).props.onClick();
     const child = find(parent.render(), node => typeof node.type === 'function');
     view = mount(child.type, () => find(parent.render(), node => typeof node.type === 'function')?.props || child.props);
   }
-  if (!messages && !hash && !startInMessages) find(view.render(), node => node.type === 'button' && plainText(node) === 'Quick Help').props.onClick();
   const render = () => { view.render(); return view.render(); };
   const button = label => find(render(), node => node.type === 'button' && plainText(node).replace(/\s+/g, ' ').trim() === label);
   return {
@@ -133,7 +137,13 @@ function fixture(role = 'customer', { messages = false, hash = '', startInMessag
     headerMessages: () => find(parent.render(), node => node.type === 'button' && node.props['aria-label']?.startsWith('Help & Messages')),
     posts: () => calls.filter(([, options]) => options.method === 'POST'),
     ask(question) { find(render(), node => node.type === 'input').props.onChange({ target: { value: question } }); find(render(), node => node.type === 'form').props.onSubmit({ preventDefault() {} }); },
-    handoff() { button('Message the MyDancr Team').props.onClick(); },
+    refresh() {
+      const control = refreshButtonModule.default(find(render(), node => node.type === refreshButtonModule.default).props);
+      assert.equal(control.props['aria-label'], 'Refresh messages');
+      assert.ok(find(control, node => node.type === 'svg'));
+      control.props.onClick();
+    },
+    handoff() { button('Message our team').props.onClick(); },
     draft(text) { find(render(), node => node.type === 'textarea').props.onChange({ target: { value: text } }); },
     submit: () => find(render(), node => node.type === 'form').props.onSubmit({ preventDefault() {} }),
     respond(fn) { respond = fn; },
@@ -157,24 +167,61 @@ function fixture(role = 'customer', { messages = false, hash = '', startInMessag
   };
 }
 
-test('every dashboard has one combined launcher with Messages selected first and Quick Help inside', () => {
-  for (const role of ['customer', 'dancer', 'venue', 'vip', 'staff', 'reviewer', 'billing', 'admin', 'support']) {
-    const f = fixture(role, { startInMessages: true });
-    const hasUnread = knowledge.helpSupportRole(role) || ['admin', 'support'].includes(role);
-    assert.match(f.headerMessages().props['aria-label'], hasUnread ? /Help & Messages, 2 unread/ : /^Help & Messages$/);
-    assert.equal(f.headerMessages().props['aria-haspopup'], 'dialog');
-    assert.equal([f.header().props.children].flat().filter(node => node?.type === 'button').length, 1);
-    assert.equal(f.button('Messages').props['aria-pressed'], true);
-    f.button('Quick Help').props.onClick(); assert.equal(f.button('Quick Help').props['aria-pressed'], true);
-    f.headerMessages().props.onClick(); assert.equal(f.button('Messages').props['aria-pressed'], true);
-    f.unmount();
+test('one launcher opens Quick Help first unless there are unread messages', () => {
+  for (const role of Object.keys(knowledge.HELP_ROLE_LABELS)) {
+    for (const unreadCount of [null, 0, 2]) {
+      const f = fixture(role, { unreadCount });
+      const hasUnread = unreadCount && (knowledge.helpSupportRole(role) || ['admin', 'support'].includes(role));
+      const expected = hasUnread ? 'Messages' : 'Quick Help';
+      assert.match(f.headerMessages().props['aria-label'], hasUnread ? /Help & Messages, 2 unread/ : /^Help & Messages$/);
+      assert.equal(f.headerMessages().props['aria-haspopup'], 'dialog');
+      assert.equal([f.header().props.children].flat().filter(node => node?.type === 'button').length, 1);
+      assert.equal(plainText(find(f.render(), node => node.type === 'nav')), 'Quick Help Messages');
+      assert.equal(f.button(expected).props['aria-pressed'], true);
+      f.button(hasUnread ? 'Quick Help' : 'Messages').props.onClick();
+      assert.equal(f.button(expected).props['aria-pressed'], false);
+      f.headerMessages().props.onClick();
+      assert.equal(f.button(expected).props['aria-pressed'], true);
+      f.unmount();
+    }
   }
+});
+
+test('dancer overview offers four questions and hands off only the latest question for review', async () => {
+  const f = fixture('dancer', { helpContext: 'dancer-overview' });
+  for (const title of ['How do I check in or out?', 'Who can see me working?', 'Can I schedule a shift?', 'Where are my pending requests?']) assert.ok(f.button(title));
+  assert.equal(f.button('Browse topics'), null);
+  assert.equal(find(f.render(), node => node.type === 'input').props.placeholder, 'Ask a question…');
+  f.ask('Can I clock out?');
+  f.button('Browse topics').props.onClick();
+  f.button('Who can see me working?').props.onClick();
+  assert.match(f.text(), /Still need help/);
+  f.handoff();
+  const { draft, subject } = f.messagesProps();
+  assert.equal(draft, 'Who can see me working?');
+  assert.equal(subject, 'Dancer overview');
+  assert.equal(f.calls.length, 0);
+  f.messagesProps().onDraftChange('My edited question');
+  f.button('Quick Help').props.onClick();
+  f.handoff();
+  assert.equal(f.messagesProps().draft, 'My edited question');
+  f.unmount();
+
+  const inbox = fixture('dancer', { messages: true, subject });
+  inbox.render(); await flush();
+  inbox.draft('My edited question');
+  assert.equal(inbox.posts().length, 0);
+  await inbox.submit();
+  const body = JSON.parse(inbox.posts()[0][1].body);
+  assert.equal(body.message, 'My edited question');
+  assert.equal(body.subject, 'Dancer overview');
+  inbox.unmount();
 });
 
 test('admin and support share the panel with their inbox; hidden messages pause reading and the panel releases its state', () => {
   for (const role of ['admin', 'support']) {
     const opened = [];
-    const f = fixture(role, { startInMessages: true, onOpenChange: value => opened.push(value) });
+    const f = fixture(role, { unreadCount: 2, onOpenChange: value => opened.push(value) });
     assert.equal(find(f.render(), node => node.type === 'AdminInbox').props.active, true);
     assert.equal(f.messagesProps(), undefined, 'admin inbox does not use the customer or email form');
     f.button('Quick Help').props.onClick();
@@ -189,19 +236,21 @@ test('admin and support share the panel with their inbox; hidden messages pause 
 test('onboarding help scopes initial topics, Browse topics, questions and support shortcuts', () => {
   const f = fixture('dancer', { helpContext: 'dancer-onboarding' });
   assert.match(f.text(), /Dancer setup/);
-  assert.match(f.text(), /setting up your dancer profile/);
+  assert.match(f.text(), /How can we help\?/);
   for (const topic of knowledge.DANCER_ONBOARDING_HELP_TOPICS.slice(0, 4)) assert.ok(f.button(topic.title));
   f.button('Browse topics').props.onClick();
-  for (const topic of knowledge.helpTopicsFor('dancer', 'dancer-onboarding')) assert.ok(f.button(topic.title));
-  for (const title of ['Start or end Working Now', 'View my results', 'Choose public or club-only visibility']) assert.equal(f.button(title), null);
+  for (const topic of knowledge.DANCER_ONBOARDING_HELP_TOPICS) assert.ok(f.button(topic.title));
+  assert.ok(f.button('Message our team'));
+  for (const title of ['How do I check in or out?', 'Where can I see my results?', 'Who can see me working?']) assert.equal(f.button(title), null);
   f.ask('How do I view my results?');
-  assert.match(f.text(), /don’t have a reliable answer/);
+  assert.match(f.text(), /couldn’t find an answer/);
   assert.doesNotMatch(f.text(), /Open Results/);
   f.clickAccountLink();
   assert.equal(f.button('Messages').props['aria-pressed'], true);
   assert.equal(f.messagesProps().role, 'dancer');
   f.button('Quick Help').props.onClick();
-  assert.match(f.text(), /setting up your dancer profile/);
+  assert.match(f.text(), /Dancer setup/);
+  assert.match(f.text(), /How do I view my results\?/);
   assert.equal(f.calls.length, 0);
   f.unmount();
 });
@@ -209,28 +258,32 @@ test('onboarding help scopes initial topics, Browse topics, questions and suppor
 test('club application help hides operational topics and restores them after approval', () => {
   const f = fixture('venue', { helpContext: 'venue-approval' });
   assert.match(f.text(), /Club application/);
-  assert.match(f.text(), /your club application and approval/);
+  assert.match(f.text(), /How can we help\?/);
   for (const topic of knowledge.CLUB_APPROVAL_HELP_TOPICS.slice(0, 4)) assert.ok(f.button(topic.title));
-  f.button('Browse topics').props.onClick();
-  for (const topic of knowledge.CLUB_APPROVAL_HELP_TOPICS) assert.ok(f.button(topic.title));
-  for (const title of ['Invite or manage the club team', 'Handle table requests', 'Manage the live roster', 'Read the operating guides']) assert.equal(f.button(title), null);
+  assert.equal(f.button('Browse topics'), null);
+  assert.ok(f.button('Message our team'));
+  for (const title of ['How do I invite or manage staff?', 'How do I handle table requests?', 'Who’s checked in at my club?', 'Where can I find the guides?']) assert.equal(f.button(title), null);
   f.ask('Handle table requests');
-  assert.match(f.text(), /don’t have a reliable answer/);
+  assert.match(f.text(), /couldn’t find an answer/);
   assert.doesNotMatch(f.text(), /Mark seen/);
   f.ask('approval email');
   assert.match(f.text(), /email you use to sign in/);
   f.handoff();
   const draft = f.messagesProps().draft;
   assert.equal(f.messagesProps().role, 'venue');
+  assert.equal(f.messagesProps().subject, 'Club application');
   f.changeContext('dashboard');
   assert.equal(f.messagesProps().draft, draft);
+  assert.equal(f.messagesProps().subject, 'Club application');
+  f.messagesProps().onDraftChange('');
+  assert.equal(f.messagesProps().subject, undefined);
   f.button('Quick Help').props.onClick();
   f.button('Browse topics').props.onClick();
-  assert.ok(f.button('Handle table requests'));
+  assert.ok(f.button('How do I handle table requests?'));
   assert.doesNotMatch(f.text(), /your club application and approval|email you use to sign in/);
   f.changeContext('venue-approval');
-  assert.equal(f.button('Handle table requests'), null);
-  assert.ok(f.button('Check my club approval'));
+  assert.equal(f.button('How do I handle table requests?'), null);
+  assert.ok(f.button('How do I check my club approval?'));
   assert.equal(f.calls.length, 0);
   f.unmount();
 });
@@ -244,11 +297,11 @@ test('switching out of setup refreshes Quick Help while preserving the support h
   f.changeContext('dashboard');
   assert.equal(f.messagesProps().draft, draft);
   f.button('Quick Help').props.onClick();
-  assert.ok(f.button('Start or end Working Now'));
+  assert.ok(f.button('How do I check in or out?'));
   assert.doesNotMatch(f.text(), /Save & continue/);
   f.changeContext('dancer-onboarding');
-  assert.equal(f.button('Start or end Working Now'), null);
-  assert.ok(f.button('Save my name and city'));
+  assert.equal(f.button('How do I check in or out?'), null);
+  assert.ok(f.button('How do I save my name and city?'));
   f.unmount();
 });
 
@@ -306,13 +359,13 @@ test('the pending and rejected club request screen selects application help', ()
 test('local answers do not call a service and the assistant stays available beside messages', () => {
   const f = fixture('dancer'); f.ask('How do I adjust my avatar?');
   assert.match(f.text(), /position the part of the photo/);
-  f.ask('Will it rain tomorrow?'); assert.match(f.text(), /don’t have a reliable answer/);
+  f.ask('Will it rain tomorrow?'); assert.match(f.text(), /couldn’t find an answer/);
   f.handoff(); assert.match(f.messagesProps().draft, /Will it rain tomorrow/);
   f.button('Quick Help').props.onClick(); assert.match(f.text(), /Will it rain tomorrow/);
   assert.equal(f.calls.length, 0); f.unmount();
 });
 
-test('help starts at the introduction, then follows answers without jumping while typing', () => {
+test('help starts at the first question, then follows answers without jumping while typing', () => {
   const f = fixture('venue');
   const log = () => find(f.render(), node => node.props?.['aria-label'] === 'Help conversation').props.ref.current;
   assert.equal(log().scrollTop, 0);
@@ -324,6 +377,10 @@ test('help starts at the introduction, then follows answers without jumping whil
   log().scrollTop = 75;
   find(f.render(), node => node.type === 'input').props.onChange({ target: { value: 'Another question' } });
   assert.equal(log().scrollTop, 75, 'typing should preserve where the user is reading');
+  log().clientHeight = 100;
+  f.ask('How do I invite staff?');
+  const latest = find(f.render(), node => node.props?.className?.startsWith('message ') && node.props.ref);
+  assert.equal(latest.props.ref.current.scrolledTo, 'start', 'show the beginning of a long answer');
   f.unmount();
   const reopened = fixture('venue');
   assert.equal(find(reopened.render(), node => node.props?.['aria-label'] === 'Help conversation').props.ref.current.scrollTop, 0);
@@ -331,7 +388,7 @@ test('help starts at the introduction, then follows answers without jumping whil
 });
 test('account shortcut and old support links open Messages in the same dialog', () => {
   for (const role of ['customer', 'dancer', 'venue', 'vip', 'staff']) {
-    const f = fixture(role); f.render(); f.clickAccountLink();
+    const f = fixture(role, { unreadCount: 0 }); f.render(); f.clickAccountLink();
     assert.equal(f.button('Messages').props['aria-pressed'], true);
     f.button('Quick Help').props.onClick();
     f.deepLink(`#${knowledge.helpSupportRole(role)}-support`);
@@ -341,7 +398,7 @@ test('account shortcut and old support links open Messages in the same dialog', 
 });
 test('opening an old support URL starts in Messages without a second click', () => {
   for (const hash of ['#customer-support', '#customer-support-section']) {
-    const f = fixture('customer', { hash });
+    const f = fixture('customer', { hash, unreadCount: 0 });
     assert.equal(f.button('Messages').props['aria-pressed'], true); f.unmount();
   }
 });
@@ -380,14 +437,17 @@ test('cross-account open requests are ignored and switching accounts closes help
 test('prior conversations and team replies load and stay in the panel', async () => {
   const f = fixture('customer', { messages: true });
   const previous = thread('old', 'Original question'); previous.messages.push({ id: 'admin-reply', body: 'Here is the answer from the team.', senderRole: 'admin' });
-  f.respond(async () => ({ threads: [previous, thread('own-message')] })); f.render(); await flush();
+  f.respond(async () => ({ threads: [thread('own-message'), previous] })); f.render(); await flush();
+  const first = find(f.render(), node => node.type === 'button' && node.key);
+  assert.equal(first.key, 'old');
+  assert.match(plainText(first), /Here is the answer from the team/);
   assert.match(plainText(find(f.render(), node => node.type === 'button' && node.key === 'old')), /New message/);
   assert.doesNotMatch(plainText(find(f.render(), node => node.type === 'button' && node.key === 'own-message')), /New message/);
   find(f.render(), node => node.type === 'button' && node.key === 'old').props.onClick();
   assert.match(f.text(), /Original question/); assert.match(f.text(), /Here is the answer from the team/);
   assert.match(f.text(), /MyDancr team/); assert.equal(f.posts().length, 0);
   previous.messages.at(-1).readAt = '2026-10-25T12:01:00Z';
-  f.button('‹ Conversations').props.onClick(); f.button('Refresh').props.onClick(); await flush();
+  f.button('‹ Conversations').props.onClick(); f.refresh(); await flush();
   assert.doesNotMatch(plainText(find(f.render(), node => node.type === 'button' && node.key === 'old')), /New message/);
   f.unmount();
 });
@@ -441,10 +501,10 @@ test('switching conversations preserves reply drafts and uncertain-send retry ke
 test('refresh failures preserve history and draft; Refresh messages can recover', async () => {
   const f = fixture('customer', { messages: true });
   f.respond(async () => ({ threads: [thread('old')] })); f.render(); await flush(); f.draft('Unsent question');
-  f.respond(async () => { throw new Error('Offline'); }); f.button('Refresh').props.onClick(); await flush();
+  f.respond(async () => { throw new Error('Offline'); }); f.refresh(); await flush();
   assert.match(f.text(), /Offline/); assert.match(f.text(), /Existing conversation/);
   assert.equal(find(f.render(), node => node.type === 'textarea').props.value, 'Unsent question');
-  f.respond(async () => ({ threads: [thread('old')] })); f.button('Refresh').props.onClick(); await flush();
+  f.respond(async () => ({ threads: [thread('old')] })); f.refresh(); await flush();
   assert.doesNotMatch(f.text(), /Offline/); f.unmount();
 });
 test('account switches block old submissions and suppress late reads', async () => {
@@ -489,7 +549,9 @@ for (const role of Object.keys(knowledge.HELP_ROLE_LABELS)) {
     const dialog = f.render();
     assert.equal(dialog.props.className, 'dialog');
     assert.equal(find(dialog, node => node.props?.['aria-label'] === 'Help conversation').props.ref.current.scrollTop, 0);
-    assert.match(f.text().replace(/\s+/g, ' '), new RegExp(`Quick answers about your ${knowledge.HELP_ROLE_LABELS[role].toLowerCase()} dashboard`));
+    assert.ok(f.text().includes(`${knowledge.HELP_ROLE_LABELS[role]} dashboard`));
+    assert.match(f.text(), /How can we help\?/);
+    assert.doesNotMatch(f.text(), /Quick answers about/);
     assert.equal(f.document.body.style.getPropertyValue('position'), 'fixed');
     assert.equal(f.document.body.style.getPropertyValue('top'), '-840px');
     assert.equal(f.document.documentElement.style.getPropertyValue('overflow'), 'hidden');
@@ -500,12 +562,22 @@ for (const role of Object.keys(knowledge.HELP_ROLE_LABELS)) {
     assert.equal(f.window.scrollY, 840);
   });
 
-  test(`${role} shows a labeled, expanded message box`, () => {
+  test(`${role} has a single accessible message composer without a subject field`, async () => {
     const f = fixture(role, { messages: true });
-    assert.equal(find(f.render(), node => node.type === 'textarea').props.rows, 4);
-    assert.equal(find(f.render(), node => node.type === 'textarea').props.placeholder, 'Type your message here…');
-    assert.ok(find(f.render(), node => node.props?.className === 'compactSendRow'));
-    assert.match(f.text(), /Your message to MyDancr/);
+    f.render(); await flush();
+    const field = find(f.render(), node => node.type === 'textarea').props;
+    assert.equal(field.rows, 2);
+    assert.equal(field.placeholder, 'Type a message…');
+    assert.equal(field['aria-label'], 'Your message to MyDancr');
+    assert.equal(plainText(find(f.render(), node => node.props?.id === field['aria-describedby'])), 'No passwords, codes or sign-in links.');
+    assert.equal(find(f.render(), node => node.type === 'input'), null);
+    assert.doesNotMatch(f.text(), /Subject|Team messages|No conversations yet|New message/);
+    if (knowledge.helpSupportRole(role)) {
+      assert.match(f.text(), /Send us a message and we’ll reply here/);
+      assert.equal(f.button('Send').props.disabled, true);
+      f.draft('Hello');
+      assert.equal(f.button('Send').props.disabled, false);
+    }
     f.unmount();
   });
 }
