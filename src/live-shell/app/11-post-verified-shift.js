@@ -423,19 +423,20 @@
       return String(profile?.slug || profile?.id || profile?.name || "").trim();
     }
 
+    function findDirectoryProfile(profiles, reference, includePending = false) {
+      // Check visibility only on matches. IDs and slugs still win over stage names.
+      const allowed = item => includePending || isApprovedPublicProfile(item);
+      return profiles.find(item => item && (String(item.id || "") === reference || String(item.slug || "") === reference) && allowed(item))
+        || profiles.find(item => item?.name === reference && allowed(item)) || null;
+    }
+
     function findProfile(reference, options = {}) {
       const includePending = Boolean(options.includePending);
       const normalizedReference = String(reference || "").trim();
       if (!normalizedReference) return null;
       const internal = internalProfileMatches(normalizedReference);
       if (internal) return internal;
-      const availableProfiles = discoveryMarket(citySelect.value).dancers.filter((item) => (
-        includePending || isApprovedPublicProfile(item)
-      ));
-      const profile = availableProfiles.find((item) => (
-        String(item.id || "") === normalizedReference ||
-        String(item.slug || "") === normalizedReference
-      )) || availableProfiles.find((item) => item.name === normalizedReference);
+      const profile = findDirectoryProfile(discoveryMarket(citySelect.value).dancers, normalizedReference, includePending);
       return profile ? (profile.status === "Pending" ? profile : withTrendingRank(profile, citySelect.value)) : null;
     }
 
@@ -574,7 +575,7 @@
       });
     }
 
-    function setProfileMediaTab(requestedTab) {
+    function setProfileMediaTab(requestedTab, selectPhoto = true) {
       const tab = requestedTab === "video" && !modalMediaTvTab.disabled
         ? "video"
         : !modalMediaPhotoTab.disabled
@@ -598,7 +599,7 @@
         ? "No approved MyDancr TV videos yet."
         : "No approved profile photos yet.";
       const selected = visibleThumbs.find((thumb) => thumb.classList.contains("active")) || visibleThumbs[0];
-      if (selected && tab === "photo") selectModalMediaThumb(selected);
+      if (selectPhoto && selected && tab === "photo") selectModalMediaThumb(selected);
       if (tab === "video") clearModalVideoPreview();
       window.requestAnimationFrame(observeProfileMediaSentinel);
     }

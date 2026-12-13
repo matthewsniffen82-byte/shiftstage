@@ -66,10 +66,25 @@ export default function EmbeddedDancerProfile({ venueSlug, returnHref, accent, m
     };
     document.addEventListener("keydown", closeOnEscape);
     document.addEventListener("visibilitychange", checkPresence);
-    notifyProfileHost("ready");
+    // Let the approved portrait paint with the opening animation. A slow or
+    // missing image must never block the rest of the profile.
+    const portrait = document.querySelector<HTMLImageElement>(".venue-embed-profile-page .profile-featured-photo");
+    let readyTimer: number | undefined;
+    let announced = false;
+    const announce = () => {
+      if (disposed || announced) return;
+      announced = true;
+      window.clearTimeout(readyTimer);
+      notifyProfileHost("ready");
+    };
+    if (portrait?.decode && !portrait.complete && window.parent !== window) {
+      readyTimer = window.setTimeout(announce, 400);
+      void portrait.decode().then(announce, announce);
+    } else announce();
     void checkPresence();
     return () => {
       disposed = true;
+      window.clearTimeout(readyTimer);
       controller.abort();
       window.clearInterval(timer);
       document.removeEventListener("keydown", closeOnEscape);

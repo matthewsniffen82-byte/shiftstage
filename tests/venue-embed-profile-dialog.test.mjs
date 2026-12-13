@@ -37,7 +37,9 @@ function fixture() {
     classList: { add: name => classes.add(name), remove: name => classes.delete(name) },
     style: { setProperty: (key, value) => styles.set(key, value), removeProperty: key => styles.delete(key) },
   };
-  const link = new Node();
+  const card = new Node(), link = new Node(), animations = [];
+  link.closest = selector => selector === ".home-dancer-grid-card" ? card : link;
+  card.getBoundingClientRect = () => ({ left: 10, top: 110, right: 130, bottom: 310, width: 120, height: 200 });
   link.href = `${origin}/embed/venues/rhino/dancers/kelly?from=club-dashboard`;
   link.setAttribute("aria-label", "Open Kelly's full profile");
   const window = {
@@ -56,6 +58,17 @@ function fixture() {
     fetch: async (url, options) => { requests.push({ url, options }); return Response.json(await responder()); },
   };
   const context = { window, URL, URLSearchParams, AbortSignal };
+  window.matchMedia = () => ({ matches: false });
+  document.defaultView = window;
+  const dialog = node("venue-profile-dialog");
+  dialog.ownerDocument = document;
+  dialog.getBoundingClientRect = () => ({ left: 0, top: 0, right: 390, bottom: 800, width: 390, height: 800 });
+  dialog.animate = (frames, options) => {
+    const run = { frames, options, cancel() { this.cancelled = true; } };
+    animations.push(run);
+    return run;
+  };
+  vm.runInNewContext(read("public/profile-action-feedback.js"), context);
   vm.runInNewContext(read("public/dancer-grid-card.js"), context);
   window.MydancrDancerGrid = { ...window.MydancrDancerGrid, update(element, markup) { element.innerHTML = markup; } };
   vm.runInNewContext(read("public/venue-grid-embed.js"), context);
@@ -67,7 +80,7 @@ function fixture() {
   }
   const frame = () => node("venue-profile-dialog").children.at(-1);
   function receive(type, options = {}) { messages.get("message")({ origin, source: frame().contentWindow, data: { type: `mydancr:embed-profile-${type}` }, ...options }); }
-  return { window, document, node, classes, styles, scrolls, timers, intervals, requests, link, click, frame, receive,
+  return { window, document, node, classes, styles, scrolls, timers, intervals, requests, link, card, animations, click, frame, receive,
     mount: () => window.MydancrVenueEmbed.mountProfileDialog(document),
     respond: fn => { responder = fn; },
     pop(state) { window.history.replaceState(state); messages.get("popstate")({ state }); },
@@ -79,20 +92,30 @@ test("a card opens over the preserved grid and Back restores scroll and keyboard
   f.node("results").innerHTML = "existing cards and loaded pages";
   assert.equal(f.click(), true);
   assert.equal(viewer.isOpen(), true);
-  assert.equal(f.node("venue-profile-dialog").open, true);
-  assert.equal(f.styles.get("--venue-profile-scroll-y"), "-940px");
+  assert.equal(f.node("venue-profile-dialog").open, false);
+  assert.equal(f.link.getAttribute("aria-busy"), "true");
+  assert.equal(f.animations.length, 0);
+  assert.equal(f.styles.has("--venue-profile-scroll-y"), false);
   const frame = f.frame();
   assert.equal(frame.src, "https://www.mydancr.com/embed/venues/rhino/dancers/kelly?from=club-dashboard&overlay=1");
   assert.equal(frame.dataset.loading, "true");
   assert.equal(f.window.history.state.unrelated, "retained");
   assert.equal(f.window.history.gridLockedAtPush, false, "browser Back must capture the grid scroll before locking it");
   f.receive("ready");
+  assert.equal(f.node("venue-profile-dialog").open, true);
+  assert.equal(f.styles.get("--venue-profile-scroll-y"), "-940px");
+  assert.equal(f.link.hasAttribute("aria-busy"), false);
+  assert.equal(f.animations[0].options.duration, 240);
+  assert.equal(f.animations[0].frames[0].scale, String(120 / 390), "starts from the entire card, including name-link clicks");
+  f.receive("ready");
+  assert.equal(f.animations.length, 1);
   assert.equal(frame.dataset.loading, "false");
   assert.equal(f.document.activeElement, frame);
   assert.equal(f.timers.size, 0);
   f.receive("close");
   await Promise.resolve();
   assert.equal(viewer.isOpen(), false);
+  assert.equal(f.animations[0].cancelled, true);
   assert.equal(frame.isConnected, false);
   assert.equal(f.classes.has("venue-profile-open"), false);
   assert.equal(f.styles.has("--venue-profile-scroll-y"), false);
@@ -101,6 +124,58 @@ test("a card opens over the preserved grid and Back restores scroll and keyboard
   assert.equal(f.link.focusOptions.preventScroll, true);
   assert.equal(f.node("results").innerHTML, "existing cards and loaded pages");
   assert.equal(f.window.history.backCalls, 1);
+});
+
+test("a quick second selection replaces the pending embed and Back returns directly to the grid", async () => {
+  const f = fixture(), viewer = f.mount();
+  f.click();
+  const first = f.frame();
+  f.click();
+  assert.equal(f.frame(), first, "a second tap on one link does not restart it");
+  const second = f.node("second");
+  second.href = "/embed/venues/rhino/dancers/second";
+  second.closest = selector => selector === ".home-dancer-grid-card" ? f.card : second;
+  f.node("results").contains = child => [f.link, second].includes(child);
+  assert.equal(f.click({ target: second }), true);
+  assert.equal(first.isConnected, false);
+  assert.equal(f.link.hasAttribute("aria-busy"), false);
+  f.receive("ready", { source: first.contentWindow });
+  assert.equal(f.animations.length, 0);
+  f.receive("ready");
+  assert.equal(f.animations.length, 1);
+  f.receive("close");
+  await Promise.resolve();
+  assert.equal(f.window.history.state.mydancrVenueProfile, undefined);
+  assert.equal(viewer.isOpen(), false);
+  assert.equal(f.document.activeElement, second);
+});
+
+test("Escape or a tap elsewhere cancels a pending embed without moving the grid", async () => {
+  for (const type of ["keydown", "pointerdown"]) {
+    const f = fixture(), viewer = f.mount();
+    f.click();
+    f.document.dispatchEvent(Object.assign(new Event(type), { key: "Escape" }));
+    await Promise.resolve();
+    f.receive("ready");
+    assert.equal(viewer.isOpen(), false);
+    assert.equal(f.link.hasAttribute("aria-busy"), false);
+    assert.equal(f.scrolls.length, 0);
+    assert.equal(f.animations.length, 0);
+    assert.equal(f.timers.size, 0);
+  }
+});
+
+test("reduced motion and removed cards reveal the branded viewer without movement", () => {
+  for (const reduced of [true, false]) {
+    const f = fixture();
+    f.window.matchMedia = () => ({ matches: reduced });
+    f.mount(); f.click();
+    f.card.isConnected = reduced;
+    f.receive("ready");
+    assert.equal(f.node("venue-profile-dialog").open, true);
+    assert.equal(f.document.activeElement, f.frame());
+    assert.equal(f.animations.length, 0);
+  }
 });
 
 test("modified clicks, badge buttons and links outside this club keep normal behavior", () => {
@@ -140,6 +215,8 @@ test("only the active same-origin frame can reveal or close a profile", () => {
 test("load failures keep a usable back control and direct-link fallback", async () => {
   const f = fixture(), viewer = f.mount(); f.click();
   [...f.timers.values()][0]();
+  assert.equal(f.node("venue-profile-dialog").open, true);
+  assert.equal(f.document.activeElement, f.node("venue-profile-back"));
   assert.match(f.node("venue-profile-status").textContent, /could not load/);
   assert.equal(f.node("venue-profile-fallback").hidden, false);
   assert.equal(f.node("venue-profile-fallback").href, "/embed/venues/rhino/dancers/kelly?from=club-dashboard");

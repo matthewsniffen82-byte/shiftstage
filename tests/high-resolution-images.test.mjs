@@ -218,7 +218,10 @@ test("legacy responsive photos gain small transformed sources and retain a cente
 
 test("dancer and venue uploads publish and clean up complete responsive image sets", () => {
   assert.match(moderation, /uploadResponsiveImage\(/);
-  assert.match(moderation, /tryRetireGalleryStorageFiles\(/);
+  const review = readFileSync(new URL("../src/lib/dancr/image-review.ts", import.meta.url), "utf8");
+  const publication = readFileSync(new URL("../src/lib/dancr/photo-publication.ts", import.meta.url), "utf8");
+  assert.match(review, /cleanPublishedGalleryFiles\(admin, published,/);
+  assert.match(publication, /tryRetireGalleryStorageFiles\(client, source\.profileId, path\)/);
   assert.match(venue, /uploadResponsiveImage\(/);
   assert.match(venue, /removeResponsiveImage\(/);
   assert.match(venue, /coverImageSrcSet:/);
@@ -250,7 +253,10 @@ test("profile surfaces use responsive sources and concise plural upload guidance
   assert.doesNotMatch(dashboard, /never enlarges a small/);
   assert.match(liveShell, /function responsiveCssImageSet/);
   assert.match(liveShell, /profilePhotoSrcSet/);
-  assert.match(liveShell, /nativeResponsivePhotoAttrs\(logoImageUrl, useSymbol \? "" : venue\?\.logoImageSrcSet\)/);
+  assert.match(liveShell, /nativeResponsivePhotoAttrs\(logoImageUrl, venue\?\.logoImageSrcSet\)/);
+  const portraitStart = liveShell.indexOf("setProfileMainPhoto(basePhotoUrl,");
+  assert.ok(portraitStart >= 0 && portraitStart < liveShell.indexOf("initializeProfileMediaLibrary(profile, profileIndex"),
+    "the main portrait starts loading before gallery thumbnails");
   assert.match(liveShell, /original camera images/);
   assert.match(liveShell, /image\/heic,image\/heif/);
   assert.match(dashboard, /sizes = "\(max-width: 860px\) calc\(100vw - 72px\), \(max-width: 1200px\) 30vw, 340px"/);

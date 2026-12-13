@@ -90,7 +90,7 @@ function fixture({ external = true, staff = false, mediaFailure = false, generic
   const market = { dancers: external ? [publicProfile] : [] };
   const markets = { "Las Vegas": market };
   const context = {
-    window: { parent, location: { search: '?internal_profile=' + (generic ? 'viewer' : id(1)), origin: 'https://example.invalid' }, addEventListener() {}, requestAnimationFrame() {}, setTimeout, clearTimeout },
+    window: { parent, location: { search: '?internal_profile=' + (generic ? 'viewer' : id(1)), origin: 'https://example.invalid' }, addEventListener() {}, requestAnimationFrame: callback => queueMicrotask(callback), setTimeout, clearTimeout },
     document: { body: { dataset: {}, style: { values: {}, setProperty(k,v) { this.values[k]=v; }, removeProperty(k) { delete this.values[k]; } } }, documentElement: { classList: { add() {} } }, getElementById() { return null; }, querySelector() { return null; }, querySelectorAll() { return []; }, createElement() { return {}; } },
     URLSearchParams, URL: class extends URL { static createObjectURL() { return 'blob:protected-media'; } static revokeObjectURL() {} }, AbortSignal, AbortController,
     setProfileFollowed() {}, enableProfileNotifications() {}, disableProfileNotifications() {}, goingTonightSavedByProfile: {},
@@ -387,7 +387,43 @@ test('VIP intent and opening share one authorized read and reuse the grid photo 
   f.bridge.closeInternalProfileFrame();
 });
 
-test('a VIP tap before the grid image loads reserves the avatar until the photo succeeds or both sources fail', async () => {
+test('the guest summary reserves the city line until the full profile fills it in without reopening', async () => {
+  const f = fixture();
+  const city = { style: {} };
+  f.context.document.getElementById = id => id === 'modalCity' ? city : null;
+  const summary = f.event();
+  summary.data.profile = { ...profile, summaryOnly: true, city: '' };
+  await f.bridge.openInternalProfileMessage(summary);
+  assert.equal(city.style.visibility, 'hidden');
+  assert.ok(!city.hidden);
+  await f.bridge.openInternalProfileMessage(f.event());
+  assert.equal(city.style.visibility, '');
+  assert.equal(city.textContent, profile.city);
+  assert.equal(f.opens.length, 1);
+});
+
+for (const staff of [true, false]) test(`${staff ? 'club staff' : 'internal guest'} keeps the selected card photo visible while the full images load`, async () => {
+  const f = fixture({ staff });
+  const initials = { textContent: 'SD' };
+  const avatar = { classList: { add() {} }, style: { setProperty() {} }, querySelector: () => initials };
+  f.context.document.getElementById = id => id === 'modalProfileAvatar' ? avatar : null;
+  const photo = staff ? 'blob:https://example.invalid/card' : 'https://example.invalid/api/internal/photo/first?width=320';
+  const event = f.event();
+  event.data.profile = { ...profile, initialPhotoUrl: photo };
+  const opening = f.bridge.openInternalProfileMessage(event);
+  assert.equal(f.messages.at(-1)[0].type, 'mydancr:internal-profile-shown');
+  assert.equal(f.body.style.values['--profile-opening-photo'], `url('${photo}')`);
+  assert.equal(avatar.style.backgroundImage, `url('${photo}')`);
+  assert.equal(initials.textContent, '');
+  await opening;
+  assert.equal(f.opens.length, 1);
+  assert.equal(avatar.style.backgroundImage, `url('${f.bridge.profile().avatarPhotoUrl}')`);
+  assert.equal(f.body.style.values['--profile-opening-photo'], `url('${photo}')`);
+  f.bridge.closeInternalProfileFrame();
+  assert.equal(f.body.style.values['--profile-opening-photo'], undefined);
+});
+
+for (const vip of [true, false]) test(`a ${vip ? 'VIP' : 'staff'} tap before the grid image loads reserves the avatar until the photo succeeds or both sources fail`, async () => {
   for (const mediaFailure of [false, true]) {
     let release;
     const pending = new Promise(resolve => { release = resolve; });
@@ -399,7 +435,7 @@ test('a VIP tap before the grid image loads reserves the avatar until the photo 
     const avatar = { classList: { add() {} }, style: { setProperty() {} }, querySelector: () => initials };
     f.context.document.getElementById = id => id === 'modalProfileAvatar' ? avatar : null;
     const event = f.event();
-    event.data.vipVenueId = id(20);
+    if (vip) event.data.vipVenueId = id(20);
     const opening = f.bridge.openInternalProfileMessage(event);
     await new Promise(resolve => setImmediate(resolve));
     assert.deepEqual(f.opens, [profile.id], 'the media cannot block opening');
@@ -562,6 +598,53 @@ test('changed likes, names and working status update without reopening or resett
   assert.equal(f.bridge.profile().requestsTonight, 8);
   assert.equal(f.bridge.profile().submittedPhotos[0].likeCount, 10);
   assert.match(f.bridge.internalProfileRequestActionsMarkup(f.bridge.profile()), /disabled/);
+});
+
+test('the shared viewer warms its code without fetching dancer data and respects limited connections', () => {
+  for (const allowed of [true, false]) {
+    const f = fixture();
+    const features = [];
+    f.context.canWarmAdjacentVideo = () => allowed;
+    f.context.loadLiveShellFeature = async name => { features.push(name); };
+    f.context.loadShellStyles = async () => {};
+    f.context.document.addEventListener = () => {};
+    f.context.initializeInternalProfileFrame();
+    assert.deepEqual(features, allowed ? ['profile'] : []);
+    assert.equal(f.fetches.length, 0);
+  }
+});
+
+test('a burst of guest photos updates the gallery together and never repaints after close', async () => {
+  const f = fixture(), frames = [], paints = [];
+  f.context.window.requestAnimationFrame = fn => frames.push(fn);
+  f.context.renderProfileMediaLibrary = () => paints.push(f.bridge.profile().submittedPhotos.length);
+  const photos = Array.from({ length: 30 }, (_, i) => ({ id: id(10 + i), is_primary: i === 0 }));
+  const event = f.event();
+  event.data.profile = { ...profile, photos };
+  await f.bridge.openInternalProfileMessage(event);
+  assert.deepEqual(paints, [0, 30]);
+  assert.deepEqual(Array.from(f.bridge.profile().galleryPhotoIds), photos.map(photo => photo.id));
+  f.bridge.closeInternalProfileFrame();
+  frames.forEach(run => run());
+  assert.deepEqual(paints, [0, 30]);
+});
+
+test('private galleries prioritize the main portrait and stop queued downloads on close', async () => {
+  let release;
+  const pending = new Promise(resolve => { release = resolve; });
+  const f = fixture({ staff: true, mediaGate: () => pending });
+  const event = f.event();
+  const photos = Array.from({ length: 30 }, (_, i) => ({ id: id(10 + i), is_primary: i === 29 }));
+  event.data.profile = { ...profile, photos };
+  const opening = f.bridge.openInternalProfileMessage(event);
+  const downloads = () => f.fetches.filter(item => item.url.startsWith('/api/internal/photo/'));
+  try {
+    assert.equal(downloads().length, 4);
+    assert.ok(downloads()[0].url.includes(photos[29].id));
+    assert.equal(f.opens.length, 1);
+    f.bridge.closeInternalProfileFrame();
+  } finally { release(); await opening; }
+  assert.equal(downloads().length, 4);
 });
 
 test('slow gallery and video downloads do not delay showing the staff profile', async () => {

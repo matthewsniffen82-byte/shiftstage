@@ -314,27 +314,23 @@
       return uploadedProfilePhotoUrls(profile, false)[0] || "";
     }
 
-    function profilePhotoSrcSet(profile, photoUrl) {
+    function profilePhotoSrcSet(profile, photoUrl, lookup) {
       const normalizedUrl = String(photoUrl || "").trim();
       if (!normalizedUrl) return "";
-      const submittedPhoto = (profile?.submittedPhotos || []).find((photo) =>
+      const submittedPhoto = lookup ? lookup.submitted : (profile?.submittedPhotos || []).find((photo) =>
         [photo.imageUrl, photo.image_url, photo.url].some((url) => String(url || "").trim() === normalizedUrl)
       );
       if (submittedPhoto) return submittedPhoto.imageSrcSet || submittedPhoto.image_src_set || "";
       if (String(profile?.mainPhotoUrl || "").trim() === normalizedUrl) {
         return profile?.mainPhotoSrcSet || "";
       }
-      const galleryIndex = (profile?.galleryPhotoUrls || []).findIndex(
+      const galleryIndex = lookup ? lookup.index : (profile?.galleryPhotoUrls || []).findIndex(
         (url) => String(url || "").trim() === normalizedUrl
       );
       return galleryIndex >= 0 ? profile?.galleryPhotoSrcSets?.[galleryIndex] || "" : "";
     }
 
-    function profilePhotoLikeMetadata(profile, photoUrl) {
-      const normalizedUrl = String(photoUrl || "").trim();
-      const submittedPhoto = (profile?.submittedPhotos || []).find((photo) =>
-        [photo.imageUrl, photo.image_url, photo.url].some((url) => String(url || "").trim() === normalizedUrl)
-      );
+    function profilePhotoLikeMetadata(profile, { submitted: submittedPhoto, index: galleryIndex }) {
       if (submittedPhoto?.id) {
         return {
           mediaId: String(submittedPhoto.id),
@@ -342,9 +338,6 @@
           isPinned: submittedPhoto.isPinned === true || submittedPhoto.is_pinned === true
         };
       }
-      const galleryIndex = (profile?.galleryPhotoUrls || []).findIndex(
-        (url) => String(url || "").trim() === normalizedUrl
-      );
       return galleryIndex >= 0 ? {
         mediaId: String(profile?.galleryPhotoIds?.[galleryIndex] || ""),
         likeCount: safePublicMediaLikeCount(profile?.galleryPhotoLikeCounts?.[galleryIndex]),
@@ -375,8 +368,24 @@
       const galleryOffsets = uploadedUrls.length
         ? uploadedUrls.map((photoUrl, offset) => ({ offset, photoUrl }))
         : [0, 1, 2, 3].map((offset) => ({ offset, photoUrl: customPhotoUrl(profile, offset) }));
+      // Index only this render's data. Keep the first matching row, just as
+      // find/findIndex do, without scanning the whole gallery for every tile.
+      const submitted = new Map();
+      const indices = new Map();
+      for (const photo of profile.submittedPhotos || []) {
+        for (const value of [photo.imageUrl, photo.image_url, photo.url]) {
+          const key = String(value || "").trim();
+          if (key && !submitted.has(key)) submitted.set(key, photo);
+        }
+      }
+      (profile.galleryPhotoUrls || []).forEach((value, index) => {
+        const key = String(value || "").trim();
+        if (key && !indices.has(key)) indices.set(key, index);
+      });
       return galleryOffsets.map(({ offset, photoUrl }) => {
-        const like = profilePhotoLikeMetadata(profile, photoUrl);
+        const key = String(photoUrl || "").trim();
+        const lookup = { submitted: submitted.get(key), index: indices.get(key) ?? -1 };
+        const like = profilePhotoLikeMetadata(profile, lookup);
         return {
           index: offset,
           id: like.mediaId,
@@ -384,7 +393,7 @@
           isPinned: like.isPinned === true,
           photoClass: portraitClass(baseIndex + offset),
           photoUrl,
-          photoSrcSet: profilePhotoSrcSet(profile, photoUrl)
+          photoSrcSet: profilePhotoSrcSet(profile, photoUrl, lookup)
         };
       });
     }
@@ -540,7 +549,6 @@
         thumb.setAttribute("aria-pressed", String(index === 0));
       });
       profileMediaLastAppendScrollTop = 0;
-      profileMediaSentinel();
     }
 
     function shiftNotesMarkup(profile) {
