@@ -9,6 +9,27 @@ import ts from 'typescript';
 const require = createRequire(import.meta.url);
 const embedCss = postcss.parse(readFileSync('src/live-shell/styles/internal-profile-embed.css', 'utf8'));
 
+test('Android Request uses the club accent and contrasting text even without a photo dimming signal', () => {
+  const filters = new Map();
+  embedCss.walkDecls('filter', decl => {
+    const selectors = [];
+    let media;
+    for (let node = decl.parent; node; node = node.parent) {
+      if (node.type === 'rule') selectors.unshift(node.selector);
+      if (node.name === 'media') media = node.params;
+    }
+    const scope = selectors.join(' ');
+    if (!scope.includes('data-internal-table-request')) return;
+    assert.match(media, /forced-colors: none/);
+    assert.match(scope, /html\.internal-profile-embed:is\(\.is-android, \.is-samsung-browser\)/);
+    assert.doesNotMatch(scope, /data-android-dimmed/);
+    assert.match(scope, /:enabled:not\(\[data-request-sent\], \[aria-busy="true"\]\)/);
+    filters.set(decl.value, scope);
+  });
+  assert.match(filters.get('url("#internal-profile-brand")'), /::before$/);
+  assert.match(filters.get('var(--internal-request-ink, none)'), /> span$/);
+});
+
 test('staff and customer profiles inherit the normal full-profile surfaces and frame', () => {
   let overrides = 0;
   embedCss.walkRules(rule => {

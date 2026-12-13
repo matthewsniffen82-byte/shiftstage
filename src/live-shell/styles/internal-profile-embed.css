@@ -169,7 +169,9 @@ html.internal-profile-embed #profileBackdrop #profileModal .internal-profile-per
 }
 @media screen and (forced-colors: none) {
   @layer dancr-palette.android-discovery {
-    html.internal-profile-embed[data-android-dimmed] #profileBackdrop #profileModal {
+    /* Samsung can recolor the button even when the photo probe sees no dimming.
+       The brand filter sets the saved RGB directly, so it works in either mode. */
+    html.internal-profile-embed:is(.is-android, .is-samsung-browser) #profileBackdrop #profileModal {
       & .profile-venue-destination > [data-action-icon="pin"] > svg,
       & .profile-modal-media-tabs::after,
       & [data-internal-table-request]:enabled:not([data-request-sent], [aria-busy="true"])::before {
@@ -208,6 +210,10 @@ html.internal-profile-embed body.dancr-button-system #profileBackdrop #profileMo
   --profile-action-border: var(--internal-profile-accent, #8b5cf6) !important;
   --profile-action-label: var(--internal-profile-on-accent, #fff) !important;
   --profile-action-shadow: none !important;
+}
+html.internal-profile-embed body.dancr-button-system #profileBackdrop #profileModal [data-internal-table-request] > .internal-request-label {
+  color: inherit !important;
+  -webkit-text-fill-color: currentColor !important;
 }
 html.internal-profile-embed body.dancr-button-system #profileBackdrop #profileModal [data-internal-table-request]:enabled:not([data-request-sent]):is(:hover, :active) {
   --profile-action-border: color-mix(in srgb, var(--internal-profile-accent, #8b5cf6) 80%, #fff) !important;

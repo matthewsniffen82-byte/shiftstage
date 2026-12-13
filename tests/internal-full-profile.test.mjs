@@ -127,7 +127,7 @@ for (const focal of [null, [22, 8]]) test(`the profile circle uses ${focal ? 'sa
   assert.equal(f.opens.length, 1);
 });
 
-test('Internal tabs and location pins follow the saved accent, update in place and clear on close', async () => {
+test('Internal tabs, location pins and Request follow the saved accent, update in place and clear on close', async () => {
   const f = fixture();
   let matrix;
   f.context.document.getElementById = id => id === 'internal-profile-brand-color' ? {
@@ -150,7 +150,9 @@ test('Internal tabs and location pins follow the saved accent, update in place a
   assert.equal(f.body.style.values['--internal-profile-accent'], '#2b9caa');
   assert.equal(f.opens.length, 1, 'changing the saved accent does not reopen the profile');
   await open('#201040');
+  assert.equal(paintedColor(), '201040');
   assert.equal(f.body.style.values['--internal-profile-on-accent'], '#ffffff');
+  assert.equal(f.body.style.values['--internal-request-ink'], 'none');
   for (const invalid of [null, '', 'red', '#ffffff; background: url(https://foreign.invalid)', '#12345']) {
     await open(invalid);
     assert.equal(paintedColor(), '6d28ff');
