@@ -143,7 +143,7 @@ function alertFixture(role = 'venue', legacy = false, options = {}) {
   f.access.permissions = ['manage_roster'];
   const path = role === 'customer' ? '/vip?requestId='+requestId+'#vip-requests' : role === 'venue' ? '/dashboard/venue#venue-vip' : '/dashboard/dancer?mediaClub='+venueId+'#dancer-profile-video-library';
   const receipt = { id:requestId, recipient_id:userId, recipient_role:role, venue_id:role === 'venue' ? venueId : null,
-    used_at:null, attempt_id:null, review_kind: legacy ? 'media' : null, email_tag: null };
+    used_at:null, attempt_id:null, review_kind: legacy ? options.review || 'media' : null, email_tag: null };
   const admin = { auth:{...f.admin.auth, getUser:async bearer=>({data:{user:{id:bearer==='mine'?userId:'other'}}})},
     rpc:async (name, args) => {
       assert.equal(name,'prepare_notification_email_signin');
@@ -177,7 +177,7 @@ function alertFixture(role = 'venue', legacy = false, options = {}) {
   const mail={source:'notification',recipientId:userId,deliveryId:requestId,role,email:f.user.email};
   const link=(dest=path)=>service.notificationEmailUrl(admin,mail,dest);
   const token=url=>new URLSearchParams(new URL(url).hash.slice(1)).get('link');
-  const redeem=async(bearer,attempt,kind='media')=>legacy
+  const redeem=async(bearer,attempt,kind=receipt.review_kind)=>legacy
     ? review.redeemVenueReviewLink(admin,review.readVenueReviewToken(review.venueReviewToken(requestId,mail.email)),bearer,attempt,kind)
     : service.redeemNotificationEmail(admin,service.readNotificationEmailToken(token(await link()),path),bearer,attempt);
   return {...f,receipt,link,path,service,token,redeem,review,complete:(id=userId)=>service.completeNotificationEmail(admin,id,requestId)};
@@ -208,7 +208,7 @@ test('routine and club review emails remain usable until the matching account ar
       const result=await f.redeem(undefined,userId);
       assert.equal(result.account.id,userId);assert.equal(result.completionId,requestId);assert.equal(f.receipt.used_at,null);
     }
-    await assert.rejects(f.redeem(undefined,venueId),{status:409});
+    await assert.rejects(f.redeem(undefined,venueId),{status:409,code:'EMAIL_LINK_BUSY'});
     f.receipt.attempt_until='2001-01-01T00:00:00Z';
     assert.equal((await f.redeem(undefined,venueId)).account.role,role);
     await f.complete(venueId);assert.equal(f.receipt.used_at,null);
@@ -235,16 +235,33 @@ test('verified active identity and current club review permission are checked ag
   assert.throws(()=>mismatched.review.readVenueReviewToken(good.replace(requestId,userId)),{status:403});
 });
 
-test('provider errors, MFA and account conflicts preserve the email for the recipient',async()=>{
+test('provider errors and MFA preserve the email for the recipient without issuing a session',async()=>{
   const f=alertFixture('customer',false,{generateError:true});
   await assert.rejects(f.redeem(),/provider unavailable/);
   assert.equal(f.receipt.attempt_id,null);assert.equal(f.receipt.used_at,null);
   f.options.generateError=false;
-  await assert.rejects(f.redeem('other-account'),{status:409});
   f.user.factors=[{status:'verified'}];
+  await assert.rejects(f.redeem('other-account'),{status:403});
   assert.equal((await f.redeem()).signInRequired,true);
   const current=await f.redeem('mine');
   assert.equal(current.alreadySignedIn,true);assert.equal(current.completionId,requestId);assert.equal(f.receipt.used_at,null);
+});
+
+test('only an unused, eligible club review link can sign a different session into Approvals', async () => {
+  for (const mutate of [
+    f => { f.receipt.used_at = '2026-12-01T00:00:00Z'; },
+    f => { f.user.factors = [{ status: 'verified' }]; },
+    f => { f.access.permissions = []; },
+    f => { f.receipt.venue_id = null; },
+    f => { f.access.venueId = 'another-club'; },
+    f => { f.user.email = 'new@example.test'; },
+  ]) {
+    const f = alertFixture('venue', true, { review: 'dancer' });
+    mutate(f);
+    await assert.rejects(f.redeem('other-account'), { status: 403 });
+    assert.equal(f.receipt.attempt_id, null);
+    assert.equal(f.calls.length, 0);
+  }
 });
 
 async function pageFixture(options = {}) {
@@ -257,6 +274,7 @@ async function pageFixture(options = {}) {
   const response = page.GET(new Request('https://www.mydancr.com' + path)); const html = await response.text();
   const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
   const elements = {}, events = [], writes = [], navigations = [], timers = new Map();
+  let busyReplies = options.busyReplies || 0;
   let resumeExchange;
   const waiting = options.waitForResponse && new Promise(resolve => { resumeExchange = resolve; });
   let stored = options.existing || null;
@@ -265,12 +283,16 @@ async function pageFixture(options = {}) {
     assert.ok(tag, id);
     return elements[id] ||= { hidden: /\bhidden\b/.test(tag), addEventListener(_name, fn) { this.click = fn; } };
   } };
-  const result = options.signInRequired ? { ok:true, signInRequired:true } : options.alreadySignedIn ? { ok: true, alreadySignedIn: true } : { ok: true, account: { id: userId, role: options.role || 'venue', accountState: 'active' }, session: { accessToken: 'club-access', refreshToken: 'club-refresh' } };
+  const result = options.exchangeResult || (options.signInRequired ? { signInRequired: true } : {
+    account: { id: userId, role: options.role || 'venue', accountState: 'active' },
+    session: { accessToken: 'club-access', refreshToken: 'club-refresh' },
+    completionId: options.completionId,
+  });
   const tab = new Map(options.stashed ? [['mydancr:pending-review-login','synthetic-private-token']] : []);
   vm.runInNewContext(script, {
     URLSearchParams, JSON, Error, document, crypto:{randomUUID:()=>venueId}, AbortSignal: { timeout: () => undefined },
     window: { location: { hash: options.stashed || options.noProof ? '' : '#link=synthetic-private-token', replace: path => { events.push('navigate'); navigations.push(path); } },
-      setTimeout: fn => { timers.set(1, fn); return 1; }, clearTimeout: id => timers.delete(id),
+      setTimeout: (fn, ms) => { timers.set(ms, fn); return ms; }, clearTimeout: id => timers.delete(id),
       history: { replaceState: (...args) => { events.push('scrub'); assert.equal(args[2], path); if (options.historyBlocked) throw new Error('History blocked'); } },
       sessionStorage: { getItem: key => tab.get(key), setItem:(key,value)=>tab.set(key,value), removeItem: key => tab.delete(key) },
       localStorage: { getItem: () => stored, setItem: (_key, value) => { if (options.storageBlocked) throw new Error('Storage blocked'); stored = value; writes.push(value); events.push('save'); } } },
@@ -278,13 +300,19 @@ async function pageFixture(options = {}) {
       if (options.to) assert.equal(JSON.parse(init.body).to, options.to);
       assert.equal(JSON.parse(init.body).link,'synthetic-private-token');
       assert.equal(init.headers.authorization,options.authorization);
+      if (busyReplies-- > 0) return { ok:false, status:409, json:async()=>({ok:false,code:'EMAIL_LINK_BUSY'}) };
       if (waiting) await waiting;
       if (options.changeAccount) stored = 'newer-session';
-      return { ok: !options.failed, json: async () => options.failed ? { ok: false, error: 'Try again later.' } : { ...result, completionId: options.completionId } }; },
+      return { ok: !options.failed, json: async () => options.failed ? { ok: false, error: 'Try again later.' } : { ok: true, ...result } }; },
   });
   await new Promise(resolve => setImmediate(resolve));
   return { response, html, elements, events, writes, navigations, tab,
-    showSlowProgress() { for (const fn of timers.values()) fn(); timers.clear(); },
+    showSlowProgress() { timers.get(700)?.(); timers.delete(700); },
+    async releaseReservation(changeSession = false) {
+      if (changeSession) stored = 'newer-session';
+      timers.get(45000)();
+      await new Promise(resolve => setImmediate(resolve));
+    },
     async finishExchange() { resumeExchange(); await new Promise(resolve => setImmediate(resolve)); },
   };
 }
@@ -305,6 +333,25 @@ test('email sign-in shows recovery controls only after an error and needs no ext
   }
 });
 
+test('a competing open retries once after the reservation, without overwriting a newer session', async () => {
+  for (const opts of [{review:'dancer'}, {to:'/dashboard/venue#venue-guest-list'}]) {
+    const f = await pageFixture({...opts, busyReplies:1});
+    assert.equal(f.elements.progress.hidden, false);
+    assert.equal(f.elements.recovery.hidden, true);
+    assert.deepEqual(f.events, ['scrub','exchange']);
+    await f.releaseReservation();
+    assert.deepEqual(f.events, ['scrub','exchange','exchange','save','navigate']);
+  }
+  const changed = await pageFixture({review:'media', busyReplies:1});
+  await changed.releaseReservation(true);
+  assert.deepEqual(changed.events, ['scrub','exchange']);
+  assert.equal(changed.elements.recovery.hidden, false);
+  const busy = await pageFixture({review:'media', busyReplies:2});
+  await busy.releaseReservation();
+  assert.deepEqual(busy.events, ['scrub','exchange','exchange']);
+  assert.equal(busy.elements.recovery.hidden, false);
+});
+
 test('notification landing saves sign-in and an arrival marker before navigating to the exact destination',async()=>{
   for (const [role,to] of [['customer','/vip?requestId='+requestId+'#vip-requests'],['dancer','/dashboard/dancer?mediaClub='+venueId+'#dancer-profile-media-library'],['venue','/dashboard/venue#venue-guest-list']]) {
     const f=await pageFixture({role,to,completionId:requestId});
@@ -317,23 +364,59 @@ test('notification landing saves sign-in and an arrival marker before navigating
   }
 });
 
+test('notification links retry from another sign-in until the recipient reaches the destination', async () => {
+  for (const role of ['venue', 'dancer', 'customer']) {
+    const link = alertFixture(role);
+    const existing = JSON.stringify({ account: { id: 'other', role }, accessToken: 'other-account' });
+    const options = { to: link.path, existing, authorization: 'Bearer other-account' };
+    const blocked = await pageFixture({ ...options, storageBlocked: true, exchangeResult: await link.redeem('other-account', venueId) });
+    assert.deepEqual(blocked.events, ['scrub', 'exchange']);
+    assert.equal(blocked.tab.has('mydancr:email-arrival'), false);
+    assert.equal(link.receipt.used_at, null);
+    const retry = await pageFixture({ ...options, exchangeResult: await link.redeem('other-account', venueId) });
+    assert.deepEqual(retry.events, ['scrub', 'exchange', 'save', 'navigate']);
+    assert.deepEqual(retry.navigations, [link.path]);
+    assert.equal(JSON.parse(retry.writes[0]).account.id, userId);
+    assert.deepEqual(JSON.parse(retry.tab.get('mydancr:email-arrival')), {id:requestId, accountId:userId, to:link.path});
+    assert.equal(link.receipt.used_at, null);
+    await link.complete();
+    await assert.rejects(link.redeem('other-account', venueId), { status: 403 });
+    assert.equal(link.calls.filter(([name]) => name === 'generate').length, 2);
+  }
+});
+
 test('arrival is reported only from the signed-in destination and retried after a network failure',async()=>{
   const to='/dashboard/customer#customer-alerts', marker=JSON.stringify({id:requestId,accountId:userId,to});
+  const location={pathname:'/dashboard/customer',search:'',hash:'#customer-alerts'};
   let effect, saved=marker,current='wrong',requests=0;
   const timers=[],listeners=new Map();
+  const previousDraft='mydancr:vip-draft:v1:wrong', myDraft='mydancr:vip-draft:v1:'+userId;
+  const local=new Map([[previousDraft,'private'],[myDraft,'keep'],['mydancr:push-account','wrong']]);
+  const session=compile('src/lib/dancr/browser-session.ts',{}, {window:{navigator:{},localStorage:{
+    get length(){return local.size;}, key:index=>[...local.keys()][index],
+    getItem:key=>key==='dancrAuthSessionV1'?JSON.stringify({account:{id:current}}):local.get(key),
+    removeItem:key=>local.delete(key),
+  }}});
   const hook=compile('app/dashboard/useNotificationEmailArrival.ts',{
     react:{useEffect:cb=>{effect=cb;}},
+    '../../src/lib/dancr/browser-session':session,
     './dashboard-session':{readSession:()=>({account:{id:current}}),requestDashboardJson:async(path,opts)=>{
       assert.equal(path,'/api/auth/notification-login/complete');assert.deepEqual(JSON.parse(opts.body),{id:requestId});
       if (++requests===1) throw Error('offline');
     }},
-  },{window:{location:{pathname:'/dashboard/customer',search:'',hash:'#customer-alerts'},sessionStorage:{getItem:()=>saved,removeItem:()=>{saved=null;}},
+  },{window:{location,sessionStorage:{getItem:()=>saved,removeItem:()=>{saved=null;}},
     addEventListener:(name,fn)=>listeners.set(name,fn),removeEventListener:name=>listeners.delete(name)},
     setTimeout:fn=>{timers.push(fn);return fn;},clearTimeout:()=>{}});
   hook.useNotificationEmailArrival(undefined);effect();assert.equal(requests,0);
   hook.useNotificationEmailArrival(userId);const cleanup=effect();assert.equal(requests,0);
-  current=userId;await listeners.get('focus')();assert.equal(saved,marker);
+  current=userId;location.hash='#customer-support-section';
+  await listeners.get('focus')();assert.equal(requests,0);assert.equal(local.size,3);
+  location.hash='#customer-alerts';
+  await listeners.get('hashchange')();assert.equal(saved,marker);
+  assert.deepEqual([...local],[[myDraft,'keep']]);
+  local.set('mydancr:push-account',userId);
   await timers.shift()();assert.equal(requests,2);assert.equal(saved,null);cleanup();
+  assert.equal(local.get('mydancr:push-account'),userId);
 });
 
 test('approval landing page saves the club session before navigating, even from an admin session', async () => {
@@ -372,10 +455,39 @@ for (const [review,destination] of [['dancer','/dashboard/venue/approvals'],['me
     }
   });
   test(review+' review email reuses a matching authenticated club session', async () => {
+    const link = alertFixture('venue', true, { review });
+    const result = await link.redeem('mine');
+    assert.equal(result.alreadySignedIn, true);
+    assert.equal(link.calls.length, 0);
     const existing = JSON.stringify({account:{id:userId,role:'venue'},accessToken:'existing-club'});
-    const f = await pageFixture({review, existing, authorization:'Bearer existing-club', alreadySignedIn:true});
+    const f = await pageFixture({review, existing, authorization:'Bearer existing-club', exchangeResult:result});
     assert.deepEqual(f.events,['scrub','exchange','navigate']);
     assert.deepEqual(f.navigations,[destination]);
+    assert.equal(JSON.parse(f.tab.get('mydancr:email-arrival')).accountId,userId);
+  });
+  test(review+' review opens the verified recipient’s queue directly from a different sign-in', async () => {
+    const link = alertFixture('venue', true, { review });
+    const result = await link.redeem('other-account', venueId);
+    assert.equal(result.account.id, userId);
+    assert.equal(result.account.role, 'venue');
+    assert.equal(result.session.accessToken, 'club-access');
+    assert.equal(link.receipt.used_at, null);
+    const existing = JSON.stringify({account:{id:'other',role:'dancer'},accessToken:'other-account'});
+    const options = {review, existing, authorization:'Bearer other-account', exchangeResult:result};
+    const f = await pageFixture(options);
+    assert.deepEqual(f.events, ['scrub','exchange','save','navigate']);
+    assert.equal(f.elements.recovery.hidden, true);
+    assert.deepEqual(f.navigations, [destination]);
+    assert.equal(JSON.parse(f.writes[0]).account.id, userId);
+    const to = review === 'dancer' ? '/dashboard/venue#venue-dancer-approvals' : destination;
+    assert.deepEqual(JSON.parse(f.tab.get('mydancr:email-arrival')), {id:requestId, accountId:userId, to});
+    const newer = await pageFixture({...options, changeAccount:true});
+    assert.deepEqual(newer.events, ['scrub','exchange']);
+    assert.equal(newer.tab.has('mydancr:email-arrival'), false);
+    await link.complete('other');
+    assert.equal(link.receipt.used_at, null);
+    await link.complete();
+    assert.ok(link.receipt.used_at);
   });
 }
 

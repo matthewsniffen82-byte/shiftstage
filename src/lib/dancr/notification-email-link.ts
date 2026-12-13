@@ -4,7 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { PublicApiError } from "../api-error-policy";
 import { getServerEnv } from "../server-env";
 import { getAccountByUserId } from "./auth";
-import { notificationDestinationRole } from "./notification-email-path";
+import { EMAIL_OPEN_RESERVATION_MS, notificationDestinationRole } from "./notification-email-path";
 import { publicAppUrl } from "./public-app-url";
 import { getVenueAccess } from "./venue-access";
 import { issueVerifiedEmailSession } from "./venue-approval-link";
@@ -61,7 +61,10 @@ export async function redeemNotificationEmail(admin: SupabaseClient, claim: Retu
   const { data, error } = await admin.from("notification_email_signins")
     .select("recipient_id,recipient_role,email_tag,venue_id,review_kind,used_at").eq("id", claim.id).maybeSingle();
   if (error) throw error;
-  if (!data || data.recipient_role !== claim.role) return { signInRequired: true };
+  if (!data || data.recipient_role !== claim.role) {
+    if (bearer) throw unavailable();
+    return { signInRequired: true };
+  }
   const receipt = data;
   if (Boolean(receipt.review_kind) !== Boolean(review) || (review?.kind && review.kind !== receipt.review_kind)) throw unavailable();
 
@@ -82,7 +85,7 @@ export async function redeemNotificationEmail(admin: SupabaseClient, claim: Retu
     if (account.role === "venue") {
       const access = await getVenueAccess(admin, account.id);
       if (!access || (receipt.venue_id && access.venueId !== receipt.venue_id) ||
-          (review && !access.permissions.includes("manage_roster"))) throw unavailable();
+          (review && (!receipt.venue_id || !access.permissions.includes("manage_roster")))) throw unavailable();
     }
     return { account, email: user.email, needsSecondFactor: user.factors?.some(factor => factor.status === "verified") };
   }
@@ -90,12 +93,12 @@ export async function redeemNotificationEmail(admin: SupabaseClient, claim: Retu
   const { account, email, needsSecondFactor } = await confirmRecipient();
   if (bearer) {
     const current = await admin.auth.getUser(bearer);
-    if (!current.error && current.data.user) {
-      if (current.data.user.id !== account.id) {
-        throw new PublicApiError("CONFLICT", "You’re signed in to a different MyDancr account. Sign out, then reopen this email.", 409);
-      }
-      return { alreadySignedIn: true, completionId: receipt.used_at ? undefined : claim.id };
+    if (!current.error && current.data.user?.id === account.id) {
+      return { alreadySignedIn: true, recipientId: account.id, completionId: receipt.used_at ? undefined : claim.id };
     }
+    // The signed link selects the recipient. A different browser session is
+    // never reused, even as a fallback when the link cannot issue a session.
+    if (receipt.used_at || needsSecondFactor) throw unavailable();
   }
   if (receipt.used_at) return { signInRequired: true };
   if (needsSecondFactor) return { signInRequired: true, completionId: claim.id, recipientId: account.id };
@@ -103,12 +106,12 @@ export async function redeemNotificationEmail(admin: SupabaseClient, claim: Retu
   // A temporary reservation serializes competing browsers. Abandoned attempts release automatically.
   const now = Date.now();
   const reservation = await admin.from("notification_email_signins")
-    .update({ attempt_id: attempt, attempt_until: new Date(now + 45_000).toISOString() })
+    .update({ attempt_id: attempt, attempt_until: new Date(now + EMAIL_OPEN_RESERVATION_MS).toISOString() })
     .eq("id", claim.id).is("used_at", null)
     .or(`attempt_id.is.null,attempt_id.eq.${attempt},attempt_until.lt.${new Date(now).toISOString()}`)
     .select("id").maybeSingle();
   if (reservation.error) throw reservation.error;
-  if (!reservation.data) throw new PublicApiError("CONFLICT", "This link is being opened in another window. Try again shortly.", 409);
+  if (!reservation.data) throw new PublicApiError("EMAIL_LINK_BUSY", "This link is being opened in another window. Try again shortly.", 409);
   try {
     const result = await issueVerifiedEmailSession(admin, account.id, email, async () => {
       const fresh = await confirmRecipient();

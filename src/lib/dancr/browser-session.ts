@@ -150,11 +150,24 @@ export function clearBrowserAuthSession() {
   }
 }
 
-function clearVipDrafts() {
+// Standalone email pages save the session before loading the dashboard.
+// On arrival, discard only data that belongs to a previous sign-in.
+export function clearPreviousEmailSessionData(accountId: string) {
+  if (!accountId || readBrowserAuthSession()?.account?.id !== accountId) return;
+  clearVipDrafts(accountId);
+  try {
+    const pushAccount = window.localStorage.getItem("mydancr:push-account");
+    if (pushAccount && pushAccount !== accountId) void clearCustomerPushDevice();
+  } catch { /* Push storage is optional. */ }
+}
+
+function clearVipDrafts(keepAccountId?: string) {
   try {
     for (let index = window.localStorage.length - 1; index >= 0; index -= 1) {
       const key = window.localStorage.key(index) || "";
-      if (key.startsWith("mydancr:vip-draft:v1:")) window.localStorage.removeItem(key);
+      if (key.startsWith("mydancr:vip-draft:v1:") && (!keepAccountId || key !== "mydancr:vip-draft:v1:" + keepAccountId)) {
+        window.localStorage.removeItem(key);
+      }
     }
   } catch { /* Draft storage is optional. */ }
 }

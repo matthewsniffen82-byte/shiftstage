@@ -1,5 +1,6 @@
 "use client";
 import { useEffect } from "react";
+import { clearPreviousEmailSessionData } from "../../src/lib/dancr/browser-session";
 import { readSession, requestDashboardJson } from "./dashboard-session";
 
 export function useNotificationEmailArrival(accountId: string | null | undefined) {
@@ -22,6 +23,7 @@ export function useNotificationEmailArrival(accountId: string | null | undefined
       const { pathname, search, hash } = window.location;
       if (busy || controller.signal.aborted || arrival.to !== pathname + search + hash ||
           readSession()?.account?.id !== accountId || window.sessionStorage.getItem(key) !== snapshot) return;
+      if (!attempts) clearPreviousEmailSessionData(arrival.accountId);
       busy = true;
       try {
         await requestDashboardJson("/api/auth/notification-login/complete", {

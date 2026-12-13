@@ -1,3 +1,6 @@
+// An abandoned exchange can delay another window, but cannot retire the email.
+export const EMAIL_OPEN_RESERVATION_MS = 45_000;
+
 const dashboardPath = /^\/dashboard\/(venue|dancer|customer)(?:\?(alert|mediaClub)=[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})?(?:#([a-z][a-z0-9-]{0,70}))?$/i;
 const vipPath = /^\/vip(?:\?(?:requestId|venueId)=[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})?(?:#vip-(?:requests|plan))?$/i;
 const sections = {

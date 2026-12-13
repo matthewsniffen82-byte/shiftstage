@@ -1,5 +1,5 @@
 import { BROWSER_AUTH_SESSION_KEY } from "@/src/lib/dancr/browser-session";
-import { notificationDestinationRole } from "@/src/lib/dancr/notification-email-path";
+import { EMAIL_OPEN_RESERVATION_MS, notificationDestinationRole } from "@/src/lib/dancr/notification-email-path";
 import { createRootContentSecurityPolicy } from "@/src/lib/security/root-content-security-policy.mjs";
 
 export const runtime = "nodejs";
@@ -13,8 +13,9 @@ export function GET(request: Request) {
   const to = url.searchParams.get("to");
   const role = notification ? notificationDestinationRole(to) : "venue";
   if (!role) return new Response("Invalid email destination.",{status:400,headers:{"cache-control":"no-store"}});
-  const kind = url.searchParams.get("review");
-  const review = kind === "dancer" || kind === "media";
+  const requestedReview = notification ? null : url.searchParams.get("review");
+  const kind = requestedReview === "dancer" || requestedReview === "media" ? requestedReview : null;
+  const review = kind !== null;
   const destination = notification ? to! : kind === "media" ? "/dashboard/venue#venue-media-reviews" : review ? "/dashboard/venue/approvals" : "/dashboard/venue";
   const landingPath = notification ? "/auth/notification?to="+encodeURIComponent(destination) : "/auth/venue-approval" + (review ? "?review=" + kind : "");
   const heading = notification ? "Opening your notification" : "Opening your Club dashboard";
@@ -50,6 +51,8 @@ export function GET(request: Request) {
       async function openLink(){
         if(busy)return;
         busy=true;recovery.hidden=true;progress.hidden=true;
+        var opening=${JSON.stringify(heading + "…")};
+        progress.textContent=opening;
         var progressTimer=window.setTimeout(function(){progress.hidden=false;},700);
         try{
           if(!link&&notification){window.location.replace(destination);return;}
@@ -63,22 +66,42 @@ export function GET(request: Request) {
           if((notification||review)&&previous){
             try{var current=JSON.parse(previous);if(current?.accessToken)headers.authorization='Bearer '+current.accessToken;}catch{}
           }
-          var response=await fetch(notification?'/api/auth/notification-login':'/api/venue/approval-login',{method:'POST',headers:headers,body:JSON.stringify(notification?{link:link,to:destination,attempt:attempt}:{link:link,review:${JSON.stringify(kind)},attempt:attempt}),cache:'no-store',signal:AbortSignal.timeout(25000)});
-          var data=await response.json();
-          if(review&&!notification&&response.status===403&&!previous){window.location.replace(destination);return;}
+          var endpoint=notification?'/api/auth/notification-login':'/api/venue/approval-login';
+          var body=JSON.stringify(notification?{link:link,to:destination,attempt:attempt}:{link:link,review:${JSON.stringify(kind)},attempt:attempt});
+          function checkSession(){
+            if(window.localStorage.getItem(key)!==previous)throw new Error('Your sign-in changed in another window. Open the email link again to continue.');
+          }
+          async function exchange(){
+            var response=await fetch(endpoint,{method:'POST',headers:headers,body:body,cache:'no-store',signal:AbortSignal.timeout(25000)});
+            var data=await response.json();
+            return {response,data};
+          }
+          var {response,data}=await exchange();
+          if(response.status===409&&data.code==='EMAIL_LINK_BUSY'){
+            checkSession();
+            progress.textContent='Another window started opening this link. We’ll try again automatically in ${EMAIL_OPEN_RESERVATION_MS / 1000} seconds.';
+            progress.hidden=false;
+            await new Promise(resolve=>window.setTimeout(resolve,${EMAIL_OPEN_RESERVATION_MS}));
+            checkSession();
+            progress.textContent=opening;
+            ({response,data}=await exchange());
+          }
+          checkSession();
+          if(review&&response.status===403&&!previous){window.location.replace(destination);return;}
           if(!response.ok||!data.ok)throw new Error(data.error||'Unable to sign in. Please try this email link again.');
-          if(window.localStorage.getItem(key)!==previous)throw new Error('Your sign-in changed in another window. Open the email link again to continue.');
+          var reuse=(notification||review)&&headers.authorization&&data.alreadySignedIn;
+          var manual=(notification||review)&&data.signInRequired;
+          if(!reuse&&!manual){
+            if(!data.session?.accessToken||!data.session?.refreshToken||!data.account?.id||data.account?.role!==role||data.account?.accountState!=='active')throw new Error('Unable to confirm your account. Please try again.');
+            var saved=JSON.stringify({...data.session,account:data.account});
+            window.localStorage.setItem(key,saved);
+            if(window.localStorage.getItem(key)!==saved)throw new Error('Unable to save your sign-in in this browser. Allow site storage and try again.');
+          }
           if(data.completionId){
-            var accountId=data.recipientId||(data.alreadySignedIn?current?.account?.id:data.account?.id);
+            var accountId=data.recipientId||(reuse?current?.account?.id:data.account?.id);
             var arrival=destination==='/dashboard/venue/approvals'?'/dashboard/venue#venue-dancer-approvals':destination;
             window.sessionStorage.setItem('mydancr:email-arrival',JSON.stringify({id:data.completionId,accountId:accountId,to:arrival}));
           }
-          if((notification||review)&&data.signInRequired){window.location.replace(destination);return;}
-          if((review||notification)&&headers.authorization&&data.alreadySignedIn){window.location.replace(destination);return;}
-          if(!data.session?.accessToken||!data.session?.refreshToken||!data.account?.id||data.account?.role!==role||data.account?.accountState!=='active')throw new Error('Unable to confirm your account. Please try again.');
-          var saved=JSON.stringify({...data.session,account:data.account});
-          window.localStorage.setItem(key,saved);
-          if(window.localStorage.getItem(key)!==saved)throw new Error('Unable to save your sign-in in this browser. Allow site storage and try again.');
           window.location.replace(destination);
         }catch(error){
           window.clearTimeout(progressTimer);progress.hidden=true;
