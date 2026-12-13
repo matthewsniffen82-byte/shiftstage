@@ -48,10 +48,42 @@ test('Safari, Chrome and unavailable canvas keep the existing badge appearance',
   }
 });
 
-test('Android signup protects only the current step with an opaque brand violet pixel', async () => {
-  const styles = postcss.parse(readFileSync('public/dancr-auth.v1.css', 'utf8'));
+async function assertBrandVioletPixel(value) {
   const tokens = readFileSync('public/dancr-brand-tokens.v1.css', 'utf8');
   const violet = tokens.match(/--dancr-color-brand-primary:\s*#([\da-f]{6});/i)[1];
+  const png = value.match(/^url\("data:image\/png;base64,([^"]+)"\)$/);
+  assert.ok(png);
+  const { data, info } = await sharp(Buffer.from(png[1], 'base64')).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  assert.deepEqual([info.width, info.height], [1, 1]);
+  assert.equal(data.toString('hex'), violet + 'ff');
+}
+
+test('Android home header clips brand violet to the final r and keeps native high contrast', async () => {
+  const css = postcss.parse(readFileSync('public/dancr-ui-consistency.v1.css', 'utf8'));
+  const selector = 'html:is(.is-android, .is-samsung-browser) header #brandHome .mydancr-live-logo .violet-r';
+  const fills = [];
+  css.walkRules(selector, rule => fills.push(rule));
+  assert.equal(fills.length, 1);
+  const [rule] = fills;
+  assert.equal(rule.parent.name, 'supports');
+  assert.match(rule.parent.params, /-webkit-background-clip: text.*-webkit-text-fill-color: transparent/);
+  assert.equal(rule.parent.parent.params, 'dancr-palette.android-discovery');
+  assert.equal(rule.parent.parent.parent.params, 'screen and (forced-colors: none)');
+  const props = Object.fromEntries(rule.nodes.filter(node => node.type === 'decl').map(node => [node.prop, node]));
+  for (const key of ['-webkit-background-clip', 'background-clip']) {
+    assert.equal(props[key].value, 'text');
+    assert.ok(props[key].important);
+  }
+  assert.equal(props['-webkit-text-fill-color'].value, 'transparent');
+  assert.ok(props['-webkit-text-fill-color'].important);
+  assert.equal(props['background-color'].value, 'var(--dancr-color-brand-primary)');
+  assert.ok(props['background-image'].important);
+  await assertBrandVioletPixel(props['background-image'].value);
+  assert.equal(props['margin-inline-end'].value, '-' + props['padding-inline-end'].value);
+});
+
+test('Android signup protects only the current step with an opaque brand violet pixel', async () => {
+  const styles = postcss.parse(readFileSync('public/dancr-auth.v1.css', 'utf8'));
   const prefix = 'html:is(.is-android, .is-samsung-browser) body.dancr-button-system ';
   const fills = [];
   styles.walkDecls('background-image', decl => {
@@ -66,9 +98,5 @@ test('Android signup protects only the current step with an opaque brand violet 
     prefix + '.account-shell .signup-track > i:first-child',
     prefix + '#dancer-dashboard .dancer-onboarding-progress-track > .is-current',
   ]);
-  const png = fill.value.match(/^url\("data:image\/png;base64,([^"]+)"\)$/);
-  assert.ok(png);
-  const { data, info } = await sharp(Buffer.from(png[1], 'base64')).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
-  assert.deepEqual([info.width, info.height], [1, 1]);
-  assert.equal(data.toString('hex'), violet + 'ff');
+  await assertBrandVioletPixel(fill.value);
 });

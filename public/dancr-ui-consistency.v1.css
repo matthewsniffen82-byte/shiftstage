@@ -1987,6 +1987,21 @@ html body.dancer-directory-active.dancr-button-system > .app main.stack > sectio
 
 @media screen and (forced-colors: none) {
   @layer dancr-palette.android-discovery {
+    /* Android can recolor live text in dark mode. Clip the same opaque violet
+       pixel used by the signup progress bar to the existing letter. */
+    @supports (-webkit-background-clip: text) and (-webkit-text-fill-color: transparent) {
+      html:is(.is-android, .is-samsung-browser) header #brandHome .mydancr-live-logo .violet-r {
+        background-color: var(--dancr-color-brand-primary) !important;
+        background-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADElEQVQImWPI1fgPAAKaAZX87Fw3AAAAAElFTkSuQmCC") !important;
+        -webkit-background-clip: text !important;
+        background-clip: text !important;
+        -webkit-text-fill-color: transparent !important;
+        /* Cover the overhang from negative letter spacing without widening the logo. */
+        padding-inline-end: 0.07em;
+        margin-inline-end: -0.07em;
+      }
+    }
+
     /* Signed-out header actions sit directly on the backdrop. The account
      * button switches to its circular icon style after sign-in. */
     html.is-android header .utility-menu > :is(#accountBtn:not(.account-icon-btn), #guestMenuBtn) {
