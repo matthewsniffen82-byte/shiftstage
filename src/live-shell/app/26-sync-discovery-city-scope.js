@@ -75,6 +75,7 @@
       syncCityPickerSelection(citySelect.value);
       closeCityPicker(true);
       if (changed) citySelect.dispatchEvent(new Event("change", { bubbles: true }));
+      else document.body.classList.add("discovery-hero-collapsed");
     }
 
     if (cityPickerField && citySelectButton && citySelectPanel) {
@@ -142,6 +143,7 @@
     });
 
     citySelect.addEventListener("change", () => {
+      document.body.classList.add("discovery-hero-collapsed");
       userLocationOutsideMarkets = false;
       userLocation = null;
       syncCityPickerSelection(citySelect.value);
@@ -387,6 +389,7 @@
         userLocation = requestedLocation;
         userLocationOutsideMarkets = false;
         citySelect.value = nearestMarket.city;
+        document.body.classList.add("discovery-hero-collapsed");
         closeCityPicker(true);
         tonightExpanded = false;
         dancersExpanded = false;
@@ -736,9 +739,13 @@
       return `<button class="mydancr-refresh-button" type="button" data-discovery-refresh aria-label="Refresh clubs" title="Refresh clubs" aria-busy="${discoveryRefreshPending}"${discoveryRefreshPending ? " disabled" : ""}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 12a9 9 0 1 1-9-9c2.5 0 4.9 1 6.7 2.8L21 8"></path><path d="M21 3v5h-5"></path></svg></button>`;
     }
 
+    function discoveryRefreshSubject(tab) {
+      return tab === "tv" ? "videos" : tab === "dancers" ? "dancers" : "clubs";
+    }
+
     function syncDiscoveryRefreshButtons() {
       document.querySelectorAll("[data-discovery-refresh]").forEach((button) => {
-        const label = button.id === "discoveryRefresh" && activeTab === "dancers" ? "Refresh dancers" : "Refresh clubs";
+        const label = button.id === "discoveryRefresh" ? `Refresh ${discoveryRefreshSubject(activeTab)}` : "Refresh clubs";
         button.disabled = discoveryRefreshPending;
         button.setAttribute("aria-busy", String(discoveryRefreshPending));
         button.setAttribute("aria-label", label);
@@ -747,20 +754,28 @@
     }
 
     async function refreshDiscoveryManually() {
-      if (internalProfileFrameId || discoveryRefreshPending || !["dancers", "venues"].includes(activeTab)) return;
+      if (internalProfileFrameId || discoveryRefreshPending || !["dancers", "tv", "venues"].includes(activeTab)) return;
       const city = citySelect.value;
       const tab = activeTab;
-      const subject = tab === "dancers" ? "dancers" : "clubs";
-      if (liveDiscoveryIsLoading(city) || liveMarketRefreshes.has(city)) {
-        showToast(`${tab === "dancers" ? "Dancers" : "Clubs"} are already loading. Please wait a moment.`);
+      const subject = discoveryRefreshSubject(tab);
+      const name = subject[0].toUpperCase() + subject.slice(1);
+      const loading = tab === "tv" ? homeTvFeedStatus === "loading" || homeTvFeedAbort
+        : liveDiscoveryIsLoading(city) || liveMarketRefreshes.has(city);
+      if (loading) {
+        showToast(`${name} are already loading. Please wait a moment.`);
         return;
       }
       discoveryRefreshPending = true;
       syncDiscoveryRefreshButtons();
       try {
-        const refreshed = await refreshVisibleHomeDiscovery({ bypassCache: true });
+        const refreshed = tab === "tv"
+          ? await loadHomeTvFeed(city, homeTvFeedVenueId, homeTvFeedSelectedVideoId, { refresh: true })
+          : await refreshVisibleHomeDiscovery({ bypassCache: true });
+        // A new TV scope (including a different club in the same city) cancels the old request.
+        if (tab === "tv" && refreshed === undefined) return;
         if (citySelect.value === city && activeTab === tab) {
-          showToast(refreshed ? (tab === "dancers" ? "Dancers refreshed" : "Club information refreshed") : `Could not refresh ${subject}. Please try again.`);
+          const success = tab === "venues" ? "Club information refreshed" : `${name} refreshed`;
+          showToast(refreshed ? success : `Could not refresh ${subject}. Please try again.`);
         }
       } catch {
         if (citySelect.value === city && activeTab === tab) showToast(`Could not refresh ${subject}. Please try again.`);

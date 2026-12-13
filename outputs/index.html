@@ -41807,7 +41807,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
           <div class="count" id="tabCount">0 results</div>
           <button class="mydancr-refresh-button" id="discoveryRefresh" type="button" data-discovery-refresh aria-label="Refresh dancers" title="Refresh dancers" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 12a9 9 0 1 1-9-9c2.5 0 4.9 1 6.7 2.8L21 8"></path><path d="M21 3v5h-5"></path></svg></button>
         </div>
-        <p class="roster-participation-note venue-directory-roster-note">Only participating MyDancr dancers are shown. Additional dancers may be working at each club.</p>
+        <p class="roster-participation-note venue-directory-roster-note">Only participating MyDancr dancers are shown.</p>
         <div class="list" id="results"></div>
         <button
           class="home-feed-return-home"
@@ -62845,7 +62845,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       results.setAttribute("aria-label", `Approved dancers ${locationPhrase}, filtered by working status`);
       const gridMarkup = `
         ${dancerDirectoryFilterMarkup(profiles, city)}
-        <p class="roster-participation-note">Only participating MyDancr dancers are shown. Additional dancers may be working at each club.</p>
+        <p class="roster-participation-note">Only participating MyDancr dancers are shown.</p>
         ${sectionMarkup}
         ${visibleCount ? "" : `<div class="dancer-directory-filter-empty home-results-empty" role="status">${escapeHtml(moreProfiles ? "Checking the remaining dancers…" : emptyLabels[dancerDirectoryFilter] || `No dancers ${locationPhrase} yet.`)}</div>`}
       `;
@@ -63260,7 +63260,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       updateHomeLiveSummary(city);
       const expectsVenueProfile = activeTab === "venues" && Boolean(selectedVenueName);
       const discoveryRefresh = document.getElementById("discoveryRefresh");
-      if (discoveryRefresh) discoveryRefresh.hidden = !["dancers", "venues"].includes(activeTab) || expectsVenueProfile;
+      if (discoveryRefresh) discoveryRefresh.hidden = !["dancers", "tv", "venues"].includes(activeTab) || expectsVenueProfile;
       syncDiscoveryRefreshButtons();
       document.body.classList.toggle("venue-full-view-open", expectsVenueProfile);
       results.classList.toggle("venue-profile-overlay", expectsVenueProfile);
@@ -63312,7 +63312,18 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       }
       // The heading describes the whole city/club scope. Status tabs carry
       // their own counts and must not change this total when selected.
-      const dancerTotal = activeTab === "dancers" ? discoveryDancerCount(city) : null;
+      let dancerTotal = activeTab === "dancers" ? discoveryDancerCount(city) : null;
+      if (activeTab === "dancers" && venueFilter === "all" && !userLocationOutsideMarkets) {
+        // A status-filtered response contains only one list. Use both filter
+        // counts for the directory total, even on a city with just one page.
+        const page = discoveryMarket(city)?.pagination;
+        if (page?.filter === "now" || page?.filter === "not_now") {
+          const now = discoveryWorkingNowCount(city);
+          const off = page.filter === "not_now" && !hasMoreDiscovery(city)
+            ? allItems.length : page.statusCounts?.not_now;
+          if (now.count !== null && !now.partial && Number.isSafeInteger(off)) dancerTotal = now.count + off;
+        }
+      }
       const resultCount = dancerTotal ?? allItems.length;
       const resultCountLabel = activeTab === "venues"
         ? `${resultCount} club${resultCount === 1 ? "" : "s"}`
@@ -64373,6 +64384,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
     function returnToHomeDiscoveryMain() {
       if (profileBackdrop.classList.contains("show")) return false;
       activateHomeDestination("dancers", { dancerFilter: "now", scroll: false });
+      document.body.classList.remove("discovery-hero-collapsed");
       window.requestAnimationFrame(() => {
         window.scrollTo({ top: 0, left: 0, behavior: "smooth" });
       });
@@ -65498,7 +65510,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
 
       const feedScope = venueFilter ? `at ${venueFilter.name}` : discoveryLocationPhrase(city);
       setHomeTvFeedCount(
-        venueFilter || city === ALL_CITIES ? `${homeTvFeedVideos.length} videos` : `${homeTvFeedVideos.length} citywide`,
+        `${homeTvFeedVideos.length} video${homeTvFeedVideos.length === 1 ? "" : "s"}`,
         venueFilter,
       );
       results.setAttribute(
@@ -65783,7 +65795,9 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       } finally {
         if (homeTvFeedAbort === controller) homeTvFeedAbort = null;
       }
-      if (activeTab === "tv" && citySelect.value === city) renderHomeTvFeed(city);
+      if (activeTab !== "tv" || citySelect.value !== city) return;
+      renderHomeTvFeed(city);
+      return homeTvFeedStatus === "ready";
     }
 
     function resolveVenueByName(venueName, city = citySelect.value) {
@@ -69272,6 +69286,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
 
     function activateHomeDestination(nextTab, options = {}) {
       if (!homeDestinationOrder.includes(nextTab)) return false;
+      if (nextTab !== activeTab) document.body.classList.add("discovery-hero-collapsed");
       const previousDestinationIndex = homeDestinationOrder.indexOf(activeTab);
       const nextDestinationIndex = homeDestinationOrder.indexOf(nextTab);
       const transitionDirection = Math.sign(nextDestinationIndex - previousDestinationIndex);
@@ -69620,6 +69635,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       syncCityPickerSelection(citySelect.value);
       closeCityPicker(true);
       if (changed) citySelect.dispatchEvent(new Event("change", { bubbles: true }));
+      else document.body.classList.add("discovery-hero-collapsed");
     }
 
     if (cityPickerField && citySelectButton && citySelectPanel) {
@@ -69687,6 +69703,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
     });
 
     citySelect.addEventListener("change", () => {
+      document.body.classList.add("discovery-hero-collapsed");
       userLocationOutsideMarkets = false;
       userLocation = null;
       syncCityPickerSelection(citySelect.value);
@@ -69932,6 +69949,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         userLocation = requestedLocation;
         userLocationOutsideMarkets = false;
         citySelect.value = nearestMarket.city;
+        document.body.classList.add("discovery-hero-collapsed");
         closeCityPicker(true);
         tonightExpanded = false;
         dancersExpanded = false;
@@ -70281,9 +70299,13 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       return `<button class="mydancr-refresh-button" type="button" data-discovery-refresh aria-label="Refresh clubs" title="Refresh clubs" aria-busy="${discoveryRefreshPending}"${discoveryRefreshPending ? " disabled" : ""}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 12a9 9 0 1 1-9-9c2.5 0 4.9 1 6.7 2.8L21 8"></path><path d="M21 3v5h-5"></path></svg></button>`;
     }
 
+    function discoveryRefreshSubject(tab) {
+      return tab === "tv" ? "videos" : tab === "dancers" ? "dancers" : "clubs";
+    }
+
     function syncDiscoveryRefreshButtons() {
       document.querySelectorAll("[data-discovery-refresh]").forEach((button) => {
-        const label = button.id === "discoveryRefresh" && activeTab === "dancers" ? "Refresh dancers" : "Refresh clubs";
+        const label = button.id === "discoveryRefresh" ? `Refresh ${discoveryRefreshSubject(activeTab)}` : "Refresh clubs";
         button.disabled = discoveryRefreshPending;
         button.setAttribute("aria-busy", String(discoveryRefreshPending));
         button.setAttribute("aria-label", label);
@@ -70292,20 +70314,28 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
     }
 
     async function refreshDiscoveryManually() {
-      if (internalProfileFrameId || discoveryRefreshPending || !["dancers", "venues"].includes(activeTab)) return;
+      if (internalProfileFrameId || discoveryRefreshPending || !["dancers", "tv", "venues"].includes(activeTab)) return;
       const city = citySelect.value;
       const tab = activeTab;
-      const subject = tab === "dancers" ? "dancers" : "clubs";
-      if (liveDiscoveryIsLoading(city) || liveMarketRefreshes.has(city)) {
-        showToast(`${tab === "dancers" ? "Dancers" : "Clubs"} are already loading. Please wait a moment.`);
+      const subject = discoveryRefreshSubject(tab);
+      const name = subject[0].toUpperCase() + subject.slice(1);
+      const loading = tab === "tv" ? homeTvFeedStatus === "loading" || homeTvFeedAbort
+        : liveDiscoveryIsLoading(city) || liveMarketRefreshes.has(city);
+      if (loading) {
+        showToast(`${name} are already loading. Please wait a moment.`);
         return;
       }
       discoveryRefreshPending = true;
       syncDiscoveryRefreshButtons();
       try {
-        const refreshed = await refreshVisibleHomeDiscovery({ bypassCache: true });
+        const refreshed = tab === "tv"
+          ? await loadHomeTvFeed(city, homeTvFeedVenueId, homeTvFeedSelectedVideoId, { refresh: true })
+          : await refreshVisibleHomeDiscovery({ bypassCache: true });
+        // A new TV scope (including a different club in the same city) cancels the old request.
+        if (tab === "tv" && refreshed === undefined) return;
         if (citySelect.value === city && activeTab === tab) {
-          showToast(refreshed ? (tab === "dancers" ? "Dancers refreshed" : "Club information refreshed") : `Could not refresh ${subject}. Please try again.`);
+          const success = tab === "venues" ? "Club information refreshed" : `${name} refreshed`;
+          showToast(refreshed ? success : `Could not refresh ${subject}. Please try again.`);
         }
       } catch {
         if (citySelect.value === city && activeTab === tab) showToast(`Could not refresh ${subject}. Please try again.`);

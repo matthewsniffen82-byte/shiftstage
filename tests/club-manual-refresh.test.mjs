@@ -33,7 +33,7 @@ function fixture(load = async () => true) {
     validateStoredAuthSession: async () => {},
     consumePublicDiscoveryRefreshRequest() {}, syncDeviceSavedDealPasses() {}, isCustomerSession: () => false,
   });
-  for (const name of ['discoveryRefreshButtonMarkup', 'syncDiscoveryRefreshButtons', 'refreshDiscoveryManually', 'refreshVisibleHomeDiscovery', 'refreshRestoredPublicGrid']) {
+  for (const name of ['discoveryRefreshButtonMarkup', 'discoveryRefreshSubject', 'syncDiscoveryRefreshButtons', 'refreshDiscoveryManually', 'refreshVisibleHomeDiscovery', 'refreshRestoredPublicGrid']) {
     vm.runInContext(extract(source, name), context);
   }
   const eventsStart = source.indexOf('    window.setInterval(() => { void refreshVisibleHomeDiscovery(');
@@ -203,16 +203,42 @@ test('dancer refresh retains the city and filters, fetches fresh data, and label
   assert.deepEqual(notices, ['Dancers refreshed']);
 });
 
-test('refresh controls appear on dancer and club grids, but not the TV feed or an open club heading', () => {
+test('all three discovery pages show refresh, while an open club keeps only its roster refresh', () => {
   const render = readFileSync(new URL('../src/live-shell/app/20-render.js', import.meta.url), 'utf8');
   const start = render.indexOf('      const discoveryRefresh =');
   const end = render.indexOf('      syncDiscoveryRefreshButtons();', start);
   const button = {};
   const context = vm.createContext({ document: { getElementById: () => button } });
-  for (const [tab, profile, hidden] of [['dancers', false, false], ['venues', false, false], ['tv', false, true], ['venues', true, true]]) {
+  for (const [tab, profile, hidden] of [['dancers', false, false], ['venues', false, false], ['tv', false, false], ['venues', true, true]]) {
     Object.assign(context, { activeTab: tab, expectsVenueProfile: profile });
     vm.runInContext('{'+render.slice(start,end)+'}', context);
     assert.equal(button.hidden, hidden, `${tab}, profile=${profile}`);
+  }
+});
+
+test('TV refresh keeps the club and selected video, ignores double taps and reports only current requests', async () => {
+  for (const result of [true, false, undefined]) {
+    const { context, requests, notices, buttons } = fixture();
+    const deferred = Promise.withResolvers();
+    const loads = [];
+    Object.assign(context, {
+      activeTab: 'tv', homeTvFeedStatus: 'ready', homeTvFeedAbort: null,
+      homeTvFeedVenueId: 'rhino', homeTvFeedSelectedVideoId: 'video-3',
+      loadHomeTvFeed(city, club, video, options) {
+        loads.push({ city, club, video, ...options });
+        return deferred.promise;
+      },
+    });
+    const pending = context.refreshDiscoveryManually();
+    await context.refreshDiscoveryManually();
+    assert.deepEqual(loads, [{ city: 'Las Vegas', club: 'rhino', video: 'video-3', refresh: true }]);
+    assert.deepEqual(requests, [], 'refresh the video feed, not the directory');
+    assert.equal(buttons[0].attributes['aria-label'], 'Refresh videos');
+    assert.equal(buttons[0].disabled, true);
+    deferred.resolve(result);
+    await pending;
+    assert.equal(buttons[0].disabled, false);
+    assert.deepEqual(notices, result === undefined ? [] : [result ? 'Videos refreshed' : 'Could not refresh videos. Please try again.']);
   }
 });
 

@@ -631,6 +631,7 @@
 
     function activateHomeDestination(nextTab, options = {}) {
       if (!homeDestinationOrder.includes(nextTab)) return false;
+      if (nextTab !== activeTab) document.body.classList.add("discovery-hero-collapsed");
       const previousDestinationIndex = homeDestinationOrder.indexOf(activeTab);
       const nextDestinationIndex = homeDestinationOrder.indexOf(nextTab);
       const transitionDirection = Math.sign(nextDestinationIndex - previousDestinationIndex);

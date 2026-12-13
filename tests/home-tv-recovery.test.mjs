@@ -73,7 +73,7 @@ test("a challenged TV request offers document verification instead of replaying 
 test("ordinary forbidden responses remain ordinary errors without initiating verification", async () => {
   const f = fixture();
   f.context.fetch = async () => Response.json({ ok: false }, { status: 403 });
-  await f.load();
+  assert.equal(await f.load(), false);
   assert.equal(f.context.homeTvFeedStatus, "error");
   assert.equal(f.context.results.children[0].className, "locked");
   assert.equal(f.context.results.children[0].attributes.role, "alert");
@@ -84,7 +84,7 @@ test("ordinary forbidden responses remain ordinary errors without initiating ver
 test("an empty TV response uses a neutral status, not a clipped warning badge", async () => {
   const f = fixture();
   f.context.fetch = async () => Response.json({ ok: true, videos: [] });
-  await f.load();
+  assert.equal(await f.load(), true);
   assert.equal(f.context.homeTvFeedStatus, "ready");
   assert.equal(f.context.results.children.length, 1);
   const state = f.context.results.children[0];
@@ -125,7 +125,7 @@ test("manual TV retry bypasses a stale response and renders recovered videos", a
   };
   await f.load();
   assert.equal(requests[0].cache, "default");
-  await f.button().listeners.click();
+  assert.equal(await f.button().listeners.click(), true);
   assert.equal(f.context.homeTvFeedStatus, "ready");
   assert.equal(f.context.results.children[0].video.id, "recovered");
   assert.equal(requests[1].cache, "no-store");

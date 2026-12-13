@@ -30,7 +30,7 @@
       updateHomeLiveSummary(city);
       const expectsVenueProfile = activeTab === "venues" && Boolean(selectedVenueName);
       const discoveryRefresh = document.getElementById("discoveryRefresh");
-      if (discoveryRefresh) discoveryRefresh.hidden = !["dancers", "venues"].includes(activeTab) || expectsVenueProfile;
+      if (discoveryRefresh) discoveryRefresh.hidden = !["dancers", "tv", "venues"].includes(activeTab) || expectsVenueProfile;
       syncDiscoveryRefreshButtons();
       document.body.classList.toggle("venue-full-view-open", expectsVenueProfile);
       results.classList.toggle("venue-profile-overlay", expectsVenueProfile);
@@ -82,7 +82,18 @@
       }
       // The heading describes the whole city/club scope. Status tabs carry
       // their own counts and must not change this total when selected.
-      const dancerTotal = activeTab === "dancers" ? discoveryDancerCount(city) : null;
+      let dancerTotal = activeTab === "dancers" ? discoveryDancerCount(city) : null;
+      if (activeTab === "dancers" && venueFilter === "all" && !userLocationOutsideMarkets) {
+        // A status-filtered response contains only one list. Use both filter
+        // counts for the directory total, even on a city with just one page.
+        const page = discoveryMarket(city)?.pagination;
+        if (page?.filter === "now" || page?.filter === "not_now") {
+          const now = discoveryWorkingNowCount(city);
+          const off = page.filter === "not_now" && !hasMoreDiscovery(city)
+            ? allItems.length : page.statusCounts?.not_now;
+          if (now.count !== null && !now.partial && Number.isSafeInteger(off)) dancerTotal = now.count + off;
+        }
+      }
       const resultCount = dancerTotal ?? allItems.length;
       const resultCountLabel = activeTab === "venues"
         ? `${resultCount} club${resultCount === 1 ? "" : "s"}`

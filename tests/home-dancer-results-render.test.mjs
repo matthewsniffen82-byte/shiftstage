@@ -136,8 +136,22 @@ test("both filter counts appear from the first scoped response and remain visibl
     fixture.state.discoveryMarket = () => ({ pagination: { filter, statusCounts: { now: 498, not_now: 31, nowByVenue: { club: 498 } } } });
     fixture.state.hasMoreDiscovery = () => true;
     fixture.state.render();
+    assert.equal(fixture.state.headerCount, "529 dancers");
     assert.deepEqual([...fixture.markup.matchAll(/dancer-directory-filter-count">([^<]+)/g)].map(match => match[1]), ["498", "31"]);
     assert.match(fixture.markup, /aria-selected="false"[^]*?dancer-directory-filter-count">\d+/);
+  }
+});
+
+test("a single page of filtered dancers shows the combined city total above the status counts", () => {
+  for (const filter of ["now", "not_now"]) {
+    const fixture = directoryFixture(Array.from({ length: filter === "now" ? 21 : 10 }, (_, index) => ({
+      name: String(index), now: filter === "now",
+    })));
+    fixture.state.dancerDirectoryFilter = filter;
+    fixture.state.discoveryMarket = () => ({ pagination: { filter, statusCounts: { now: 21, not_now: 10, nowByVenue: { club: 21 } } } });
+    fixture.state.render();
+    assert.equal(fixture.state.headerCount, "31 dancers");
+    assert.doesNotMatch(fixture.markup, /Additional dancers may be working/);
   }
 });
 

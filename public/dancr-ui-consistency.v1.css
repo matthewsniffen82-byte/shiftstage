@@ -1496,6 +1496,9 @@ html body.dancr-button-system > .app main.stack > .hero.reference-hero.uploaded-
   border-radius: 0 !important;
   margin-block: 0 10px !important;
 }
+html body.discovery-hero-collapsed.dancr-button-system > .app main.stack > .hero.reference-hero.uploaded-hero-ready {
+  display: none !important;
+}
 
 /* City stays visible; the existing filter toggle reveals the advanced controls. */
 html body.dancr-button-system > .app main.stack > .home-discovery-controls {
@@ -1920,7 +1923,7 @@ html body.dancr-button-system #distanceSelectDialog .distance-picker-options spa
   }
 }
 
-/* Separate 40px button faces retain full 44px touch targets for both statuses. */
+/* Separate 36px button faces retain full 44px touch targets for both statuses. */
 html body.dancer-directory-active.dancr-button-system > .app main.stack > section.stack
   > #results.home-dancer-grid .dancer-directory-filters {
   position: relative;
@@ -1938,7 +1941,7 @@ html body.dancer-directory-active.dancr-button-system > .app main.stack > sectio
 }
 html body.dancer-directory-active.dancr-button-system > .app main.stack > section.stack
   > #results.home-dancer-grid .dancer-directory-filters > button.dancer-directory-filter[role="tab"][aria-selected] {
-  --discovery-control-inset: 2px;
+  --discovery-control-inset: 4px;
   --discovery-control-face: #15151b;
   --discovery-control-edge: #44414d;
   -webkit-backdrop-filter: none !important;
@@ -2230,12 +2233,17 @@ html body.dancr-button-system > .app > header .topbar
 html body.dancr-button-system > .app > main.stack {
   padding-top: 4px !important;
 }
-/* Tighten the dancer introduction without reducing control touch targets. */
-html body.dancer-directory-active.dancr-button-system > .app > main.stack {
-  gap: 6px !important;
+/* Replace the legacy negative margins with one small gap on discovery pages. */
+html body.dancr-button-system > .app > main.stack:has(> section.stack > .discovery-section-head) {
+  row-gap: 4px !important;
 }
-html body.dancer-directory-active.dancr-button-system > .app main.stack > .home-discovery-controls {
+html body.dancr-button-system > .app > main.stack:has(> section.stack > .discovery-section-head)
+  > :is(.home-discovery-controls, #homeLiveSummary) {
   margin-block: 0 !important;
+}
+/* Counts already appear with the results. Keep the navigation geometry intact. */
+html body.dancr-button-system > .app main.stack > #discoveryTabs :is(.tab-count, .home-tv-desktop-count) {
+  display: none !important;
 }
 html body.dancer-directory-active.dancr-button-system > .app main.stack > .home-discovery-controls
   :is(#citySelectButton, #homeFilterToggle) {
@@ -2260,7 +2268,7 @@ html body.dancer-directory-active.dancr-button-system > .app main.stack > #homeL
   display: none !important;
 }
 html body.dancer-directory-active.dancr-button-system > .app main.stack > section.stack {
-  gap: 8px !important;
+  gap: 4px !important;
 }
 html body.dancer-directory-active.dancr-button-system > .app main.stack > section.stack
   > .content-head.discovery-section-head {
@@ -2361,8 +2369,8 @@ html body.dancer-directory-active.dancr-button-system > .app main.stack > sectio
 }
 html body.dancer-directory-active.dancr-button-system > .app main.stack > section.stack
   > #results.home-dancer-grid > .roster-participation-note {
-  /* Include the existing grid gap in the 12px space on either side. */
-  margin: calc(12px - var(--dancr-media-grid-gap, 6px)) 0 !important;
+  /* Include the existing grid gap in the 8px space on either side. */
+  margin: calc(8px - var(--dancr-media-grid-gap, 6px)) 0 !important;
   color: #b3b5c2;
   font-size: 12px;
   font-weight: 400;
@@ -2755,7 +2763,7 @@ html body.dancr-button-system header #customerNotificationsQuickPanel .customer-
 
 /* Keep the Clubs and TV headings, shared roster disclaimer, and first card close together. */
 html body.dancr-button-system > .app main.stack > section.stack:has(> #results:is(.home-venue-discovery-feed, .venue-card-grid, .home-tv-feed):not(.venue-profile-overlay)) {
-  row-gap: 6px !important;
+  row-gap: 4px !important;
 }
 html body.dancr-button-system > .app main.stack > section.stack:has(> #results:is(.home-venue-discovery-feed, .venue-card-grid, .home-tv-feed):not(.venue-profile-overlay))
   > .content-head.discovery-section-head {
@@ -2777,18 +2785,10 @@ html body.dancr-button-system > .app main.stack > section.stack
   white-space: normal;
   overflow-wrap: anywhere;
 }
-/* Passive TV counts sit beneath the heading; the club-filter Clear action
- * keeps its existing button treatment and keyboard affordance. */
+/* All three result counts share a caption. Keep TV's Clear action interactive. */
 html body.dancr-button-system > .app main.stack > section.stack
-  > .content-head.discovery-section-head.tv-section-head:has(> #tabCount:not(.is-tv-venue-filter)) {
-  display: grid !important;
-  grid-template-columns: minmax(0, 1fr) !important;
-  gap: 3px !important;
-}
-html body.dancr-button-system > .app main.stack > section.stack
-  > .content-head.discovery-section-head.tv-section-head > #tabCount:not(.is-tv-venue-filter) {
-  justify-self: start;
-  align-self: start !important;
+  > .content-head.discovery-section-head > #tabCount:not(.is-tv-venue-filter) {
+  align-self: center !important;
   height: auto !important;
   min-height: 0 !important;
   margin: 0 !important;
@@ -2802,6 +2802,13 @@ html body.dancr-button-system > .app main.stack > section.stack
   font-weight: 500 !important;
   line-height: 1.4 !important;
   text-align: left;
+}
+/* A single status already gives the entire dancer count in its filter. */
+html body.dancer-directory-active.dancr-button-system > .app main.stack > section.stack:has(
+  > #results.home-dancer-grid > .dancer-directory-filters.is-club-specific,
+  > #results.home-dancer-grid .dancer-directory-filter.is-empty
+) > .discovery-section-head > #tabCount {
+  display: none !important;
 }
 html body.dancr-button-system > .app main.stack > section.stack > .venue-directory-roster-note {
   display: none;
@@ -3144,19 +3151,25 @@ html body.dancr-button-system > .app main.stack > section.stack > .content-head:
   min-width: 0;
   white-space: normal !important;
 }
-html body.dancr-button-system #discoveryRefresh { margin: 0 !important; }
+html body.dancr-button-system #discoveryRefresh {
+  grid-column: -2;
+  margin: 0 !important;
+}
 
 /* On phones, keep the count under its heading and reserve a separate refresh target. */
 @media (max-width: 600px) {
-  html body.dancer-directory-active.dancr-button-system > .app main.stack > section.stack
+  html body.dancr-button-system > .app main.stack > section.stack
     > .content-head.discovery-section-head:has(> #discoveryRefresh:not([hidden])) {
     grid-template-columns: minmax(0, 1fr) 44px !important;
     grid-template-areas: "title refresh" "count refresh";
     gap: 2px 8px !important;
   }
-  html body.dancer-directory-active.dancr-button-system > .app main.stack > section.stack
+  html body.dancr-button-system > .app main.stack > section.stack
     > .content-head.discovery-section-head:has(> #discoveryRefresh:not([hidden])) > #tabTitle {
     grid-area: title;
+  }
+  html body.dancer-directory-active.dancr-button-system > .app main.stack > section.stack
+    > .content-head.discovery-section-head:has(> #discoveryRefresh:not([hidden])) > #tabTitle {
     font-size: 22px !important;
     line-height: 1.2 !important;
     overflow: visible !important;
@@ -3166,14 +3179,14 @@ html body.dancr-button-system #discoveryRefresh { margin: 0 !important; }
     > .content-head.discovery-section-head:has(> #discoveryRefresh:not([hidden])) > #tabTitle .tab-title-city {
     white-space: normal !important;
   }
-  html body.dancer-directory-active.dancr-button-system > .app main.stack > section.stack
+  html body.dancr-button-system > .app main.stack > section.stack
     > .content-head.discovery-section-head:has(> #discoveryRefresh:not([hidden])) > #tabCount {
     grid-area: count;
     align-self: start !important;
     justify-self: start;
     white-space: normal !important;
   }
-  html body.dancer-directory-active.dancr-button-system > .app main.stack > section.stack
+  html body.dancr-button-system > .app main.stack > section.stack
     > .content-head.discovery-section-head:has(> #discoveryRefresh:not([hidden])) > #discoveryRefresh {
     grid-area: refresh;
     align-self: center;

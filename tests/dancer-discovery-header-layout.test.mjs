@@ -123,22 +123,25 @@ test("expanded discovery filters stay compact and expose truthful reset state", 
   assert.match(aesthetic, /#locationBtn\.location-btn \.icon \{[\s\S]*?color: var\(--dancr-color-info\) !important;/);
 });
 
-test("phone dancer headers keep the count below the title and refresh in a separate column", () => {
+test("phone discovery counts share a caption and keep refresh in a separate column", () => {
   const rules = [];
   consistency.walkRules((rule) => {
-    if (rule.parent.type === "atrule" && rule.parent.params === "(max-width: 600px)" && rule.selector.includes("body.dancer-directory-active")) rules.push(rule);
+    if (rule.parent.type === "atrule" && rule.parent.params === "(max-width: 600px)" && rule.selector.includes("#discoveryRefresh")) rules.push(rule);
   });
   const ruleFor = (suffix) => rules.find((rule) => rule.selector.endsWith(suffix));
   const values = (rule) => Object.fromEntries(rule.nodes.map((node) => [node.prop, node.value]));
   const head = ruleFor(":has(> #discoveryRefresh:not([hidden]))");
   assert.ok(head);
+  assert.doesNotMatch(head.selector, /dancer-directory-active|tv-section-head/);
   assert.equal(values(head)["grid-template-columns"], "minmax(0, 1fr) 44px");
   assert.equal(values(head)["grid-template-areas"], '"title refresh" "count refresh"');
   assert.equal(values(head).gap, "2px 8px");
   const title = values(ruleFor(" > #tabTitle"));
   assert.equal(title["grid-area"], "title");
-  assert.equal(title["font-size"], "22px");
-  assert.equal(title.overflow, "visible");
+  assert.equal(title["font-size"], undefined, "placement does not restyle headings");
+  const dancerTitle = values(rules.find(rule => rule.selector.includes("dancer-directory-active") && rule.selector.endsWith(" > #tabTitle")));
+  assert.equal(dancerTitle["font-size"], "22px");
+  assert.equal(dancerTitle.overflow, "visible");
   assert.equal(values(ruleFor(" > #tabTitle .tab-title-city"))["white-space"], "normal");
   const count = values(ruleFor(" > #tabCount"));
   assert.equal(count["grid-area"], "count");
@@ -148,6 +151,10 @@ test("phone dancer headers keep the count below the title and refresh in a separ
   const refresh = values(ruleFor(" > #discoveryRefresh"));
   assert.equal(refresh["grid-area"], "refresh");
   assert.equal(refresh["align-self"], "center");
+  const caption = consistency.nodes.find(rule => rule.selector?.endsWith(".discovery-section-head > #tabCount:not(.is-tv-venue-filter)"));
+  assert.equal(values(caption)["font-size"], "11px");
+  assert.equal(values(caption).border, "0");
+  assert.equal(values(caption).background, "none");
   for (const rule of rules) assert.doesNotMatch(rule.selector, /#results|home-dancer-grid|dancer-directory-filter/, "the grid and its controls stay untouched");
 });
 
@@ -162,7 +169,7 @@ test("dancer introduction has consistent gaps and no floating baseline-aligned c
     return Object.fromEntries(found.nodes.map((node) => [node.prop, node.value]));
   };
   assert.equal(values(prefix + "#homeLiveSummary")["margin-block"], "0");
-  assert.equal(values(prefix + "section.stack").gap, "8px");
+  assert.equal(values(prefix + "section.stack").gap, "4px");
   const head = prefix + "section.stack > .content-head.discovery-section-head";
   assert.equal(values(head)["padding-block"], "0");
   assert.equal(values(head)["margin-block"], "0");
@@ -172,7 +179,8 @@ test("dancer introduction has consistent gaps and no floating baseline-aligned c
   assert.equal(values(head + " > #tabCount").padding, "0");
 });
 
-test("the dancer disclaimer keeps 12px separation independently of the card gaps", () => {
+test("the one-sentence discovery note keeps 8px separation independently of the card gaps", () => {
+  assert.equal((liveShell.match(/class="roster-participation-note(?: venue-directory-roster-note)?">Only participating MyDancr dancers are shown\.<\/p>/g) || []).length, 2);
   const prefix = "html body.dancer-directory-active.dancr-button-system > .app main.stack > section.stack > #results.home-dancer-grid > ";
   const rules = new Map();
   consistency.walkRules((rule) => {
@@ -183,11 +191,25 @@ test("the dancer disclaimer keeps 12px separation independently of the card gaps
   assert.ok(note);
   assert.ok(filters);
   const margin = note.nodes.find((node) => node.prop === "margin");
-  assert.equal(margin.value, "calc(12px - var(--dancr-media-grid-gap, 6px)) 0");
+  assert.equal(margin.value, "calc(8px - var(--dancr-media-grid-gap, 6px)) 0");
   assert.ok(margin.important);
   const filterMargin = filters.nodes.find((node) => node.prop === "margin-bottom");
   assert.equal(filterMargin.value, "0", "avoid adding the old filter margin above the disclaimer");
   assert.ok(filterMargin.important);
+});
+
+test("discovery removes repeated totals and trims the visible filter faces without shrinking tap targets", () => {
+  const find = suffix => consistency.nodes.find(rule => rule.selector?.endsWith(suffix));
+  const values = rule => Object.fromEntries(rule.nodes.map(node => [node.prop, node.value]));
+  const badges = values(find("main.stack > #discoveryTabs :is(.tab-count, .home-tv-desktop-count)"));
+  assert.deepEqual(badges, { display: "none" });
+  const repeated = find(") > .discovery-section-head > #tabCount");
+  assert.match(repeated.selector, /is-club-specific/);
+  assert.match(repeated.selector, /dancer-directory-filter\.is-empty/);
+  assert.equal(values(repeated).display, "none");
+  const filter = find('button.dancer-directory-filter[role="tab"][aria-selected]');
+  assert.equal(values(filter)["--discovery-control-inset"], "4px");
+  assert.match(aesthetic, /button\.dancer-directory-filter\[role="tab"\]\[aria-selected\] \{[^}]*height: 44px !important;/);
 });
 
 test("the dancer discovery grid shares the wider gaps used by other media grids", () => {

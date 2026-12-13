@@ -244,7 +244,9 @@
       } finally {
         if (homeTvFeedAbort === controller) homeTvFeedAbort = null;
       }
-      if (activeTab === "tv" && citySelect.value === city) renderHomeTvFeed(city);
+      if (activeTab !== "tv" || citySelect.value !== city) return;
+      renderHomeTvFeed(city);
+      return homeTvFeedStatus === "ready";
     }
 
     function resolveVenueByName(venueName, city = citySelect.value) {

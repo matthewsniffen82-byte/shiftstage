@@ -40,7 +40,7 @@ test("the homepage TV tab applies and clears an exact selected-club filter", () 
   );
   assert.match(homeSource, /function clearHomeTvVenueFilter\(\)[\s\S]*?venueSelect\.value = "all"[\s\S]*?dispatchEvent\(new Event\("change"/);
   assert.match(homeSource, /tabCount\.classList\.contains\("is-tv-venue-filter"\)[\s\S]*?clearHomeTvVenueFilter\(\)/);
-  assert.match(homeSource, /venueFilter \|\| city === ALL_CITIES \? `\$\{homeTvFeedVideos\.length\} videos` : `\$\{homeTvFeedVideos\.length\} citywide`/);
+  assert.match(homeSource, /setHomeTvFeedCount\(\s*`\$\{homeTvFeedVideos\.length\} video\$\{homeTvFeedVideos\.length === 1 \? "" : "s"\}`,\s*venueFilter,/);
 });
 
 test("homepage and legacy TV links carry the exact club filter into the canonical TV tab", () => {

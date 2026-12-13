@@ -38,6 +38,7 @@
     function returnToHomeDiscoveryMain() {
       if (profileBackdrop.classList.contains("show")) return false;
       activateHomeDestination("dancers", { dancerFilter: "now", scroll: false });
+      document.body.classList.remove("discovery-hero-collapsed");
       window.requestAnimationFrame(() => {
         window.scrollTo({ top: 0, left: 0, behavior: "smooth" });
       });
@@ -1163,7 +1164,7 @@
 
       const feedScope = venueFilter ? `at ${venueFilter.name}` : discoveryLocationPhrase(city);
       setHomeTvFeedCount(
-        venueFilter || city === ALL_CITIES ? `${homeTvFeedVideos.length} videos` : `${homeTvFeedVideos.length} citywide`,
+        `${homeTvFeedVideos.length} video${homeTvFeedVideos.length === 1 ? "" : "s"}`,
         venueFilter,
       );
       results.setAttribute(
