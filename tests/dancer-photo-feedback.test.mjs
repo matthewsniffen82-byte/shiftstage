@@ -1,6 +1,6 @@
 import { refreshButtonModule } from './helpers/refresh-button.mjs';
 import assert from "node:assert/strict";
-import { readFileSync } from "./helpers/dashboard-test-fs.mjs";
+import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 import test from "node:test";
 import ts from "typescript";
@@ -9,14 +9,26 @@ import { preparePhotoUpload } from "../app/dashboard/prepare-photo-upload.ts";
 import { MEDIA_UPLOAD_CONCURRENCY, runMediaUploadBatch } from "../app/dashboard/media-upload-batch.ts";
 import { createMediaUploadCancellation } from "../app/dashboard/media-upload-cancellation.ts";
 import { createPhotoCropQueue } from "../app/dashboard/photo-upload-crop-queue.ts";
-import { photoBatchProgress } from "../app/dashboard/photo-upload-progress.ts";
+import { mediaBatchSummary, mediaUploadError } from "../app/dashboard/media-upload-feedback.ts";
+import { dancerAvatarPreview } from "../app/dashboard/dancer-avatar-preview.ts";
+import { createMediaStatusCoordinator } from "../src/lib/media-status-coordinator.ts";
 
-const source = readFileSync(new URL("../app/dashboard/DashboardClient.tsx", import.meta.url), "utf8");
-const photoSource = source.slice(source.indexOf("type DancerPhotoItem ="), source.indexOf("\nfunction InfoPanel("));
+const dashboardSource = name => readFileSync(new URL(`../app/dashboard/${name}.tsx`, import.meta.url), "utf8").replaceAll("\r\n", "\n");
+const photoSource = dashboardSource("DancerPhotoPanel");
 const compile = text => ts.transpileModule(text, {
   compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022 },
 }).outputText;
-const code = compile(`${photoSource}\nexport { DancerPhotoPanel, dancerPhotoItemsFromProfile };`);
+const code = compile(photoSource.slice(photoSource.indexOf("export function DancerPhotoPanel")));
+const jsx = { jsx: (type, props) => ({ type, props }), jsxs: (type, props) => ({ type, props }) };
+function loadFeedback(name) {
+  const exports = {};
+  runInNewContext(compile(dashboardSource(name)), {
+    exports, require: id => id === "react/jsx-runtime" ? jsx : id === "react" ? { createContext: value => value, useContext: context => context } : {},
+  });
+  return exports;
+}
+const { DancerUploadProgress, DancerUploadSummary } = loadFeedback("DancerUploadFeedback");
+const DancerPendingMediaGrid = loadFeedback("DancerPendingMediaGrid").default;
 const empty = [];
 const approved = (id = "saved", sort = 1, primary = false) => ({ id, imageUrl: `/${id}.jpg`, review_status: "approved", sort_order: sort, is_primary: primary });
 const pending = (id = "review", sort = 1) => ({ id, previewUrl: `/${id}.jpg`, sort_order: sort });
@@ -27,11 +39,13 @@ function photoHarness({ uploadOnly = false, profile = {}, crop = async file => f
   let cursor = 0, effects = [], dirty = true, tree;
   const exports = {};
   runInNewContext(code, {
-    preparePhotoUpload, photoBatchProgress, MEDIA_UPLOAD_CONCURRENCY, runMediaUploadBatch, createMediaUploadCancellation, createPhotoCropQueue, RefreshButton: refreshButtonModule.default,
+    preparePhotoUpload, mediaBatchSummary, mediaUploadError, MEDIA_UPLOAD_CONCURRENCY, runMediaUploadBatch, createMediaUploadCancellation, createPhotoCropQueue, RefreshButton: refreshButtonModule.default,
+    DancerUploadProgress, DancerUploadSummary, DancerPendingMediaGrid, DancerUploadGrid: "UploadGrid", DancerPhotoBatchChoice: "BatchChoice",
+    DANCER_PHOTOS_KEEP_OPEN_EVENT: "photos-open", readDancerMediaEditorVenue: () => null, usePendingUploadNotice() {},
     exports, ...mediaReview, MAX_DANCER_PROFILE_PHOTOS: 30, MIN_DANCER_ONBOARDING_PHOTOS: 3, DancerRejectedUploadNotice: "RejectedUploadNotice", DancerUploadDisclosure: "UploadDisclosure", DancerMediaUploadRules: "MediaUploadRules", DancerMediaRetryButton: "MediaRetryButton", DancerMediaPinButton: "MediaPinButton", DancerInternalMainPhotoPicker: "InternalMainPhotoPicker",
     requestDancerMediaPin: (...args) => { pins.push(args); return pin(...args); },
     cropProfilePhoto: (...args) => { crops.push(args); return crop(...args); },
-    require: () => ({ jsx: (type, props) => ({ type, props }), jsxs: (type, props) => ({ type, props }) }),
+    require: () => jsx,
     useState(initial) {
       const index = cursor++;
       if (!(index in slots)) slots[index] = typeof initial === "function" ? initial() : initial;
@@ -59,8 +73,9 @@ function photoHarness({ uploadOnly = false, profile = {}, crop = async file => f
     }
     assert.equal(dirty, false, "photo updates must settle without looping");
   }
-  function nodes(node = tree) { if (node?.type === refreshButtonModule.default) return nodes(node.type(node.props));
+  function nodes(node = tree) {
     if (!node || typeof node !== "object") return [];
+    if (typeof node.type === "function") return nodes(node.type(node.props) ?? null);
     return [node, ...[node.props?.children].flat(Infinity).filter(Boolean).flatMap(child => nodes(child))];
   }
   render();
@@ -71,22 +86,44 @@ function photoHarness({ uploadOnly = false, profile = {}, crop = async file => f
     get pinButtons() { return nodes().filter(node => node.type === "MediaPinButton"); },
     get mainPhotoPicker() { return nodes().find(node => node.type === "InternalMainPhotoPicker"); },
     get notices() { return nodes().filter(node => node.type === "RejectedUploadNotice"); },
-    get cards() { return nodes().filter(node => node.type === "RejectedUploadNotice" || /^(photo-review-card|photo-saved-preview)/.test(node.props?.className || "")); },
-    get labels() { return this.cards.map(card => card.type === "RejectedUploadNotice" ? card.props.label : nodes(card).find(node => node.type === "strong").props.children); },
-    get statuses() { return this.cards.map(card => card.type === "RejectedUploadNotice" ? "Not approved" : nodes(card).find(node => node.type === "small").props.children); },
-    get notes() { return nodes().filter(node => node.type === "em" || node.type === "RejectedUploadNotice").map(node => node.type === "em" ? node.props.children : node.props.message); },
+    get gridItems() { return nodes().find(node => node.type === "UploadGrid").props.items; },
+    get cards() { return nodes().filter(node => node.type === "li" || node.type === "RejectedUploadNotice" || /^(photo-review-card|photo-saved-preview)/.test(node.props?.className || "")); },
+    get pendingImages() { return this.cards.filter(card => card.type === "li").map(card => nodes(card).find(node => node.type === "img").props); },
+    get labels() {
+      return this.cards.map(card => {
+        if (card.type === "li") return nodes(card).find(node => node.type === "img").props.alt;
+        if (card.type === "RejectedUploadNotice") return card.props.label;
+        return nodes(card).find(node => node.type === "strong").props.children;
+      });
+    },
+    get statuses() {
+      const pendingLabel = nodes().find(node => node.props?.className === "dancer-pending-media-heading")?.props.children;
+      return this.cards.map(card => card.type === "li" ? pendingLabel : card.type === "RejectedUploadNotice" ? "Not approved" : nodes(card).find(node => node.type === "small").props.children);
+    },
+    get notes() { return nodes().filter(node => node.type === "em").map(node => node.props.children); },
     get reviewButtons() { return nodes().filter(node => node.type === "MediaRetryButton"); },
     get buttons() { return nodes().filter(node => node.type === "button"); },
     get replacements() { return nodes().filter(node => node.type === "input" && /^Replace photo/.test(node.props['aria-label'] || '')); },
     get progress() { return nodes().filter(node => node.props?.role === "progressbar" && node.props['aria-label'] !== 'Overall photo upload progress'); },
     get overallProgress() { return nodes().find(node => node.props?.['aria-label'] === 'Overall photo upload progress')?.props['aria-valuenow']; },
-    get processedCount() { const summary = nodes().find(node => node.props?.className === 'dancer-upload-overall'); return summary && nodes(summary).find(node => node.type === 'small').props.children.join(''); },
+    get uploadedCount() { const summary = nodes().find(node => node.props?.className === 'dancer-upload-overall'); return summary && nodes(summary).find(node => node.type === 'small').props.children.join(''); },
     get uploadMessages() { return nodes().filter(node => node.props?.className === "photo-upload-status").map(node => node.props.children); },
     get uploadHint() { return Array.from(nodes().find(node => node.props?.className === "photo-upload-selection-hint").props.children).join(''); },
     select(files = [new File(["fixture"], "solo.jpg", { type: "image/jpeg" })], source = "gallery") {
-      nodes().find(node => node.type === "input" && node.props.className === "photo-source-input"
-        && Boolean(node.props.capture) === (source === "camera")).props.onChange({ target: { files, value: "" } });
+      let selected;
+      for (const input of nodes().filter(node => node.props.className === "photo-source-input")) {
+        input.props.ref.current = { click: () => { selected = input; } };
+      }
+      const buttons = nodes().filter(node => node.props.className === "photo-source-action");
+      assert.deepEqual(buttons.map(button => nodes(button).find(node => node.type === "strong").props.children), ["Gallery", "Camera"]);
+      const button = buttons[source === "camera" ? 1 : 0];
+      assert.equal(button.props.disabled, false);
+      button.props.onClick();
+      assert.equal(Boolean(selected.props.capture), source === "camera");
+      selected.props.onChange({ target: { files, value: "" } });
       render();
+      const batch = nodes().find(node => node.type === "BatchChoice");
+      if (batch) { batch.props.onAdjust(); render(); }
     },
     updateProfile(next) { profile = next; dirty = true; render(); },
     close() { slots.forEach(slot => slot?.cleanup?.()); tree = null; },
@@ -133,7 +170,8 @@ test("Cancel uploads from the crop dialog prevents queued crop dialogs and all u
   ui.select([1,2,3].map(i=>new File(['image'],`photo-${i}.jpg`,{type:'image/jpeg'})));await ui.settle();
   assert.equal(ui.crops.length,1);ui.crops[0][6].onCancelBatch();await ui.settle();
   assert.equal(ui.posts.length,0);assert.equal(ui.crops.length,1);
-  assert.deepEqual(ui.statuses,['Upload canceled','Upload canceled','Upload canceled']);
+  assert.deepEqual(ui.statuses, [], "unconfirmed photos never enter the upload grid");
+  assert.deepEqual(ui.revoked.toSorted(), ui.previews.toSorted());
 });
 
 test("skipping a replacement crop preserves the saved photo and never deletes or uploads", async () => {
@@ -169,10 +207,10 @@ test('Cancel during photo checks waits for its receipt, removes that upload and 
   assert.equal(ui.cards.length,0);assert.equal(ui.revoked.length,1);
 });
 
-test('a restored processing photo has an enabled Cancel button that deletes only its review', async () => {
+test('a restored processing photo has an enabled Remove button that deletes only its review', async () => {
   const ui=photoHarness({uploadOnly:true,profile:{dancer_photos:[approved()],pending_photo_reviews:[{...pending('stuck'),status:'moderating'}]},post:async()=>({ok:true})});
-  const cancel=ui.buttons.find(button=>button.props.children==='Cancel');assert.ok(cancel);assert.equal(cancel.props.disabled,false);
-  cancel.props.onClick();await ui.settle();
+  const remove=ui.buttons.find(button=>button.props.children==='Remove');assert.ok(remove);assert.equal(remove.props.disabled,false);
+  remove.props.onClick();await ui.settle();
   assert.deepEqual(JSON.parse(ui.posts[0].body),{photoId:'stuck'});assert.equal(ui.cards.length,0);
 });
 
@@ -183,19 +221,19 @@ test("five photo uploads reserve selection order, show progress and queue extras
     post: () => new Promise(resolve => releases.push(resolve)),
     read: async () => ({ profile: { dancer_photos: names.map((name, index) => approved(name, index + 1)) } }),
   });
-  assert.equal(ui.uploadHint, 'Crop, keep, or skip each photo. Up to 5 upload at once; extras wait in line.');
+  assert.equal(ui.uploadHint, 'Select photos, then keep all crops or adjust individually.');
   ui.select(names.map(name => new File([name], name + '.jpg', { type: 'image/jpeg' })));
   await ui.settle();
   assert.equal(ui.posts.length, 5, 'five uploads start while the sixth waits');
   assert.equal(ui.crops.length, 5, 'queued photos wait before opening their crop editor');
   ui.posts[0].onUploadProgress(43); ui.posts[1].onUploadProgress(100); await ui.settle();
-  assert.deepEqual(ui.statuses, ['Uploading · 43%', 'Completed', 'Uploading · 0%', 'Uploading · 0%', 'Uploading · 0%', 'Uploading · 0%']);
-  assert.deepEqual(ui.progress.map(bar => bar.props['aria-valuenow']), [43, 0, 0, 0, 0]);
+  assert.deepEqual(ui.statuses, ['Uploading · 43%', 'Uploading', 'Uploading · 0%', 'Uploading · 0%', 'Uploading · 0%']);
+  assert.deepEqual(ui.progress.map(bar => bar.props['aria-valuenow']), [43, undefined, 0, 0, 0]);
   assert.equal(ui.progress[0].props.children.props.style.width, '43%');
-  assert.equal(ui.progress.length, 5, 'the completed upload no longer shows a progress bar');
+  assert.match(ui.progress[1].props.className, /is-indeterminate/, 'a completed transfer still needs a server receipt');
   assert.equal(ui.replacements.length, 0, 'active and queued uploads cannot be replaced');
   assert.equal(ui.reviewButtons.length, 0);
-  assert.deepEqual(ui.buttons.filter(button => button.props.className !== 'photo-source-action is-disabled').map(button => button.props.children), ['Cancel uploads', ...Array(6).fill('Cancel')]);
+  assert.deepEqual(ui.buttons.filter(button => button.props.className !== 'photo-source-action is-disabled').map(button => button.props.children), ['Cancel uploads', ...Array(5).fill('Cancel')]);
   assert.deepEqual(ui.uploadMessages, [], 'each receipt already announces its upload status');
   releases[1]({ decision: 'approved', photo: approved('second', 2) }); await ui.settle();
   assert.equal(ui.posts.length, 6, 'the next upload does not wait for the first review');
@@ -227,10 +265,10 @@ test("Cancel uploads stops photo transfers and queued files, preserves an active
   assert.equal(ui.posts.length, 5, 'queued sixth file never starts');
   assert.ok(ui.posts.filter((_, index) => index !== 1).every(post => post.signal.aborted));
   ui.posts[0].onUploadProgress(100); await ui.settle();
-  assert.deepEqual(ui.statuses, ['Upload canceled', 'Completed', ...Array(4).fill('Upload canceled')]);
+  assert.deepEqual(ui.statuses, ['Upload canceled', 'Uploading', ...Array(3).fill('Upload canceled')]);
   releases[1]({ decision: 'review', photo: { id: 'kept', reviewStatus: 'pending', sortOrder: 2 } });
   await ui.settle();
-  assert.deepEqual(ui.statuses, ['Upload canceled', 'Waiting for final approval', ...Array(4).fill('Upload canceled')]);
+  assert.deepEqual(ui.statuses, [...Array(4).fill('Upload canceled'), 'Awaiting final approval']);
   assert.equal(ui.progress.length, 0);
   const retry = ui.buttons.find(button => button.props.children === 'Retry');
   assert.equal(retry.props.disabled, false); retry.props.onClick(); await ui.settle();
@@ -241,7 +279,7 @@ test("Cancel uploads stops photo transfers and queued files, preserves an active
   await ui.settle();
 });
 
-test('batch summary keeps the processed count without an overall percentage or bar', async () => {
+test('batch summary counts server receipts without an overall percentage or bar', async () => {
   const releases = [];
   const ui = photoHarness({ post: () => new Promise(resolve => releases.push(resolve)),
     read: async () => ({ profile: { pending_photo_reviews: [pending('one', 1), pending('two', 2)].map(photo => ({ ...photo, status: 'moderating' })) } }),
@@ -249,27 +287,28 @@ test('batch summary keeps the processed count without an overall percentage or b
   ui.select([1, 2].map(id => new File(['photo'], `${id}.jpg`, { type: 'image/jpeg' })));
   await ui.settle();
   assert.equal(ui.overallProgress, undefined);
-  assert.equal(ui.processedCount, '0 of 2 processed');
+  assert.equal(ui.uploadedCount, '0 of 2 uploaded');
   ui.posts[0].onUploadProgress(50); ui.posts[1].onUploadProgress(100); await ui.settle();
   assert.equal(ui.overallProgress, undefined);
-  assert.equal(ui.processedCount, '1 of 2 processed');
-  assert.equal(ui.progress.length, 1, 'only the unfinished photo keeps its transfer bar');
+  assert.equal(ui.uploadedCount, '0 of 2 uploaded', '100% transferred does not imply a saved photo');
+  assert.equal(ui.progress.length, 2);
+  assert.match(ui.progress[1].props.className, /is-indeterminate/);
   assert.equal(ui.progress[0].props['aria-valuenow'], 50);
   releases.forEach((release, index) => release({ decision: 'moderating', moderationRecordId: ['one', 'two'][index] }));
   await ui.settle(); assert.equal(ui.overallProgress, undefined);
-  assert.equal(ui.processedCount, '2 of 2 processed');
+  assert.equal(ui.uploadedCount, '2 of 2 uploaded');
   assert.equal(ui.progress.length, 0);
   ui.updateProfile({ pending_photo_reviews: [{ ...pending('one', 1), status: 'pending_review' }, { ...pending('two', 2), status: 'moderating' }] });
   assert.equal(ui.overallProgress, undefined);
-  assert.equal(ui.processedCount, '2 of 2 processed');
+  assert.equal(ui.uploadedCount, '2 of 2 uploaded');
   ui.updateProfile({ pending_photo_reviews: [{ ...pending('one', 1), status: 'pending_review' }], rejected_photo_reviews: [{ id: 'two', message: 'Multiple people' }] });
   assert.equal(ui.overallProgress, undefined);
-  assert.deepEqual(ui.statuses, ['Waiting for final approval', 'Not approved']);
+  assert.deepEqual(ui.statuses, ['Not approved', 'Awaiting final approval']);
   ui.updateProfile({ dancer_photos: [approved('published-one', 1)], rejected_photo_reviews: [{ id: 'two', message: 'Multiple people' }] });
   assert.equal(ui.overallProgress, undefined, 'final approval cannot restore a completed upload bar');
   const restored = photoHarness({ profile: { pending_photo_reviews: [{ ...pending('restore'), status: 'moderating' }] } });
   assert.equal(restored.overallProgress, undefined);
-  assert.equal(restored.processedCount, '1 of 1 processed');
+  assert.equal(restored.uploadedCount, '1 of 1 uploaded');
 });
 
 test("camera and library photos can keep their original bytes after crop confirmation", async () => {
@@ -300,13 +339,15 @@ test("failed uploads reuse the confirmed crop without reopening the editor or ch
   assert.deepEqual(ui.statuses, ["Approved"]);
 });
 
-test("empty or unsupported files remain in the upload card without opening a popup or uploading", async () => {
+test("empty or unsupported files show both errors without cropping or occupying upload slots", async () => {
   const ui = photoHarness();
   ui.select([new File([], "empty.jpg", { type: "image/jpeg" }), new File(["text"], "note.txt", { type: "text/plain" })]);
   await ui.settle();
   assert.equal(ui.crops.length, 0);
   assert.equal(ui.posts.length, 0);
-  assert.deepEqual(ui.statuses, ["Upload failed", "Upload failed"]);
+  assert.deepEqual(ui.uploadMessages, ["That photo is empty. Choose another photo. Choose a JPEG, PNG, WebP, HEIC, or HEIF image."]);
+  assert.equal(ui.gridItems.length, 0);
+  assert.deepEqual(ui.revoked, ui.previews);
 });
 
 test("fresh approval replaces a locally checking photo even when the review and saved photo have different IDs", async () => {
@@ -350,12 +391,12 @@ test("pending upload cards disappear after approval with either the same or a ne
   for (const approvedId of ["review", "published"]) {
     const ui = photoHarness({ uploadOnly: true, read: async () => ({ profile: { pending_photo_reviews: [pending()] } }) });
     ui.select(); await ui.settle();
-    assert.deepEqual(ui.statuses, ["Completed"]);
+    assert.deepEqual(ui.statuses, ["Awaiting final approval"]);
     const refreshed = { dancer_photos: [approved(approvedId)], pending_photo_reviews: [pending("unrelated")] };
     ui.updateProfile(refreshed);
     assert.equal(ui.cards.length, 1, "the unrelated review remains in the upload area");
-    assert.deepEqual(ui.statuses, ["Completed"]);
-    assert.deepEqual(photoHarness({ profile: refreshed }).statuses, ["Completed", "Approved"]);
+    assert.deepEqual(ui.statuses, ["Awaiting final approval"]);
+    assert.deepEqual(photoHarness({ profile: refreshed }).statuses, ["Awaiting final approval", "Approved"]);
     assert.equal(ui.posts.length, 1, "approval must not upload the photo again");
     assert.deepEqual(ui.revoked, [], "gallery previews remain valid until the uploader closes");
   }
@@ -372,16 +413,15 @@ test("mixed batches clear approvals while keeping unresolved photos in selection
   releases[1]({ decision: "rejected", moderationRecordId: "rejected", message: "Multiple people" }); await ui.settle();
   assert.deepEqual(ui.statuses, ["Approved", "Not approved", "Uploading · 0%"]);
   releases[2]({ decision: "review", photo: { id: "review", reviewStatus: "pending" } }); await ui.settle();
-  assert.deepEqual(ui.statuses, ["Not approved", "Waiting for final approval"]);
-  assert.deepEqual(ui.labels, ["second.jpg", "Photo 3"]);
-  assert.equal(ui.notes[0], "Multiple people");
-  assert.equal(ui.notes.length, 1);
+  assert.deepEqual(ui.statuses, ["Not approved", "Awaiting final approval"]);
+  assert.deepEqual(ui.labels, ["second.jpg", "Photo 2"]);
+  assert.equal(ui.gridItems.find(photo => photo.id === "rejected").note, "Multiple people");
+  assert.deepEqual(ui.notes, []);
   assert.equal(ui.progress.length, 0);
   assert.equal(ui.buttons.filter(button => button.props.children === "Remove").length, 1);
   assert.deepEqual(ui.revoked, []);
   assert.equal(ui.notices.length, 1);
-  assert.match(ui.cards[1].props.className, /is-pending/);
-  assert.equal(ui.cards[1].props.children[0].props.style.backgroundImage, `url(${ui.previews[2]})`);
+  assert.deepEqual(ui.pendingImages.map(image => image.src), [ui.previews[2]]);
   ui.close(); assert.deepEqual(ui.revoked, ui.previews);
   ui.reopen(); assert.equal(ui.cards.length, 0);
 });
@@ -449,45 +489,47 @@ test("the Add photo box retains failed upload feedback and retry", async () => {
   assert.ok(ui.buttons.some(button => button.props.children === "Retry"));
 });
 
-test("saved pending and rejected photos stay above the library with reasons after reopening", () => {
+test("saved pending and rejected photos stay separate after reopening", () => {
   const ui = photoHarness({ uploadOnly: true, profile: {
     dancer_photos: [approved()], pending_photo_reviews: [pending()],
     rejected_photo_reviews: [{ id: 'denied', message: 'Multiple people' }],
   } });
-  assert.deepEqual(ui.statuses, ['Completed', 'Not approved']);
-  assert.deepEqual(ui.notes, ['Multiple people']);
+  assert.deepEqual(ui.statuses, ['Not approved', 'Awaiting final approval']);
+  assert.equal(ui.notices[0].props.id, 'denied');
+  assert.equal(ui.gridItems.find(photo => photo.id === 'denied').note, 'Not approved — choose another picture');
   assert.equal(ui.replacements.length, 0);
   assert.equal(ui.reviewButtons.length, 0, 'saved active checks do not offer Retry');
-  assert.equal(ui.buttons.some(button => button.props.children === 'Remove'), false);
+  assert.equal(ui.buttons.filter(button => button.props.children === 'Remove').length, 1);
   ui.close(); ui.reopen();
-  assert.deepEqual(ui.statuses, ['Completed', 'Not approved']);
+  assert.deepEqual(ui.statuses, ['Not approved', 'Awaiting final approval']);
   assert.equal(ui.pinButtons.length, 0);
 });
 
-test("an asynchronous rejection updates the same card with the saved reason", async () => {
+test("an asynchronous rejection updates the same card and stays dismissed after refresh", async () => {
   const ui = photoHarness({ uploadOnly: true, read: async () => ({ profile: { pending_photo_reviews: [pending()] } }) });
   ui.select(); await ui.settle();
   ui.updateProfile({ rejected_photo_reviews: [{ id: 'review', message: 'Contact information' }] });
   assert.deepEqual(ui.statuses, ['Not approved']);
-  assert.deepEqual(ui.notes, ['Contact information']);
+  assert.equal(ui.notices[0].props.id, 'review');
+  assert.deepEqual(ui.notes, [], 'private review details stay out of the picker');
   ui.updateProfile({ rejected_photo_reviews: [{ id: "review", message: "Contact information" }] });
   assert.deepEqual(ui.statuses, ['Not approved']);
   ui.notices[0].props.onDismiss(); await ui.settle();
   assert.equal(ui.cards.length, 0);
   assert.deepEqual(ui.revoked, ui.previews);
   ui.updateProfile({ rejected_photo_reviews: [{ id: 'review', message: 'Stale refresh' }], pending_photo_reviews: [pending('other')] });
-  assert.deepEqual(ui.statuses, ['Completed'], 'stale data cannot restore a cleared rejection');
+  assert.deepEqual(ui.statuses, ['Awaiting final approval'], 'stale data cannot restore a cleared rejection');
 });
 
 test('batch rejection cleanup removes every seen rejection from profile feedback without touching pending or approved photos', async () => {
   const ui = photoHarness({ uploadOnly: true, profile: { dancer_photos: [approved()], pending_photo_reviews: [pending()],
     rejected_photo_reviews: [{ id: 'first', message: 'First reason' }, { id: 'second', message: 'Second reason' }] } });
   ui.notices.forEach(notice => notice.props.onDismiss()); await ui.settle();
-  assert.deepEqual(ui.statuses, ['Completed']);
+  assert.deepEqual(ui.statuses, ['Awaiting final approval']);
   assert.equal(ui.profiles.at(-1).rejected_photo_reviews.length, 0);
   assert.equal(ui.profiles.at(-1).dancer_photos.length, 1);
   ui.updateProfile(ui.profiles.at(-1)); ui.close(); ui.reopen();
-  assert.deepEqual(ui.statuses, ['Completed']);
+  assert.deepEqual(ui.statuses, ['Awaiting final approval']);
 });
 
 test("a profile refresh retains a failed photo and replacement cancellation leaves it untouched", async () => {
@@ -497,7 +539,7 @@ test("a profile refresh retains a failed photo and replacement cancellation leav
   ui.replacements[0].props.onChange({ target: { files: [], value: '' } });
   await ui.settle();
   assert.equal(ui.posts.length, 1);
-  assert.deepEqual(ui.notes, ['Connection lost.']);
+  assert.deepEqual(ui.notes, ['Upload interrupted. Check your connection, then tap Retry.']);
   ui.updateProfile({});
   assert.equal(ui.replacements.length, 1);
 });
@@ -522,29 +564,32 @@ test("delayed review replacement failure stays in the upload area and retries th
 test("a real pending replacement stays checking until the server approves it", async () => {
   const ui = photoHarness({ read: async () => ({ profile: { dancer_photos: [approved("old")], pending_photo_reviews: [pending()] } }) });
   ui.select(); await ui.settle();
-  assert.deepEqual(ui.statuses, ["Completed", "Approved"]);
+  assert.deepEqual(ui.statuses, ["Awaiting final approval", "Approved"]);
   assert.equal(ui.notes.length, 0);
   ui.updateProfile({ dancer_photos: [approved("replacement")] });
   assert.deepEqual(ui.statuses, ["Approved"]);
 });
 
-test("saved manual-review reasons remain visible after reopening and clear on approval", () => {
+test("saved manual-review details stay on the grid item after reopening and clear on approval", () => {
   const profile = { pending_photo_reviews: [{ ...pending(), status: "pending_review", reason_codes: ["person_count_uncertain"] }] };
   const ui = photoHarness({ uploadOnly: true, profile });
-  assert.match(ui.notes[0], /couldn't confirm that you are the only person/);
+  assert.match(ui.gridItems[0].note, /couldn't confirm that you are the only person/);
   ui.close(); ui.reopen();
-  assert.match(ui.notes[0], /couldn't confirm that you are the only person/);
+  assert.match(ui.gridItems[0].note, /couldn't confirm that you are the only person/);
   ui.updateProfile({ dancer_photos: [approved()] });
   assert.deepEqual(ui.notes, []);
+  assert.equal(ui.gridItems.length, 0);
 });
 
 test("initial and retried upload outcomes preserve their reasons when the library cannot supply one", async () => {
   const ui = photoHarness({ uploadOnly: true, post: async () => ({ decision: "moderation_error", moderationRecordId: "review", reasonCodes: ["branding_or_logo_uncertain"] }), read: async () => { throw new Error("Refresh unavailable."); } });
   ui.select(); await ui.settle();
-  assert.match(ui.notes[0], /couldn't rule out branding, a logo/);
+  assert.match(ui.gridItems[0].note, /couldn't rule out branding, a logo/);
+  assert.deepEqual(ui.notes, ['Processing paused. Tap Retry.']);
   ui.reviewButtons[0].props.onRetried({ result: { decision: "review", reasonCodes: ["person_count_uncertain"] } });
   await ui.settle();
-  assert.match(ui.notes[0], /couldn't confirm that you are the only person/);
+  assert.match(ui.gridItems[0].note, /couldn't confirm that you are the only person/);
+  assert.deepEqual(ui.statuses, ['Awaiting final approval']);
   assert.equal(ui.reviewButtons.length, 0, 'a successful retry stops offering retry once it reaches club approval');
 });
 
@@ -553,10 +598,10 @@ test("the dashboard keeps same-position pending uploads and the current approved
     dancer_photos: [approved("current", 1)],
     pending_photo_reviews: [pending("first", 1), pending("second", 1)],
   } });
-  assert.deepEqual(ui.statuses, ["Completed", "Completed", "Approved"]);
+  assert.deepEqual(ui.statuses, ["Awaiting final approval", "Awaiting final approval", "Approved"]);
   assert.deepEqual(Array.from(ui.mapProfile({ pending_photo_reviews: [pending("first", 1), pending("second", 1)] }), item => item.id), ["first", "second"]);
   ui.updateProfile({ dancer_photos: [approved("current", 1), approved("published", 2)], pending_photo_reviews: [pending("first", 1)] });
-  assert.deepEqual(ui.statuses, ["Completed", "Approved", "Approved"]);
+  assert.deepEqual(ui.statuses, ["Awaiting final approval", "Approved", "Approved"]);
 });
 
 test("pending replacements stay manageable even when the approved library fills every slot", () => {
@@ -565,7 +610,7 @@ test("pending replacements stay manageable even when the approved library fills 
     pending_photo_reviews: [pending("replacement", 1)],
   } });
   assert.equal(ui.cards.length, 31);
-  assert.equal(ui.statuses.filter(status => status === "Completed").length, 1);
+  assert.equal(ui.statuses.filter(status => status === "Awaiting final approval").length, 1);
 });
 
 test("club approval photos offer only Remove after upload and after reopening", async () => {
@@ -577,32 +622,33 @@ test("club approval photos offer only Remove after upload and after reopening", 
       return { decision: 'review', moderationRecordId: 'review', photo: { id: 'review', sortOrder: 1 } };
     }, read: async () => ({ profile: removed ? {} : profile }) });
   ui.select(); await ui.settle();
-  assert.deepEqual(ui.statuses, ['Waiting for final approval']);
+  assert.deepEqual(ui.statuses, ['Awaiting final approval']);
   assert.equal(ui.reviewButtons.length, 0);
   assert.equal(ui.replacements.length, 0);
   assert.deepEqual(ui.buttons.filter(node => node.props.className !== 'photo-source-action').map(node => node.props.children), ['Remove']);
   assert.equal(ui.buttons.find(node => node.props.children === 'Remove').props.disabled, false);
-  assert.match(ui.cards[0].props.className, /is-awaiting-club/);
+  assert.equal(ui.cards[0].type, 'li');
   ui.updateProfile(profile); ui.close(); ui.reopen();
   assert.equal(ui.reviewButtons.length, 0);
   assert.equal(ui.replacements.length, 0);
-  assert.deepEqual(ui.statuses, ['Waiting for final approval']);
+  assert.deepEqual(ui.statuses, ['Awaiting final approval']);
   ui.buttons.find(node => node.props.children === 'Remove').props.onClick(); await ui.settle();
   assert.equal(removed, true);
   assert.equal(JSON.parse(ui.posts.at(-1).body).photoId, 'review');
   assert.equal(ui.cards.length, 0);
 });
 
-test("completed checks awaiting review are distinct from active checks and become approved after refresh", () => {
+test("both pending states keep their own cards and become approved after refresh", () => {
   const ui = photoHarness({ profile: {
     status: "approved",
     dancer_photos: [approved("first", 1)],
     pending_photo_reviews: [{ ...pending("waiting", 2), status: "pending_review" }, { ...pending("checking", 3), status: "moderating" }],
   } });
-  assert.deepEqual(ui.statuses, ["Waiting for final approval", "Completed", "Approved"]);
+  assert.deepEqual(ui.statuses, ["Awaiting final approval", "Awaiting final approval", "Approved"]);
+  assert.deepEqual(Array.from(ui.gridItems, photo => photo.moderationStatus), ["pending_review", "moderating"]);
   assert.equal(ui.pinButtons.length, 1, "unapproved uploads do not have library controls");
   ui.updateProfile({ dancer_photos: [approved("first", 1), approved("reviewed", 2)], pending_photo_reviews: [{ ...pending("checking", 3), status: "moderating" }] });
-  assert.deepEqual(ui.statuses, ["Completed", "Approved", "Approved"]);
+  assert.deepEqual(ui.statuses, ["Awaiting final approval", "Approved", "Approved"]);
   assert.equal(ui.pinButtons[1].props.available, true);
 });
 
@@ -686,6 +732,7 @@ test("new pictures always append to the gallery without replacing a legacy prima
   assert.equal(ui.posts[0].body.get("sortOrder"), "1");
 });
 
+const source = dashboardSource("DancerDashboardPanels");
 const refreshSource = source.slice(source.indexOf("  const hasPendingAvatar ="), source.indexOf("  const refreshDancerProfile ="));
 test("draft and approved profiles refresh pending photos with one visible-page request at a time", async () => {
   for (const effectiveStatus of ["draft", "approved"]) for (const moderationStatus of ["moderating", "pending_review"]) {
@@ -695,20 +742,27 @@ test("draft and approved profiles refresh pending photos with one visible-page r
     const visibility = { visibilityState: "visible", addEventListener: (event, handler) => listeners.set(event, handler), removeEventListener: event => listeners.delete(event) };
     runInNewContext(compile(refreshSource), {
       profile: { pending_photo_reviews: [{ ...pending(), status: moderationStatus }] }, effectiveStatus, isApproved: effectiveStatus === "approved",
-      dancerPhotoItemsFromProfile: ui.mapProfile,
+      dancerPhotoItemsFromProfile: ui.mapProfile, dancerAvatarPreview,
       useEffect: effect => { cleanup = effect(); },
       readSession: () => ({ accessToken: "fixture" }), AbortController, document: visibility,
-      window: { setInterval: (handler, delay) => { assert.equal(delay, moderationStatus === 'moderating' ? 2000 : 8000); tick = handler; return 1; }, clearInterval: () => { tick = undefined; } },
+      subscribeDancerMediaStatus: createMediaStatusCoordinator({
+        visible: () => visibility.visibilityState === "visible", owner: () => "fixture",
+        read: async () => ({ profile: "1", videos: "1", batch: "1" }),
+        listen: fn => { visibility.addEventListener("visibilitychange", fn); return () => visibility.removeEventListener("visibilitychange"); },
+        schedule(handler, delay) { assert.equal(delay, moderationStatus === 'moderating' ? 2000 : 8000); tick = handler; },
+        cancel() { tick = undefined; },
+      }),
       onProfileChange: next => ui.updateProfile(next),
       requestDancerProfileJson: options => { requests.push(options); return new Promise(resolve => { resolveRequest = resolve; }); },
     });
+    await ui.settle();
     assert.equal(requests.length, 1);
-    await tick();
+    tick(); await ui.settle();
     assert.equal(requests.length, 1, "an in-flight refresh must not overlap");
     resolveRequest({ profile: { dancer_photos: [approved()] } }); await ui.settle();
     assert.deepEqual(ui.statuses, ["Approved"]);
     visibility.visibilityState = "hidden";
-    await tick();
+    tick(); await ui.settle();
     assert.equal(requests.length, 1, "hidden pages must not poll");
     cleanup();
     assert.equal(requests[0].signal.aborted, true);
@@ -722,20 +776,22 @@ test("settled photos alone do not start a background refresh loop", () => {
   for (const effectiveStatus of ["draft", "approved"]) {
     runInNewContext(compile(refreshSource), {
       profile: { dancer_photos: [approved()] }, effectiveStatus, isApproved: effectiveStatus === "approved",
-      dancerPhotoItemsFromProfile: ui.mapProfile, onProfileChange() {},
+      dancerPhotoItemsFromProfile: ui.mapProfile, dancerAvatarPreview, onProfileChange() {},
       useEffect: effect => assert.equal(effect(), undefined),
     });
   }
 });
 
-test("Cancel immediately removes a queued photo without waiting for active transfers", async () => {
+test("Cancel uploads drops an unconfirmed queued photo without starting a sixth transfer", async () => {
   const transfers=[];
   const ui=photoHarness({post:()=>new Promise(resolve=>transfers.push(resolve))});
   ui.select([1,2,3,4,5,6].map(i=>new File(["fixture"],`photo-${i}.jpg`,{type:"image/jpeg"})));await ui.settle();
-  ui.buttons.filter(button=>button.props.children==="Cancel")[5].props.onClick();await ui.settle();
   assert.equal(ui.cards.length,5);assert.equal(transfers.length,5);
+  assert.equal(ui.buttons.filter(button=>button.props.children==="Cancel").length,5);
+  ui.buttons.find(button=>button.props.children==="Cancel uploads").props.onClick();await ui.settle();
   transfers.forEach((resolve,i)=>resolve({decision:"moderating",moderationRecordId:`review-${i}`}));await ui.settle();
   assert.equal(transfers.length,5);
+  assert.ok(ui.revoked.includes(ui.previews[5]));
 });
 
 test("a failed cancellation keeps the accepted photo receipt without offering another upload", async () => {
@@ -747,7 +803,8 @@ test("a failed cancellation keeps the accepted photo receipt without offering an
   ui.select();await ui.settle();
   ui.buttons.find(button=>button.props.children==="Cancel").props.onClick();await ui.settle();
   finish({decision:"moderating",moderationRecordId:"accepted"});await ui.settle();
-  assert.ok(ui.buttons.some(button=>button.props.children==="Cancel"));
+  assert.equal(ui.gridItems[0].id, "accepted");
+  assert.ok(ui.buttons.some(button=>button.props.children==="Remove"));
   assert.equal(ui.buttons.some(button=>button.props.children==="Retry"),false);
   assert.ok(ui.notes.includes("Unable to cancel photo. Try again."));
   assert.equal(ui.posts.filter(post=>post.method==="POST").length,1);
