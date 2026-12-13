@@ -770,6 +770,7 @@
       discoveryRefreshPending = true;
       syncDiscoveryRefreshButtons();
       try {
+        if (tab === "tv") void renderHomeTvLaunch(city, selectedHomeTvVenueFilter(city), true);
         const refreshed = tab === "tv"
           ? await loadHomeTvFeed(city, homeTvFeedVenueId, homeTvFeedSelectedVideoId, { refresh: true })
           : await refreshVisibleHomeDiscovery({ bypassCache: true });
@@ -795,6 +796,7 @@
 
     async function refreshVisibleHomeDiscovery({ bypassCache = false } = {}) {
       if (internalProfileFrameId || document.visibilityState !== "visible") return;
+      void renderHomeTvLaunch(citySelect.value, selectedHomeTvVenueFilter(citySelect.value), true);
       return loadLiveDiscovery(citySelect.value, { force: true, cacheBust: bypassCache, background: true });
     }
     // The visibility watcher can restore a dancer using fresh directory data

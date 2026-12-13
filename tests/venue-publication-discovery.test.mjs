@@ -60,13 +60,14 @@ test("publication events and browser Back refresh visible cards without reloadin
   let consumed = 0;
   const context = vm.createContext({
     PUBLIC_DISCOVERY_REFRESH_KEY: "publication", HOME_DISCOVERY_REFRESH_MS: 30000,
+    internalProfileFrameId: null, selectedHomeTvVenueFilter: () => null, renderHomeTvLaunch() {}, validateStoredAuthSession() {},
     document: { visibilityState: "visible", addEventListener: (name, listener) => { listeners[name] = listener; } },
     window: { addEventListener: (name, listener) => { listeners[name] = listener; }, setInterval: callback => intervals.push(callback) },
     citySelect: { value: "All cities" }, loadLiveDiscovery: async (...args) => calls.push(args),
     refreshBrowserAccountView: () => false, // This fixture keeps the same signed-in identity.
     consumePublicDiscoveryRefreshRequest: () => { consumed++; }, syncDeviceSavedDealPasses() {}, renderCustomerQuickActions() {}, isCustomerSession: () => false,
   });
-  vm.runInContext(between(home, "    async function refreshVisibleHomeDiscovery(", "    if (isCustomerSession()) loadLiveCustomerDashboardData();"), context);
+  vm.runInContext(between(home, "    async function refreshVisibleHomeDiscovery(", "    if (!internalProfileFrameId && isCustomerSession()) loadLiveCustomerDashboardData();"), context);
   listeners.storage({ key: "publication", newValue: "approved" });
   listeners.pageshow({ persisted: true });
   assert.equal(calls.length, 2);
@@ -91,10 +92,13 @@ test("publication events and browser Back refresh visible cards without reloadin
 
 test("a publication arriving during an older discovery request queues a fresh read instead of being dropped", async () => {
   const requests = [], applied = [];
+  const market = { dancers: [], venues: [] };
   const panel = { classList: { contains: () => false } };
   const context = vm.createContext({
     URLSearchParams, console, LIVE_JSON_REQUEST_TIMEOUT_MS: 12000, PUBLIC_DISCOVERY_REQUEST_RETRIES: 1,
-    discoveryMarket: () => ({ dancers: [], venues: [] }), liveMarketState: { Vegas: "ready" }, liveMarketRefreshes: new Set(), liveMarketPendingRefreshes: new Set(),
+    activeTab: "venues", selectedVenueName: null, discoveryScopeCache: new Map(), discoveryRequestHeaders: () => ({}),
+    DISCOVERY_SCOPE_CACHE_TTL_MS: 20000, DISCOVERY_SCOPE_CACHE_LIMIT: 6,
+    discoveryMarket: () => market, liveMarketState: { Vegas: "ready" }, liveMarketRefreshes: new Set(), liveMarketPendingRefreshes: new Set(),
     citySelect: { value: "Vegas" }, customerDashboard: panel, adminDashboard: panel, render() {}, isCustomerSession: () => false,
     fetchJson: (url) => new Promise(resolve => requests.push({ url, resolve })),
     applyLiveMarket: (_city, _dancers, _tonight, venues) => applied.push(venues),
@@ -104,11 +108,11 @@ test("a publication arriving during an older discovery request queues a fresh re
   await context.loadLiveDiscovery("Vegas", { force: true, cacheBust: true, background: true });
   await context.loadLiveDiscovery("Vegas", { force: true, cacheBust: true, background: true });
   assert.equal(requests.length, 1);
-  requests[0].resolve({ venues: [] });
+  requests[0].resolve({ dancers: [], venues: [] });
   await old;
   assert.equal(requests.length, 2);
   assert.ok(new URL(requests[1].url, "https://example.test").searchParams.has("refresh"));
-  requests[1].resolve({ venues: [{ id: "newly-approved" }] });
+  requests[1].resolve({ dancers: [], venues: [{ id: "newly-approved" }] });
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(applied[1][0].id, "newly-approved");
   assert.equal(context.liveMarketRefreshes.size, 0);

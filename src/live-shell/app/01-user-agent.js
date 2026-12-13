@@ -519,6 +519,7 @@
     let dancerDirectoryFilter = "now";
     let homeTvLaunchRequest = 0;
     let homeTvLaunchScope = "";
+    let homeTvApprovedCount = null;
     let homeTvFeedRequest = 0;
     let homeTvFeedAbort = null;
     let homeTvFeedCity = "";

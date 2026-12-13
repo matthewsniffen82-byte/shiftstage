@@ -22,6 +22,7 @@ function fixture(load = async () => true) {
   const context = vm.createContext({
     internalProfileFrameId: null, activeTab: 'venues', selectedVenueName: null, citySelect: { value: 'Las Vegas' }, discoveryRefreshPending: false,
     HOME_DISCOVERY_REFRESH_MS: refreshInterval,
+    selectedHomeTvVenueFilter: () => null, renderHomeTvLaunch() {},
     liveDiscoveryIsLoading: () => false, liveMarketRefreshes: new Set(),
     loadLiveDiscovery: (city, options) => { requests.push({ city, ...options }); return load(); },
     showToast: text => notices.push(text),
@@ -221,8 +222,11 @@ test('TV refresh keeps the club and selected video, ignores double taps and repo
     const { context, requests, notices, buttons } = fixture();
     const deferred = Promise.withResolvers();
     const loads = [];
+    const counts = [];
     Object.assign(context, {
       activeTab: 'tv', homeTvFeedStatus: 'ready', homeTvFeedAbort: null,
+      selectedHomeTvVenueFilter: () => ({ id: 'rhino' }),
+      renderHomeTvLaunch(city, club, refresh) { counts.push([city, club.id, refresh]); },
       homeTvFeedVenueId: 'rhino', homeTvFeedSelectedVideoId: 'video-3',
       loadHomeTvFeed(city, club, video, options) {
         loads.push({ city, club, video, ...options });
@@ -232,6 +236,7 @@ test('TV refresh keeps the club and selected video, ignores double taps and repo
     const pending = context.refreshDiscoveryManually();
     await context.refreshDiscoveryManually();
     assert.deepEqual(loads, [{ city: 'Las Vegas', club: 'rhino', video: 'video-3', refresh: true }]);
+    assert.deepEqual(counts, [['Las Vegas', 'rhino', true]]);
     assert.deepEqual(requests, [], 'refresh the video feed, not the directory');
     assert.equal(buttons[0].attributes['aria-label'], 'Refresh videos');
     assert.equal(buttons[0].disabled, true);

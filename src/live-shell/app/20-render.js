@@ -23,6 +23,7 @@
       const tvLaunchScope = `${city}:${tvVenueFilter?.id || ""}`;
       if (homeTvLaunchScope !== tvLaunchScope) {
         homeTvLaunchScope = tvLaunchScope;
+        homeTvApprovedCount = null;
         void renderHomeTvLaunch(city, tvVenueFilter);
       }
       document.querySelectorAll("[data-city-label]").forEach((node) => { node.textContent = userLocationOutsideMarkets ? "Near me" : city; });
@@ -168,13 +169,15 @@
       globalThis.MyDancrDiscoveryMotion?.clubs(results);
     }
 
-    async function renderHomeTvLaunch(city, venueFilter = null) {
+    async function renderHomeTvLaunch(city, venueFilter = null, refresh = false) {
       const launch = document.getElementById("homeTvLaunch");
       const title = document.getElementById("homeTvLaunchTitle");
       const count = document.getElementById("homeTvLaunchCount");
       const desktopCount = document.getElementById("homeTvDesktopCount");
+      const mobileCount = document.getElementById("homeTvMobileCount");
       const bottomTv = document.getElementById("homeBottomTv");
       if (!launch || !title || !count) return;
+      if (refresh && (homeTvLaunchScope !== `${city}:${venueFilter?.id || ""}` || launch.getAttribute("aria-busy") === "true")) return;
 
       const requestId = ++homeTvLaunchRequest;
       const tvCityLabel = String(city).trim() || "Las Vegas";
@@ -187,14 +190,16 @@
       }
       launch.href = `/?${launchParams.toString()}`;
       launch.setAttribute("aria-label", `Open MyDancr TV ${scopeLabel} vertical video feed`);
-      if (bottomTv) {
-        bottomTv.setAttribute("aria-label", `Show MyDancr TV ${scopeLabel} videos in the Home feed`);
-      }
       launch.setAttribute("aria-busy", "true");
       title.textContent = venueName ? `MyDancr TV at ${venueName}` : `MyDancr TV ${tvCityLabel}`;
-      count.textContent = "Videos";
-      count.removeAttribute("title");
-      if (desktopCount) { desktopCount.textContent = "..."; desktopCount.removeAttribute("title"); }
+      const label = `Show MyDancr TV ${scopeLabel} videos in the Home feed`;
+      if (homeTvApprovedCount === null) {
+        bottomTv?.setAttribute("aria-label", label);
+        count.textContent = "Videos";
+        count.removeAttribute("title");
+        if (desktopCount) { desktopCount.textContent = "..."; desktopCount.removeAttribute("title"); }
+        if (mobileCount) mobileCount.textContent = "...";
+      }
 
       try {
         const countParams = new URLSearchParams({ city: tvCityLabel });
@@ -203,19 +208,29 @@
         const payload = await response.json();
         if (!response.ok || !payload.ok) throw new Error(payload.error || "Unable to load the MyDancr TV video count.");
         if (requestId !== homeTvLaunchRequest || homeTvLaunchScope !== `${city}:${venueId}`) return;
+        if (typeof payload.approvedVideoCount !== "number") throw new Error("Missing TV video count.");
         const approvedVideoCount = Number(payload.approvedVideoCount);
         if (!Number.isSafeInteger(approvedVideoCount) || approvedVideoCount < 0) {
           throw new Error("MyDancr TV returned an invalid video count.");
         }
+        if (homeTvApprovedCount === approvedVideoCount) return;
+        const increased = homeTvApprovedCount !== null && approvedVideoCount > homeTvApprovedCount;
+        homeTvApprovedCount = approvedVideoCount;
         count.textContent = `${approvedVideoCount} video${approvedVideoCount === 1 ? "" : "s"}`;
         count.title = `${approvedVideoCount} approved MyDancr TV video${approvedVideoCount === 1 ? "" : "s"} ${scopeLabel}`;
         if (desktopCount) { desktopCount.textContent = String(approvedVideoCount); desktopCount.title = count.title; }
+        bottomTv?.setAttribute("aria-label", `${label}, ${count.textContent}`);
+        if (mobileCount) {
+          mobileCount.textContent = approvedVideoCount > 99 ? "99+" : String(approvedVideoCount);
+          if (increased) globalThis.MyDancrDiscoveryMotion?.tvCount(mobileCount);
+        }
       } catch {
         if (requestId !== homeTvLaunchRequest || homeTvLaunchScope !== `${city}:${venueId}`) return;
+        if (homeTvApprovedCount !== null) return;
         count.textContent = "Count unavailable";
         count.title = "The vertical video feed is still available.";
         if (desktopCount) { desktopCount.textContent = "—"; desktopCount.title = count.title; }
-        homeTvLaunchScope = "";
+        if (mobileCount) mobileCount.textContent = "—";
       } finally {
         if (requestId === homeTvLaunchRequest && homeTvLaunchScope === `${city}:${venueId}`) {
           launch.setAttribute("aria-busy", "false");

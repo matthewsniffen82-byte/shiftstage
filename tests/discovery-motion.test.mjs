@@ -244,6 +244,80 @@ test("filter and city changes only move visible results, without replaying on re
   assert.equal(change("Vegas", "all"), undefined);
 });
 
+function tvFixture() {
+  const f = fixture(), { context } = f;
+  const nodes = {}, requests = [];
+  context.document.getElementById = id => nodes[id] ||= {
+    ...element(), setAttribute(key, value) { this[key] = value; },
+    removeAttribute(key) { delete this[key]; }, getAttribute(key) { return this[key]; }
+  };
+  Object.assign(context, {
+    URLSearchParams, homeTvLaunchScope: "", homeTvLaunchRequest: 0, homeTvApprovedCount: null,
+    selectedHomeTvVenueFilter: () => context.filter,
+    fetch(url) {
+      const { promise, resolve } = Promise.withResolvers();
+      requests.push({ url, respond: n => resolve({ ok: true, json: async () => ({ ok: true, approvedVideoCount: n }) }) });
+      return promise;
+    }
+  });
+  const render = read("app/20-render.js");
+  const start = render.indexOf("    async function renderHomeTvLaunch(");
+  vm.runInContext(render.slice(start, render.indexOf("    function trackHomeTvFeedEvent(", start)), context);
+  const scope = render.slice(render.indexOf("      const tvVenueFilter ="), render.indexOf('      document.querySelectorAll("[data-city-label]'));
+  const select = (city, filter = null) => {
+    Object.assign(context, { city, filter });
+    vm.runInContext("{" + scope + "}", context);
+  };
+  const refresh = () => context.renderHomeTvLaunch(context.city, context.filter, true);
+  const finish = async (n, index = requests.length - 1) => {
+    requests[index].respond(n);
+    await new Promise(resolve => setImmediate(resolve));
+  };
+  return { ...f, select, refresh, finish, nodes, requests };
+}
+
+test("the TV dock caps only the mobile total and glows on real increases, including above 99", async () => {
+  const { select, refresh, finish, nodes, requests, reduced } = tvFixture();
+  select("Las Vegas"); select("Las Vegas"); await refresh();
+  assert.equal(requests.length, 1);
+  const badge = nodes.homeTvMobileCount;
+  assert.equal(badge.textContent, "...");
+  await finish(99);
+  assert.equal(badge.textContent, "99");
+  assert.equal(badge.animations.length, 0);
+  void refresh(); await finish(100);
+  assert.equal(badge.textContent, "99+");
+  assert.equal(nodes.homeTvDesktopCount.textContent, "100");
+  assert.match(nodes.homeBottomTv["aria-label"], /Las Vegas.*100 videos$/);
+  assert.match(badge.animations[0].frames[1].textShadow, /#fff/);
+  void refresh(); await finish(101);
+  assert.equal(badge.animations.length, 2);
+  for (const count of [101, 1, null]) { void refresh(); await finish(count); }
+  assert.equal(badge.textContent, "1");
+  assert.match(nodes.homeBottomTv["aria-label"], /1 video$/);
+  reduced.matches = true;
+  void refresh(); await finish(22);
+  assert.equal(badge.textContent, "22");
+  assert.equal(badge.animations.length, 2);
+});
+
+test("TV count rejects stale city responses, retries unavailable totals and honors a club filter", async () => {
+  const { select, refresh, finish, nodes, requests } = tvFixture();
+  select("Las Vegas"); select("Miami");
+  await finish(null);
+  assert.equal(nodes.homeTvMobileCount.textContent, "—");
+  assert.equal(nodes.homeTvLaunch["aria-busy"], "false");
+  void refresh(); await finish(0);
+  await finish(200, 0);
+  assert.equal(nodes.homeTvMobileCount.textContent, "0");
+  select("Miami", { id: "club", name: "Test Club" });
+  assert.equal(requests.at(-1).url, "/api/public/tv/count?city=Miami&venue=club");
+  await finish(4);
+  assert.equal(nodes.homeTvMobileCount.textContent, "4");
+  assert.match(nodes.homeBottomTv["aria-label"], /at Test Club.*4 videos/);
+  assert.equal(nodes.homeTvMobileCount.animations.length, 0);
+});
+
 test("bell and badge move for a new unread ID even at the badge limit, never on initial sync or account switch", () => {
   const { motion } = fixture();
   const icon = element(), badge = element(), bell = { querySelector: () => icon };

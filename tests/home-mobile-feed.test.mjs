@@ -28,10 +28,10 @@ test("mobile discovery uses one consolidated Dancers destination beside TV and V
     /\.home-bottom-tv-icon \{[\s\S]*?border: 0 !important[\s\S]*?background: transparent !important/,
   );
   assert.match(homeSource, /@media \(max-width: 720px\)[\s\S]*?\.home-tv-launch \{\s*display: none !important/);
-  assert.match(
-    homeSource,
-    /bottomTv\.setAttribute\("aria-label", `Show MyDancr TV \$\{scopeLabel\} videos in the Home feed`\)/,
-  );
+  assert.match(navigation, /id="homeTvMobileCount" aria-hidden="true"/);
+  assert.match(homeSource, /#discoveryTabs \.home-tv-mobile-count,\s*#discoveryTabs \.tab-count \{/);
+  assert.match(homeSource, /const label = `Show MyDancr TV \$\{scopeLabel\} videos in the Home feed`/);
+  assert.match(homeSource, /bottomTv\?\.setAttribute\("aria-label", `\$\{label\}, \$\{count\.textContent\}`\)/);
 });
 
 test("the Home TV button renders a larger mobile snap-scroll feed without leaving Home", () => {

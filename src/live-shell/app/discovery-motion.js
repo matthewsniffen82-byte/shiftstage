@@ -106,6 +106,10 @@
         };
       }
 
+      function tvCount(badge) {
+        play(badge, [{}, { textShadow: "0 0 4px #fff, 0 0 10px rgb(255 255 255 / .65)", offset: .35 }, {}], 260);
+      }
+
       function notifications(button, account, items, badge) {
         const previous = inbox;
         inbox = { account, ids: new Set(items.map(item => item.id)) };
@@ -143,5 +147,5 @@
         };
       }
 
-      return { working, clubs, clubProfile, cancelClubProfile, resultsChange, notifications, profile };
+      return { working, clubs, clubProfile, cancelClubProfile, resultsChange, tvCount, notifications, profile };
     })();

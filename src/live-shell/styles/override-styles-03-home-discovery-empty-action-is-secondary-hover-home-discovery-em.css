@@ -699,6 +699,7 @@
               drop-shadow(0 0 5px var(--home-nav-active-violet-glow))
               drop-shadow(0 0 9px var(--home-nav-active-violet-depth));
           }
+          #discoveryTabs .home-tv-mobile-count,
           #discoveryTabs .tab-count {
             position: absolute;
             z-index: 2;

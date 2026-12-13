@@ -89,6 +89,7 @@
         .home-tv-launch-arrow { color: #fff; font-size: 31px; font-weight: 500; line-height: 1; transform: translateY(-1px); }
         #discoveryTabs { width: 100%; min-width: 0; max-width: 100%; scroll-margin-top: 86px; }
         /* Desktop shares one discovery row; the mobile dock keeps its compact TV label. */
+        .home-tv-mobile-count,
         .home-tv-desktop-label,
         .home-tv-desktop-count {
           display: none;

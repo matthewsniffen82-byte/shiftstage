@@ -32630,6 +32630,7 @@
               <path class="mydancr-tv-r" d="M17.05 8.35V4.35m0 1.45c.72-.95 1.62-1.25 2.7-.91"></path>
             </svg>
           </span>
+          <span class="home-tv-mobile-count" id="homeTvMobileCount" aria-hidden="true">...</span>
           <span><span class="home-tv-mobile-label">TV</span><span class="home-tv-desktop-label">MyDancr TV</span><span class="home-tv-desktop-count" id="homeTvDesktopCount" aria-hidden="true">...</span></span>
         </button>
         <button class="tab" data-tab="venues" data-tab-label="Clubs" aria-current="false">Clubs</button>
@@ -32726,6 +32727,7 @@
         .home-tv-launch-arrow { color: #fff; font-size: 31px; font-weight: 500; line-height: 1; transform: translateY(-1px); }
         #discoveryTabs { width: 100%; min-width: 0; max-width: 100%; scroll-margin-top: 86px; }
         /* Desktop shares one discovery row; the mobile dock keeps its compact TV label. */
+        .home-tv-mobile-count,
         .home-tv-desktop-label,
         .home-tv-desktop-count {
           display: none;
@@ -35713,6 +35715,7 @@
               drop-shadow(0 0 5px var(--home-nav-active-violet-glow))
               drop-shadow(0 0 9px var(--home-nav-active-violet-depth));
           }
+          #discoveryTabs .home-tv-mobile-count,
           #discoveryTabs .tab-count {
             position: absolute;
             z-index: 2;
@@ -44841,6 +44844,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
     let dancerDirectoryFilter = "now";
     let homeTvLaunchRequest = 0;
     let homeTvLaunchScope = "";
+    let homeTvApprovedCount = null;
     let homeTvFeedRequest = 0;
     let homeTvFeedAbort = null;
     let homeTvFeedCity = "";
@@ -45531,6 +45535,10 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         };
       }
 
+      function tvCount(badge) {
+        play(badge, [{}, { textShadow: "0 0 4px #fff, 0 0 10px rgb(255 255 255 / .65)", offset: .35 }, {}], 260);
+      }
+
       function notifications(button, account, items, badge) {
         const previous = inbox;
         inbox = { account, ids: new Set(items.map(item => item.id)) };
@@ -45568,7 +45576,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         };
       }
 
-      return { working, clubs, clubProfile, cancelClubProfile, resultsChange, notifications, profile };
+      return { working, clubs, clubProfile, cancelClubProfile, resultsChange, tvCount, notifications, profile };
     })();
 
 
@@ -63696,6 +63704,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       const tvLaunchScope = `${city}:${tvVenueFilter?.id || ""}`;
       if (homeTvLaunchScope !== tvLaunchScope) {
         homeTvLaunchScope = tvLaunchScope;
+        homeTvApprovedCount = null;
         void renderHomeTvLaunch(city, tvVenueFilter);
       }
       document.querySelectorAll("[data-city-label]").forEach((node) => { node.textContent = userLocationOutsideMarkets ? "Near me" : city; });
@@ -63841,13 +63850,15 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       globalThis.MyDancrDiscoveryMotion?.clubs(results);
     }
 
-    async function renderHomeTvLaunch(city, venueFilter = null) {
+    async function renderHomeTvLaunch(city, venueFilter = null, refresh = false) {
       const launch = document.getElementById("homeTvLaunch");
       const title = document.getElementById("homeTvLaunchTitle");
       const count = document.getElementById("homeTvLaunchCount");
       const desktopCount = document.getElementById("homeTvDesktopCount");
+      const mobileCount = document.getElementById("homeTvMobileCount");
       const bottomTv = document.getElementById("homeBottomTv");
       if (!launch || !title || !count) return;
+      if (refresh && (homeTvLaunchScope !== `${city}:${venueFilter?.id || ""}` || launch.getAttribute("aria-busy") === "true")) return;
 
       const requestId = ++homeTvLaunchRequest;
       const tvCityLabel = String(city).trim() || "Las Vegas";
@@ -63860,14 +63871,16 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       }
       launch.href = `/?${launchParams.toString()}`;
       launch.setAttribute("aria-label", `Open MyDancr TV ${scopeLabel} vertical video feed`);
-      if (bottomTv) {
-        bottomTv.setAttribute("aria-label", `Show MyDancr TV ${scopeLabel} videos in the Home feed`);
-      }
       launch.setAttribute("aria-busy", "true");
       title.textContent = venueName ? `MyDancr TV at ${venueName}` : `MyDancr TV ${tvCityLabel}`;
-      count.textContent = "Videos";
-      count.removeAttribute("title");
-      if (desktopCount) { desktopCount.textContent = "..."; desktopCount.removeAttribute("title"); }
+      const label = `Show MyDancr TV ${scopeLabel} videos in the Home feed`;
+      if (homeTvApprovedCount === null) {
+        bottomTv?.setAttribute("aria-label", label);
+        count.textContent = "Videos";
+        count.removeAttribute("title");
+        if (desktopCount) { desktopCount.textContent = "..."; desktopCount.removeAttribute("title"); }
+        if (mobileCount) mobileCount.textContent = "...";
+      }
 
       try {
         const countParams = new URLSearchParams({ city: tvCityLabel });
@@ -63876,19 +63889,29 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         const payload = await response.json();
         if (!response.ok || !payload.ok) throw new Error(payload.error || "Unable to load the MyDancr TV video count.");
         if (requestId !== homeTvLaunchRequest || homeTvLaunchScope !== `${city}:${venueId}`) return;
+        if (typeof payload.approvedVideoCount !== "number") throw new Error("Missing TV video count.");
         const approvedVideoCount = Number(payload.approvedVideoCount);
         if (!Number.isSafeInteger(approvedVideoCount) || approvedVideoCount < 0) {
           throw new Error("MyDancr TV returned an invalid video count.");
         }
+        if (homeTvApprovedCount === approvedVideoCount) return;
+        const increased = homeTvApprovedCount !== null && approvedVideoCount > homeTvApprovedCount;
+        homeTvApprovedCount = approvedVideoCount;
         count.textContent = `${approvedVideoCount} video${approvedVideoCount === 1 ? "" : "s"}`;
         count.title = `${approvedVideoCount} approved MyDancr TV video${approvedVideoCount === 1 ? "" : "s"} ${scopeLabel}`;
         if (desktopCount) { desktopCount.textContent = String(approvedVideoCount); desktopCount.title = count.title; }
+        bottomTv?.setAttribute("aria-label", `${label}, ${count.textContent}`);
+        if (mobileCount) {
+          mobileCount.textContent = approvedVideoCount > 99 ? "99+" : String(approvedVideoCount);
+          if (increased) globalThis.MyDancrDiscoveryMotion?.tvCount(mobileCount);
+        }
       } catch {
         if (requestId !== homeTvLaunchRequest || homeTvLaunchScope !== `${city}:${venueId}`) return;
+        if (homeTvApprovedCount !== null) return;
         count.textContent = "Count unavailable";
         count.title = "The vertical video feed is still available.";
         if (desktopCount) { desktopCount.textContent = "—"; desktopCount.title = count.title; }
-        homeTvLaunchScope = "";
+        if (mobileCount) mobileCount.textContent = "—";
       } finally {
         if (requestId === homeTvLaunchRequest && homeTvLaunchScope === `${city}:${venueId}`) {
           launch.setAttribute("aria-busy", "false");
@@ -70790,6 +70813,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       discoveryRefreshPending = true;
       syncDiscoveryRefreshButtons();
       try {
+        if (tab === "tv") void renderHomeTvLaunch(city, selectedHomeTvVenueFilter(city), true);
         const refreshed = tab === "tv"
           ? await loadHomeTvFeed(city, homeTvFeedVenueId, homeTvFeedSelectedVideoId, { refresh: true })
           : await refreshVisibleHomeDiscovery({ bypassCache: true });
@@ -70815,6 +70839,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
 
     async function refreshVisibleHomeDiscovery({ bypassCache = false } = {}) {
       if (internalProfileFrameId || document.visibilityState !== "visible") return;
+      void renderHomeTvLaunch(citySelect.value, selectedHomeTvVenueFilter(citySelect.value), true);
       return loadLiveDiscovery(citySelect.value, { force: true, cacheBust: bypassCache, background: true });
     }
     // The visibility watcher can restore a dancer using fresh directory data

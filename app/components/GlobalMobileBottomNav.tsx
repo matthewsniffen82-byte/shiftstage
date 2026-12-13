@@ -76,6 +76,9 @@ export function GlobalMobileBottomNav() {
   const [city, setCity] = useState(DEFAULT_CITY);
   const navigation = useRef<HTMLElement>(null);
   const swipeIndicator = useRef<HTMLDivElement>(null);
+  const tvBadge = useRef<HTMLSpanElement>(null);
+  const [tvTotal, setTvTotal] = useState<{ city: string; count: number | null }>();
+  const tvCount = tvTotal?.city === city ? tvTotal.count : undefined;
 
   useEffect(() => {
     const selectedCity = new URLSearchParams(window.location.search)
@@ -83,6 +86,48 @@ export function GlobalMobileBottomNav() {
       ?.trim();
     if (selectedCity) setCity(selectedCity);
   }, [pathname]);
+
+  useEffect(() => {
+    const badge = tvBadge.current;
+    if (!badge) return;
+    const requestedCity = new URLSearchParams(window.location.search).get("city")?.trim();
+    if (requestedCity && requestedCity !== city) return;
+    const mobile = window.matchMedia(`(max-width: ${MOBILE_NAVIGATION_MAX_WIDTH}px)`);
+    const controller = new AbortController();
+    let pending = false;
+    let previous: number | undefined;
+    async function updateCount() {
+      if (!mobile.matches || document.hidden || pending) return;
+      pending = true;
+      try {
+        const response = await fetch(`/api/public/tv/count?${new URLSearchParams({ city })}`, { signal: controller.signal });
+        const data = await response.json();
+        const count = data.approvedVideoCount;
+        if (!response.ok || !data.ok || !Number.isSafeInteger(count) || count < 0) throw new Error("Invalid TV count");
+        if (controller.signal.aborted || count === previous) return;
+        setTvTotal({ city, count });
+        if (previous !== undefined && count > previous && mobile.matches && !document.hidden
+          && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          badge?.animate?.([{}, { textShadow: "0 0 4px #fff, 0 0 10px rgb(255 255 255 / .65)", offset: .35 }, {}], { duration: 260, easing: "ease-out" });
+        }
+        previous = count;
+      } catch {
+        if (!controller.signal.aborted && previous === undefined) setTvTotal({ city, count: null });
+      } finally {
+        pending = false;
+      }
+    }
+    void updateCount();
+    const timer = window.setInterval(updateCount, 30000);
+    mobile.addEventListener("change", updateCount);
+    document.addEventListener("visibilitychange", updateCount);
+    return () => {
+      controller.abort();
+      window.clearInterval(timer);
+      mobile.removeEventListener("change", updateCount);
+      document.removeEventListener("visibilitychange", updateCount);
+    };
+  }, [city, pathname]);
 
   useEffect(() => {
     if (
@@ -672,7 +717,21 @@ export function GlobalMobileBottomNav() {
           }
 
           .global-mobile-bottom-nav a.tv-destination {
+            position: relative;
             color: var(--mobile-nav-accent-soft);
+          }
+
+          .global-mobile-tv-count {
+            position: absolute;
+            top: 2px;
+            left: calc(50% + 20px);
+            color: #fff;
+            font-size: 11px;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+            line-height: 14px;
+            text-shadow: 0 1px 2px rgba(0,0,0,.96);
+            pointer-events: none;
           }
 
           .global-mobile-bottom-nav a.tv-destination .global-mobile-nav-icon {
@@ -794,6 +853,7 @@ export function GlobalMobileBottomNav() {
           return (
             <a
               aria-current={active ? "page" : undefined}
+              aria-label={destination.id === "tv" && tvCount != null ? `TV, ${tvCount} video${tvCount === 1 ? "" : "s"} in ${city}` : undefined}
               className={`${active ? "active " : ""}${destination.id}-destination`}
               href={href}
               key={destination.id}
@@ -802,6 +862,9 @@ export function GlobalMobileBottomNav() {
                 <span className="mobile-nav-selection-halo" aria-hidden="true" />
                 {destination.icon}
               </span>
+              {destination.id === "tv" && <span className="global-mobile-tv-count" ref={tvBadge} aria-hidden="true">
+                {tvCount === undefined ? "..." : tvCount === null ? "—" : tvCount > 99 ? "99+" : tvCount}
+              </span>}
               <span>{destination.label}</span>
             </a>
           );
