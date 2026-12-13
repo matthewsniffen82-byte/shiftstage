@@ -12,6 +12,31 @@ function declarations(css, selector) {
   assert.equal(matches.length, 1, selector);
   return Object.fromEntries(matches[0].nodes.filter(node => node.type === 'decl').map(node => [node.prop, node.value]));
 }
+
+test('Android preserves the table badge, active request action and guest copy without recoloring cancellations', () => {
+  const css = postcss.parse(read('app/internal/internal-guest-android.css'));
+  const paint = css.nodes.find(node => node.name === 'media' && node.params === 'screen and (forced-colors: none)');
+  assert.ok(read('app/internal/layout.tsx').includes('import "./internal-guest-android.css"'));
+  const fills = new Map();
+  paint.walkRules(rule => {
+    assert.match(rule.selector, /\.ir-shell\.ir-guest\[data-guest-paint\]/);
+    if (rule.selector.includes('.ir-table-request')) {
+      assert.match(rule.selector, /\.ir-table-request:enabled:not\(\[data-request-sent\]\)/);
+    }
+    rule.walkDecls('background-image', decl => fills.set(decl.value, rule));
+  });
+  assert.match(fills.get('var(--ir-paint-accent)').selector, /\.ir-table-label,[\s\S]+::before$/);
+  assert.match(fills.get('var(--ir-paint-ink)').selector, /\.ir-request-label/);
+  assert.match(fills.get('var(--ir-paint-note)').selector, /\.ir-roster-scope-note/);
+  for (const color of ['ink', 'note']) {
+    const rule = fills.get('var(--ir-paint-' + color + ')');
+    assert.equal(rule.parent.name, 'supports');
+    const props = declarations(paint, rule.selector);
+    assert.equal(props['background-clip'], 'text');
+    assert.equal(props['-webkit-text-fill-color'], 'transparent');
+  }
+});
+
 const gridCancel = 'body.dancr-button-system .ir-shell.ir-guest button.ir-table-request[data-request-sent]';
 const profileCancel = 'html.internal-profile-embed body.dancr-button-system #profileBackdrop #profileModal [data-internal-table-request][data-request-sent]';
 const profileLabel = 'html.internal-profile-embed body.dancr-button-system #profileBackdrop #profileModal .profile-actions-compact.profile-venue-actions :is(#goingBtn, .profile-action-icon-control)[data-internal-table-request][data-request-sent]';

@@ -1,0 +1,59 @@
+/* The guest roster sets these images together once the club's accent is known.
+   Leave all native forced-color rendering, staff pages and request states alone. */
+@media screen and (forced-colors: none) {
+  @layer dancr-palette {
+    html body.dancr-button-system .ir-shell.ir-guest[data-guest-paint],
+    html body.dancr-button-system .ir-shell.ir-guest[data-guest-paint] .ir-directory-grid button.ir-table-request:enabled:not([data-request-sent]) {
+      background-image: var(--ir-paint-ground) !important;
+    }
+
+    html body.dancr-button-system .ir-shell.ir-guest[data-guest-paint] .ir-table-header {
+      background-image: var(--ir-paint-panel) !important;
+    }
+
+    html body.dancr-button-system .ir-shell.ir-guest[data-guest-paint] button.ir-roster-refresh::before {
+      background-image: var(--ir-paint-control) !important;
+    }
+
+    html body.dancr-button-system .ir-shell.ir-guest[data-guest-paint] .ir-table-header .ir-table-label,
+    html body.dancr-button-system .ir-shell.ir-guest[data-guest-paint] .ir-directory-grid button.ir-table-request:enabled:not([data-request-sent])::before {
+      background-image: var(--ir-paint-accent) !important;
+      border-color: transparent !important;
+    }
+
+    @supports (-webkit-background-clip: text) and (-webkit-text-fill-color: transparent) {
+      html body.dancr-button-system .ir-shell.ir-guest[data-guest-paint]
+        :is(.ir-table-label > span, .ir-table-request:enabled:not([data-request-sent]) > .ir-request-label) {
+        background-image: var(--ir-paint-ink) !important;
+        background-color: var(--venue-guest-on-accent, #fff) !important;
+        -webkit-background-clip: text !important;
+        background-clip: text !important;
+        -webkit-text-fill-color: transparent !important;
+      }
+
+      html body.dancr-button-system .ir-shell.ir-guest[data-guest-paint]
+        :is(.ir-roster-scope-note, .ir-terms summary, .venue-embed-city, .venue-embed-credit) {
+        background-image: var(--ir-paint-note) !important;
+        background-color: currentColor !important;
+        -webkit-background-clip: text !important;
+        background-clip: text !important;
+        -webkit-text-fill-color: transparent !important;
+      }
+
+      html body.dancr-button-system .ir-shell.ir-guest[data-guest-paint] .ir-terms summary::marker {
+        -webkit-text-fill-color: currentColor !important;
+      }
+    }
+  }
+}
+
+/* Compensate for Samsung Internet dimming portraits on top of the site's
+   dark canvas. Replace the Android exposure filter on the photo only. */
+@media screen and (forced-colors: none) and (prefers-color-scheme: dark) {
+  @layer dancr-palette {
+    html.is-samsung-browser body.dancr-button-system .ir-shell.ir-guest .ir-directory-grid img.ir-main-photo {
+      -webkit-filter: brightness(1.5) contrast(1.03) !important;
+      filter: brightness(1.5) contrast(1.03) !important;
+    }
+  }
+}
