@@ -32,7 +32,11 @@ function component(file, name, extra = "", dependencies = {}) {
 }
 
 test("pickup presets preserve UTC inclusive dates across year boundaries and keep custom/all behavior", () => {
-  const render = component("app/pickups/PickupInbox.tsx", "Inbox", "\nexport { Inbox };", { "../components/RefreshButton": { default: "RefreshButton" }, "./pickup-inbox.css": {} });
+  const render = component("app/pickups/PickupInbox.tsx", "Inbox", "\nexport { Inbox };", {
+    "../components/RefreshButton": { default: "RefreshButton" },
+    "../components/useVisibleAutoRefresh": { useVisibleAutoRefresh() {} },
+    "./pickup-inbox.css": {},
+  });
   const choose = label => render({ role: "venue" }).find(node => node.type === "button" && node.props.children === label).props.onClick();
   assert.equal(render({ role: "venue" }).filter(node => node.type === "input" && node.props.type === "date").length, 0);
   choose("7 days"); choose("Custom");
@@ -55,7 +59,18 @@ const performance = { current: performanceCounts, previous: performanceCounts, t
   dancers: [], tonight: { vipPending: 2, vipConfirmed: 3, tablePending: 4, tableAcknowledged: 1, guestListExpected: 6 } };
 const valueDependencies = { "@/src/lib/dancr/venue-analytics": analytics, "./VenueDancerPerformance": { default: "DancerPerformance" }, "./VenueHairColorAnalytics": { default: "HairColorAnalytics" }, "./VenueMostRequestedDancers": { default: "MostRequestedDancers" }, "./venue-performance.css": {} };
 
-test("results show six priority metrics and seven compact automatic categories, preserving source filtering", () => {
+// Check the same six totals, including the two now shown inside Roster activity.
+function summaryAndRosterCards(tree) {
+  const summary = nodes(tree.find(node => node.props.className === "venue-priority-metrics")).filter(node => node.props.className === "metric");
+  const roster = nodes(tree.find(node => node.props.id === "venue-results-roster"));
+  const attendance = ["Dancers checked in", "Checkout accuracy"].map(label => roster.find(node =>
+    node.props.className === "metric" && nodes(node).some(child => child.type === "span" && child.props.children === label)));
+  assert.equal(summary.length, 4);
+  assert.ok(attendance.every(Boolean));
+  return [...summary, ...attendance];
+}
+
+test("results show four priority metrics and seven compact automatic categories, preserving source filtering", () => {
   const render = component("app/dashboard/VenueValueAnalytics.tsx", "default", "", valueDependencies);
   const metrics = { claims: 8, pickups: 2, going: 4, directions: 6, visitors: 3, followers: 1, passengers: 7, impressions: 29, admissions: 2 };
   const props = { report: { trackingStartedAt: "2025-12-01", current: metrics, previous: metrics, videos: [], interactions: [{ event_type: "club_page", source: "venue_scroll_card", total: 29, visitors: 3 }, { event_type: "free_entry", source: "dancer_profile", total: 8, visitors: 1 }], dancers: [{ id: "active", name: "Active dancer", metrics: { claims: 1 } }, { id: "zero", name: "Zero dancer", metrics: {} }] }, periodStart: "2025-12-20", periodEnd: "2026-01-01", timezone: "UTC", totalFollowers: 14, conversion: 25 };
@@ -63,8 +78,7 @@ test("results show six priority metrics and seven compact automatic categories, 
   props.report.automatic = createVenueDashboardDemo('30d',new Date('2026-01-01')).report.automatic;
   Object.assign(props.report.automatic.current,{admissions:2,claims:8,cohortAdmissions:2,vipRequests:4,tableRequests:8,dancersCheckedIn:3,checkoutEligibleDays:4,dancerCheckoutDays:3});
   let tree = render(props);
-  const cards = nodes(tree.find(node=>node.props.className==='venue-priority-metrics')).filter(node=>node.props.className==='metric');
-  assert.equal(cards.length,6);
+  const cards = summaryAndRosterCards(tree);
   assert.deepEqual(cards.map(node => nodes(node).find(item => item.type === "strong").props.children), ["2", "25%", "4", "8", "3", "75%"]);
   const categories=tree.filter(node=>node.props.className==='venue-auto-category');
   assert.deepEqual(categories.map(node=>nodes(node).find(child=>child.type==='summary').props.children[0].props.children),
@@ -73,7 +87,8 @@ test("results show six priority metrics and seven compact automatic categories, 
   assert.equal(tree.find(node => node.type === "DancerPerformance").props.dancers, performance.dancers);
   assert.deepEqual(tree.filter(node => node.type === "MostRequestedDancers").map(node => node.props.channel), ["vip", "internal"]);
   assert.ok(tree.filter(node => node.type === "MostRequestedDancers").every(node => node.props.dancers === performance.dancers));
-  assert.equal(tree.filter(node => node.props.className === "venue-supporting-disclosure").length, 3);
+  assert.deepEqual(tree.filter(node => node.props.className === "venue-supporting-disclosure").map(node => nodes(node).find(child => child.type === "summary").props.id),
+    ["venue-interactions-heading", "venue-video-activity-heading"]);
   assert.equal(tree.find(node => node.props?.className === "venue-value-methodology").props.open, undefined);
   tree.find(node => node.type === "select").props.onChange({ target: { value: "dancer_profile" } });
   tree = render(props);
@@ -159,9 +174,7 @@ for (const period of ["7d", "30d"]) test(`${period} results use recorded-period 
   const render = component("app/dashboard/VenueValueAnalytics.tsx", "default", "", valueDependencies);
   const demo = createVenueDashboardDemo(period, new Date("2026-10-13T08:00:00Z"));
   const props = { ...demo, timezone: "UTC" };
-  const priorityCards = tree => nodes(tree.find(node => node.props.className === "venue-priority-metrics"))
-    .filter(node => node.props.className === "metric");
-  const values = tree => priorityCards(tree).map(node => nodes(node).find(child => child.type === "strong").props.children);
+  const values = tree => summaryAndRosterCards(tree).map(node => nodes(node).find(child => child.type === "strong").props.children);
   const completeTree = render(props);
   const completeValues = values(completeTree);
   const baselineStart = 2 * Date.parse(demo.periodStart) - Date.parse(demo.periodEnd);
@@ -170,15 +183,15 @@ for (const period of ["7d", "30d"]) test(`${period} results use recorded-period 
   demo.report.performance.resultsStartedAt = incompleteStart;
   const tree = render(props);
   assert.deepEqual(values(tree), completeValues, "incomplete comparison history must not change recorded totals");
-  assert.ok(priorityCards(tree).every(card => nodes(card).some(node => node.props.children === "Recorded this period")));
+  assert.ok(summaryAndRosterCards(tree).every(card => nodes(card).some(node => node.props.children === "Recorded this period")));
   assert.ok(!tree.some(node => typeof node.props.children === "string" && /Partial tracking|vs prior period/.test(node.props.children)));
 
   demo.report.trackingStartedAt = new Date(baselineStart).toISOString();
-  let cards = priorityCards(render(props));
+  let cards = summaryAndRosterCards(render(props));
   assert.ok(nodes(cards[0]).some(node => typeof node.props.children === "string" && node.props.children.includes("vs prior period")));
   assert.ok(nodes(cards[4]).some(node => node.props.children === "Recorded this period"), "presence keeps its own coverage boundary");
   demo.report.performance.resultsStartedAt = demo.report.trackingStartedAt;
-  cards = priorityCards(render(props));
+  cards = summaryAndRosterCards(render(props));
   assert.ok(cards.every(card => nodes(card).some(node => typeof node.props.children === "string" && node.props.children.includes("vs prior period"))));
   assert.ok(!cards.some(card => nodes(card).some(node => node.props.children === "Recorded this period")));
 });
@@ -190,8 +203,7 @@ for (const period of ["7d", "30d"]) test(`${period} demo comparisons show numeri
   demo.report.performance.resultsStartedAt = demo.periodEnd;
   const props = { ...demo, timezone: "UTC", demoComparisons: true };
   const snapshot = JSON.stringify(demo.report);
-  const cards = tree => nodes(tree.find(node => node.props.className === "venue-priority-metrics")).filter(node => node.props.className === "metric");
-  const labels = tree => cards(tree).map(card => nodes(card).filter(node => node.type === "small").at(-1)?.props.children);
+  const labels = tree => summaryAndRosterCards(tree).map(card => nodes(card).filter(node => node.type === "small").at(-1)?.props.children);
   const tree = render(props);
   assert.deepEqual(labels(tree), period === "30d"
     ? ["+18% vs prior period", "+3.6 percentage points vs prior period", "+24% vs prior period", "+17% vs prior period", "+9% vs prior period", "+4.8 percentage points vs prior period"]
@@ -220,7 +232,7 @@ test("demo comparisons do not invent activity or missing rates", () => {
   demo.report.automatic.previous = null;
   const props = { ...demo, timezone: "UTC", demoComparisons: true };
   const tree = render(props);
-  const cards = nodes(tree.find(node => node.props.className === "venue-priority-metrics")).filter(node => node.props.className === "metric");
+  const cards = summaryAndRosterCards(tree);
   assert.deepEqual(cards.map(card => nodes(card).find(node => node.type === "strong").props.children), ["0", "—", "0", "0", "0", "—"]);
   assert.ok(!tree.some(node => typeof node.props.children === "string" && node.props.children.startsWith("+")));
   assert.equal(cards.filter(card => nodes(card).some(node => node.props.children === "0% vs prior period")).length, 4);

@@ -225,7 +225,7 @@ test('customer profiles use one public read, retain public actions and use MyDan
   f.body.style.setProperty('--profile-media-tab-indicator-image', 'linear-gradient(#d8aa42, #d8aa42)');
   f.body.style.setProperty('--internal-profile-accent', '#d8aa42');
   f.body.style.setProperty('--internal-profile-on-accent', '#050507');
-  const event = f.event({ data: { type: 'mydancr:public-profile-open', profileId: source.id, slug: source.slug } });
+  const event = f.event({ data: { type: 'mydancr:public-profile-open', profileId: source.id, slug: source.slug, initialPhotoUrl: 'https://example.invalid/card.jpg' } });
   await f.bridge.openPublicProfileMessage(event);
   await f.bridge.openPublicProfileMessage(event);
   assert.deepEqual(f.opens, [source.id]);
@@ -235,6 +235,7 @@ test('customer profiles use one public read, retain public actions and use MyDan
   assert.equal(f.bridge.profile().internalRoster, undefined, 'Normal Follow, Share, Going and media behavior remains available');
   assert.equal(f.bridge.profile().scheduled, true);
   assert.equal(f.bridge.profile().mainPhotoUrl, source.primaryPhotoUrl);
+  assert.equal(f.body.style.values['--profile-opening-photo'], "url('https://example.invalid/card.jpg')", 'the tapped photo stays underneath the decoding main portrait');
   assert.equal(f.body.dataset.internalProfileAudience, 'public');
   assert.equal(f.body.dataset.internalVenueBrand, undefined, 'Public profiles clear any previous Internal club theme');
   assert.equal(f.body.style.values['--profile-media-tab-indicator-image'], undefined, 'Public media tabs retain the MyDancr color');
@@ -245,6 +246,8 @@ test('customer profiles use one public read, retain public actions and use MyDan
     citySelect: { value: source.city }, findProfile: () => f.bridge.profile(), profileModal: modal,
   });
   assert.equal(modal.dataset.venueBrand, '');
+  f.bridge.closeInternalProfileFrame();
+  assert.equal(f.body.style.values['--profile-opening-photo'], undefined);
 });
 
 test('VIP profiles replace Free Entry with a queue action and update Added without reopening or fetching', async () => {

@@ -43912,6 +43912,12 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         document.body.style.removeProperty("--internal-profile-accent");
         document.body.style.removeProperty("--internal-profile-on-accent");
         openProfileModal(profileId);
+        // The public image can still be decoding when the dashboard hands off
+        // the animation. Keep the card beneath it, just like the staff viewer.
+        const cardPhoto = profileInitialPhotoUrl(event.data.initialPhotoUrl);
+        if (cardPhoto && internalRosterProfile.mainPhotoUrl) {
+          document.body.style.setProperty("--profile-opening-photo", `url('${safeCssUrl(cardPhoto)}')`);
+        }
         document.documentElement.classList.add("internal-profile-ready");
         window.parent.postMessage({ type: "mydancr:internal-profile-shown", profileId }, window.location.origin);
       } catch (error) {

@@ -96,7 +96,7 @@ function harness(fetch, { token = "table-token", session = null, component = "In
           if (mounting) refs[index] = { current: component === 'ProtectedMedia' && index === 0 ? mediaElement : initial };
           return refs[index];
         },
-        useCallback: callback => callback,
+        useCallback: callback => callback, useMemo: build => build(),
         useEffect: callback => { latestEffects.push(callback); if (mounting) effects.push(callback); },
       };
       if (name === "../components/StableVideo") return { default: "video" };
@@ -1834,6 +1834,59 @@ test("only a selected contribution profile follows score changes and other origi
     app.render().props.value.syncPerformanceScore(dancer.id, performanceScore);
     assert.equal(profile(app).performanceScore, undefined, 'background score changes cannot add a score to a different profile origin');
   }
+});
+
+test("a venue card starts one profile read on press and the click takes over the same request", async t => {
+  const gate = deferred(), calls = [];
+  const app = harness(async (url, options) => {
+    calls.push({ url, options });
+    return gate.promise;
+  }, { component: "VenueRosterProfileButton", session: { accessToken: "staff", account: { role: "venue" } } });
+  t.after(() => app.unmount()); await app.mount();
+  const card = find(app.render(), node => node.type === "button");
+  card.props.onPointerDown({ isPrimary: false, button: 0 });
+  card.props.onPointerDown({ isPrimary: true, button: 2 });
+  assert.equal(calls.length, 0);
+  card.props.onPointerDown({ isPrimary: true, button: 0 });
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].url, "/api/internal/profile/" + dancer.id);
+  assert.equal(calls[0].options.headers.authorization, "Bearer staff");
+  assert.equal(find(app.render(), node => node.type?.name === "ClubProfileDialog").props.profileId, "");
+  await openStandaloneCard(app);
+  await app.advance(2000);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].options.signal.aborted, false);
+  assert.equal(profile(app), null);
+  gate.resolve(response({ ok: true, profile: { id: dancer.id } })); await flush();
+  assert.equal(profile(app).initialPhotoUrl, "/card-photo.jpg");
+  await app.advance(refreshInterval);
+  assert.equal(calls.length, 2, "future refreshes still use fresh data");
+});
+
+test("shared venue preparation drops scrolls, abandoned presses and mismatched dancers or sessions", async t => {
+  const calls = [];
+  const app = harness((url, options) => {
+    calls.push({ url, options });
+    return new Promise(() => {});
+  }, { component: "VenueProfileProvider", session: { accessToken: "staff", account: { role: "venue" } } });
+  t.after(() => app.unmount()); await app.mount();
+  const actions = app.render().props.value;
+  actions.prepare("scroll"); actions.cancelPreparation();
+  assert.equal(calls[0].options.signal.aborted, true);
+  actions.prepare("long-press"); await app.advance(1500);
+  assert.equal(calls[1].options.signal.aborted, true);
+  actions.prepare("first"); actions.prepare("second");
+  assert.equal(calls[2].options.signal.aborted, true);
+  app.setSession({ accessToken: "new", account: { role: "venue" } });
+  actions.open({ id: "second", stageName: "Second" });
+  app.render(); app.runEffect(0, true);
+  assert.equal(calls[3].options.signal.aborted, true);
+  assert.equal(calls[4].options.headers.authorization, "Bearer new");
+  actions.prepare("third"); actions.open({ id: "fourth", stageName: "Fourth" });
+  app.render(); app.runEffect(0, true);
+  assert.equal(calls[5].options.signal.aborted, true);
+  assert.equal(calls[6].url, "/api/internal/profile/fourth");
+  assert.equal(profile(app), null);
 });
 
 test("one venue viewer opens immediately, cancels a switched dancer and keeps refreshed sessions", async t => {

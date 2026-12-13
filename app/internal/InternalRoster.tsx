@@ -4,7 +4,7 @@ import StableVideo from "../components/StableVideo";
 import RefreshButton from "../components/RefreshButton";
 import { InternalDashboardHelp } from "../components/DashboardHelp";
 
-import { createContext, useContext, useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { createContext, useContext, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { DEMO_TABLE_REQUEST_COUNT } from "@/src/lib/dancr/venue-dashboard-demo";
 import { notifyVenueOperationsChanged } from "@/src/lib/dancr/venue-operations";
 import VenueAdminUtilities from "../dashboard/VenueAdminUtilities";
@@ -109,6 +109,8 @@ async function rosterFetch(url: string, token: string | undefined, body?: Record
 
 const VenueProfileContext = createContext<{
   open: (selection: ProfileSelection) => void;
+  prepare: (dancerId: string) => void;
+  cancelPreparation: () => void;
   syncTableRequests: (requests: ClubRequest[]) => void;
   syncRosterStatus: (dancerId: string, rosterStatus: Profile["rosterStatus"]) => void;
   syncPerformanceScore: (dancerId: string, score: NonNullable<Profile["performanceScore"]>) => void;
@@ -661,7 +663,10 @@ export function InternalRoster({ token, operationsOnly = false, sampleTableReque
         {!staff ? <p className="ir-roster-scope-note">Only participating MyDancr dancers are shown.</p> : null}
         {!staff && refreshMessage ? <p className="ir-refresh-message" data-error={refreshMessage !== "Roster updated." || undefined} role="status">{refreshMessage}</p> : null}
         {dancers.length ? <div className="ir-grid ir-directory-grid">{dancers.map((dancer, index) => <article className={`ir-dancer${snapshot.kind === "table" ? " ir-dancer-requestable" : ""}`} key={dancer.id} data-request-state={!staff ? dancer.requestStatus || undefined : undefined} data-has-notice={!!dancerNotices[dancer.id] || undefined}>
-          <button type="button" className="ir-profile-link" aria-label={`View ${dancer.stageName}’s full profile`} aria-describedby={dancerNotices[dancer.id] ? `ir-dancer-notice-${dancer.id}` : undefined} aria-busy={openingProfileId === dancer.id} onClick={event => void openProfile(dancer, event?.currentTarget)}>
+          <button type="button" className="ir-profile-link" aria-label={`View ${dancer.stageName}’s full profile`} aria-describedby={dancerNotices[dancer.id] ? `ir-dancer-notice-${dancer.id}` : undefined} aria-busy={openingProfileId === dancer.id}
+            onPointerDown={event => { if (staff && event.isPrimary && event.button === 0) openVenueProfile?.prepare(dancer.id); }}
+            onPointerCancel={staff ? openVenueProfile?.cancelPreparation : undefined}
+            onClick={event => void openProfile(dancer, event?.currentTarget)}>
             {dancer.mainPhotoId ? <ProtectedMedia key={dancer.mainPhotoId} id={dancer.mainPhotoId} revision={dancer.mainPhotoRevision} kind="photo" token={token} priority={index < 3} lazy={index >= 9} className="ir-main-photo" alt={`${dancer.stageName}’s main photo`} /> : <span className="ir-main-photo ir-photo-placeholder">Photo unavailable</span>}
             {!staff && dancer.requestStatus ? <span className="ir-card-request-state">{dancer.requestStatus === "acknowledged" ? "Seen by staff" : "Requested ✓"}</span> : null}
             <span className="ir-dancer-copy"><strong>{dancer.stageName}</strong><span>View profile ↗</span></span>
@@ -751,7 +756,7 @@ export function InternalRoster({ token, operationsOnly = false, sampleTableReque
 export function VenueProfileProvider({ children }: { children: ReactNode }) {
   const [selection, setSelection] = useState<ProfileSelection | null>(null);
   const close = useCallback(() => setSelection(null), []);
-  const { profile, error, fail } = useStaffProfile(selection?.id || "", !!selection, close, selection?.photoUrl);
+  const { profile, error, fail, prepare, cancelPreparation } = useStaffProfile(selection?.id || "", !!selection, close, selection?.photoUrl);
   const syncTableRequests = useCallback((requests: ClubRequest[]) => setSelection(current => {
     const tableRequest = syncTableRequest(current?.tableRequest, requests);
     return current && current.tableRequest !== tableRequest ? { ...current, tableRequest } : current;
@@ -762,11 +767,18 @@ export function VenueProfileProvider({ children }: { children: ReactNode }) {
   const syncPerformanceScore = useCallback((dancerId: string, score: NonNullable<Profile["performanceScore"]>) => setSelection(current =>
     current?.id === dancerId && current.performanceScore && (current.performanceScore.value !== score.value || current.performanceScore.period !== score.period || current.performanceScore.early !== score.early)
       ? { ...current, performanceScore: score } : current), []);
-  return <VenueProfileContext.Provider value={{ open: setSelection, syncTableRequests, syncRosterStatus, syncPerformanceScore }}>
+  // Opening the dialog should not re-render every card subscribed to the provider.
+  const actions = useMemo(() => ({ open: setSelection, prepare, cancelPreparation, syncTableRequests, syncRosterStatus, syncPerformanceScore }),
+    [prepare, cancelPreparation, syncTableRequests, syncRosterStatus, syncPerformanceScore]);
+  return <VenueProfileContext.Provider value={actions}>
     {children}
     {error ? <p role="status" className="ir-notice">{error}</p> : null}
     <ClubProfileDialog prewarm profile={profile ? { ...profile, tableRequest: selection?.tableRequest, rosterStatus: selection?.rosterStatus, performanceScore: selection?.performanceScore } : null} profileId={selection?.id || ""} loadingIdentity={selection} onError={fail} onClose={close} />
   </VenueProfileContext.Provider>;
+}
+
+function readStaffProfile(id: string, controller: AbortController): Promise<{ profile?: Profile }> {
+  return rosterFetch('/api/internal/profile/' + id, undefined, undefined, controller.signal);
 }
 
 function useStaffProfile(dancerId: string, open: boolean, onClose: () => void, photoUrl = "") {
@@ -774,6 +786,27 @@ function useStaffProfile(dancerId: string, open: boolean, onClose: () => void, p
   const [error, setError] = useState("");
   const latest = useRef({ onClose, photoUrl });
   latest.current = { onClose, photoUrl };
+  // Start one authorized read on press. A scroll, long press or different
+  // selection discards it. Only the matching click can take over the request.
+  const pressed = useRef<{
+    id: string; session: ReturnType<typeof readBrowserAuthSession>; controller: AbortController;
+    request: ReturnType<typeof readStaffProfile>; timer: ReturnType<typeof setTimeout>;
+  } | null>(null);
+  const cancelPreparation = useCallback(() => {
+    if (!pressed.current) return;
+    clearTimeout(pressed.current.timer);
+    pressed.current.controller.abort();
+    pressed.current = null;
+  }, []);
+  const prepare = useCallback((id: string) => {
+    cancelPreparation();
+    const session = readBrowserAuthSession();
+    if (!session?.accessToken || session.account?.role !== "venue") return;
+    const controller = new AbortController();
+    const request = readStaffProfile(id, controller);
+    pressed.current = { id, session, controller, request, timer: setTimeout(cancelPreparation, 1500) };
+    void request.catch(() => { if (pressed.current?.controller === controller) cancelPreparation(); });
+  }, [cancelPreparation]);
   const fail = useCallback(() => {
     setProfile(null); setError("That profile could not load. Please try again."); latest.current.onClose();
   }, []);
@@ -782,14 +815,20 @@ function useStaffProfile(dancerId: string, open: boolean, onClose: () => void, p
     if (!open) return;
     setError("");
     let session = readBrowserAuthSession();
-    const controller = new AbortController();
+    const pending = pressed.current;
+    const match = pending?.id === dancerId && isCurrentBrowserSession(pending.session);
+    if (match) {
+      clearTimeout(pending.timer);
+      pressed.current = null;
+    } else cancelPreparation();
+    const controller = match ? pending.controller : new AbortController();
     let timer: ReturnType<typeof setTimeout>;
     let hasProfile = false;
     const clear = () => { setProfile(null); latest.current.onClose(); };
-    const poll = async () => {
+    const poll = async (initial?: ReturnType<typeof readStaffProfile>) => {
       try {
         if (!session || !isCurrentBrowserSession(session)) throw new RosterAccessError("Your account session changed. Refresh this page.");
-        const data = await rosterFetch('/api/internal/profile/' + dancerId, undefined, undefined, controller.signal);
+        const data = await (initial ?? readStaffProfile(dancerId, controller));
         if (controller.signal.aborted) return;
         // rosterFetch validates the previous session before persisting refreshed credentials.
         session = readBrowserAuthSession();
@@ -813,11 +852,12 @@ function useStaffProfile(dancerId: string, open: boolean, onClose: () => void, p
     };
     window.addEventListener("storage", sessionChanged);
     window.addEventListener("focus", checkSession);
-    void poll();
+    void poll(match ? pending.request : undefined);
     return () => { controller.abort(); clearTimeout(timer); window.removeEventListener("storage", sessionChanged); window.removeEventListener("focus", checkSession); };
-  }, [open, dancerId]);
+  }, [open, dancerId, cancelPreparation]);
+  useEffect(() => cancelPreparation, [cancelPreparation]);
   // Do not expose the previous dancer for a render while an effect switches IDs.
-  return { profile: open && profile?.id === dancerId ? profile : null, error, fail };
+  return { profile: open && profile?.id === dancerId ? profile : null, error, fail, prepare, cancelPreparation };
 }
 
 export function VenueRosterProfileButton({ dancerId, stageName, rosterStatus, performanceScore, children, className, ariaLabel }: { dancerId: string; stageName: string; rosterStatus?: Profile["rosterStatus"]; performanceScore?: Profile["performanceScore"]; children?: ReactNode; className?: string; ariaLabel?: string }) {
@@ -830,17 +870,20 @@ export function VenueRosterProfileButton({ dancerId, stageName, rosterStatus, pe
   const [selection, setSelection] = useState<ProfileSelection | null>(null);
   const open = selection?.id === dancerId;
   const close = useCallback(() => setSelection(null), []);
-  const { profile, error, fail } = useStaffProfile(dancerId, open && !openVenueProfile, close, selection?.photoUrl);
+  const { profile, error, fail, prepare, cancelPreparation } = useStaffProfile(dancerId, open && !openVenueProfile, close, selection?.photoUrl);
   useEffect(() => {
     if (rosterStatus !== undefined) syncRosterStatus?.(dancerId, rosterStatus);
   }, [dancerId, rosterStatus, syncRosterStatus]);
   useEffect(() => {
     if (scoreValue !== undefined && scorePeriod && scoreEarly !== undefined) syncPerformanceScore?.(dancerId, { value: scoreValue, period: scorePeriod, early: scoreEarly });
   }, [dancerId, scoreValue, scorePeriod, scoreEarly, syncPerformanceScore]);
-  return <div className="ir-profile-control ir-staff"><button type="button" className={className} onClick={event => {
-    const sourceCard = event?.currentTarget;
-    const card = { id: dancerId, stageName, photoUrl: selectedCardPhoto(sourceCard), sourceCard, rosterStatus, performanceScore };
-    if (openVenueProfile) openVenueProfile.open(card);
-    else setSelection(card);
-  }} aria-label={ariaLabel || `View ${stageName} profile`} aria-busy={open && !profile}>{children || "View profile"}</button>{error ? <small role="status">{error}</small> : null}{!openVenueProfile ? <ClubProfileDialog profile={profile ? { ...profile, rosterStatus, performanceScore } : null} profileId={open ? dancerId : ""} loadingIdentity={selection} onError={fail} onClose={close} /> : null}</div>;
+  return <div className="ir-profile-control ir-staff"><button type="button" className={className}
+    onPointerDown={event => { if (event.isPrimary && event.button === 0) (openVenueProfile?.prepare || prepare)(dancerId); }}
+    onPointerCancel={openVenueProfile?.cancelPreparation || cancelPreparation}
+    onClick={event => {
+      const sourceCard = event?.currentTarget;
+      const card = { id: dancerId, stageName, photoUrl: selectedCardPhoto(sourceCard), sourceCard, rosterStatus, performanceScore };
+      if (openVenueProfile) openVenueProfile.open(card);
+      else setSelection(card);
+    }} aria-label={ariaLabel || `View ${stageName} profile`} aria-busy={open && !profile}>{children || "View profile"}</button>{error ? <small role="status">{error}</small> : null}{!openVenueProfile ? <ClubProfileDialog profile={profile ? { ...profile, rosterStatus, performanceScore } : null} profileId={open ? dancerId : ""} loadingIdentity={selection} onError={fail} onClose={close} /> : null}</div>;
 }

@@ -44,10 +44,20 @@ test("all customer cards use one warm viewer and keep the dashboard mounted", ()
   assert.equal(viewer.profile, null, "The frame must authorize public content itself");
   assert.equal(viewer.profileId, id);
   assert.equal(viewer.publicSlug, "star");
+  assert.equal(viewer.loadingIdentity.sourceCard, f.link, "animate from the tapped dashboard card");
   assert.equal(viewer.loadingIdentity.photoUrl, "https://example.invalid/card.jpg");
   viewer.onClose();
   assert.equal(f.render().props.children[2].props.profileId, "");
   assert.equal(f.render().props.children[0].props.children, f.children);
+});
+
+test("cancelling before the viewer appears does not refresh saved activity", () => {
+  let reads = 0;
+  const f = fixture({ onSavedChange() {} }, async () => { reads++; return {}; });
+  f.render().props.children[0].props.onClickCapture(f.event());
+  f.render().props.children[2].props.onClose("pending");
+  assert.equal(f.render().props.children[2].props.profileId, "");
+  assert.equal(reads, 0);
 });
 
 test("modified clicks, new tabs, downloads and foreign URLs retain ordinary link behavior", () => {

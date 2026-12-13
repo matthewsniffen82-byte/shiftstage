@@ -100,7 +100,7 @@ for (const audience of ['club preview', 'club dashboard', 'guest dashboard']) {
   });
 }
 
-for (const audience of ['VIP', 'club dashboard', 'internal roster', 'internal table']) test(`${audience} expands the actual viewer from the tapped card once`, () => {
+for (const audience of ['VIP', 'customer dashboard', 'club dashboard', 'internal roster', 'internal table']) test(`${audience} expands the card on the first render, before the full viewer responds`, () => {
   const f = fixture();
   const runs = [];
   Object.assign(f.dialog, {
@@ -111,14 +111,14 @@ for (const audience of ['VIP', 'club dashboard', 'internal roster', 'internal ta
       return { cancel() { f.events.push('cancel'); } };
     },
   });
-  const attributes = new Map();
   const sourceCard = {
-    isConnected: true, setAttribute: (key, value) => attributes.set(key, value), removeAttribute: key => attributes.delete(key),
+    isConnected: true,
     getBoundingClientRect: () => ({ left: 20, top: 200, right: 140, bottom: 400, width: 120, height: 200 }),
   };
   const props = { profileId: 'one', prewarm: true, profile: null, onClose() {},
     loadingIdentity: { id: 'one', stageName: 'Demo Aria', photoUrl: 'https://example.invalid/aria.jpg', sourceCard } };
   if (audience === 'VIP') props.vipVenueId = 'club';
+  if (audience === 'customer dashboard') props.publicSlug = 'demo-aria';
   if (audience.startsWith('internal')) {
     props.token = 'guest-token';
     props.profile = { id: 'one', stage_name: 'Demo Aria', summaryOnly: true };
@@ -126,25 +126,30 @@ for (const audience of ['VIP', 'club dashboard', 'internal roster', 'internal ta
     props.onReady = () => { props.loadingIdentity = null; };
   }
   let pending = f.render(props);
-  assert.ok(!opening(pending), 'no intermediate portrait to swap out');
+  const portrait = opening(pending).props.children[0].props.children;
+  assert.equal(portrait.props.src, props.loadingIdentity.photoUrl);
+  assert.equal(portrait.props.fetchPriority, 'high');
+  assert.doesNotMatch(JSON.stringify(opening(pending)), /profile-titlebar-avatar|profile-titlebar-identity|spinner/, 'no temporary initials, shifting name or spinner');
   assert.equal(viewer(pending).props.initialPhotoUrl, props.loadingIdentity.photoUrl);
-  assert.equal(f.dialog.open, false);
-  assert.equal(attributes.get('aria-busy'), 'true');
-  assert.equal(runs.length, 0, 'no animation until the actual profile is ready');
+  assert.equal(f.dialog.open, true);
+  assert.equal(viewer(pending).props.hidden, true);
+  assert.equal(runs.length, 1);
+  assert.equal(runs[0].options.duration, 240);
+  assert.equal(runs[0].frames[0].scale, String(120 / 390));
+  assert.equal(runs[0].frames[1].scale, '1');
   if (audience === 'club dashboard') {
     props.profile = { id: 'one', stage_name: 'Demo Aria', rosterStatus: 'Affiliated' };
     pending = f.render(props);
-    assert.equal(f.dialog.open, false, 'the authorized response alone does not expose an unpainted frame');
+    assert.equal(viewer(pending).props.hidden, true, 'the authorized response alone does not expose an unpainted frame');
+    assert.equal(f.dialog.open, true);
   }
   viewer(pending).props.onReady();
   const full = f.render(props);
   assert.equal(viewer(full).props.hidden, false);
   assert.equal(f.dialog.open, true);
-  assert.equal(attributes.has('aria-busy'), false);
+  assert.ok(!opening(full));
+  assert.equal(viewer(full).key, viewer(pending).key);
   assert.equal(f.listeners.size, 0);
-  assert.equal(runs[0].options.duration, 240);
-  assert.equal(runs[0].frames[0].scale, String(120 / 390));
-  assert.equal(runs[0].frames[1].scale, '1');
   viewer(full).props.onReady();
   f.render({ ...props, profile: { ...props.profile, id: 'one', requestsTonight: 2 }, vipRequest: { added: true } });
   assert.equal(runs.length, 1);
@@ -152,53 +157,70 @@ for (const audience of ['VIP', 'club dashboard', 'internal roster', 'internal ta
   assert.deepEqual(f.events, ['show', 'focus', 'cancel', 'close']);
 });
 
-for (const token of [undefined, 'guest-token']) test(`a second ${token ? 'Internal' : 'dashboard'} tap and Escape cancel pending opens without taking focus`, () => {
-  const f = fixture(), busy = new Set(), dismissed = [];
+for (const token of [undefined, 'guest-token']) test(`a late ${token ? 'Internal' : 'dashboard'} viewer cannot replace another dancer or take focus after cancellation`, () => {
+  const f = fixture(), dismissed = [];
   const props = id => ({
     token, prewarm: true, profileId: id, profile: { id, stage_name: id }, onClose: reason => dismissed.push(reason),
     loadingIdentity: { id, stageName: id, sourceCard: {
-      isConnected: true, contains: target => target === id, getBoundingClientRect: () => ({}),
-      setAttribute: () => busy.add(id), removeAttribute: () => busy.delete(id),
+      isConnected: true, getBoundingClientRect: () => ({}),
     } },
   });
   const first = props('first'), second = props('second');
   const old = viewer(f.render(first));
-  f.listeners.get('pointerdown')({ target: 'first' });
-  assert.equal(dismissed.length, 0);
-  f.listeners.get('pointerdown')({ target: 'second' });
-  assert.deepEqual(dismissed, ['pending']);
   f.render(second);
   old.props.onReady();
   const pending = f.render(second);
-  assert.deepEqual([...busy], ['second']);
   assert.equal(viewer(pending).props.hidden, true);
-  assert.ok(!opening(pending));
-  f.listeners.get('keydown')({ key: 'Escape' });
-  assert.deepEqual(dismissed, ['pending', 'pending']);
+  assert.match(JSON.stringify(opening(pending)), /second/, 'no-photo card shows its name');
+  pending.props.onCancel({ preventDefault() {} });
+  assert.deepEqual(dismissed, ['pending']);
   const idle = { ...second, profileId: '', profile: null, loadingIdentity: null };
   f.render(idle);
   viewer(pending).props.onReady();
   assert.equal(viewer(f.render(idle)).props.hidden, true);
-  assert.equal(busy.size, 0);
   assert.equal(f.listeners.size, 0);
-  assert.deepEqual(f.events, []);
+  assert.deepEqual(f.events, ['show', 'close']);
 });
 
-test('slow VIP opens can be cancelled on the roster and late readiness cannot steal focus', () => {
-  for (const event of ['keydown', 'pointerdown']) {
+test('slow VIP opens can be cancelled with Back or Escape without refreshing the dashboard', () => {
+  for (const event of ['Back', 'Escape']) {
     const f = fixture();
     const cancelled = [];
     const props = { profileId: 'one', profile: null, prewarm: true, vipVenueId: 'club', onClose: reason => cancelled.push(reason) };
     const pending = f.render(props);
-    f.listeners.get(event)({ key: 'Escape' });
+    if (event === 'Back') opening(pending).props.children[1].props.children.props.children.props.onClick();
+    else pending.props.onCancel({ preventDefault() {} });
     assert.deepEqual(cancelled, ['pending']);
     const idle = { ...props, profileId: '', vipVenueId: undefined };
     f.render(idle);
     assert.equal(f.listeners.size, 0);
     viewer(pending).props.onReady();
     assert.equal(viewer(f.render(idle)).props.hidden, true);
-    assert.deepEqual(f.events, []);
+    assert.deepEqual(f.events, ['show', 'close']);
   }
+});
+
+test('reduced motion opens the card immediately with no transition', () => {
+  const f = fixture();
+  Object.assign(f.dialog, {
+    ownerDocument: { defaultView: { matchMedia: () => ({ matches: true }) } },
+    animate: () => assert.fail('reduced motion must not animate'),
+  });
+  const sourceCard = { isConnected: true, getBoundingClientRect: () => ({}) };
+  const pending = f.render({ profileId: 'one', profile: null, loadingIdentity: { id: 'one', stageName: 'One', sourceCard } });
+  assert.ok(opening(pending));
+  assert.equal(f.dialog.open, true);
+  assert.equal(viewer(pending).props.hidden, true);
+});
+
+test('a broken card photo falls back to the selected name while the viewer loads', () => {
+  const f = fixture();
+  const props = { profileId: 'one', profile: null, loadingIdentity: { id: 'one', stageName: 'Aria', sourceCard: {}, photoUrl: '/card.jpg' } };
+  opening(f.render(props)).props.children[0].props.children.props.onError();
+  const pending = f.render(props);
+  assert.match(JSON.stringify(opening(pending)), /Aria/);
+  assert.equal(viewer(pending).props.hidden, true);
+  assert.deepEqual(f.events, ['show']);
 });
 
 test('switching dancers immediately replaces the visible identity and waits for matching details', () => {

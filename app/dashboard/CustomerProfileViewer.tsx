@@ -11,9 +11,9 @@ import { requestDashboardJson } from "./dashboard-session";
 export function CustomerProfileViewer({ children, saved, onSavedChange }: { children: ReactNode; saved?: CustomerSavedState | null; onSavedChange?: (update: (current: CustomerSavedState) => CustomerSavedState) => void }) {
   const [selection, setSelection] = useState<(ProfileSelection & { slug: string; actions: PublicProfileActions }) | null>(null);
   const [error, setError] = useState("");
-  const close = () => {
+  const close = (reason?: "pending") => {
     setSelection(null);
-    if (!onSavedChange) return;
+    if (reason === "pending" || !onSavedChange) return;
     // Reconcile actions made inside the viewer without navigating or replacing
     // a newer dashboard edit that finished while this read was pending.
     const sameSession = captureBrowserAuthSessionGuard();
@@ -33,7 +33,7 @@ export function CustomerProfileViewer({ children, saved, onSavedChange }: { chil
     event.preventDefault();
     setError("");
     const follow = saved?.follows?.find(item => (item.dancerId || item.dancer?.id) === id);
-    setSelection({ id, slug, stageName: link.dataset.profileName || "Dancer", photoUrl: image?.currentSrc || image?.src || "",
+    setSelection({ id, slug, sourceCard: link, stageName: link.dataset.profileName || "Dancer", photoUrl: image?.currentSrc || image?.src || "",
       actions: { following: !!follow, notificationsEnabled: follow?.notificationsEnabled === true,
         going: !!saved?.goingSignals?.some(item => item.shift?.dancer?.id === id && item.shift?.status === "posted") } });
   };
