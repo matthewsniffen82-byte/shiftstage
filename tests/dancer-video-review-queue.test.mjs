@@ -25,10 +25,10 @@ function loadUi(file) {
 const feedback=loadUi('DancerUploadFeedback'),pendingGrid=loadUi('DancerPendingMediaGrid').default;
 
 // Run real component handlers with in-memory API/storage fixtures. No browser or remote uploads.
-function harness(initial = [], { maxVideos = 50, upload = async options => options.onProgress(100), crop } = {}) {
+function harness(initial = [], { maxVideos = 50, upload = async options => options.onProgress(100), crop, onboarding = false } = {}) {
   let rows = [...initial], cursor = 0, effects = [], dirty = true, tree, readError = false, uploadError = false, metadataError = false, deleteError = false;
   const slots = [], calls = [], intervals = new Set(), revoked = [];
-  const props = { embedded: true };
+  const props = { embedded: true, onboarding, uploadOnly: onboarding };
   const depsChanged = (a, b) => !a || b.some((dep, i) => !Object.is(dep, a[i]));
   const hooks = {
     useState(initial) { const i = cursor++; if (!(i in slots)) slots[i] = { value: typeof initial === 'function' ? initial() : initial };
@@ -91,6 +91,8 @@ function harness(initial = [], { maxVideos = 50, upload = async options => optio
     get notes() { return this.reviews.flatMap(card => card.type === './DancerRejectedUploadNotice' ? [] : nodes(card).filter(node => node.type === 'p').map(node => node.props.children)); },
     get library() { return nodes().find(node => node.type === './DancerVideoPreviews')?.props.videos || []; },
     get sourceButtons() { return nodes().filter(node => node.type === 'button' && node.props.className?.includes('tv-video-source-action')); },
+    get sourceLabels() { return this.sourceButtons.map(button => nodes(button).find(node=>node.type==='strong').props.children); },
+    get sourceRules() { return nodes().find(node => node.type === './DancerMediaUploadRules').props; },
     get reviewActions() { return this.reviews.flatMap(card => nodes(card).filter(node => node.type === 'button' || node.type === './DancerMediaRetryButton')); },
     get uploadMessages() { return nodes().filter(node => node.props?.className === 'tv-studio-status').map(node => node.props.children); },
     get uploadHint() { return Array.from(nodes().find(node => node.props?.className === 'tv-upload-requirements').props.children).join(''); },
@@ -111,6 +113,18 @@ function harness(initial = [], { maxVideos = 50, upload = async options => optio
   };
   render(); return ui;
 }
+
+test('onboarding offers Gallery and Camera for extras while retaining both permission checks', async () => {
+  const ui = harness([], { onboarding: true }); await ui.settle();
+  assert.deepEqual(ui.sourceLabels, ['Gallery','Camera']);
+  assert.equal(ui.sourceRules.compact, true);
+  ui.openSource(0); ui.setPermission(0,true); ui.openSource(1);
+  assert.ok(!ui.calls.some(call=>call[0]==='picker'));
+  ui.setPermission(1,true); ui.openSource(0);
+  assert.ok(ui.calls.some(call=>call[0]==='picker'));
+  ui.select([file(),file()]); await ui.settle();
+  assert.equal(ui.calls.filter(call=>call[0]==='upload').length,2);
+});
 
 test('both video sources stay gated until both permissions are checked and re-lock when unchecked', async () => {
   const ui = harness(); await ui.settle();

@@ -669,7 +669,7 @@ export function DancerPhotoPanel({
     <article aria-busy={photoActionBusy} aria-label="Profile photo manager" className="info-panel upload-panel">
       <DancerUploadDisclosure kind="photos" label={uploadLabel}>
       <div className="dancer-photo-upload-form">
-        <strong className="photo-source-heading">{uploadLabel}</strong>
+        {!automaticMain && <strong className="photo-source-heading">{uploadLabel}</strong>}
         {needsMainPhoto && !uploadOnly ? <button type="button" className="dancer-main-photo-empty" disabled={photoActionBusy}
           aria-label="Add a main photo and create your avatar" onClick={() => galleryPhotoInputRef.current?.click()}>
           <span className="dancer-main-photo-empty-preview" aria-hidden="true">
@@ -678,7 +678,7 @@ export function DancerPhotoPanel({
           </span>
           <span className="dancer-main-photo-empty-copy"><strong>Add main photo</strong><small>Your avatar will be created automatically.</small></span>
         </button> : null}
-        {showRules ? <DancerMediaUploadRules kind="photo" /> : null}
+        {showRules ? <DancerMediaUploadRules kind="photo" compact={automaticMain} /> : null}
         {!uploadOnly && !approvedPhotos.length ? <div className="photo-upload-heading">
           <span><strong>Add at least 1 solo photo of yourself. You can add more later.</strong></span>
         </div> : null}
@@ -709,7 +709,7 @@ export function DancerPhotoPanel({
             </span>
             <span className="photo-source-copy">
               <strong>Gallery</strong>
-              <small>Choose existing photos</small>
+              <small>{automaticMain ? "Choose one or more photos" : "Choose existing photos"}</small>
             </span>
             <span className="photo-source-cta" aria-hidden="true">Choose</span>
           </button>
@@ -744,10 +744,7 @@ export function DancerPhotoPanel({
             <span className="photo-source-cta" aria-hidden="true">Open</span>
           </button>
         </div>
-        <p className="photo-upload-selection-hint">Select photos, then keep all crops or adjust individually.</p>
-        {automaticMain ? <p className="photo-upload-selection-hint">{needsMainPhoto
-          ? "The first photo you select becomes your main photo. Your other photos stay saved."
-          : "Your main photo appears on dancer cards and creates your avatar. Choose another from a photo’s menu."}</p> : null}
+        {!automaticMain && <p className="photo-upload-selection-hint">Select photos, then keep all crops or adjust individually.</p>}
         {status && !(status === "Uploading" && reviews.length) ? <p className="photo-upload-status" role="status" aria-live="polite">{status}</p> : null}
       </div>
       </DancerUploadDisclosure>

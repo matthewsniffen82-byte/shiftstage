@@ -195,7 +195,7 @@ export function DancerPanel({
       onProfileChange={onProfileChange}
     />
   );
-  const videoContent = <DancerTvStudio embedded uploadOnly onBusyChange={setVideoBusy} />;
+  const videoContent = <DancerTvStudio embedded uploadOnly onboarding={onboarding} onBusyChange={setVideoBusy} />;
   const visibilityNoticeProps = {
     clubMedia, photos: attentionPhotos, presence, presenceError, isPublic, isIncognito,
     profileApproved: isApproved && profile?.status === "approved" && profile?.verification_status === "approved",

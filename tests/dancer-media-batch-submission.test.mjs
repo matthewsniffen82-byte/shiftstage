@@ -113,6 +113,16 @@ test('agreement navigation honors readiness and busy guards, and new drafts stil
 const nodes=node=>node&&typeof node==='object'?[node,...[node.props?.children].flat(Infinity).flatMap(nodes)]:[];
 const text=node=>typeof node==='string'?node:[node?.props?.children].flat(Infinity).map(child=>typeof child==='object'?text(child):String(child??'')).join('');
 const settle=()=>new Promise(resolve=>setImmediate(resolve));
+test('empty setup avoids repeat instructions and still shows transfer status and errors',async()=>{
+ const ui=mount({setupOnly:true,submissionHint:null,hasPendingMedia:false});
+ await ui.complete(0,{onboardingMedia:{ready:false,submitted:false}});
+ assert.equal(ui.text(),'');
+ ui.update({uploading:true});assert.match(ui.text(),/Uploading/);
+ ui.update({uploading:false,failedUploads:1});assert.match(ui.text(),/retry or remove/);
+ ui.update({failedUploads:0,refreshKey:'retry'});await ui.fail(1);assert.match(ui.text(),/Retry status/);
+ ui.close();
+});
+
 test('combined setup reports readiness, processing and errors without a second submit button',async()=>{
  const states=[];
  const ui=mount({setupOnly:true,onSubmissionStatusChange:(value,error)=>states.push({value,error})});

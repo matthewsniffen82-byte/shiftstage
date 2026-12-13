@@ -98,7 +98,9 @@ function videoPreparationState(video: ManagedVideo) {
   };
 }
 
-export default function DancerTvStudio({ embedded = false, uploadOnly = false, onBusyChange }: { embedded?: boolean; uploadOnly?: boolean; onBusyChange?: (busy: boolean) => void }) {
+export default function DancerTvStudio({ embedded = false, uploadOnly = false, onboarding = false, onBusyChange }: {
+  embedded?: boolean; uploadOnly?: boolean; onboarding?: boolean; onBusyChange?: (busy: boolean) => void;
+}) {
   const [workspace, setWorkspace] = useState<Workspace | null>(null);
   const [queuedVideos, setQueuedVideos] = useState<QueuedVideo[]>([]);
   const [uploadBatchIds, setUploadBatchIds] = useState<string[]>([]);
@@ -692,7 +694,7 @@ export default function DancerTvStudio({ embedded = false, uploadOnly = false, o
       {workspace && (!atVideoLimit || replacement) ? (
         <DancerUploadDisclosure kind="videos" label="Add videos" openRequested={Boolean(replacement)}>
         <section className="tv-upload-form" aria-label="Add profile videos">
-          <DancerMediaUploadRules kind="video" />
+          <DancerMediaUploadRules kind="video" compact={onboarding} videoLimitMB={VIDEO_UPLOAD_MAX_BYTES / (1024 * 1024)} />
           {replacement ? <p className="tv-upload-permissions" role="status">Choose a replacement video.<button type="button" disabled={videoActionBusy} onClick={() => setReplacement(undefined)}>Cancel replacement</button></p> : null}
           <div className="tv-upload-permissions">
             <strong>Confirm permissions</strong>
@@ -732,8 +734,8 @@ export default function DancerTvStudio({ embedded = false, uploadOnly = false, o
                 <svg viewBox="0 0 24 24"><path d="M4 5.5h16v13H4z" /><path d="m10 9 5 3-5 3z" /></svg>
               </span>
               <span className="tv-video-source-copy">
-                <strong>Choose video</strong>
-                <small>Choose one or several videos</small>
+                {onboarding ? <strong>Gallery</strong> : <strong>Choose video</strong>}
+                <small>{onboarding ? replacement ? "Choose a replacement video" : "Choose one or more videos" : "Choose one or several videos"}</small>
               </span>
               <span className="tv-video-source-cta" aria-hidden="true">Choose</span>
             </button>
@@ -762,15 +764,15 @@ export default function DancerTvStudio({ embedded = false, uploadOnly = false, o
                 <svg viewBox="0 0 24 24"><path d="M4 7h11v10H4z" /><path d="m15 10 5-2v8l-5-2z" /></svg>
               </span>
               <span className="tv-video-source-copy">
-                <strong>Record video</strong>
-                <small>Open your camera now</small>
+                {onboarding ? <strong>Camera</strong> : <strong>Record video</strong>}
+                <small>{onboarding ? "Record a video" : "Open your camera now"}</small>
               </span>
               <span className="tv-video-source-cta" aria-hidden="true">Open</span>
             </button>
           </div>
-          <small className="tv-upload-requirements">
+          {!onboarding && <small className="tv-upload-requirements">
             Portrait crop (9:16) · MP4, WebM, MOV · 1–{VIDEO_UPLOAD_MAX_SECONDS} sec · {VIDEO_UPLOAD_MAX_BYTES / (1024 * 1024)} MB max · Up to {MEDIA_UPLOAD_CONCURRENCY} videos upload at once; extras wait in line.
-          </small>
+          </small>}
           {!embedded ? (
             <div className="tv-schedule-context-note">
               <strong>Club context is automatic</strong>

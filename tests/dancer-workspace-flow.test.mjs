@@ -191,7 +191,10 @@ test('setup renders details, the checklist and both upload grids with one parent
  f.props.draftIdentity.stageName='Nova';
  assert.match(f.message(),/city/);
  f.props.draftIdentity.city='Las Vegas';
- assert.match(f.message(),/photo/);
+ assert.equal(f.message(),null,'the empty form already explains the minimum above the grids');
+ assert.ok(!nodes.some(n=>n.props.className==='dancer-media-identity-controls'));
+ assert.ok(nodes.some(n=>n.type==='small'&&/first photo becomes your main photo/.test(textContent(n))));
+ assert.deepEqual(nodes.filter(n=>n.type==='small'&&n.props.role==='status').map(textContent),['0/3 required','0/1 required']);
  assert.equal(f.calls.includes('save'),false);
  for(const kind of ['photos','videos'])assert.equal(nodes.find(n=>n.props.id==='media-panel-'+kind).props.hidden,false);
 });
@@ -203,6 +206,17 @@ test('the generated avatar stays editable in the same setup form',()=>{
  assert.equal(walk(control).find(n=>n.type==='img').props.src,'/face.jpg');
  assert.match(textContent(control),/Edit main photo & avatar/);
  assert.equal(f.setup().ready,true);
+});
+
+test('setup section counters track extras, missing main photos and the remaining video',()=>{
+ const f=fixture({count:5,videos:[]});
+ const counts=()=>f.draw().filter(n=>n.type==='small'&&n.props.role==='status').map(textContent);
+ assert.deepEqual(counts(),['✓ 5 added','0/1 required']);
+ f.grid('photos').props.onPhotoDeleted('p0');
+ assert.deepEqual(counts(),['Main photo needed','0/1 required']);
+ assert.ok(f.draw().some(n=>n.props.className==='dancer-media-identity-controls'));
+ const partial=fixture({count:1,videos:[{id:'one',status:'approved'},{id:'two',status:'approved'},{id:'failed',status:'rejected'}]});
+ assert.deepEqual(partial.draw().filter(n=>n.type==='small'&&n.props.role==='status').map(textContent),['1/3 required','✓ 2 added']);
 });
 
 test('draft counts from the shared upload batch stay available to both grids',()=>{
@@ -418,18 +432,25 @@ test('a separate avatar is optional but removing the main photo blocks even a fu
 test('loading, failed reads, processing, busy editors and stale drafts cannot advance setup',()=>{
  const f=fixture({mediaSubmitted:null,storageBlocked:true});
  const report=(status,error='')=>f.editor().props.footer.props.onSubmissionStatusChange(status,error);
+ const totals=()=>f.draw().find(n=>n.type==='./DancerMediaRequirements').props.confirmed;
  assert.equal(f.setup().ready,false);
+ assert.equal(totals(),false);
  report(null,'Network unavailable');
  assert.equal(f.setup().ready,false);
+ assert.equal(totals(),false);
+ report({ready:false,submitted:false});
+ assert.equal(totals(),false);
  report({ready:true,submitted:false,processing:true});
  assert.equal(f.setup().ready,false);
  report({ready:true,submitted:false,processing:false});
  assert.equal(f.setup().ready,true);
+ assert.equal(totals(),true);
  f.props.uploadBusy=true;
  assert.equal(f.setup().ready,false);
  f.props.uploadBusy=false;
  assert.equal(f.setup().ready,true);
  f.props.submissionRevision=1;
+ assert.equal(totals(),false);
  assert.equal(f.setup().submitted,null);
  assert.equal(f.setup().ready,false);
 });

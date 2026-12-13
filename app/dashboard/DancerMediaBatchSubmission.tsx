@@ -17,7 +17,7 @@ export default function DancerMediaBatchSubmission({
 }: {
   setupOnly?: boolean;
   disabled: boolean; refreshKey: string; venueId?: string; checkedIn?: boolean; hasPendingMedia?: boolean; beforeAgreement?: boolean;
-  venueName?: string; failedUploads?: number; uploading?: boolean; submissionHint?: string | ReactElement; submissionBlocked?: boolean; submissionHintNeedsAttention?: boolean;
+  venueName?: string; failedUploads?: number; uploading?: boolean; submissionHint?: string | ReactElement | null; submissionBlocked?: boolean; submissionHintNeedsAttention?: boolean;
   onBusyChange?: (busy: boolean) => void;
   onSubmissionStatusChange?: (status: MediaBatchSetupStatus | null, error: string) => void;
   onDraftCountsChange?: (counts: MediaBatchDraftCounts | null) => void;
@@ -151,7 +151,9 @@ export default function DancerMediaBatchSubmission({
   if (setupOnly) {
     const message = uploading ? "Uploading your media…" : disabled ? "Finishing your update…"
       : processing ? "Your uploads are still processing…" : count === null ? "Checking saved uploads…"
-      : submissionHint || (failedUploads ? "Failed uploads will be skipped. You can retry or remove them." : "Uploads saved. Save & continue submits them for review.");
+      : submissionHint || (failedUploads ? "Failed uploads will be skipped. You can retry or remove them."
+        : submissionHint === null ? null : "Uploads saved. Save & continue submits them for review.");
+    if (!submissionError && !message) return null;
     return <section className="dancer-media-submit-bar" aria-label="Profile uploads">
       {submissionError || <p role="status">{message}</p>}
       {progress}

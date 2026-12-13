@@ -92,6 +92,9 @@ test('onboarding retrieval uses setup topics for browsing, answers and suggestio
     assert.equal(result.kind, 'answer', JSON.stringify(result));
     assert.equal(result.topic.id, id);
   }
+  const extras = matchHelpQuestion('dancer', 'extras', context);
+  assert.equal(extras.topic.id, 'setup-media');
+  assert.match(extras.topic.answer, /Add photos or Add videos, then Gallery/);
   const ambiguous = matchHelpQuestion('dancer', 'photos and approval', context);
   assert.equal(ambiguous.kind, 'suggestions');
   assert.ok(ambiguous.topics.every(topic => ids.has(topic.id)));

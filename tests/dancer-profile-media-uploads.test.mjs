@@ -86,16 +86,33 @@ test('club rejection is visible on photo and video tiles, with exact club scope'
   }
 });
 
-test("signup shows only the required slots and offers extra uploads after filling them", () => {
+test("signup always offers extra uploads until capacity, with three photo slots and one compact video action", () => {
   for (const [mediaType, setupMinimum] of [["photos", 3], ["videos", 1]]) {
     const props = { compact: true, expanded: true, slotEditor: true, mediaType, setupMinimum };
     for (const count of [0, 1, 3, 6, 50]) {
       const items = Array.from({ length: count }, (_, i) => ({ id: String(i), status: "approved", imageUrl: "/preview.jpg" }));
       const html = render({ ...props, [mediaType]: items });
-      assert.equal((html.match(/class="dancer-media-empty-slot"/g) || []).length, Math.max(0, setupMinimum - count));
-      assert.equal(html.includes("+ Add more " + mediaType), count >= setupMinimum && count < 50);
+      assert.equal((html.match(/class="dancer-media-empty-slot"/g) || []).length, mediaType === "photos" ? Math.max(0, setupMinimum - count) : 0);
+      assert.equal(html.includes('aria-label="Add main photo"'), mediaType === 'photos' && !count);
+      assert.equal(html.includes('<b>Main photo</b>'), mediaType === 'photos' && !count);
+      assert.equal(html.includes('</span> Add ' + mediaType + '</button>'), count < 50);
       assert.equal(html.includes("Add 9 more"), false);
     }
+  }
+});
+
+test("setup add buttons open the correct picker before the minimum and respect busy states", () => {
+  for (const [mediaType, setupMinimum] of [["photos", 3], ["videos", 1]]) {
+    let adds = 0;
+    const controls = props => buttons(Uploads({ ...defaultProps, compact: true, expanded: true, slotEditor: true,
+      mediaType, setupMinimum, onAdd: () => { adds++; }, ...props })).filter(button => button.props.className === "dancer-media-more-slots");
+    const [button] = controls({});
+    assert.equal(button.props["aria-haspopup"], "dialog");
+    assert.ok(!button.props.disabled);
+    button.props.onClick();
+    assert.equal(adds, 1);
+    assert.ok(controls({ disabled: true })[0].props.disabled);
+    if (mediaType === "videos") assert.ok(controls({ isVideoLoading: true })[0].props.disabled);
   }
 });
 

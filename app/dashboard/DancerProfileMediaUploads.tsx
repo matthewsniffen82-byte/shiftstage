@@ -260,7 +260,9 @@ export default function DancerProfileMediaUploads({
         const capacity = isPhoto ? MAX_DANCER_PROFILE_PHOTOS : MAX_DANCER_PROFILE_VIDEOS;
         const remaining = capacity - allItems.length;
         const gridSize = setupMinimum ?? Math.max(visibleSlots[section], Math.ceil(items.length / 9) * 9);
-        const emptySlots = slotEditor && mediaFilter === "all" ? Math.max(0, Math.min(remaining, gridSize - items.length)) : 0;
+        // The single video requirement uses the full-width add button instead of an empty portrait tile.
+        const emptySlots = slotEditor && mediaFilter === "all" && !(setupMinimum && !isPhoto)
+          ? Math.max(0, Math.min(remaining, gridSize - items.length)) : 0;
         const slotsToAdd = !setupMinimum && slotEditor && mediaFilter === "all" ? Math.max(0, Math.min(9, remaining - emptySlots)) : 0;
         const Group = compact && !expanded ? "details" : "div";
         const Heading = compact && !expanded ? "summary" : "header";
@@ -375,15 +377,20 @@ export default function DancerProfileMediaUploads({
                     {["rejected", "denied", "failed", "uploading"].includes(item.status) ? <button className="dancer-upload-replace" type="button" disabled={actionsDisabled} onClick={() => onOpen(section)}>Upload replacement</button> : null}
                   </li>
                 ))}
-                {Array.from({ length: emptySlots }, (_, index) => <li key={`add-${index}`} className="dancer-media-empty-slot">
-                  <button type="button" className="dancer-media-slot-add" aria-label={`Add ${label.toLowerCase()}`} disabled={actionsDisabled || (!isPhoto && isVideoLoading)} onClick={() => onAdd?.()}>
-                    <span aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M12 4v16M4 12h16" /></svg></span>
-                  </button>
-                </li>)}
+                {Array.from({ length: emptySlots }, (_, index) => {
+                  const slotLabel = setupMinimum && isPhoto && !items.length && index === 0 ? "Main photo" : label;
+                  return <li key={`add-${index}`} className="dancer-media-empty-slot">
+                    <button type="button" className="dancer-media-slot-add" aria-label={`Add ${slotLabel.toLowerCase()}`} aria-haspopup="dialog"
+                      disabled={actionsDisabled || (!isPhoto && isVideoLoading)} onClick={() => onAdd?.()}>
+                      <span aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M12 4v16M4 12h16" /></svg></span>
+                      {setupMinimum ? <b>{slotLabel}</b> : null}
+                    </button>
+                  </li>;
+                })}
               </ul>
             ) : null}
-            {setupMinimum && remaining > 0 && !emptySlots ? <button type="button" className="dancer-media-more-slots"
-              disabled={actionsDisabled || (!isPhoto && isVideoLoading)} onClick={onAdd}>+ Add more {section}</button> : null}
+            {setupMinimum && remaining > 0 ? <button type="button" className="dancer-media-more-slots" aria-haspopup="dialog"
+              disabled={actionsDisabled || (!isPhoto && isVideoLoading)} onClick={onAdd}><span aria-hidden="true">+</span> Add {section}</button> : null}
             {slotsToAdd ? <button type="button" className="dancer-media-more-slots" aria-label={`Add ${slotsToAdd} more ${label.toLowerCase()} slots`}
               disabled={actionsDisabled || (!isPhoto && isVideoLoading)}
               onClick={() => setVisibleSlots(current => ({ ...current, [section]: items.length + emptySlots + slotsToAdd }))}>

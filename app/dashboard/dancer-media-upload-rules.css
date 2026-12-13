@@ -45,8 +45,7 @@
   html body.dancr-button-system #dancer-dashboard .dancer-media-required-summary[data-complete] {
     border-left-color: var(--dancr-color-success);
   }
-  .dancer-media-requirement-counts > span { white-space: nowrap; }
-  html body.dancr-button-system #dancer-dashboard .dancer-media-requirement-counts > span[data-complete] {
+  html body.dancr-button-system #dancer-dashboard .dancer-media-required-summary[data-complete] > .dancer-media-requirement-counts {
     color: var(--dancr-color-success);
   }
   html body.dancr-button-system #dancer-dashboard .dancer-media-upload-rules > p,

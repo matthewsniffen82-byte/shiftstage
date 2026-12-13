@@ -41,15 +41,22 @@ for (const kind of ['photo', 'video']) test(kind + ' rules start collapsed with 
  assert.doesNotMatch(html, /Required uploads/i);
 });
 
-test('onboarding counts show remaining minimums, main-photo needs and unknown video status without implying approval', () => {
- for (const kind of ['photo', 'video']) {
-  const summary = progress => render({kind, progress}).split('<details')[0].replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
-  assert.equal(summary({photos:0,videos:0,hasMain:false}), 'Photos 0/3 · Videos 0/1 · Extras optional Your main photo counts toward the 3 photos.');
-  assert.equal(summary({photos:2,videos:0,hasMain:true}), 'Photos 2/3 · Videos 0/1 · Extras optional');
-  assert.equal(summary({photos:3,videos:1,hasMain:false}), 'Photos 3/3 · ✓ Videos 1/1 · Extras optional Choose one of your photos as your main photo.');
-  assert.equal(summary({photos:7,videos:2,hasMain:true}), '✓ Photos 3/3 · ✓ Videos 1/1 · Extras optional');
-  assert.equal(summary({photos:3,videos:null,hasMain:true}), '✓ Photos 3/3 · Videos Checking… · Extras optional');
- }
+test('onboarding summary explains the minimum once, then shows actual totals without implying approval', () => {
+  const summary = progress => renderToStaticMarkup(React.createElement(requirements.default,{progress})).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+  const minimum = 'Add at least 3 photos and 1 video. Add more anytime.';
+  assert.equal(summary({photos:0,videos:0,hasMain:false}), minimum);
+  assert.equal(summary({photos:3,videos:1,hasMain:false}), minimum);
+  assert.equal(summary({photos:3,videos:null,hasMain:true}), minimum);
+  assert.equal(summary({photos:3,videos:1,hasMain:true}), '✓ Requirements met 3 photos · 1 video uploaded');
+  assert.equal(summary({photos:7,videos:2,hasMain:true}), '✓ Requirements met 7 photos · 2 videos uploaded');
+});
+
+for (const kind of ['photo', 'video']) test('compact ' + kind + ' picker keeps limits and policy inside the disclosure', () => {
+  const html = render({kind,compact:true,videoLimitMB:kind==='video'?100:undefined});
+  assert.doesNotMatch(html,/dancer-media-required-summary|Extras optional|<\/details><p>/);
+  const rules = html.match(/<details[^>]*>([\s\S]+?)<\/details>/)[1];
+  assert.match(rules,kind==='video'?/MP4, WebM, MOV · 1–30 sec\/video · 100 MB max · 9:16 portrait/:/HEIC\/HEIF · 25 MB\/photo/);
+  assert.match(rules,/Only you, 18/);assert.match(rules,/Approval required/);
 });
 
 test('the summary border turns green only while both upload requirements are met', () => {
@@ -64,12 +71,11 @@ test('the summary border turns green only while both upload requirements are met
   const html = render({kind:'photo',progress:{photos,videos,hasMain}});
   const banner = html.match(/<div class="dancer-media-required-summary"[^>]*>/)[0];
   assert.equal(banner.includes('data-complete="true"'),complete);
-  assert.equal(html.includes('aria-label="Photo requirement met"'),photos>=3 && hasMain);
-  assert.equal(html.includes('aria-label="Video requirement met"'),videos>=1);
+  assert.equal(html.includes('Requirements met'),complete);
  }
  const css = source('dancer-media-upload-rules.css');
  assert.equal(rule(css,'.dancer-media-required-summary[data-complete]')['border-left-color'],'var(--dancr-color-success)');
- assert.equal(rule(css,'.dancer-media-requirement-counts > span[data-complete]').color,'var(--dancr-color-success)');
+ assert.equal(rule(css,'.dancer-media-required-summary[data-complete] > .dancer-media-requirement-counts').color,'var(--dancr-color-success)');
 });
 test('face-photo rules retain the clear face requirement', () => {
  assert.match(render({kind:'photo',facePhoto:true}), /Keep your face clearly visible/);
@@ -78,11 +84,11 @@ test('face-photo rules retain the clear face requirement', () => {
 
 test('every dancer upload entry includes rules for its own media type', () => {
   for (const panel of ['DancerPhotoPanel.tsx', 'DancerMainPhotoPanel.tsx']) {
-    assert.match(source(panel), /<DancerMediaUploadRules kind="photo" \/>/);
+    assert.match(source(panel), /<DancerMediaUploadRules kind="photo"[\s/]/);
   }
   // Avatars now crop an approved main photo rather than accepting another upload.
   assert.doesNotMatch(source('DancerAvatarPanel.tsx'), /type="file"/);
-  assert.match(source('DancerTvStudio.tsx'), /<DancerMediaUploadRules kind="video" \/>/);
+  assert.match(source('DancerTvStudio.tsx'), /<DancerMediaUploadRules kind="video" compact=\{onboarding\}/);
 });
 
 function rule(css, suffix) {

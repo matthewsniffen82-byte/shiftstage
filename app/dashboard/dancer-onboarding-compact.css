@@ -119,7 +119,27 @@
     padding: 0 !important; margin: 0 !important; background: transparent !important; border: 0 !important;
   }
   #dancer-dashboard .dancer-setup-media .dancer-workspace-media > h4 {
+    display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px;
     margin: 0; font-size: 15px; line-height: 1.4;
+  }
+  #dancer-dashboard .dancer-setup-media h4 > small[role="status"] {
+    margin-inline-start: auto; font-variant-numeric: tabular-nums;
+  }
+  html body.dancr-button-system #dancer-dashboard .dancer-setup-media h4 > small[data-complete] {
+    color: var(--dancr-color-success) !important;
+  }
+  #dancer-dashboard .dancer-setup-media .dancer-media-slot-add {
+    align-content: center; gap: 8px;
+  }
+  #dancer-dashboard .dancer-setup-media .dancer-media-slot-add > b {
+    font-size: 12px; font-weight: 600; line-height: 1.3;
+    white-space: normal; text-align: center; padding-inline: 4px;
+  }
+  html body.dancr-button-system #dancer-dashboard .dancer-setup-media .dancer-media-more-slots {
+    min-height: 48px !important;
+  }
+  #dancer-dashboard .dancer-setup-media .dancer-media-more-slots > span {
+    font-size: 20px; line-height: 1;
   }
   #dancer-dashboard .dancer-setup-media small, #dancer-dashboard [data-guided-signup] .dancer-builder-heading p {
     color: var(--dancr-color-text-muted); font-size: 13px; line-height: 1.45; font-weight: 400; margin: 0;

@@ -125,6 +125,7 @@ function videoFixture(initial) {
     './DancerUploadFeedback': { DancerUploadSummary: 'Summary', DancerUploadProgress: 'Progress', usePendingUploadNotice() {} },
     './media-upload-feedback': { mediaBatchSummary, mediaUploadError },
     './dancer-profile-media-sync': { announceDancerProfileVideosChanged() {} },
+    './dancer-media-status': { subscribeDancerMediaStatus() { return () => {}; } },
     './dashboard-session': {
       readDashboardAccessToken: () => 'fixture',
       requestDancerTvVideosJson: async () => ({ profile: {}, videos: rows, maxVideos: 50, remainingVideoSlots: 50 - rows.length }),

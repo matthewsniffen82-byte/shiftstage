@@ -20,7 +20,7 @@ const approved = { id: 'main', imageUrl: '/main.jpg', review_status: 'approved',
 const pending = { id: 'pending-main', previewUrl: '/pending.jpg', status: 'pending_review', upload_context: 'profile_main', is_primary: true };
 
 // Run actual component handlers with in-memory uploads; no browser or external requests.
-function fixture({ profile = {}, automaticMain = true, failFirst = false, failDelete = false, venueId = 'club-a' } = {}) {
+function fixture({ profile = {}, automaticMain = true, uploadOnly = true, failFirst = false, failDelete = false, venueId = 'club-a' } = {}) {
   const slots = [], posts = [];
   let cursor = 0, dirty = true, effects = [], tree;
   const hooks = {
@@ -80,7 +80,7 @@ function fixture({ profile = {}, automaticMain = true, failFirst = false, failDe
     URL: { createObjectURL: () => 'blob:fixture', revokeObjectURL() {} }, window: { dispatchEvent() {}, confirm: () => true },
     require: name => dependencies[name] || (name === 'react/jsx-runtime' ? require(name) : { default: name }),
   });
-  const props = { profile, uploadOnly: true, automaticMain, mainPhotoAccessory: 'Avatar control', deletedPhotoIds: [], deletedPhotoStoragePaths: [] };
+  const props = { profile, uploadOnly, automaticMain, mainPhotoAccessory: 'Avatar control', deletedPhotoIds: [], deletedPhotoStoragePaths: [] };
   function draw() {
     for (let pass = 0; dirty && pass < 20; pass++) {
       dirty = false; cursor = 0; effects = [];
@@ -151,6 +151,20 @@ test('pending main photo appears first with its avatar accessory only once', () 
 const emptyTarget = ui => ui.nodes().find(node => node.props.className === 'dancer-main-photo-empty');
 const disclosure = ui => ui.nodes().find(node => node.type === './DancerUploadDisclosure');
 
+test('onboarding uses a single multi-select gallery and camera without a duplicate main photo picker', async () => {
+  const ui = fixture();
+  const nodes = walk(disclosure(ui));
+  assert.equal(emptyTarget(ui), undefined);
+  assert.equal(nodes.find(node=>node.type==='./DancerMediaUploadRules').props.compact, true);
+  assert.equal(nodes.filter(node=>node.type==='input'&&node.props.multiple).length, 1);
+  assert.equal(nodes.filter(node=>node.type==='input'&&node.props.capture).length, 1);
+  assert.ok(nodes.some(node=>node.props.children==='Choose one or more photos'));
+  assert.ok(!nodes.some(node=>node.props.className==='photo-upload-selection-hint'||node.props.className==='photo-source-heading'));
+  ui.select(5,'gallery',true);await ui.settle();
+  assert.equal(ui.posts.length,5);
+  assert.equal(ui.posts.filter(post=>post.body.get('isPrimary')==='true').length,1);
+});
+
 test('photo controls start collapsed without hiding pending or rejected review cards', () => {
   for (const profile of [{}, {
     dancer_photos: [approved], pending_photo_reviews: [pending],
@@ -171,7 +185,7 @@ test('photo controls start collapsed without hiding pending or rejected review c
 
 test('missing main photo has an explicit upload target even with five saved pending photos', () => {
   const gallery = Array.from({ length: 5 }, (_, i) => ({ ...pending, id: `gallery-${i}`, is_primary: false, upload_context: 'profile_gallery' }));
-  const ui = fixture({ profile: { pending_photo_reviews: gallery } });
+  const ui = fixture({ uploadOnly: false, profile: { pending_photo_reviews: gallery } });
   assert.equal(disclosure(ui).props.label, 'Main photo & avatar');
   assert.equal(disclosure(ui).props.openRequested, undefined);
   const opened = [];
@@ -186,7 +200,7 @@ test('missing main photo has an explicit upload target even with five saved pend
 
 test('deleting a pending main photo restores its upload target and the replacement becomes main', async () => {
   const gallery = { ...pending, id: 'gallery', is_primary: false, upload_context: 'profile_gallery' };
-  const ui = fixture({ profile: { pending_photo_reviews: [pending, gallery] } });
+  const ui = fixture({ uploadOnly: false, profile: { pending_photo_reviews: [pending, gallery] } });
   assert.equal(emptyTarget(ui), undefined);
   ui.nodes().find(node => node.type === 'PendingGrid').props.items[0].onRemove(); await ui.settle();
   assert.ok(emptyTarget(ui)); assert.equal(disclosure(ui).props.openRequested, undefined);
@@ -201,7 +215,7 @@ test('deleting a pending main photo restores its upload target and the replaceme
 
 test('removing an approved main photo restores its uploader even with an otherwise complete library', () => {
   const gallery = Array.from({ length: 4 }, (_, i) => ({ ...approved, id: `saved-${i}`, is_primary: false, sort_order: i + 1 }));
-  const ui = fixture({ profile: { dancer_photos: [approved, ...gallery] } });
+  const ui = fixture({ uploadOnly: false, profile: { dancer_photos: [approved, ...gallery] } });
   assert.equal(emptyTarget(ui), undefined);
   ui.updateProfile({ dancer_photos: gallery });
   assert.ok(emptyTarget(ui)); assert.equal(disclosure(ui).props.openRequested, undefined);
@@ -209,7 +223,7 @@ test('removing an approved main photo restores its uploader even with an otherwi
 });
 
 test('failed deletion keeps the existing main photo and does not offer a misleading empty slot', async () => {
-  const ui = fixture({ profile: { pending_photo_reviews: [pending] }, failDelete: true });
+  const ui = fixture({ uploadOnly: false, profile: { pending_photo_reviews: [pending] }, failDelete: true });
   ui.nodes().find(node => node.type === 'PendingGrid').props.items[0].onRemove(); await ui.settle();
   assert.equal(emptyTarget(ui), undefined);
   assert.equal(disclosure(ui).props.openRequested, undefined);
