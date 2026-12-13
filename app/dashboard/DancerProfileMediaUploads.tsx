@@ -273,8 +273,7 @@ export default function DancerProfileMediaUploads({
         const capacity = isPhoto ? MAX_DANCER_PROFILE_PHOTOS : MAX_DANCER_PROFILE_VIDEOS;
         const remaining = capacity - allItems.length;
         const gridSize = setupMinimum ?? Math.max(visibleSlots[section], Math.ceil(items.length / 9) * 9);
-        // The single video requirement uses the full-width add button instead of an empty portrait tile.
-        const emptySlots = slotEditor && mediaFilter === "all" && !(setupMinimum && !isPhoto)
+        const emptySlots = slotEditor && mediaFilter === "all"
           ? Math.max(0, Math.min(remaining, gridSize - items.length)) : 0;
         const slotsToAdd = !setupMinimum && slotEditor && mediaFilter === "all" ? Math.max(0, Math.min(9, remaining - emptySlots)) : 0;
         const Group = compact && !expanded ? "details" : "div";

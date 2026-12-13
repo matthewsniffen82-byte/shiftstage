@@ -86,15 +86,16 @@ test('club rejection is visible on photo and video tiles, with exact club scope'
   }
 });
 
-test("signup always offers extra uploads until capacity, with three photo slots and one compact video action", () => {
+test("signup shows three required photo slots and one video slot, with extra uploads until capacity", () => {
   for (const [mediaType, setupMinimum] of [["photos", 3], ["videos", 1]]) {
     const props = { compact: true, expanded: true, slotEditor: true, mediaType, setupMinimum };
     for (const count of [0, 1, 3, 6, 50]) {
       const items = Array.from({ length: count }, (_, i) => ({ id: String(i), status: "approved", imageUrl: "/preview.jpg" }));
       const html = render({ ...props, [mediaType]: items });
-      assert.equal((html.match(/class="dancer-media-empty-slot"/g) || []).length, mediaType === "photos" ? Math.max(0, setupMinimum - count) : 0);
+      assert.equal((html.match(/class="dancer-media-empty-slot"/g) || []).length, Math.max(0, setupMinimum - count));
       assert.equal(html.includes('aria-label="Add main photo"'), mediaType === 'photos' && !count);
       assert.equal(html.includes('<b>Main photo</b>'), mediaType === 'photos' && !count);
+      assert.equal(html.includes('<b>Video</b>'), mediaType === 'videos' && !count);
       assert.equal(html.includes('</span> Add ' + mediaType + '</button>'), count < 50);
       assert.equal(html.includes("Add 9 more"), false);
     }
@@ -463,6 +464,30 @@ function deletionHarness({ section = "photos", items, statuses = [], props = {},
     unmount() { cleanups.forEach(cleanup => cleanup?.()); },
   };
 }
+
+test("the signup video slot opens the picker, becomes a preview and returns after the last video is removed", async () => {
+  let adds = 0;
+  const items = [];
+  const props = { compact: true, expanded: true, slotEditor: true, mediaType: "videos", setupMinimum: 1, onAdd: () => { adds++; } };
+  const ui = deletionHarness({ section: "videos", items, props });
+  const slot = () => ui.controls.find(button => button.props.className === "dancer-media-slot-add");
+  assert.equal(slot().props["aria-label"], "Add video");
+  assert.equal(slot().props["aria-haspopup"], "dialog");
+  slot().props.onClick();
+  assert.equal(adds, 1);
+  items.push({ id: "clip", status: "submitted", imageUrl: "/poster.jpg" });
+  ui.rerender();
+  assert.equal(slot(), undefined);
+  assert.match(ui.html, /aria-label="Play video 1/);
+  ui.controls.find(button => button.props.className === "dancer-media-more-slots").props.onClick();
+  assert.equal(adds, 2);
+  ui.controls.find(button => button.props["aria-label"] === "Remove video 1").props.onClick();
+  await ui.settle();
+  assert.deepEqual(ui.changes, [["clip"]]);
+  assert.equal(slot().props["aria-label"], "Add video");
+  assert.equal((ui.html.match(/class="dancer-media-empty-slot"/g) || []).length, 1);
+  ui.unmount();
+});
 
 test("Add more expands either media grid nine slots at a time and stops at capacity", () => {
   for (const section of ['photos','videos']) {
