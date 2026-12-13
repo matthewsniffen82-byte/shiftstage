@@ -43866,7 +43866,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         const cancel = () => controller.abort();
         scope.signal.addEventListener("abort", cancel, { once: true });
         const timeout = window.setTimeout(cancel, 15000);
-        const request = fetch(path, { headers, cache: "no-store", signal: controller.signal })
+        const request = fetch(path, { headers, cache: "no-store", signal: controller.signal, priority: kind === "avatar" ? "high" : "auto" })
           .then(response => { if (!response.ok) throw new Error("Media unavailable."); return response.blob(); })
           .then(blob => !controller.signal.aborted && authSession?.accessToken === session.accessToken ? URL.createObjectURL(blob) : "")
           .catch(() => { if (internalProfileMedia.get(key) === request) internalProfileMedia.delete(key); return ""; })
@@ -44077,7 +44077,9 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         hidden: true, isPublic: false, is_public: false,
         metricsUnavailable: previous ? previous.metricsUnavailable : external ? external.metricsUnavailable : true,
         avatarPhotoFocalX: source.avatarPhotoFocalX ?? 50, avatarPhotoFocalY: source.avatarPhotoFocalY ?? 50,
-        avatarPhotoUrl: previous?.avatarPhotoUrl || "", avatarPhotoSrcSet: "", mainPhotoUrl: (photos.find(photo => photo.isPrimary) || photos[0])?.imageUrl || "", mainPhotoSrcSet: "",
+        avatarRevision: source.avatarRevision,
+        avatarPhotoUrl: previous?.avatarRevision === source.avatarRevision ? previous?.avatarPhotoUrl || "" : "",
+        avatarPhotoSrcSet: "", mainPhotoUrl: (photos.find(photo => photo.isPrimary) || photos[0])?.imageUrl || "", mainPhotoSrcSet: "",
         galleryPhotoUrls: photos.map(photo => photo.imageUrl), galleryPhotoSrcSets: [],
         galleryPhotoIds: photos.map(photo => photo.id), galleryPhotoLikeCounts: photos.map(photo => photo.likeCount),
         galleryPhotoPins: photos.map(photo => photo.isPinned), submittedPhotos: photos,
@@ -44119,6 +44121,9 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       };
       let avatarPending = true;
       let primaryPending = Boolean(mainPhoto);
+      // A URL (including an authenticated blob) can arrive before it decodes.
+      // Only retain a thumbnail still present in this authorized photo list.
+      const avatarPreview = photos.find(photo => photo.id === mainPhoto?.id)?.imageUrl;
       const syncAvatar = () => {
         const avatar = document.getElementById("modalProfileAvatar");
         if (!avatar) return;
@@ -44127,14 +44132,17 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         // A tap can beat the card's own lazy image. Reserve its space and
         // reveal initials only if both image requests finish without a photo.
         avatar.style.visibility = !url && (avatarPending || primaryPending) ? "hidden" : "";
-        if (!url && previous?.mainPhotoUrl) {
+        if (!url && (previous?.mainPhotoUrl || previous?.avatarPhotoUrl)) {
           avatar.classList.remove("has-photo");
           avatar.style.removeProperty("background-image");
           if (initials) initials.textContent = viewed.name.split(/\s+/).slice(0, 2).map(part => part[0]).join("").toUpperCase();
         }
         if (!url) return;
         avatar.classList.add("has-photo");
-        avatar.style.backgroundImage = `url('${safeCssUrl(url)}')`;
+        const image = `url('${safeCssUrl(url)}')`;
+        const fallback = avatarPreview || viewed.mainPhotoUrl;
+        avatar.style.backgroundImage = fallback && fallback !== url
+          ? `${image}, url('${safeCssUrl(fallback)}')` : image;
         avatar.style.setProperty("--custom-photo-position", avatarPhotoPosition(viewed.avatarPhotoFocalX, viewed.avatarPhotoFocalY));
         if (initials) initials.textContent = "";
       };
@@ -44382,7 +44390,10 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       delete document.body.dataset.internalVenueBrand;
       document.body.style.removeProperty("--profile-opening-photo");
       const avatar = document.getElementById("modalProfileAvatar");
-      if (avatar) avatar.style.visibility = "";
+      if (avatar) {
+        avatar.style.visibility = "";
+        avatar.style.backgroundImage = "";
+      }
       document.body.style.removeProperty("--profile-media-tab-indicator-image");
       document.body.style.removeProperty("--internal-profile-accent");
       document.body.style.removeProperty("--internal-profile-on-accent");
@@ -56966,6 +56977,17 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
     }
 
 
+    // Reuse the exact responsive thumbnail already displayed by the tapped
+    // card. Keep it under the selected avatar until the browser paints it.
+    function profileAvatarPreview(card, profile) {
+      if (!card?.querySelector || (card.dataset?.publicDancerId && card.dataset.publicDancerId !== profile.id)) return "";
+      const image = card.querySelector("img.home-dancer-grid-photo, img.venue-lineup-avatar-photo, .home-tv-feed-dancer-photo img");
+      const url = safeCssUrl(image?.currentSrc || image?.src);
+      if (url) return `url('${url}')`;
+      return card.querySelector(".portrait.has-custom-photo, .home-dancer-grid-photo.has-custom-photo")
+        ?.style.getPropertyValue("--custom-photo") || "";
+    }
+
     function openProfileModal(profileReference, options = {}) {
       let city = citySelect.value;
       const isPrivatePreview = Boolean(options.preview);
@@ -57026,7 +57048,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       const basePhoto = portraitClass(profileIndex);
       const visiblePhotoUrls = uploadedProfilePhotoUrls(profile, isPrivatePreview);
       const basePhotoUrl = visiblePhotoUrls[0] || (isPrivatePreview ? customPhotoUrl(profile, 0) : "");
-      const avatarPhotoUrl = profile.internalRoster ? profile.avatarPhotoUrl : publicAvatarPhotoUrl(profile) || basePhotoUrl;
+      const avatarPhotoUrl = (internal ? profile.avatarPhotoUrl : publicAvatarPhotoUrl(profile)) || basePhotoUrl;
       savedScrollY = window.scrollY;
 
       modalName.textContent = profile.name;
@@ -57061,17 +57083,16 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       modalRank.hidden = true;
       modalRank.setAttribute("aria-hidden", "true");
       modalRank.removeAttribute("aria-label");
-      initializeProfileMediaLibrary(profile, profileIndex, { preview: isPrivatePreview });
-      const photoCount = modalGallery.profilePhotoItems?.length || 0;
-      syncProfileMediaTabCounts(photoCount, modalGallery.profileTvVideos.length);
       modalProfileAvatar.className = `profile-modal-avatar ${basePhoto}${avatarPhotoUrl ? " has-photo" : ""}`;
       modalProfileAvatar.dataset.workingNow = String(modalIsWorkingNow);
       profileModal.querySelector(".profile-featured-column").dataset.workingNow = String(modalIsWorkingNow);
       modalProfileAvatar.dataset.upcoming = String(modalHasUpcomingShift);
       modalProfileAvatarBorder.textContent = avatarPhotoUrl ? "" : profile.name.split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
       if (avatarPhotoUrl) {
-        const avatarImage = responsiveCssImageSet(publicAvatarPhotoSrcSet(profile), 96) || `url('${safeCssUrl(avatarPhotoUrl)}')`;
-        modalProfileAvatar.style.backgroundImage = avatarImage;
+        const avatarImage = (!internal && responsiveCssImageSet(publicAvatarPhotoSrcSet(profile), 96)) || `url('${safeCssUrl(avatarPhotoUrl)}')`;
+        const preview = profile.dashboardProfile ? "var(--profile-opening-photo, none)" : profileAvatarPreview(options.sourceCard, profile);
+        modalProfileAvatar.style.backgroundImage = preview && preview !== avatarImage
+          ? `${avatarImage}, ${preview}` : avatarImage;
         modalProfileAvatar.style.setProperty(
           "--custom-photo-position",
           avatarPhotoPosition(
@@ -57084,6 +57105,9 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         modalProfileAvatar.style.removeProperty("--custom-photo-position");
       }
       modalProfileAvatar.setAttribute("aria-label", `${profile.name} profile photo${modalIsWorkingNow ? ", working now" : modalHasUpcomingShift ? ", upcoming shift posted" : ""}`);
+      initializeProfileMediaLibrary(profile, profileIndex, { preview: isPrivatePreview });
+      const photoCount = modalGallery.profilePhotoItems?.length || 0;
+      syncProfileMediaTabCounts(photoCount, modalGallery.profileTvVideos.length);
       // Apply the main photo once, even if the first gallery item is pinned.
       setProfileMediaTab("photo", false);
       setModalPhoto(basePhoto, basePhotoUrl);

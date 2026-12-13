@@ -961,7 +961,7 @@ export function DancerPhotoCarousel({
                 srcSet={featuredPhoto.imageSrcSet || undefined}
                 onLoad={markImageReady}
                 onError={markImageUnavailable}
-                ref={settleImageElement}
+                ref={prepareFeaturedPhoto}
               />
             </button>
           </>
@@ -1357,6 +1357,28 @@ function settleImageElement(image: HTMLImageElement | null) {
   if (!image?.complete) return;
   image.dataset.imageState = image.naturalWidth > 0 ? "ready" : "error";
   sizeProfilePhotoCard(image);
+}
+
+// Public and branded profiles can reveal the portrait before the avatar.
+// Reuse the browser's loaded variant without delaying the profile handoff.
+function prepareFeaturedPhoto(photo: HTMLImageElement | null) {
+  if (!photo) return;
+  settleImageElement(photo);
+  const avatar = photo.closest(".public-profile-shell")?.querySelector<HTMLImageElement>(".profile-titlebar-avatar img");
+  if (!avatar || (avatar.complete && avatar.naturalWidth)) return;
+  const clear = () => avatar.style.removeProperty("background");
+  const preview = () => {
+    if (!photo.currentSrc || !photo.naturalWidth || (avatar.complete && avatar.naturalWidth)) return;
+    avatar.style.background = `center / cover no-repeat url(${JSON.stringify(photo.currentSrc)})`;
+    avatar.addEventListener("load", clear, { once: true });
+  };
+  if (photo.complete) preview();
+  else photo.addEventListener("load", preview, { once: true });
+  return () => {
+    photo.removeEventListener("load", preview);
+    avatar.removeEventListener("load", clear);
+    clear();
+  };
 }
 
 function profilePhotoCardScrollIndex(scrollTop: number, offsets: number[], viewportHeight: number, scrollHeight: number) {

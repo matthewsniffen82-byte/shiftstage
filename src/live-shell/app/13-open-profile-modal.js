@@ -1,5 +1,16 @@
 
 
+    // Reuse the exact responsive thumbnail already displayed by the tapped
+    // card. Keep it under the selected avatar until the browser paints it.
+    function profileAvatarPreview(card, profile) {
+      if (!card?.querySelector || (card.dataset?.publicDancerId && card.dataset.publicDancerId !== profile.id)) return "";
+      const image = card.querySelector("img.home-dancer-grid-photo, img.venue-lineup-avatar-photo, .home-tv-feed-dancer-photo img");
+      const url = safeCssUrl(image?.currentSrc || image?.src);
+      if (url) return `url('${url}')`;
+      return card.querySelector(".portrait.has-custom-photo, .home-dancer-grid-photo.has-custom-photo")
+        ?.style.getPropertyValue("--custom-photo") || "";
+    }
+
     function openProfileModal(profileReference, options = {}) {
       let city = citySelect.value;
       const isPrivatePreview = Boolean(options.preview);
@@ -60,7 +71,7 @@
       const basePhoto = portraitClass(profileIndex);
       const visiblePhotoUrls = uploadedProfilePhotoUrls(profile, isPrivatePreview);
       const basePhotoUrl = visiblePhotoUrls[0] || (isPrivatePreview ? customPhotoUrl(profile, 0) : "");
-      const avatarPhotoUrl = profile.internalRoster ? profile.avatarPhotoUrl : publicAvatarPhotoUrl(profile) || basePhotoUrl;
+      const avatarPhotoUrl = (internal ? profile.avatarPhotoUrl : publicAvatarPhotoUrl(profile)) || basePhotoUrl;
       savedScrollY = window.scrollY;
 
       modalName.textContent = profile.name;
@@ -95,17 +106,16 @@
       modalRank.hidden = true;
       modalRank.setAttribute("aria-hidden", "true");
       modalRank.removeAttribute("aria-label");
-      initializeProfileMediaLibrary(profile, profileIndex, { preview: isPrivatePreview });
-      const photoCount = modalGallery.profilePhotoItems?.length || 0;
-      syncProfileMediaTabCounts(photoCount, modalGallery.profileTvVideos.length);
       modalProfileAvatar.className = `profile-modal-avatar ${basePhoto}${avatarPhotoUrl ? " has-photo" : ""}`;
       modalProfileAvatar.dataset.workingNow = String(modalIsWorkingNow);
       profileModal.querySelector(".profile-featured-column").dataset.workingNow = String(modalIsWorkingNow);
       modalProfileAvatar.dataset.upcoming = String(modalHasUpcomingShift);
       modalProfileAvatarBorder.textContent = avatarPhotoUrl ? "" : profile.name.split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
       if (avatarPhotoUrl) {
-        const avatarImage = responsiveCssImageSet(publicAvatarPhotoSrcSet(profile), 96) || `url('${safeCssUrl(avatarPhotoUrl)}')`;
-        modalProfileAvatar.style.backgroundImage = avatarImage;
+        const avatarImage = (!internal && responsiveCssImageSet(publicAvatarPhotoSrcSet(profile), 96)) || `url('${safeCssUrl(avatarPhotoUrl)}')`;
+        const preview = profile.dashboardProfile ? "var(--profile-opening-photo, none)" : profileAvatarPreview(options.sourceCard, profile);
+        modalProfileAvatar.style.backgroundImage = preview && preview !== avatarImage
+          ? `${avatarImage}, ${preview}` : avatarImage;
         modalProfileAvatar.style.setProperty(
           "--custom-photo-position",
           avatarPhotoPosition(
@@ -118,6 +128,9 @@
         modalProfileAvatar.style.removeProperty("--custom-photo-position");
       }
       modalProfileAvatar.setAttribute("aria-label", `${profile.name} profile photo${modalIsWorkingNow ? ", working now" : modalHasUpcomingShift ? ", upcoming shift posted" : ""}`);
+      initializeProfileMediaLibrary(profile, profileIndex, { preview: isPrivatePreview });
+      const photoCount = modalGallery.profilePhotoItems?.length || 0;
+      syncProfileMediaTabCounts(photoCount, modalGallery.profileTvVideos.length);
       // Apply the main photo once, even if the first gallery item is pinned.
       setProfileMediaTab("photo", false);
       setModalPhoto(basePhoto, basePhotoUrl);

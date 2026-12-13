@@ -74,7 +74,7 @@ export async function GET(request: Request, context: { params: Promise<{ slug: s
           </div></header>
           <div class="profile-portrait-info"><div class="profile-portrait-copy">
             <div class="profile-titlebar-person">
-              <span id="venue-profile-avatar" class="profile-titlebar-avatar has-photo" data-working-now="true" aria-hidden="true"><img id="venue-profile-avatar-photo" alt=""></span>
+              <span id="venue-profile-avatar" class="profile-titlebar-avatar has-photo" data-working-now="true" aria-hidden="true"><img id="venue-profile-avatar-photo" fetchpriority="high" loading="eager" alt=""></span>
               <div class="profile-titlebar-identity"><h1 id="venue-profile-name"></h1><span id="venue-profile-city" class="profile-titlebar-city"></span></div>
             </div>
             <div class="profile-shift-card"><div class="profile-working-destination">

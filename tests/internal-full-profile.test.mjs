@@ -396,7 +396,8 @@ test('VIP intent and opening share one authorized read and reuse the grid photo 
   await f.bridge.openPublicProfileMessage({ ...event, data: { ...event.data, vipRequest: { added: true, disabled: false, message: '' } } });
   assert.equal(f.fetches.length, count, 'queue feedback does not repeat reads or media downloads');
   releaseMedia(); await opening;
-  assert.equal(avatar.style.backgroundImage, "url('blob:protected-media')");
+  assert.equal(f.fetches.find(item => item.url.startsWith('/api/internal/avatar/')).options.priority, 'high');
+  assert.equal(avatar.style.backgroundImage, `url('blob:protected-media'), url('${event.data.initialPhotoUrl}')`);
   assert.equal(f.body.style.values['--profile-opening-photo'], `url('${event.data.initialPhotoUrl}')`, 'the original stays behind the decoding portrait');
   f.bridge.closeInternalProfileFrame();
   assert.equal(f.body.style.values['--profile-opening-photo'], undefined);
@@ -435,10 +436,29 @@ for (const staff of [true, false]) test(`${staff ? 'club staff' : 'internal gues
   assert.equal(initials.textContent, '');
   await opening;
   assert.equal(f.opens.length, 1);
-  assert.equal(avatar.style.backgroundImage, `url('${f.bridge.profile().avatarPhotoUrl}')`);
+  assert.equal(avatar.style.backgroundImage, `url('${f.bridge.profile().avatarPhotoUrl}'), url('${photo}')`);
   assert.equal(f.body.style.values['--profile-opening-photo'], `url('${photo}')`);
   f.bridge.closeInternalProfileFrame();
+  assert.equal(avatar.style.backgroundImage, '');
   assert.equal(f.body.style.values['--profile-opening-photo'], undefined);
+});
+
+test('a withdrawn photo and replaced avatar cannot linger under a new avatar on roster refresh', async () => {
+  const f = fixture();
+  const avatar = { classList: { add() {}, remove() {} }, style: {
+    setProperty() {}, removeProperty(key) { if (key === 'background-image') this.backgroundImage = ''; },
+  }, querySelector: () => null };
+  f.context.document.getElementById = key => key === 'modalProfileAvatar' ? avatar : null;
+  const event = f.event();
+  event.data.profile = { ...profile, initialPhotoUrl: 'https://example.invalid/first' };
+  await f.bridge.openInternalProfileMessage(event);
+  assert.match(avatar.style.backgroundImage, /example.invalid\/first/);
+  event.data.profile = { ...profile, photos: [], avatarRevision: 'replacement' };
+  const refresh = f.bridge.openInternalProfileMessage(event);
+  assert.equal(avatar.style.backgroundImage, '');
+  await refresh;
+  assert.match(avatar.style.backgroundImage, /revision=replacement/);
+  assert.doesNotMatch(avatar.style.backgroundImage, /first|revision=revision/);
 });
 
 for (const vip of [true, false]) test(`a ${vip ? 'VIP' : 'staff'} tap before the grid image loads reserves the avatar until the photo succeeds or both sources fail`, async () => {

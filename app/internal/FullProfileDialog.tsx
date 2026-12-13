@@ -85,7 +85,7 @@ export function ClubProfileDialog({ prewarm = false, prefetchProfile, publicSlug
         <div className="profile-portrait-info"><div className="profile-portrait-copy">
           <div className="profile-titlebar-person">
             {photo && <span className="profile-titlebar-avatar has-photo" data-working-now={working} aria-hidden="true">
-              <img src={photo} alt="" referrerPolicy="no-referrer" />
+              <img src={photo} alt="" fetchPriority="high" loading="eager" referrerPolicy="no-referrer" />
             </span>}
             <div className="profile-titlebar-identity">
               <h1>{name}</h1>

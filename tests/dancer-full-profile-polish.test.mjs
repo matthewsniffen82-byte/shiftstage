@@ -27,15 +27,11 @@ const profilePolishBlock = liveApp.match(
   /\/\* Instagram-familiar dancer profile hierarchy; scoped away from global navigation\. \*\/[\s\S]*?\/\* Venue profiles keep in-card Back navigation/,
 )?.[0];
 
-test("empty schedules use the compact neutral hierarchy while upcoming schedules retain their destination", () => {
-  assert.match(
-    liveApp,
-    /if \(profile\.scheduled\) \{[\s\S]*?const upcomingDateLabel = compactUpcomingDateLabel\(profile\)[\s\S]*?class="info-tile profile-schedule-card profile-shift-card schedule-upcoming"[\s\S]*?Upcoming · \$\{escapeHtml\(upcomingDateLabel\)\}[\s\S]*?profileVenueDestinationMarkup\(profile, \{ upcoming: true \}\)/,
-  );
-  assert.match(
-    liveApp,
-    /const emptyScheduleCopy =[\s\S]*?`Follow \$\{escapeHtml\(profile\.name\)\} for updates`;[\s\S]*?class="info-tile profile-schedule-card profile-shift-card schedule-empty" aria-label="Schedule status">[\s\S]*?class="profile-empty-state">No shift posted<\/span>[\s\S]*?class="profile-empty-copy">[\s\S]*?\$\{emptyScheduleCopy\}/,
-  );
+test("opening profiles show a current club or the working alert when off shift", () => {
+  const shifts = liveApp.match(/function shiftsMarkup\([^]*?\n    \}/)?.[0] || "";
+  assert.match(shifts, /if \(isWorkingTonight\(profile\) && profile\.scheduled\)[^]*?schedule-live[^]*?profileVenueDestinationMarkup\(profile, \{ live: true, preview: isEditorPreview \}\)/);
+  assert.match(shifts, /const emptyScheduleCopy = isEditorPreview[^]*?data-profile-working-alert[^]*?Follow to get notified when [^]*? is working\.[^]*?schedule-empty[^]*?Not working now[^]*?aria-live="polite"[^]*?\$\{emptyScheduleCopy\}/);
+  assert.doesNotMatch(shifts, /schedule-upcoming|Upcoming ·/);
   assert.doesNotMatch(
     liveApp,
     /return `\s*<div class="info-tile">\s*<strong>Now<\/strong>[\s\S]*?<strong>Next shift<\/strong>[\s\S]*?No shift posted/,
@@ -51,10 +47,7 @@ test("empty schedules use the compact neutral hierarchy while upcoming schedules
     aesthetic,
     /public-profile-shell \.profile-tonight-card\.is-upcoming::before \{[\s\S]*?var\(--dancr-color-info\) 55%, transparent/,
   );
-  const shiftsFunction = liveApp.match(
-    /function shiftsMarkup\(profile, status = shiftStatus\(profile\), options = \{\}\) \{[\s\S]*?function profileActivityMetricsMarkup/,
-  )?.[0] || "";
-  const liveScheduleBranch = shiftsFunction.split("if (profile.scheduled)")[0];
+  const liveScheduleBranch = shifts.split("const emptyScheduleCopy")[0];
   assert.match(liveScheduleBranch, /profile-schedule-card profile-shift-card working-now-tile schedule-live/);
   assert.doesNotMatch(liveScheduleBranch, /Next shift|No next shift posted|shiftNotesMarkup/);
 });
@@ -119,9 +112,9 @@ test("profile actions have a clear hierarchy and preserve every real action", ()
     /function liveProfileModalActionsMarkup\(profile, status\) \{[\s\S]*?\n    \}/,
   )?.[0] || "";
   const followIndex = liveActionsMarkup.indexOf('id="followBtn"');
-  const goingIndex = liveActionsMarkup.indexOf('${goingButton}');
   const shareIndex = liveActionsMarkup.indexOf('class="action-btn secondary profile-share-action profile-action-icon-control"');
-  assert.ok(followIndex > -1 && goingIndex > followIndex && shareIndex > goingIndex);
+  assert.ok(followIndex > -1 && shareIndex > followIndex);
+  assert.match(liveApp, /function liveProfileGoingActionsMarkup\(profile\)[^]*?id="goingBtn"[^]*?profile-venue-actions" aria-label="Plan your visit"/);
   assert.doesNotMatch(liveActionsMarkup, /profile-report-action|Report profile/);
   assert.match(
     liveApp,
@@ -135,10 +128,11 @@ test("profile actions have a clear hierarchy and preserve every real action", ()
   assert.match(liveApp, /class="profile-header-report-action" id="reportBtn"[^>]*aria-label="Report profile"[^>]*><svg[^>]*>[\s\S]*?M5 21V4[\s\S]*?<\/svg><\/button>/);
   assert.doesNotMatch(liveApp, /class="profile-modal-report-link"/);
   assert.doesNotMatch(liveApp, /profileReportButton\.textContent\s*=\s*"Report"/);
-  assert.match(liveApp, /class="profile-modal-header-controls">[\s\S]*?id="reportBtn"[\s\S]*?id="modalClose"/);
+  assert.match(liveApp, /class="profile-modal-header-controls">\s*<button [^>]*id="modalClose"[^]*?<details class="profile-options"[^]*?id="reportBtn"/);
   assert.doesNotMatch(liveActionsMarkup, /profile-schedule-action|profile-action-overflow|>Schedule<|>More</);
   assert.doesNotMatch(liveActionsMarkup, /id="notifyBtn"|"Alerts On"|"Notify"/);
-  assert.match(liveActionsMarkup, /id="followBtn"[\s\S]*?\$\{goingButton\}[\s\S]*?profile-share-action/);
+  assert.doesNotMatch(liveActionsMarkup, /id="goingBtn"/);
+  assert.match(liveApp, /liveProfileModalActionsMarkup\(profile, status\)\}[^]*?shiftsMarkup\(profile, status,[^]*?liveProfileGoingActionsMarkup\(profile\)/);
   assert.doesNotMatch(liveActionsMarkup, /rideAction|directionsAction|dancerProfileUberRideMarkup|dancerProfileDirectionsMarkup/);
   assert.doesNotMatch(
     liveActionsMarkup.match(/<button class="action-btn secondary profile-share-action profile-action-icon-control"[^>]*>/)?.[0] || "",
@@ -168,9 +162,9 @@ test("profile actions have a clear hierarchy and preserve every real action", ()
     aesthetic,
     /Share uses the same vertical inset[\s\S]*?#profileBackdrop #profileModal \.modal-actions \.action-btn\.profile-share-action\.profile-action-icon-control,[\s\S]*?padding: 1px 2px !important;/,
   );
-  assert.match(liveApp, /function dancerProfileTonightTravelActionsMarkup[\s\S]*?const directionsMarkup = dancerProfileDirectionsMarkup\(profile, \{ city \}\)[\s\S]*?const rideMarkup = dancerProfileUberRideMarkup\(profile, \{ city \}\)/);
+  assert.match(liveApp, /function dancerProfileTonightTravelActionsMarkup[^]*?if \(isWorkingTonight\(profile, city\)\) return "";[^]*?const directionsMarkup = dancerProfileDirectionsMarkup\(profile, \{ city \}\)[^]*?const venueDealMarkup = dancerProfileUpcomingVenueDealMarkup\(profile, \{ city \}\)/);
   assert.match(liveActionsMarkup, /modal-actions profile-actions-compact \$\{isWorkingNow \? "is-working-now" : profile\?\.scheduled \? "is-upcoming-shift" : "is-no-live-shift"\}/);
-  assert.match(liveApp, /function dancerProfileUberRideMarkup\(profile, options = \{\}\)[\s\S]*?if \(options\.preview \|\| !profile\?\.scheduled\) return "";/);
+  assert.doesNotMatch(liveApp, /function dancerProfileUberRideMarkup/);
   assert.match(liveApp, /const statusClass = isWorkingTonight\(profile, city\) \? "is-working-now" : "is-upcoming";/);
   assert.match(liveApp, /function dancerProfileDirectionsMarkup\(profile, options = \{\}\)[\s\S]*?if \(options\.preview \|\| !profile\?\.scheduled\) return "";/);
   assert.match(liveApp, /\.modal-actions\.is-no-live-shift \{[\s\S]*?grid-template-columns: repeat\(3, minmax\(0, 1fr\)\) !important;/);
@@ -196,7 +190,7 @@ test("profile socials stay secondary, responsive, and absent when no links exist
   );
   assert.match(
     compactProfileBlock,
-    /\.profile-media-socials \.social-list \{[\s\S]*?width: fit-content !important;[\s\S]*?flex-wrap: nowrap !important;[\s\S]*?justify-content: center !important;[\s\S]*?justify-self: center !important;[\s\S]*?gap: 0 !important;[\s\S]*?margin-inline: auto !important;[\s\S]*?overflow: visible !important;/,
+    /\.profile-media-socials \.social-list \{[\s\S]*?width: fit-content !important;[\s\S]*?flex-wrap: nowrap !important;[\s\S]*?justify-content: center !important;[\s\S]*?justify-self: center !important;[\s\S]*?gap: 4px !important;[\s\S]*?margin-inline: auto !important;[\s\S]*?overflow: visible !important;/,
   );
   assert.match(
     compactProfileBlock,
@@ -236,14 +230,15 @@ test("profile socials stay secondary, responsive, and absent when no links exist
 
   const publicActionsIndex = publicProfilePage.indexOf("<DancerProfileActions");
   const publicMetricsIndex = publicProfilePage.indexOf('className="profile-header-metrics"');
-  const publicSocialIndex = publicProfilePage.indexOf("profile.socialLinks.length ?");
+  assert.doesNotMatch(publicProfilePage, /profile\.socialLinks\.length \?/);
   const publicMediaIndex = publicProfilePage.indexOf("<DancerPhotoCarousel");
   assert.ok(publicMetricsIndex > -1 && publicActionsIndex > publicMetricsIndex);
-  assert.ok(publicMediaIndex > publicActionsIndex && publicSocialIndex > publicMediaIndex);
+  assert.ok(publicMediaIndex > publicActionsIndex);
   assert.doesNotMatch(publicProfilePage, /className="profile-social-section"/);
-  assert.match(publicProfileMedia, /className="profile-media-socials"[\s\S]*?className="profile-media-tabs"[\s\S]*?className="profile-media-grid"/);
+  assert.doesNotMatch(publicProfileMedia, /className="profile-media-socials"/);
+  assert.match(publicProfileMedia, /className="profile-media-tabs"[^]*?className="profile-media-grid"/);
   assert.match(liveApp, /class="profile-media-socials" id="modalMediaSocials"[\s\S]*?class="profile-modal-media-tabs"/);
-  assert.match(liveApp, /modalMediaSocials\.innerHTML = liveSocialMarkup;[\s\S]*?modalMediaSocials\.hidden = !liveSocialMarkup;/);
+  assert.match(liveApp, /modalMediaSocials\.replaceChildren\(\);\s*modalMediaSocials\.hidden = true;/);
   assert.doesNotMatch(publicProfilePage, /className="profile-overview"/);
 });
 
@@ -277,7 +272,7 @@ test("profile actions keep matching neutral circles with brighter selected check
   );
   assert.match(
     guestActionsBlock,
-    /\.profile-media-socials \.social-list \{[\s\S]*?width: fit-content !important;[\s\S]*?justify-content: center !important;[\s\S]*?justify-self: center !important;[\s\S]*?gap: 0 !important;[\s\S]*?margin-inline: auto !important;/,
+    /\.profile-media-socials \.social-list \{[\s\S]*?width: fit-content !important;[\s\S]*?justify-content: center !important;[\s\S]*?justify-self: center !important;[\s\S]*?gap: 4px !important;[\s\S]*?margin-inline: auto !important;/,
   );
   assert.match(
     guestActionsBlock,
@@ -364,7 +359,7 @@ test("mobile full profiles keep identity, analytics, and close control on one co
   );
   assert.match(
     liveApp,
-    /class="profile-modal-name-row" data-follower-label="Followers">\s*<div class="profile-modal-name-anchor">\s*<h2 id="modalName">Profile<\/h2>\s*<\/div>\s*<span class="badge" id="modalStatus">Verified<\/span>/,
+    /class="profile-modal-name-row" data-follower-label="Followers">\s*<div class="profile-modal-name-anchor dancer-identity-name">\s*<h2 id="modalName">Profile<\/h2>\s*<span id="modalIdentityBadge"><\/span>\s*<\/div>\s*<span class="badge" id="modalStatus">Verified<\/span>/,
   );
   assert.match(
     liveApp,
@@ -435,10 +430,9 @@ test("home profile overlay mirrors the public profile information hierarchy", ()
   assert.doesNotMatch(liveApp, /profile-modal-live-status|modalLiveStatus/);
   assert.doesNotMatch(liveApp, /id="modalShiftStatus"|id="modalShiftVenue"/);
   assert.match(liveApp, /modalCity\.hidden = false/);
-  assert.match(
-    liveApp,
-    /class="info-tile profile-schedule-card profile-shift-card schedule-upcoming">[\s\S]*?<div class="profile-schedule-primary">Upcoming · \$\{escapeHtml\(upcomingDateLabel\)\}<\/div>[\s\S]*?profileVenueDestinationMarkup\(profile, \{ upcoming: true \}\)/,
-  );
+  assert.match(liveApp, /working-now-tile schedule-live[^]*?Working now[^]*?profileVenueDestinationMarkup\(profile, \{ live: true, preview: isEditorPreview \}\)/);
+  assert.match(liveApp, /modalProfileAvatar\.style\.backgroundImage = preview && preview !== avatarImage[^]*?\$\{avatarImage\}, \$\{preview\}/);
+  assert.match(liveApp, /profileAvatarPreview\(options\.sourceCard, profile\)[^]*?initializeProfileMediaLibrary\(profile, profileIndex/);
 });
 
 test("home full-profile identity scrolls naturally on desktop and mobile", () => {
@@ -483,7 +477,8 @@ test("home profile TV previews expose inline playback, sound, progress, and dura
   assert.match(liveApp, /id="modalVideoTime"[\s\S]*?class="profile-modal-media-expand" id="modalMediaExpand"/);
   assert.match(liveApp, /--profile-video-progress[\s\S]*?::-webkit-slider-runnable-track[\s\S]*?height: 3px;/);
   assert.match(liveApp, /function setModalVideoControlsVisible\(visible, options = \{\}\)[\s\S]*?window\.setTimeout[\s\S]*?1800/);
-  assert.match(liveApp, /modalImage\?\.addEventListener\("click"[\s\S]*?modalImage\.dataset\.activeMediaType === "video"[\s\S]*?setModalVideoControlsVisible/);
+  assert.match(liveApp, /modalVideoControls\?\.addEventListener\("pointerup"[^]*?setModalVideoControlsVisible\(true, \{ autoHide: true \}\)/);
+  assert.match(liveApp, /modalImage\?\.addEventListener\("click", \(\) => openProfileMainPhoto\(\)\)/);
   assert.doesNotMatch(liveApp, /id="modalVideoPlayback"[^>]*>\s*Play\s*<\/button>/);
   assert.doesNotMatch(liveApp, /id="modalVideoSound"[^>]*>\s*Sound on\s*<\/button>/);
 });

@@ -86,7 +86,7 @@
         const cancel = () => controller.abort();
         scope.signal.addEventListener("abort", cancel, { once: true });
         const timeout = window.setTimeout(cancel, 15000);
-        const request = fetch(path, { headers, cache: "no-store", signal: controller.signal })
+        const request = fetch(path, { headers, cache: "no-store", signal: controller.signal, priority: kind === "avatar" ? "high" : "auto" })
           .then(response => { if (!response.ok) throw new Error("Media unavailable."); return response.blob(); })
           .then(blob => !controller.signal.aborted && authSession?.accessToken === session.accessToken ? URL.createObjectURL(blob) : "")
           .catch(() => { if (internalProfileMedia.get(key) === request) internalProfileMedia.delete(key); return ""; })
@@ -297,7 +297,9 @@
         hidden: true, isPublic: false, is_public: false,
         metricsUnavailable: previous ? previous.metricsUnavailable : external ? external.metricsUnavailable : true,
         avatarPhotoFocalX: source.avatarPhotoFocalX ?? 50, avatarPhotoFocalY: source.avatarPhotoFocalY ?? 50,
-        avatarPhotoUrl: previous?.avatarPhotoUrl || "", avatarPhotoSrcSet: "", mainPhotoUrl: (photos.find(photo => photo.isPrimary) || photos[0])?.imageUrl || "", mainPhotoSrcSet: "",
+        avatarRevision: source.avatarRevision,
+        avatarPhotoUrl: previous?.avatarRevision === source.avatarRevision ? previous?.avatarPhotoUrl || "" : "",
+        avatarPhotoSrcSet: "", mainPhotoUrl: (photos.find(photo => photo.isPrimary) || photos[0])?.imageUrl || "", mainPhotoSrcSet: "",
         galleryPhotoUrls: photos.map(photo => photo.imageUrl), galleryPhotoSrcSets: [],
         galleryPhotoIds: photos.map(photo => photo.id), galleryPhotoLikeCounts: photos.map(photo => photo.likeCount),
         galleryPhotoPins: photos.map(photo => photo.isPinned), submittedPhotos: photos,
@@ -339,6 +341,9 @@
       };
       let avatarPending = true;
       let primaryPending = Boolean(mainPhoto);
+      // A URL (including an authenticated blob) can arrive before it decodes.
+      // Only retain a thumbnail still present in this authorized photo list.
+      const avatarPreview = photos.find(photo => photo.id === mainPhoto?.id)?.imageUrl;
       const syncAvatar = () => {
         const avatar = document.getElementById("modalProfileAvatar");
         if (!avatar) return;
@@ -347,14 +352,17 @@
         // A tap can beat the card's own lazy image. Reserve its space and
         // reveal initials only if both image requests finish without a photo.
         avatar.style.visibility = !url && (avatarPending || primaryPending) ? "hidden" : "";
-        if (!url && previous?.mainPhotoUrl) {
+        if (!url && (previous?.mainPhotoUrl || previous?.avatarPhotoUrl)) {
           avatar.classList.remove("has-photo");
           avatar.style.removeProperty("background-image");
           if (initials) initials.textContent = viewed.name.split(/\s+/).slice(0, 2).map(part => part[0]).join("").toUpperCase();
         }
         if (!url) return;
         avatar.classList.add("has-photo");
-        avatar.style.backgroundImage = `url('${safeCssUrl(url)}')`;
+        const image = `url('${safeCssUrl(url)}')`;
+        const fallback = avatarPreview || viewed.mainPhotoUrl;
+        avatar.style.backgroundImage = fallback && fallback !== url
+          ? `${image}, url('${safeCssUrl(fallback)}')` : image;
         avatar.style.setProperty("--custom-photo-position", avatarPhotoPosition(viewed.avatarPhotoFocalX, viewed.avatarPhotoFocalY));
         if (initials) initials.textContent = "";
       };
@@ -602,7 +610,10 @@
       delete document.body.dataset.internalVenueBrand;
       document.body.style.removeProperty("--profile-opening-photo");
       const avatar = document.getElementById("modalProfileAvatar");
-      if (avatar) avatar.style.visibility = "";
+      if (avatar) {
+        avatar.style.visibility = "";
+        avatar.style.backgroundImage = "";
+      }
       document.body.style.removeProperty("--profile-media-tab-indicator-image");
       document.body.style.removeProperty("--internal-profile-accent");
       document.body.style.removeProperty("--internal-profile-on-accent");
