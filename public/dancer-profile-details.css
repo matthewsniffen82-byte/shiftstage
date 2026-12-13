@@ -600,16 +600,11 @@ html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profil
   padding: 0 !important;
 }
 
-/* Keep the Going caption clear of a wrapped name or club. The percentage
-   resolves against the portrait copy when used in the buttons' bottom inset. */
-html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profile-shell).profile-split-layout.profile-split-layout.profile-split-layout[data-profile-layout="portrait-details"] .profile-portrait-copy:has(:is(.going-btn, .profile-action-going)[aria-pressed]) {
-  --profile-action-lift: max(0px, 100% - 184px);
-}
-
 html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profile-shell).profile-split-layout.profile-split-layout.profile-split-layout[data-profile-layout="portrait-details"] .profile-actions-compact .profile-action-icon-control:not([data-internal-table-request]) {
   position: absolute !important;
-  /* The copy ends 12px above the photo edge. */
-  inset: auto 16px calc(var(--profile-action-bottom) - 12px + var(--profile-action-lift, 0px)) auto !important;
+  /* The copy ends 12px above the photo edge. Offset that inset so the rail
+     stays anchored to the card, independently of the footer's height. */
+  inset: auto 16px calc(var(--profile-action-bottom) - 12px) auto !important;
   display: grid !important;
   place-items: center !important;
   width: 46px !important;
@@ -661,42 +656,13 @@ html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profil
   transform: none !important;
 }
 
-html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profile-shell).profile-split-layout.profile-split-layout.profile-split-layout[data-profile-layout="portrait-details"] .profile-actions-compact .profile-action-icon-control:not([data-internal-table-request], :is(.going-btn, .profile-action-going)[aria-pressed]) .profile-action-main > span:last-child {
+html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profile-shell).profile-split-layout.profile-split-layout.profile-split-layout[data-profile-layout="portrait-details"] .profile-actions-compact .profile-action-icon-control:not([data-internal-table-request]) .profile-action-main > span:last-child {
   position: absolute !important;
   overflow: hidden !important;
   white-space: nowrap !important;
   height: 1px !important;
   width: 1px !important;
   clip-path: inset(50%) !important;
-}
-
-/* The caption is part of the existing button. Keep the three icon centers
-   aligned and let the caption follow the live Going state. */
-html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profile-shell).profile-split-layout.profile-split-layout.profile-split-layout[data-profile-layout="portrait-details"] .profile-actions-compact :is(#goingBtn, .profile-action-going)[aria-pressed],
-html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profile-shell).profile-split-layout.profile-split-layout.profile-split-layout[data-profile-layout="portrait-details"] .profile-actions-compact :is(#goingBtn, .profile-action-going)[aria-pressed] .profile-action-main {
-  overflow: visible !important;
-}
-
-html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profile-shell).profile-split-layout.profile-split-layout.profile-split-layout[data-profile-layout="portrait-details"] .profile-actions-compact :is(#goingBtn, .profile-action-going)[aria-pressed] .profile-action-main > span:last-child {
-  position: absolute !important;
-  inset: 50% calc(100% + 19px) auto auto !important;
-  translate: 0 -50% !important;
-  grid-area: auto !important;
-  max-width: none !important;
-  padding: 5px 8px !important;
-  border-radius: 999px !important;
-  background: rgb(0 0 0 / 65%) !important;
-  color: #fff !important;
-  font-size: 12px !important;
-  font-weight: 600 !important;
-  line-height: 1.2 !important;
-  white-space: nowrap !important;
-  pointer-events: auto !important;
-}
-
-/* The temporary confirmation uses the caption's space beside the icon. */
-html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profile-shell).profile-split-layout.profile-split-layout.profile-split-layout[data-profile-layout="portrait-details"] .profile-actions-compact :is(#goingBtn, .profile-action-going)[data-action-feedback] .profile-action-main > span:last-child {
-  opacity: 0 !important;
 }
 
 @media (max-width: 720px) {

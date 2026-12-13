@@ -21,7 +21,7 @@ function value(rule, property) {
   return declaration.value;
 }
 
-test("Going pairs the calendar with the invitation and the check with a saved shift", () => {
+test("Going keeps both the calendar and saved check icon-only between confirmations", () => {
   const shell = read("src/live-shell/app/07-shift-window-for-date.js") +
     read("src/live-shell/app/12-sync-profile-photo-viewer-window.js");
   const helpers = ["actionIconMarkup", "actionButtonLabel", "profileActionButtonMarkup", "liveProfileGoingActionsMarkup"]
@@ -38,9 +38,10 @@ test("Going pairs the calendar with the invitation and the check with a saved sh
 
   const direct = read("app/dancers/[slug]/DancerProfileActions.tsx");
   assert.match(direct, /isGoing \? "check" : "calendar"[\s\S]*?isGoing \? "Going" : "I’m Going"/);
-  const caption = findRule(/:is\(#goingBtn, \.profile-action-going\)\[aria-pressed\] \.profile-action-main > span:last-child$/);
-  assert.equal(value(caption, "max-width"), "none");
-  assert.equal(value(caption, "white-space"), "nowrap");
+  const caption = findRule(/\.profile-action-icon-control:not\(\[data-internal-table-request\]\) \.profile-action-main > span:last-child$/);
+  assert.equal(value(caption, "clip-path"), "inset(50%)");
+  assert.equal(value(caption, "overflow"), "hidden");
+  assert.ok(!rules.some(rule => /(?:#goingBtn|\.profile-action-going).*\.profile-action-main > span:last-child/.test(rule.selector)));
   const check = findRule(/:is\(#goingBtn, \.profile-action-going\)\[aria-pressed="true"\]/);
   assert.match(value(check, "color"), /--dancr-color-live/);
   assert.equal(value(check, "--dancr-circle-icon-filter"), "none");

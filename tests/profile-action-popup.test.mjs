@@ -24,26 +24,23 @@ function surface() {
     }),
   };
   const button = { isConnected: true, ownerDocument: doc, getClientRects: () => [1],
-    attributes: new Set(),
-    toggleAttribute(name, enabled) { if (enabled) this.attributes.add(name); else this.attributes.delete(name); },
     getBoundingClientRect: () => ({ left: 300, right: 344, top: 300, bottom: 344, height: 44 }),
   };
   return { button, doc, notices, timers, listeners };
 }
 
-test('confirmation sits beside the tapped button, announces the label, and expires after 1.8 seconds', () => {
+test('Going confirmation appears beside the tapped button and expires after 1.8 seconds', () => {
   const f = surface();
-  feedback.show(f.button, 'Following');
+  assert.equal(f.notices.length, 0);
+  feedback.show(f.button, 'I’m Going');
   assert.equal(f.notices.length, 1);
-  assert.ok(f.button.attributes.has('data-action-feedback'));
-  assert.equal(f.notices[0].textContent, 'Following');
+  assert.equal(f.notices[0].textContent, 'I’m Going');
   assert.equal(f.notices[0].attributes.role, 'status');
   assert.equal(f.notices[0].style.left, '216px');
   assert.equal(f.notices[0].style.top, '308px');
   const timer = [...f.timers.values()][0];
   assert.equal(timer.delay, 1800);
   timer.fn();
-  assert.ok(!f.button.attributes.has('data-action-feedback'));
   assert.equal(f.notices.length, 0);
   assert.equal(f.timers.size, 0);
   assert.equal(f.listeners.size, 0);
