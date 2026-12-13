@@ -102,6 +102,8 @@ test('Save & continue uses a muted surface until the profile media form can subm
   const disabled = rule(css, button + ':disabled');
   assert.equal(disabled.background, 'var(--dancr-color-surface-card)');
   assert.equal(disabled.color, 'var(--dancr-color-text-muted)');
+  assert.ok(Number(disabled.opacity) >= 0.65 && Number(disabled.opacity) <= 0.7);
+  assert.equal(rule(css, button + ':disabled:not([aria-busy="true"])').cursor, 'not-allowed');
   assert.equal(rule(css, button).background, 'var(--dancr-color-brand-primary)');
 });
 
@@ -114,6 +116,18 @@ test('the optional signup tile keeps the shared neutral border and the caption b
   const caption = rule(css, tile + ' > b > small');
   assert.equal(caption['font-size'], '11px');
   assert.equal(caption.top, 'calc(100% + 2px)');
+});
+
+test('only the signup strip scrolls sideways and leaves space for open card options', () => {
+  const css = source('dancer-onboarding-compact.css');
+  const strip = rule(css, '.dancer-setup-media .profile-upload-items[data-setup-strip]');
+  assert.equal(strip['grid-template-columns'], 'none');
+  assert.equal(strip['grid-auto-flow'], 'column');
+  assert.equal(strip['overflow-x'], 'auto');
+  assert.equal(strip['scroll-snap-type'], 'x proximity');
+  assert.equal(rule(css, '[data-setup-strip] > li')['scroll-snap-align'], 'start');
+  assert.ok(rule(css, '[data-setup-strip] > li:has(.dancer-thumbnail-menu[open])')['padding-bottom']);
+  assert.equal(rule(css, '.dancer-setup-media-actions > button')['min-height'], '44px');
 });
 
 test('signup badges stay on one line above the options button and clear its tap target', () => {

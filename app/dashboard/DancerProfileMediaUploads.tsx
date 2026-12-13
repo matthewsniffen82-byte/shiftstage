@@ -148,11 +148,45 @@ export default function DancerProfileMediaUploads({
   const [pinningId, setPinningId] = useState("");
   const [retrying, setRetrying] = useState(false);
   const [visibleSlots, setVisibleSlots] = useState({ photos: 9, videos: 9 });
+  const [showAll, setShowAll] = useState(false);
+  const setupList = useRef<HTMLUListElement>(null);
+  const stripOffset = useRef<number | null>(null);
+  const previousFailures = useRef(new Set<HTMLElement>());
   const [activePreview, setActivePreview] = useState<{ kind: "photo" | "video"; id: string; label: string } | null>(null);
   const previewItem = activePreview && clubEditorMedia(activePreview.kind === "photo" ? photos : videos, clubMedia, activePreview.kind).find((item) => item.id === activePreview.id);
   const deleteRequestRef = useRef<AbortController | null>(null);
   const isDeleting = Boolean(deletingPhotoId || deletingVideoId || pinningId);
   const actionsDisabled = isDeleting || retrying || disabled;
+
+  useEffect(() => {
+    if (showAll && !setupList.current) setShowAll(false);
+  }, [showAll, setupMinimumMet, mediaKey, deletedPhotoIds, deletedVideoIds]);
+
+  // Signup mounts one list per media type. Reveal new problems horizontally
+  // without moving the page or undoing a swipe on every progress update.
+  useEffect(() => {
+    if (!setupMinimum) return;
+    const list = setupList.current;
+    if (!list) {
+      previousFailures.current.clear();
+      stripOffset.current = null;
+      return;
+    }
+    if (showAll) return;
+    if (stripOffset.current !== null) {
+      list.scrollLeft = stripOffset.current;
+      stripOffset.current = null;
+      list.scrollIntoView({ block: "nearest" });
+    }
+    const failures = Array.from(list.querySelectorAll<HTMLElement>('li[data-needs-attention="true"]'));
+    const previous = previousFailures.current;
+    const target = failures.find(card => !previous.has(card)) ?? (previous.size > failures.length ? failures[0] : null);
+    previousFailures.current = new Set(failures);
+    if (!target) return;
+    const row = list.getBoundingClientRect();
+    const card = target.getBoundingClientRect();
+    if (card.left < row.left || card.right > row.right) list.scrollLeft += card.left - row.left;
+  });
 
   useEffect(() => () => {
     deleteRequestRef.current?.abort();
@@ -276,7 +310,10 @@ export default function DancerProfileMediaUploads({
         const remaining = capacity - allItems.length;
         // Reserve required slots before the optional one, even if a failed upload filled the grid.
         const requiredSlots = setupMinimum ? Math.max(setupMinimum - items.length, setupMinimumMet === false ? 1 : 0) : 0;
-        const gridSize = setupMinimum ? items.length + requiredSlots + 1
+        const setupReady = Boolean(slotEditor && setupMinimum && setupMinimumMet && !requiredSlots && mediaFilter === "all");
+        const canExpand = setupReady && items.length > 3;
+        const showStrip = canExpand && !showAll;
+        const gridSize = setupMinimum ? items.length + requiredSlots + (setupReady ? 0 : 1)
           : Math.max(visibleSlots[section], Math.ceil(items.length / 9) * 9);
         const emptySlots = slotEditor && mediaFilter === "all"
           ? Math.max(0, Math.min(remaining, gridSize - items.length)) : 0;
@@ -302,7 +339,9 @@ export default function DancerProfileMediaUploads({
             </button>
             </> : null}
             {items.length || emptySlots ? (
-              <ul className="profile-upload-items" aria-label={`Uploaded ${section}`}>
+              <ul className="profile-upload-items" aria-label={`Uploaded ${section}`}
+                id={canExpand ? `dancer-setup-${section}` : undefined} ref={canExpand ? setupList : undefined}
+                data-setup-strip={showStrip || undefined} tabIndex={showStrip ? 0 : undefined}>
                 {items.map((item, index) => item.upload && slotEditor ? (
                   <li key={item.previewKey || item.id} data-review-status={item.status} data-rejected={Boolean(rejection(item, isPhoto ? "photo" : "video")) || undefined} data-needs-attention={needsAttention(item, isPhoto ? "photo" : "video") || undefined}>
                     <div className={`profile-upload-preview${rejection(item, isPhoto ? "photo" : "video") ? "" : " dancer-media-uploading-slot"}`} aria-busy={!item.upload.error && !rejection(item, isPhoto ? "photo" : "video")}>
@@ -408,6 +447,22 @@ export default function DancerProfileMediaUploads({
                 })}
               </ul>
             ) : null}
+            {setupReady && <div className="dancer-setup-media-actions">
+              {remaining > 0 && <button type="button" className="dancer-media-slot-add" data-optional
+                aria-label={`Add more ${section} (optional)`} aria-haspopup="dialog"
+                disabled={actionsDisabled || (!isPhoto && isVideoLoading)} onClick={() => onAdd?.()}>
+                <svg width="16" height="16" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M8 2v12M2 8h12" /></svg>
+                Add more {section}
+              </button>}
+              {canExpand && <button type="button" className="dancer-setup-view-all" aria-expanded={showAll}
+                aria-controls={`dancer-setup-${section}`} aria-label={showAll ? `Show less of your ${section}` : `View all ${section}`}
+                onClick={() => {
+                  if (!showAll) stripOffset.current = setupList.current?.scrollLeft ?? 0;
+                  setShowAll(!showAll);
+                }}>
+                {showAll ? "Show less" : "View all"}
+              </button>}
+            </div>}
             {slotsToAdd ? <button type="button" className="dancer-media-more-slots" aria-label={`Add ${slotsToAdd} more ${label.toLowerCase()} slots`}
               disabled={actionsDisabled || (!isPhoto && isVideoLoading)}
               onClick={() => setVisibleSlots(current => ({ ...current, [section]: items.length + emptySlots + slotsToAdd }))}>
