@@ -97,11 +97,60 @@ function extract(path, start, end) {
   return source.slice(first, last);
 }
 
+function goingSurface({ selected = true, reduced = false, feed = false } = {}) {
+  const frames = [], effects = [];
+  const animate = name => (keyframes, options) => effects.push({ name, keyframes, options });
+  const check = { animate: animate('check') }, count = { animate: animate('count') };
+  const button = {
+    ownerDocument: { defaultView: {
+      matchMedia: () => ({ matches: reduced }), requestAnimationFrame: callback => frames.push(callback),
+    } },
+    animate: animate('button'), isConnected: true,
+    getAttribute: () => String(selected),
+    querySelector: selector => selector.includes('path') ? check : feed ? count : null,
+    closest: () => feed ? null : { querySelector: () => count },
+  };
+  return { button, effects, paint() { frames.splice(0).forEach(callback => callback()); } };
+}
+
+for (const feed of [false, true]) {
+  test(`Going draws the check on tap and highlights only confirmed increases (feed=${feed})`, () => {
+    const f = goingSurface({ feed });
+    feedback.goingTap(f.button, true);
+    f.paint();
+    assert.deepEqual(f.effects.map(effect => effect.name), ['button', 'check']);
+    assert.equal(f.effects[1].keyframes.at(-1).strokeDashoffset, '0');
+    feedback.goingConfirmed(f.button, false);
+    f.paint();
+    assert.equal(f.effects.length, 3);
+    assert.match(f.effects[2].keyframes[1].filter, /drop-shadow.*#22c55e/);
+    feedback.goingConfirmed(f.button, true);
+    f.paint();
+    assert.equal(f.effects.at(-1).name, 'count');
+    assert.ok(f.effects.every(effect => effect.options.duration <= 250));
+  });
+}
+
+test('Going skips reduced motion, closed profiles and stale confirmations after undo', () => {
+  for (const options of [{ reduced: true }, { selected: false }, { closed: true }]) {
+    const f = goingSurface(options);
+    feedback.goingTap(f.button, true);
+    feedback.goingConfirmed(f.button, true);
+    if (options.closed) f.button.isConnected = false;
+    f.paint();
+    assert.deepEqual(f.effects, []);
+  }
+  const removal = goingSurface({ selected: false });
+  feedback.goingTap(removal.button, false);
+  removal.paint();
+  assert.deepEqual(removal.effects.map(effect => effect.name), ['button']);
+});
+
 for (const action of ['follow', 'going']) for (const selected of [false, true]) for (const succeeds of [false, true]) {
   test(`public profile ${action} ${selected ? 'removal' : 'selection'} ${succeeds ? 'confirms only after saving' : 'never confirms a failed save'}`, async () => {
     let resolve, reject;
     const response = new Promise((yes, no) => { resolve = yes; reject = no; });
-    const notices = [], button = {};
+    const notices = [], motion = [], button = {};
     const context = vm.createContext({
       Error, AbortController, mountedRef: { current: true }, savedLoaded: true, dancerId: 'dancer',
       followAbortRef: { current: null }, followInFlightRef: { current: false },
@@ -112,15 +161,24 @@ for (const action of ['follow', 'going']) for (const selected of [false, true]) 
       setStatus() {}, setFollowSaving() {}, setGoingSaving() {}, setFollowerCount() {}, setNotificationCount() {}, setGoingCount() {}, setFollowedBy() {}, offerPushNotifications() {},
       readConfirmedFollowerCount: data => data.followerCount, readConfirmedNotificationCount: () => 1, readConfirmedGoingCount: data => data.goingCount,
       postAction: () => response, postGoingAction: () => response,
-      profileActionFeedback: { dismiss() {}, show: (anchor, text) => notices.push({ anchor, text }) },
+      goingCount: 0,
+      profileActionFeedback: {
+        dismiss() {}, show: (anchor, text) => notices.push({ anchor, text }),
+        goingTap: (anchor, value) => motion.push(['tap', anchor, value]),
+        goingConfirmed: (anchor, increased) => motion.push(['confirmed', anchor, increased]),
+      },
     });
     const code = extract('app/dancers/[slug]/DancerProfileActions.tsx', '  async function updateFollow(', '  async function postGoingAction(');
     vm.runInContext(ts.transpileModule(code, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText, context);
     const pending = action === 'follow' ? context.updateFollow(button) : context.updateGoing('shift', button);
     assert.equal(notices.length, 0);
+    const expectedMotion = action === 'going' ? [['tap', button, !selected]] : [];
+    assert.deepEqual(motion, expectedMotion);
     if (succeeds) resolve({ following: !selected, going: !selected, followerCount: 1, goingCount: 1 });
     else reject(new Error('Save failed'));
     await pending;
+    if (action === 'going' && succeeds && !selected) expectedMotion.push(['confirmed', button, true]);
+    assert.deepEqual(motion, expectedMotion);
     assert.equal(notices.length, succeeds ? 1 : 0);
     if (succeeds) {
       assert.equal(notices[0].anchor, button);
@@ -133,10 +191,17 @@ for (const selected of [false, true]) for (const succeeds of [false, true]) {
   test(`discovery profile going ${selected ? 'removal' : 'selection'} ${succeeds ? 'confirms' : 'reports an error without confirming'}`, async () => {
     let resolve, reject;
     const response = new Promise((yes, no) => { resolve = yes; reject = no; });
-    const notices = [], errors = [];
-    const button = { dataset: { profile: 'Ty' }, classList: { toggle() {} }, setAttribute() {} };
+    const notices = [], errors = [], motion = [];
+    const button = {
+      dataset: { profile: 'Ty' }, classList: { toggle() {} },
+      setAttribute(key, value) { this[key] = value; }, getAttribute(key) { return this[key]; },
+    };
     const context = vm.createContext({
-      window: { MyDancrActionFeedback: { dismiss() {}, show: (anchor, text) => notices.push({ anchor, text }) } },
+      window: { MyDancrActionFeedback: {
+        dismiss() {}, show: (anchor, text) => notices.push({ anchor, text }),
+        goingTap: (anchor, value) => motion.push(['tap', anchor, value]),
+        goingConfirmed: (anchor, increased) => motion.push(['confirmed', anchor, increased]),
+      } },
       document: { getElementById: () => null }, findProfile: () => ({ shiftId: 'shift' }),
       goingTonightSavedByProfile: { Ty: selected }, goingTonightByProfile: {}, tonightInterestCount: () => 2,
       profileActionButtonMarkup: () => '', syncHomeFeedActionButtons() {}, citySelect: { value: 'Las Vegas' },
@@ -144,10 +209,16 @@ for (const selected of [false, true]) for (const succeeds of [false, true]) {
     });
     vm.runInContext(extract('src/live-shell/app/23-events.js', '    async function saveProfileGoing(', '    profileModal.addEventListener('), context);
     const pending = context.saveProfileGoing(button);
+    assert.equal(button['aria-pressed'], String(!selected));
     assert.equal(notices.length, 0);
+    assert.deepEqual(motion, [['tap', button, !selected]]);
     if (succeeds) resolve({ going: !selected, goingCount: 2 });
     else reject(new Error('Save failed'));
     await pending;
+    const expectedMotion = [['tap', button, !selected]];
+    assert.equal(button['aria-pressed'], String(succeeds ? !selected : selected));
+    if (succeeds && !selected) expectedMotion.push(['confirmed', button, false]);
+    assert.deepEqual(motion, expectedMotion);
     assert.equal(notices.length, succeeds ? 1 : 0);
     assert.equal(errors.length, succeeds ? 0 : 1);
     if (succeeds) assert.deepEqual(notices[0], { anchor: button, text: selected ? 'Removed' : 'I’m Going' });

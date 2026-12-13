@@ -5,6 +5,48 @@
 
   function dismiss() { dismissCurrent(); }
 
+  // Both the React profile and the discovery shell replace the icon on tap.
+  // Resolve it after the render, and ignore a closed profile or a newer tap.
+  function withGoingButton(button, selected, play) {
+    const doc = button?.ownerDocument;
+    const win = doc?.defaultView;
+    if (!button?.animate || !win || doc.hidden || win.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    win.requestAnimationFrame(() => {
+      if (!button.isConnected || button.getAttribute("aria-pressed") !== String(selected)) return;
+      const check = button.querySelector('[data-action-icon="check"] path, [data-profile-action-icon="check"] path');
+      play(check);
+    });
+  }
+
+  function goingTap(button, selected) {
+    withGoingButton(button, selected, check => {
+      button.animate([{ scale: "1" }, { scale: selected ? "1.045" : ".97", offset: .4 }, { scale: "1" }],
+        { duration: 190, easing: "ease-out" });
+      if (selected) {
+        check?.animate([{ strokeDasharray: "24", strokeDashoffset: "24" }, { strokeDasharray: "24", strokeDashoffset: "0" }],
+          { duration: 170, easing: "ease-out" });
+      }
+    });
+  }
+
+  function goingConfirmed(button, increased) {
+    withGoingButton(button, true, check => {
+      check?.animate([
+        { filter: "none" },
+        { filter: "drop-shadow(0 0 3px #22c55e)", stroke: "#75f7ad", offset: .35 },
+        { filter: "none" }
+      ], { duration: 250, easing: "ease-out" });
+      if (!increased) return;
+      const count = button.querySelector(".feed-card-action-count")
+        || button.closest(".profile-modal, .public-profile-shell")?.querySelector('[data-profile-metric="going"] dd');
+      count?.animate([
+        { translate: "0 2px", opacity: .7 },
+        { translate: "0 -1px", opacity: 1, scale: "1.08", offset: .45 },
+        { translate: "0 0", opacity: 1, scale: "1" }
+      ], { duration: 220, easing: "ease-out" });
+    });
+  }
+
   function show(anchor, message, fallbackToViewport = false) {
     dismiss();
     const doc = anchor?.ownerDocument || (typeof document !== "undefined" ? document : null);
@@ -40,7 +82,7 @@
     dismissCurrent = remove;
   }
 
-  const api = { show, dismiss };
+  const api = { show, dismiss, goingTap, goingConfirmed };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (typeof window !== "undefined") window.MyDancrActionFeedback = api;
 })();

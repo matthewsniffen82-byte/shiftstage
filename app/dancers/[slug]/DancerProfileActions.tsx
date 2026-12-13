@@ -410,6 +410,7 @@ export function DancerProfileActions({
     setFollowedBy,
     setFollowerCount,
     setNotificationCount,
+    goingCount,
     setGoingCount,
   } = useDancerFollowState();
   const [token, setToken] = useState("");
@@ -616,6 +617,7 @@ export function DancerProfileActions({
     setSaved(current => ({ ...current, goingShiftIds: going
       ? Array.from(new Set([...current.goingShiftIds, shiftId]))
       : current.goingShiftIds.filter(id => id !== shiftId) }));
+    profileActionFeedback.goingTap(actionButton, going);
     try {
       const data = await postGoingAction(shiftId, going, controller.signal);
       if (!mountedRef.current || controller.signal.aborted) return;
@@ -626,7 +628,11 @@ export function DancerProfileActions({
           ? Array.from(new Set([...current.goingShiftIds, shiftId]))
           : current.goingShiftIds.filter((id) => id !== shiftId),
       }));
-      setGoingCount(readConfirmedGoingCount(data));
+      const confirmedCount = readConfirmedGoingCount(data);
+      setGoingCount(confirmedCount);
+      if (going && data.going) {
+        profileActionFeedback.goingConfirmed(actionButton, goingCount !== null && confirmedCount > goingCount);
+      }
       profileActionFeedback.show(actionButton, data.going === true ? "I’m Going" : "Removed");
     } catch (error) {
       if (mountedRef.current && !controller.signal.aborted) {

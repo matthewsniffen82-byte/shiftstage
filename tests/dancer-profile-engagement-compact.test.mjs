@@ -53,7 +53,7 @@ test("zero-social profiles reserve no social DOM or layout space", () => {
   assert.doesNotMatch(socialFunctionSource, /No profiles posted|social placeholder|empty social/i);
   assert.match(
     compactLayout,
-    /\.profile-media-socials \{[\s\S]*?min-height: 0 !important;[\s\S]*?margin: 0 !important;[\s\S]*?padding: 10px 0 !important;/,
+    /\.profile-media-socials \{[^}]*min-height: 0 !important;[^}]*margin: 0 !important;[^}]*padding: 2px 0 !important;/,
   );
 });
 
@@ -75,8 +75,8 @@ test("one through the maximum supported social count renders only real links in 
   assert.match(socialLinks, /\{links\.map\(\(link\) =>/);
   assert.match(compactLayout, /\.profile-media-socials \.social-list \{[\s\S]*?width: fit-content !important;[\s\S]*?flex-wrap: nowrap !important;[\s\S]*?justify-content: center !important;[\s\S]*?gap: 0 !important;/);
   assert.match(compactLayout, /\.profile-media-socials \.social-list a \{[\s\S]*?width: 44px !important;[\s\S]*?height: 44px !important;/);
-  assert.match(compactLayout, /\.profile-media-socials \.social-list a::before \{[\s\S]*?inset: 6px !important;[\s\S]*?border: 1px solid rgba\(226, 232, 240, \.22\) !important;/);
-  assert.match(compactLayout, /\.profile-media-socials \.social-list a svg \{[\s\S]*?width: 17px !important;[\s\S]*?height: 17px !important;/);
+  assert.match(compactLayout, /\.profile-media-socials \.social-list a::before \{[^}]*inset: 6px !important;[^}]*border: 1px solid transparent !important;/);
+  assert.match(compactLayout, /\.profile-media-socials \.social-list a svg \{[^}]*width: 20px !important;[^}]*height: 20px !important;/);
 });
 
 test("all schedule states share the same compact header, three actions, status, and unified media order", () => {
@@ -97,12 +97,14 @@ test("all schedule states share the same compact header, three actions, status, 
   assert.match(liveApp, /modalMediaSocials\.replaceChildren\(\);[\s\S]*?modalMediaSocials\.hidden = true;/);
   assert.doesNotMatch(liveGrid, /profileActivityMetricsMarkup/);
   assert.match(liveApp, /modalProfileMetrics\.innerHTML = profileActivityMetricsMarkup\(profile, city\)/);
-  assert.match(liveActions, /Follow[\s\S]*?\$\{goingButton\}[\s\S]*?Share/);
+  assert.match(liveActions, /Follow[\s\S]*?Share/);
+  assert.match(liveGrid, /aria-label="Tonight">[\s\S]*?liveProfileGoingActionsMarkup\(profile\)[\s\S]*?<\/section>/);
+  assert.match(liveApp, /function liveProfileGoingActionsMarkup\(profile\)[\s\S]*?id="goingBtn"[\s\S]*?aria-label="Plan your visit">\$\{goingButton\}/);
   assert.doesNotMatch(liveActions, /id="notifyBtn"|"Alerts On"|"Notify"/);
   assert.doesNotMatch(liveActions, /Report profile|profile-report-action/);
-  assert.match(liveApp, /class="profile-header-report-action" id="reportBtn"[^>]*aria-label="Report profile"[^>]*><svg[^>]*>[\s\S]*?M5 21V4[\s\S]*?<\/svg><\/button>/);
+  assert.match(liveApp, /class="profile-header-report-action" id="reportBtn"[^>]*aria-label="Report profile"[^>]*><svg[^>]*>[\s\S]*?M5 21V4[\s\S]*?<\/svg><span>Report profile<\/span><\/button>/);
   assert.doesNotMatch(liveApp, /class="profile-modal-report-link"/);
-  assert.match(liveApp, /class="profile-modal-header-controls">[\s\S]*?id="reportBtn"[\s\S]*?id="modalClose"/);
+  assert.match(liveApp, /class="profile-modal-header-controls">[\s\S]*?id="modalClose"[\s\S]*?class="profile-options"[\s\S]*?id="reportBtn"/);
   assert.match(liveActions, /isWorkingNow \? "is-working-now" : profile\?\.scheduled \? "is-upcoming-shift" : "is-no-live-shift"/);
   assert.match(profileActions, /hasLiveActions \? " has-live-shift" : hasScheduledActions \? " has-upcoming-shift" : " is-no-live-shift"/);
   assert.match(
@@ -185,11 +187,11 @@ test("stats and media tabs are compact without changing dynamic media behavior",
   assert.match(compactLayout, /button\.active,[\s\S]*?background: transparent !important;[\s\S]*?box-shadow: inset 0 -2px #f5f5f5 !important;/);
   assert.match(
     compactLayout,
-    /\.profile-modal-media,[\s\S]*?\.profile-media-section \{[\s\S]*?position: relative !important;[\s\S]*?isolation: isolate !important;[\s\S]*?padding-bottom: 0 !important;[\s\S]*?overflow: clip !important;[\s\S]*?border-radius: 18px !important;[\s\S]*?background: var\(--dancr-color-surface-translucent\) !important;/,
+    /\.profile-modal-media,[\s\S]*?\.profile-media-section \{[^}]*position: relative !important;[^}]*isolation: isolate !important;[^}]*padding-bottom: 0 !important;[^}]*overflow: clip !important;[^}]*border-radius: 0 !important;[^}]*background: transparent !important;/,
   );
   assert.match(
     compactLayout,
-    /\.profile-modal-media::after,[\s\S]*?\.profile-media-section::after \{[\s\S]*?position: absolute !important;[\s\S]*?inset: 0 !important;[\s\S]*?border: 1px solid rgba\(180, 169, 196, \.38\) !important;[\s\S]*?pointer-events: none !important;/,
+    /\.profile-modal-media::after,[\s\S]*?\.profile-media-section::after \{[^}]*content: none !important;[^}]*display: none !important;/,
   );
   assert.match(profileMedia, /\{photoMedia\.length\}/);
   assert.match(profileMedia, /\{videoMedia\.length\}/);

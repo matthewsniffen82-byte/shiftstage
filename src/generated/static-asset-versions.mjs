@@ -49,7 +49,7 @@ export const staticAssetVersions = {
   "/dancer-profile-details.css": "3be6ab134cac78a6",
   "/profile-media-card-feed.css": "3bb8c48d8131c403",
   "/profile-media-fullscreen.js": "2891c11536bbfb69",
-  "/profile-action-feedback.js": "08e49333aad05abc",
+  "/profile-action-feedback.js": "faa13e7a9d869820",
   "/profile-media-progress.js": "b9b338b9bbeac919",
   "/profile-video-views.js": "d1db23f3565f77cc",
   "/video-autoplay-lifecycle.js": "b432ac17eb393512",

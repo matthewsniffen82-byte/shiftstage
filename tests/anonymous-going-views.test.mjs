@@ -56,10 +56,11 @@ test("Going GET and POST work with or without auth and return the authoritative 
 test("both production dancer profile surfaces keep Going visible and enable it for posted shifts", () => {
   assert.doesNotMatch(nextActions, /requireCustomerAccount\("going"\)/);
   assert.match(nextActions, /shifts\.find\(\(shift\) => shift\.isActive\) \|\| shifts\[0\] \|\| null/);
-  assert.match(nextActions, /onClick=\{\(\) => actionShift && updateGoing\(actionShift\.id\)\}/);
+  assert.match(nextActions, /onClick=\{\(event\) => !preview && actionShift && updateGoing\(actionShift\.id, event\.currentTarget\)\}/);
   assert.match(nextActions, /profile-action-going[\s\S]*?profile-action-unavailable/);
   assert.doesNotMatch(nextActions, /<small className="profile-action-requirement">No shift posted<\/small>/);
-  assert.match(nextActions, /fetch\(`\/api\/customer\/going\?shiftId=/);
+  assert.match(nextActions, /goingEndpoint = "\/api\/customer\/going"/);
+  assert.match(nextActions, /fetch\(\x60\$\{goingEndpoint\}\?shiftId=\$\{encodeURIComponent\(actionShiftId\)\}/);
   assert.match(nextActions, /credentials: "same-origin"/);
   assert.match(nextActions, /export function DancerGoingCount/);
   assert.match(dancerPage, /initialGoingCount=\{profile\.goingCount\}/);

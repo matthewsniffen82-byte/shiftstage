@@ -342,6 +342,7 @@
         requestedGoing ? activeLabel : idleLabel
       );
       syncHomeFeedActionButtons(profile, citySelect.value);
+      window.MyDancrActionFeedback?.goingTap?.(actionButton, requestedGoing);
       try {
         const data = await postOptionalAuthJson("/api/customer/going", {
           shiftId: profile.shiftId,
@@ -362,9 +363,15 @@
         }
         actionButton.classList.toggle("is-going", savedGoing);
         actionButton.setAttribute("aria-label", savedGoing ? "Remove this shift from your plans" : "Add this shift to your plans");
+        // Preserve an in-progress checkmark unless the displayed state needs correcting.
+        if (actionButton.getAttribute("aria-pressed") !== String(savedGoing)) {
+          actionButton.innerHTML = profileActionButtonMarkup(savedGoing ? "check" : "clock", savedGoing ? activeLabel : idleLabel);
+        }
         actionButton.setAttribute("aria-pressed", String(savedGoing));
-        actionButton.innerHTML = profileActionButtonMarkup(savedGoing ? "check" : "clock", savedGoing ? activeLabel : idleLabel);
         syncHomeFeedActionButtons(profile, citySelect.value);
+        if (requestedGoing && savedGoing) {
+          window.MyDancrActionFeedback?.goingConfirmed?.(actionButton, realCount > previousCount);
+        }
         recordLiveEvent("schedule_action", { dancerName: profileName, source: savedGoing ? "going_tonight_added" : "going_removed" });
         window.MyDancrActionFeedback?.show(actionButton, savedGoing ? "I’m Going" : "Removed");
       } catch (error) {
