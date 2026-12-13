@@ -940,7 +940,7 @@
           .feed-card-action[data-feed-action="going"].is-active {
             border-color: var(--dancr-color-control-selected, #6d28ff);
             background: linear-gradient(135deg,var(--dancr-color-control-selected, #6d28ff),rgba(93,57,210,.98));
-            box-shadow: inset 0 1px 0 rgba(255,255,255,.2), 0 0 0 1px var(--dancr-color-beam-violet-soft, rgba(109,40,255,.2)), 0 9px 22px rgba(109,40,255,.28);
+            box-shadow: inset 0 1px 0 rgba(255,255,255,.2), 0 0 0 1px rgba(255,255,255,.2), 0 0 12px rgba(255,255,255,.22);
           }
           .feed-card-action-count {
             min-width: 21px;

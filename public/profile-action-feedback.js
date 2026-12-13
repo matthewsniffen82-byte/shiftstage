@@ -147,7 +147,7 @@
     withGoingButton(button, true, check => {
       check?.animate([
         { filter: "none" },
-        { filter: "drop-shadow(0 0 3px var(--dancr-color-control-selected, #6d28ff))", stroke: "#c4b5fd", offset: .35 },
+        { filter: "drop-shadow(0 0 3px #fff)", stroke: "#fff", offset: .35 },
         { filter: "none" }
       ], { duration: 250, easing: "ease-out" });
       if (!increased) return;

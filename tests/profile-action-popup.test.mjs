@@ -125,8 +125,8 @@ for (const feed of [false, true]) {
     f.paint();
     assert.equal(f.effects.length, 3);
     const highlight = f.effects[2].keyframes[1];
-    assert.match(highlight.filter, /drop-shadow.*--dancr-color-control-selected, #6d28ff/);
-    assert.equal(highlight.stroke, '#c4b5fd');
+    assert.equal(highlight.filter, 'drop-shadow(0 0 3px #fff)');
+    assert.equal(highlight.stroke, '#fff');
     feedback.goingConfirmed(f.button, true);
     f.paint();
     assert.equal(f.effects.at(-1).name, 'count');
