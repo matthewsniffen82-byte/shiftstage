@@ -1,7 +1,9 @@
 /* Declare the dashboard layer before the legacy important type, paint and button
    layers. Route-specific styles can then override them without ID chains. */
 @layer dancr-dashboard {
-  :where(.dashboard-shell, .admin-shell, .vip-dashboard-shell, .ir-staff, .pickup-inbox) {
+  /* Help is portaled outside the shell. Only its refresh control needs these tokens. */
+  :where(.dashboard-shell, .admin-shell, .vip-dashboard-shell, .ir-staff, .pickup-inbox,
+         [data-dashboard-messages] .mydancr-refresh-button) {
     --dash-card: #16161b;
     --dash-raised: #1c1c22;
     --dash-field: #24242c;
@@ -21,6 +23,7 @@
     --dash-radius: 16px;
     --dash-inset: 12px;
     --dash-pad: clamp(12px, 4vw, 16px);
+    --dash-nav-height: 52px;
     --dash-speed: 170ms;
     --dancr-palette-surface: var(--dash-card) !important;
     --dancr-palette-control: var(--dash-button) !important;
@@ -28,6 +31,9 @@
     --mydancr-dashboard-panel-raised: var(--dash-raised) !important;
     --mydancr-dashboard-border: var(--dash-divider) !important;
     --mydancr-dashboard-muted: var(--dash-muted) !important;
+  }
+  @media (max-width: 720px) {
+    :where(.dashboard-shell, .admin-shell, .vip-dashboard-shell) { --dash-nav-height: 68px; }
   }
   /* The initial status can render before the dashboard's dynamic CSS loads.
      Only show placeholders for loading states, never for errors or stale data. */

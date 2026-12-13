@@ -1,0 +1,173 @@
+/* DashboardAndroidPaint samples a white pixel. System dark mode alone is not
+   evidence that the browser is repainting our already-dark dashboard. */
+@media screen and (forced-colors: none) {
+  @layer dancr-dashboard {
+    /* Samsung halves the brightness of background images. The opaque 1px
+       tiles encode twice the neutral palette values. The violet tile uses
+       the original RGB and is brightened separately to avoid clipping blue. */
+    html[data-android-dimmed] {
+      --android-count: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADElEQVQImWNIS6sAAAJ6AUVs6bkwAAAAAElFTkSuQmCC");
+      --android-base: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADElEQVQImWMQExMDAACIAENanzoFAAAAAElFTkSuQmCC");
+      --android-card: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADElEQVQImWPQ0TEDAAEWAI9fGi22AAAAAElFTkSuQmCC");
+      --android-raised: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADElEQVQImWOwsHABAAFgALUm/B6hAAAAAElFTkSuQmCC");
+      --android-field: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADElEQVQImWPw8IgAAAHEAOnxkpAzAAAAAElFTkSuQmCC");
+      --android-button: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADElEQVQImWMICkoAAAH+AQVwzojFAAAAAElFTkSuQmCC");
+      --android-control: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADElEQVQImWNISCgAAAJUATE+I5BzAAAAAElFTkSuQmCC");
+      --android-dialog: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADElEQVQImWPQ0DADAAECAIcgM6UCAAAAAElFTkSuQmCC");
+      --android-brand: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADElEQVQImWPI1fgPAAKaAZX87Fw3AAAAAElFTkSuQmCC");
+    }
+
+    html[data-android-dimmed]:has(:is(.dashboard-shell, .admin-shell, .vip-dashboard-shell, .ir-staff, .pickup-inbox)),
+    html[data-android-dimmed] body:has(:is(.dashboard-shell, .admin-shell, .vip-dashboard-shell, .ir-staff, .pickup-inbox)),
+    html[data-android-dimmed] :is(.dashboard-shell, .admin-shell, .vip-dashboard-shell, .ir-shell.ir-staff,
+      .pickup-page:has(.pickup-inbox), .internal-page-surface:has(.ir-staff), .venue-workspace-toolbar, .pickup-period) {
+      background-image: var(--android-base) !important;
+    }
+
+    /* White stays legible in forced dark. Use alpha to retain the hierarchy
+       of neutral labels without changing live, warning or error colors. */
+    html[data-android-dimmed] :is(.dashboard-shell, .admin-shell, .vip-dashboard-shell, .ir-staff,
+        .pickup-inbox, dialog:has([data-dashboard-messages])) {
+      --dancr-color-text-body: rgb(255 255 255 / 91%) !important;
+      --dancr-color-text-secondary: rgb(255 255 255 / 76%) !important;
+      --dancr-color-text-muted: rgb(255 255 255 / 66%) !important;
+      --dashboard-readable-muted: rgb(255 255 255 / 70%) !important;
+    }
+    html[data-android-dimmed] #customer-saved-deals :is(.customer-empty-state p, .saved-deal-privacy-note, .saved-deal-venue) {
+      color: var(--dash-secondary) !important;
+    }
+    html[data-android-dimmed] .dashboard-shell-venue :is(.venue-page-preview p, .venue-refresh-control small,
+        .venue-roster-content > small, .venue-roster-results, .venue-roster-controls label) {
+      color: rgb(255 255 255 / 72%) !important;
+      -webkit-text-fill-color: currentColor !important;
+    }
+    html[data-android-dimmed] :is(.dashboard-shell, .admin-shell, .vip-dashboard-shell, .ir-staff, .pickup-inbox)
+      :is(input, textarea)::placeholder {
+      color: rgb(255 255 255 / 62%) !important;
+      opacity: 1 !important;
+    }
+
+    html[data-android-dimmed] :is(.dashboard-shell, .admin-shell, .vip-dashboard-shell, .ir-staff)
+      :is(.customer-surface:not(#customer-passes), .customer-explore, .customer-pass-card,
+        .customer-night-disclosure, .customer-account-disclosure, .customer-saved-panel, .saved-deal-panel,
+        .customer-saved-filters, .dancer-daily-card, .dancer-workspace-card, .dancer-media-library-card,
+        .dancer-media-identity-controls, .venue-publication-panel, .venue-workspace-summary,
+        .venue-dashboard-section:not(.venue-roster-panel), .venue-auto-category, .venue-guest-list,
+        .venue-guests-tabs, .venue-roster-tabs, .venue-nfc-roster, .venue-analytics-period, .admin-panel, .admin-workspace-card,
+        .admin-media-dancer-card, .pilot-card, .pilot-kpi, .vip-panel:not(.vip-request-featured), .vip-summary-card,
+        .vip-card, .vip-request:not(.vip-request-featured), .ir-panel, .notification-panel, .dashboard-menu-panel,
+        .dancer-identity-editor-dialog, .dancer-media-library-dialog, .dancer-request-dialog, .ir-consent-dialog),
+    html[data-android-dimmed] .pickup-inbox {
+      background-image: var(--android-card) !important;
+    }
+
+    html[data-android-dimmed] :is(.dashboard-shell, .admin-shell, .vip-dashboard-shell, .ir-staff, .pickup-inbox)
+      :is(.dashboard-identity-back-row > :is(.dancr-home-back, .mydancr-refresh-button, button[aria-haspopup="dialog"]),
+          .metric, .dancer-analytics-metric, .dancer-activity-counts > div, .dancer-audience-counts > div,
+          .shift-checkin-card:not(.ready), .venue-club-deals .venue-contract-deal-list > article, .pickup-list-item),
+    html[data-android-dimmed] [data-dashboard-messages] .mydancr-refresh-button,
+    html[data-android-dimmed] :is(.customer-workspace-nav, .dancer-dashboard-nav, .venue-workspace-tabs,
+        .vip-dashboard-nav, .admin-workspace-nav) > button:not([aria-current="page"], [aria-selected="true"]) {
+      background-image: var(--android-raised) !important;
+    }
+    /* Legacy venue buttons add a second gradient above their own background. */
+    html[data-android-dimmed] .dashboard-shell-venue :is(.venue-workspace-tabs, .venue-roster-tabs,
+        .venue-guests-tabs, .venue-analytics-period) > button::before {
+      content: none !important;
+    }
+    html[data-android-dimmed] :is(.dashboard-shell, .admin-shell, .vip-dashboard-shell)
+      :is(.customer-nav-count, .admin-workspace-count, .venue-tab-count:not([data-attention="true"]),
+        .notification-unread-pill, .customer-count, .dancer-media-tab-count) {
+      background-image: var(--android-count) !important;
+    }
+    html[data-android-dimmed] :is(.dashboard-shell-venue .venue-roster-filters b, .vip-dashboard-shell .vip-filter-count) {
+      background-image: var(--android-dialog) !important;
+    }
+    html[data-android-dimmed] :is(.dashboard-shell, .admin-shell, .vip-dashboard-shell, .ir-staff, .pickup-inbox)
+      :is(input:not([type]), input:is([type="text"], [type="email"], [type="tel"], [type="url"],
+        [type="password"], [type="number"], [type="search"], [type="date"], [type="time"], [type="datetime-local"]),
+        select:not([multiple]), textarea) {
+      background-image: var(--android-field) !important;
+    }
+    /* These selects use a custom arrow. Keep it above the field tile. */
+    html[data-android-dimmed] :is(.dashboard-shell-venue, .ir-staff) select:not([multiple]) {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='m5 8 5 5 5-5' fill='none' stroke='%23fff' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"), var(--android-field) !important;
+      background-repeat: no-repeat, repeat !important;
+      background-size: 18px 18px, auto !important;
+    }
+    html[data-android-dimmed] :is(.dashboard-shell, .admin-shell, .vip-dashboard-shell, .ir-staff, .pickup-inbox)
+      :is(.venue-publication-actions > :is(a, button), .account-action-button:not(.danger-button), .notification-mark-read-button,
+        .customer-card-actions a, .dancer-profile-shortcuts a:not(.dancer-profile-public-link), .vip-actions button,
+        .vip-roster-filters button[aria-pressed="false"],
+        .venue-roster-filters button[aria-pressed="false"], .admin-logout, .venue-team-member button:not(.venue-team-remove),
+        .admin-attention-controls button, .admin-panel-badge, .ir-staff #table-requests > h2 > span,
+        .pickup-contact-actions a:not([href^="tel:"])):not(.primary-action, .dashboard-primary-action, .vip-primary, .vip-delete-button),
+    html[data-android-dimmed] :is(.customer-saved-filters, .venue-guests-tabs, .venue-roster-tabs, .venue-analytics-period,
+      .dancer-analytics-period, .dancer-media-editor-tabs, .admin-media-stages, .pickup-period)
+      button:is([aria-selected="true"], [aria-pressed="true"], .active) {
+      background-image: var(--android-button) !important;
+      &::before { background-image: inherit !important; }
+    }
+
+    html[data-android-dimmed] dialog:has([data-dashboard-messages]) {
+      background-image: var(--android-dialog) !important;
+    }
+    html[data-android-dimmed] dialog:has([data-dashboard-messages])
+      :is(nav button[aria-pressed="false"], [data-dashboard-messages] textarea, button[type="submit"]:disabled),
+    html[data-android-dimmed] :is(.dashboard-shell, .admin-shell, .vip-dashboard-shell, .ir-staff, .pickup-inbox)
+      .mydancr-refresh-button::before {
+      background-image: var(--android-control) !important;
+    }
+    html[data-android-dimmed] :is(.dashboard-shell, .admin-shell, .vip-dashboard-shell, .ir-staff,
+        .pickup-inbox, dialog:has([data-dashboard-messages]))
+      :is(.customer-workspace-nav, .dancer-dashboard-nav, .venue-workspace-tabs,
+        .vip-dashboard-nav, .admin-workspace-nav, .dashboard-identity-back-row, .mydancr-refresh-button) svg {
+      filter: brightness(1.42) !important;
+    }
+
+    /* Restore foreground exposure only when the browser dims images.
+       Keep overlays, captions, upload editors, videos and QR codes untouched. */
+    html[data-android-dimmed] :is(.dashboard-shell, .admin-shell, .vip-dashboard-shell, .ir-staff)
+      :is(.venue-card-photo img[data-venue-image-state="ready"], .customer-followed-dancer-tile img,
+        .admin-media-dancer-card > img, .admin-media-preview > img, .venue-lineup-avatar-photo[data-image-state="ready"],
+        img[data-vip-photo-ready="true"], .dashboard-identity-avatar img) {
+      filter: brightness(1.42) !important;
+    }
+    html[data-android-dimmed] .ir-staff .ir-directory-grid img.ir-main-photo {
+      filter: brightness(1.76) contrast(1.03) !important;
+    }
+
+    /* Keep the correction behind the label so it cannot change the icon,
+       notification count or text. */
+    html[data-android-dimmed] :is(
+      :is(.customer-workspace-nav, .dancer-dashboard-nav, .venue-workspace-tabs, .vip-dashboard-nav, .admin-workspace-nav)
+        > button:is([aria-current="page"], [aria-selected="true"]),
+      .vip-dashboard-shell .vip-roster-filters button[aria-pressed="true"],
+      .dashboard-shell-venue .venue-roster-filters button[aria-pressed="true"],
+      .dashboard-shell-dancer .dancer-profile-public-link,
+      .ir-staff .ir-consent-dialog .ir-consent-actions button:not(.ir-secondary),
+      dialog:has([data-dashboard-messages]) nav button[aria-pressed="true"],
+      :is(.dashboard-shell, .admin-shell, .vip-dashboard-shell, .pickup-inbox)
+        :is(.dashboard-primary-action, .primary-action, .account-form-primary, .vip-primary, .customer-empty-state > a,
+          .dancer-profile-save-action, .venue-team-invite-submit, .pickup-contact-actions a[href^="tel:"],
+          .venue-ride-actions a[href^="tel:"], .dancer-media-submit[data-state="ready"]:not([data-secondary]))
+    ) {
+      position: relative;
+      isolation: isolate;
+      &::before {
+        content: "" !important;
+        display: block !important;
+        position: absolute !important;
+        inset: 0 !important;
+        width: auto !important;
+        height: auto !important;
+        z-index: -1 !important;
+        pointer-events: none !important;
+        border: 0 !important;
+        border-radius: inherit !important;
+        background: var(--android-brand) !important;
+        filter: brightness(2) !important;
+      }
+    }
+  }
+}

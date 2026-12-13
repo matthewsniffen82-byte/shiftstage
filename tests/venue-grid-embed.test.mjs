@@ -2,6 +2,7 @@ import { canonicalVenueSlug } from "../src/lib/dancr/venue-branding.ts";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { randomUUID } from "node:crypto";
+import sharp from "sharp";
 import vm from "node:vm";
 import test from "node:test";
 import ts from "typescript";
@@ -15,6 +16,7 @@ import { isPublicVenueEmbedRequest } from "../src/lib/security/venue-embed-acces
 import { isActiveNfcPresence } from "../src/lib/dancr/shift-presence.ts";
 import * as embedMedia from "../src/lib/dancr/venue-embed-media.mjs";
 import * as guestTheme from "../src/lib/dancr/venue-guest-theme.ts";
+import * as guestDisplay from "../src/lib/dancr/venue-guest-display.ts";
 
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 const { pathToRegexp } = pathToRegexpModule;
@@ -509,6 +511,7 @@ function embeddedProfileFixture(host = {}, portrait = null) {
     },
     "react/jsx-runtime": { jsx, jsxs: jsx },
     "@/src/lib/dancr/venue-guest-theme": guestTheme,
+    "@/src/lib/dancr/venue-guest-display": guestDisplay,
     "@/app/dancers/[slug]/PublicDancerProfile": { default: "public-profile" },
   }, { document, AbortController, AbortSignal,
     window: { clearTimeout, ...host, setInterval: (fn, delay) => { timers.push({ fn, delay }); return 1; }, clearInterval: () => { timers.length = 0; } },
@@ -528,6 +531,70 @@ function embeddedProfileFixture(host = {}, portrait = null) {
   render();
   return { render, requests, timers, listeners, document, revision, cleanup: () => cleanup(), respond: fn => { responder = fn; }, available: () => current.available };
 }
+
+test("branded profiles restore the club accent on a darkened Free Entry face and keep the correct label", async t => {
+  const f = embeddedProfileFixture();
+  t.after(f.cleanup);
+  for (const [accent, color, text] of [
+    ["#C99842", "#c99842", "#050507"], ["#402060", "#402060", "#ffffff"], ["invalid", "#6d28ff", "#ffffff"],
+  ]) {
+    const { props } = f.render({ accent });
+    assert.equal(props.style["--embed-accent"], color);
+    assert.equal(props.style["--embed-accent-text"], text);
+    assert.equal(Boolean(props["data-dark-accent-text"]), text === "#050507");
+    const defs = props.children.find(child => child.type === "svg").props.children;
+    const filter = defs.props.children;
+    assert.equal(filter.props.id, "venue-profile-accent");
+    assert.equal(filter.props.colorInterpolationFilters, "sRGB");
+    const matrix = filter.props.children.props.values;
+    // Use the measured dark Android fill (#663701) beside the undimmed club fill.
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="1">
+      <filter id="tint" color-interpolation-filters="sRGB"><feColorMatrix values="${matrix}"/></filter>
+      <g filter="url(#tint)"><rect width="1" height="1" fill="#663701"/>
+      <rect x="1" width="1" height="1" fill="${color}"/></g></svg>`;
+    const pixels = await sharp(Buffer.from(svg)).ensureAlpha().raw().toBuffer();
+    assert.equal(pixels.toString("hex"), (color.slice(1) + "ff").repeat(2));
+  }
+});
+
+test("branded profiles adjust exposure only while Samsung dims the local test image", t => {
+  const f = embeddedProfileFixture();
+  t.after(f.cleanup);
+  const attach = f.render().props.ref;
+  const attrs = new Set(), listeners = new Map();
+  const probe = { complete: true, naturalWidth: 1 };
+  let value = 255;
+  const paint = {
+    clearRect() {}, drawImage() {},
+    getImageData: () => ({ data: [value, value, value, 255] }),
+  };
+  const root = {
+    ownerDocument: {
+      documentElement: { matches: selector => selector.includes(".is-samsung-browser") },
+      createElement: tag => tag === "canvas" ? { getContext: () => paint } : probe,
+      addEventListener: (name, fn) => listeners.set(name, fn),
+      removeEventListener: (name, fn) => listeners.get(name) === fn && listeners.delete(name),
+    },
+    hasAttribute: key => attrs.has(key),
+    toggleAttribute: (key, on) => on ? attrs.add(key) : attrs.delete(key),
+    removeAttribute: key => attrs.delete(key),
+  };
+  const cleanup = attach(root);
+  probe.onload();
+  assert.equal(attrs.size, 0);
+  value = 178;
+  listeners.get("visibilitychange")();
+  assert.deepEqual([...attrs], ["data-guest-dimmed"]);
+  value = 255;
+  listeners.get("visibilitychange")();
+  assert.equal(attrs.size, 0);
+  cleanup();
+  assert.equal(probe.onload, null);
+  assert.equal(listeners.size, 0);
+  root.ownerDocument.documentElement.matches = selector => selector.includes(".is-android");
+  assert.equal(attach(root), undefined);
+  assert.equal(listeners.size, 0);
+});
 
 test("open profiles remove media when availability or the current manifest cannot be confirmed", async () => {
   for (const reply of [() => Response.json({ ok: true, mediaRevision: "changed" }), () => Response.json({ ok: true }),

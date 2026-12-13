@@ -24,7 +24,7 @@ test('saved club cards keep the full logo, total count, and independent actions'
   const markup = f.markup();
   assert.match(markup, /data-club-logo-fit="artwork"/);
   assert.doesNotMatch(markup, /never-use-this-photo|--custom-photo|venue_cover/);
-  assert.match(markup, /<strong>7<\/strong><\/span>/);
+  assert.match(markup, /<strong>7<\/strong><span>now<\/span><\/span>/);
   assert.equal((markup.match(/data-profile-id=/g) || []).length, 5);
   assert.match(markup, /aria-label="7 dancers working now"/);
   const buttons = [], nodes = [];
@@ -172,20 +172,20 @@ test('scroll-card previews keep five thumbnails while the detail page shows one 
   for (const render of [f.card, f.feed]) {
     const html = render();
     assert.equal((html.match(/data-venue-dancer-profile/g) || []).length, 5);
-    assert.match(html, /<strong>6<\/strong><\/span>/);
+    assert.match(html, /<strong>6<\/strong><span>now<\/span><\/span>/);
     assert.match(html, /aria-label="6 dancers working now"/);
   }
   assert.equal((f.hero().match(/data-grid-dancer=/g) || []).length, 6);
   assert.equal((f.hero().match(/Working now · 6/g) || []).length, 1);
   assert.doesNotMatch(f.hero(), /club-card-lineup|club-lineup-label|club-lineup-more|data-venue-dancer-profile/);
   rows[0].working = false;
-  assert.match(f.feed(), /<strong>5<\/strong><\/span>/);
+  assert.match(f.feed(), /<strong>5<\/strong><span>now<\/span><\/span>/);
   assert.doesNotMatch(f.feed(), /club-lineup-more/);
   assert.match(f.hero(), /Working now · 5/);
   assert.equal((f.hero().match(/data-grid-dancer=/g) || []).length, 5);
 });
 
-test('public and saved lineups show just the working total beside the avatars', () => {
+test('public and saved lineups show the total followed by "now" without a plus sign', () => {
   for (const count of [0, 1, 5, 6, 20, 21]) {
     const dancers = Array.from({ length: count }, (_, i) => ({ id: `d-${i}`, name: `Dancer ${i}`, stageName: `Dancer ${i}`, venueId: 'club-one', working: true }));
     const publicClub = clubBrandFixture({}, dancers);
@@ -193,17 +193,18 @@ test('public and saved lineups show just the working total beside the avatars', 
     const saved = savedClubFixture({ activity: { workingNowCount: count, workingDancers: dancers.slice(0, 5) } });
     for (const render of [publicClub.card, publicClub.feed, saved.markup]) {
       const markup = render();
-      assert.doesNotMatch(markup, /club-lineup-more|>\+<|<span>now<\/span>/);
+      assert.doesNotMatch(markup, /club-lineup-more|>\+</);
       if (!count) {
         assert.match(markup, /No dancers checked in/);
+        assert.doesNotMatch(markup, /club-lineup-label/);
         continue;
       }
       assert.match(markup, new RegExp(`aria-label="${count} ${count === 1 ? 'dancer' : 'dancers'} working now"`));
-      assert.match(markup, new RegExp(`class="club-lineup-label[^"]*" aria-hidden="true"><strong>${count}</strong></span>`));
+      assert.match(markup, new RegExp(`class="club-lineup-label[^"]*" aria-hidden="true"><strong>${count}</strong><span>now</span></span>`));
     }
   }
   const partial = savedClubFixture({ activity: { workingNowCount: 21, workingDancers: [{ id: 'ty', stageName: 'Ty' }] } }).markup();
-  assert.match(partial, /<strong>21<\/strong><\/span>/);
+  assert.match(partial, /<strong>21<\/strong><span>now<\/span><\/span>/);
   assert.doesNotMatch(partial, /club-lineup-more|>\+</);
 });
 

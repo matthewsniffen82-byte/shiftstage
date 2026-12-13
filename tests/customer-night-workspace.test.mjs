@@ -271,11 +271,25 @@ test('unfollow stays outside the card link and both controls retain independent 
   ui.nodes().find(n=>n.type==='button').props.onClick(); assert.equal(removed,1);
 });
 
+test('the empty Deals card gives one prompt and keeps load failures distinct', () => {
+  const ui = harness('CustomerDealPassPanel', { savedDeals: [], pendingAction: '', accountSavedUnavailable: false });
+  const empty = ui.nodes().find(n => n.props?.className === 'customer-empty-state compact');
+  assert.ok(empty);
+  assert.equal(ui.nodes(empty).find(n => n.type === 'strong').props.children, 'No saved Club Deals yet');
+  assert.equal(ui.nodes(empty).find(n => n.type === 'p').props.children, 'Save offers from club or dancer profiles for later.');
+  assert.equal(ui.nodes(empty).find(n => n.type === 'a').props.children, 'Browse Club Deals');
+  assert.ok(!ui.nodes().some(n => n.props?.className === 'saved-deal-privacy-note'));
+  ui.update({ accountSavedUnavailable: true });
+  assert.ok(ui.nodes().some(n => n.props?.role === 'status'));
+  assert.ok(!ui.nodes().some(n => n.props?.className === 'customer-empty-state compact'));
+});
+
 test('saved deal cards separate offer identity, menu and primary actions without redeeming', () => {
   const removed = [], directions = [];
   const venue = { id:'club', name:'Echo House' };
   const saved = { dealId:'entry/one', venue, deal:{ title:'Free admission', isActive:true } };
   const ui = harness('CustomerDealPassPanel', { savedDeals:[saved], pendingAction:'', onDirections:v=>directions.push(v), onRemoveSavedDeal:id=>removed.push(id) });
+  assert.match(ui.nodes().find(n => n.props?.className === 'saved-deal-privacy-note').props.children, /private bookmarks/);
   const card = ui.nodes().find(n=>n.props?.className==='saved-deal-item saved-deal-bookmark');
   assert.deepEqual(Array.from(card.props.children, n=>n.props.className), ['saved-deal-heading','customer-card-menu','customer-card-actions saved-deal-actions']);
   assert.equal(ui.nodes().find(n=>n.props?.className==='saved-deal-venue').props.children, 'Echo House');

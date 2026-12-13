@@ -8,6 +8,7 @@ import "./internal-guest.css";
 import "./internal-brand.css";
 import "./internal-guest-colors.css";
 import "@/public/venue-roster-header.css";
+import "./internal-guest-android.css";
 import "../dashboard/venue-operations.css";
 
 // The roster, table links and follow-return page share a fresh document nonce.

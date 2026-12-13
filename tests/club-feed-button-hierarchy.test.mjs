@@ -115,7 +115,7 @@ test("the mobile lineup explains working-now avatars without changing venue acti
   assert.match(lineup, /classPrefix = options\.mobile \? "home-venue-discovery" : "venue-card"/);
   assert.match(lineup, /\$\{classPrefix\}-lineup-label/);
   assert.match(lineup, /const total = hasSummary \? venue\.workingNowCount : liveProfiles\.length/);
-  assert.match(lineup, /<strong>\$\{total\}<\/strong><\/span>/);
+  assert.match(lineup, /<strong>\$\{total\}<\/strong><span>now<\/span><\/span>/);
   assert.match(lineup, /aria-label="\$\{liveLabel\}"/);
 });
 

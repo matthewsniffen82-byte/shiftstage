@@ -4,9 +4,11 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import test from "node:test";
 import vm from "node:vm";
+import sharp from "sharp";
 import ts from "typescript";
 import * as accessTerms from "../src/lib/dancr/access-terms.ts";
 import * as guestTheme from "../src/lib/dancr/venue-guest-theme.ts";
+import * as guestDisplay from "../src/lib/dancr/venue-guest-display.ts";
 import * as venueBranding from "../src/lib/dancr/venue-branding.ts";
 import { newRequestTermsAcceptance } from "../src/lib/dancr/request-terms.ts";
 import { DEMO_TABLE_REQUEST_COUNT } from "../src/lib/dancr/venue-dashboard-demo.ts";
@@ -106,6 +108,7 @@ function harness(fetch, { token = "table-token", session = null, component = "In
       if (name === "./InternalFullProfile") return { InternalFullProfile: () => null };
       if (name === "@/src/lib/dancr/access-terms") return accessTerms;
       if (name === "@/src/lib/dancr/venue-guest-theme") return guestTheme;
+      if (name === "@/src/lib/dancr/venue-guest-display") return guestDisplay;
       if (name === "@/src/lib/dancr/venue-branding") return venueBranding;
       if (name === "@/src/lib/dancr/venue-dashboard-demo") return { DEMO_TABLE_REQUEST_COUNT };
       if (name === "@/src/lib/dancr/venue-operations") return { notifyVenueOperationsChanged() {} };
@@ -215,7 +218,7 @@ test('staff preview offers the customer request and cancel flow without writes o
   });
   t.after(() => app.unmount());
   await app.mount();
-  assert.equal(requestButton(app, dancer.id).props.children, 'Request');
+  assert.equal(textContent(requestButton(app, dancer.id)), 'Request');
   requestButton(app, dancer.id).props.onClick(); await flush();
   assert.equal(requestButton(app, dancer.id).props.disabled, true);
   await app.advance(1500);
@@ -228,7 +231,7 @@ test('staff preview offers the customer request and cancel flow without writes o
   assert.equal(dialog().request.tableLabel, 'Table 1');
   assert.notEqual(dialog().profile.requestId, 'real-customer-request');
   dialog().onCancel(); app.confirmCancellation(); await flush();
-  assert.equal(requestButton(app, dancer.id).props.children, 'Request');
+  assert.equal(textContent(requestButton(app, dancer.id)), 'Request');
   dialog().onRequest(); app.acceptConsent(); await flush(); await app.advance(1500);
   assert.equal(requestButton(app, dancer.id).props.children, 'Cancel request');
   assert.deepEqual(writes, []);
@@ -286,10 +289,101 @@ test("saved venue colors brand only customer grids and preserve the uploaded log
     await app.mount();
     const tree = app.render();
     assert.equal(tree.props["data-venue-guest-color"], expected ? "custom" : undefined);
+    assert.equal(typeof tree.props.ref, staff ? "undefined" : "function");
     assert.equal(tree.props.style?.["--venue-guest-accent"], expected || undefined);
     assert.equal(tree.props.style?.["--venue-guest-on-accent"], expected ? "#050507" : undefined);
     assert.equal(find(tree, node => node.type?.name === "VenueBrandLogo").props.url, venueLogoUrl);
   }
+});
+
+test("Android keeps the original accent and label contrast after dimming or a club color change", async t => {
+  let internalAccent = "#C99842";
+  const app = harness(async () => response({ ...roster, kind: "table", label: "Table 2", internalAccent }));
+  t.after(() => app.unmount());
+  await app.mount();
+  for (const [saved, expected, darkText] of [["#C99842", "c99842", true], ["#102030", "102030", false], [null, "6d28ff", false]]) {
+    internalAccent = saved;
+    await app.advance(refreshInterval);
+    const tree = app.render();
+    const filter = find(tree, node => node.type === "filter" && node.props.id === "ir-guest-accent");
+    assert.equal(filter.props.colorInterpolationFilters, "sRGB");
+    assert.equal(Boolean(tree.props["data-dark-accent-text"]), darkText);
+    const matrix = find(filter, node => node.type === "feColorMatrix").props.values;
+    // Render a normal pixel, the darkened gold from the phone, and a transparent corner.
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="3" height="1">
+      <filter id="test" color-interpolation-filters="sRGB"><feColorMatrix values="${matrix}"/></filter>
+      <g filter="url(#test)"><rect width="1" height="1" fill="#c99842"/>
+      <rect x="1" width="1" height="1" fill="#654c21"/></g></svg>`;
+    const pixels = await sharp(Buffer.from(svg)).ensureAlpha().raw().toBuffer();
+    assert.equal(pixels.toString("hex"), expected + "ff" + expected + "ff00000000");
+  }
+});
+
+test("only actual Samsung dimming adjusts guest photos and neutral surfaces", async t => {
+  const app = harness(async () => response({ ...roster, kind: "table", label: "Table 2" }));
+  t.after(() => app.unmount());
+  await app.mount();
+  const attach = app.render().props.ref;
+  const properties = new Map(), attributes = new Set(), listeners = new Map();
+  let device = ".is-samsung-browser";
+  let pixel = [255, 255, 255, 255];
+  const probe = { complete: true, naturalWidth: 1 };
+  const paint = {
+    fillRect() {}, clearRect() {}, drawImage(image) { this.image = image; },
+    getImageData: () => ({ data: pixel }),
+  };
+  const sample = color => "data:image/png;base64," + Buffer.from(color).toString("base64");
+  const canvas = { getContext: () => paint, toDataURL: () => sample(paint.fillStyle) };
+  const root = {
+    ownerDocument: {
+      documentElement: { matches: selector => selector.includes(device) },
+      createElement: tag => tag === "canvas" ? canvas : probe,
+      addEventListener: (key, fn) => listeners.set(key, fn),
+      removeEventListener: (key, fn) => listeners.get(key) === fn && listeners.delete(key),
+    },
+    style: { setProperty: (key, value) => properties.set(key, value), removeProperty: key => properties.delete(key) },
+    setAttribute: key => attributes.add(key),
+    hasAttribute: key => attributes.has(key),
+    toggleAttribute: (key, on) => on ? attributes.add(key) : attributes.delete(key),
+    removeAttribute: key => attributes.delete(key),
+  };
+  const cleanup = attach(root);
+  assert.deepEqual([canvas.width, canvas.height], [1, 1]);
+  assert.match(decodeURIComponent(probe.src), /^data:image\/svg\+xml,.*fill="white"/);
+  probe.onload();
+  assert.equal(paint.image, probe);
+  assert.ok(attributes.has("data-guest-paint"));
+  assert.ok(!attributes.has("data-guest-dimmed"));
+  assert.equal(properties.get("--ir-paint-panel"), `url("${sample("rgb(24,24,24)")}")`);
+  pixel = [127, 127, 127, 255];
+  listeners.get("visibilitychange")();
+  assert.ok(attributes.has("data-guest-dimmed"));
+  assert.equal(properties.get("--ir-paint-panel"), `url("${sample("rgb(48,48,48)")}")`);
+  pixel = [255, 255, 255, 255];
+  listeners.get("visibilitychange")();
+  assert.ok(!attributes.has("data-guest-dimmed"));
+  pixel = [0, 0, 0, 0];
+  listeners.get("visibilitychange")();
+  assert.ok(!attributes.has("data-guest-dimmed"));
+  cleanup();
+  assert.equal(probe.onload, null);
+  assert.equal(attributes.size + properties.size + listeners.size, 0);
+  device = ".is-android";
+  const cleanupAndroid = attach(root);
+  assert.ok(attributes.has("data-guest-paint"));
+  assert.equal(listeners.size, 0);
+  cleanupAndroid();
+  device = ".desktop";
+  assert.equal(attach(root), undefined);
+  device = ".is-samsung-browser";
+  canvas.toDataURL = paint.getImageData = () => { throw new Error("Canvas blocked"); };
+  const cleanupBlocked = attach(root);
+  probe.onload();
+  assert.equal(attributes.size + properties.size, 0);
+  cleanupBlocked();
+  canvas.getContext = () => { throw new Error("Canvas unavailable"); };
+  assert.equal(attach(root), undefined);
+  assert.equal(listeners.size, 0);
 });
 
 for (const staff of [false, true]) test(`Star stays first in the ${staff ? "staff" : "table"} internal grid across refreshes`, async t => {
@@ -683,7 +777,7 @@ test("a guest hard reload shows loading progress until the real venue and table 
   assert.equal(find(header, node => node.type === "h1").props.children, roster.venueName);
   assert.equal(find(header, node => node.props?.className === "venue-embed-city").props.children, "Las Vegas");
   const location = find(header, node => node.props?.className === "venue-embed-location");
-  assert.equal(find(location, node => node.props?.className === "ir-table-label").props.children, "Table 1");
+  assert.equal(textContent(find(location, node => node.props?.className === "ir-table-label")), "Table 1");
   assert.doesNotMatch(textContent(header), /Working now|View terms/);
   assert.doesNotMatch(textContent(find(loaded, node => node.props?.className === "ir-table-context")), /Table 1/);
   assert.match(textContent(find(loaded, node => node.props?.className === "ir-section-title")), /Working now 1/);
@@ -717,7 +811,7 @@ test("guest loading failures replace progress with an error and retain a working
   find(alert(app), node => node.type === "button").props.onClick(); await flush();
   assert.equal(alert(app), undefined);
   assert.equal(find(app.render(), node => node.type === "h1").props.children, roster.venueName);
-  assert.equal(find(app.render(), node => node.props?.className === "ir-table-label").props.children, "Table 12");
+  assert.equal(textContent(find(app.render(), node => node.props?.className === "ir-table-label")), "Table 12");
 });
 
 test("staff keep their existing sign-in and loading presentation", async t => {
@@ -848,7 +942,7 @@ for (const terminal of ["completed", "cancelled", "expired"]) test(`refresh pres
   const card = find(app.render(), node => node.type === "article" && node.key === dancer.id);
   assert.equal(card.props["data-request-state"], undefined);
   assert.doesNotMatch(textContent(card), /Requested ✓|Seen by staff/);
-  assert.equal(requestButton(app, dancer.id).props.children, "Request");
+  assert.equal(textContent(requestButton(app, dancer.id)), "Request");
 });
 
 test("a failed request never adds requested styling or a successful status", async t => {
@@ -928,7 +1022,7 @@ test("manual refresh can bring available dancers onto an empty floor", async t =
   t.after(() => app.unmount()); await app.mount();
   assert.ok(refreshButton(app)); assert.equal(grid(app), undefined);
   refreshButton(app).props.onClick(); await flush();
-  assert.ok(grid(app)); assert.equal(requestButton(app, dancer.id).props.children, "Request");
+  assert.ok(grid(app)); assert.equal(textContent(requestButton(app, dancer.id)), "Request");
 });
 
 test("a refresh already running cannot undo a request sent during it", async t => {
@@ -988,7 +1082,7 @@ test('the same grid and profile action confirms briefly, cancels exactly once, t
  assert.equal(requestButton(app,dancer.id).props.children,'Cancelling…');assert.equal(requestButton(app,'other').props.disabled,false);
  assert.equal(dialog().props.request.busy,true);
  cancellation.resolve();await flush();await flush();
- assert.equal(requestButton(app,dancer.id).props.children,'Request');assert.equal(requestButton(app,dancer.id).props.disabled,false);
+ assert.equal(textContent(requestButton(app,dancer.id)),'Request');assert.equal(requestButton(app,dancer.id).props.disabled,false);
  assert.equal(profile(app).requestStatus,null);assert.equal(profile(app).requestId,null);
  dialog().props.onRequest();app.acceptConsent();await flush();assert.notEqual(posts[2].requestKey,posts[0].requestKey);
  app.unmount();assert.equal(app.timers.size,0);
@@ -1012,7 +1106,7 @@ test('a timed-out cancellation reconciles the saved state without claiming cance
   if(options.method==='POST'){status=null;return new Promise(()=>{});}
   return response({...roster,kind:'table',dancers:[{...dancer,requestStatus:status,requestId:status?'saved-request':null}]});
  });t.after(()=>app.unmount());await app.mount();requestButton(app,dancer.id).props.onClick();
- await app.advance(15000);assert.equal(requestButton(app,dancer.id).props.children,'Request');
+ await app.advance(15000);assert.equal(textContent(requestButton(app,dancer.id)),'Request');
  assert.match(textContent(cardNotice(app,dancer.id)),/timed out/);
  assert.ok(find(cardNotice(app,dancer.id),node=>node.props?.role==='alert'));
 });
@@ -1026,7 +1120,7 @@ test('an older background read cannot bring back a cancelled request',async t=>{
  });t.after(()=>app.unmount());await app.mount();await app.advance(refreshInterval);
  requestButton(app,dancer.id).props.onClick();await flush();
  old.resolve(response({...roster,kind:'table',dancers:[{...dancer,requestStatus:'pending',requestId:'saved-request'}]}));await flush();
- assert.equal(requestButton(app,dancer.id).props.children,'Request');
+ assert.equal(textContent(requestButton(app,dancer.id)),'Request');
 });
 
 test('staff see cancelled requests disappear on a lightweight inbox refresh',async t=>{

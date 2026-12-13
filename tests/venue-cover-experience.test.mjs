@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "./helpers/dashboard-test-fs-promises.mjs";
 import test from "node:test";
+import { clubBrandFixture } from "./helpers/club-brand-render.mjs";
 
 const [
   migration,
@@ -19,7 +20,7 @@ const [
 ] = await Promise.all([
   readFile(new URL("../supabase/migrations/202607300001_venue_cover_images.sql", import.meta.url), "utf8"),
   readFile(new URL("../src/lib/dancr/venue.ts", import.meta.url), "utf8"),
-  readFile(new URL("../src/lib/dancr/image-moderation.ts", import.meta.url), "utf8"),
+  readFile(new URL("../src/lib/dancr/venue-media-review.ts", import.meta.url), "utf8"),
   readFile(new URL("../app/api/admin/venues/media/route.ts", import.meta.url), "utf8"),
   readFile(new URL("../app/admin/AdminClient.tsx", import.meta.url), "utf8"),
   readFile(new URL("../app/dashboard/DashboardClient.tsx", import.meta.url), "utf8"),
@@ -48,13 +49,15 @@ test("admin-managed venue cover uploads are validated and moderated before confi
   assert.match(venueService, /validateAndPrepareDancrImage\(file\)/);
   assert.match(venueService, /image\.width < 720 \|\| image\.height < 720/);
   assert.match(venueService, /MODERATION_TEMP_BUCKET/);
-  assert.match(venueService, /evaluateVenueImage\(image, \(\) => moderateImageWithOpenAI\(client, tempPath\)\)/);
+  assert.match(venueService, /await evaluateVenueImage\(\)[\s\S]*?evaluation\.decision === "review"[\s\S]*?await queueVenueMediaReview\(client, \{ adminId, venue, kind: "cover", image, path: tempPath, evaluation \}\);[\s\S]*?return \{ \.\.\.venue, mediaReviewPending: true \}/);
   assert.match(venueService, /evaluation\.decision !== "approved"/);
   assert.match(venueService, /const COVER_BUCKET = "venue-cover-images"/);
   assert.match(venueService, /cover_image_storage_path: finalPath/);
   assert.match(venueService, /requireVenueMediaReceipt\(data, venue\.id, "cover_image_storage_path", finalPath\)/);
   assert.match(venueService, /getVenueById\(client, venueId\)/);
-  assert.match(moderationService, /export async function moderateImageWithOpenAI/);
+  assert.match(moderationService, /function evaluateVenueImage\(\)[\s\S]*?decision: "review".*human_review_required/);
+  assert.match(moderationService, /provider: "human"[\s\S]*?status: "pending_review"/);
+  assert.match(moderationService, /approveVenueMediaReview[\s\S]*?rpc\("publish_reviewed_venue_image"[\s\S]*?data\.decision !== "approved".*data\.final_storage_path !== uploaded\.storagePath/);
 });
 
 test("only a MyDancr administrator can publish or remove a cover image", () => {
@@ -65,14 +68,14 @@ test("only a MyDancr administrator can publish or remove a cover image", () => {
 });
 
 test("the admin prepares media and the venue reviews facts with an optional canonical customer preview", () => {
-  assert.match(adminClient, /Checking and uploading venue \$\{kind\}/);
+  assert.match(adminClient, /Checking and uploading club \$\{kind\}/);
   assert.match(adminClient, /accept="image\/\*,\.heic,\.heif"/);
   assert.match(adminClient, /removeVenueImage/);
   assert.match(dashboard, /venueCustomerPreviewHref[\s\S]*?venue_preview=1/);
   assert.match(dashboard, /Preview customer experience/);
   assert.doesNotMatch(dashboard, /Venue review copy · managed by MyDancr|venue-cover-panel/);
   assert.match(dashboard, /className="venue-review-package"/);
-  assert.match(dashboard, /Official venue information/);
+  assert.match(dashboard, /Official club information/);
   assert.match(dashboard, /profile\?\.logoImageUrl/);
   assert.doesNotMatch(dashboard, /Venue card preview|openVenueCardPreview|venue-card-preview-/);
   assert.doesNotMatch(dashboard, /profile\?\.coverImageUrl/);
@@ -96,39 +99,19 @@ test("approved cover media remains available to the canonical live venue experie
   );
 });
 
-test("venue cards overlay official logos or branded monograms on venue cover media", () => {
-  const visualHelper =
-    homeSource.match(/function venueVisualAttrs\(venue\) \{[\s\S]*?(?=\n    function venueLineupMarkup)/)?.[0] || "";
-  const venueCardRenderer =
-    homeSource.match(/function venueCard\(venue\) \{[\s\S]*?(?=\n    function venueDancers)/)?.[0] || "";
-  const venueSlide =
-    homeSource.match(/function homeVenueDiscoveryFeedSlide\(venue, index, total, city\) \{[\s\S]*?(?=\n    function homeDancerGridActionsMarkup)/)?.[0] || "";
-
-  assert.match(visualHelper, /customPhotoAttrs\(venueCoverUrl, venue\.coverImageSrcSet\)/);
-  assert.doesNotMatch(visualHelper, /publicProfilePhotoUrl|featuredProfile|has-lineup-photo/);
-  assert.match(
-    visualHelper,
-    /const hasVenueCover = Boolean\(attrs\.style\)[\s\S]*?const sourceClass = hasVenueCover \? " has-venue-cover" : " is-venue-artwork"/,
-  );
-  assert.match(venueCardRenderer, /venueLogoMarkup\(venue, "venue-card-logo"\)/);
-  assert.match(venueCardRenderer, /class="venue-art is-venue-logo-artwork\$\{logoMarkup \? " has-venue-logo" : ""\}\$\{visual\.attrs\.className\}"\$\{visual\.attrs\.style\} data-venue-visual-source="\$\{visual\.source\}"/);
-  assert.match(venueCardRenderer, /logoMarkup \|\| `<span class="venue-card-mark">/);
-  assert.match(venueCardRenderer, /const visual = venueVisualAttrs\(venue\)/);
-  assert.match(venueSlide, /venueLogoMarkup\(venue, "home-venue-discovery-logo"\)/);
-  assert.match(venueSlide, /class="home-venue-discovery-art is-venue-logo-artwork\$\{logoMarkup \? " has-venue-logo" : ""\}\$\{visual\.attrs\.className\}"\$\{visual\.attrs\.style\} data-venue-visual-source="\$\{visual\.source\}"/);
-  assert.match(venueSlide, /logoMarkup \|\| `<span class="home-venue-discovery-monogram">/);
-  assert.match(venueSlide, /const visual = venueVisualAttrs\(venue\)/);
-  assert.match(homeSource, /home-venue-discovery-lineup/);
-  assert.match(homeSource, /\.home-venue-discovery-art\.is-venue-artwork \{[\s\S]*?repeating-linear-gradient\(115deg[\s\S]*?radial-gradient\(circle at 50% 36%[\s\S]*?linear-gradient\(145deg, #1d1e22/);
-  assert.match(homeSource, /\.home-venue-discovery-monogram \{[\s\S]*?width: 112px;[\s\S]*?height: 112px;/);
-  assert.doesNotMatch(homeSource, /\.home-venue-discovery-art\.has-lineup-photo/);
-  assert.doesNotMatch(homeSource, /\.home-venue-discovery-art\.has-custom-photo\.has-venue-cover::before/);
-  assert.match(homeSource, /\.home-venue-discovery-context-actions[\s\S]*?grid-template-columns: minmax\(0, 1fr\)/);
-  assert.match(homeSource, /home-venue-discovery-location[\s\S]*?home-venue-discovery-action-rail[\s\S]*?home-venue-discovery-profile-action[\s\S]*?data-open-venue-profile[\s\S]*?data-share-venue/);
-  assert.doesNotMatch(
-    homeSource.match(/function homeVenueDiscoveryFeedSlide[\s\S]*?\n    \}/)?.[0] || "",
-    /home-discovery-feed-profile-button/,
-  );
+test("venue cards link to the club using its official logo or a monogram", () => {
+  for (const logoImageUrl of ["/uploads/official.webp", ""]) {
+    const { card, feed } = clubBrandFixture({ logoImageUrl });
+    for (const render of [card, feed]) {
+      const html = render();
+      assert.match(html, /class="club-brand-visual venue-card-link".*data-open-venue-profile="club-one".*data-venue-visual-source="logo"/);
+      assert.match(html, /class="club-logo-fallback" aria-hidden="true">TC<\/span>/);
+      if (logoImageUrl) assert.match(html, /data-club-logo-fit="artwork".*src="\/uploads\/official\.webp"/);
+      else assert.doesNotMatch(html, /data-club-logo-fit/);
+      assert.doesNotMatch(html, /never-use-this-photo|has-lineup-photo|home-discovery-feed-profile-button/);
+      assert.match(html, /club-brand-location[\s\S]*?venue-card-page-action[\s\S]*?data-open-venue-profile[\s\S]*?data-share-venue/);
+    }
+  }
 });
 
 test("venue lineups show only dancers working now as compact avatar stacks", () => {
@@ -148,7 +131,7 @@ test("venue lineups show only dancers working now as compact avatar stacks", () 
   assert.match(lineupHelper, /role="group" aria-label="\$\{liveLabel\}"/);
   assert.doesNotMatch(lineupHelper, /on the lineup/);
   assert.match(lineupHelper, /const total = hasSummary \? venue\.workingNowCount : liveProfiles\.length/);
-  assert.match(lineupHelper, /<strong>\$\{total\}<\/strong><\/span>/);
+  assert.match(lineupHelper, /<strong>\$\{total\}<\/strong><span>now<\/span><\/span>/);
   assert.match(venueSlide, /venueLineupMarkup\(venue, city, \{ mobile: true, profiles: workingNow, eager: index < 2 \}\)/);
   assert.match(venueSlide, /home-venue-discovery-slide club-brand-card\$\{workingNow\.length \? " has-live-lineup" : ""\}/);
   assert.doesNotMatch(venueSlide, /workingNowMarkup|home-discovery-feed-status is-now/);
@@ -158,16 +141,12 @@ test("venue lineups show only dancers working now as compact avatar stacks", () 
   );
 });
 
-test("venue detail heroes use approved cover media with verified logo and generated sign fallbacks", () => {
-  const venueDetail =
-    homeSource.match(/function venueDetailPage\(venue\) \{[\s\S]*?\n    \}/)?.[0] || "";
-
-  assert.match(venueDetail, /const visual = venueVisualAttrs\(venue\)/);
-  assert.match(venueDetail, /const logoMarkup = venueLogoMarkup\(venue, "venue-detail-logo"\)/);
-  assert.match(venueDetail, /venue-main-photo\$\{visual\.attrs\.className\}[\s\S]*?\$\{visual\.attrs\.style\}[\s\S]*?data-venue-visual-source="\$\{visual\.source\}"/);
-  assert.match(venueDetail, /\$\{logoMarkup \|\| `[\s\S]*?venue-sign-name/);
-  assert.match(
-    aestheticSource,
-    /\.venue-main-photo\.has-custom-photo\.has-venue-cover \{[\s\S]*?var\(--custom-photo\) !important;[\s\S]*?background-size: cover !important;/,
-  );
+test("venue detail heroes use the official logo with the club initials as a fallback", () => {
+  const branded = clubBrandFixture({ logoImageUrl: "/uploads/official.webp" }).hero();
+  assert.match(branded, /class="venue-detail-logo".*data-club-logo-fit="artwork".*src="\/uploads\/official\.webp".*loading="eager"/);
+  const fallback = clubBrandFixture({ logoImageUrl: "" }).hero();
+  assert.match(fallback, /data-venue-visual-source="logo" role="img" aria-label="Test Club logo"/);
+  assert.match(fallback, /class="club-logo-fallback" aria-hidden="true">TC<\/span>/);
+  assert.doesNotMatch(fallback, /data-club-logo-fit/);
+  for (const html of [branded, fallback]) assert.doesNotMatch(html, /never-use-this-photo|--custom-photo|venue_cover/);
 });

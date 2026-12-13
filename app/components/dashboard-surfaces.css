@@ -1,3 +1,5 @@
+@import "./dashboard-android.css";
+
 /* Only loaded by dashboard routes. The shared layer is declared in dashboard-tokens.
    Keep navigation placement, scroll offsets and media geometry with their owners. */
 @layer dancr-dashboard {
@@ -48,7 +50,8 @@
     color: var(--dash-main) !important;
   }
   .dashboard-identity-avatar .venue-dashboard-logo img { object-fit: contain !important; }
-  .dashboard-identity-back-row :is(.dancr-home-back, .mydancr-refresh-button, button[aria-haspopup="dialog"]) {
+  .dashboard-identity-back-row :is(.dancr-home-back, .mydancr-refresh-button, button[aria-haspopup="dialog"]),
+  [data-dashboard-messages] .mydancr-refresh-button {
     min-height: 44px !important;
     border-radius: var(--dash-inset) !important;
     color: var(--dash-copy) !important;
@@ -56,12 +59,15 @@
     border-color: transparent !important;
     box-shadow: none !important;
   }
-  .dashboard-identity-back-row .mydancr-refresh-button:not(.has-label) {
+  :is(.dashboard-identity-back-row, [data-dashboard-messages]) .mydancr-refresh-button:not(.has-label) {
     width: 44px !important;
     height: 44px !important;
+    padding: 0 !important;
+    border: 0 !important;
     border-radius: 50% !important;
+    color: #e8e8e8 !important;
   }
-  .dashboard-identity-back-row .mydancr-refresh-button::before { content: none !important; }
+  :is(.dashboard-identity-back-row, [data-dashboard-messages]) .mydancr-refresh-button::before { content: none !important; }
   @media (max-width: 480px) {
     /* Preserve the link's aria-label and the vector arrow at narrow widths. */
     .dashboard-identity-back-row .dancr-home-back[aria-label] {
@@ -109,7 +115,7 @@
   }
   :is(.customer-workspace-nav, .dancer-dashboard-nav, .venue-workspace-tabs, .vip-dashboard-nav, .admin-workspace-nav) > button {
     min-width: 0 !important;
-    min-height: 52px !important;
+    min-height: var(--dash-nav-height) !important;
     padding: 8px 4px !important;
     gap: 6px !important;
     border: 0 !important;
@@ -130,7 +136,8 @@
     text-wrap: balance;
   }
   :is(.customer-workspace-nav, .dancer-dashboard-nav, .venue-workspace-tabs, .vip-dashboard-nav, .admin-workspace-nav) > button svg,
-  .dashboard-identity-back-row :is(.dancr-home-back, .mydancr-refresh-button) svg {
+  .dashboard-identity-back-row :is(.dancr-home-back, .mydancr-refresh-button) svg,
+  [data-dashboard-messages] .mydancr-refresh-button svg {
     width: 21px !important;
     height: 21px !important;
     flex: 0 0 21px !important;
@@ -174,7 +181,6 @@
   }
   @media (max-width: 720px) {
     :is(.customer-workspace-nav, .dancer-dashboard-nav, .venue-workspace-tabs, .vip-dashboard-nav, .admin-workspace-nav) > button {
-      min-height: 68px !important;
       padding: 5px 2px !important;
       font-size: 13px !important;
       gap: 4px !important;
@@ -202,6 +208,15 @@
     font-weight: 600 !important;
   }
 
+  .vip-dashboard-shell .vip-updates .notification-panel,
+  #customer-view-saved :is(.customer-saved-panel, .saved-deal-panel) {
+    min-width: 0;
+    padding: 16px !important;
+    border: 1px solid var(--dash-divider) !important;
+    border-radius: var(--dash-radius) !important;
+    background: var(--dash-card) !important;
+    box-shadow: none !important;
+  }
   :is(.customer-surface, .customer-explore, .customer-night-disclosure, .customer-account-disclosure,
     .dancer-daily-card, .dancer-workspace-card, .venue-dashboard-section, .venue-auto-category,
     .venue-guest-list, .vip-dashboard-shell .vip-panel, .admin-shell .admin-panel,

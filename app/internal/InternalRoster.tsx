@@ -16,7 +16,8 @@ import "../dashboard/venue-dancer-grid.css";
 import { deferMediaLoad } from "@/src/lib/defer-media-load";
 import { BROWSER_AUTH_SESSION_KEY, isCurrentBrowserSession, persistRefreshedBrowserAuthSession, readBrowserAuthSession } from "@/src/lib/dancr/browser-session";
 import { ACCESS_TERMS_HREF, TABLE_REQUEST_NOTICE } from "@/src/lib/dancr/access-terms";
-import { venueGuestTheme } from "@/src/lib/dancr/venue-guest-theme";
+import { DEFAULT_GUEST_ACCENT, venueGuestTheme } from "@/src/lib/dancr/venue-guest-theme";
+import { guestAccentMatrix, mountGuestDisplay } from "@/src/lib/dancr/venue-guest-display";
 import TableRequestConsent from "./TableRequestConsent";
 
 type Dancer = { id: string; stageName: string; workingUntil: string; avatarRevision: string; mainPhotoId: string | null; mainPhotoRevision: string; avatarPhotoFocalX?: number; avatarPhotoFocalY?: number; requestStatus?: "pending" | "acknowledged" | null; requestId?: string | null };
@@ -178,6 +179,32 @@ function VenueBrandLogo({ url, name, embed = false }: { url: string; name: strin
     style={{ visibility: ready ? "visible" : "hidden" }} decoding="async" referrerPolicy="no-referrer"
     onLoad={event => void showFittedLogo(event.currentTarget)} onError={() => setFailed(true)} />;
   return <h1 className="ir-venue-identity">{failed ? name : <img className="ir-venue-logo" src={url} alt={name} width={208} height={76} decoding="async" referrerPolicy="no-referrer" onError={() => setFailed(true)} />}</h1>;
+}
+
+function paintGuestRoster(root: HTMLDivElement | null) {
+  if (!root) return;
+  // The neutral background tiles lose half their brightness in forced dark mode.
+  const surfaces = { ground: [11, 11, 13], panel: [24, 24, 24], control: [44, 44, 44] };
+  const stop = mountGuestDisplay(root, (canvas, paint, dimmed) => {
+    try {
+      const samples = Object.entries(surfaces).map(([name, channels]) => {
+        paint.fillStyle = `rgb(${channels.map(value => dimmed ? value * 2 : value).join(",")})`;
+        paint.fillRect(0, 0, 1, 1);
+        return [`--ir-paint-${name}`, canvas.toDataURL("image/png")] as const;
+      });
+      if (samples.some(([, image]) => !image.startsWith("data:image/png;base64,"))) return;
+      for (const [key, image] of samples) root.style.setProperty(key, `url("${image}")`);
+      root.setAttribute("data-guest-paint", "");
+    } catch {
+      // Keep the normal CSS surfaces when privacy settings block canvas export.
+    }
+  });
+  if (!stop && !root.hasAttribute("data-guest-paint")) return;
+  return () => {
+    stop?.();
+    root.removeAttribute("data-guest-paint");
+    for (const name of Object.keys(surfaces)) root.style.removeProperty(`--ir-paint-${name}`);
+  };
 }
 
 export function InternalRoster({ token, operationsOnly = false, sampleTableRequests = false, roster, fromClubDashboard = false, initialInternalAccent }: { token?: string; operationsOnly?: boolean; sampleTableRequests?: boolean; roster?: ReactNode; fromClubDashboard?: boolean; initialInternalAccent?: string | null }) {
@@ -559,6 +586,7 @@ export function InternalRoster({ token, operationsOnly = false, sampleTableReque
     ? <a className="dancr-home-back ir-dashboard-return" href="/dashboard/venue#venue-internal-preview"><span aria-hidden="true">‹</span> Back to club dashboard</a>
     : null;
   const guestTheme = !staff && !operationsOnly ? venueGuestTheme(snapshot ? snapshot.internalAccent : initialInternalAccent) : undefined;
+  const accent = guestTheme?.["--venue-guest-accent"] ?? DEFAULT_GUEST_ACCENT;
   // Show progress until the first response supplies the real venue/table identity.
   if (!staff && !snapshot && !error) return <div className="ir-shell ir-guest" aria-busy={true} data-global-navigation-swipe="ignore"
     style={guestTheme as CSSProperties | undefined} data-venue-guest-color={guestTheme ? "custom" : undefined}>
@@ -570,8 +598,17 @@ export function InternalRoster({ token, operationsOnly = false, sampleTableReque
   </div>;
   const venueLogoUrl = snapshot?.venueLogoUrl;
   return <div className={`ir-shell${staff ? " ir-staff" : " ir-guest"}${operationsOnly ? " ir-embedded" : ""}`} data-global-navigation-swipe="ignore"
+    ref={!staff && !operationsOnly ? paintGuestRoster : undefined}
+    data-dark-accent-text={guestTheme?.["--venue-guest-on-accent"] === "#050507" || undefined}
     style={guestTheme as CSSProperties | undefined} data-venue-guest-color={guestTheme ? "custom" : undefined}
     data-venue-brand={operationsOnly ? undefined : snapshot?.venueSlug}>
+    {!staff && !operationsOnly && <svg aria-hidden="true" width="0" height="0" style={{ position: "absolute" }}>
+      <defs>
+        <filter id="ir-guest-accent" colorInterpolationFilters="sRGB">
+          <feColorMatrix type="matrix" values={guestAccentMatrix(accent)} />
+        </filter>
+      </defs>
+    </svg>}
     {staff && outcomeRequest && <TableRequestOutcomeDialog
       dancerName={outcomeRequest.dancerName || snapshot?.dancers.find(dancer => dancer.id === outcomeRequest.dancer_id)?.stageName || "Dancer"}
       tableLabel={requestTable(outcomeRequest)} sample={outcomeRequest.sample} busy={busy} error={notice}
@@ -596,7 +633,7 @@ export function InternalRoster({ token, operationsOnly = false, sampleTableReque
         <h1 className="venue-embed-name">{snapshot.venueName}</h1>
         <div className="venue-embed-location">
           {snapshot.venueCity ? <p className="venue-embed-city">{snapshot.venueCity}</p> : null}
-          {snapshot.label?.trim() && <p className="ir-table-label">{snapshot.label.trim()}</p>}
+          {snapshot.label?.trim() && <p className="ir-table-label"><span>{snapshot.label.trim()}</span></p>}
         </div>
         <a className="venue-embed-credit" href="https://www.mydancr.com" target="_blank" rel="noopener noreferrer">Powered by mydancr.com</a>
       </div>
@@ -636,7 +673,7 @@ export function InternalRoster({ token, operationsOnly = false, sampleTableReque
             aria-describedby={dancerNotices[dancer.id] ? `ir-dancer-notice-${dancer.id}` : undefined}
             disabled={requestingDancers.includes(dancer.id) || confirmedDancers.includes(dancer.id) || Boolean(dancer.requestStatus && !dancer.requestId)}
             onClick={() => dancer.requestStatus ? cancelDancer(dancer.id, dancer.requestId, dancer.stageName) : requestDancer(dancer.id)}>
-            {requestingDancers.includes(dancer.id) ? dancer.requestStatus ? "Cancelling…" : "Sending…" : confirmedDancers.includes(dancer.id) ? <span className="internal-request-sent-label">Request sent</span> : dancer.requestStatus ? "Cancel request" : "Request"}
+            {requestingDancers.includes(dancer.id) ? dancer.requestStatus ? "Cancelling…" : "Sending…" : confirmedDancers.includes(dancer.id) ? <span className="internal-request-sent-label">Request sent</span> : dancer.requestStatus ? "Cancel request" : <span className="ir-request-label">Request</span>}
           </button> : null}
           {dancerNotices[dancer.id] ? <div className="ir-dancer-notice" data-error={dancerNotices[dancer.id].error || undefined}>
             <div id={`ir-dancer-notice-${dancer.id}`} role={dancerNotices[dancer.id].error ? "alert" : "status"} aria-atomic="true">
