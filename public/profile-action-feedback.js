@@ -153,6 +153,7 @@
     (doc.fullscreenElement || doc.body).appendChild(notice);
     notice.textContent = message;
     if (besideButton) {
+      anchor.toggleAttribute("data-action-feedback", true);
       const size = notice.getBoundingClientRect();
       const left = rect.left >= size.width + 16 ? rect.left - size.width - 8 : rect.right + 8;
       notice.style.left = `${Math.max(8, Math.min(left, win.innerWidth - size.width - 8))}px`;
@@ -160,6 +161,7 @@
     }
     const remove = () => {
       win.clearTimeout(timer);
+      if (besideButton) anchor.toggleAttribute("data-action-feedback", false);
       doc.removeEventListener("scroll", remove, true);
       win.removeEventListener("resize", remove);
       win.removeEventListener("pagehide", remove);

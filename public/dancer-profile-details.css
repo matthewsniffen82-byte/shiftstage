@@ -404,9 +404,9 @@ html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profil
 }
 
 html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profile-shell).profile-split-layout.profile-split-layout.profile-split-layout[data-profile-layout="portrait-details"] [data-profile-metric] dd {
-  font-size: 16px !important;
-  font-weight: 700 !important;
-  line-height: 1.15 !important;
+  font-size: 18px !important;
+  font-weight: 800 !important;
+  line-height: 1.05 !important;
   color: #fff !important;
 }
 
@@ -600,11 +600,16 @@ html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profil
   padding: 0 !important;
 }
 
+/* Keep the Going caption clear of a wrapped name or club. The percentage
+   resolves against the portrait copy when used in the buttons' bottom inset. */
+html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profile-shell).profile-split-layout.profile-split-layout.profile-split-layout[data-profile-layout="portrait-details"] .profile-portrait-copy:has(:is(.going-btn, .profile-action-going)[aria-pressed]) {
+  --profile-action-lift: max(0px, 100% - 184px);
+}
+
 html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profile-shell).profile-split-layout.profile-split-layout.profile-split-layout[data-profile-layout="portrait-details"] .profile-actions-compact .profile-action-icon-control:not([data-internal-table-request]) {
   position: absolute !important;
-  /* The copy ends 12px above the photo edge. Offset that inset so the rail
-     stays anchored to the card, independently of the footer's height. */
-  inset: auto 16px calc(var(--profile-action-bottom) - 12px) auto !important;
+  /* The copy ends 12px above the photo edge. */
+  inset: auto 16px calc(var(--profile-action-bottom) - 12px + var(--profile-action-lift, 0px)) auto !important;
   display: grid !important;
   place-items: center !important;
   width: 46px !important;
@@ -656,13 +661,42 @@ html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profil
   transform: none !important;
 }
 
-html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profile-shell).profile-split-layout.profile-split-layout.profile-split-layout[data-profile-layout="portrait-details"] .profile-actions-compact .profile-action-icon-control:not([data-internal-table-request]) .profile-action-main > span:last-child {
+html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profile-shell).profile-split-layout.profile-split-layout.profile-split-layout[data-profile-layout="portrait-details"] .profile-actions-compact .profile-action-icon-control:not([data-internal-table-request], :is(.going-btn, .profile-action-going)[aria-pressed]) .profile-action-main > span:last-child {
   position: absolute !important;
   overflow: hidden !important;
   white-space: nowrap !important;
   height: 1px !important;
   width: 1px !important;
   clip-path: inset(50%) !important;
+}
+
+/* The caption is part of the existing button. Keep the three icon centers
+   aligned and let the caption follow the live Going state. */
+html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profile-shell).profile-split-layout.profile-split-layout.profile-split-layout[data-profile-layout="portrait-details"] .profile-actions-compact :is(#goingBtn, .profile-action-going)[aria-pressed],
+html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profile-shell).profile-split-layout.profile-split-layout.profile-split-layout[data-profile-layout="portrait-details"] .profile-actions-compact :is(#goingBtn, .profile-action-going)[aria-pressed] .profile-action-main {
+  overflow: visible !important;
+}
+
+html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profile-shell).profile-split-layout.profile-split-layout.profile-split-layout[data-profile-layout="portrait-details"] .profile-actions-compact :is(#goingBtn, .profile-action-going)[aria-pressed] .profile-action-main > span:last-child {
+  position: absolute !important;
+  inset: 50% calc(100% + 19px) auto auto !important;
+  translate: 0 -50% !important;
+  grid-area: auto !important;
+  max-width: none !important;
+  padding: 5px 8px !important;
+  border-radius: 999px !important;
+  background: rgb(0 0 0 / 65%) !important;
+  color: #fff !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  line-height: 1.2 !important;
+  white-space: nowrap !important;
+  pointer-events: auto !important;
+}
+
+/* The temporary confirmation uses the caption's space beside the icon. */
+html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profile-shell).profile-split-layout.profile-split-layout.profile-split-layout[data-profile-layout="portrait-details"] .profile-actions-compact :is(#goingBtn, .profile-action-going)[data-action-feedback] .profile-action-main > span:last-child {
+  opacity: 0 !important;
 }
 
 @media (max-width: 720px) {
@@ -720,4 +754,55 @@ html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profil
 html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profile-shell).profile-split-layout.profile-split-layout.profile-split-layout[data-profile-layout="portrait-details"] > :is(.profile-scroll-spacer, .internal-profile-powered-by) {
   grid-area: 12 / 1 / 13 / -1 !important;
 }
+
+/* Replacing a count or a checkmark cannot restart the entrance. */
+@media (prefers-reduced-motion: no-preference) {
+  :is(#profileBackdrop.show #profileModal, .public-profile-shell[data-public-profile-page])
+    .profile-portrait-copy:not(:has(> .is-internal))
+    :is(.profile-portrait-person, .profile-titlebar-person, .profile-shift-card, .profile-tonight-deal,
+        .profile-action-icon-control, .profile-activity-metrics, .profile-header-metrics) {
+    opacity: var(--profile-detail-opacity, 1) !important;
+    animation: profile-details-in 210ms ease-out var(--profile-detail-delay, 0ms) backwards;
+  }
+
+  .profile-portrait-copy > .profile-shift-card {
+    --profile-detail-delay: 80ms;
+  }
+
+  .profile-portrait-copy :is(.profile-tonight-deal, .profile-action-icon-control, .profile-activity-metrics, .profile-header-metrics) {
+    --profile-detail-delay: 170ms;
+  }
+}
+}
+
+/* The global menu reset and icon paints live in these two priority layers. */
+@layer dancr-palette.menu-controls {
+  :is(#profileModal, .public-profile-shell)[data-profile-layout="portrait-details"]
+    .profile-options[data-compact-menu] > summary {
+    border-radius: 50% !important;
+    background: var(--dancr-circle-background) !important;
+    box-shadow: var(--dancr-circle-shadow) !important;
+    color: #fff !important;
+  }
+}
+
+@layer dancr-palette.circle-controls {
+  :is(#profileModal, .public-profile-shell)[data-profile-layout="portrait-details"]
+    :is(#goingBtn, .profile-action-going)[aria-pressed="true"] :is(svg, svg path) {
+    --dancr-circle-icon-filter: none;
+    color: var(--dancr-color-live, #22c55e) !important;
+  }
+}
+
+/* Shared button styles pin opacity with !important. Animate its numeric
+   input so the buttons can fade with the rest of the portrait. */
+@property --profile-detail-opacity {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 1;
+}
+
+@keyframes profile-details-in {
+  from { --profile-detail-opacity: 0; }
+  to { --profile-detail-opacity: 1; }
 }
