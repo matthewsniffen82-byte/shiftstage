@@ -145,13 +145,13 @@ test("club lineup requests stay thumbnail-sized and bounded even with fifty work
   assert.equal((firstCard.match(/<img /g) || []).length, 5);
   assert.equal((firstCard.match(/loading="eager" fetchpriority="high"/g) || []).length, 5);
   assert.doesNotMatch(firstCard, /club-lineup-more/);
-  assert.match(firstCard, /<strong>50<\/strong><\/span>/);
+  assert.match(firstCard, /<strong>50<\/strong><span>now<\/span><\/span>/);
   assert.match(firstCard, /aria-label="50 dancers working now"/);
   assert.match(firstCard, /venue-lineup-avatar-initial">&lt;<\/span>/);
   assert.match(firstCard, /data-venue-dancer-profile/);
   const laterCard = context.venueLineupMarkup({}, "Las Vegas", { profiles });
   assert.equal((laterCard.match(/loading="lazy" fetchpriority="auto"/g) || []).length, 5);
-  assert.match(laterCard, /<strong>50<\/strong><\/span>/);
+  assert.match(laterCard, /<strong>50<\/strong><span>now<\/span><\/span>/);
   const withoutPhoto = context.venueLineupMarkup({}, "Las Vegas", { profiles: [{ id: "1", name: " Star ", photo: "" }] });
   assert.doesNotMatch(withoutPhoto, /<img /);
   assert.match(withoutPhoto, /venue-lineup-avatar-initial">S<\/span>/);
@@ -159,7 +159,7 @@ test("club lineup requests stay thumbnail-sized and bounded even with fifty work
     const markup = context.venueLineupMarkup({}, "Las Vegas", { profiles: profiles.slice(0, count), mobile: true });
     assert.equal((markup.match(/data-venue-dancer-profile/g) || []).length, Math.min(count, 5));
     assert.doesNotMatch(markup, /club-lineup-more|home-venue-discovery-lineup-count/);
-    if (count) assert.match(markup, new RegExp(`<strong>${count}</strong></span>`));
+    if (count) assert.match(markup, new RegExp(`<strong>${count}</strong><span>now</span></span>`));
     else assert.match(markup, /No dancers checked in/);
   }
 });
