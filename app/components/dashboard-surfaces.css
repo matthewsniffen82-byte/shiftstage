@@ -423,19 +423,6 @@
   }
   .venue-dashboard-loading-spinner { border-top-color: var(--dash-violet) !important; }
   .venue-dashboard-loading { justify-content: center; }
-  :is(.dashboard-shell-dancer[aria-busy="true"], .dashboard-shell .customer-loading-state[role="status"],
-      .dashboard-shell .venue-guest-empty[role="status"], .vip-dashboard-shell .vip-loading,
-      .pickup-inbox .pickup-inbox-state[role="status"])::after {
-    content: "";
-    display: block;
-    width: min(100%, 420px);
-    height: 32px;
-    margin: 12px auto;
-    border-radius: 6px;
-    background: linear-gradient(var(--dash-button) 0 0) left top / 65% 10px no-repeat,
-                linear-gradient(var(--dash-raised) 0 0) left bottom / 100% 10px no-repeat;
-  }
-  .dashboard-shell-dancer[aria-busy="true"]::after { margin-top: 32px; }
   :is(.dashboard-shell, .ir-staff) dialog:is(.dancer-identity-editor-dialog, .dancer-media-library-dialog, .dancer-request-dialog, .ir-consent-dialog) {
     border: 1px solid var(--dash-edge) !important;
     border-radius: 20px !important;

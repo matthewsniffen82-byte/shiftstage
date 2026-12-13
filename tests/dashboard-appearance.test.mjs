@@ -38,6 +38,14 @@ test("dashboard paint wins over legacy important layers and stays out of the pub
   });
 });
 
+test("the VIP opening indicator is available before the lazy lounge component loads", () => {
+  const entry = read("vip/VipClient.tsx");
+  assert.match(entry, /dynamic\(\(\) => import\("\.\/VipDashboard"\)/);
+  assert.match(entry, /vip-container vip-loading" role="status"/);
+  assert.match(tokens.toString(), /\.vip-dashboard-shell \.vip-loading\[role="status"\]/);
+  assert.doesNotMatch(shared.toString(), /\.vip-loading/);
+});
+
 test("dashboard properties resolve and transitions respect reduced motion", () => {
   const defined = new Set();
   tokens.walkDecls(/^--dash-/, decl => defined.add(decl.prop));

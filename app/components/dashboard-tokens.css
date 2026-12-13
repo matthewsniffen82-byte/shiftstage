@@ -29,6 +29,24 @@
     --mydancr-dashboard-border: var(--dash-divider) !important;
     --mydancr-dashboard-muted: var(--dash-muted) !important;
   }
+  /* The initial status can render before the dashboard's dynamic CSS loads.
+     Only show placeholders for loading states, never for errors or stale data. */
+  :is(.dashboard-shell-dancer[aria-busy="true"],
+      .dashboard-shell .dancer-activity-summary[aria-busy="true"] > p[role="status"],
+      .dashboard-shell .dancer-analytics[aria-busy="true"]:not(:has(.dancer-analytics-metrics)) > p[role="status"],
+      .dashboard-shell .customer-loading-state[role="status"], .dashboard-shell div.customer-loading-state,
+      .dashboard-shell .venue-guest-empty[role="status"], .vip-dashboard-shell .vip-loading[role="status"],
+      .pickup-inbox .pickup-inbox-state[role="status"])::after {
+    content: "";
+    display: block;
+    width: min(100%, 420px);
+    height: 32px;
+    margin: 12px auto;
+    border-radius: 6px;
+    background: linear-gradient(var(--dash-button) 0 0) left top / 65% 10px no-repeat,
+                linear-gradient(var(--dash-raised) 0 0) left bottom / 100% 10px no-repeat;
+  }
+  .dashboard-shell-dancer[aria-busy="true"]::after { margin-top: 32px; }
   @media (prefers-reduced-motion: reduce) {
     :where(.dashboard-shell, .admin-shell, .vip-dashboard-shell, .ir-staff, .pickup-inbox) {
       --dash-speed: 0s;
