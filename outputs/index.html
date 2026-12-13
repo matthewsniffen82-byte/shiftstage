@@ -55068,7 +55068,6 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       }
       const visibleLimit = 5;
       const profiles = liveProfiles.slice(0, visibleLimit);
-      const remaining = Math.max(0, total - profiles.length);
       const avatars = profiles.map((profile) => {
         const avatarUrl = publicAvatarPhotoUrl(profile);
         const nativePhotoAttrs = nativeResponsivePhotoAttrs(
@@ -55085,12 +55084,9 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
           : avatarInitial;
         return `<button type="button" class="${classPrefix}-lineup-avatar venue-lineup-profile" data-public-dancer-id="${escapeOptionValue(profile.id || "")}" data-venue-dancer-profile data-grid-profile-action="${escapeOptionValue(profileReferenceValue(profile))}" data-dancer-id="${escapeOptionValue(profile.id || "")}" data-dancer-avatar data-working-now="true" aria-label="Open ${escapeHtml(profile.name)}, working now"><span data-dancer-avatar-border aria-hidden="true">${avatarPhoto}</span><span data-working-now-indicator aria-hidden="true">NOW</span></button>`;
       }).join("");
-      const remainingMarkup = remaining > 0
-        ? `<span class="club-lineup-more" role="img" aria-label="${remaining} more ${remaining === 1 ? "dancer" : "dancers"} working now">+</span>`
-        : "";
       const liveLabel = `${total} ${total === 1 ? "dancer" : "dancers"} working now`;
-      const liveCount = `<span class="club-lineup-label ${classPrefix}-lineup-label" aria-hidden="true"><strong>${total}</strong><span>now</span></span>`;
-      const avatarStack = `<span class="club-lineup-avatars ${classPrefix}-lineup-avatars">${avatars}${remainingMarkup}</span>`;
+      const liveCount = `<span class="club-lineup-label ${classPrefix}-lineup-label" aria-hidden="true"><strong>${total}</strong></span>`;
+      const avatarStack = `<span class="club-lineup-avatars ${classPrefix}-lineup-avatars">${avatars}</span>`;
       return `<span class="${classPrefix}-lineup club-lineup" role="group" aria-label="${liveLabel}">${liveCount}${avatarStack}</span>`;
     }
 

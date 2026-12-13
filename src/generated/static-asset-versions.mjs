@@ -4,7 +4,7 @@ export const staticAssetVersions = {
   "/dashboard-base.css": "03293ca848504792",
   "/club-logos.js": "e6efde34f9fa792f",
   "/club-logos.css": "03653f4a68cfa1f4",
-  "/club-brand-cards.css": "ea0e1c4ed10c9eda",
+  "/club-brand-cards.css": "3eba9c62df541862",
   "/dancer-main-photo.css": "aaf416c024268cb1",
   "/dancer-grid-card.js": "d80dc73519e0b2a3",
   "/dancer-identity-badge.js": "97947c10537a160c",

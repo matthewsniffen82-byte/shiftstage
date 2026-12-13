@@ -396,25 +396,6 @@ html body.dancr-button-system :is(#results, #customer-dashboard, #adminDashboard
   background: var(--dancr-color-control-hover) !important;
   box-shadow: none !important;
 }
-html body.dancr-button-system :is(#results, #customer-dashboard, #adminDashboard) .club-lineup-avatars > .club-lineup-more {
-  display: inline-flex !important;
-  align-items: center;
-  justify-content: center;
-  width: 16px;
-  height: var(--club-avatar-size);
-  flex: 0 0 16px;
-  margin: 0;
-  padding: 0;
-  border: 0 !important;
-  border-radius: 0 !important;
-  background: none !important;
-  box-shadow: none !important;
-  color: var(--dancr-color-avatar-ring-live) !important;
-  -webkit-text-fill-color: currentColor !important;
-  font-size: 24px;
-  font-weight: 600;
-  line-height: 1;
-}
 .club-lineup-avatars [data-dancer-avatar-border] { position: absolute !important; inset: 0 !important; border: 0 !important; border-radius: 50%; overflow: hidden; }
 .club-lineup-avatars img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .club-lineup-avatars [data-working-now-indicator] { display: none !important; }

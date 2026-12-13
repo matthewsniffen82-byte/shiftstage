@@ -111,12 +111,11 @@ test("the mobile lineup explains working-now avatars without changing venue acti
   )?.[0] || "";
 
   assert.match(lineup, /const visibleLimit = 5/);
-  assert.match(lineup, /const remainingMarkup = remaining > 0/);
-  assert.match(lineup, /aria-label="\$\{remaining\} more \$\{remaining === 1 \? "dancer" : "dancers"\} working now">\+<\/span>/);
+  assert.doesNotMatch(lineup, /club-lineup-more|>\+</);
   assert.match(lineup, /classPrefix = options\.mobile \? "home-venue-discovery" : "venue-card"/);
   assert.match(lineup, /\$\{classPrefix\}-lineup-label/);
   assert.match(lineup, /const total = hasSummary \? venue\.workingNowCount : liveProfiles\.length/);
-  assert.match(lineup, /<strong>\$\{total\}<\/strong><span>now<\/span>/);
+  assert.match(lineup, /<strong>\$\{total\}<\/strong><\/span>/);
   assert.match(lineup, /aria-label="\$\{liveLabel\}"/);
 });
 

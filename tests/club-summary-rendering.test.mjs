@@ -2,13 +2,14 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { clubBrandFixture } from './helpers/club-brand-render.mjs';
 
-test('club summaries show the complete count and remaining dancers with only five green circles', () => {
+test('club summaries show the complete count with only five green circles', () => {
   const dancers = Array.from({ length: 5 }, (_, i) => ({ id: `rank-${i}`, name: `Dancer ${i}`, venueId: 'club-one', working: true }));
   const f = clubBrandFixture({ workingNowCount: 147 }, dancers);
   for (const render of [f.card, f.feed]) {
     const html = render();
-    assert.match(html, /<strong>147<\/strong><span>now<\/span>/);
-    assert.match(html, /aria-label="142 more dancers working now"/);
+    assert.match(html, /<strong>147<\/strong><\/span>/);
+    assert.match(html, /aria-label="147 dancers working now"/);
+    assert.doesNotMatch(html, /club-lineup-more/);
     assert.equal((html.match(/data-working-now="true"/g) || []).length, 5);
     assert.match(html, /data-grid-profile-action="rank-0"/);
     assert.doesNotMatch(html, /Loading dancers/);
