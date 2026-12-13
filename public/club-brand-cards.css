@@ -177,20 +177,21 @@ html body.dancr-button-system :is(#results, #customer-dashboard, #adminDashboard
 .club-brand-visual:has(img[data-image-state="error"]) > .club-logo-shell { display: none !important; }
 
 html body.dancr-button-system :is(#results, #customer-dashboard, #adminDashboard) .club-card-information {
-  display: flex !important;
-  flex-wrap: wrap !important;
-  grid-area: 3 / 1 / 4 / -1 !important;
-  align-items: flex-end !important;
-  gap: 8px 12px !important;
-  min-width: 0;
-}
-/* Let the name/location use the full width, then share a wrapping footer row
-   between the live lineup and admission action. */
-.club-card-copy { display: contents; }
-/* Keep the detail identity beside the entry action with a compact logo-to-copy gap. */
-html body.dancr-button-system :is(#results, #customer-dashboard, #adminDashboard) .club-brand-hero .club-card-information {
   display: grid !important;
   grid-template-columns: minmax(0, 1fr) auto !important;
+  grid-area: 3 / 1 / 4 / -1 !important;
+  align-items: center !important;
+  gap: 8px !important;
+  min-width: 0;
+}
+/* Only the lineup and entry button share a row on scroll cards. */
+.club-card-copy { display: contents; }
+.club-brand-card .club-card-copy > :is(.club-brand-name, .club-brand-location, .club-brand-address) {
+  grid-column: 1 / -1;
+}
+/* Keep the detail identity beside the entry action with a compact logo-to-copy gap. */
+html body.dancr-button-system :is(#results, #customer-dashboard, #adminDashboard) .club-brand-hero .club-card-information {
+  column-gap: 12px !important;
   align-items: end !important;
 }
 html body.dancr-button-system :is(#results, #customer-dashboard, #adminDashboard) .club-brand-hero .club-card-information:has(.free-entry-cta) {
@@ -204,12 +205,7 @@ html body.dancr-button-system :is(#results, #customer-dashboard, #adminDashboard
 html body.dancr-button-system :is(#results, #customer-dashboard, #adminDashboard) .club-brand-hero .club-card-information:has(.free-entry-cta) .club-card-copy :is(.club-brand-name, .club-brand-address, .club-brand-location) {
   padding-inline-end: 0 !important;
 }
-html body.dancr-button-system :is(#results, #customer-dashboard, #adminDashboard) .club-card-information :is(.club-brand-name, .club-brand-location, .club-brand-address) {
-  flex: 0 0 100%;
-  min-width: 0;
-}
-html body.dancr-button-system :is(#results, #customer-dashboard, #adminDashboard) .club-card-information :is(.club-card-lineup, .club-card-copy > .club-lineup) {
-  flex: 1 1 12rem;
+html body.dancr-button-system :is(#results, #customer-dashboard, #adminDashboard) .club-card-information :is(.club-brand-name, .club-brand-location, .club-brand-address, .club-card-lineup) {
   min-width: 0;
 }
 html body.dancr-button-system :is(#results, #customer-dashboard, #adminDashboard) .club-brand-name {
@@ -284,16 +280,17 @@ html body.dancr-button-system :is(#results, #customer-dashboard, #adminDashboard
 }
 
 html body.dancr-button-system :is(#results, #customer-dashboard, #adminDashboard) .club-lineup {
+  container-type: inline-size;
   position: static !important;
   display: flex !important;
   flex-wrap: wrap !important;
   align-items: center !important;
   justify-content: flex-start !important;
-  gap: 6px !important;
+  gap: 2px 4px !important;
   width: auto !important;
   min-width: 0 !important;
   min-height: 0 !important;
-  margin: 4px 0 0 !important;
+  margin: 0 !important;
   padding: 0 !important;
   background: none !important;
   border: 0 !important;
@@ -320,6 +317,7 @@ html body.dancr-button-system :is(#results, #customer-dashboard, #adminDashboard
   text-shadow: none !important;
   font-size: .75rem !important;
   font-weight: 600 !important;
+  letter-spacing: normal !important;
   line-height: 1.2 !important;
   white-space: nowrap !important;
 }
@@ -338,16 +336,32 @@ html body.dancr-button-system :is(#results, #customer-dashboard, #adminDashboard
   color: inherit !important;
   -webkit-text-fill-color: currentColor !important;
 }
-.club-lineup-avatars { display: inline-flex; align-items: center; flex: 0 0 auto; order: -1; padding-left: 4px; }
+/* Scale the five circles to the space left by Free Entry. At large text
+   sizes the count can wrap within this column without moving the button. */
+.club-lineup-avatars {
+  --club-avatar-size: 24px;
+  --club-avatar-overlap: 8px;
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  order: -1;
+  padding-left: var(--club-avatar-overlap);
+}
+@supports (width: 1cqi) {
+  .club-lineup-avatars {
+    --club-avatar-size: clamp(24px, 15cqi, 32px);
+    --club-avatar-overlap: clamp(4px, 20px - 7cqi, 8px);
+  }
+}
 html body.dancr-button-system :is(#results, #customer-dashboard, #adminDashboard) .club-lineup-avatars > .venue-lineup-profile {
   position: relative !important;
   display: block !important;
-  width: 32px !important;
-  min-width: 32px !important;
-  height: 32px !important;
-  min-height: 32px !important;
-  flex: 0 0 32px !important;
-  margin: 0 0 0 -4px !important;
+  width: var(--club-avatar-size) !important;
+  min-width: var(--club-avatar-size) !important;
+  height: var(--club-avatar-size) !important;
+  min-height: var(--club-avatar-size) !important;
+  flex: 0 0 var(--club-avatar-size) !important;
+  margin: 0 0 0 calc(-1 * var(--club-avatar-overlap)) !important;
   padding: 0 !important;
   border: 2px solid var(--dancr-color-avatar-ring-live) !important;
   border-radius: 50% !important;
@@ -360,9 +374,9 @@ html body.dancr-button-system :is(#results, #customer-dashboard, #adminDashboard
   align-items: center;
   justify-content: center;
   width: 16px;
-  height: 32px;
+  height: var(--club-avatar-size);
   flex: 0 0 16px;
-  margin: 0 0 0 2px;
+  margin: 0;
   padding: 0;
   border: 0 !important;
   border-radius: 0 !important;
@@ -398,7 +412,6 @@ html body.dancr-button-system :is(#results, #customer-dashboard, #adminDashboard
   backdrop-filter: none !important;
 }
 html body.dancr-button-system :is(#results, #customer-dashboard, #adminDashboard) .club-card-entry {
-  flex: 0 0 auto !important;
   margin-inline-start: auto !important;
 }
 html body.dancr-button-system :is(#results, #customer-dashboard, #adminDashboard) :is(.club-brand-card, .club-brand-hero) .free-entry-cta {
@@ -422,6 +435,12 @@ html body.dancr-button-system :is(#results, #customer-dashboard, #adminDashboard
   line-height: 1.25 !important;
   white-space: normal !important;
   overflow: hidden !important;
+}
+@media (max-width: 350px) {
+  html body.dancr-button-system :is(#results, #customer-dashboard, #adminDashboard) .club-brand-card .free-entry-cta {
+    padding-inline: 7px !important;
+    gap: 6px !important;
+  }
 }
 html body.dancr-button-system :is(#results, #customer-dashboard, #adminDashboard) :is(.club-brand-card, .club-brand-hero) .free-entry-cta:not(:is(.is-unavailable, :disabled, [aria-disabled="true"])) {
   background: var(--dancr-color-brand-primary) !important;

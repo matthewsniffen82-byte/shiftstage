@@ -120,7 +120,7 @@ test("the mobile lineup explains working-now avatars without changing venue acti
   assert.match(lineup, /aria-label="\$\{liveLabel\}"/);
 });
 
-test("mobile Clubs cards place their lineup below the location in the wrapping footer", () => {
+test("mobile Clubs cards keep the lineup and Free Entry together below the location", () => {
   const slide = liveApp.match(
     /function homeVenueDiscoveryFeedSlide\(venue, index, total, city\) \{[\s\S]*?(?=\n    function homeDancerGridActionsMarkup)/,
   )?.[0] || "";
@@ -128,6 +128,12 @@ test("mobile Clubs cards place their lineup below the location in the wrapping f
   assert.match(slide, /club-brand-location[\s\S]*?club-card-lineup[\s\S]*?venue-card-primary-actions/);
   assert.doesNotMatch(slide, /home-venue-discovery-name-row/);
   assert.match(slide, /<h3 class="club-brand-name">\$\{safeName\}<\/h3>/);
-  assert.match(clubCards, /\.club-card-information \{[\s\S]*?display: flex !important;[\s\S]*?flex-wrap: wrap !important;/);
-  assert.match(clubCards, /\.club-lineup-avatars > \.venue-lineup-profile \{[\s\S]*?margin: 0 0 0 -4px !important;/);
+  const footer = clubCards.match(/\.club-card-information \{([^}]*)\}/)?.[1] || "";
+  assert.match(footer, /display: grid !important;/);
+  assert.match(footer, /grid-template-columns: minmax\(0, 1fr\) auto !important;/);
+  assert.match(footer, /align-items: center !important;/);
+  assert.match(clubCards, /\.club-brand-card \.club-card-copy > :is\(\.club-brand-name, \.club-brand-location[^}]*grid-column: 1 \/ -1;/);
+  assert.match(clubCards, /\.club-lineup \{[^}]*container-type: inline-size;/);
+  assert.match(clubCards, /\.club-lineup-avatars \{[^}]*--club-avatar-size: clamp\(24px, [\d.]+cqi, 32px\);/);
+  assert.match(clubCards, /\.club-lineup-avatars > \.venue-lineup-profile \{[^}]*width: var\(--club-avatar-size\)[^}]*height: var\(--club-avatar-size\)[^}]*margin:[^;]*var\(--club-avatar-overlap\)/);
 });
