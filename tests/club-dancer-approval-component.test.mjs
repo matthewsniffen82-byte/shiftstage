@@ -148,8 +148,20 @@ test('unmount aborts a pending decision',async()=>{
   await h.settle();h.openReview();h.mediaReady();void h.button('Approve dancer').props.onClick();h.unmount();assert.equal(h.calls.at(-1).options.signal.aborted,true);
 });
 
+const checkInHelp = {};
+vm.runInNewContext(compile('app/components/DancerCheckInHelp.tsx'), {
+  exports: checkInHelp, require: name => name.endsWith('.css') ? {} : require(name),
+});
 function renderClubAccess(props) {
-  const exports={};vm.runInNewContext(compile('app/dashboard/DancerNfcPanel.tsx'),{exports,require(name){if(name==='react')return React;if(name==='react/jsx-runtime')return require(name);if(name.includes('dancer-check-in-state'))return {dancerCheckInState};if(name.includes('visibility-mode'))return {VISIBILITY_OPTIONS:[]};return {default:()=>null};}});
+  const exports = {};
+  vm.runInNewContext(compile('app/dashboard/DancerNfcPanel.tsx'), {exports, require(name) {
+    if (name === 'react') return React;
+    if (name === 'react/jsx-runtime') return require(name);
+    if (name.endsWith('/DancerCheckInHelp')) return checkInHelp;
+    if (name.includes('dancer-check-in-state')) return {dancerCheckInState};
+    if (name.includes('visibility-mode')) return {VISIBILITY_OPTIONS: []};
+    return {default: () => null};
+  }});
   return renderToStaticMarkup(React.createElement(exports.default, props));
 }
 
@@ -176,7 +188,13 @@ test('pending onboarding shows each club once, including a saved tap without a r
     assert.match(cards, /We’ll email you the result/);
     assert.match(cards, /within 6 hours of your tap, you’ll check in automatically for the time left\. If approved later, tap again/);
     assert.doesNotMatch(html, /Awaiting club approval|Your profile and media are awaiting club approval/);
-    assert.match(html, /<details class="dancer-nfc-details"><summary>How check-ins work<\/summary>/);
+    const help = html.match(/<details class="dancer-nfc-details">([\s\S]*?)<\/details>/)?.[1];
+    assert.match(help, /^<summary>How check-in works<\/summary><dl class="dancer-check-in-answers">/);
+    assert.equal((help.match(/<dt>/g) || []).length, 4);
+    assert.match(help, /<strong>6 hours<\/strong> from your first tap/);
+    assert.match(help, /<strong>12 hours<\/strong> after your original tap/);
+    assert.match(help, /<dt>Can I switch clubs\?<\/dt>/);
+    assert.doesNotMatch(help, /<ul>|<li>/);
   }
 });
 

@@ -47,10 +47,6 @@ body.dancr-button-system .nfc-card .nfc-symbol svg { width:24px; height:24px; pa
 .nfc-help summary::-webkit-details-marker { display:none; }
 .nfc-help summary::after { content:""; flex:0 0 7px; width:7px; height:7px; margin-right:4px; border-right:1.5px solid currentColor; border-bottom:1.5px solid currentColor; transform:rotate(45deg); }
 .nfc-help[open] summary::after { transform:rotate(225deg); }
-.nfc-help dl { display:grid; gap:14px; margin:0; font-size:13px; line-height:1.45; }
-.nfc-help dt { color:var(--dancr-color-text-primary); font-weight:700; }
-.nfc-help dd { margin:4px 0 0; color:var(--dancr-color-text-muted); }
-.nfc-help dd strong { color:#fff; font-weight:700; }
 .nfc-deals article { display:grid; gap:6px; }
 .nfc-deals article > span { color:var(--dancr-color-text-muted); font-size:11px; }
 .nfc-deals h2 { font-size:20px; line-height:1.25; }

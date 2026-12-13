@@ -10,9 +10,14 @@ import {renderToStaticMarkup} from 'react-dom/server';
 import {VISIBILITY_OPTIONS} from '../src/lib/dancr/visibility-mode.ts';
 
 const require=createRequire(import.meta.url);
-const code=ts.transpileModule(readFileSync(new URL('../app/nfc/[token]/NfcTapClient.tsx',import.meta.url),'utf8'),{
+const compile = file => ts.transpileModule(readFileSync(new URL(file, import.meta.url), 'utf8'), {
   compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX},
 }).outputText;
+const code = compile('../app/nfc/[token]/NfcTapClient.tsx');
+const checkInHelp = {};
+vm.runInNewContext(compile('../app/components/DancerCheckInHelp.tsx'), {
+  exports: checkInHelp, require: name => name.endsWith('.css') ? {} : require(name),
+});
 const tag={ok:true,tag:{id:'tag',type:'dressing_room',label:'Dancer check-in'},venue:{id:'club',name:'Synthetic club',slug:'synthetic',city:'Vegas',state:'NV'},deals:[]};
 function elements(tree,type){
   if(!tree||typeof tree!=='object')return [];
@@ -42,6 +47,7 @@ function harness(response, clubApprovalStatus = null, refreshedSession){
       if(name==='react')return hooks;
       if(name==='react/jsx-runtime')return require(name);
       if(name==='next/link')return {default:props=>React.createElement('a',props)};
+      if(name.endsWith('/DancerCheckInHelp'))return checkInHelp;
       if(name.endsWith('/NfcIcon'))return {default:()=>null};
       if(name.endsWith('/visibility-mode'))return {VISIBILITY_OPTIONS};
       if(name.endsWith('/browser-session'))return {
@@ -92,7 +98,7 @@ for (const [approval, button, note] of [
     assert.match(visible, new RegExp(`value="${value}"[^>]*><span><strong>${label}</strong>`));
     assert.ok(visible.includes(`<strong>${label}</strong><small>${description}</small>`));
   }
-  assert.match(help, /^ class="nfc-help"><summary>How check-in works<\/summary><dl>/);
+  assert.match(help, /^ class="nfc-help"><summary>How check-in works<\/summary><dl class="dancer-check-in-answers">/);
   assert.equal((help.match(/<dt>/g) || []).length, 4);
   assert.match(help, /<dt>When do I check in\?<\/dt><dd>Tap the club’s dancer check-in tag at the start of each shift\.<\/dd>/);
   assert.match(help, /<dt>How long does check-in last\?<\/dt><dd><strong>6 hours<\/strong> from your first tap\. Tapping again won’t extend your session\./);
@@ -137,17 +143,18 @@ test('first-time visibility must be chosen explicitly and resets on a different 
 });
 
 test('tap styles keep the icon violet, mute the unselected action and highlight both durations', () => {
-  const css = postcss.parse(readFileSync(new URL('../app/nfc/[token]/nfc-tap.css', import.meta.url), 'utf8'));
+  const css = postcss.parse(['../app/nfc/[token]/nfc-tap.css', '../app/components/dancer-check-in-help.css']
+    .map(path => readFileSync(new URL(path, import.meta.url), 'utf8')).join('\n'));
   const rules = new Map();
   css.walkRules(rule => rules.set(rule.selector, Object.fromEntries(rule.nodes.map(node => [node.prop, node.value]))));
   assert.equal(rules.get('body.dancr-button-system .nfc-card .nfc-symbol').color, 'var(--dancr-color-brand-primary)');
   const action = rules.get('html body.dancr-button-system .nfc-page .nfc-card[data-phase="ready"] .nfc-primary:disabled');
   assert.equal(action.background, 'var(--dancr-color-control-secondary)');
   assert.equal(action.color, 'var(--dancr-color-text-muted)');
-  assert.equal(rules.get('.nfc-help dl').display, 'grid');
-  assert.equal(rules.get('.nfc-help dt')['font-weight'], '700');
-  assert.equal(rules.get('.nfc-help dd strong').color, '#fff');
-  assert.equal(rules.get('.nfc-help dd strong')['font-weight'], '700');
+  assert.equal(rules.get('.dancer-check-in-answers').display, 'grid');
+  assert.equal(rules.get('.dancer-check-in-answers dt')['font-weight'], '700');
+  assert.equal(rules.get('.dancer-check-in-answers dd strong').color, '#fff');
+  assert.equal(rules.get('.dancer-check-in-answers dd strong')['font-weight'], '700');
 });
 
 test('a first tap uses the refreshed session and sends the selected visibility only on confirmation', async () => {

@@ -1,0 +1,4 @@
+.dancer-check-in-answers { display:grid; gap:14px; margin:0; font-size:13px; line-height:1.45; }
+.dancer-check-in-answers dt { color:var(--dancr-color-text-primary); font-weight:700; }
+.dancer-check-in-answers dd { margin:4px 0 0; color:var(--dancr-color-text-muted); }
+.dancer-check-in-answers dd strong { color:#fff; font-weight:700; }

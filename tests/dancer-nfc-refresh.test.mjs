@@ -39,7 +39,7 @@ function fixture(respond, props = {}) {
       useEffect(callback) { mount = callback; },
     };
     if (name === "react/jsx-runtime") return require(name);
-    if (name === "../components/RefreshButton" || name === "../components/NfcIcon") return { default: () => null };
+    if (name === "../components/RefreshButton" || name === "../components/NfcIcon" || name === "../components/DancerCheckInHelp") return { default: () => null };
     if (name === "@/src/lib/dancr/visibility-mode") return { VISIBILITY_OPTIONS: [] };
     if (name === "@/src/lib/dancr/dancer-check-in-state") return { dancerCheckInState };
     if (name === "./dashboard-session") return { requestDancerVenueVerificationJson: async options => {

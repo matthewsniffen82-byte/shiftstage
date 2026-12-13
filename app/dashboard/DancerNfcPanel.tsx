@@ -1,4 +1,5 @@
 "use client";
+import DancerCheckInHelp from "../components/DancerCheckInHelp";
 import RefreshButton from "../components/RefreshButton";
 
 import { useEffect, useRef, useState } from "react";
@@ -196,6 +197,8 @@ export default function DancerNfcPanel({
       <summary>When will I show as Working now?</summary>
       <p>If you’re approved within 6 hours of your tap, you’ll show as <strong>Working now</strong> for the rest of that 6-hour window. If approval comes later, tap again to check in.</p>
     </details>
+  ) : awaitingClubApproval ? (
+    <DancerCheckInHelp className="dancer-nfc-details" />
   ) : (
     <details className="dancer-nfc-details">
       <summary>How check-ins work</summary>
