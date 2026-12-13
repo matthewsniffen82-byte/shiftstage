@@ -268,7 +268,7 @@ body.dancr-button-system #dancer-dashboard .dancer-audience-trend > summary:focu
 body.dancr-button-system #dancer-dashboard .dancer-audience-trend > .dancer-results-trend { margin-top:0; }
 
 /* Compact channels share the range controls' solid face and equal columns. */
-body.dancr-button-system main#dancer-dashboard.dashboard-shell.dashboard-shell-dancer #dancer-performance .dancer-results-channels { padding:0; border:0; background:none; margin:0 0 8px; }
+body.dancr-button-system main#dancer-dashboard.dashboard-shell.dashboard-shell-dancer #dancer-performance .dancer-results-channels { padding:0; border:0; background:none; margin:12px 0 8px; }
 body.dancr-button-system main#dancer-dashboard.dashboard-shell.dashboard-shell-dancer #dancer-performance .dancer-results-channels > button {
   min-width:0; min-height:36px !important; padding:6px 4px !important; border:1px solid var(--dancr-color-border) !important;
   border-radius:10px !important; background:linear-gradient(var(--dancr-color-control-secondary),var(--dancr-color-control-secondary)) !important; box-shadow:none !important;
