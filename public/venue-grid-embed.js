@@ -25,7 +25,6 @@
       : `<div class="home-dancer-grid-photo" aria-hidden="true">${escape(String(dancer.stageName).trim().charAt(0))}</div>`;
     return grid.render({ id: dancer.id, name: dancer.stageName, reference: dancer.id,
       identityVerified: dancer.identityVerified === true,
-      inClubRequests: dancer.inClubRequests === true,
       href: profileHref || `/dancers/${encodeURIComponent(dancer.slug)}`, newTab: !profileHref, compact: true,
       groupClass: "is-now", scheduleLabel: "Working now", photoMarkup,
       venueMarkup: `<span class="home-dancer-grid-venue"><span class="venue-dot" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 21s6-5.3 6-11a6 6 0 0 0-12 0c0 5.7 6 11 6 11Z"></path><circle cx="12" cy="10" r="2.2"></circle></svg></span><span>${escape(venue.name)}</span></span>`,

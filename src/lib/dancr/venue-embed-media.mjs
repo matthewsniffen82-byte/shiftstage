@@ -40,7 +40,7 @@ export function venueEmbedMediaSnapshot(profile, videos) {
     [`${prefix}PhotoFocalY`]: profile[`${prefix}PhotoFocalY`] ?? profile.primaryPhotoFocalY ?? profile.photos[0]?.focalY ?? 50,
   });
   return {
-    profile: { id: profile.id, inClubRequests: profile.inClubRequests === true, ...portrait("primary"), ...portrait("avatar"),
+    profile: { id: profile.id, ...portrait("primary"), ...portrait("avatar"),
       photos: profile.photos.map(photo => ({
         id: photo.id, imageUrl: venueEmbedMediaUrl(photo.imageUrl) || "",
         imageSrcSet: venueEmbedMediaSrcSet(photo.imageSrcSet), imageWidth: photo.imageWidth ?? null, imageHeight: photo.imageHeight ?? null,

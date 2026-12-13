@@ -7,7 +7,6 @@ import {
   DancerFollowerMetric,
   DancerFollowStateProvider,
   DancerGoingCount,
-  InClubRequestBadge,
   DancerProfileActionStatus,
   DancerProfileActions,
   DancerReportControl,
@@ -174,10 +173,6 @@ export default function PublicDancerProfile({ profile, tvVideos, activeDeals = [
           <span aria-hidden="true" className="profile-working-cue">›</span>
         </Link>
       </div>
-      {!preview && !vipRequest && profile.inClubRequests === true && activeShift.id === profile.shiftId && activeShift.venueId === profile.venueId ? (
-        <InClubRequestBadge key={activeShift.id} shiftId={activeShift.id} expiresAt={activeShift.locationVerificationExpiresAt}
-          slug={embedded ? undefined : profile.slug} />
-      ) : null}
     </div>
   ) : (
     <div className="profile-shift-card profile-schedule-empty is-empty has-working-alert" aria-label="Schedule status">

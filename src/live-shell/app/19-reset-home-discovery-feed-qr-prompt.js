@@ -354,8 +354,6 @@
       return window.MydancrDancerGrid.render({
         id: profile.id, venueSlug: profile.venueSlug, name: profile.name, reference: profileReferenceValue(profile), href: profileHref,
         identityVerified: profile.identityVerified === true,
-        inClubRequests: hasPublishedVenue && profile.inClubRequests === true,
-        locationVerificationExpiresAt: profile.locationVerificationExpiresAt,
         discoveryAttributes: discoveryCardAttributes(profile), groupClass, compact: compactDirectory,
         scheduleLabel, photoMarkup, cityMarkup, venueMarkup, distanceMarkup,
         quickFollowMarkup: compactDirectory ? homeDancerGridQuickFollowMarkup(profile, city) : "",

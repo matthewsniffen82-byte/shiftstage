@@ -26,48 +26,6 @@ type ShiftAction = {
   isActive?: boolean;
 };
 
-export function InClubRequestBadge({ shiftId, expiresAt, slug }: { shiftId: string; expiresAt?: string | null; slug?: string }) {
-  const [visible, setVisible] = useState(true);
-  useEffect(() => {
-    const end = Date.parse(expiresAt || "");
-    const controller = new AbortController();
-    const expiry = window.setTimeout(() => setVisible(false), Math.max(0, end - Date.now()));
-    let checking = false;
-    // Embedded profiles already refresh their venue-scoped roster. A direct
-    // profile link has no parent grid to remove the badge on early checkout.
-    async function refresh() {
-      if (checking || document.hidden || !slug || Date.now() >= end) return;
-      checking = true;
-      try {
-        const response = await fetch(`/api/public/dancers/${encodeURIComponent(slug)}`, {
-          cache: "no-store", signal: AbortSignal.any([controller.signal, AbortSignal.timeout(8000)]),
-        });
-        const data = response.ok ? await response.json() : null;
-        if (!controller.signal.aborted) setVisible(data?.ok === true && data.profile?.shiftId === shiftId
-          && data.profile.inClubRequests === true && Date.now() < end);
-      } catch {
-        if (!controller.signal.aborted) setVisible(false);
-      } finally {
-        checking = false;
-      }
-    }
-    const timer = slug ? window.setInterval(refresh, 30000) : undefined;
-    if (slug) document.addEventListener("visibilitychange", refresh);
-    return () => {
-      controller.abort();
-      window.clearTimeout(expiry);
-      window.clearInterval(timer);
-      document.removeEventListener("visibilitychange", refresh);
-    };
-  }, [shiftId, expiresAt, slug]);
-  return visible ? (
-    <button type="button" className="in-club-request-badge" data-in-club-requests={expiresAt}
-      aria-haspopup="dialog" aria-label="Request in Club. Learn how to send a table request">
-      Request in Club
-    </button>
-  ) : null;
-}
-
 type SavedState = {
   following: boolean;
   notificationsEnabled: boolean;
