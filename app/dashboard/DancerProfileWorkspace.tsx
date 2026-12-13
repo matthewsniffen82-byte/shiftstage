@@ -179,8 +179,9 @@ export default function DancerProfileWorkspace({
     : mainPhoto.status === "approved" && !avatarPreview.avatarUrl ? "Main photo approved · Avatar pending"
     : mediaReviewLabel(mainPhoto.status, mainPhoto.moderationStatus));
   const mainNeedsAttention = Boolean(mainClubRejection) || mainPhotoSummary === "Review delayed" || mainApprovalState === "needs_changes";
-  const mainSetupLabel = !onboarding || !mainPhoto || !mainApprovalState || mainNeedsAttention ? null
-    : isMediaProcessing(mainPhoto) ? "Uploading…" : onboardingSubmissionLabel(mainApprovalState, editorClubMedia);
+  const mainSetupLabel = !onboarding || !mainPhoto || mainNeedsAttention ? null
+    : isMediaProcessing(mainPhoto) ? "Uploading…"
+    : mainApprovalState === "pending" ? onboardingSubmissionLabel(mainApprovalState, editorClubMedia) : null;
   const showIdentityControls = !onboarding || Boolean(mainPhoto) || mainNeedsAttention
     || libraryPhotos.some(photo => photo.status === "approved" || photo.status === "pending");
   const pendingReviewIds = new Set((Array.isArray(profile?.pending_photo_reviews) ? profile.pending_photo_reviews : []).map((review: Record<string, unknown>) => String(review.id)));
@@ -460,7 +461,7 @@ export default function DancerProfileWorkspace({
             </span>
             {mainNeedsAttention ? <span className="dancer-media-needs-attention" role="status">Needs attention</span>
               : mainSetupLabel ? null
-              : mainApprovalState === "draft" ? <span className="dancer-media-identity-draft" role="status">{MEDIA_DRAFT_LABEL}</span>
+              : !onboarding && mainApprovalState === "draft" ? <span className="dancer-media-identity-draft" role="status">{MEDIA_DRAFT_LABEL}</span>
               : mainApprovalState === "pending" ? <svg className="dancer-media-identity-pending" role="img" aria-label="Main photo awaiting approval" viewBox="0 0 24 24">
                 <title>Main photo awaiting approval</title><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" />
               </svg> : mainAndAvatarAdded && mainApprovalState === "approved" ? <svg className="dancer-media-identity-complete" role="img" aria-label="Main photo and avatar approved" viewBox="0 0 24 24">

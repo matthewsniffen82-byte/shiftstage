@@ -108,10 +108,35 @@ test('Save & continue uses a muted surface until the profile media form can subm
   assert.equal(rule(css, button).background, 'var(--dancr-color-brand-primary)');
 });
 
-test('signup status text wraps above the options row on narrow media tiles', () => {
+test('signup badges stay on one line above the options button and clear its tap target', () => {
   const css = source('dancer-media-library.css');
-  assert.equal(rule(css,'.profile-upload-preview > .dancer-media-status-badge[data-text]').bottom, '44px');
-  assert.equal(rule(css,'.dancer-setup-media .dancer-media-status-badge[data-text] .dancer-media-status-face')['white-space'], 'normal');
+  const badge = '.dancer-media-status-badge[data-text]';
+  const setup = '.dancer-setup-media ' + badge;
+  const target = rule(css,'.dancer-setup-media .profile-upload-preview > ' + badge);
+  const face = rule(css,setup + ' .dancer-media-status-face');
+  assert.equal(parseInt(target.bottom) + parseInt(face.bottom), 44);
+  assert.equal(rule(css,setup + ' > summary').width,'calc(100% - 44px)');
+  assert.equal(face.left, '4px');
+  assert.equal(face['font-size'], 'clamp(10px,9cqw,11px)');
+  assert.equal(rule(css,'#dancer-dashboard ' + badge + ' .dancer-media-status-face')['white-space'], 'nowrap');
+  assert.equal(rule(css,"[data-status='pending'] .dancer-media-status-face").color,'var(--dancr-color-warning)');
+  assert.equal(rule(css,"[data-status='approved'] .dancer-media-status-face").color,'var(--dancr-color-success)');
+});
+
+test('compact status labels depend on the card width and stay hidden on larger cards', () => {
+  const sheet = postcss.parse(source('dancer-media-library.css'));
+  const switches = [];
+  sheet.walkAtRules('container', query => {
+    query.walkRules(item => {
+      if (/dancer-media-status-(short|full)$/.test(item.selector)) {
+        switches.push([query.params, item.selector.split("'")[1], item.selector.endsWith('short'), item.first.value]);
+      }
+    });
+  });
+  assert.deepEqual(switches, [
+    ['(max-width:94px)','draft',false,'none'], ['(max-width:94px)','draft',true,'inline'],
+    ['(max-width:103px)','pending',false,'none'], ['(max-width:103px)','pending',true,'inline'],
+  ]);
 });
 
 test('video upload styling keeps unboxed permission rows and shared button fills in both editors', () => {

@@ -701,12 +701,22 @@ test('signup badges visibly distinguish drafts from submitted photos and videos'
   for (const kind of ['photo', 'video']) {
     const props = { compact:true, expanded:true, slotEditor:true, mediaType:kind+'s', setupMinimum:kind==='photo'?3:1,
       [kind+'s']:[{id:'media',status:kind==='photo'?'pending':'submitted',imageUrl:'/media.jpg'}] };
-    for (const [submissionDrafts,label] of [[undefined,'Checking…'], [[{kind,id:'media'}],'Ready to submit'], [[], 'Awaiting approval']]) {
+    for (const [submissionDrafts,label,short] of [[undefined,'Checking…'], [[{kind,id:'media'}],'Ready to submit','Ready'], [[], 'Awaiting approval','Pending']]) {
       const html = render({...props,clubMedia:{statuses:[],error:'',submissionDrafts}});
       assert.ok(html.includes(`<summary aria-label="${label}"`));
-      assert.ok(html.includes(`class="dancer-media-status-face" aria-hidden="true">${label}</span>`));
+      assert.ok(html.includes(`<strong>${label}</strong>`), 'tapping the badge reveals the full status');
+      if (short) {
+        assert.ok(html.includes(`class="dancer-media-status-full">${label}</span>`));
+        assert.ok(html.includes(`class="dancer-media-status-short">${short}</span>`));
+      } else {
+        assert.ok(html.includes(`class="dancer-media-status-face" aria-hidden="true">${label}</span>`));
+        assert.doesNotMatch(html,/dancer-media-status-short/);
+      }
       assert.doesNotMatch(html,/>Saved</);
     }
+    const approved = render({...props, [kind+'s']:[{id:'media',status:'approved',imageUrl:'/media.jpg'}]});
+    assert.match(approved,/data-status="approved".*<svg.*<path d="m5 12 4 4L19 6"/);
+    assert.doesNotMatch(approved,/dancer-media-status-short/);
   }
 });
 

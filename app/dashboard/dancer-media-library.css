@@ -206,9 +206,27 @@ body.dancr-button-system main#dancer-dashboard .dancer-profile-workspace .dancer
     box-shadow:0 1px 4px #0005; font-size:clamp(9px,9.5cqw,11px) !important; font-weight:600; line-height:1.2;
     white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-align:center;
   }
+  /* Keep the signup tap target below the play icon and left of the 44px options control.
+     The label can use the full card width just above that control. */
+  html body.dancr-button-system #dancer-dashboard .dancer-setup-media .profile-upload-preview > .dancer-media-status-badge[data-text] {
+    bottom:16px;
+  }
+  html body.dancr-button-system #dancer-dashboard .dancer-setup-media .dancer-media-status-badge[data-text] > summary {
+    position:static; width:calc(100% - 44px); padding:0 !important;
+  }
   html body.dancr-button-system #dancer-dashboard .dancer-setup-media .dancer-media-status-badge[data-text] .dancer-media-status-face {
-    white-space:normal; text-wrap:balance; overflow-wrap:anywhere; overflow:visible;
-    padding:3px 5px; border-radius:10px; font-size:clamp(10px,10cqw,11px) !important;
+    position:absolute; left:4px; bottom:28px; max-width:calc(100% - 8px);
+    padding:2px 4px; border:0; border-radius:6px; background:rgba(0,0,0,.72); color:#fff; box-shadow:none;
+    font-size:clamp(10px,9cqw,11px) !important; font-weight:500; letter-spacing:-.015em;
+  }
+  .dancer-media-status-short { display:none; }
+  @container (max-width:94px) {
+    .dancer-media-status-badge[data-status='draft'] .dancer-media-status-full { display:none; }
+    .dancer-media-status-badge[data-status='draft'] .dancer-media-status-short { display:inline; }
+  }
+  @container (max-width:103px) {
+    .dancer-media-status-badge[data-status='pending'] .dancer-media-status-full { display:none; }
+    .dancer-media-status-badge[data-status='pending'] .dancer-media-status-short { display:inline; }
   }
   html body.dancr-button-system #dancer-dashboard .dancer-media-status-badge[data-text] > summary:focus-visible {
     outline:2px solid var(--dancr-color-brand-primary); outline-offset:-2px; border-radius:8px;

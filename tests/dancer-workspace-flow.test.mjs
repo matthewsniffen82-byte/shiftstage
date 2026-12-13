@@ -271,7 +271,8 @@ test('setup main, avatar and grid receive saved draft state and never retain ano
  f.props.profile.dancer_photos.push({id:'new-main',isPrimary:true,status:'pending',imageUrl:'/new.jpg'});
  const footer=f.editor().props.footer;footer.props.onDraftItemsChange([{id:'new-main',kind:'photo'}]);
  let nodes=f.draw();
- assert.equal(nodes.find(n=>n.props.className==='dancer-setup-photo-status').props.children,'Ready to submit');
+ const controls=nodes.find(n=>n.props.className==='dancer-media-identity-controls');
+ assert.doesNotMatch(textContent(walk(controls).find(n=>n.type==='summary')), /Ready to submit/);
  assert.equal(nodes.find(n=>n.type==='Avatar').props.onboarding,true);
  for(const type of ['MainPhoto','Avatar'])assert.equal(nodes.find(n=>n.type===type).props.clubMedia.submissionDrafts[0].id,'new-main');
  assert.equal(nodes.find(n=>n.type==='./DancerProfileMediaUploads'&&n.props.mediaType==='photos').props.clubMedia.submissionDrafts[0].id,'new-main');
