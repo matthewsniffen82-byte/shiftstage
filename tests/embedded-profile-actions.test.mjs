@@ -147,6 +147,8 @@ test("VIP-linked profiles retain Follow and Share with Request as their only vis
   assert.match(html, /data-follow-control="text"/);
   assert.match(html, /aria-label="Share profile"/);
   assert.match(html, /data-vip-profile-request="true">Request/);
+  assert.match(html, /data-profile-layout="portrait-details"/);
+  assert.match(html, /class="profile-portrait-copy"[\s\S]*?data-vip-profile-request="true"[\s\S]*?class="profile-header-metrics"/);
   assert.match(html, /profile-tonight-card is-vip-profile/);
   assert.doesNotMatch(html, /<button[^>]*class="[^"]*profile-action-going|>I’m Going<|>Free Entry</);
 });

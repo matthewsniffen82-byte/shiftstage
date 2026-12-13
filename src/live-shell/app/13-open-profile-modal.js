@@ -6,7 +6,7 @@
       const profile = findProfile(profileReference, { includePending: isPrivatePreview });
       if (!profile) return;
       const internal = profile.internalRoster === true;
-      profileModal.dataset.profileLayout = isPrivatePreview ? "" : "portrait-details";
+      profileModal.dataset.profileLayout = "portrait-details";
       profileModal.querySelector(":scope > .internal-profile-request-status")?.remove();
       // Restore shared identity before replacing the previous profile's body.
       const previousPortraitInfo = profileModal.querySelector(":scope > .profile-portrait-info");

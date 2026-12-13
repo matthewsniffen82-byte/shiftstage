@@ -2,6 +2,7 @@ declare module "@/public/profile-action-feedback" {
   const profileActionFeedback: {
     show(anchor: HTMLElement | undefined, message: string, fallbackToViewport?: boolean): void;
     dismiss(): void;
+    profileTransition(backdrop: HTMLElement, from?: DOMRectReadOnly, closing?: boolean): Animation | undefined;
     captureMediaPosition(target?: Element | null): (() => void) | undefined;
     goingTap(button: HTMLButtonElement | undefined, selected: boolean): void;
     goingConfirmed(button: HTMLButtonElement | undefined, increased: boolean): void;

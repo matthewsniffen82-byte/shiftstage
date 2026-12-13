@@ -6,6 +6,7 @@ import "../../public/profile-photo-crop.css";
 import "../../public/profile-video-crop.css";
 import "../../public/profile-actions-compact.css";
 import "../../public/dancer-profile-layout.css";
+import "../../public/dancer-profile-details.css";
 
 export default function DashboardLayout({ children }: { children: ReactNode }) {
   return children;

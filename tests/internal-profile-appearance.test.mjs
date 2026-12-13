@@ -27,12 +27,13 @@ const code = ts.transpileModule(readFileSync('app/internal/FullProfileDialog.tsx
 
 function fixture() {
   const states = [], exports = {}, events = [];
+  const animation = { current: undefined };
   const dialog = { open: false, querySelector: selector => selector === 'iframe' ? { focus: () => events.push('focus') } : null, showModal() { this.open = true; events.push('show'); }, close() { this.open = false; events.push('close'); } };
   let index = 0, effect, previousDeps, changed;
   vm.runInNewContext(code, {
     exports, document: { activeElement: null },
     require: name => name === 'react' ? {
-      useRef: () => ({ current: dialog }),
+      useRef: initial => initial === null ? { current: dialog } : animation,
       useLayoutEffect(callback, deps) {
         if (!previousDeps || deps.some((dep, i) => dep !== previousDeps[i])) effect = callback;
         previousDeps = deps;
@@ -45,7 +46,9 @@ function fixture() {
           if (next !== states[i]) { states[i] = next; changed = true; }
         }];
       },
-    } : name === 'react/jsx-runtime' ? require(name) : { InternalFullProfile: 'iframe' },
+    } : name === 'react/jsx-runtime' ? require(name)
+      : name === '@/public/profile-action-feedback' ? { default: require('../public/profile-action-feedback.js') }
+        : { InternalFullProfile: 'iframe' },
   });
   return { dialog, events, render(props) {
     let tree, renders = 0;
@@ -89,6 +92,33 @@ for (const audience of ['club preview', 'club dashboard', 'guest dashboard', 'VI
     assert.deepEqual(f.events, ['show', 'focus']);
   });
 }
+
+test('VIP uses the home card transition once and reveals the identity only in its final position', () => {
+  const f = fixture();
+  const runs = [];
+  Object.assign(f.dialog, {
+    ownerDocument: { defaultView: { matchMedia: () => ({ matches: false }) } },
+    getBoundingClientRect: () => ({ left: 0, top: 0, right: 390, bottom: 800, width: 390, height: 800 }),
+    animate(frames, options) {
+      runs.push({ frames, options });
+      return { cancel() { f.events.push('cancel'); } };
+    },
+  });
+  const openingRect = { left: 20, top: 200, right: 140, bottom: 400, width: 120, height: 200 };
+  const props = { profileId: 'one', prewarm: true, profile: null, vipVenueId: 'club', onClose() {},
+    loadingIdentity: { id: 'one', stageName: 'Demo Aria', photoUrl: 'https://example.invalid/aria.jpg', openingRect } };
+  const pending = f.render(props);
+  assert.match(JSON.stringify(opening(pending)), /aria\.jpg/);
+  assert.doesNotMatch(JSON.stringify(opening(pending)), /profile-portrait-info|profile-titlebar-avatar|Demo Aria/);
+  assert.equal(runs[0].options.duration, 240);
+  assert.equal(runs[0].frames[1].scale, '1');
+  viewer(pending).props.onReady();
+  f.render(props);
+  f.render({ ...props, vipRequest: { added: true } });
+  assert.equal(runs.length, 1);
+  f.render({ ...props, profileId: '' });
+  assert.deepEqual(f.events, ['show', 'focus', 'cancel', 'close']);
+});
 
 test('switching dancers immediately replaces the visible identity and waits for matching details', () => {
   const f = fixture();

@@ -7,7 +7,7 @@ import "./vip-my-dancers.css";
 
 export function VipWorkingFollowing({ dancers, onOpenProfile, onRequest, onBrowse, busy }: {
   dancers: VipDancer[]; onRequest: (dancer: VipDancer) => void; onBrowse: () => void; busy: boolean;
-  onOpenProfile: (dancer: VipDancer, photoUrl?: string) => boolean;
+  onOpenProfile: (dancer: VipDancer, photoUrl?: string, openingRect?: DOMRectReadOnly) => boolean;
 }) {
   const working = dancers.filter(dancer => isVipFollowing(dancer) && dancer.working_now && dancer.canRequest).slice(0, 4);
   return <section className="vip-working-following" aria-labelledby="vip-working-title">
@@ -19,7 +19,7 @@ export function VipWorkingFollowing({ dancers, onOpenProfile, onRequest, onBrows
       return <li key={dancer.id}>
         {slug && !busy ? <a className="vip-working-profile" href={dancer.profileHref?.includes("?venue=") ? dancer.profileHref : `/?profile=${encodeURIComponent(slug)}`} aria-label={`Open ${dancer.stage_name} profile`} onClick={event => {
           if (!event.defaultPrevented && event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey &&
-            onOpenProfile(dancer, event.currentTarget.querySelector("img")?.currentSrc)) event.preventDefault();
+            onOpenProfile(dancer, event.currentTarget.querySelector("img")?.currentSrc, event.currentTarget?.getBoundingClientRect?.())) event.preventDefault();
         }}>{identity}</a> : identity}
         <button type="button" disabled={busy} aria-label={`Request ${dancer.stage_name}`} onClick={() => onRequest(dancer)}>Request <span aria-hidden="true">→</span></button>
       </li>;

@@ -100,7 +100,7 @@ function fixture({ external = true, staff = false, mediaFailure = false, generic
     fetch: async (url, options) => { fetches.push({ url, options }); if (mediaGate) await mediaGate(url); if (mediaFailure) throw new Error("Temporary media outage"); return { ok: true, blob: async () => ({}), json: async () => publicPayload }; },
     markets, discoveryMarket: city => markets[city], selectedCity: () => 'Las Vegas', isApprovedPublicProfile: () => true,
     modalGallery: { dataset: {}, profileVisiblePhotoCount: 1 }, PROFILE_MEDIA_PAGE_SIZE: 12,
-    avatarPhotoPosition: (x, y) => `${x}% ${y}%`,
+    safeCssUrl: value => value, avatarPhotoPosition: (x, y) => `${x}% ${y}%`,
     profilePhotoGalleryItems: profile => profile.submittedPhotos, renderProfileMediaLibrary() {}, syncProfileMediaTabCounts() {}, observeProfileMediaSentinel() {},
     loadProfileMyDancrTv() {}, setModalPhoto() {}, setProfileMainPhoto() {}, portraitClass: ()=>'portrait',
     closeProfileModal: () => context.bridge.closeInternalProfileFrame(),
@@ -357,7 +357,9 @@ test('VIP intent and opening share one authorized read and reuse the grid photo 
   const f = fixture({ generic: true, staff: true, publicPayload: { ok: true, profile },
     mediaGate: url => url.startsWith('/api/internal/profile/') ? profileGate : mediaGate });
   const empty = { hidden: false, textContent: 'No approved profile photos yet.' };
-  f.context.document.getElementById = id => id === 'modalMediaEmpty' ? empty : null;
+  const initials = { textContent: 'SD' };
+  const avatar = { classList: { add() {} }, style: { setProperty(name, value) { this[name] = value; } }, querySelector: () => initials };
+  f.context.document.getElementById = id => id === 'modalMediaEmpty' ? empty : id === 'modalProfileAvatar' ? avatar : null;
   const warm = f.bridge.requestVipProfile(profile.id, id(20));
   const event = f.event({ data: { type: 'mydancr:public-profile-open', profileId: profile.id, slug: profile.slug,
     vipVenueId: id(20), initialPhotoUrl: 'blob:https://example.invalid/loaded-grid-photo', vipRequest: { added: false, disabled: false, message: '' } } });
@@ -367,16 +369,47 @@ test('VIP intent and opening share one authorized read and reuse the grid photo 
   releaseProfile(); await warm; await new Promise(resolve => setImmediate(resolve));
   assert.deepEqual(f.opens, [profile.id]);
   assert.equal(f.bridge.profile().mainPhotoUrl, event.data.initialPhotoUrl);
-  assert.equal(f.bridge.profile().avatarPhotoUrl, '', 'the uncropped grid portrait never fills the avatar circle');
+  assert.equal(f.bridge.profile().avatarPhotoUrl, '', 'the visual fallback never overwrites the dedicated avatar data');
+  assert.equal(avatar.style.backgroundImage, `url('${event.data.initialPhotoUrl}')`);
+  assert.equal(initials.textContent, '');
+  assert.equal(f.body.style.values['--profile-opening-photo'], avatar.style.backgroundImage);
   assert.equal(empty.hidden, true, 'the missing-photo message cannot cover the cached portrait');
   const count = f.fetches.length;
   await f.bridge.openPublicProfileMessage({ ...event, data: { ...event.data, vipRequest: { added: true, disabled: false, message: '' } } });
   assert.equal(f.fetches.length, count, 'queue feedback does not repeat reads or media downloads');
   releaseMedia(); await opening;
+  assert.equal(avatar.style.backgroundImage, "url('blob:protected-media')");
+  assert.equal(f.body.style.values['--profile-opening-photo'], `url('${event.data.initialPhotoUrl}')`, 'the original stays behind the decoding portrait');
   f.bridge.closeInternalProfileFrame();
+  assert.equal(f.body.style.values['--profile-opening-photo'], undefined);
   await f.bridge.requestVipProfile(profile.id, id(20));
   assert.equal(f.fetches.filter(item => item.url.startsWith('/api/internal/profile/')).length, 2, 'closing clears private prefetch data');
   f.bridge.closeInternalProfileFrame();
+});
+
+test('a VIP tap before the grid image loads reserves the avatar until the photo succeeds or both sources fail', async () => {
+  for (const mediaFailure of [false, true]) {
+    let release;
+    const pending = new Promise(resolve => { release = resolve; });
+    const f = fixture({ staff: true, mediaFailure, mediaGate: url => {
+      if (url.startsWith('/api/internal/avatar/')) throw new Error('No dedicated avatar');
+      return pending;
+    } });
+    const initials = { textContent: 'SD' };
+    const avatar = { classList: { add() {} }, style: { setProperty() {} }, querySelector: () => initials };
+    f.context.document.getElementById = id => id === 'modalProfileAvatar' ? avatar : null;
+    const event = f.event();
+    event.data.vipVenueId = id(20);
+    const opening = f.bridge.openInternalProfileMessage(event);
+    await new Promise(resolve => setImmediate(resolve));
+    assert.deepEqual(f.opens, [profile.id], 'the media cannot block opening');
+    assert.equal(avatar.style.visibility, 'hidden');
+    release(); await opening;
+    assert.equal(avatar.style.visibility, '');
+    assert.equal(initials.textContent, mediaFailure ? 'SD' : '');
+    if (!mediaFailure) assert.equal(avatar.style.backgroundImage, "url('blob:protected-media')");
+    f.bridge.closeInternalProfileFrame();
+  }
 });
 
 test('VIP prefetch cannot reuse another session or club, and a late closed response cannot open', async () => {

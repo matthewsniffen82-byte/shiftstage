@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import vm from "node:vm";
 import postcss from "postcss";
+import feedback from "../public/profile-action-feedback.js";
 
 const read = path => readFileSync(new URL("../src/live-shell/" + path, import.meta.url), "utf8");
 const script = read("app/discovery-motion.js");
@@ -14,6 +15,7 @@ function element(left = 0, top = 0, width = 390, height = 800) {
   const classes = new Set();
   return {
     animations, classes, isConnected: true,
+    ownerDocument: { defaultView: {} },
     classList: { add: name => classes.add(name), remove: name => classes.delete(name) },
     getBoundingClientRect: () => ({ left, top, width, height, right: left + width, bottom: top + height }),
     animate(frames, options) {
@@ -30,7 +32,7 @@ function fixture() {
   const targets = [element(), element(), element()];
   const context = vm.createContext({
     document: { hidden: false, querySelectorAll: () => targets },
-    window: { matchMedia: () => reduced, requestAnimationFrame: callback => pending.push(callback) }
+    window: { MyDancrActionFeedback: feedback, matchMedia: () => reduced, requestAnimationFrame: callback => pending.push(callback) }
   });
   vm.runInContext(script, context);
   return {

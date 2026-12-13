@@ -40,9 +40,11 @@ test('VIP card intent prepares the profile and opening hands off the already dis
   assert.deepEqual({ ...ui.profileViewer().props.prefetchProfile }, { id: dancers[0].id, venueId: venues[0].id });
   assert.equal(ui.profileViewer().props.profileId, '', 'intent must not open the dialog');
   const photo = 'blob:https://example.test/already-loaded-roster-photo';
-  link.props.onClick(click({ currentTarget: { querySelector: () => ({ currentSrc: photo }) } }));
+  const rect = { left: 24, top: 200, width: 120, height: 180 };
+  link.props.onClick(click({ currentTarget: { querySelector: () => ({ currentSrc: photo }), getBoundingClientRect: () => rect } }));
   ui.render();
   assert.equal(ui.profileViewer().props.loadingIdentity.photoUrl, photo);
+  assert.equal(ui.profileViewer().props.loadingIdentity.openingRect, rect);
   ui.profileViewer().props.onClose(); ui.render();
   assert.equal(ui.planner().props.draft.selected.length, 0);
   ui.unmount();

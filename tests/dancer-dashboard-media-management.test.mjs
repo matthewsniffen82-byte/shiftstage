@@ -85,6 +85,7 @@ test("profile media opens the matching upload editor, and busy deletion prevents
 test("active and onboarding editors use management previews but the guest preview remains view-only", () => {
   for (const approved of [false, true]) {
     const nodes = elements(fixture({ open: true, approved }).render());
+    assert.ok(!nodes.some(node => node.props?.["data-profile-layout"]));
     assert.equal(nodes.filter(node => node.type === "DancerProfileMediaUploads").length, 1);
     assert.ok(!nodes.some(node => node.props?.className === "dancer-dashboard-media-manager"));
     assert.ok(!nodes.some(node => node.type === "DancerProfileActionsPreview" || node.type === "VenueQrUnavailable"));
@@ -95,6 +96,12 @@ test("active and onboarding editors use management previews but the guest previe
     assert.ok(!nodes.some(node => node.props?.className?.includes("dancer-profile-builder-socials")));
   }
   const nodes = elements(fixture({ open: true, editor: false }).render());
+  const portrait = elements(nodes.find(node => node.props?.["data-profile-layout"] === "portrait-details"));
+  const identity = elements(portrait.find(node => node.props?.className === "profile-portrait-copy"));
+  assert.ok(identity.some(node => node.type === "h1" && node.props.children === "Luna"));
+  assert.ok(identity.some(node => node.props?.className === "profile-titlebar-city" && node.props.children === "Las Vegas"));
+  assert.ok(!portrait.some(node => node.props?.["data-profile-metric"] || node.props?.["data-profile-editor-trigger"]));
+  assert.equal(portrait.find(node => node.type === "DancerPhotoCarousel").props.trackVideoViews, false);
   assert.ok(nodes.some(node => node.type === "DancerPhotoCarousel"));
   assert.ok(!nodes.some(node => node.type === "DancerProfileMediaUploads"));
 });

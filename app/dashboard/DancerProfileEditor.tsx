@@ -349,6 +349,19 @@ export function DancerProfilePreview({
     }
   }
 
+  const closeControl = (
+    <button
+      data-close-control="" aria-label={isEditor ? "Close profile editor" : "Close profile preview"}
+      className="public-profile-close"
+      disabled={isPhotoDeleting}
+      onClick={closePreview}
+      ref={closeRef}
+      type="button"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 6 12 12M18 6 6 18" /></svg>
+    </button>
+  );
+
   const mediaUploads = (
     <DancerProfileMediaUploads
       onProfileChange={onProfileChange}
@@ -388,9 +401,12 @@ export function DancerProfilePreview({
           ref={overlayRef}
           role="dialog"
         >
-          <div className={`public-profile-shell dancer-profile-preview-shell${isEditor ? "" : " profile-split-layout"}`}>
-            <header className="profile-titlebar">
-              {isEditor ? (
+          <div
+            className={isEditor ? "public-profile-shell dancer-profile-preview-shell" : "public-profile-shell profile-split-layout"}
+            data-profile-layout={isEditor ? undefined : "portrait-details"}
+          >
+            {isEditor ? (
+              <header className="profile-titlebar">
                 <button
                   aria-label="Adjust avatar crop"
                   disabled={!headerImage}
@@ -408,40 +424,42 @@ export function DancerProfilePreview({
                   </span>
                   <small>{headerImage ? "Adjust crop" : "Automatic avatar"}</small>
                 </button>
-              ) : (
-                <span className={`profile-titlebar-avatar${headerImage ? " has-photo" : ""}`}>
-                  {headerImage ? <img alt="" src={headerImage} /> : previewName.slice(0, 1).toUpperCase()}
-                </span>
-              )}
-              <div className="profile-titlebar-identity">
-                <div>
-                  {isEditor ? (
+                <div className="profile-titlebar-identity">
+                  <div>
                     <button aria-label={name?.trim() || persistedName ? `Edit stage name: ${name?.trim() || persistedName}` : "Add stage name"} className="dancer-profile-builder-identity" data-profile-editor-trigger="stageName" onClick={() => openEditorSection("stageName")} type="button">
                       <span className="dancer-profile-builder-field-copy"><small>Stage name</small><span className="dancer-profile-builder-name" id="dancer-profile-preview-heading">{name?.trim() || persistedName || "Tap to add"}</span></span>
                       <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6" /></svg>
                     </button>
-                  ) : <h1 id="dancer-profile-preview-heading">{previewName}</h1>}
-                </div>
-                <div className="profile-titlebar-context">
-                  {isEditor ? (
+                  </div>
+                  <div className="profile-titlebar-context">
                     <button aria-label={city?.trim() || persistedCity ? `Edit city: ${city?.trim() || persistedCity}` : "Add city"} className="dancer-profile-builder-city" data-profile-editor-trigger="city" onClick={() => openEditorSection("city")} type="button">
                       <span className="dancer-profile-builder-field-copy"><small>City</small><span>{city?.trim() || persistedCity || "Choose city"}</span></span>
                       <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6" /></svg>
                     </button>
-                  ) : <span className="profile-titlebar-city">{previewCity}</span>}
+                  </div>
                 </div>
-              </div>
-              <button
-                data-close-control="" aria-label={isEditor ? "Close profile editor" : "Close profile preview"}
-                className="public-profile-close"
-                disabled={isPhotoDeleting}
-                onClick={closePreview}
-                ref={closeRef}
-                type="button"
-              >
-                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 6 12 12M18 6 6 18" /></svg>
-              </button>
-            </header>
+                {closeControl}
+              </header>
+            ) : (
+              <>
+                <header className="profile-titlebar">
+                  <div className="profile-titlebar-controls">{closeControl}</div>
+                </header>
+                <div className="profile-portrait-info">
+                  <div className="profile-portrait-copy">
+                    <div className="profile-titlebar-person">
+                      <span className={`profile-titlebar-avatar${headerImage ? " has-photo" : ""}`}>
+                        {headerImage ? <img alt="" src={headerImage} /> : previewName.slice(0, 1).toUpperCase()}
+                      </span>
+                      <div className="profile-titlebar-identity">
+                        <h1 id="dancer-profile-preview-heading">{previewName}</h1>
+                        <span className="profile-titlebar-city">{previewCity}</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </>
+            )}
             {isEditor ? mediaUploads : (
               <DancerPhotoCarousel featured trackVideoViews={false} dancerId={typeof profile?.id === "string" ? profile.id : undefined} photos={photos} stageName={previewName} videos={videos} />
             )}

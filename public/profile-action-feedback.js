@@ -14,6 +14,29 @@
       && !doc.defaultView.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
   }
 
+  function profileTransition(backdrop, from, closing = false) {
+    if (!from || !motionAllowed(backdrop)) return;
+    const to = backdrop.getBoundingClientRect();
+    if (!from.width || !from.height || !to.width || !to.height ||
+        from.bottom <= to.top || from.top >= to.bottom || from.right <= to.left || from.left >= to.right) return;
+
+    // Scale uniformly and crop to the tapped rectangle to avoid stretching
+    // the portrait on wide screens. The card itself never moves.
+    const scale = Math.max(from.width / to.width, from.height / to.height);
+    const dx = from.left - to.left + (from.width - to.width) / 2;
+    const dy = from.top - to.top + (from.height - to.height) / 2;
+    const x = Math.max(0, (to.width - from.width / scale) / 2);
+    const y = Math.max(0, (to.height - from.height / scale) / 2);
+    const compact = {
+      translate: `${dx}px ${dy}px`, scale: String(scale),
+      clipPath: `inset(${y}px ${x}px round 24px)`, opacity: .25
+    };
+    const full = { translate: "0px 0px", scale: "1", clipPath: "inset(0px 0px round 0px)", opacity: 1 };
+    return backdrop.animate(closing ? [full, compact] : [compact, full], {
+      duration: closing ? 180 : 240, easing: "ease-out"
+    });
+  }
+
   function mediaLike(button, liked, count, pending) {
     const previous = likes.get(button);
     if (previous?.liked === liked) {
@@ -194,7 +217,7 @@
     };
   }
 
-  const api = { show, dismiss, goingTap, goingConfirmed, mediaLike, videoHeart, videoTap: mediaTap, profileMediaTap, captureMediaPosition };
+  const api = { show, dismiss, profileTransition, goingTap, goingConfirmed, mediaLike, videoHeart, videoTap: mediaTap, profileMediaTap, captureMediaPosition };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (typeof window !== "undefined") window.MyDancrActionFeedback = api;
 })();

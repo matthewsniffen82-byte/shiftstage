@@ -261,22 +261,22 @@ export default function VipDashboard({ account, onSignOut, signingOut, accountEr
     if (!venue || disabled || readSession()?.account?.id !== account.id || !data?.dancers.some(item => item.id === dancer.id)) return;
     setProfileIntent(previous => previous?.id === dancer.id && previous.venueId === venue.id ? previous : { id: dancer.id, venueId: venue.id });
   }
-  function openProfile(dancer: VipDancer, photoUrl?: string) {
+  function openProfile(dancer: VipDancer, photoUrl?: string, openingRect?: DOMRectReadOnly) {
     const current = data?.dancers.find(item => item.id === dancer.id);
     const slug = current && vipProfileSlug(current);
     if (!venue || !current || !slug || disabled || readSession()?.account?.id !== account.id) return false;
     setProfileRequestError("");
-    setProfileSelection({ id: current.id, slug, stageName: current.stage_name, photoUrl: photoUrl || (current.photoUrl?.startsWith("/api/internal/") ? "" : current.photoUrl) || "",
+    setProfileSelection({ openingRect, id: current.id, slug, stageName: current.stage_name, photoUrl: photoUrl || (current.photoUrl?.startsWith("/api/internal/") ? "" : current.photoUrl) || "",
       accountId: String(account.id), venueId: venue.id,
       actions: { following: isVipFollowing(current), notificationsEnabled: current.workingAlertsEnabled === true, going: false } });
     return true;
   }
-  function openRequestedDancer(request: VipRequest, dancer: VipRequest["dancers"][number], photoUrl?: string) {
+  function openRequestedDancer(request: VipRequest, dancer: VipRequest["dancers"][number], photoUrl?: string, openingRect?: DOMRectReadOnly) {
     if (disabled || !venue || !data || request.venue_id !== venue.id || readSession()?.account?.id !== account.id) return;
     const member = requestedProfileMember(data, request.id, dancer.id);
     if (!member) return;
     setProfileRequestError("");
-    setProfileSelection({ id: member.id, stageName: member.stageName, photoUrl, requestId: request.id, accountId: String(account.id), venueId: venue.id });
+    setProfileSelection({ openingRect, id: member.id, stageName: member.stageName, photoUrl, requestId: request.id, accountId: String(account.id), venueId: venue.id });
   }
   function addProfileToQueue() {
     if (!selectedProfile || !venue || !isVipRequestable(profileDancer) || locked.current || signingOut || loading || !draftsLoaded

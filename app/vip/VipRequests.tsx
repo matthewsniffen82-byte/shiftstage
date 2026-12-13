@@ -7,7 +7,7 @@ import VipDancerPhoto from "./VipDancerPhoto";
 type RequestActions = {
   busy?: boolean; venueName?: string; featured?: boolean;
   renderDancers?: (request: VipRequest) => ReactNode;
-  onOpenDancer?: (request: VipRequest, dancer: VipRequest["dancers"][number], photoUrl?: string) => void;
+  onOpenDancer?: (request: VipRequest, dancer: VipRequest["dancers"][number], photoUrl?: string, openingRect?: DOMRectReadOnly) => void;
   onReview?: (request: VipRequest, status: string) => Promise<void>;
   onRepeat?: (request: VipRequest) => void;
   onEdit?: (request: VipRequest) => void;
@@ -38,7 +38,7 @@ function RequestedDancers({ request, showCards, featured, onOpenDancer }: { requ
           <span className="vip-dancer-copy"><strong>{stageName}</strong></span>
         </>;
         return <li key={id} className="vip-dancer">{onOpenDancer
-          ? <button type="button" className="vip-profile-link" aria-label={`Open ${stageName} profile`} onClick={event => onOpenDancer(request, dancer, event.currentTarget.querySelector("img")?.currentSrc)}>{portrait}</button>
+          ? <button type="button" className="vip-profile-link" aria-label={`Open ${stageName} profile`} onClick={event => onOpenDancer(request, dancer, event.currentTarget.querySelector("img")?.currentSrc, event.currentTarget?.getBoundingClientRect?.())}>{portrait}</button>
           : portrait}</li>;
       })}
     </ul>

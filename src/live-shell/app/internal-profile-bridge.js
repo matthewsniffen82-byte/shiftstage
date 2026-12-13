@@ -313,28 +313,51 @@
         }
         window.requestAnimationFrame(observeProfileMediaSentinel);
       };
+      let avatarPending = true;
+      let primaryPending = Boolean(mainPhoto);
+      const syncAvatar = () => {
+        const avatar = document.getElementById("modalProfileAvatar");
+        if (!avatar) return;
+        const url = viewed.avatarPhotoUrl || (viewed.vipProfile && viewed.mainPhotoUrl);
+        const initials = avatar.querySelector("[data-dancer-avatar-border]");
+        if (viewed.vipProfile) {
+          // A tap can beat the card's own lazy image. Reserve its space and
+          // reveal initials only if both image requests finish without a photo.
+          avatar.style.visibility = !url && (avatarPending || primaryPending) ? "hidden" : "";
+          if (!url && previous?.mainPhotoUrl) {
+            avatar.classList.remove("has-photo");
+            avatar.style.removeProperty("background-image");
+            if (initials) initials.textContent = viewed.name.split(/\s+/).slice(0, 2).map(part => part[0]).join("").toUpperCase();
+          }
+        }
+        if (!url) return;
+        avatar.classList.add("has-photo");
+        avatar.style.backgroundImage = `url('${safeCssUrl(url)}')`;
+        avatar.style.setProperty("--custom-photo-position", avatarPhotoPosition(viewed.avatarPhotoFocalX, viewed.avatarPhotoFocalY));
+        if (initials) initials.textContent = "";
+      };
       const avatarReady = avatarRequest.then(avatarPhotoUrl => {
         if (sequence !== internalProfileLoadSequence) return;
+        avatarPending = false;
         internalProfileMediaIncomplete ||= !avatarPhotoUrl;
         viewed.avatarPhotoUrl = avatarPhotoUrl || "";
-        const avatar = document.getElementById("modalProfileAvatar");
-        if (avatar && viewed.avatarPhotoUrl) {
-          avatar.classList.add("has-photo");
-          avatar.style.backgroundImage = `url('${safeCssUrl(viewed.avatarPhotoUrl)}')`;
-          avatar.style.setProperty("--custom-photo-position", avatarPhotoPosition(viewed.avatarPhotoFocalX, viewed.avatarPhotoFocalY));
-          const initials = avatar.querySelector("[data-dancer-avatar-border]");
-          if (initials) initials.textContent = "";
-        }
+        syncAvatar();
       });
       const photosReady = Promise.all(source.photos.map(async photo => {
-        const result = await (photo.id === mainPhoto?.id ? primaryRequest : photoMedia(photo));
+        const isPrimary = photo.id === mainPhoto?.id;
+        const result = await (isPrimary ? primaryRequest : photoMedia(photo));
         if (sequence !== internalProfileLoadSequence) return;
         internalProfileMediaIncomplete ||= !result?.imageUrl;
-        if (!result?.imageUrl) return;
+        if (isPrimary) primaryPending = false;
+        if (!result?.imageUrl) {
+          if (isPrimary && viewed.vipProfile) syncAvatar();
+          return;
+        }
         loadedPhotos.set(photo.id, result);
-        if (photo.id === mainPhoto?.id) {
+        if (isPrimary) {
           viewed.mainPhotoUrl = result.imageUrl;
           viewed.mainPhotoSrcSet = result.imageSrcSet || "";
+          if (viewed.vipProfile && !viewed.avatarPhotoUrl) syncAvatar();
           setModalPhoto(portraitClass(-1), viewed.mainPhotoUrl);
           setProfileMainPhoto(viewed.mainPhotoUrl, viewed.mainPhotoSrcSet);
         }
@@ -353,17 +376,24 @@
         return { ok: true, videos: viewed.internalVideos };
       });
       citySelect.value = city;
-      if (!previous) openProfileModal(source.id);
-      else {
+      if (!previous) {
+        openProfileModal(source.id);
+        if (viewed.vipProfile && viewed.mainPhotoUrl) {
+          // Keep the authorized card visible under the full photo until it decodes.
+          document.body.style.setProperty("--profile-opening-photo", `url('${safeCssUrl(viewed.mainPhotoUrl)}')`);
+        }
+      } else {
         // A roster poll can change likes, request counts or availability. Keep
         // the selected tab, playing video and scroll position intact.
         syncInternalProfileDetails(previous, viewed);
         if (previous.mainPhotoUrl && !photos.some(photo => photo.imageUrl === previous.mainPhotoUrl)) {
+          document.body.style.removeProperty("--profile-opening-photo");
           setModalPhoto(portraitClass(-1), viewed.mainPhotoUrl);
           setProfileMainPhoto(viewed.mainPhotoUrl, viewed.mainPhotoSrcSet);
         }
         void loadProfileMyDancrTv(viewed);
       }
+      if (viewed.vipProfile) syncAvatar();
       publishPhotos();
       const identityCity = document.getElementById("modalCity");
       if (identityCity) identityCity.hidden = source.summaryOnly === true;
@@ -526,6 +556,9 @@
       internalVipRequest = null;
       internalProfileTargetId = "";
       delete document.body.dataset.internalVenueBrand;
+      document.body.style.removeProperty("--profile-opening-photo");
+      const avatar = document.getElementById("modalProfileAvatar");
+      if (avatar) avatar.style.visibility = "";
       document.body.style.removeProperty("--profile-media-tab-indicator-image");
       document.body.style.removeProperty("--internal-profile-accent");
       document.body.style.removeProperty("--internal-profile-on-accent");
@@ -579,6 +612,8 @@
 
     function initializeInternalProfileFrame() {
       if (!internalProfileFrameId) return;
+      // Prepare the same portrait styles before the first card opens.
+      void loadShellStyles("profile").catch(() => {});
       const profileModal = document.getElementById("profileModal");
       if (profileModal && !profileModal.querySelector(".internal-profile-powered-by")) {
         const credit = document.createElement("footer");

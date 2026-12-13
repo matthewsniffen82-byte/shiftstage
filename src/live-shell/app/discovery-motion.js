@@ -67,35 +67,17 @@
         backdrop.classList.remove("is-returning");
         backdrop.inert = false;
         if (!origin?.isConnected || reduced?.matches || !backdrop.animate || document.hidden) return;
-        const from = origin.getBoundingClientRect();
-        const to = backdrop.getBoundingClientRect();
-        if (!from.width || !from.height || !to.width || !to.height ||
-            from.bottom <= to.top || from.top >= to.bottom || from.right <= to.left || from.left >= to.right) return;
-
-        // Scale uniformly and crop to the tapped rectangle to avoid stretching
-        // the portrait on wide screens. The card itself never moves.
-        const scale = Math.max(from.width / to.width, from.height / to.height);
-        const dx = from.left - to.left + (from.width - to.width) / 2;
-        const dy = from.top - to.top + (from.height - to.height) / 2;
-        const x = Math.max(0, (to.width - from.width / scale) / 2);
-        const y = Math.max(0, (to.height - from.height / scale) / 2);
-        const compact = {
-          translate: `${dx}px ${dy}px`, scale: String(scale),
-          clipPath: `inset(${y}px ${x}px round 24px)`, opacity: .25
-        };
-        const full = { translate: "0px 0px", scale: "1", clipPath: "inset(0px 0px round 0px)", opacity: 1 };
-        if (!closing) {
-          play(backdrop, [compact, full], 240);
-          return;
-        }
+        const animation = window.MyDancrActionFeedback?.profileTransition?.(backdrop, origin.getBoundingClientRect(), closing);
+        if (!animation) return;
+        running.set(backdrop, animation);
+        if (!closing) return;
 
         // Release focus, media, and scroll lock synchronously. Only the visual
         // exit survives removal of .show and a quick reopen cancels it.
         backdrop.inert = true;
         backdrop.classList.add("is-returning");
-        const exit = play(backdrop, [full, compact], 180);
-        exit.onfinish = exit.oncancel = () => {
-          if (running.get(backdrop) !== exit) return;
+        animation.onfinish = animation.oncancel = () => {
+          if (running.get(backdrop) !== animation) return;
           backdrop.classList.remove("is-returning");
           backdrop.inert = false;
         };

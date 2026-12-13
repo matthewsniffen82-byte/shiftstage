@@ -32,6 +32,10 @@ html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profil
   clip-path: inset(0 round var(--profile-frame-radius, 18px));
 }
 
+html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profile-shell).profile-split-layout.profile-split-layout.profile-split-layout[data-profile-layout="portrait-details"] #modalImage {
+  background: var(--profile-opening-photo, none) center top / cover no-repeat !important;
+}
+
 /* Clip the photo's own paint layer too: the generic button glass otherwise
    leaves a rectangular backing behind its rounded parent on mobile. */
 html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profile-shell).profile-split-layout.profile-split-layout.profile-split-layout[data-profile-layout="portrait-details"] :is(.profile-featured-open, #modalImage) {
@@ -460,7 +464,7 @@ html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profil
 
 /* Use the media scroll card's compact admission geometry instead of stretching
    the button to fill the profile footer's action column. */
-html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profile-shell).profile-split-layout.profile-split-layout.profile-split-layout[data-profile-layout="portrait-details"] .profile-portrait-copy :is(.free-entry-cta, .profile-club-deal-qr-button, .vip-profile-queue-action, [data-internal-table-request]) {
+html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profile-shell).profile-split-layout.profile-split-layout.profile-split-layout[data-profile-layout="portrait-details"] .profile-portrait-copy :is(.free-entry-cta, .profile-club-deal-qr-button, .vip-profile-queue-action, .vip-profile-request-action, [data-internal-table-request]) {
   width: auto !important;
   min-width: var(--dancr-media-entry-min-width) !important;
   max-width: none !important;
@@ -557,17 +561,32 @@ html body.dancr-button-system #profileBackdrop #profileModal.profile-split-layou
   font-size: 16px !important;
 }
 
-html body.dancr-button-system #profileBackdrop #profileModal.profile-split-layout.profile-split-layout.profile-split-layout[data-profile-layout="portrait-details"] .profile-tonight-deal:has(.vip-profile-queue) {
-  width: 100% !important;
-  min-width: 0 !important;
+/* Put the request in the admission slot and let longer messages span the
+   footer. Keeping the existing wrappers preserves request state and events. */
+html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profile-shell).profile-split-layout.profile-split-layout.profile-split-layout[data-profile-layout="portrait-details"] :is(.profile-tonight-deal.vip-profile-request, .profile-tonight-deal:has(.vip-profile-queue), .vip-profile-queue) {
+  display: contents !important;
 }
-html body.dancr-button-system #profileBackdrop #profileModal.profile-split-layout.profile-split-layout.profile-split-layout[data-profile-layout="portrait-details"] .profile-portrait-copy .vip-profile-queue-action {
+html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profile-shell).profile-split-layout.profile-split-layout.profile-split-layout[data-profile-layout="portrait-details"] .profile-portrait-copy :is(.vip-profile-queue-action, .vip-profile-request-action) {
+  grid-area: 2 / 2 / 3 / 3 !important;
+  align-self: center;
+  pointer-events: auto;
   width: 100% !important;
   min-width: 0 !important;
   height: auto !important;
   max-height: none !important;
   padding-block: 8px !important;
   white-space: normal !important;
+}
+
+html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profile-shell).profile-split-layout.profile-split-layout.profile-split-layout[data-profile-layout="portrait-details"] .profile-portrait-copy :is(.vip-profile-request-hint, .vip-profile-queue .internal-profile-request-status) {
+  grid-column: 1 / -1 !important;
+  margin: 0 !important;
+  overflow-wrap: anywhere;
+  pointer-events: auto;
+}
+
+.profile-portrait-copy .vip-profile-queue .internal-profile-request-status:empty {
+  display: none !important;
 }
 
 html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profile-shell).profile-split-layout.profile-split-layout.profile-split-layout[data-profile-layout="portrait-details"] .profile-tonight-deal .profile-deal-availability-line {
@@ -676,6 +695,16 @@ html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profil
   --profile-action-bottom: 248px;
 }
 
+/* VIP links have Follow and Share without a calendar between them. Anchor
+   Share beside the name even when an availability message adds a row. */
+html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profile-shell).profile-split-layout.profile-split-layout.profile-split-layout[data-profile-layout="portrait-details"] .profile-portrait-copy:has(.is-vip-profile) .profile-actions-compact :is(.profile-action-share-slot, .profile-share-action) {
+  --profile-action-bottom: calc(100% - 36px);
+}
+
+html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profile-shell).profile-split-layout.profile-split-layout.profile-split-layout[data-profile-layout="portrait-details"] .profile-portrait-copy:has(.is-vip-profile) .profile-actions-compact :is(#followBtn, [data-follow-control]) {
+  --profile-action-bottom: calc(100% + 16px);
+}
+
 html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profile-shell).profile-split-layout.profile-split-layout.profile-split-layout[data-profile-layout="portrait-details"] .profile-actions-compact .profile-action-icon-control:focus-visible {
   outline: 2px solid var(--dancr-color-text-primary, #fff) !important;
   outline-offset: -3px !important;
@@ -721,22 +750,46 @@ html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profil
   grid-area: 12 / 1 / 13 / -1 !important;
 }
 
-/* Replacing a count or a checkmark cannot restart the entrance. */
+/* The private dashboard preview has identity and media, but no shift or metrics. */
+.dancer-profile-preview-overlay .profile-portrait-copy {
+  grid-template-rows: auto !important;
+}
+
+.dancer-profile-preview-overlay .profile-portrait-copy .profile-titlebar-city {
+  padding: 0 !important;
+  border: 0 !important;
+  background: none !important;
+}
+
+.dancer-profile-preview-overlay .profile-split-layout > .dancer-profile-preview-status {
+  grid-row: 11 !important;
+}
+
+/* Run the entrance on the stable container. A new count, request button or
+   shift card inherits the current fade instead of starting over on refresh. */
 @media (prefers-reduced-motion: no-preference) {
-  :is(#profileBackdrop.show #profileModal, .public-profile-shell[data-public-profile-page])
-    .profile-portrait-copy:not(:has(> .is-internal))
-    :is(.profile-portrait-person, .profile-titlebar-person, .profile-shift-card, .profile-tonight-deal,
-        .profile-action-icon-control, .profile-activity-metrics, .profile-header-metrics) {
-    opacity: var(--profile-detail-opacity, 1) !important;
-    animation: profile-details-in 210ms ease-out var(--profile-detail-delay, 0ms) backwards;
+  :is(#profileBackdrop.show #profileModal, .public-profile-shell:not([aria-busy="true"])) > .profile-portrait-info > .profile-portrait-copy {
+    animation:
+      profile-identity-in 210ms ease-out backwards,
+      profile-shift-in 210ms ease-out 80ms backwards,
+      profile-actions-in 210ms ease-out 170ms backwards;
+  }
+
+  .profile-portrait-copy > :is(.profile-portrait-person, .profile-titlebar-person) {
+    opacity: var(--profile-identity-opacity, 1) !important;
   }
 
   .profile-portrait-copy > .profile-shift-card {
-    --profile-detail-delay: 80ms;
+    opacity: var(--profile-shift-opacity, 1) !important;
   }
 
-  .profile-portrait-copy :is(.profile-tonight-deal, .profile-action-icon-control, .profile-activity-metrics, .profile-header-metrics) {
-    --profile-detail-delay: 170ms;
+  .profile-portrait-copy :is(.profile-tonight-deal, .profile-action-icon-control, .profile-activity-metrics, .profile-header-metrics,
+      .vip-profile-request-action, .vip-profile-queue-action, .vip-profile-request-hint, .vip-profile-queue .internal-profile-request-status) {
+    opacity: var(--profile-actions-opacity, 1) !important;
+  }
+
+  .profile-portrait-copy :is(.vip-profile-request-action, .vip-profile-queue-action):disabled {
+    opacity: calc(.6 * var(--profile-actions-opacity, 1)) !important;
   }
 }
 }
@@ -760,15 +813,37 @@ html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profil
   }
 }
 
-/* Shared button styles pin opacity with !important. Animate its numeric
-   input so the buttons can fade with the rest of the portrait. */
-@property --profile-detail-opacity {
+/* Shared button styles pin opacity with !important. Animate the inherited
+   values so each group can fade without changing the photo or the controls. */
+@property --profile-identity-opacity {
   syntax: "<number>";
-  inherits: false;
+  inherits: true;
   initial-value: 1;
 }
 
-@keyframes profile-details-in {
-  from { --profile-detail-opacity: 0; }
-  to { --profile-detail-opacity: 1; }
+@property --profile-shift-opacity {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
+
+@property --profile-actions-opacity {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
+
+@keyframes profile-identity-in {
+  from { --profile-identity-opacity: 0; }
+  to { --profile-identity-opacity: 1; }
+}
+
+@keyframes profile-shift-in {
+  from { --profile-shift-opacity: 0; }
+  to { --profile-shift-opacity: 1; }
+}
+
+@keyframes profile-actions-in {
+  from { --profile-actions-opacity: 0; }
+  to { --profile-actions-opacity: 1; }
 }

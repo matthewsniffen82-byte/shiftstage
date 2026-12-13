@@ -41,19 +41,22 @@ function fixture() {
   return { ...context, identity, metrics, shift, request, sync: context.syncProfilePortraitDetails };
 }
 
-test('all profile cards share the portrait layout while editor previews retain their layout', () => {
+test('guest profiles, VIP, staff, table and private previews share the portrait layout', () => {
   const opening = source.slice(source.indexOf('    function openProfileModal('), source.indexOf('      profileModal.removeAttribute(')) + '\n}';
-  for (const [profile, preview, expected] of [
-    [{}, false, 'portrait-details'], [{ vipProfile: true }, false, 'portrait-details'],
-    [{ internalRoster: true, vipProfile: true }, false, 'portrait-details'],
-    [{ internalRoster: true }, false, 'portrait-details'], [{ internalRoster: true, internalGuestProfile: true }, false, 'portrait-details'],
-    [{ vipProfile: true }, true, ''],
+  for (const [profile, preview] of [
+    [{}, false], [{ vipProfile: true }, false], [{ internalRoster: true, vipProfile: true }, false],
+    [{ internalRoster: true }, false], [{ internalRoster: true, internalGuestProfile: true }, false],
+    [{ id: 'private' }, true], [{ vipProfile: true }, true],
   ]) {
     const profileModal = { dataset: {}, querySelector: () => null };
     const context = { profileModal, findProfile: () => profile, citySelect: { value: 'Las Vegas' } };
     vm.runInNewContext(opening, context);
     context.openProfileModal('dancer', { preview });
-    assert.equal(profileModal.dataset.profileLayout, expected);
+    assert.equal(profileModal.dataset.profileLayout, 'portrait-details');
+    if (preview) {
+      assert.equal(profileModal.dataset.analyticsDancerId, '');
+      assert.equal(profileModal.dataset.publicDancerId, '');
+    }
   }
 });
 

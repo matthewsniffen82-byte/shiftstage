@@ -102,7 +102,6 @@ export default function PublicDancerProfile({ profile, tvVideos, activeDeals = [
     </div>
   ) : null;
 
-  const portraitDetails = (!preview || embedded) && !vipRequest;
   const profileIdentity = (
     <div className="profile-titlebar-person">
       <div
@@ -200,7 +199,7 @@ export default function PublicDancerProfile({ profile, tvVideos, activeDeals = [
     <DancerProfileActions
       preview={preview && !embedded}
       showSocialActions={!embedded}
-      showInlineStatus={!portraitDetails}
+      showInlineStatus={false}
       goingEndpoint={goingEndpoint}
       vipRequest={vipRequest}
       dancerId={profile.id}
@@ -212,13 +211,6 @@ export default function PublicDancerProfile({ profile, tvVideos, activeDeals = [
         isActive: isActiveNow(shift),
       }))}
     >
-      {!portraitDetails ? workingStatus : null}
-
-      {vipRequest ? <VipProfileRequest dancerId={profile.id} stageName={profile.stageName} returnHref={vipReturnHref}>
-        {admissionAction}
-      </VipProfileRequest> : !portraitDetails ? admissionAction : null}
-
-
       {!activeShift && actionVenue ? (
         <div
           aria-label="Club travel actions"
@@ -238,7 +230,7 @@ export default function PublicDancerProfile({ profile, tvVideos, activeDeals = [
       metricsUnavailable={profile.metricsUnavailable}
       key={profile.id}
     >
-      <main className="public-profile-shell profile-split-layout" data-profile-layout={portraitDetails ? "portrait-details" : undefined} data-venue-brand={activeShift?.venueSlug} data-public-dancer-id={preview ? undefined : profile.id} data-public-profile-page={preview ? undefined : true}>
+      <main className="public-profile-shell profile-split-layout" data-profile-layout="portrait-details" data-venue-brand={activeShift?.venueSlug} data-public-dancer-id={preview ? undefined : profile.id} data-public-profile-page={preview ? undefined : true}>
         {!preview ? <ProfileViewTracker
           dancerId={profile.id}
           hasSchedule={Boolean(activeShift)}
@@ -261,29 +253,27 @@ export default function PublicDancerProfile({ profile, tvVideos, activeDeals = [
               </div>
             </details>
           </div>
-          {!portraitDetails ? profileIdentity : null}
-          {!portraitDetails ? profileMetrics : null}
         </header>
 
-        {portraitDetails ? (
-          <div className="profile-portrait-info">
-            <div className="profile-portrait-copy">
-              {profileIdentity}
-              {workingStatus}
-              {admissionAction}
-              {profileMetrics}
-              {profileActions}
-            </div>
+        <div className="profile-portrait-info">
+          <div className="profile-portrait-copy">
+            {profileIdentity}
+            {workingStatus}
+            {vipRequest ? (
+              <VipProfileRequest dancerId={profile.id} stageName={profile.stageName} returnHref={vipReturnHref}>
+                {admissionAction}
+              </VipProfileRequest>
+            ) : admissionAction}
+            {profileMetrics}
+            {profileActions}
           </div>
-        ) : null}
+        </div>
 
-        {portraitDetails ? <DancerProfileActionStatus /> : null}
+        <DancerProfileActionStatus />
 
         {profile.metricsUnavailable || secondaryUnavailable ? (
           <p role="status">Some profile details are temporarily unavailable. Reload the page to try again.</p>
         ) : null}
-
-        {!portraitDetails ? profileActions : null}
 
         <DancerPhotoCarousel
           preview={preview}

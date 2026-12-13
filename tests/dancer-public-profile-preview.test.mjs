@@ -32,7 +32,7 @@ const PublicProfile = load('app/dancers/[slug]/PublicDancerProfile.tsx', publicM
 test('public page and preview retain the same identity, media and activity components', () => {
   const live = walk(PublicProfile({ profile, tvVideos: [] }));
   const preview = walk(PublicProfile({ profile, tvVideos: [], preview: true }));
-  const layout = nodes => nodes.filter(n => n.props?.className && !['profile-portrait-info', 'profile-portrait-copy'].includes(n.props.className)).map(n => [n.type, n.props.className]).sort((a, b) => a[1].localeCompare(b[1]));
+  const layout = nodes => nodes.filter(n => n.props?.className).map(n => [n.type, n.props.className]);
   assert.deepEqual(layout(preview), layout(live));
   assert.equal(preview.find(n => n.type === 'DancerFollowStateProvider').props.initialFollowerCount, 23);
   assert.equal(preview.find(n => n.type === 'Gallery').props.featured, true);
@@ -40,7 +40,8 @@ test('public page and preview retain the same identity, media and activity compo
   assert.equal(preview.find(n => n.type === 'Gallery').props.preview, true);
   assert.equal(live.filter(n => n.type === 'Tracker').length, 1);
   assert.equal(live.find(n => n.type === 'main').props['data-profile-layout'], 'portrait-details');
-  assert.equal(preview.find(n => n.type === 'main').props['data-profile-layout'], undefined);
+  assert.equal(preview.find(n => n.type === 'main').props['data-profile-layout'], 'portrait-details');
+  assert.equal(preview.find(n => n.type === 'main').props['data-public-profile-page'], undefined);
   assert.equal(preview.filter(n => n.type === 'Tracker').length, 0);
   assert.equal(preview.find(n => n.type === 'main').props['data-public-dancer-id'], undefined);
   assert.equal(preview.find(n => n.type === 'DancerProfileActions').props.preview, true);
@@ -115,8 +116,10 @@ test('preview follow, going, report and share controls cannot load customer stat
   const actions = load('app/dancers/[slug]/DancerProfileActions.tsx', { react: hooks }, globals);
   const nodes = walk(actions.DancerProfileActions({ dancerId: 'owner', shifts: [{ id: 'shift', isActive: true }], preview: true }));
   effects.splice(0).forEach(fn => fn());
-  nodes.find(n => n.props?.['data-follow-control'] === 'text').props.onClick();
-  nodes.find(n => n.props?.className?.includes('profile-action-going')).props.onClick();
+  const follow = nodes.find(n => n.props?.['data-follow-control'] === 'text');
+  const going = nodes.find(n => n.props?.className?.includes('profile-action-going'));
+  follow.props.onClick({ currentTarget: follow });
+  going.props.onClick({ currentTarget: going });
   context.mediaFollowAction.current();
   const report = walk(actions.DancerReportControl({ dancerId: 'owner', profileName: 'Kay', preview: true }));
   const before = setters.length;
