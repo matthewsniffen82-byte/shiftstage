@@ -226,6 +226,9 @@ body.dancr-button-system main#dancer-dashboard .dancer-profile-workspace .dancer
   html body.dancr-button-system #dancer-dashboard .dancer-setup-media .dancer-media-status-badge[data-text]:is([data-status='draft'],[data-status='needs_changes']) .dancer-media-status-face {
     bottom:6px; padding:2px; white-space:normal; text-wrap:balance; overflow-wrap:normal;
   }
+  html body.dancr-button-system #dancer-dashboard .dancer-setup-media .dancer-media-status-badge[data-text][data-status='draft'] .dancer-media-status-face {
+    right:4px; margin-inline:auto;
+  }
   @container (max-width:103px) {
     .dancer-media-status-badge[data-status='pending'] .dancer-media-status-full { display:none; }
     .dancer-media-status-badge[data-status='pending'] .dancer-media-status-short { display:inline; }

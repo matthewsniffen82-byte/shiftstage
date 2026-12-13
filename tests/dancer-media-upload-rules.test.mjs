@@ -168,6 +168,18 @@ test('signup badges use the full width at the bottom of each card', () => {
   assert.equal(rule(css,"[data-status='approved'] .dancer-media-status-face").color,'var(--dancr-color-success)');
 });
 
+test('Ready for review is centered at the bottom of signup cards in both the strip and full grid', () => {
+  const css = source('dancer-media-library.css');
+  const badge = '.dancer-media-status-badge[data-text]';
+  const setup = '.dancer-setup-media ' + badge;
+  const base = rule(css, setup + ' .dancer-media-status-face');
+  const draft = rule(css, setup + "[data-status='draft'] .dancer-media-status-face");
+  assert.equal(rule(css, '#dancer-dashboard ' + badge + ' .dancer-media-status-face').width, 'max-content');
+  assert.equal(base['max-width'], 'calc(100% - 8px)');
+  assert.equal(draft.right, base.left);
+  assert.equal(draft['margin-inline'], 'auto');
+});
+
 test('signup shows the full draft and delayed labels on narrow cards and only shortens pending approval', () => {
   const css = source('dancer-media-library.css');
   const face = rule(css, ".dancer-setup-media .dancer-media-status-badge[data-text]:is([data-status='draft'],[data-status='needs_changes']) .dancer-media-status-face");
