@@ -7890,7 +7890,7 @@ body.dancr-button-system #results.venue-profile-overlay .venue-detail .venue-act
 body.dancr-button-system #results.venue-profile-overlay .venue-activity-section > .roster-participation-note {
   /* The section grid supplies 7px of the directory’s 8px spacing on each side. */
   margin: 1px 0;
-  text-align: left;
+  text-align: center;
 }
 
 body.dancr-button-system #results.venue-profile-overlay .venue-detail

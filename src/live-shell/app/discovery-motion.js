@@ -7,11 +7,12 @@
       let previousWorking;
       let inbox;
       let profileCard;
+      let clubOpening;
 
-      function play(element, frames, duration) {
+      function play(element, frames, duration, options = {}) {
         if (!element?.animate || reduced?.matches || document.hidden) return;
         running.get(element)?.cancel();
-        const animation = element.animate(frames, { duration, easing: "ease-out" });
+        const animation = element.animate(frames, { duration, easing: "ease-out", ...options });
         running.set(element, animation);
         return animation;
       }
@@ -43,6 +44,31 @@
           });
           lineups.set(card, current);
         });
+      }
+
+      function cancelClubProfile() {
+        // Back and tab changes reuse the animated container for the next list.
+        clubOpening?.cancel();
+        clubOpening = undefined;
+      }
+
+      function clubProfile(container, from) {
+        cancelClubProfile();
+        if (reduced?.matches || document.hidden) return;
+        const hero = container.querySelector(".venue-detail .club-brand-hero");
+        if (!hero) return;
+        clubOpening = window.MyDancrActionFeedback?.profileTransition?.(container, from);
+        // Match the dancer entrance. Animate the action groups so disabled
+        // buttons retain their own opacity and the back button stays visible.
+        for (const [selector, delay] of [
+          [".club-brand-name", 0],
+          [".club-brand-address, .club-brand-location", 80],
+          [".club-card-entry, .club-secondary-actions", 170]
+        ]) {
+          hero.querySelectorAll(selector).forEach(node => {
+            play(node, [{ opacity: 0 }, { opacity: 1 }], 210, { delay, fill: "backwards" });
+          });
+        }
       }
 
       function notifications(button, account, items) {
@@ -79,5 +105,5 @@
         };
       }
 
-      return { working, clubs, notifications, profile };
+      return { working, clubs, clubProfile, cancelClubProfile, notifications, profile };
     })();

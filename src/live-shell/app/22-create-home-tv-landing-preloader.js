@@ -272,6 +272,8 @@
         showToast("Club profile not found");
         return;
       }
+      // The directory and the full club reuse #results, so measure before rendering.
+      const openingRect = options.sourceCard?.getBoundingClientRect();
       if (!selectedVenueName) {
         venueProfileSavedScrollY = window.scrollY || 0;
         venueProfileReturnContext = captureProfileReturnContext(options.returnTo || "");
@@ -304,6 +306,7 @@
       render();
       syncOverlayScrollLock();
       focusVenueProfileStart(options);
+      globalThis.MyDancrDiscoveryMotion?.clubProfile?.(results, openingRect);
     }
 
     function focusVenueProfileStart({ showFocusRing = false } = {}) {
@@ -465,7 +468,10 @@
       if (venueProfileLink) {
         event.preventDefault();
         event.stopPropagation();
-        openVenueFromName(venueProfileLink.dataset.openVenueProfile, { showFocusRing: event.detail === 0 });
+        openVenueFromName(venueProfileLink.dataset.openVenueProfile, {
+          showFocusRing: event.detail === 0,
+          sourceCard: venueProfileLink.closest(".club-brand-card")
+        });
         return;
       }
       const unavailableCardQr = event.target.closest('[data-card-action-slot="qr"][data-card-qr-label]');

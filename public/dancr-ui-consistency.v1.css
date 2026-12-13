@@ -2368,7 +2368,7 @@ html body.dancer-directory-active.dancr-button-system > .app main.stack > sectio
   font-size: 12px;
   font-weight: 400;
   line-height: 1.45;
-  text-align: left;
+  text-align: center;
 }
 
 /* Photo and video collections share comfortable spacing across discovery, dashboards,
@@ -2813,7 +2813,7 @@ html body.dancr-button-system > .app main.stack > section.stack > .venue-directo
   font-size: 12px;
   font-weight: 400;
   line-height: 1.5;
-  text-align: left;
+  text-align: center;
 }
 html body.dancr-button-system > .app main.stack > section.stack:has(> #results:is(.home-venue-discovery-feed, .venue-card-grid, .home-tv-feed):not(.venue-profile-overlay))
   > .venue-directory-roster-note {

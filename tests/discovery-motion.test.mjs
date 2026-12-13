@@ -80,6 +80,63 @@ test("deep links, removed dancers and off-screen origins never leave an exit ove
   assert.equal(backdrop.inert, false);
 });
 
+function clubFixture() {
+  const f = fixture();
+  const name = element(), street = element(), city = element(), actions = element(), entry = element();
+  const groups = new Map([
+    [".club-brand-name", [name]],
+    [".club-brand-address, .club-brand-location", [street, city]],
+    [".club-card-entry, .club-secondary-actions", [entry, actions]],
+  ]);
+  const hero = { querySelectorAll: selector => groups.get(selector) };
+  const results = { ...element(), querySelector: selector => selector === ".venue-detail .club-brand-hero" ? hero : null };
+  return { ...f, results, name, street, city, actions, entry };
+}
+
+test("a club expands from the original card before revealing its details on the dancer timeline", () => {
+  const { context, results, motion, name, street, city, actions, entry } = clubFixture();
+  const card = element(12, 180, 366, 348);
+  const expected = feedback.profileTransition(element(), card.getBoundingClientRect());
+  const navigation = read("app/22-create-home-tv-landing-preloader.js");
+  Object.assign(context, {
+    URL, results, selectedVenueName: null, citySelect: { value: "Las Vegas" }, homeBottomTv: null,
+    resolveVenueByName: () => ({ id: "rhino", slug: "rhino" }), captureProfileReturnContext: () => null,
+    loadLiveDiscovery() {}, syncOverlayScrollLock() {}, focusVenueProfileStart() {},
+    deactivateHomeDiscoveryFeed() { card.getBoundingClientRect = () => assert.fail("measure before removing the card"); },
+    render() { assert.equal(results.animations.length, 0); },
+  });
+  Object.assign(context.window, { location: { href: "https://example.test/" }, history: { replaceState() {} } });
+  context.document.querySelectorAll = () => [];
+  vm.runInContext(navigation.slice(navigation.indexOf("    function openVenueFromName("), navigation.indexOf("    function focusVenueProfileStart(")), context);
+  context.openVenueFromName("rhino", { sourceCard: card });
+  const [opening] = results.animations;
+  assert.deepEqual(opening.frames, expected.frames);
+  assert.deepEqual(opening.options, expected.options);
+  for (const [node, delay] of [[name, 0], [street, 80], [city, 80], [actions, 170], [entry, 170]]) {
+    const [fade] = node.animations;
+    assert.deepEqual({ ...fade.options }, { duration: 210, delay, easing: "ease-out", fill: "backwards" });
+    assert.equal(fade.frames[0].opacity, 0);
+    assert.equal(fade.frames[1].opacity, 1);
+  }
+  assert.doesNotMatch(read("app/20-render.js"), /\.clubProfile\b/, "refreshes never trigger a second entrance");
+  motion.cancelClubProfile();
+  assert.ok(opening.cancelled, "an immediate exit releases the shared results surface");
+});
+
+test("club deep links only fade the details and reduced motion or hidden pages skip the entrance", () => {
+  const { motion, results, name, reduced, context } = clubFixture();
+  motion.clubProfile(results);
+  assert.equal(results.animations.length, 0);
+  assert.equal(name.animations.length, 1);
+  reduced.matches = true;
+  motion.clubProfile(results, element().getBoundingClientRect());
+  reduced.matches = false;
+  context.document.hidden = true;
+  motion.clubProfile(results, element().getBoundingClientRect());
+  assert.equal(results.animations.length, 0);
+  assert.equal(name.animations.length, 1);
+});
+
 test("only complete live increases highlight counts, after the filter render and within the same scope", () => {
   const f = fixture();
   const badge = f.targets[2];

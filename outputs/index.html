@@ -45425,11 +45425,12 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       let previousWorking;
       let inbox;
       let profileCard;
+      let clubOpening;
 
-      function play(element, frames, duration) {
+      function play(element, frames, duration, options = {}) {
         if (!element?.animate || reduced?.matches || document.hidden) return;
         running.get(element)?.cancel();
-        const animation = element.animate(frames, { duration, easing: "ease-out" });
+        const animation = element.animate(frames, { duration, easing: "ease-out", ...options });
         running.set(element, animation);
         return animation;
       }
@@ -45461,6 +45462,31 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
           });
           lineups.set(card, current);
         });
+      }
+
+      function cancelClubProfile() {
+        // Back and tab changes reuse the animated container for the next list.
+        clubOpening?.cancel();
+        clubOpening = undefined;
+      }
+
+      function clubProfile(container, from) {
+        cancelClubProfile();
+        if (reduced?.matches || document.hidden) return;
+        const hero = container.querySelector(".venue-detail .club-brand-hero");
+        if (!hero) return;
+        clubOpening = window.MyDancrActionFeedback?.profileTransition?.(container, from);
+        // Match the dancer entrance. Animate the action groups so disabled
+        // buttons retain their own opacity and the back button stays visible.
+        for (const [selector, delay] of [
+          [".club-brand-name", 0],
+          [".club-brand-address, .club-brand-location", 80],
+          [".club-card-entry, .club-secondary-actions", 170]
+        ]) {
+          hero.querySelectorAll(selector).forEach(node => {
+            play(node, [{ opacity: 0 }, { opacity: 1 }], 210, { delay, fill: "backwards" });
+          });
+        }
       }
 
       function notifications(button, account, items) {
@@ -45497,7 +45523,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         };
       }
 
-      return { working, clubs, notifications, profile };
+      return { working, clubs, clubProfile, cancelClubProfile, notifications, profile };
     })();
 
 
@@ -63620,6 +63646,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       updateTabCounts(city);
       updateHomeLiveSummary(city);
       const expectsVenueProfile = activeTab === "venues" && Boolean(selectedVenueName);
+      if (!expectsVenueProfile) globalThis.MyDancrDiscoveryMotion?.cancelClubProfile?.();
       const discoveryRefresh = document.getElementById("discoveryRefresh");
       if (discoveryRefresh) discoveryRefresh.hidden = !["dancers", "tv", "venues"].includes(activeTab) || expectsVenueProfile;
       syncDiscoveryRefreshButtons();
@@ -66167,6 +66194,8 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         showToast("Club profile not found");
         return;
       }
+      // The directory and the full club reuse #results, so measure before rendering.
+      const openingRect = options.sourceCard?.getBoundingClientRect();
       if (!selectedVenueName) {
         venueProfileSavedScrollY = window.scrollY || 0;
         venueProfileReturnContext = captureProfileReturnContext(options.returnTo || "");
@@ -66199,6 +66228,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       render();
       syncOverlayScrollLock();
       focusVenueProfileStart(options);
+      globalThis.MyDancrDiscoveryMotion?.clubProfile?.(results, openingRect);
     }
 
     function focusVenueProfileStart({ showFocusRing = false } = {}) {
@@ -66360,7 +66390,10 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       if (venueProfileLink) {
         event.preventDefault();
         event.stopPropagation();
-        openVenueFromName(venueProfileLink.dataset.openVenueProfile, { showFocusRing: event.detail === 0 });
+        openVenueFromName(venueProfileLink.dataset.openVenueProfile, {
+          showFocusRing: event.detail === 0,
+          sourceCard: venueProfileLink.closest(".club-brand-card")
+        });
         return;
       }
       const unavailableCardQr = event.target.closest('[data-card-action-slot="qr"][data-card-qr-label]');

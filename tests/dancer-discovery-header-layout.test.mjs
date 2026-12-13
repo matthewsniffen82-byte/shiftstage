@@ -179,17 +179,20 @@ test("dancer introduction has consistent gaps and no floating baseline-aligned c
   assert.equal(values(head + " > #tabCount").padding, "0");
 });
 
-test("the one-sentence discovery note keeps 8px separation independently of the card gaps", () => {
+test("the participation note is centered on Dancers, TV, Clubs and the open club with the same spacing", () => {
   const notes = [...liveShell.matchAll(/<p class="roster-participation-note(?: venue-directory-roster-note)?">([^<]*)<\/p>/g)];
   assert.equal(notes.length, 3, "dancer directory, club directory and club profile");
   for (const note of notes) assert.equal(note[1], "Only participating MyDancr dancers are shown.");
-  assert.match(aesthetic, /\.venue-activity-section > \.roster-participation-note \{[^}]*margin: 1px 0;/);
+  assert.match(aesthetic, /\.venue-activity-section > \.roster-participation-note \{[^}]*margin: 1px 0;[^}]*text-align: center;/);
   const prefix = "html body.dancer-directory-active.dancr-button-system > .app main.stack > section.stack > #results.home-dancer-grid > ";
   const rules = new Map();
   consistency.walkRules((rule) => {
     if (rule.parent.type === "root") rules.set(rule.selector.replace(/\s+/g, " "), rule);
   });
   const note = rules.get(prefix + ".roster-participation-note");
+  const shared = rules.get("html body.dancr-button-system > .app main.stack > section.stack > .venue-directory-roster-note");
+  for (const rule of [note, shared]) assert.equal(rule.nodes.find(node => node.prop === "text-align").value, "center");
+  assert.ok([...rules.keys()].some(selector => selector.includes(".home-venue-discovery-feed, .venue-card-grid, .home-tv-feed") && selector.endsWith("> .venue-directory-roster-note")));
   const filters = rules.get(prefix + ".dancer-directory-filters");
   assert.ok(note);
   assert.ok(filters);

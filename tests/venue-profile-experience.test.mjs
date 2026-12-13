@@ -22,7 +22,7 @@ test("legacy venue URLs resolve real production data before redirecting to the c
   );
 });
 
-test("the canonical in-app venue page is dedicated to the selected club and its live production data", () => {
+test("the canonical in-app venue page is dedicated to the selected club and its live production data", async () => {
   const venueDetail = liveApp.match(
     /function venueDetailPage\(venue\) \{[\s\S]*?\n    \}/,
   )?.[0] || "";
@@ -33,15 +33,15 @@ test("the canonical in-app venue page is dedicated to the selected club and its 
     /const tonight = localProfiles[\s\S]*?isWorkingTonight\(profile\)/,
   );
   assert.match(venueDetail, /recordVenuePageEvent\(\{ venueId: venue\.id, eventType: "page_view", source: "venue_page" \}\)/);
-  assert.match(venueDetail, /venue-hero-summary[\s\S]*?venue-hero-body[\s\S]*?venueOfferMarkup\(venue\)/);
+  assert.match(venueDetail, /venue-hero club-brand-hero[\s\S]*?club-card-information[\s\S]*?class="club-card-entry">\$\{venueOfferMarkup\(venue\)\}/);
   assert.doesNotMatch(venueDetail, /venueOfferStatusMarkup|venue-detail-club-deal-status|Active tonight/);
   assert.doesNotMatch(venueDetail, /\/api\/public\/maps\/embed\?address=|<iframe/i);
   assert.match(venueDetail, /const venueValue = escapeOptionValue\(venue\.id \|\| venue\.name\)/);
-  assert.match(venueDetail, /class="venue-secondary-actions profile-actions-compact"[\s\S]*?class="action-btn secondary follow-venue-btn[\s\S]*?data-venue-follow="\$\{venueValue\}"[\s\S]*?class="action-btn secondary venue-detail-share[^"]*"[\s\S]*?data-share-venue="\$\{venueValue\}"/);
-  assert.match(venueDetail, /venueDirectionsMarkup\(\{ venue, className: "venue-address-directions", city \}\)/);
-  assert.match(venueDetail, /class="venue-identity-meta"[\s\S]*?class="venue-identity-location"><span class="meta">[\s\S]*?details\.city[\s\S]*?details\.state[\s\S]*?venue-identity-distance[\s\S]*?details\.distanceLabel/);
-  assert.match(venueDetail, /<h2 id="venueDetailName" class="venue-detail-accessible-name">\$\{escapeHtml\(details\.name\)\}<\/h2>[\s\S]*?class="venue-identity-meta"/);
-  assert.match(venueDetail, /details\.address \? `<div class="venue-address-line"><span>[\s\S]*?escapeHtml\(details\.address\)[\s\S]*?: ""/);
+  assert.match(venueDetail, /class="club-secondary-actions"[\s\S]*?class="follow-venue-btn club-secondary-action[\s\S]*?data-venue-follow="\$\{venueValue\}"[\s\S]*?class="venue-detail-share club-secondary-action"[\s\S]*?data-share-venue="\$\{venueValue\}"/);
+  assert.match(venueDetail, /venueDirectionsMarkup\(\{ venue, className: "venue-address-directions club-secondary-action", city \}\)/);
+  assert.match(venueDetail, /const locality = \[details\.city, \[details\.state, postalCode\][\s\S]*?class="club-brand-location">\$\{escapeHtml\(locality\)\}[\s\S]*?details\.distanceLabel/);
+  assert.match(venueDetail, /class="club-card-copy">\s*<h2 id="venueDetailName" class="club-brand-name">\$\{escapeHtml\(details\.name\)\}<\/h2>/);
+  assert.match(venueDetail, /streetAddress \? `<p class="club-brand-address">\$\{escapeHtml\(streetAddress\)\}<\/p>[\s\S]*?: ""/);
   assert.equal((venueDetail.match(/actionIconMarkup\("pin"\)/g) || []).length, 0);
   assert.equal((venueDetail.match(/venueDirectionsMarkup\(/g) || []).length, 1);
   assert.doesNotMatch(venueDetail, /Address unavailable|venue-address-tile-no-address/);
@@ -51,18 +51,19 @@ test("the canonical in-app venue page is dedicated to the selected club and its 
   assert.doesNotMatch(venueDetail, /details\.description|venue-confirmed shifts|nightlife venue in/);
   assert.doesNotMatch(venueDetail, /<div class="info-tile"><strong>Hours/);
   assert.match(venueDetail, /<span>Working now\$\{roster\.count === null/);
-  assert.match(venueDetail, /class="venue-info venue-location-section"[\s\S]*?class="venue-location-actions venue-primary-actions"[\s\S]*?venue-address-directions/);
+  assert.match(venueDetail, /class="club-card-information"[\s\S]*?class="club-secondary-actions" aria-label="Club actions"[\s\S]*?venue-address-directions/);
   assert.doesNotMatch(venueDetail, /rideMarkup|uberRideLinkMarkup/);
-  assert.match(aesthetic, /\.venue-primary-actions \{\s+grid-template-columns: minmax\(0, 1fr\) !important;/);
+  const brand = await readFile(new URL("../public/club-brand-cards.css", import.meta.url), "utf8");
+  assert.match(brand, /\.club-secondary-actions \{[^}]*grid-template-columns: 46px !important;/);
   assert.ok(venueDetail.indexOf("${venueOfferMarkup(venue)}") < venueDetail.indexOf("${activitySections}"));
-  assert.ok(venueDetail.indexOf("venue-location-section") < venueDetail.indexOf("${activitySections}"));
-  assert.ok(venueDetail.indexOf("venue-location-section") < venueDetail.indexOf("venue-secondary-actions"));
+  assert.ok(venueDetail.indexOf("club-brand-location") < venueDetail.indexOf("${activitySections}"));
+  assert.ok(venueDetail.indexOf("club-brand-location") < venueDetail.indexOf("club-secondary-actions"));
   assert.doesNotMatch(liveApp, /function fictionalVenueContactDetails\(/);
   assert.doesNotMatch(venueDetail, /venueInformationRows|venueInformationMarkup|venue-information-section|venue-information-heading|venue-contact-details-content/);
   assert.doesNotMatch(venueDetail, /details\.(?:phone|website)|venuePhoneHref|venueWebsiteHref|href="tel:|venue-contact-link|<strong>(?:Phone|Website)<\/strong>/);
   assert.doesNotMatch(venueDetail, /<details|<summary/);
-  assert.match(venueDetail, /class="venue-info venue-location-section"[\s\S]*?<\/article>[\s\S]*?<div class="venue-detail-exploration">[\s\S]*?\$\{activitySections\}/);
-  assert.match(venueDetail, /class="venue-action-stack"[\s\S]*?class="venue-location-actions venue-primary-actions"[\s\S]*?class="venue-secondary-actions profile-actions-compact"/);
+  assert.match(venueDetail, /class="club-card-information"[\s\S]*?<\/article>[\s\S]*?<div class="venue-detail-exploration">[\s\S]*?\$\{activitySections\}/);
+  assert.match(venueDetail, /class="club-card-entry"[\s\S]*?class="club-secondary-actions"[\s\S]*?venueDirectionsMarkup/);
   assert.doesNotMatch(venueDetail, /id="venue-no-shift-posted"/);
   assert.doesNotMatch(venueDetail, /Trending at|is-trending/);
   assert.doesNotMatch(venueDetail, /verified shifts/i);
@@ -81,8 +82,8 @@ test("venue hours appear once in the summary without a duplicate information sec
   )?.[0] || "";
 
   assert.doesNotMatch(venueDetails, /phone:|website:|fictionalContact/);
-  assert.equal((venueDetail.match(/class="venue-profile-hours"/g) || []).length, 1);
-  assert.match(venueDetail, /venue-profile-hours[\s\S]*?operatingStatus\.hoursLabel/);
+  assert.equal((venueDetail.match(/class="club-operating-status" aria-label="Opening hours"/g) || []).length, 1);
+  assert.match(venueDetail, /club-operating-status[\s\S]*?operatingStatus\.hoursLabel/);
   assert.doesNotMatch(venueDetail, /Venue information|venue-information-heading|<strong>Hours<\/strong>/);
   assert.doesNotMatch(venueDetail, /<strong>Phone<\/strong>|<strong>Website<\/strong>|href="tel:|target="_blank"/);
 });
@@ -99,7 +100,7 @@ test("venue details reuse the production Dancers grid for dancers working now", 
   )?.[0] || "";
 
   assert.match(venueGrid, /class="venue-dancer-grid home-dancer-grid home-dancer-three-column"/);
-  assert.match(venueGrid, /profiles\.map\(\(profile\) => homeDancerGridCard\(profile, city, true, 0, false\)\)/);
+  assert.match(venueGrid, /profiles\.map\(\(profile, index\) => homeDancerGridCard\(profile, city, true, index, false\)\)/);
   assert.match(venueDetail, /const tonight = localProfiles[\s\S]*?isWorkingTonight\(profile\)/);
   assert.equal((venueDetail.match(/venueDancerGridMarkup\(/g) || []).length, 1);
   assert.doesNotMatch(venueDetail, /profileCard\(|venueUpcomingShiftRow\(|venue-shift-row|venue-shift-list/);
@@ -288,7 +289,7 @@ test("venue profile share action confirms success in the pressed button", () => 
 test("venue profiles keep Working Now discoverable with a truthful empty state", () => {
   const venueDetail = liveApp.match(/function venueDetailPage\(venue\) \{[\s\S]*?\n    \}/)?.[0] || "";
   assert.match(venueDetail, /venue-activity-section is-working\$\{tonight\.length \|\| roster\.count > 0 \? "" : " is-empty"\}/);
-  assert.match(venueDetail, /venue-profile-hours[\s\S]*?venue-profile-lineup[\s\S]*?venueLineupMarkup\(venue, rosterCity, \{ profiles: tonight, rosterState: roster, eager: true \}\)/);
+  assert.match(venueDetail, /venue-roster-heading[\s\S]*?roster\.message \|\| !tonight\.length[\s\S]*?No dancers checked in right now[\s\S]*?tonight\.length\s*\? venueDancerGridMarkup\(tonight, city,/);
   assert.doesNotMatch(venueDetail, /venue-activity-empty|No dancers are currently checked in/);
   assert.doesNotMatch(venueDetail, /venue-activity-section is-upcoming|venue-activity-section is-open|venue-status-grid/);
 });
@@ -337,7 +338,7 @@ test("venue profiles keep Back inside the card and preserve the shared floating 
   );
   assert.match(
     liveApp,
-    /<article class="venue-hero">\s*<button class="close-btn venue-detail-close"[\s\S]*?data-close-venue-profile[\s\S]*?aria-label="Back to previous view from \$\{escapeHtml\(details\.name\)\} club profile"[\s\S]*?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 5-7 7 7 7M5 12h14"><\/path><\/svg>\s*<\/button>\s*<div class="venue-hero-brand-row">/,
+    /<article class="venue-hero club-brand-hero">\s*<div class="club-hero-controls">\s*<button class="close-btn venue-detail-close"[\s\S]*?data-close-venue-profile[\s\S]*?aria-label="Back to previous view from \$\{escapeHtml\(details\.name\)\} club profile"[\s\S]*?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 5-7 7 7 7M5 12h14"><\/path><\/svg>\s*<\/button>\s*<div class="club-operating-status"/,
   );
   assert.doesNotMatch(
     liveApp,
@@ -408,7 +409,7 @@ test("venue entry points use the canonical in-app venue profile", () => {
   );
   assert.match(
     liveApp,
-    /const venueProfileLink = event\.target\.closest\("\[data-open-venue-profile\]"\);[\s\S]*?openVenueFromName\(venueProfileLink\.dataset\.openVenueProfile, \{ showFocusRing: event\.detail === 0 \}\);/,
+    /const venueProfileLink = event\.target\.closest\("\[data-open-venue-profile\]"\);[\s\S]*?openVenueFromName\(venueProfileLink\.dataset\.openVenueProfile, \{\s*showFocusRing: event\.detail === 0,\s*sourceCard: venueProfileLink\.closest\("\.club-brand-card"\)\s*\}\);/,
   );
   assert.match(profileRoute, /permanentRedirect/);
 });
