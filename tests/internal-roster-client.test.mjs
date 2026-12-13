@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import test from "node:test";
 import vm from "node:vm";
+import sharp from "sharp";
 import ts from "typescript";
 import * as accessTerms from "../src/lib/dancr/access-terms.ts";
 import * as guestTheme from "../src/lib/dancr/venue-guest-theme.ts";
@@ -293,52 +294,94 @@ test("saved venue colors brand only customer grids and preserve the uploaded log
   }
 });
 
-test("Android guest grids protect the club color and contrasting label together across refreshes", async t => {
+test("Android keeps the original accent and label contrast after dimming or a club color change", async t => {
   let internalAccent = "#C99842";
   const app = harness(async () => response({ ...roster, kind: "table", label: "Table 2", internalAccent }));
   t.after(() => app.unmount());
   await app.mount();
-  const properties = new Map();
-  const attributes = new Set();
-  const fills = [];
-  const paint = { fillRect(...rect) { fills.push([this.fillStyle, ...rect]); } };
-  const sample = color => "data:image/png;base64," + Buffer.from(color).toString("base64");
-  const canvas = {
-    getContext: () => paint,
-    toDataURL: () => sample(paint.fillStyle),
+  for (const [saved, expected, darkText] of [["#C99842", "c99842", true], ["#102030", "102030", false], [null, "6d28ff", false]]) {
+    internalAccent = saved;
+    await app.advance(refreshInterval);
+    const tree = app.render();
+    const filter = find(tree, node => node.type === "filter" && node.props.id === "ir-guest-accent");
+    assert.equal(filter.props.colorInterpolationFilters, "sRGB");
+    assert.equal(Boolean(tree.props["data-dark-accent-text"]), darkText);
+    const matrix = find(filter, node => node.type === "feColorMatrix").props.values;
+    // Render a normal pixel, the darkened gold from the phone, and a transparent corner.
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="3" height="1">
+      <filter id="test" color-interpolation-filters="sRGB"><feColorMatrix values="${matrix}"/></filter>
+      <g filter="url(#test)"><rect width="1" height="1" fill="#c99842"/>
+      <rect x="1" width="1" height="1" fill="#654c21"/></g></svg>`;
+    const pixels = await sharp(Buffer.from(svg)).ensureAlpha().raw().toBuffer();
+    assert.equal(pixels.toString("hex"), expected + "ff" + expected + "ff00000000");
+  }
+});
+
+test("only actual Samsung dimming adjusts guest photos and neutral surfaces", async t => {
+  const app = harness(async () => response({ ...roster, kind: "table", label: "Table 2" }));
+  t.after(() => app.unmount());
+  await app.mount();
+  const attach = app.render().props.ref;
+  const properties = new Map(), attributes = new Set(), listeners = new Map();
+  let device = ".is-samsung-browser";
+  let pixel = [255, 255, 255, 255];
+  const probe = { complete: true, naturalWidth: 1 };
+  const paint = {
+    fillRect() {}, clearRect() {}, drawImage(image) { this.image = image; },
+    getImageData: () => ({ data: pixel }),
   };
+  const sample = color => "data:image/png;base64," + Buffer.from(color).toString("base64");
+  const canvas = { getContext: () => paint, toDataURL: () => sample(paint.fillStyle) };
   const root = {
     ownerDocument: {
-      documentElement: { matches: selector => selector.includes(".is-android") },
-      createElement: tag => tag === "canvas" ? canvas : null,
+      documentElement: { matches: selector => selector.includes(device) },
+      createElement: tag => tag === "canvas" ? canvas : probe,
+      addEventListener: (key, fn) => listeners.set(key, fn),
+      removeEventListener: (key, fn) => listeners.get(key) === fn && listeners.delete(key),
     },
     style: { setProperty: (key, value) => properties.set(key, value), removeProperty: key => properties.delete(key) },
     setAttribute: key => attributes.add(key),
+    hasAttribute: key => attributes.has(key),
+    toggleAttribute: (key, on) => on ? attributes.add(key) : attributes.delete(key),
     removeAttribute: key => attributes.delete(key),
   };
-  for (const [accent, expected, ink] of [["#C99842", "#c99842", "#050507"], ["#102030", "#102030", "#ffffff"], [null, "#6d28ff", "#ffffff"]]) {
-    internalAccent = accent;
-    await app.advance(refreshInterval);
-    const cleanup = app.render().props.ref(root);
-    assert.ok(attributes.has("data-guest-paint"));
-    assert.deepEqual([canvas.width, canvas.height], [1, 1]);
-    const colors = { accent: expected, ink, ground: "#0b0b0d", panel: "#181818", control: "#2c2c2c", note: "#c7c7d0" };
-    assert.deepEqual(fills.splice(0), Object.values(colors).map(color => [color, 0, 0, 1, 1]));
-    for (const [name, color] of Object.entries(colors)) {
-      assert.equal(properties.get("--ir-paint-" + name), `url("${sample(color)}")`);
-    }
-    cleanup();
-    assert.equal(attributes.size + properties.size, 0);
-  }
-  const attach = app.render().props.ref;
-  root.ownerDocument.documentElement.matches = () => false;
+  const cleanup = attach(root);
+  assert.deepEqual([canvas.width, canvas.height], [1, 1]);
+  assert.match(decodeURIComponent(probe.src), /^data:image\/svg\+xml,.*fill="white"/);
+  probe.onload();
+  assert.equal(paint.image, probe);
+  assert.ok(attributes.has("data-guest-paint"));
+  assert.ok(!attributes.has("data-guest-dimmed"));
+  assert.equal(properties.get("--ir-paint-panel"), `url("${sample("rgb(24,24,24)")}")`);
+  pixel = [127, 127, 127, 255];
+  listeners.get("visibilitychange")();
+  assert.ok(attributes.has("data-guest-dimmed"));
+  assert.equal(properties.get("--ir-paint-panel"), `url("${sample("rgb(48,48,48)")}")`);
+  pixel = [255, 255, 255, 255];
+  listeners.get("visibilitychange")();
+  assert.ok(!attributes.has("data-guest-dimmed"));
+  pixel = [0, 0, 0, 0];
+  listeners.get("visibilitychange")();
+  assert.ok(!attributes.has("data-guest-dimmed"));
+  cleanup();
+  assert.equal(probe.onload, null);
+  assert.equal(attributes.size + properties.size + listeners.size, 0);
+  device = ".is-android";
+  const cleanupAndroid = attach(root);
+  assert.ok(attributes.has("data-guest-paint"));
+  assert.equal(listeners.size, 0);
+  cleanupAndroid();
+  device = ".desktop";
   assert.equal(attach(root), undefined);
-  assert.equal(fills.length, 0);
-  root.ownerDocument.documentElement.matches = selector => selector.includes(".is-samsung-browser");
-  canvas.toDataURL = () => { throw new Error("Export blocked"); };
-  assert.equal(attach(root), undefined);
-  assert.equal(fills.length, 1);
+  device = ".is-samsung-browser";
+  canvas.toDataURL = paint.getImageData = () => { throw new Error("Canvas blocked"); };
+  const cleanupBlocked = attach(root);
+  probe.onload();
   assert.equal(attributes.size + properties.size, 0);
+  cleanupBlocked();
+  canvas.getContext = () => { throw new Error("Canvas unavailable"); };
+  assert.equal(attach(root), undefined);
+  assert.equal(listeners.size, 0);
 });
 
 for (const staff of [false, true]) test(`Star stays first in the ${staff ? "staff" : "table"} internal grid across refreshes`, async t => {

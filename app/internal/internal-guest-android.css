@@ -1,5 +1,4 @@
-/* The guest roster sets these images together once the club's accent is known.
-   Leave all native forced-color rendering, staff pages and request states alone. */
+/* Limit the corrections to guest rosters and leave native high contrast alone. */
 @media screen and (forced-colors: none) {
   @layer dancr-palette {
     html body.dancr-button-system .ir-shell.ir-guest[data-guest-paint],
@@ -11,49 +10,64 @@
       background-image: var(--ir-paint-panel) !important;
     }
 
+    html body.dancr-button-system .ir-shell.ir-guest[data-guest-paint] .ir-dashboard-return,
     html body.dancr-button-system .ir-shell.ir-guest[data-guest-paint] button.ir-roster-refresh::before {
       background-image: var(--ir-paint-control) !important;
+      box-shadow: none !important;
     }
 
-    html body.dancr-button-system .ir-shell.ir-guest[data-guest-paint] .ir-table-header .ir-table-label,
-    html body.dancr-button-system .ir-shell.ir-guest[data-guest-paint] .ir-directory-grid button.ir-table-request:enabled:not([data-request-sent])::before {
-      background-image: var(--ir-paint-accent) !important;
-      border-color: transparent !important;
+    /* The badge needs the same separate face as the Request button so the
+       club-color filter never tints the label or the rest of the header. */
+    html:is(.is-android, .is-samsung-browser) body.dancr-button-system .ir-shell.ir-guest .ir-table-label {
+      position: relative;
+      isolation: isolate;
     }
 
-    @supports (-webkit-background-clip: text) and (-webkit-text-fill-color: transparent) {
-      html body.dancr-button-system .ir-shell.ir-guest[data-guest-paint]
-        :is(.ir-table-label > span, .ir-table-request:enabled:not([data-request-sent]) > .ir-request-label) {
-        background-image: var(--ir-paint-ink) !important;
-        background-color: var(--venue-guest-on-accent, #fff) !important;
-        -webkit-background-clip: text !important;
-        background-clip: text !important;
-        -webkit-text-fill-color: transparent !important;
-      }
-
-      html body.dancr-button-system .ir-shell.ir-guest[data-guest-paint]
-        :is(.ir-roster-scope-note, .ir-terms summary, .venue-embed-city, .venue-embed-credit) {
-        background-image: var(--ir-paint-note) !important;
-        background-color: currentColor !important;
-        -webkit-background-clip: text !important;
-        background-clip: text !important;
-        -webkit-text-fill-color: transparent !important;
-      }
-
-      html body.dancr-button-system .ir-shell.ir-guest[data-guest-paint] .ir-terms summary::marker {
-        -webkit-text-fill-color: currentColor !important;
-      }
+    html:is(.is-android, .is-samsung-browser) body.dancr-button-system .ir-shell.ir-guest .ir-table-label::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      border-radius: inherit;
+      background: inherit;
+      pointer-events: none;
     }
-  }
-}
 
-/* Compensate for Samsung Internet dimming portraits on top of the site's
-   dark canvas. Replace the Android exposure filter on the photo only. */
-@media screen and (forced-colors: none) and (prefers-color-scheme: dark) {
-  @layer dancr-palette {
-    html.is-samsung-browser body.dancr-button-system .ir-shell.ir-guest .ir-directory-grid img.ir-main-photo {
-      -webkit-filter: brightness(1.5) contrast(1.03) !important;
-      filter: brightness(1.5) contrast(1.03) !important;
+    html:is(.is-android, .is-samsung-browser) body.dancr-button-system .ir-shell.ir-guest .ir-table-label::before,
+    html:is(.is-android, .is-samsung-browser) body.dancr-button-system .ir-shell.ir-guest .ir-directory-grid button.ir-table-request:enabled:not([data-request-sent])::before {
+      filter: url("#ir-guest-accent") !important;
+    }
+
+    html:is(.is-android, .is-samsung-browser) body.dancr-button-system .ir-shell.ir-guest
+      :is(.ir-table-label > span, .ir-table-request:enabled:not([data-request-sent]) > .ir-request-label) {
+      display: inline-block;
+      color: #fff !important;
+      -webkit-text-fill-color: currentColor !important;
+    }
+
+    html:is(.is-android, .is-samsung-browser) body.dancr-button-system .ir-shell.ir-guest[data-dark-accent-text]
+      :is(.ir-table-label > span, .ir-table-request:enabled:not([data-request-sent]) > .ir-request-label) {
+      filter: brightness(0) !important;
+    }
+
+    /* Native white text stays legible like the club name and Working now.
+       Apply the secondary tone after paint, without a dimmed image fill. */
+    html:is(.is-android, .is-samsung-browser) body.dancr-button-system .ir-shell.ir-guest
+      :is(.ir-roster-scope-note, .ir-terms summary, .venue-embed-city, .venue-embed-credit) {
+      color: #fff !important;
+      -webkit-text-fill-color: currentColor !important;
+      opacity: .8 !important;
+    }
+
+    /* Samsung dims foreground images to about 70%. Restore the logo and the
+       grid's existing 1.24 exposure only when the rendering probe sees it. */
+    html.is-samsung-browser body.dancr-button-system .ir-shell.ir-guest[data-guest-dimmed] .ir-roster-refresh svg,
+    html.is-samsung-browser body.dancr-button-system .ir-shell.ir-guest[data-guest-dimmed] .ir-table-header img.venue-embed-logo {
+      filter: brightness(1.42) !important;
+    }
+
+    html.is-samsung-browser body.dancr-button-system .ir-shell.ir-guest[data-guest-dimmed] .ir-directory-grid img.ir-main-photo {
+      filter: brightness(1.76) contrast(1.03) !important;
     }
   }
 }

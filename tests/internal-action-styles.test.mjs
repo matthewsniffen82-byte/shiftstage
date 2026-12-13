@@ -13,28 +13,48 @@ function declarations(css, selector) {
   return Object.fromEntries(matches[0].nodes.filter(node => node.type === 'decl').map(node => [node.prop, node.value]));
 }
 
-test('Android preserves the table badge, active request action and guest copy without recoloring cancellations', () => {
+test('Android corrects only the guest table badge and active Request faces, leaving labels and cancellations separate', () => {
   const css = postcss.parse(read('app/internal/internal-guest-android.css'));
   const paint = css.nodes.find(node => node.name === 'media' && node.params === 'screen and (forced-colors: none)');
   assert.ok(read('app/internal/layout.tsx').includes('import "./internal-guest-android.css"'));
-  const fills = new Map();
+  const filters = new Map();
   paint.walkRules(rule => {
-    assert.match(rule.selector, /\.ir-shell\.ir-guest\[data-guest-paint\]/);
+    assert.match(rule.selector, /\.ir-shell\.ir-guest/);
     if (rule.selector.includes('.ir-table-request')) {
       assert.match(rule.selector, /\.ir-table-request:enabled:not\(\[data-request-sent\]\)/);
     }
-    rule.walkDecls('background-image', decl => fills.set(decl.value, rule));
+    rule.walkDecls('filter', decl => filters.set(decl.value, rule));
   });
-  assert.match(fills.get('var(--ir-paint-accent)').selector, /\.ir-table-label,[\s\S]+::before$/);
-  assert.match(fills.get('var(--ir-paint-ink)').selector, /\.ir-request-label/);
-  assert.match(fills.get('var(--ir-paint-note)').selector, /\.ir-roster-scope-note/);
-  for (const color of ['ink', 'note']) {
-    const rule = fills.get('var(--ir-paint-' + color + ')');
-    assert.equal(rule.parent.name, 'supports');
-    const props = declarations(paint, rule.selector);
-    assert.equal(props['background-clip'], 'text');
-    assert.equal(props['-webkit-text-fill-color'], 'transparent');
-  }
+  const faces = filters.get('url("#ir-guest-accent")').selectors;
+  assert.equal(faces.length, 2);
+  assert.match(faces[0], /\.ir-table-label::before$/);
+  assert.match(faces[1], /button\.ir-table-request:enabled:not\(\[data-request-sent\]\)::before$/);
+  assert.match(filters.get('brightness(0)').selector, /\[data-dark-accent-text\][\s\S]*\.ir-request-label/);
+  const header = filters.get('brightness(1.42)').selectors;
+  assert.match(header[0], /\.is-samsung-browser .*\[data-guest-dimmed\] .*\.ir-roster-refresh svg$/);
+  assert.match(header[1], /\.is-samsung-browser .*\[data-guest-dimmed\] .*img\.venue-embed-logo$/);
+  assert.match(filters.get('brightness(1.76) contrast(1.03)').selector, /\.is-samsung-browser .*\[data-guest-dimmed\] .*img\.ir-main-photo$/);
+});
+
+test('Android header details, terms and roster notices use readable text even when images are dimmed', () => {
+  const css = postcss.parse(read('app/internal/internal-guest-android.css'));
+  const selectors = [];
+  css.walkRules(rule => {
+    if (rule.selector.includes('.ir-dashboard-return')) {
+      assert.equal(declarations(css, rule.selector)['box-shadow'], 'none');
+      selectors.push('.ir-dashboard-return');
+    }
+    for (const selector of ['.ir-terms summary', '.ir-roster-scope-note', '.venue-embed-city', '.venue-embed-credit']) {
+      if (!rule.selector.includes(selector)) continue;
+      const props = declarations(css, rule.selector);
+      assert.equal(props.color, '#fff');
+      assert.equal(props['-webkit-text-fill-color'], 'currentColor');
+      assert.equal(props.opacity, '.8');
+      assert.equal(props['background-image'], undefined);
+      selectors.push(selector);
+    }
+  });
+  assert.equal(new Set(selectors).size, 5);
 });
 
 const gridCancel = 'body.dancr-button-system .ir-shell.ir-guest button.ir-table-request[data-request-sent]';

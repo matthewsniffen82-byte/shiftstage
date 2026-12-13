@@ -11,29 +11,7 @@ const sources = globSync(['app/**/*.{css,tsx,ts}', 'src/**/*.{css,js,mjs,ts,html
 
 test('public, customer, dancer, club, VIP and admin sources cannot opt into a system or light theme', () => {
   for (const file of sources) {
-    const path = file.replaceAll('\\', '/');
-    let source = read(path);
-    if (path === 'app/internal/internal-guest-android.css') {
-      // Samsung dims photos even on a dark page. The only preference-dependent
-      // styles permitted here are exposure filters on the guest portraits.
-      const css = postcss.parse(source);
-      const correction = css.nodes.find(node => node.name === 'media' && node.params.includes('prefers-color-scheme'));
-      assert.equal(correction?.params, 'screen and (forced-colors: none) and (prefers-color-scheme: dark)');
-      assert.equal(correction.nodes.length, 1);
-      const [layer] = correction.nodes;
-      assert.equal(layer.name, 'layer');
-      assert.equal(layer.params, 'dancr-palette');
-      assert.equal(layer.nodes.length, 1);
-      const [rule] = layer.nodes;
-      assert.equal(rule.selector, 'html.is-samsung-browser body.dancr-button-system .ir-shell.ir-guest .ir-directory-grid img.ir-main-photo');
-      assert.deepEqual(rule.nodes.map(node => node.prop), ['-webkit-filter', 'filter']);
-      for (const decl of rule.nodes) {
-        assert.equal(decl.value, 'brightness(1.5) contrast(1.03)');
-        assert.ok(decl.important);
-      }
-      correction.remove();
-      source = css.toString();
-    }
+    const source = read(file.replaceAll('\\', '/'));
     assert.doesNotMatch(source, /prefers-color-scheme|\bnext-themes\b|\bThemeProvider\b/, file);
     assert.doesNotMatch(source, /color-scheme\s*:[^;}\n]*\blight\b/, file);
   }
