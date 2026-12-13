@@ -132,6 +132,15 @@ body.dancr-button-system #dancerSignupPage .dancer-signup-progress-copy :is(span
 body.dancr-button-system #dancerSignupPage .dancer-signup-progress-copy > span { color: var(--dancr-color-text-secondary); }
 body.dancr-button-system #dancerSignupPage .dancer-signup-progress-track i { background: var(--dancr-color-control-secondary); }
 body.dancr-button-system #dancerSignupPage .dancer-signup-progress-track i.active { background: var(--dancr-color-brand-primary); box-shadow: none; }
+@layer dancr-palette {
+  /* Android dark mode can recolor small CSS fills. Tile one opaque pixel of
+     --dancr-color-brand-primary over the current step, as on discovery. */
+  html:is(.is-android, .is-samsung-browser) body.dancr-button-system #dancerSignupPage .dancer-signup-progress-track > i.active,
+  html:is(.is-android, .is-samsung-browser) body.dancr-button-system .account-shell .signup-track > i:first-child,
+  html:is(.is-android, .is-samsung-browser) body.dancr-button-system #dancer-dashboard .dancer-onboarding-progress-track > .is-current {
+    background-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADElEQVQImWPI1fgPAAKaAZX87Fw3AAAAAElFTkSuQmCC") !important;
+  }
+}
 body.dancr-button-system .account-shell .account-panel .segmented button { min-height: 44px !important; border-radius: 12px !important; font-size: 14px !important; font-weight: 600 !important; }
 body.dancr-button-system .account-shell .account-panel .segmented button.active { border: 1px solid rgba(196,181,253,.4) !important; background: linear-gradient(135deg,#51278b,#35204f) !important; box-shadow: none !important; }
 @media (max-width: 520px) {

@@ -15,7 +15,7 @@ export const staticAssetVersions = {
   "/venue-brand-themes.css": "33760c469fcf89ed",
   "/dancr-account-forms.v1.css": "bb0ba657ecc4e710",
   "/dancr-ui-consistency.v1.css": "30db6e7df40d1d7a",
-  "/dancr-auth.v1.css": "da9066b158e1e2d5",
+  "/dancr-auth.v1.css": "5546a8e7956b88bf",
   "/dancr-checkboxes.v1.css": "412ddff9485b8f76",
   "/dancr-aesthetic.v1.css": "3a74c023c22b4104",
   "/dancr-brand-tokens.v1.css": "73035c46dc19acf0",
