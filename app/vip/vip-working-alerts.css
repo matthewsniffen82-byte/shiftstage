@@ -7,6 +7,10 @@ body.dancr-button-system #vip-dashboard .vip-roster-filters[role=group] {
 body.dancr-button-system #vip-dashboard .vip-roster-filters[role=group] button:nth-child(n) { grid-column: auto; }
 body.dancr-button-system #vip-dashboard { --vip-nav-height: 80px; --vip-roster-header-height: 220px; --vip-chooser-gap: 8px; }
 body.dancr-button-system #vip-dashboard .vip-dashboard-nav { top: env(safe-area-inset-top, 0px); }
+body.dancr-button-system #vip-dashboard .vip-roster-header {
+  position: sticky; top: calc(env(safe-area-inset-top, 0px) + var(--vip-nav-height) + var(--vip-chooser-gap)); z-index: 4;
+  padding-block: 4px; box-shadow: none;
+}
 /* Mask the scrolling photos between the pinned controls without resizing the tabs. */
 @media (min-height: 501px) {
   #vip-dashboard .vip-dashboard-nav:has([aria-controls="vip-panel-plan"][aria-current="page"])::after {
@@ -17,12 +21,27 @@ body.dancr-button-system #vip-dashboard .vip-dashboard-nav { top: env(safe-area-
     background: var(--dancr-color-background);
     pointer-events: none;
   }
-}
-body.dancr-button-system #vip-dashboard .vip-roster-header {
-  position: sticky; top: calc(env(safe-area-inset-top, 0px) + var(--vip-nav-height) + var(--vip-chooser-gap)); z-index: 4;
-  padding-block: 4px; box-shadow: none;
-  /* Image-backed colors avoid Android recoloring the separator into a gray strip. */
-  background: linear-gradient(var(--dancr-color-border), var(--dancr-color-border)) top / 100% 1px no-repeat, linear-gradient(var(--dancr-color-surface-card), var(--dancr-color-surface-card));
+  /* Pin the panel's full top edge, including its padding and 1px border.
+     The measured header height then includes the space above the heading. */
+  body.dancr-button-system #vip-dashboard .vip-roster-header {
+    --vip-roster-inset: calc(var(--vip-panel-padding) + 1px);
+    margin: calc(-1 * var(--vip-roster-inset)) calc(-1 * var(--vip-roster-inset)) 0;
+    padding: calc(var(--vip-roster-inset) + 4px) var(--vip-roster-inset) 4px;
+  }
+  @layer dancr-dashboard {
+    .vip-dashboard-shell .vip-roster-header { background: var(--dancr-color-background) !important; }
+  }
+  .vip-dashboard-shell .vip-roster-header::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border: 1px solid var(--dash-divider);
+    border-bottom: 0;
+    border-radius: var(--dash-radius) var(--dash-radius) 0 0;
+    background: linear-gradient(var(--dash-card), var(--dash-card));
+    pointer-events: none;
+  }
 }
 body.dancr-button-system #vip-dashboard .vip-dancers { max-height: none; overflow: visible; overscroll-behavior-y: auto; }
 body.dancr-button-system #vip-dashboard :is(.vip-dancer, .vip-dancer a, .vip-dancer button, .vip-dancer input) {

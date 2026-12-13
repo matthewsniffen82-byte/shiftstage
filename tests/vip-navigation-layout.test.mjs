@@ -64,11 +64,12 @@ test('navigation and the complete dancer header own measured refs while the rost
   assert.ok(planner.nodes(grid).some(node => node.props?.className === 'vip-dancer-follow'));
 });
 
-test('the dancer box sticks from its heading below safe-area-aware navigation instead of from the filter buttons', () => {
+test('the dancer panel sticks from its rounded top edge below safe-area-aware navigation', () => {
   const root = postcss.parse(readFileSync(new URL('../app/vip/vip-working-alerts.css', import.meta.url), 'utf8'));
   const rules = [];
   root.walkRules(rule => rules.push(rule));
-  const values = selector => Object.fromEntries(rules.filter(rule => rule.selector === selector && rule.parent.type === 'root')
+  const values = (selector, media) => Object.fromEntries(rules.filter(rule => rule.selector === selector &&
+    (media ? rule.parent.params === media : rule.parent.type === 'root'))
     .flatMap(rule => rule.nodes.filter(node => node.type === 'decl').map(node => [node.prop, node.value])));
   const prefix = 'body.dancr-button-system #vip-dashboard ';
   const nav = values(prefix + '.vip-dashboard-nav');
@@ -83,7 +84,16 @@ test('the dancer box sticks from its heading below safe-area-aware navigation in
   assert.match(filters.background, /var\(--dancr-color-background\)/);
   assert.equal(header['z-index'], '4');
   assert.equal(header['padding-block'], '4px'); assert.equal(header['box-shadow'], 'none');
-  assert.equal(header.background, 'linear-gradient(var(--dancr-color-border), var(--dancr-color-border)) top / 100% 1px no-repeat, linear-gradient(var(--dancr-color-surface-card), var(--dancr-color-surface-card))');
+  const pinned = values(prefix + '.vip-roster-header', '(min-height: 501px)');
+  assert.equal(pinned['--vip-roster-inset'], 'calc(var(--vip-panel-padding) + 1px)');
+  assert.equal(pinned.margin, 'calc(-1 * var(--vip-roster-inset)) calc(-1 * var(--vip-roster-inset)) 0');
+  assert.equal(pinned.padding, 'calc(var(--vip-roster-inset) + 4px) var(--vip-roster-inset) 4px');
+  const edge = values('.vip-dashboard-shell .vip-roster-header::before', '(min-height: 501px)');
+  assert.equal(edge.inset, '0');
+  assert.equal(edge['border-radius'], 'var(--dash-radius) var(--dash-radius) 0 0');
+  assert.equal(edge['border-bottom'], '0');
+  assert.match(edge.background, /linear-gradient\(var\(--dash-card\)/);
+  assert.equal(edge['pointer-events'], 'none');
   assert.equal(filters['grid-template-columns'], 'repeat(2, minmax(0, 1fr))');
   const wideFilters = rules.find(rule => rule.parent.params === '(min-width: 900px)' && rule.selector === prefix + '.vip-roster-filters[role=group]');
   assert.equal(wideFilters.nodes.find(node => node.prop === 'grid-template-columns').value, 'repeat(4, minmax(0, 1fr))');
