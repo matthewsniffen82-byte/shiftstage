@@ -86,19 +86,20 @@ test('club rejection is visible on photo and video tiles, with exact club scope'
   }
 });
 
-test("signup fills required slots first, then keeps one Add more tile after the last upload until capacity", () => {
+test("signup shows one optional Add more tile after the required slots from the start until capacity", () => {
   for (const [mediaType, setupMinimum] of [["photos", 3], ["videos", 1]]) {
     const props = { compact: true, expanded: true, slotEditor: true, mediaType, setupMinimum };
     for (const count of [0, 1, 2, 3, 4, 6, 49, 50]) {
       const items = Array.from({ length: count }, (_, i) => ({ id: String(i), status: "approved", imageUrl: "/preview.jpg" }));
       const html = render({ ...props, setupMinimumMet: count >= setupMinimum, [mediaType]: items });
-      const extra = count >= setupMinimum && count < 50;
-      assert.equal((html.match(/class="dancer-media-empty-slot"/g) || []).length, extra ? 1 : Math.max(0, setupMinimum - count));
+      const extra = count < 50;
+      assert.equal((html.match(/class="dancer-media-empty-slot"/g) || []).length, Math.max(0, setupMinimum - count) + Number(extra));
       assert.equal(html.includes('aria-label="Add main photo"'), mediaType === 'photos' && !count);
       assert.equal(html.includes('<b>Main photo</b>'), mediaType === 'photos' && !count);
       assert.equal(html.includes('<b>Video</b>'), mediaType === 'videos' && !count);
-      assert.equal(html.includes(`aria-label="Add more ${mediaType}"`), extra);
-      assert.equal(html.includes('<b>Add more</b></button></li></ul>'), extra);
+      assert.equal((html.match(/data-optional="true"/g) || []).length, Number(extra));
+      assert.equal(html.includes(`aria-label="Add more ${mediaType} (optional)"`), extra);
+      assert.equal(html.includes('<b>Add more<small>Optional</small></b></button></li></ul>'), extra);
       assert.doesNotMatch(html, /dancer-media-more-slots|Add 9 more/);
     }
   }
@@ -110,17 +111,24 @@ test("required and extra signup tiles open the picker and respect busy states", 
     const controls = props => buttons(Uploads({ ...defaultProps, compact: true, expanded: true, slotEditor: true,
       mediaType, setupMinimum, onAdd: () => { adds++; }, ...props })).filter(button => button.props.className === "dancer-media-slot-add");
     const items = Array.from({ length: setupMinimum }, (_, i) => ({ id: String(i), status: "approved" }));
-    for (const props of [{}, { [mediaType]: items, setupMinimumMet: true }]) {
-      const [button] = controls(props);
-      assert.equal(button.props["aria-haspopup"], "dialog");
-      assert.ok(!button.props.disabled);
-      button.props.onClick();
-      assert.ok(controls({ ...props, disabled: true })[0].props.disabled);
-      if (mediaType === "videos") assert.ok(controls({ ...props, isVideoLoading: true })[0].props.disabled);
+    for (const props of [{ setupMinimumMet: false }, { [mediaType]: items, setupMinimumMet: true }]) {
+      const tiles = controls(props);
+      assert.equal(tiles.at(-1).props["aria-label"], `Add more ${mediaType} (optional)`);
+      for (const button of tiles) {
+        assert.equal(button.props["aria-haspopup"], "dialog");
+        assert.ok(!button.props.disabled);
+        button.props.onClick();
+      }
+      assert.ok(controls({ ...props, disabled: true }).every(button => button.props.disabled));
+      if (mediaType === "videos") assert.ok(controls({ ...props, isVideoLoading: true }).every(button => button.props.disabled));
     }
-    assert.equal(adds, 2);
+    assert.equal(adds, setupMinimum + 2);
     const missing = controls({ [mediaType]: items, setupMinimumMet: false });
     assert.equal(missing[0].props["aria-label"], mediaType === "photos" ? "Add photo" : "Add video");
+    assert.equal(missing[1].props["data-optional"], true);
+    const lastSlot = controls({ [mediaType]: Array(49).fill(null).map((_, i) => ({ id: String(i), status: "rejected" })), setupMinimumMet: false });
+    assert.equal(lastSlot.length, 1);
+    assert.equal(lastSlot[0].props["data-optional"], undefined);
   }
 });
 
@@ -485,7 +493,7 @@ test("the signup video slot opens the picker, becomes a preview and returns afte
   assert.equal(adds, 1);
   items.push({ id: "clip", status: "submitted", imageUrl: "/poster.jpg" });
   ui.rerender();
-  assert.equal(slot().props["aria-label"], "Add more videos");
+  assert.equal(slot().props["aria-label"], "Add more videos (optional)");
   assert.match(ui.html, /aria-label="Play video 1/);
   slot().props.onClick();
   assert.equal(adds, 2);
@@ -493,7 +501,8 @@ test("the signup video slot opens the picker, becomes a preview and returns afte
   await ui.settle();
   assert.deepEqual(ui.changes, [["clip"]]);
   assert.equal(slot().props["aria-label"], "Add video");
-  assert.equal((ui.html.match(/class="dancer-media-empty-slot"/g) || []).length, 1);
+  assert.equal((ui.html.match(/class="dancer-media-empty-slot"/g) || []).length, 2);
+  assert.match(ui.html, /Add more videos \(optional\)/);
   ui.unmount();
 });
 

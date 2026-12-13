@@ -105,6 +105,15 @@ test('Save & continue uses a muted surface until the profile media form can subm
   assert.equal(rule(css, button).background, 'var(--dancr-color-brand-primary)');
 });
 
+test('the optional signup tile has a violet dashed edge and a small caption below Add more', () => {
+  const css = source('dancer-onboarding-compact.css');
+  const tile = '.dancer-media-slot-add[data-optional]';
+  assert.equal(rule(css, tile).border, '1px dashed var(--dancr-color-brand-primary)');
+  const caption = rule(css, tile + ' > b > small');
+  assert.equal(caption['font-size'], '11px');
+  assert.equal(caption.top, 'calc(100% + 2px)');
+});
+
 test('signup badges stay on one line above the options button and clear its tap target', () => {
   const css = source('dancer-media-library.css');
   const badge = '.dancer-media-status-badge[data-text]';

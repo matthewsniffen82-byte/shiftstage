@@ -274,9 +274,9 @@ export default function DancerProfileMediaUploads({
         if (compact && !slotEditor && !items.length && (isPhoto || (!isVideoLoading && !videoError))) return null;
         const capacity = isPhoto ? MAX_DANCER_PROFILE_PHOTOS : MAX_DANCER_PROFILE_VIDEOS;
         const remaining = capacity - allItems.length;
-        // A failed upload can occupy a tile without meeting the requirement.
-        const extraSlot = setupMinimum && items.length >= setupMinimum && setupMinimumMet;
-        const gridSize = setupMinimum ? Math.max(setupMinimum, items.length + 1)
+        // Reserve required slots before the optional one, even if a failed upload filled the grid.
+        const requiredSlots = setupMinimum ? Math.max(setupMinimum - items.length, setupMinimumMet === false ? 1 : 0) : 0;
+        const gridSize = setupMinimum ? items.length + requiredSlots + 1
           : Math.max(visibleSlots[section], Math.ceil(items.length / 9) * 9);
         const emptySlots = slotEditor && mediaFilter === "all"
           ? Math.max(0, Math.min(remaining, gridSize - items.length)) : 0;
@@ -395,12 +395,14 @@ export default function DancerProfileMediaUploads({
                   </li>
                 ))}
                 {Array.from({ length: emptySlots }, (_, index) => {
+                  const extraSlot = Boolean(setupMinimum) && index === requiredSlots;
                   const slotLabel = extraSlot ? "Add more" : setupMinimum && isPhoto && !items.length && index === 0 ? "Main photo" : label;
-                  return <li key={`add-${index}`} className="dancer-media-empty-slot">
-                    <button type="button" className="dancer-media-slot-add" aria-label={extraSlot ? `Add more ${section}` : `Add ${slotLabel.toLowerCase()}`} aria-haspopup="dialog"
+                  return <li key={extraSlot ? "add-extra" : `add-${index}`} className="dancer-media-empty-slot">
+                    <button type="button" className="dancer-media-slot-add" data-optional={extraSlot || undefined}
+                      aria-label={extraSlot ? `Add more ${section} (optional)` : `Add ${slotLabel.toLowerCase()}`} aria-haspopup="dialog"
                       disabled={actionsDisabled || (!isPhoto && isVideoLoading)} onClick={() => onAdd?.()}>
                       <span aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M12 4v16M4 12h16" /></svg></span>
-                      {setupMinimum ? <b>{slotLabel}</b> : null}
+                      {setupMinimum ? <b>{slotLabel}{extraSlot && <small>Optional</small>}</b> : null}
                     </button>
                   </li>;
                 })}
