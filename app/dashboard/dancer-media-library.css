@@ -154,17 +154,18 @@ body.dancr-button-system main#dancer-dashboard .dancer-profile-workspace .dancer
     font-weight:500;
   }
   html body.dancr-button-system #dancer-dashboard .dancer-media-source-sheet :is(.photo-source-grid,.tv-video-source-grid) {
-    display:grid !important; grid-template-columns:minmax(0,1fr) !important; gap:8px !important;
+    display:grid !important; grid-template-columns:repeat(2,minmax(0,1fr)) !important; align-items:stretch; gap:8px !important;
   }
   html body.dancr-button-system #dancer-dashboard .dancer-media-source-sheet :is(.photo-source-action,.tv-video-source-action) {
-    display:grid !important; grid-template-columns:24px minmax(0,1fr) !important; align-items:center; justify-items:start;
+    display:grid !important; grid-template-columns:minmax(0,1fr) !important; align-content:start; justify-items:center;
     width:100% !important; min-width:0 !important; max-width:none !important; min-height:60px !important; height:auto !important; max-height:none !important;
-    gap:12px !important; padding:12px !important; border:0 !important; border-radius:12px !important;
-    background:var(--dancr-color-control-secondary) !important; color:var(--dancr-color-text-primary) !important; text-align:left !important;
+    gap:4px !important; padding:10px 8px !important; border:0 !important; border-radius:12px !important;
+    background:var(--dancr-color-control-secondary) !important; color:var(--dancr-color-text-primary) !important;
+    text-align:center !important; white-space:normal; overflow-wrap:anywhere;
   }
   html body.dancr-button-system #dancer-dashboard .dancer-media-source-sheet :is(.photo-source-copy,.tv-video-source-copy) { display:grid; gap:2px; }
   html body.dancr-button-system #dancer-dashboard .dancer-media-source-sheet :is(.photo-source-copy,.tv-video-source-copy) small {
-    display:block !important; font-size:12px !important; line-height:1.4; color:var(--dancr-color-text-muted) !important;
+    display:block !important; font-size:12px !important; line-height:1.4; text-wrap:balance; color:var(--dancr-color-text-muted) !important;
   }
   body.dancr-button-system #dancer-dashboard .dancer-media-library-dialog .profile-upload-items .dancer-media-slot-add {
     display:grid !important; place-items:center !important; position:relative !important; width:100% !important; height:auto !important; min-height:0 !important; aspect-ratio:9 / 16; padding:0 !important; border:1px dashed var(--dancr-color-border) !important; border-radius:8px !important; background:var(--dancr-color-surface-card) !important; color:var(--dancr-color-text-primary) !important; box-shadow:none !important;

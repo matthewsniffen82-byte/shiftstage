@@ -147,6 +147,17 @@ test('compact status labels depend on the card width and stay hidden on larger c
   ]);
 });
 
+test('photo and video pickers put Gallery and Camera side by side with room for wrapped text', () => {
+  const css = source('dancer-media-library.css');
+  const grid = rule(css, '.dancer-media-source-sheet :is(.photo-source-grid,.tv-video-source-grid)');
+  const button = rule(css, '.dancer-media-source-sheet :is(.photo-source-action,.tv-video-source-action)');
+  assert.equal(grid['grid-template-columns'], 'repeat(2,minmax(0,1fr))');
+  assert.equal(button['grid-template-columns'], 'minmax(0,1fr)');
+  assert.equal(button['text-align'], 'center');
+  assert.equal(button['white-space'], 'normal');
+  assert.equal(button.height, 'auto');
+});
+
 test('media pickers dim the page, soften permission text and keep the amber rules prompt', () => {
   const css = source('dancer-media-library.css');
   assert.equal(rule(css, 'dialog.dancer-media-source-sheet::backdrop').background, 'rgba(0,0,0,.6)');
