@@ -10,13 +10,6 @@ export default function DancerMediaRequirements({ progress, confirmed = true }: 
     data-complete={complete || undefined}>
     {progress === undefined ? <span className="dancer-media-requirement-counts">
       {MIN_DANCER_ONBOARDING_PHOTOS} photos · {MIN_DANCER_ONBOARDING_VIDEOS} video · Extras optional
-    </span> : complete ? <>
-      <span className="dancer-media-requirement-counts"><span aria-hidden="true">✓ </span>Requirements met</span>
-      <span>{progress.photos} photos · {progress.videos} {progress.videos === 1 ? "video" : "videos"} uploaded</span>
-    </> : <>
-      <span className="dancer-media-requirement-counts">Add at least {MIN_DANCER_ONBOARDING_PHOTOS} photos and {MIN_DANCER_ONBOARDING_VIDEOS} video.</span>
-      <span>Add more anytime.</span>
-    </>}
-    {progress !== undefined && <span>Photos and videos need approval before guests can see them.</span>}
+    </span> : <span>Only approved photos and videos are visible to guests.</span>}
   </div>;
 }

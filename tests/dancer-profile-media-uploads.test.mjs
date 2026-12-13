@@ -86,34 +86,41 @@ test('club rejection is visible on photo and video tiles, with exact club scope'
   }
 });
 
-test("signup shows three required photo slots and one video slot, with extra uploads until capacity", () => {
+test("signup fills required slots first, then keeps one Add more tile after the last upload until capacity", () => {
   for (const [mediaType, setupMinimum] of [["photos", 3], ["videos", 1]]) {
     const props = { compact: true, expanded: true, slotEditor: true, mediaType, setupMinimum };
-    for (const count of [0, 1, 3, 6, 50]) {
+    for (const count of [0, 1, 2, 3, 4, 6, 49, 50]) {
       const items = Array.from({ length: count }, (_, i) => ({ id: String(i), status: "approved", imageUrl: "/preview.jpg" }));
-      const html = render({ ...props, [mediaType]: items });
-      assert.equal((html.match(/class="dancer-media-empty-slot"/g) || []).length, Math.max(0, setupMinimum - count));
+      const html = render({ ...props, setupMinimumMet: count >= setupMinimum, [mediaType]: items });
+      const extra = count >= setupMinimum && count < 50;
+      assert.equal((html.match(/class="dancer-media-empty-slot"/g) || []).length, extra ? 1 : Math.max(0, setupMinimum - count));
       assert.equal(html.includes('aria-label="Add main photo"'), mediaType === 'photos' && !count);
       assert.equal(html.includes('<b>Main photo</b>'), mediaType === 'photos' && !count);
       assert.equal(html.includes('<b>Video</b>'), mediaType === 'videos' && !count);
-      assert.equal(html.includes('</span> Add ' + mediaType + '</button>'), count < 50);
-      assert.equal(html.includes("Add 9 more"), false);
+      assert.equal(html.includes(`aria-label="Add more ${mediaType}"`), extra);
+      assert.equal(html.includes('<b>Add more</b></button></li></ul>'), extra);
+      assert.doesNotMatch(html, /dancer-media-more-slots|Add 9 more/);
     }
   }
 });
 
-test("setup add buttons open the correct picker before the minimum and respect busy states", () => {
+test("required and extra signup tiles open the picker and respect busy states", () => {
   for (const [mediaType, setupMinimum] of [["photos", 3], ["videos", 1]]) {
     let adds = 0;
     const controls = props => buttons(Uploads({ ...defaultProps, compact: true, expanded: true, slotEditor: true,
-      mediaType, setupMinimum, onAdd: () => { adds++; }, ...props })).filter(button => button.props.className === "dancer-media-more-slots");
-    const [button] = controls({});
-    assert.equal(button.props["aria-haspopup"], "dialog");
-    assert.ok(!button.props.disabled);
-    button.props.onClick();
-    assert.equal(adds, 1);
-    assert.ok(controls({ disabled: true })[0].props.disabled);
-    if (mediaType === "videos") assert.ok(controls({ isVideoLoading: true })[0].props.disabled);
+      mediaType, setupMinimum, onAdd: () => { adds++; }, ...props })).filter(button => button.props.className === "dancer-media-slot-add");
+    const items = Array.from({ length: setupMinimum }, (_, i) => ({ id: String(i), status: "approved" }));
+    for (const props of [{}, { [mediaType]: items, setupMinimumMet: true }]) {
+      const [button] = controls(props);
+      assert.equal(button.props["aria-haspopup"], "dialog");
+      assert.ok(!button.props.disabled);
+      button.props.onClick();
+      assert.ok(controls({ ...props, disabled: true })[0].props.disabled);
+      if (mediaType === "videos") assert.ok(controls({ ...props, isVideoLoading: true })[0].props.disabled);
+    }
+    assert.equal(adds, 2);
+    const missing = controls({ [mediaType]: items, setupMinimumMet: false });
+    assert.equal(missing[0].props["aria-label"], mediaType === "photos" ? "Add photo" : "Add video");
   }
 });
 
@@ -468,7 +475,8 @@ function deletionHarness({ section = "photos", items, statuses = [], props = {},
 test("the signup video slot opens the picker, becomes a preview and returns after the last video is removed", async () => {
   let adds = 0;
   const items = [];
-  const props = { compact: true, expanded: true, slotEditor: true, mediaType: "videos", setupMinimum: 1, onAdd: () => { adds++; } };
+  const props = { compact: true, expanded: true, slotEditor: true, mediaType: "videos", setupMinimum: 1, onAdd: () => { adds++; },
+    get setupMinimumMet() { return items.length > 0; } };
   const ui = deletionHarness({ section: "videos", items, props });
   const slot = () => ui.controls.find(button => button.props.className === "dancer-media-slot-add");
   assert.equal(slot().props["aria-label"], "Add video");
@@ -477,9 +485,9 @@ test("the signup video slot opens the picker, becomes a preview and returns afte
   assert.equal(adds, 1);
   items.push({ id: "clip", status: "submitted", imageUrl: "/poster.jpg" });
   ui.rerender();
-  assert.equal(slot(), undefined);
+  assert.equal(slot().props["aria-label"], "Add more videos");
   assert.match(ui.html, /aria-label="Play video 1/);
-  ui.controls.find(button => button.props.className === "dancer-media-more-slots").props.onClick();
+  slot().props.onClick();
   assert.equal(adds, 2);
   ui.controls.find(button => button.props["aria-label"] === "Remove video 1").props.onClick();
   await ui.settle();

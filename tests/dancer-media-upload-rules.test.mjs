@@ -41,15 +41,12 @@ for (const kind of ['photo', 'video']) test(kind + ' rules start collapsed with 
  assert.doesNotMatch(html, /Required uploads/i);
 });
 
-test('onboarding summary explains the minimum once, then shows actual totals without implying approval', () => {
+test('the signup banner explains approval without repeating the section counts', () => {
   const summary = progress => renderToStaticMarkup(React.createElement(requirements.default,{progress})).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
-  const approval = 'Photos and videos need approval before guests can see them.';
-  const minimum = 'Add at least 3 photos and 1 video. Add more anytime. ' + approval;
-  assert.equal(summary({photos:0,videos:0,hasMain:false}), minimum);
-  assert.equal(summary({photos:3,videos:1,hasMain:false}), minimum);
-  assert.equal(summary({photos:3,videos:null,hasMain:true}), minimum);
-  assert.equal(summary({photos:3,videos:1,hasMain:true}), '✓ Requirements met 3 photos · 1 video uploaded ' + approval);
-  assert.equal(summary({photos:7,videos:2,hasMain:true}), '✓ Requirements met 7 photos · 2 videos uploaded ' + approval);
+  for (const progress of [null, {photos:0,videos:0,hasMain:false}, {photos:3,videos:null,hasMain:true},
+    {photos:3,videos:1,hasMain:true}, {photos:7,videos:2,hasMain:true}]) {
+    assert.equal(summary(progress), 'Only approved photos and videos are visible to guests.');
+  }
 });
 
 for (const kind of ['photo', 'video']) test('compact ' + kind + ' picker keeps limits and policy inside the disclosure', () => {
@@ -72,11 +69,11 @@ test('the summary border turns green only while both upload requirements are met
   const html = render({kind:'photo',progress:{photos,videos,hasMain}});
   const banner = html.match(/<div class="dancer-media-required-summary"[^>]*>/)[0];
   assert.equal(banner.includes('data-complete="true"'),complete);
-  assert.equal(html.includes('Requirements met'),complete);
+  assert.doesNotMatch(html,/Requirements met/);
  }
  const css = source('dancer-media-upload-rules.css');
  assert.equal(rule(css,'.dancer-media-required-summary[data-complete]')['border-left-color'],'var(--dancr-color-success)');
- assert.equal(rule(css,'.dancer-media-required-summary[data-complete] > .dancer-media-requirement-counts').color,'var(--dancr-color-success)');
+ assert.equal(rule(source('dancer-onboarding-compact.css'),'.dancer-setup-media h4 > small[data-complete]').color,'var(--dancr-color-success)');
 });
 test('face-photo rules retain the clear face requirement', () => {
  assert.match(render({kind:'photo',facePhoto:true}), /Keep your face clearly visible/);

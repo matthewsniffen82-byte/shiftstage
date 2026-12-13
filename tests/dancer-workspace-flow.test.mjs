@@ -193,7 +193,7 @@ test('setup renders details, the checklist and both upload grids with one parent
  f.props.draftIdentity.stageName='Nova';
  assert.match(f.message(),/city/);
  f.props.draftIdentity.city='Las Vegas';
- assert.equal(f.message(),null,'the empty form already explains the minimum above the grids');
+ assert.equal(f.message(),null,'the empty form already shows each minimum beside its section');
  assert.ok(!nodes.some(n=>n.props.className==='dancer-media-identity-controls'));
  assert.ok(nodes.some(n=>n.type==='small'&&/first photo becomes your main photo/.test(textContent(n))));
  assert.deepEqual(nodes.filter(n=>n.type==='small'&&n.props.role==='status').map(textContent),['0/3 required','0/1 required']);
@@ -214,11 +214,27 @@ test('setup section counters track extras, missing main photos and the remaining
  const f=fixture({count:5,videos:[]});
  const counts=()=>f.draw().filter(n=>n.type==='small'&&n.props.role==='status').map(textContent);
  assert.deepEqual(counts(),['✓ 5 added','0/1 required']);
+ assert.equal(f.grid('photos').props.setupMinimumMet,true);
+ assert.equal(f.grid('videos').props.setupMinimumMet,false);
  f.grid('photos').props.onPhotoDeleted('p0');
  assert.deepEqual(counts(),['Main photo needed','0/1 required']);
+ assert.equal(f.grid('photos').props.setupMinimumMet,false);
  assert.ok(f.draw().some(n=>n.props.className==='dancer-media-identity-controls'));
  const partial=fixture({count:1,videos:[{id:'one',status:'approved'},{id:'two',status:'approved'},{id:'failed',status:'rejected'}]});
  assert.deepEqual(partial.draw().filter(n=>n.type==='small'&&n.props.role==='status').map(textContent),['1/3 required','✓ 2 added']);
+ assert.equal(partial.grid('videos').props.setupMinimumMet,true);
+});
+
+test('both green counts stay beside the grids once the required media is ready',()=>{
+ const f=fixture({count:4,videos:[{id:'one',status:'approved'}]});
+ const counters=f.draw().filter(n=>n.type==='small'&&n.props.role==='status');
+ assert.deepEqual(counters.map(textContent),['✓ 4 added','✓ 1 added']);
+ assert.ok(counters.every(n=>n.props['data-complete']));
+ assert.equal(f.grid('photos').props.setupMinimumMet,true);
+ assert.equal(f.grid('videos').props.setupMinimumMet,true);
+ f.grid('videos').props.onVideoDeleted('one');
+ assert.equal(f.grid('videos').props.setupMinimumMet,false);
+ assert.equal(f.grid('photos').props.setupMinimumMet,true);
 });
 
 test('draft counts from the shared upload batch stay available to both grids',()=>{
@@ -262,6 +278,7 @@ test('a failed video can stay in My Media during submission and cannot satisfy t
   preview.props.value(JSON.stringify([{id:'failed',editorVenueId:null,upload:{label:'Upload failed',error:'Offline'}}]));
   const footer=f.editor().props.footer.props;
   assert.equal(footer.disabled,false);assert.equal(f.setup().ready,readyVideo);assert.equal(footer.failedUploads,1);
+  assert.equal(f.grid('videos').props.setupMinimumMet,readyVideo);
   if(!readyVideo)assert.match(textContent(footer.submissionHint),/Add 1 video/);
  }
 });

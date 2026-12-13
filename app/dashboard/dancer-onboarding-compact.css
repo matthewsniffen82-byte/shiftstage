@@ -135,12 +135,6 @@
     font-size: 12px; font-weight: 600; line-height: 1.3;
     white-space: normal; text-align: center; padding-inline: 4px;
   }
-  html body.dancr-button-system #dancer-dashboard .dancer-setup-media .dancer-media-more-slots {
-    min-height: 48px !important;
-  }
-  #dancer-dashboard .dancer-setup-media .dancer-media-more-slots > span {
-    font-size: 20px; line-height: 1;
-  }
   #dancer-dashboard .dancer-setup-media small, #dancer-dashboard [data-guided-signup] .dancer-builder-heading p {
     color: var(--dancr-color-text-muted); font-size: 13px; line-height: 1.45; font-weight: 400; margin: 0;
   }
