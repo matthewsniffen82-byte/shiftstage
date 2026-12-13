@@ -22,7 +22,7 @@ body.dancr-button-system .nfc-venue p { color:var(--dancr-color-text-muted); fon
 body.dancr-button-system .nfc-card .eyebrow { font-size:10px; line-height:1.4; letter-spacing:.1em; }
 body.dancr-button-system .nfc-card .nfc-symbol {
   flex:0 0 36px; width:36px; height:36px; display:grid; place-items:center;
-  border:0; border-radius:10px; color:var(--dancr-color-text-muted);
+  border:0; border-radius:10px; color:var(--dancr-color-brand-primary);
   background:var(--dancr-color-control-secondary); box-shadow:none;
 }
 body.dancr-button-system .nfc-card .nfc-symbol svg { width:24px; height:24px; padding:0; border:0; background:transparent; }
@@ -47,9 +47,10 @@ body.dancr-button-system .nfc-card .nfc-symbol svg { width:24px; height:24px; pa
 .nfc-help summary::-webkit-details-marker { display:none; }
 .nfc-help summary::after { content:""; flex:0 0 7px; width:7px; height:7px; margin-right:4px; border-right:1.5px solid currentColor; border-bottom:1.5px solid currentColor; transform:rotate(45deg); }
 .nfc-help[open] summary::after { transform:rotate(225deg); }
-.nfc-help ul { margin:0; padding-inline-start:1.25em; list-style:disc; color:var(--dancr-color-text-muted); font-size:13px; line-height:1.45; }
-.nfc-help li + li { margin-top:8px; }
-.nfc-help strong { color:var(--dancr-color-text-primary); }
+.nfc-help dl { display:grid; gap:14px; margin:0; font-size:13px; line-height:1.45; }
+.nfc-help dt { color:var(--dancr-color-text-primary); font-weight:700; }
+.nfc-help dd { margin:4px 0 0; color:var(--dancr-color-text-muted); }
+.nfc-help dd strong { color:#fff; font-weight:700; }
 .nfc-deals article { display:grid; gap:6px; }
 .nfc-deals article > span { color:var(--dancr-color-text-muted); font-size:11px; }
 .nfc-deals h2 { font-size:20px; line-height:1.25; }
@@ -99,6 +100,10 @@ body.dancr-button-system .nfc-security { width:min(460px,100%); margin:0; color:
   html body.dancr-button-system .nfc-page .nfc-primary { background:var(--dancr-color-brand-primary) !important; color:#fff !important; }
   html body.dancr-button-system .nfc-page .nfc-secondary { background:var(--dancr-color-control-secondary) !important; }
   html body.dancr-button-system .nfc-page .nfc-primary:disabled { opacity:.55; cursor:not-allowed; }
+  html body.dancr-button-system .nfc-page .nfc-card[data-phase="ready"] .nfc-primary:disabled {
+    background:var(--dancr-color-control-secondary) !important; color:var(--dancr-color-text-muted) !important;
+    opacity:1 !important;
+  }
   html body.dancr-button-system .nfc-help summary { color:var(--dancr-color-text-primary) !important; }
   html body.dancr-button-system .nfc-page :is(input,button,a,summary):focus-visible { outline:2px solid var(--dancr-color-brand-primary) !important; outline-offset:3px !important; }
 }

@@ -16,13 +16,13 @@ import "./nfc-tap.css";
 
 const DEAL_INTENT_KEY = "mydancrPendingNfcDealV2";
 const TAP_VISIBILITY: Record<VisibilityMode, { label: string; description: string }> = {
-  internal: { label: "Club roster only", description: "Guests at this club and its invited VIPs can see you." },
-  external: { label: "Public on MyDancr only", description: "Anyone browsing MyDancr can see you’re working here." },
-  both: { label: "Both", description: "Show me on the club roster and on public MyDancr." },
+  internal: { label: "Club roster only", description: "Guests at this club and its invited VIPs." },
+  external: { label: "Public MyDancr only", description: "Anyone browsing MyDancr. You won’t appear on the club roster." },
+  both: { label: "Both", description: "Appear on the club roster and public MyDancr." },
 };
 
 const TAP_COPY = {
-  not_requested: { button: "Request approval", note: "If approved within 6 hours of your tap, you’ll check in automatically for the time left. If approved later, tap again." },
+  not_requested: { button: "Request approval", note: "Your 6-hour window starts when you tap. If approved within that window, you’ll automatically check in for the remaining time. Otherwise, tap again after approval." },
   pending: { button: "Confirm tap", note: "Your request is under review. You can check in once your profile and required media are approved." },
   rejected: { button: "Confirm tap", note: "This club declined your request. Contact the club manager about your approval." },
   approved: { button: "Check in", note: "Check-ins last up to 6 hours, followed by a 6-hour cooldown at this club." },
@@ -268,7 +268,7 @@ export function NfcTapClient({ token }: { token: string }) {
         <header className="nfc-heading">
           <div className="nfc-symbol"><NfcIcon /></div>
           <div className="nfc-venue">
-            <span className="eyebrow">{state?.tag.type === "cashier" ? "Cashier tap redemption" : isFirstTap ? "First tap at this club" : "Verified club tap"}</span>
+            <span className="eyebrow">{state?.tag.type === "cashier" ? "Cashier tap redemption" : isFirstTap ? "First check-in at this club" : "Verified club tap"}</span>
             <h1>{state?.venue.name || "MyDancr tap"}</h1>
             {state ? <p>{state.venue.city}, {state.venue.state}{!isFirstTap && ` · ${state.tag.label}`}</p> : null}
           </div>
@@ -276,12 +276,13 @@ export function NfcTapClient({ token }: { token: string }) {
 
         {state?.tag.type === "dressing_room" && !complete ? (
           <div className="nfc-action-copy">
-            {isFirstTap ? <p>This club reviews your profile and media before your first check-in here.</p> : null}
+            {isFirstTap ? <p>This club must approve your profile and media before your first check-in.</p> : null}
             {dancerNeedsSignIn ? <><strong>Choose where you appear</strong><p>Sign in to choose your visibility.</p></> : null}
             {!dancerNeedsSignIn ? <fieldset className="nfc-visibility" disabled={isSubmitting}>
-              <legend>Choose who can see you when you’re checked in</legend>
+              <legend>Who can see you while you’re working?</legend>
               {VISIBILITY_OPTIONS.map(({ value }) => <label key={value}>
-                <input type="radio" name="visibility" value={value} checked={visibility === value} onChange={() => { setVisibility(value); tapSessionRef.current = ""; }} />
+                <input type="radio" name="visibility" value={value} required autoComplete="off"
+                  checked={visibility === value} onChange={() => { setVisibility(value); tapSessionRef.current = ""; }} />
                 <span><strong>{TAP_VISIBILITY[value].label}</strong><small>{TAP_VISIBILITY[value].description}</small></span>
               </label>)}
             </fieldset> : null}
@@ -338,11 +339,24 @@ export function NfcTapClient({ token }: { token: string }) {
         {state?.tag.type === "dressing_room" && !complete ? (
           <details className="nfc-help">
             <summary>How check-in works</summary>
-            <ul>
-              <li><strong>When do I tap?</strong> Tap the club’s dancer check-in tag at the start of each shift.</li>
-              <li><strong>How long does it last?</strong> The 6-hour window starts when you tap. Tapping again won’t extend it. You can check in again at this club 12 hours after your original tap, even if you check out early.</li>
-              <li><strong>Switching clubs?</strong> Check out of your current club, then tap the dancer check-in tag when you arrive at your next approved club. You can check in there right away unless that club has its own cooldown from an earlier visit.</li>
-            </ul>
+            <dl>
+              <div>
+                <dt>When do I check in?</dt>
+                <dd>Tap the club’s dancer check-in tag at the start of each shift.</dd>
+              </div>
+              <div>
+                <dt>How long does check-in last?</dt>
+                <dd><strong>6 hours</strong> from your first tap. Tapping again won’t extend your session.</dd>
+              </div>
+              <div>
+                <dt>When can I check in again at the same club?</dt>
+                <dd><strong>12 hours</strong> after your original tap, even if you check out early.</dd>
+              </div>
+              <div>
+                <dt>Can I switch clubs?</dt>
+                <dd>Yes. Check out of your current club, then tap at another approved club. You can check in immediately unless that club has its own active cooldown.</dd>
+              </div>
+            </dl>
           </details>
         ) : null}
         {phase === "error" && !complete && !setupAction ? <a className="nfc-secondary" href={exitHref}>{exitLabel}</a> : null}
@@ -355,7 +369,7 @@ export function NfcTapClient({ token }: { token: string }) {
           </a>
         ) : null}
       </section>
-      <p className="nfc-security">Only use MyDancr check-in tags physically posted by club staff. A disabled or replaced tag cannot authorize an action.</p>
+      <p className="nfc-security">Only tap official MyDancr check-in tags posted by club staff.</p>
     </main>
   );
 }

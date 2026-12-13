@@ -5,6 +5,7 @@ import {createRequire} from 'node:module';
 import vm from 'node:vm';
 import ts from 'typescript';
 import React from 'react';
+import postcss from 'postcss';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {VISIBILITY_OPTIONS} from '../src/lib/dancr/visibility-mode.ts';
 
@@ -60,7 +61,10 @@ function harness(response, clubApprovalStatus = null, refreshedSession){
   return {
     calls,redirects,
     async settle(){for(let i=0;i<4;i++){await new Promise(r=>setImmediate(r));render();}},
-    async submit(){render();elements(tree,'input').find(x=>x.props.value==='both').props.onChange();render();await elements(tree,'button').find(x=>x.props.className==='nfc-primary').props.onClick();render();},
+    get primary(){render();return elements(tree,'button').find(x=>x.props.className==='nfc-primary').props;},
+    get choices(){render();return elements(tree,'input').filter(x=>x.props.name==='visibility').map(x=>x.props);},
+    choose(value){this.choices.find(choice=>choice.value===value).onChange();render();},
+    async submit(){this.choose('both');await this.primary.onClick();render();},
     get html(){render();return renderToStaticMarkup(tree);},
     changeToken(){token='second-tag';dirty=true;render();},
     unmount(){cleanups.forEach(f=>f?.());},
@@ -68,7 +72,7 @@ function harness(response, clubApprovalStatus = null, refreshedSession){
 }
 
 for (const [approval, button, note] of [
-  ['not_requested', 'Request approval', 'This club reviews your profile and media before your first check-in here.'],
+  ['not_requested', 'Request approval', 'This club must approve your profile and media before your first check-in.'],
   ['pending', 'Confirm tap', 'Your request is under review'],
   ['rejected', 'Confirm tap', 'This club declined your request'],
   ['approved', 'Check in', '6-hour cooldown at this club'],
@@ -79,31 +83,71 @@ for (const [approval, button, note] of [
   const [visible, help] = h.html.split('<details');
   assert.ok(visible.includes(`disabled="">${button}</button>`));
   assert.ok(visible.includes(note));
-  assert.match(visible, /<legend>Choose who can see you when you’re checked in<\/legend>/);
+  assert.match(visible, /<legend>Who can see you while you’re working\?<\/legend>/);
   for (const [value, label, description] of [
-    ['internal', 'Club roster only', 'Guests at this club and its invited VIPs can see you.'],
-    ['external', 'Public on MyDancr only', 'Anyone browsing MyDancr can see you’re working here.'],
-    ['both', 'Both', 'Show me on the club roster and on public MyDancr.'],
+    ['internal', 'Club roster only', 'Guests at this club and its invited VIPs.'],
+    ['external', 'Public MyDancr only', 'Anyone browsing MyDancr. You won’t appear on the club roster.'],
+    ['both', 'Both', 'Appear on the club roster and public MyDancr.'],
   ]) {
     assert.match(visible, new RegExp(`value="${value}"[^>]*><span><strong>${label}</strong>`));
     assert.ok(visible.includes(`<strong>${label}</strong><small>${description}</small>`));
   }
-  assert.match(help, /^ class="nfc-help"><summary>How check-in works<\/summary><ul>/);
-  assert.equal((help.match(/<li>/g) || []).length, 3);
-  assert.match(help, /The 6-hour window starts when you tap/);
-  assert.match(help, /at this club 12 hours after your original tap, even if you check out early/);
-  assert.match(help, /<li><strong>Switching clubs\?<\/strong> Check out of your current club,[^<]*next approved club[^<]*unless that club has its own cooldown/);
+  assert.match(help, /^ class="nfc-help"><summary>How check-in works<\/summary><dl>/);
+  assert.equal((help.match(/<dt>/g) || []).length, 4);
+  assert.match(help, /<dt>When do I check in\?<\/dt><dd>Tap the club’s dancer check-in tag at the start of each shift\.<\/dd>/);
+  assert.match(help, /<dt>How long does check-in last\?<\/dt><dd><strong>6 hours<\/strong> from your first tap\. Tapping again won’t extend your session\./);
+  assert.match(help, /<dt>When can I check in again at the same club\?<\/dt><dd><strong>12 hours<\/strong> after your original tap, even if you check out early\./);
+  assert.match(help, /<dt>Can I switch clubs\?<\/dt><dd>Yes\. Check out of your current club,[^<]*another approved club[^<]*unless that club has its own active cooldown\./);
+  assert.match(help, /<p class="nfc-security">Only tap official MyDancr check-in tags posted by club staff\.<\/p>/);
   assert.doesNotMatch(help, /final approval|VIPs/);
   if (approval === 'not_requested') {
-    assert.match(visible, /First tap at this club/);
+    assert.match(visible, /First check-in at this club/);
     assert.ok(visible.includes(`<h1>${tag.venue.name}</h1><p>${tag.venue.city}, ${tag.venue.state}</p>`));
     assert.ok(visible.indexOf(note) < visible.indexOf('<fieldset'));
-    assert.match(visible, /If approved within 6 hours of your tap, you’ll check in automatically for the time left\. If approved later, tap again\.<\/p>/);
+    assert.match(visible, /Your 6-hour window starts when you tap\. If approved within that window, you’ll automatically check in for the remaining time\. Otherwise, tap again after approval\.<\/p>/);
     assert.doesNotMatch(visible, /MyDancr gives final approval|MyDancr is reviewing|cooldown|>Check in<\/button>/);
   }
   assert.equal(h.calls.length, 1);
   assert.equal(h.calls[0].options.headers.authorization, 'Bearer synthetic');
   h.unmount();
+});
+
+test('first-time visibility must be chosen explicitly and resets on a different tag', async () => {
+  const h = harness(null, 'not_requested');
+  await h.settle();
+  const expectUnselected = () => {
+    assert.equal(h.choices.length, 3);
+    assert.ok(h.choices.every(choice => choice.required && !choice.checked && choice.autoComplete === 'off'));
+    assert.equal(h.primary.disabled, true);
+  };
+  expectUnselected();
+  await h.primary.onClick();
+  assert.equal(h.calls.length, 1);
+  for (const value of ['internal', 'external', 'both']) {
+    h.choose(value);
+    assert.deepEqual(h.choices.filter(choice => choice.checked).map(choice => choice.value), [value]);
+    assert.equal(h.primary.disabled, false);
+  }
+  h.changeToken();
+  await h.settle();
+  expectUnselected();
+  assert.equal(h.calls.at(-1).path, '/api/nfc/second-tag');
+  assert.ok(!h.calls.some(call => call.options.method === 'POST'));
+  h.unmount();
+});
+
+test('tap styles keep the icon violet, mute the unselected action and highlight both durations', () => {
+  const css = postcss.parse(readFileSync(new URL('../app/nfc/[token]/nfc-tap.css', import.meta.url), 'utf8'));
+  const rules = new Map();
+  css.walkRules(rule => rules.set(rule.selector, Object.fromEntries(rule.nodes.map(node => [node.prop, node.value]))));
+  assert.equal(rules.get('body.dancr-button-system .nfc-card .nfc-symbol').color, 'var(--dancr-color-brand-primary)');
+  const action = rules.get('html body.dancr-button-system .nfc-page .nfc-card[data-phase="ready"] .nfc-primary:disabled');
+  assert.equal(action.background, 'var(--dancr-color-control-secondary)');
+  assert.equal(action.color, 'var(--dancr-color-text-muted)');
+  assert.equal(rules.get('.nfc-help dl').display, 'grid');
+  assert.equal(rules.get('.nfc-help dt')['font-weight'], '700');
+  assert.equal(rules.get('.nfc-help dd strong').color, '#fff');
+  assert.equal(rules.get('.nfc-help dd strong')['font-weight'], '700');
 });
 
 test('a first tap uses the refreshed session and sends the selected visibility only on confirmation', async () => {
