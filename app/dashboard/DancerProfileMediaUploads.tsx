@@ -308,12 +308,13 @@ export default function DancerProfileMediaUploads({
         if (compact && !slotEditor && !items.length && (isPhoto || (!isVideoLoading && !videoError))) return null;
         const capacity = isPhoto ? MAX_DANCER_PROFILE_PHOTOS : MAX_DANCER_PROFILE_VIDEOS;
         const remaining = capacity - allItems.length;
-        // Reserve required slots before the optional one, even if a failed upload filled the grid.
-        const requiredSlots = setupMinimum ? Math.max(setupMinimum - items.length, setupMinimumMet === false ? 1 : 0) : 0;
-        const setupReady = Boolean(slotEditor && setupMinimum && setupMinimumMet && !requiredSlots && mediaFilter === "all");
-        const canExpand = setupReady && items.length > 3;
-        const showStrip = canExpand && !showAll;
-        const gridSize = setupMinimum ? items.length + requiredSlots + (setupReady ? 0 : 1)
+        // A queued file occupies its slot immediately. Server checks only change the
+        // requirement counter and optional label, never the shape of the row.
+        const setupRow = Boolean(slotEditor && setupMinimum && mediaFilter === "all");
+        const canExpand = setupRow && items.length > 3;
+        const showStrip = setupRow && !(canExpand && showAll);
+        const optional = setupMinimumMet && items.length >= (setupMinimum ?? 0);
+        const gridSize = setupMinimum ? Math.max(setupMinimum, items.length)
           : Math.max(visibleSlots[section], Math.ceil(items.length / 9) * 9);
         const emptySlots = slotEditor && mediaFilter === "all"
           ? Math.max(0, Math.min(remaining, gridSize - items.length)) : 0;
@@ -341,7 +342,7 @@ export default function DancerProfileMediaUploads({
             {items.length || emptySlots ? (
               <ul className="profile-upload-items" aria-label={`Uploaded ${section}`}
                 id={canExpand ? `dancer-setup-${section}` : undefined} ref={canExpand ? setupList : undefined}
-                data-setup-strip={showStrip || undefined} tabIndex={showStrip ? 0 : undefined}>
+                data-setup-strip={showStrip || undefined} tabIndex={showStrip && canExpand ? 0 : undefined}>
                 {items.map((item, index) => item.upload && slotEditor ? (
                   <li key={item.previewKey || item.id} data-review-status={item.status} data-rejected={Boolean(rejection(item, isPhoto ? "photo" : "video")) || undefined} data-needs-attention={needsAttention(item, isPhoto ? "photo" : "video") || undefined}>
                     <div className={`profile-upload-preview${rejection(item, isPhoto ? "photo" : "video") ? "" : " dancer-media-uploading-slot"}`} aria-busy={!item.upload.error && !rejection(item, isPhoto ? "photo" : "video")}>
@@ -434,22 +435,21 @@ export default function DancerProfileMediaUploads({
                   </li>
                 ))}
                 {Array.from({ length: emptySlots }, (_, index) => {
-                  const extraSlot = Boolean(setupMinimum) && index === requiredSlots;
-                  const slotLabel = extraSlot ? "Add more" : setupMinimum && isPhoto && !items.length && index === 0 ? "Main photo" : label;
-                  return <li key={extraSlot ? "add-extra" : `add-${index}`} className="dancer-media-empty-slot">
-                    <button type="button" className="dancer-media-slot-add" data-optional={extraSlot || undefined}
-                      aria-label={extraSlot ? `Add more ${section} (optional)` : `Add ${slotLabel.toLowerCase()}`} aria-haspopup="dialog"
+                  const slotLabel = setupMinimum && isPhoto && !items.length && index === 0 ? "Main photo" : label;
+                  return <li key={`add-${index}`} className="dancer-media-empty-slot">
+                    <button type="button" className="dancer-media-slot-add"
+                      aria-label={`Add ${slotLabel.toLowerCase()}`} aria-haspopup="dialog"
                       disabled={actionsDisabled || (!isPhoto && isVideoLoading)} onClick={() => onAdd?.()}>
                       <span aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M12 4v16M4 12h16" /></svg></span>
-                      {setupMinimum ? <b>{slotLabel}{extraSlot && <small>Optional</small>}</b> : null}
+                      {setupMinimum ? <b>{slotLabel}</b> : null}
                     </button>
                   </li>;
                 })}
               </ul>
             ) : null}
-            {setupReady && <div className="dancer-setup-media-actions">
-              {remaining > 0 && <button type="button" className="dancer-media-slot-add" data-optional
-                aria-label={`Add more ${section} (optional)`} aria-haspopup="dialog"
+            {setupRow && <div className="dancer-setup-media-actions">
+              {remaining > 0 && <button type="button" className="dancer-media-slot-add" data-optional={optional || undefined}
+                aria-label={`Add more ${section}${optional ? " (optional)" : ""}`} aria-haspopup="dialog"
                 disabled={actionsDisabled || (!isPhoto && isVideoLoading)} onClick={() => onAdd?.()}>
                 <svg width="16" height="16" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M8 2v12M2 8h12" /></svg>
                 Add more {section}

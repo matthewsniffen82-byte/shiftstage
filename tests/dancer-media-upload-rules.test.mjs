@@ -107,15 +107,12 @@ test('Save & continue uses a muted surface until the profile media form can subm
   assert.equal(rule(css, button).background, 'var(--dancr-color-brand-primary)');
 });
 
-test('the optional signup tile keeps the shared neutral border and the caption below Add more', () => {
+test('signup reserves the same space for the first-photo hint and the avatar controls', () => {
   const css = source('dancer-onboarding-compact.css');
-  const tile = '.dancer-media-slot-add[data-optional]';
-  const shared = rule(source('dancer-media-library.css'), '.profile-upload-items .dancer-media-slot-add');
-  assert.equal(shared.border, '1px dashed var(--dancr-color-border)');
-  assert.doesNotMatch(css, /\.dancer-media-slot-add\[data-optional\]\s*\{[^}]*(?:border|outline|box-shadow)/);
-  const caption = rule(css, tile + ' > b > small');
-  assert.equal(caption['font-size'], '11px');
-  assert.equal(caption.top, 'calc(100% + 2px)');
+  const header = rule(css, '.dancer-setup-media :is(.dancer-setup-photo-hint, .dancer-media-identity-controls > summary)');
+  assert.equal(header['min-height'], '64px');
+  assert.equal(header['box-sizing'], 'border-box');
+  assert.equal(rule(source('dancer-media-library.css'), '.profile-upload-items .dancer-media-slot-add').border, '1px dashed var(--dancr-color-border)');
 });
 
 test('only the signup strip scrolls sideways and leaves space for open card options', () => {
@@ -130,14 +127,25 @@ test('only the signup strip scrolls sideways and leaves space for open card opti
   assert.equal(rule(css, '.dancer-setup-media-actions > button')['min-height'], '44px');
 });
 
-test('signup badges stay on one line above the options button and clear its tap target', () => {
+test('signup upload progress sits on the bottom edge and retry controls keep their own space', () => {
+  const css = source('dancer-media-library.css');
+  const progress = rule(css, '.dancer-setup-media .dancer-media-slot-progress:has(> .dancer-upload-progress)');
+  assert.equal(progress.bottom, '0');
+  assert.equal(progress['pointer-events'], 'none');
+  assert.equal(rule(css, '.dancer-setup-media .dancer-media-slot-progress > .dancer-upload-progress').height, '4px');
+  assert.equal(rule(css, '.dancer-media-slot-progress').inset, 'auto 0 44px');
+});
+
+test('signup badges stay at the bottom left and clear the options tap target', () => {
   const css = source('dancer-media-library.css');
   const badge = '.dancer-media-status-badge[data-text]';
   const setup = '.dancer-setup-media ' + badge;
   const target = rule(css,'.dancer-setup-media .profile-upload-preview > ' + badge);
   const face = rule(css,setup + ' .dancer-media-status-face');
-  assert.equal(parseInt(target.bottom) + parseInt(face.bottom), 44);
-  assert.equal(rule(css,setup + ' > summary').width,'calc(100% - 44px)');
+  assert.equal(target.bottom, '0');
+  assert.equal(target.right, '44px');
+  assert.equal(face.bottom, '10px');
+  assert.equal(rule(css,setup + ' > summary').width,'100%');
   assert.equal(face.left, '4px');
   assert.equal(face['font-size'], 'clamp(10px,9cqw,11px)');
   assert.equal(rule(css,'#dancer-dashboard ' + badge + ' .dancer-media-status-face')['white-space'], 'nowrap');

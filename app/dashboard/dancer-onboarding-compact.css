@@ -135,11 +135,12 @@
     font-size: 12px; font-weight: 600; line-height: 1.3;
     white-space: normal; text-align: center; padding-inline: 4px;
   }
-  #dancer-dashboard .dancer-setup-media .dancer-media-slot-add[data-optional] > b {
-    position: relative;
+  /* The main photo editor replaces the hint without moving the uploads below it. */
+  html body.dancr-button-system #dancer-dashboard .dancer-setup-media :is(.dancer-setup-photo-hint, .dancer-media-identity-controls > summary) {
+    display: flex; align-items: center; box-sizing: border-box; min-height: 64px;
   }
-  #dancer-dashboard .dancer-setup-media .dancer-media-slot-add[data-optional] > b > small {
-    position: absolute; inset-inline: 0; top: calc(100% + 2px); font-size: 11px;
+  html body.dancr-button-system #dancer-dashboard .dancer-setup-media .dancer-media-identity-controls > summary {
+    padding-block: 8px !important;
   }
   /* Leave a sliver of the next portrait visible without shrinking the tap targets. */
   html body.dancr-button-system #dancer-dashboard .dancer-setup-media .profile-upload-items[data-setup-strip] {
@@ -151,6 +152,9 @@
   }
   #dancer-dashboard .dancer-setup-media [data-setup-strip] > li {
     scroll-snap-align: start;
+  }
+  #dancer-dashboard .dancer-setup-media [data-setup-strip] :is(.dancer-media-slot-add, .profile-upload-thumbnail) {
+    box-sizing: border-box;
   }
   /* Options normally open below the thumbnail. Reserve room inside the scrollport. */
   #dancer-dashboard .dancer-setup-media [data-setup-strip] > li:has(.dancer-thumbnail-menu[open]) {
