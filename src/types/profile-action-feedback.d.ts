@@ -3,6 +3,9 @@ declare module "@/public/profile-action-feedback" {
     show(anchor: HTMLElement | undefined, message: string, fallbackToViewport?: boolean): void;
     dismiss(): void;
     profileTransition(backdrop: HTMLElement, from?: DOMRectReadOnly, closing?: boolean): Animation | undefined;
+    openMediaTransition(viewer: HTMLElement | null, thumb: HTMLElement, index: number): void;
+    closeMediaTransition(viewer: HTMLElement | null, index: number, finish: () => void): boolean;
+    cancelMediaTransition(viewer: HTMLElement | null): void;
     captureMediaPosition(target?: Element | null): (() => void) | undefined;
     selectionTap(button: HTMLButtonElement | undefined, selected: boolean): ((increasedMetric?: "going" | "followers") => void) | undefined;
     mediaLike(button: HTMLButtonElement, liked: boolean, count: number, pending: boolean): void;

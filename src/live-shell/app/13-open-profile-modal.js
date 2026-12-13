@@ -646,6 +646,7 @@
     function closeProfileTvViewer() {
       const overlay = document.getElementById("profileTvViewer");
       if (!overlay || overlay.hidden) return;
+      if (window.MyDancrActionFeedback?.closeMediaTransition?.(overlay, Number(overlay.dataset.videoIndex), closeProfileTvViewer)) return;
       const returnTarget = overlay.profileTvReturnTarget;
       disposeProfileTvViewTracking(overlay);
       disposeProfileMediaFullscreen(overlay);

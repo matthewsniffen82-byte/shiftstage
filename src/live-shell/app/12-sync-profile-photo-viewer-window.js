@@ -122,6 +122,7 @@
 
     function closeProfilePhotoViewer() {
       if (!profilePhotoViewer) return;
+      if (window.MyDancrActionFeedback?.closeMediaTransition?.(profilePhotoViewer, Number(profilePhotoViewer.dataset.profilePhotoIndex), closeProfilePhotoViewer)) return;
       disposeProfileMediaFullscreen(profilePhotoViewer);
       profilePhotoViewer.classList.remove("is-media-fullscreen");
       closeProfileMediaOptions(profilePhotoViewer);

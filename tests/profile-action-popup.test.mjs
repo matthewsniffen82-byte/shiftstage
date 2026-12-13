@@ -105,7 +105,7 @@ function actionSurface({ selected = true, reduced = false, feed = false } = {}) 
     effects.push(effect);
     return effect;
   };
-  const check = { animate: animate('check') }, count = { animate: animate('count') };
+  const check = { animate: animate('check'), ownerSVGElement: { animate: animate('icon') } }, count = { animate: animate('count') };
   const button = {
     ownerDocument: { defaultView: {
       matchMedia: () => ({ matches: reduced }), requestAnimationFrame: callback => frames.push(callback),
@@ -140,6 +140,20 @@ for (const metric of ['going', 'followers']) for (const feed of [false, true]) {
     assert.ok(f.effects.every(effect => effect.options.duration <= 250));
   });
 }
+
+test('saving a club springs the check and glows white only after confirmation', () => {
+  const f = actionSurface();
+  f.button.dataset = { venueFollow: 'Club' };
+  const confirm = feedback.selectionTap(f.button, true);
+  f.paint();
+  assert.deepEqual(f.effects.map(effect => effect.name), ['button', 'check']);
+  confirm();
+  f.paint();
+  assert.equal(f.effects[2].name, 'icon');
+  assert.ok(Number(f.effects[2].keyframes[1].scale) > 1);
+  assert.equal(f.effects[2].keyframes.at(-1).scale, '1');
+  assert.equal(f.effects[3].keyframes[1].filter, 'drop-shadow(0 0 3px #fff)');
+});
 
 test('a slower confirmation glows immediately and leaves an unchanged count alone', () => {
   const f = actionSurface();

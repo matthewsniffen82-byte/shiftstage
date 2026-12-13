@@ -812,6 +812,8 @@
     window.addEventListener("mydancr:public-visibility", (event) => {
       const hiddenIds = event.detail?.hiddenIds || [];
       if (hiddenIds.includes(profileModal.dataset.publicDancerId)) {
+        window.MyDancrActionFeedback?.cancelMediaTransition?.(profilePhotoViewer);
+        window.MyDancrActionFeedback?.cancelMediaTransition?.(document.getElementById("profileTvViewer"));
         closeProfilePhotoViewer();
         closeProfileTvViewer();
         closeProfileModal();

@@ -607,6 +607,7 @@
         followVenueButton.disabled = true;
         followVenueButton.setAttribute("aria-busy", "true");
         showFollowFeedback(willFollow);
+        const controls = followVenueButton.parentElement;
         const confirmSelection = window.MyDancrActionFeedback?.selectionTap?.(followVenueButton, willFollow);
         customerSavedStateVersion += 1;
         try {
@@ -628,10 +629,17 @@
           followedVenuesByCity[city] = savedVenues.filter((name) => name !== venueName);
           if (following) followedVenuesByCity[city].push(venueName);
           customerSavedStateVersion += 1;
-          if (following) confirmSelection?.();
-          window.MyDancrActionFeedback?.show(followVenueButton, following ? "Following" : "Unfollowed", true);
           render();
           if (customerDashboard.classList.contains("show")) renderDashboard();
+          // Reconciliation can replace the button. Keep feedback on this club only.
+          const savedButton = followVenueButton.isConnected === false && controls?.isConnected
+            ? [...controls.querySelectorAll("[data-venue-follow]")].find(button => button.dataset.venueFollow === venueReference)
+            : followVenueButton;
+          if (willFollow && following && savedButton) {
+            if (savedButton === followVenueButton) confirmSelection?.();
+            else window.MyDancrActionFeedback?.selectionTap?.(savedButton, true)?.();
+          }
+          window.MyDancrActionFeedback?.show(savedButton, following ? "Following" : "Unfollowed", true);
         } catch (error) {
           showFollowFeedback(!willFollow);
           followVenueButton.disabled = false;
@@ -1119,12 +1127,19 @@
         const videos = Array.isArray(modalGallery.profileTvVideos) ? modalGallery.profileTvVideos : [];
         const videoIndex = Number(thumb.dataset.profileTvIndex);
         const item = videos[videoIndex];
-        if (item) openProfileTvViewer(item, modalGallery.profileTvProfileName || "Dancer", videos, videoIndex);
+        if (item) {
+          openProfileTvViewer(item, modalGallery.profileTvProfileName || "Dancer", videos, videoIndex);
+          const viewer = document.getElementById("profileTvViewer");
+          viewer.profileTvReturnTarget = thumb;
+          window.MyDancrActionFeedback?.openMediaTransition?.(viewer, thumb, videoIndex);
+        }
         return;
       }
       const photoIndex = Number(thumb.dataset.profilePhotoIndex);
       selectModalMediaThumb(thumb, { syncViewer: true });
       openPhotoViewerFromElement(modalImage, Number.isInteger(photoIndex) ? photoIndex : null);
+      profilePhotoViewerReturnTarget = thumb;
+      window.MyDancrActionFeedback?.openMediaTransition?.(profilePhotoViewer, thumb, photoIndex);
     });
 
     [modalMediaPhotoTab, modalMediaTvTab].forEach((button) => {

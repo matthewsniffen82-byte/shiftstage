@@ -14,7 +14,7 @@
       && !doc.defaultView.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
   }
 
-  function profileTransition(backdrop, from, closing = false) {
+  function profileTransition(backdrop, from, closing = false, media) {
     if (!from || !motionAllowed(backdrop)) return;
     const to = backdrop.getBoundingClientRect();
     if (!from.width || !from.height || !to.width || !to.height ||
@@ -22,19 +22,96 @@
 
     // Scale uniformly and crop to the tapped rectangle to avoid stretching
     // the portrait on wide screens. The card itself never moves.
-    const scale = Math.max(from.width / to.width, from.height / to.height);
-    const dx = from.left - to.left + (from.width - to.width) / 2;
-    const dy = from.top - to.top + (from.height - to.height) / 2;
-    const x = Math.max(0, (to.width - from.width / scale) / 2);
-    const y = Math.max(0, (to.height - from.height / scale) / 2);
+    // The selected photo can occupy just part of a scrolling viewer.
+    // Center the crop on its visible artwork, leaving the rest of the feed intact.
+    const bounds = media?.getBoundingClientRect() || to;
+    const left = Math.max(to.left, bounds.left);
+    const top = Math.max(to.top, bounds.top);
+    const width = Math.min(to.right, bounds.right) - left;
+    const height = Math.min(to.bottom, bounds.bottom) - top;
+    if (width <= 0 || height <= 0) return;
+    const scale = Math.max(from.width / width, from.height / height);
+    const cx = left + width / 2 - to.left;
+    const cy = top + height / 2 - to.top;
+    const dx = from.left + from.width / 2 - (to.left + to.width / 2) - (cx - to.width / 2) * scale;
+    const dy = from.top + from.height / 2 - (to.top + to.height / 2) - (cy - to.height / 2) * scale;
+    const halfWidth = from.width / (2 * scale);
+    const halfHeight = from.height / (2 * scale);
     const compact = {
       translate: `${dx}px ${dy}px`, scale: String(scale),
-      clipPath: `inset(${y}px ${x}px round 24px)`, opacity: .25
+      clipPath: `inset(${cy - halfHeight}px ${to.width - cx - halfWidth}px ${to.height - cy - halfHeight}px ${cx - halfWidth}px round 24px)`,
+      opacity: media ? .85 : .25
     };
     const full = { translate: "0px 0px", scale: "1", clipPath: "inset(0px 0px round 0px)", opacity: 1 };
     return backdrop.animate(closing ? [full, compact] : [compact, full], {
       duration: closing ? 180 : 240, easing: "ease-out"
     });
+  }
+
+  const mediaTransitions = new WeakMap();
+
+  function cancelMediaTransition(viewer) {
+    const state = mediaTransitions.get(viewer);
+    if (!state) return;
+    mediaTransitions.delete(viewer);
+    state.animation?.cancel();
+    if (state.closing) viewer.inert = false;
+  }
+
+  function viewerArtwork(viewer, index) {
+    const card = viewer.querySelector(`[data-profile-photo-viewer-index="${index}"], [data-profile-tv-viewer-index="${index}"], [data-profile-media-viewer-index="${index}"]`);
+    return card?.querySelector(".profile-photo-viewer-slide-image, :scope > img, video") || card;
+  }
+
+  function openMediaTransition(viewer, thumb, index) {
+    cancelMediaTransition(viewer);
+    if (!thumb?.isConnected || !motionAllowed(viewer)) return;
+    const from = thumb.getBoundingClientRect();
+    const state = { thumb, index };
+    mediaTransitions.set(viewer, state);
+    // The viewer positions the requested slide before this frame is painted.
+    viewer.ownerDocument.defaultView.requestAnimationFrame(() => {
+      if (mediaTransitions.get(viewer) !== state || state.closing || !viewer.isConnected || viewer.hidden) return;
+      const art = viewerArtwork(viewer, index);
+      if (art) state.animation = profileTransition(viewer, from, false, art);
+    });
+  }
+
+  function closeMediaTransition(viewer, index, finish) {
+    const state = mediaTransitions.get(viewer);
+    if (!state) return false;
+    if (state.closing) return true;
+    const { thumb, animation } = state;
+    const attribute = thumb.dataset.profileTvIndex !== undefined ? "data-profile-tv-index"
+      : thumb.dataset.profilePhotoIndex !== undefined ? "data-profile-photo-index" : "data-media-thumb-index";
+    const target = index === state.index ? thumb : thumb.closest("#modalGallery, .profile-media-grid")
+      ?.querySelector(`[${attribute}="${index}"]`);
+    if (!target?.isConnected || !motionAllowed(viewer) || viewer.classList.contains("is-media-fullscreen")) {
+      cancelMediaTransition(viewer);
+      return false;
+    }
+    // A quick Back reverses the entrance at its current position.
+    if (target === thumb && animation?.playState === "running") {
+      animation.reverse();
+    } else {
+      animation?.cancel();
+      const art = viewerArtwork(viewer, index);
+      state.animation = art && profileTransition(viewer, target.getBoundingClientRect(), true, art);
+    }
+    if (!state.animation) {
+      mediaTransitions.delete(viewer);
+      return false;
+    }
+    viewer.querySelectorAll("video").forEach(video => { if (!video.paused) video.pause(); });
+    state.closing = true;
+    viewer.inert = true;
+    state.animation.onfinish = state.animation.oncancel = () => {
+      if (mediaTransitions.get(viewer) !== state) return;
+      mediaTransitions.delete(viewer);
+      viewer.inert = false;
+      if (viewer.isConnected) finish();
+    };
+    return true;
   }
 
   function mediaLike(button, liked, count, pending) {
@@ -131,11 +208,12 @@
     const effects = new Set();
     selections.set(button, effects);
     const profile = button.dataset?.profile;
+    const club = button.dataset?.venueFollow;
     const win = button.ownerDocument.defaultView;
     function afterRender(play, retry = true) {
       win.requestAnimationFrame(() => {
         if (selections.get(button) !== effects || !button.isConnected || !motionAllowed(button)
-          || button.dataset?.profile !== profile) return;
+          || button.dataset?.profile !== profile || button.dataset?.venueFollow !== club) return;
         // The media viewer receives the profile's follow state one render later.
         if (button.getAttribute("aria-pressed") !== String(selected)) {
           if (retry) afterRender(play, false);
@@ -171,6 +249,11 @@
     return increasedMetric => afterRender(check => {
       // Let the check draw before it lights up, even on a fast response.
       const delay = Math.max(0, 130 - (press?.currentTime ?? 0));
+      if (club) animate(check?.ownerSVGElement, [
+        { scale: "1", easing: "ease-out" },
+        { scale: "1.18", offset: .4, easing: "ease-in-out" },
+        { scale: "1" }
+      ], { duration: 220, delay });
       animate(check, [
         { filter: "none" },
         { filter: "drop-shadow(0 0 3px #fff)", stroke: "#fff", offset: .35 },
@@ -243,7 +326,8 @@
     };
   }
 
-  const api = { show, dismiss, profileTransition, selectionTap, mediaLike, videoHeart, videoTap: mediaTap, profileMediaTap, captureMediaPosition };
+  const api = { show, dismiss, profileTransition, openMediaTransition, closeMediaTransition, cancelMediaTransition,
+    selectionTap, mediaLike, videoHeart, videoTap: mediaTap, profileMediaTap, captureMediaPosition };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (typeof window !== "undefined") window.MyDancrActionFeedback = api;
 })();

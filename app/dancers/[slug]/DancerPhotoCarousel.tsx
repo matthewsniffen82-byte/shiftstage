@@ -299,6 +299,7 @@ export function DancerPhotoCarousel({
     if (!viewerKind || !surface) return;
     const controller = mediaFullscreen.createController(surface, {
       onChange(active, index = pendingViewerIndex.current) {
+        if (active) profileActionFeedback.cancelMediaTransition(surface);
         pendingViewerIndex.current = index;
         flushSync(() => {
           setViewerFullscreen(active);
@@ -318,6 +319,7 @@ export function DancerPhotoCarousel({
     });
     fullscreenController.current = controller;
     return () => {
+      profileActionFeedback.cancelMediaTransition(surface);
       controller.dispose();
       if (fullscreenController.current === controller) fullscreenController.current = null;
     };
@@ -513,6 +515,29 @@ export function DancerPhotoCarousel({
     };
   }, [viewerIndex, viewerKind]);
 
+  const closeViewer = useCallback(function closeViewer() {
+    if (profileActionFeedback.closeMediaTransition(viewerSurface.current, pendingViewerIndex.current, closeViewer)) return;
+    fullscreenController.current?.dispose();
+    fullscreenController.current = null;
+    setViewerFullscreen(false);
+    window.cancelAnimationFrame(viewerOpeningFrame.current);
+    viewerOpeningFrame.current = 0;
+    viewerOpeningIndex.current = null;
+    setViewer(null);
+    setShareStatus("");
+    setReportTarget(null);
+    setReportError("");
+    setPlaybackFeedback(null);
+    playbackTapIndex.current = null;
+    window.clearTimeout(playbackTapTimer.current);
+    window.clearTimeout(playbackFeedbackTimer.current);
+    clearMediaDeepLink();
+    const trigger = viewerTrigger.current;
+    window.requestAnimationFrame(() => {
+      if (!viewerSurface.current) trigger?.focus({ preventScroll: true });
+    });
+  }, []);
+
   useEffect(() => {
     if (!viewerKind) return;
     const itemCount = viewerKind === "photo" ? photoMedia.length : videoMedia.length;
@@ -532,13 +557,7 @@ export function DancerPhotoCarousel({
           void fullscreenController.current?.set(false);
           return;
         }
-        window.cancelAnimationFrame(viewerOpeningFrame.current);
-        viewerOpeningFrame.current = 0;
-        viewerOpeningIndex.current = null;
-        setViewer(null);
-        setShareStatus("");
-        clearMediaDeepLink();
-        window.requestAnimationFrame(() => viewerTrigger.current?.focus());
+        closeViewer();
         return;
       }
       const previousKey = "ArrowUp";
@@ -554,7 +573,7 @@ export function DancerPhotoCarousel({
     };
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
-  }, [currentViewerScrollIndex, photoMedia.length, reportSaving, reportTarget, scrollViewerToIndex, videoMedia.length, viewerKind, viewerFullscreen]);
+  }, [closeViewer, currentViewerScrollIndex, photoMedia.length, reportSaving, reportTarget, scrollViewerToIndex, videoMedia.length, viewerKind, viewerFullscreen]);
 
   function openViewer(
     kind: MediaTab,
@@ -569,25 +588,7 @@ export function DancerPhotoCarousel({
     flushSync(() => setViewer({ kind, index }));
     window.requestAnimationFrame(() => scrollViewerToIndex(index, { instant: true }));
     settleViewerAtIndex(index);
-  }
-
-  function closeViewer() {
-    fullscreenController.current?.dispose();
-    fullscreenController.current = null;
-    setViewerFullscreen(false);
-    window.cancelAnimationFrame(viewerOpeningFrame.current);
-    viewerOpeningFrame.current = 0;
-    viewerOpeningIndex.current = null;
-    setViewer(null);
-    setShareStatus("");
-    setReportTarget(null);
-    setReportError("");
-    setPlaybackFeedback(null);
-    playbackTapIndex.current = null;
-    window.clearTimeout(playbackTapTimer.current);
-    window.clearTimeout(playbackFeedbackTimer.current);
-    clearMediaDeepLink();
-    window.requestAnimationFrame(() => viewerTrigger.current?.focus());
+    profileActionFeedback.openMediaTransition(viewerSurface.current, trigger, index);
   }
 
   function showPlaybackFeedback(index: number, paused: boolean) {
@@ -1033,6 +1034,7 @@ export function DancerPhotoCarousel({
             <button
               aria-label={`Open ${stageName} ${item.kind} ${index + 1} of ${activeItems.length}`}
               className={`profile-media-grid-item is-${item.kind}`}
+              data-media-thumb-index={index}
               data-featured={featured && item.kind === "photo" && item.id === featuredPhoto?.id || undefined}
               onClick={(event) => openViewer(item.kind, index, event.currentTarget)}
               type="button"

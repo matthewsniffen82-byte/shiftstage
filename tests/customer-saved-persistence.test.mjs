@@ -78,6 +78,18 @@ test("a venue save survives a saved-items refresh replacing the list during the 
   assert.equal(button.attributes["aria-busy"], undefined);
 });
 
+test("a successful club save follows a replaced button without lighting up another club", async () => {
+  const { context, button } = homeFixture();
+  const replacement = { dataset: { venueFollow: button.dataset.venueFollow } };
+  const other = { dataset: { venueFollow: "Other Club" } };
+  button.parentElement = { isConnected: true, querySelectorAll: () => [other, replacement] };
+  const confirmed = [];
+  context.window.MyDancrActionFeedback.selectionTap = target => () => confirmed.push(target);
+  context.render = () => { button.isConnected = false; };
+  await context.saveVenue();
+  assert.deepEqual(confirmed, [replacement]);
+});
+
 test("an old saved-items response cannot erase a venue favorite confirmed after the read started", async () => {
   const { context } = homeFixture();
   const pending = deferred();
