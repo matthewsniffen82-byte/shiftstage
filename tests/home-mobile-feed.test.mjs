@@ -1060,7 +1060,7 @@ test("the Dancers grid is profile-first while production action handlers remain 
   );
   assert.match(
     homeSource,
-    /\.feed-card-action\[data-feed-action="going"\] \{[\s\S]*?linear-gradient[\s\S]*?\.feed-card-action\[data-feed-action="going"\]\.is-active/,
+    /\.feed-card-action\[data-feed-action="going"\] \{[\s\S]*?linear-gradient[\s\S]*?\.feed-card-action\[data-feed-action="going"\]\.is-active \{[^}]*background: [^;]*--dancr-color-control-selected/,
   );
   assert.match(homeSource, /isNotified \? "Notifications On" : "Notify"/);
   assert.match(homeSource, /homeFeedGoingActionMarkup\(profile, isGoing\)/);

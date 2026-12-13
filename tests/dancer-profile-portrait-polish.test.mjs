@@ -43,7 +43,7 @@ test("Going keeps both the calendar and saved check icon-only between confirmati
   assert.equal(value(caption, "overflow"), "hidden");
   assert.ok(!rules.some(rule => /(?:#goingBtn|\.profile-action-going).*\.profile-action-main > span:last-child/.test(rule.selector)));
   const check = findRule(/:is\(#goingBtn, \.profile-action-going\)\[aria-pressed="true"\]/);
-  assert.match(value(check, "color"), /--dancr-color-live/);
+  assert.equal(value(check, "color"), "var(--dancr-color-control-selected, #6d28ff)");
   assert.equal(value(check, "--dancr-circle-icon-filter"), "none");
 });
 
