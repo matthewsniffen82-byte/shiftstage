@@ -601,7 +601,7 @@
         followVenueButton.disabled = true;
         followVenueButton.setAttribute("aria-busy", "true");
         showFollowFeedback(willFollow);
-        globalThis.MyDancrDiscoveryMotion?.follow(followVenueButton);
+        const confirmSelection = window.MyDancrActionFeedback?.selectionTap?.(followVenueButton, willFollow);
         customerSavedStateVersion += 1;
         try {
           // Refresh an expired access token before committing the follow.
@@ -622,6 +622,7 @@
           followedVenuesByCity[city] = savedVenues.filter((name) => name !== venueName);
           if (following) followedVenuesByCity[city].push(venueName);
           customerSavedStateVersion += 1;
+          if (following) confirmSelection?.();
           window.MyDancrActionFeedback?.show(followVenueButton, following ? "Following" : "Unfollowed", true);
           render();
           if (customerDashboard.classList.contains("show")) renderDashboard();

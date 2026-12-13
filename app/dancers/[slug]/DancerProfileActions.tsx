@@ -408,6 +408,7 @@ export function DancerProfileActions({
     mediaFollowAction,
     setMediaFollowState,
     setFollowedBy,
+    followerCount,
     setFollowerCount,
     setNotificationCount,
     goingCount,
@@ -577,6 +578,7 @@ export function DancerProfileActions({
     profileActionFeedback.dismiss();
     setFollowSaving(true);
     setSaved(current => ({ ...current, following: requestedFollowing, notificationsEnabled: requestedFollowing }));
+    const confirmSelection = profileActionFeedback.selectionTap(actionButton, requestedFollowing);
 
     try {
       const data = await postAction("/api/customer/follows", {
@@ -600,6 +602,7 @@ export function DancerProfileActions({
       setNotificationCount(confirmedNotificationCount);
       if (readBrowserAuthSession()?.account?.id !== followedAccountId) return;
       setFollowedBy(following ? followedAccountId : "");
+      if (following) confirmSelection?.(followerCount !== null && confirmedFollowerCount > followerCount ? "followers" : undefined);
       profileActionFeedback.show(actionButton, following ? "Following" : "Unfollowed", true);
     } catch (error) {
       if (mountedRef.current && !controller.signal.aborted) {
@@ -627,7 +630,7 @@ export function DancerProfileActions({
     setSaved(current => ({ ...current, goingShiftIds: going
       ? Array.from(new Set([...current.goingShiftIds, shiftId]))
       : current.goingShiftIds.filter(id => id !== shiftId) }));
-    profileActionFeedback.goingTap(actionButton, going);
+    const confirmSelection = profileActionFeedback.selectionTap(actionButton, going);
     try {
       const data = await postGoingAction(shiftId, going, controller.signal);
       if (!mountedRef.current || controller.signal.aborted) return;
@@ -640,9 +643,7 @@ export function DancerProfileActions({
       }));
       const confirmedCount = readConfirmedGoingCount(data);
       setGoingCount(confirmedCount);
-      if (going && data.going) {
-        profileActionFeedback.goingConfirmed(actionButton, goingCount !== null && confirmedCount > goingCount);
-      }
+      if (data.going) confirmSelection?.(goingCount !== null && confirmedCount > goingCount ? "going" : undefined);
       profileActionFeedback.show(actionButton, data.going === true ? "I’m Going" : "Removed");
     } catch (error) {
       if (mountedRef.current && !controller.signal.aborted) {

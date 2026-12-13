@@ -155,14 +155,17 @@ test("bell moves for a new unread ID even at the badge limit, never on initial s
   assert.equal(icon.animations.length, 1);
 });
 
-test("motion preference is checked at interaction time and repeat follow taps replace pending motion", () => {
+test("motion preference is checked at interaction time and repeat notifications replace pending motion", () => {
   const f = fixture(), button = element();
-  f.motion.follow(button);
-  f.motion.follow(button);
+  const bell = { querySelector: () => button };
+  const notify = id => f.motion.notifications(bell, "guest", [{ id }]);
+  notify("initial");
+  notify("first");
+  notify("second");
   assert.ok(button.animations[0].cancelled);
-  assert.equal(button.animations[1].frames.at(-1).scale, "1");
+  assert.equal(button.animations[1].frames.at(-1).rotate, "0deg");
   f.reduced.matches = true;
-  f.motion.follow(button);
+  notify("reduced");
   f.motion.profile(button, element());
   f.motion.profile(button);
   f.motion.working("Vegas", 1);
@@ -170,7 +173,7 @@ test("motion preference is checked at interaction time and repeat follow taps re
   f.paint();
   f.reduced.matches = false;
   f.context.document.hidden = true;
-  f.motion.follow(button);
+  notify("hidden");
   assert.equal(button.animations.length, 2);
   assert.equal(button.inert, false);
   assert.ok(f.targets.every(node => !node.animations.length));

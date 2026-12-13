@@ -124,14 +124,16 @@
         const action = button.dataset.feedAction;
         if (action === "follow") {
           const active = feedback ? feedback.following : isFollowingProfile(city, profile.name);
+          // Keep a drawing check mounted while the server syncs the same state.
+          const keepCheck = active && button.querySelector?.('[data-action-icon="check"]');
           button.classList.toggle("is-active", active);
           button.setAttribute("aria-pressed", String(active));
           if (button.dataset.iconOnlyAction === "true") {
             const label = active ? `Following ${profile.name}` : `Follow ${profile.name}`;
-            button.innerHTML = actionIconMarkup(active ? "check" : "personPlus");
+            if (!keepCheck) button.innerHTML = actionIconMarkup(active ? "check" : "personPlus");
             button.setAttribute("aria-label", label);
             button.title = label;
-          } else {
+          } else if (!keepCheck) {
             button.innerHTML = actionButtonLabel(active ? "check" : "personPlus", active ? "Following" : "Follow");
           }
           return;
@@ -147,7 +149,8 @@
           const active = !!goingTonightSavedByProfile[profile.name];
           button.classList.toggle("is-active", active);
           button.setAttribute("aria-pressed", String(active));
-          button.innerHTML = homeFeedGoingActionMarkup(profile, active);
+          const markup = homeFeedGoingActionMarkup(profile, active);
+          if (button.innerHTML !== markup) button.innerHTML = markup;
         }
       });
     }
@@ -158,7 +161,9 @@
       if (!followButton) return;
       const following = feedback && (followButton.dataset.profile === feedback.profile.name || followButton.dataset.profile === feedback.profile.id)
         ? feedback.following : isFollowingProfile(selectedCity(), followButton.dataset.profile);
-      followButton.innerHTML = profileActionButtonMarkup(following ? "check" : "personPlus", following ? "Following" : "Follow");
+      if (!following || !followButton.querySelector?.('[data-action-icon="check"]')) {
+        followButton.innerHTML = profileActionButtonMarkup(following ? "check" : "personPlus", following ? "Following" : "Follow");
+      }
       followButton.classList.toggle("is-following", following);
       followButton.setAttribute("aria-pressed", String(following));
     }
@@ -224,7 +229,7 @@
       customerSavedStateVersion += 1;
       syncOpenProfileFollowButton({ profile, following: requestedFollowing });
       syncHomeFeedActionButtons(profile, city, { following: requestedFollowing, notificationsEnabled: requestedFollowing });
-      globalThis.MyDancrDiscoveryMotion?.follow(actionButton);
+      const confirmSelection = window.MyDancrActionFeedback?.selectionTap?.(actionButton, requestedFollowing);
       // Saved follows may still be loading, so this may already be followed.
       // Only the successful write can confirm a change to the public count.
       try {
@@ -235,6 +240,7 @@
         });
         if (!data) throw new Error("Sign in required.");
         const { following } = applyConfirmedProfileFollow(profile, city, data);
+        if (following) confirmSelection?.(profile.followerCount > snapshot.followerCount ? "followers" : undefined);
         if (following && actionButton.dataset.homeTvVideoId) {
           trackHomeTvFeedEvent(actionButton.dataset.homeTvVideoId, "follow");
         }
@@ -342,7 +348,7 @@
         requestedGoing ? activeLabel : idleLabel
       );
       syncHomeFeedActionButtons(profile, citySelect.value);
-      window.MyDancrActionFeedback?.goingTap?.(actionButton, requestedGoing);
+      const confirmSelection = window.MyDancrActionFeedback?.selectionTap?.(actionButton, requestedGoing);
       try {
         const data = await postOptionalAuthJson("/api/customer/going", {
           shiftId: profile.shiftId,
@@ -369,9 +375,7 @@
         }
         actionButton.setAttribute("aria-pressed", String(savedGoing));
         syncHomeFeedActionButtons(profile, citySelect.value);
-        if (requestedGoing && savedGoing) {
-          window.MyDancrActionFeedback?.goingConfirmed?.(actionButton, realCount > previousCount);
-        }
+        if (savedGoing) confirmSelection?.(realCount > previousCount ? "going" : undefined);
         recordLiveEvent("schedule_action", { dancerName: profileName, source: savedGoing ? "going_tonight_added" : "going_removed" });
         window.MyDancrActionFeedback?.show(actionButton, savedGoing ? "I’m Going" : "Removed");
       } catch (error) {

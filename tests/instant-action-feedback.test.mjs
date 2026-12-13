@@ -35,7 +35,7 @@ for (const action of ['follow', 'going']) for (const selected of [false, true]) 
       postGoingAction: (...args) => { calls.push(args); return response.promise; },
       setFollowerCount: () => assert.fail('No speculative public count'), setNotificationCount: () => assert.fail('No speculative public count'),
       setGoingCount: () => assert.fail('No speculative public count'),
-      profileActionFeedback: { dismiss() {}, goingTap() {}, show: () => assert.fail('No confirmation before a successful save') },
+      profileActionFeedback: { dismiss() {}, selectionTap() {}, show: () => assert.fail('No confirmation before a successful save') },
     });
     handlers('app/dancers/[slug]/DancerProfileActions.tsx', '  async function updateFollow(', '  async function postGoingAction(', context);
     const run = () => action === 'follow' ? context.updateFollow() : context.updateGoing('shift');

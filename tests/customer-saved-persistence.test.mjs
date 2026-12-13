@@ -31,7 +31,7 @@ function homeFixture() {
     removeAttribute(key) { delete this.attributes[key]; },
   };
   const context = createDiscoveryContext({
-    MyDancrDiscoveryMotion: { follow: target => animated.push(target) },
+    window: { dispatchEvent() {}, MyDancrActionFeedback: { dismiss() {}, show() {}, selectionTap(target) { animated.push(target); } } },
     customerSavedStateVersion: 0,
     followedVenuesByCity: { "Test City": [] },
     markets: { "Test City": { venues: [{ id: "club-id", name: "Test Club" }] } },

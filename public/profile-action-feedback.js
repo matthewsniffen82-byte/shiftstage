@@ -119,45 +119,71 @@
     }, card.parentElement);
   }
 
-  // Both the React profile and the discovery shell replace the icon on tap.
-  // Resolve it after the render, and ignore a closed profile or a newer tap.
-  function withGoingButton(button, selected, play) {
-    const doc = button?.ownerDocument;
-    const win = doc?.defaultView;
+  const selections = new WeakMap();
+
+  // Follow and Going draw immediately. Only a successful save calls the
+  // returned confirmation, which belongs to this tap on this profile.
+  function selectionTap(button, selected) {
+    if (!button) return;
+    selections.get(button)?.forEach(animation => animation.cancel());
+    selections.delete(button);
     if (!motionAllowed(button)) return;
-    win.requestAnimationFrame(() => {
-      if (!button.isConnected || button.getAttribute("aria-pressed") !== String(selected)) return;
-      const check = button.querySelector('[data-action-icon="check"] path, [data-profile-action-icon="check"] path');
-      play(check);
-    });
-  }
+    const effects = new Set();
+    selections.set(button, effects);
+    const profile = button.dataset?.profile;
+    const win = button.ownerDocument.defaultView;
+    function afterRender(play, retry = true) {
+      win.requestAnimationFrame(() => {
+        if (selections.get(button) !== effects || !button.isConnected || !motionAllowed(button)
+          || button.dataset?.profile !== profile) return;
+        // The media viewer receives the profile's follow state one render later.
+        if (button.getAttribute("aria-pressed") !== String(selected)) {
+          if (retry) afterRender(play, false);
+          return;
+        }
+        play(button.querySelector('[data-action-icon="check"] path, [data-profile-action-icon="check"] path, [data-action-icon="clubCheck"] path'));
+      });
+    }
+    function animate(target, frames, options) {
+      if (!target) return;
+      const effect = target.animate(frames, options);
+      effects.add(effect);
+      effect.onfinish = effect.oncancel = () => effects.delete(effect);
+      return effect;
+    }
 
-  function goingTap(button, selected) {
-    withGoingButton(button, selected, check => {
-      button.animate([{ scale: "1" }, { scale: selected ? "1.045" : ".97", offset: .4 }, { scale: "1" }],
-        { duration: 190, easing: "ease-out" });
-      if (selected) {
-        check?.animate([{ strokeDasharray: "24", strokeDashoffset: "24" }, { strokeDasharray: "24", strokeDashoffset: "0" }],
-          { duration: 170, easing: "ease-out" });
-      }
+    let press;
+    afterRender(check => {
+      press = animate(button, selected ? [
+        { scale: "1", easing: "ease-out" },
+        { scale: ".91", offset: .22, easing: "ease-out" },
+        { scale: "1.08", offset: .61, easing: "ease-in-out" },
+        { scale: "1" }
+      ] : [
+        { scale: "1", easing: "ease-out" }, { scale: ".94", offset: .4, easing: "ease-out" }, { scale: "1" }
+      ], { duration: selected ? 250 : 160 });
+      if (selected) animate(check, [
+        { strokeDasharray: "24", strokeDashoffset: "24" },
+        { strokeDasharray: "24", strokeDashoffset: "0" }
+      ], { duration: 180, delay: 25, fill: "backwards", easing: "ease-out" });
     });
-  }
-
-  function goingConfirmed(button, increased) {
-    withGoingButton(button, true, check => {
-      check?.animate([
+    if (!selected) return;
+    return increasedMetric => afterRender(check => {
+      // Let the check draw before it lights up, even on a fast response.
+      const delay = Math.max(0, 130 - (press?.currentTime ?? 0));
+      animate(check, [
         { filter: "none" },
         { filter: "drop-shadow(0 0 3px #fff)", stroke: "#fff", offset: .35 },
         { filter: "none" }
-      ], { duration: 250, easing: "ease-out" });
-      if (!increased) return;
+      ], { duration: 250, delay, easing: "ease-out" });
+      if (!increasedMetric) return;
       const count = button.querySelector(".feed-card-action-count")
-        || button.closest(".profile-modal, .public-profile-shell")?.querySelector('[data-profile-metric="going"] dd');
-      count?.animate([
+        || button.closest(".profile-modal, .public-profile-shell")?.querySelector(`[data-profile-metric="${increasedMetric}"] dd`);
+      animate(count, [
         { translate: "0 2px", opacity: .7 },
         { translate: "0 -1px", opacity: 1, scale: "1.08", offset: .45 },
         { translate: "0 0", opacity: 1, scale: "1" }
-      ], { duration: 220, easing: "ease-out" });
+      ], { duration: 220, delay, easing: "ease-out" });
     });
   }
 
@@ -217,7 +243,7 @@
     };
   }
 
-  const api = { show, dismiss, profileTransition, goingTap, goingConfirmed, mediaLike, videoHeart, videoTap: mediaTap, profileMediaTap, captureMediaPosition };
+  const api = { show, dismiss, profileTransition, selectionTap, mediaLike, videoHeart, videoTap: mediaTap, profileMediaTap, captureMediaPosition };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (typeof window !== "undefined") window.MyDancrActionFeedback = api;
 })();

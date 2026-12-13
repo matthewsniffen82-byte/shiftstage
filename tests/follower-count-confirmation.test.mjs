@@ -54,6 +54,30 @@ function fixture({ following = false, count = 2, grid = false } = {}) {
   return { context, profile, button, modalButton, gridButton, metric, label, attributes: grid ? gridAttributes : attributes, gridAttributes, notices, requests, invitations, confirmations, resolve, reject };
 }
 
+for (const grid of [false, true]) {
+  test("discovery follows keep the drawn check through confirmation (grid=" + grid + ")", async () => {
+    const f = fixture({ grid });
+    const effects = [];
+    f.context.window.MyDancrActionFeedback.selectionTap = (button, selected) => {
+      assert.equal(button, f.button);
+      assert.equal(selected, true);
+      effects.push("tap");
+      return metric => effects.push(metric);
+    };
+    const pending = f.context.saveProfileFollow(f.button);
+    assert.deepEqual(effects, ["tap"]);
+    const check = f.button.innerHTML;
+    assert.equal(check, grid ? "check" : "Following");
+    let replacements = 0;
+    f.button.querySelector = selector => selector === '[data-action-icon="check"]' ? {} : null;
+    Object.defineProperty(f.button, "innerHTML", { get: () => check, set() { replacements++; } });
+    f.resolve({ following: true, notificationsEnabled: true, followerCount: 3, notificationCount: 3 });
+    await pending;
+    assert.equal(replacements, 0);
+    assert.deepEqual(effects, ["tap", "followers"]);
+  });
+}
+
 for (const action of ["saveProfileFollow", "saveProfileNotifications"]) {
   test(`${action}: a saved follow whose status loads late never displays an extra follower`, async () => {
     const f = fixture();

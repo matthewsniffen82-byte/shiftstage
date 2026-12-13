@@ -154,7 +154,7 @@ function embeddedActionsFixture(preview, initiallyGoing = false, accessToken = '
   const actions = load('app/dancers/[slug]/DancerProfileActions.tsx', {
     react: hooks,
     '@/src/lib/dancr/browser-session': { readBrowserAccessToken: () => accessToken },
-    '@/public/profile-action-feedback': { default: { dismiss() {}, show() {}, goingTap() {}, goingConfirmed() {} } },
+    '@/public/profile-action-feedback': { default: { dismiss() {}, show() {}, selectionTap() {} } },
   }, { fetch: (url, init) => { requests.push({ url, ...init }); return respond(url, init); } });
   const tree = walk(PublicProfile({ profile: { ...profile, upcomingShifts: [{ id: 'posted-shift', startsAt: '2026-10-21T01:00:00Z', endsAt: '2026-10-22T10:00:00Z' }] }, tvVideos: [], preview, embedded: true, goingEndpoint: embeddedGoingEndpoint }));
   const props = tree.find(node => node.type === 'DancerProfileActions').props;

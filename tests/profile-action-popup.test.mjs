@@ -98,56 +98,110 @@ function extract(path, start, end) {
   return source.slice(first, last);
 }
 
-function goingSurface({ selected = true, reduced = false, feed = false } = {}) {
+function actionSurface({ selected = true, reduced = false, feed = false } = {}) {
   const frames = [], effects = [];
-  const animate = name => (keyframes, options) => effects.push({ name, keyframes, options });
+  const animate = name => (keyframes, options) => {
+    const effect = { name, keyframes, options, currentTime: 0, cancel() { this.cancelled = true; this.oncancel(); } };
+    effects.push(effect);
+    return effect;
+  };
   const check = { animate: animate('check') }, count = { animate: animate('count') };
   const button = {
     ownerDocument: { defaultView: {
       matchMedia: () => ({ matches: reduced }), requestAnimationFrame: callback => frames.push(callback),
     } },
-    animate: animate('button'), isConnected: true,
-    getAttribute: () => String(selected),
+    animate: animate('button'), isConnected: true, selected, dataset: { profile: 'Ty' },
+    getAttribute: () => String(button.selected),
     querySelector: selector => selector.includes('path') ? check : feed ? count : null,
-    closest: () => feed ? null : { querySelector: () => count },
+    closest: () => feed ? null : { querySelector: selector => { button.metric = selector; return count; } },
   };
   return { button, effects, paint() { frames.splice(0).forEach(callback => callback()); } };
 }
 
-for (const feed of [false, true]) {
-  test(`Going draws the check on tap and highlights only confirmed increases (feed=${feed})`, () => {
-    const f = goingSurface({ feed });
-    feedback.goingTap(f.button, true);
+for (const metric of ['going', 'followers']) for (const feed of [false, true]) {
+  test(`${metric} presses, rebounds and draws the check before a white confirmation (feed=${feed})`, () => {
+    const f = actionSurface({ feed });
+    const confirm = feedback.selectionTap(f.button, true);
     f.paint();
     assert.deepEqual(f.effects.map(effect => effect.name), ['button', 'check']);
+    const scales = f.effects[0].keyframes.map(frame => Number(frame.scale));
+    assert.ok(scales[1] < 1 && scales[2] > 1 && scales.at(-1) === 1);
+    assert.equal(f.effects[1].options.fill, 'backwards');
+    assert.equal(f.effects[1].keyframes[0].strokeDashoffset, '24');
     assert.equal(f.effects[1].keyframes.at(-1).strokeDashoffset, '0');
-    feedback.goingConfirmed(f.button, false);
+    confirm(metric);
     f.paint();
-    assert.equal(f.effects.length, 3);
+    assert.deepEqual(f.effects.map(effect => effect.name), ['button', 'check', 'check', 'count']);
     const highlight = f.effects[2].keyframes[1];
     assert.equal(highlight.filter, 'drop-shadow(0 0 3px #fff)');
     assert.equal(highlight.stroke, '#fff');
-    feedback.goingConfirmed(f.button, true);
-    f.paint();
-    assert.equal(f.effects.at(-1).name, 'count');
+    assert.ok(f.effects[2].options.delay > 0);
+    if (!feed) assert.equal(f.button.metric, `[data-profile-metric="${metric}"] dd`);
     assert.ok(f.effects.every(effect => effect.options.duration <= 250));
   });
 }
 
-test('Going skips reduced motion, closed profiles and stale confirmations after undo', () => {
-  for (const options of [{ reduced: true }, { selected: false }, { closed: true }]) {
-    const f = goingSurface(options);
-    feedback.goingTap(f.button, true);
-    feedback.goingConfirmed(f.button, true);
+test('a slower confirmation glows immediately and leaves an unchanged count alone', () => {
+  const f = actionSurface();
+  const confirm = feedback.selectionTap(f.button, true);
+  f.paint();
+  f.effects[0].currentTime = 250;
+  confirm();
+  f.paint();
+  assert.equal(f.effects[2].options.delay, 0);
+  assert.equal(f.effects.length, 3);
+});
+
+test('a media follow can receive its new icon one frame after the profile', () => {
+  const f = actionSurface({ selected: false });
+  const confirm = feedback.selectionTap(f.button, true);
+  f.paint();
+  assert.deepEqual(f.effects, []);
+  f.button.selected = true;
+  f.paint();
+  assert.deepEqual(f.effects.map(effect => effect.name), ['button', 'check']);
+  confirm();
+  f.paint();
+  assert.equal(f.effects[2].keyframes[1].stroke, '#fff');
+});
+
+test('selection feedback skips reduced motion, closed or reused profiles and rollbacks', () => {
+  for (const options of [{ reduced: true }, { selected: false }, { closed: true }, { reused: true }, { hidden: true }]) {
+    const f = actionSurface(options);
+    const confirm = feedback.selectionTap(f.button, true);
+    confirm?.('going');
     if (options.closed) f.button.isConnected = false;
+    if (options.reused) f.button.dataset.profile = 'Sky';
+    if (options.hidden) f.button.ownerDocument.hidden = true;
+    f.paint();
     f.paint();
     assert.deepEqual(f.effects, []);
   }
-  const removal = goingSurface({ selected: false });
-  feedback.goingTap(removal.button, false);
-  removal.paint();
-  assert.deepEqual(removal.effects.map(effect => effect.name), ['button']);
 });
+
+test('undo cancels running effects and a late save cannot light up a new selection', () => {
+  const f = actionSurface();
+  const stale = feedback.selectionTap(f.button, true);
+  f.paint();
+  f.button.selected = false;
+  assert.equal(feedback.selectionTap(f.button, false), undefined);
+  assert.ok(f.effects.every(effect => effect.cancelled));
+  f.paint();
+  assert.ok(f.effects[2].options.duration < f.effects[0].options.duration);
+  assert.ok(f.effects[2].keyframes.every(frame => Number(frame.scale) <= 1));
+  f.button.selected = true;
+  feedback.selectionTap(f.button, true);
+  stale('followers');
+  f.paint();
+  assert.deepEqual(f.effects.map(effect => effect.name), ['button', 'check', 'button', 'button', 'check']);
+});
+
+function recordSelection(motion) {
+  return (anchor, selected) => {
+    motion.push(['tap', anchor, selected]);
+    if (selected) return metric => motion.push(['confirmed', anchor, metric]);
+  };
+}
 
 for (const action of ['follow', 'going']) for (const selected of [false, true]) for (const succeeds of [false, true]) {
   test(`public profile ${action} ${selected ? 'removal' : 'selection'} ${succeeds ? 'confirms only after saving' : 'never confirms a failed save'}`, async () => {
@@ -164,23 +218,22 @@ for (const action of ['follow', 'going']) for (const selected of [false, true]) 
       setStatus() {}, setFollowSaving() {}, setGoingSaving() {}, setFollowerCount() {}, setNotificationCount() {}, setGoingCount() {}, setFollowedBy() {}, offerPushNotifications() {},
       readConfirmedFollowerCount: data => data.followerCount, readConfirmedNotificationCount: () => 1, readConfirmedGoingCount: data => data.goingCount,
       postAction: () => response, postGoingAction: () => response,
-      goingCount: 0,
+      goingCount: 0, followerCount: 0,
       profileActionFeedback: {
         dismiss() {}, show: (anchor, text) => notices.push({ anchor, text }),
-        goingTap: (anchor, value) => motion.push(['tap', anchor, value]),
-        goingConfirmed: (anchor, increased) => motion.push(['confirmed', anchor, increased]),
+        selectionTap: recordSelection(motion),
       },
     });
     const code = extract('app/dancers/[slug]/DancerProfileActions.tsx', '  async function updateFollow(', '  async function postGoingAction(');
     vm.runInContext(ts.transpileModule(code, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText, context);
     const pending = action === 'follow' ? context.updateFollow(button) : context.updateGoing('shift', button);
     assert.equal(notices.length, 0);
-    const expectedMotion = action === 'going' ? [['tap', button, !selected]] : [];
+    const expectedMotion = [['tap', button, !selected]];
     assert.deepEqual(motion, expectedMotion);
     if (succeeds) resolve({ following: !selected, going: !selected, followerCount: 1, goingCount: 1 });
     else reject(new Error('Save failed'));
     await pending;
-    if (action === 'going' && succeeds && !selected) expectedMotion.push(['confirmed', button, true]);
+    if (succeeds && !selected) expectedMotion.push(['confirmed', button, action === 'going' ? 'going' : 'followers']);
     assert.deepEqual(motion, expectedMotion);
     assert.equal(notices.length, succeeds ? 1 : 0);
     if (succeeds) {
@@ -202,8 +255,7 @@ for (const selected of [false, true]) for (const succeeds of [false, true]) {
     const context = vm.createContext({
       window: { MyDancrActionFeedback: {
         dismiss() {}, show: (anchor, text) => notices.push({ anchor, text }),
-        goingTap: (anchor, value) => motion.push(['tap', anchor, value]),
-        goingConfirmed: (anchor, increased) => motion.push(['confirmed', anchor, increased]),
+        selectionTap: recordSelection(motion),
       } },
       document: { getElementById: () => null }, findProfile: () => ({ shiftId: 'shift' }),
       goingTonightSavedByProfile: { Ty: selected }, goingTonightByProfile: {}, tonightInterestCount: () => 2,
@@ -220,7 +272,7 @@ for (const selected of [false, true]) for (const succeeds of [false, true]) {
     await pending;
     const expectedMotion = [['tap', button, !selected]];
     assert.equal(button['aria-pressed'], String(succeeds ? !selected : selected));
-    if (succeeds && !selected) expectedMotion.push(['confirmed', button, false]);
+    if (succeeds && !selected) expectedMotion.push(['confirmed', button, undefined]);
     assert.deepEqual(motion, expectedMotion);
     assert.equal(notices.length, succeeds ? 1 : 0);
     assert.equal(errors.length, succeeds ? 0 : 1);

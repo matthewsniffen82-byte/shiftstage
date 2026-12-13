@@ -4,8 +4,7 @@ declare module "@/public/profile-action-feedback" {
     dismiss(): void;
     profileTransition(backdrop: HTMLElement, from?: DOMRectReadOnly, closing?: boolean): Animation | undefined;
     captureMediaPosition(target?: Element | null): (() => void) | undefined;
-    goingTap(button: HTMLButtonElement | undefined, selected: boolean): void;
-    goingConfirmed(button: HTMLButtonElement | undefined, increased: boolean): void;
+    selectionTap(button: HTMLButtonElement | undefined, selected: boolean): ((increasedMetric?: "going" | "followers") => void) | undefined;
     mediaLike(button: HTMLButtonElement, liked: boolean, count: number, pending: boolean): void;
     videoHeart(player: Element | null): void;
     videoTap(video: HTMLVideoElement, playback: () => void, like: () => void): void;

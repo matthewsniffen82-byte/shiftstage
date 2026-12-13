@@ -16,10 +16,6 @@
         return animation;
       }
 
-      function follow(button) {
-        play(button, [{ scale: "1" }, { scale: "1.08", offset: .4 }, { scale: "1" }], 190);
-      }
-
       function working(scope, count) {
         const previous = previousWorking;
         previousWorking = { scope, count };
@@ -83,5 +79,5 @@
         };
       }
 
-      return { follow, working, clubs, notifications, profile };
+      return { working, clubs, notifications, profile };
     })();

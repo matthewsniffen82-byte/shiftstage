@@ -103,6 +103,6 @@ test("I'm Going changes the visible count before the request and reconciles or r
   );
   assert.match(
     homeSource,
-    /if \(action === "going"\) \{[\s\S]*?button\.innerHTML = homeFeedGoingActionMarkup\(profile, active\)/,
+    /if \(action === "going"\) \{[\s\S]*?const markup = homeFeedGoingActionMarkup\(profile, active\);\s*if \(button\.innerHTML !== markup\) button\.innerHTML = markup/,
   );
 });
