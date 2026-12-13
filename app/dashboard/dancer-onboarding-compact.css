@@ -135,9 +135,6 @@
     font-size: 12px; font-weight: 600; line-height: 1.3;
     white-space: normal; text-align: center; padding-inline: 4px;
   }
-  html body.dancr-button-system #dancer-dashboard .dancer-setup-media .profile-upload-items .dancer-media-slot-add[data-optional] {
-    border: 1px dashed var(--dancr-color-brand-primary) !important;
-  }
   #dancer-dashboard .dancer-setup-media .dancer-media-slot-add[data-optional] > b {
     position: relative;
   }

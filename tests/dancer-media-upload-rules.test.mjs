@@ -105,10 +105,12 @@ test('Save & continue uses a muted surface until the profile media form can subm
   assert.equal(rule(css, button).background, 'var(--dancr-color-brand-primary)');
 });
 
-test('the optional signup tile has a violet dashed edge and a small caption below Add more', () => {
+test('the optional signup tile keeps the shared neutral border and the caption below Add more', () => {
   const css = source('dancer-onboarding-compact.css');
   const tile = '.dancer-media-slot-add[data-optional]';
-  assert.equal(rule(css, tile).border, '1px dashed var(--dancr-color-brand-primary)');
+  const shared = rule(source('dancer-media-library.css'), '.profile-upload-items .dancer-media-slot-add');
+  assert.equal(shared.border, '1px dashed var(--dancr-color-border)');
+  assert.doesNotMatch(css, /\.dancer-media-slot-add\[data-optional\]\s*\{[^}]*(?:border|outline|box-shadow)/);
   const caption = rule(css, tile + ' > b > small');
   assert.equal(caption['font-size'], '11px');
   assert.equal(caption.top, 'calc(100% + 2px)');
