@@ -13,9 +13,6 @@
     --dancr-color-text-secondary: #b8b8b8 !important;
     --dancr-color-text-muted: #b8b8b8 !important;
   }
-  html body.dancr-button-system.venue-grid-embed[data-venue-guest-color="custom"] #venue-refresh::before {
-    border-color: color-mix(in srgb, var(--embed-accent) 55%, #181818) !important;
-  }
   html body.dancr-button-system.venue-grid-embed[data-venue-guest-color="custom"] #venue-more {
     background: var(--embed-accent) !important;
     color: var(--embed-accent-text) !important;
@@ -49,11 +46,6 @@
     --dancr-color-avatar-ring-violet: var(--embed-accent, #6d28ff) !important;
     --dancr-color-avatar-ring-indigo: var(--embed-accent, #6d28ff) !important;
   }
-  /* Working now and its count retain MyDancr's shared green status palette. */
-  html body.dancr-button-system.venue-grid-embed #venue-refresh svg {
-    color: color-mix(in srgb, var(--embed-accent, #6d28ff) 50%, #fff) !important;
-  }
-  html body.dancr-button-system.venue-grid-embed #venue-refresh svg { stroke: currentColor !important; }
   html body.dancr-button-system .venue-embed-profile-page :where(
     .free-entry-cta, .profile-media-entry, .profile-free-entry-action,
     .profile-club-deal-cta, .club-deal-launcher-action, .club-deal-checkout-action,

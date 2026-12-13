@@ -8,6 +8,7 @@ const read = file => readFileSync(new URL("../app/" + file, import.meta.url), "u
 const css = file => postcss.parse(read(file), { from: file });
 const tokens = css("components/dashboard-tokens.css");
 const shared = css("components/dashboard-surfaces.css");
+const common = css("../public/dancr-ui-consistency.v1.css");
 const roles = ["dashboard/customer", "dashboard/dancer", "dashboard/venue", "admin/admin", "vip/vip"];
 const styles = [tokens, shared, ...roles.map(name => css(name + "-appearance.css")),
   css("internal/internal-dashboard.css"), css("pickups/pickup-inbox.css"), css("components/dashboard-help.module.css")];
@@ -38,19 +39,58 @@ test("dashboard paint wins over legacy important layers and stays out of the pub
   });
 });
 
-test("Help and Messages shares the dashboard refresh circle without an inset button", () => {
+test("dashboards, Help and Messages, discovery and club embeds share one icon-only refresh circle", () => {
   assert.match(read("components/DashboardHelp.tsx"), /<section[^>]+data-dashboard-messages/);
   assert.match(tokens.toString(), /\[data-dashboard-messages\] \.mydancr-refresh-button/);
-  const rules = [];
-  shared.walkRules(/\.mydancr-refresh-button/, rule => {
-    if (rule.selector.includes(".dashboard-identity-back-row") && rule.selector.includes("[data-dashboard-messages]")) {
-      rules.push(rule.toString());
-    }
+  for (const file of ["layout.tsx", "../src/live-shell/shell.html", "embed/venues/[slug]/route.ts"]) {
+    assert.match(read(file), /dancr-ui-consistency\.v1\.css/, file);
+  }
+  for (const file of ["components/RefreshButton.tsx", "../src/live-shell/shell.html",
+    "../src/live-shell/app/26-sync-discovery-city-scope.js", "embed/venues/[slug]/route.ts"]) {
+    assert.match(read(file), /mydancr-refresh-button/, file);
+  }
+  const layer = common.nodes.find(node => node.name === "layer" && node.params === "dancr-palette.refresh-controls");
+  const selector = "body.dancr-button-system .mydancr-refresh-button:not(.has-label)";
+  const values = suffix => Object.fromEntries(layer.nodes.find(rule => rule.selector === selector + suffix)
+    .nodes.filter(decl => decl.important).map(decl => [decl.prop, decl.value]));
+  const circle = values("");
+  assert.equal(circle.width, "44px");
+  assert.equal(circle.height, "44px");
+  assert.equal(circle.padding, "0");
+  assert.equal(circle["border-radius"], "50%");
+  assert.equal(circle.background, "var(--dash-raised, #1c1c22)");
+  assert.equal(circle.color, "#e8e8e8");
+  assert.equal(values("::before").content, "none");
+  const arrow = values(" > svg");
+  assert.equal(arrow.width, "21px");
+  assert.equal(arrow.height, "21px");
+  assert.equal(arrow["stroke-width"], "1.75");
+  assert.equal(arrow.color, "inherit");
+  for (const sheet of [shared, css("components/dashboard-android.css")]) {
+    sheet.walkRules(/\.vip-actions button/, rule => {
+      assert.match(rule.selector, /\.vip-actions button:not\(:where\(\.mydancr-refresh-button\)\)/);
+    });
+  }
+});
+
+test("busy refresh arrows share one speed and respect reduced motion on guest grids too", () => {
+  const animations = [];
+  common.walkRules(/\.mydancr-refresh-button\[aria-busy="true"\] > svg$/, rule => {
+    rule.walkDecls("animation", decl => {
+      assert.ok(decl.important);
+      animations.push([rule.parent.name === "media" ? rule.parent.params : "default", decl.value]);
+    });
   });
-  const css = rules.join("\n");
-  assert.match(css, /\.mydancr-refresh-button:not\(\.has-label\)\s*\{[^}]*border-radius: 50% !important/);
-  assert.match(css, /\.mydancr-refresh-button::before\s*\{[^}]*content: none !important/);
-  assert.match(css, /\.mydancr-refresh-button svg\s*\{[^}]*width: 21px[^}]*color: inherit !important/);
+  assert.deepEqual(animations, [
+    ["default", "mydancr-refresh-spin .9s linear infinite"],
+    ["(prefers-reduced-motion: reduce)", "none"],
+  ]);
+  for (const sheet of [css("internal/internal-guest.css"), css("../public/venue-grid-embed.css")]) {
+    sheet.walkRules(/ir-roster-refresh|#venue-refresh/, rule => {
+      assert.doesNotMatch(rule.selector, /::before/);
+      rule.walkDecls(/^animation/, decl => assert.fail(decl.error("Local refresh animation").message));
+    });
+  }
 });
 
 test("the VIP opening indicator is available before the lazy lounge component loads", () => {

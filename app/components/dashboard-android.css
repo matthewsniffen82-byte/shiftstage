@@ -73,10 +73,10 @@
     }
 
     html[data-android-dimmed] :is(.dashboard-shell, .admin-shell, .vip-dashboard-shell, .ir-staff, .pickup-inbox)
-      :is(.dashboard-identity-back-row > :is(.dancr-home-back, .mydancr-refresh-button, button[aria-haspopup="dialog"]),
+      :is(.dashboard-identity-back-row > :is(.dancr-home-back, button[aria-haspopup="dialog"]),
           .metric, .dancer-analytics-metric, .dancer-activity-counts > div, .dancer-audience-counts > div,
           .shift-checkin-card:not(.ready), .venue-club-deals .venue-contract-deal-list > article, .pickup-list-item),
-    html[data-android-dimmed] [data-dashboard-messages] .mydancr-refresh-button,
+    html[data-android-dimmed] .mydancr-refresh-button:not(.has-label),
     html[data-android-dimmed] :is(.customer-workspace-nav, .dancer-dashboard-nav, .venue-workspace-tabs,
         .vip-dashboard-nav, .admin-workspace-nav) > button:not([aria-current="page"], [aria-selected="true"]) {
       background-image: var(--android-raised) !important;
@@ -131,7 +131,7 @@
     }
     html[data-android-dimmed] :is(.dashboard-shell, .admin-shell, .vip-dashboard-shell, .ir-staff, .pickup-inbox)
       :is(.venue-publication-actions > :is(a, button), .account-action-button:not(.danger-button), .notification-mark-read-button,
-        .customer-card-actions a, .dancer-profile-shortcuts a:not(.dancer-profile-public-link), .vip-actions button,
+        .customer-card-actions a, .dancer-profile-shortcuts a:not(.dancer-profile-public-link), .vip-actions button:not(:where(.mydancr-refresh-button)),
         .vip-roster-filters button[aria-pressed="false"],
         .venue-roster-filters button[aria-pressed="false"], .admin-logout, .venue-team-member button:not(.venue-team-remove),
         .admin-attention-controls button, .admin-panel-badge, .ir-staff #table-requests > h2 > span,
@@ -149,7 +149,7 @@
     html[data-android-dimmed] dialog:has([data-dashboard-messages])
       :is(nav button[aria-pressed="false"], [data-dashboard-messages] textarea, button[type="submit"]:disabled),
     html[data-android-dimmed] :is(.dashboard-shell, .admin-shell, .vip-dashboard-shell, .ir-staff, .pickup-inbox)
-      .mydancr-refresh-button::before {
+      .mydancr-refresh-button.has-label::before {
       background-image: var(--android-control) !important;
     }
     html[data-android-dimmed] :is(.dashboard-shell, .admin-shell, .vip-dashboard-shell, .ir-staff,

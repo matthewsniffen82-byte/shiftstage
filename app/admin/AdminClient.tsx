@@ -189,6 +189,7 @@ function AdminClientContent() {
   const [adminCode, setAdminCode] = useState("");
   const [state, setState] = useState<AdminState>({});
   const [isLoading, setIsLoading] = useState(true);
+  const [overviewRefreshing, setOverviewRefreshing] = useState(false);
   const [isSigningIn, setIsSigningIn] = useState(false);
   const [isSigningOut, setIsSigningOut] = useState(false);
   const [isResettingPassword, setIsResettingPassword] = useState(false);
@@ -354,6 +355,7 @@ function AdminClientContent() {
     dataGenerationRef.current += 1;
     adminLoadAbortRef.current?.abort();
     adminLoadAbortRef.current = null;
+    if (mountedRef.current) setOverviewRefreshing(false);
     cancelWorkspaceLoad();
     return dataGenerationRef.current;
   }
@@ -675,6 +677,8 @@ function AdminClientContent() {
     const generation = invalidateAdminDataRequests();
     const controller = new AbortController();
     adminLoadAbortRef.current = controller;
+    // The workspace shell can be ready while its overview sections are still loading.
+    setOverviewRefreshing(true);
     const isCurrentRequest = () => mountedRef.current
       && !controller.signal.aborted
       && adminLoadAbortRef.current === controller
@@ -771,7 +775,10 @@ function AdminClientContent() {
     } finally {
       const isCurrent = isCurrentRequest();
       if (adminLoadAbortRef.current === controller) adminLoadAbortRef.current = null;
-      if (isCurrent) setIsLoading(false);
+      if (isCurrent) {
+        setOverviewRefreshing(false);
+        setIsLoading(false);
+      }
     }
   }
 
@@ -999,6 +1006,7 @@ function AdminClientContent() {
               <OperationsOverview
                 operations={state.operations || null}
                 monitoring={state.monitoring || null}
+                refreshing={overviewRefreshing}
                 onOpenWorkspace={openWorkspace}
                 onRefresh={() => void loadAdmin()}
               />
@@ -1644,15 +1652,18 @@ function AdminAttentionInbox({ operations, onOpenWorkspace, onRefresh }: { opera
 function OperationsOverview({
   operations,
   monitoring,
+  refreshing,
   onOpenWorkspace,
   onRefresh,
 }: {
   operations: AdminOperationsCenter | null;
   monitoring: Record<string, unknown> | null;
+  refreshing: boolean;
   onOpenWorkspace: (workspace: AdminWorkspace, panel?: string) => void;
   onRefresh: () => void;
 }) {
-  if (!operations) return <section className="operations-center"><p>Operational data is unavailable.</p><RefreshButton label="Refresh overview" type="button" onClick={onRefresh} /></section>;
+  const refreshButton = <RefreshButton label="Refresh overview" busy={refreshing} onClick={onRefresh} />;
+  if (!operations) return <section className="operations-center"><p>Operational data is unavailable.</p>{refreshButton}</section>;
   return (
     <section className="operations-center">
       <nav className="admin-task-shortcuts" aria-label="Common admin tasks">
@@ -1734,7 +1745,7 @@ function OperationsOverview({
       </div>
       <div className="admin-overview-footer">
         <small className="data-freshness">Live data checked {relativeTime(operations.checkedAt)}.</small>
-        <RefreshButton label="Refresh overview" type="button" onClick={onRefresh} />
+        {refreshButton}
       </div>
     </section>
   );

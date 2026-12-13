@@ -40,6 +40,13 @@ test("admin authentication is separate from optional dashboard section failures"
   assert.doesNotMatch(adminSource, /const needsSignIn = Boolean\(state\.error\)/);
 });
 
+test("both the empty and loaded admin overview use the busy refresh control", () => {
+  assert.match(adminSource, /<OperationsOverview[^>]*refreshing=\{overviewRefreshing\}/);
+  const overview = adminSource.split("function OperationsOverview(")[1].split("\nfunction ")[0];
+  assert.match(overview, /const refreshButton = <RefreshButton label="Refresh overview" busy=\{refreshing\}/);
+  assert.equal(overview.match(/\{refreshButton\}/g)?.length, 2);
+});
+
 test("stored sessions must belong to an admin before admin APIs receive their token", () => {
   assert.match(adminSource, /requestAdminJson/);
   assert.match(adminSession, /session\?\.account\?\.role !== "admin"/);
@@ -319,7 +326,10 @@ test("every routed admin subpanel consumes the canonical role-aware session boun
   assert.equal((nfcPanel.match(/requestAdminJson\("\/api\/admin\/nfc-tags"/g) || []).length, 3);
   assert.doesNotMatch(nfcPanel, /adminAuthHeaders|persistRefreshedAdminSession|authorization:|fetch\("\/api\/admin\/nfc-tags"/);
   assert.match(dmcaPanel, /import \{ requestAdminJson \} from "\.\/admin-session"/);
-  assert.equal((dmcaPanel.match(/requestAdminJson\(/g) || []).length, 3);
+  // The manual and automatic refreshes both use the authenticated case lookup.
+  assert.equal((dmcaPanel.match(/requestAdminJson\(path,/g) || []).length, 2);
+  assert.equal((dmcaPanel.match(/requestAdminJson\("\/api\/admin\/dmca"/g) || []).length, 2);
+  assert.match(dmcaPanel, /useVisibleAutoRefresh\([\s\S]*?requestAdminJson\(path,\s*\{\s*signal: AbortSignal\.any/);
   assert.match(dmcaPanel, /requestAdminJson\(path,\s*\{\s*signal: controller\.signal/);
   assert.ok(dmcaPanel.includes('\x60/api/admin/dmca?caseId=\x24{encodeURIComponent(reviewCaseIdRef.current)}\x60'));
   assert.match(dmcaPanel, /:\s*"\/api\/admin\/dmca";/);

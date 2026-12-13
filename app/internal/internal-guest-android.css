@@ -10,8 +10,7 @@
       background-image: var(--ir-paint-panel) !important;
     }
 
-    html body.dancr-button-system .ir-shell.ir-guest[data-guest-paint] .ir-dashboard-return,
-    html body.dancr-button-system .ir-shell.ir-guest[data-guest-paint] button.ir-roster-refresh::before {
+    html body.dancr-button-system .ir-shell.ir-guest[data-guest-paint] .ir-dashboard-return {
       background-image: var(--ir-paint-control) !important;
       box-shadow: none !important;
     }

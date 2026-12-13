@@ -17,7 +17,7 @@ assert.match(source.slice(wrapperStart, contentStart), /<AdminClientContent\s*\/
 // Execute the actual shell lifecycle and loaders inside its help provider;
 // omit only the wrapper and the unrelated rendered JSX tree.
 const lifecycleSource = source.slice(0, wrapperStart) + "export default " + source.slice(contentStart, boundary);
-const compiled = ts.transpileModule(lifecycleSource + "\nreturn { loadAdmin, loadWorkspaceData, getState: () => state }; }", {
+const compiled = ts.transpileModule(lifecycleSource + "\nreturn { loadAdmin, loadWorkspaceData, overviewRefreshing, getState: () => state }; }", {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
 }).outputText;
 const key = browserSession.BROWSER_AUTH_SESSION_KEY;
@@ -90,6 +90,32 @@ function fixture(initial = original) {
     async close() { closed = true; for (const slot of effectSlots) slot?.cleanup?.(); await respond(); globalThis.window = previousWindow; globalThis.fetch = previousFetch; },
   };
 }
+
+test("the overview refresh stays busy through the active request's final section", async () => {
+  const f = fixture();
+  try {
+    await f.respond();
+    assert.equal(f.shell.overviewRefreshing, false);
+    const previous = f.shell.loadAdmin();
+    const stale = f.pending.shift();
+    const current = f.shell.loadAdmin();
+    const workspace = f.pending.shift();
+    assert.equal(workspace.path, "/api/admin/workspace");
+    assert.ok(stale.options.signal.aborted);
+    stale.resolve(Response.json({ ok: true }));
+    await previous;
+    workspace.resolve(Response.json({ ok: true, role: "owner", userId: "admin-a", workspaces: ["home"], venues: [] }));
+    await settle();
+    assert.ok(f.pending.length > 1);
+    const last = f.pending.pop();
+    await f.respond();
+    assert.equal(f.shell.overviewRefreshing, true);
+    last.resolve(Response.json({ ok: false }, { status: 500 }));
+    await current;
+    assert.ok(f.state().warnings.length > 0);
+    assert.equal(f.shell.overviewRefreshing, false);
+  } finally { await f.close(); }
+});
 
 for (const event of ["storage", "pageshow", "focus"]) {
   test(`admin data is cleared when ${event} detects logout or an account switch`, async () => {
