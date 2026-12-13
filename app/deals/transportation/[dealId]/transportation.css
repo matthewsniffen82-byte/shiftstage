@@ -1,5 +1,10 @@
 /* Free-entry and pickup screens share the neutral site palette. */
 .club-transport-page {
+  --dancr-color-text-primary: #fff;
+  --dancr-color-text-muted: #a8a8a8;
+  --dancr-color-icon-accent: #c4c4c4;
+  --dancr-color-border: #353535;
+  --dancr-color-border-strong: #555;
   --dancr-palette-surface: var(--dancr-color-surface-card);
   --dancr-palette-control: var(--dancr-color-control-secondary);
   min-height: 100dvh;
@@ -54,7 +59,7 @@ body.dancr-button-system .club-transport-card .club-entry-toggle {
   transition: border-color .18s ease, box-shadow .18s ease !important;
 }
 body.dancr-button-system .club-transport-card .club-entry-toggle[aria-expanded=true] {
-  border-color: var(--dancr-color-brand-primary) !important;
+  border-color: var(--dancr-color-border-strong) !important;
   background: var(--dancr-color-control-secondary) !important;
   box-shadow: none !important;
 }
@@ -113,6 +118,12 @@ body.dancr-button-system .club-transport-card input[type=radio]:checked {
 .club-transport-handoff p + p { margin-top: 8px; }
 .club-transport-handoff strong { color: var(--dancr-color-text-primary); }
 .club-transport-fields { display: grid; gap: 12px; }
+/* Keep the terms and privacy links consistent before and after a visit. */
+.club-transport-fields a:any-link {
+  color: var(--dancr-color-text-primary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .club-guest-list-section { margin-top: 12px; }
 #club-guest-list-panel > p { margin: 12px 0 0; }
 .club-transport-fields label { display: grid; gap: 6px; font-size: 13px; color: var(--dancr-color-text-primary); }
@@ -203,7 +214,6 @@ body:has(> .club-transport-page) { margin: 0; }
 .club-entry-steps [aria-current=step] > span { border-color: var(--dancr-color-brand-primary); background: var(--dancr-color-brand-primary); }
 .club-entry-steps [data-complete=true] { color: var(--dancr-color-text-muted); }
 .is-free-entry .club-entry-option { min-width: 0; border: 1px solid var(--entry-edge); border-radius: var(--entry-card-radius); background: var(--dancr-color-surface-card); }
-.is-free-entry .club-entry-option:has(> h2 > [aria-expanded=true]) { border-color: var(--dancr-color-brand-primary); background: var(--dancr-color-surface-card); }
 .is-free-entry :is(.club-entry-option + .club-entry-option, .club-guest-list-section) { margin-top: 10px; }
 body.dancr-button-system .is-free-entry .club-transport-card .club-entry-toggle {
   min-height: 76px !important; padding: 14px; gap: 12px;
@@ -274,12 +284,12 @@ body.dancr-button-system .is-free-entry .club-transport-card :is(input,textarea,
 .club-update-choice small { color: var(--dancr-color-text-muted); font-size: 12px; }
 .club-update-choice a { display: inline-flex; align-items: center; min-height: 44px; color: var(--dancr-color-text-primary); font-size: 13px; text-underline-offset: 3px; }
 
-/* Keep selections visible above the shared neutral card treatment. */
+/* Opening a form keeps a gray edge. Selected arrival options retain violet. */
 @layer dancr-palette {
-  html body.dancr-button-system .club-transport-page :is(
-    .club-transport-options label.selected,
-    .club-entry-option:has(> h2 > [aria-expanded=true])
-  ) {
-    border-color: var(--dancr-color-brand-primary) !important;
+  html body.dancr-button-system .club-transport-page .club-entry-option:has(> h2 > [aria-expanded=true]) {
+    border-color: var(--dancr-color-border-strong) !important;
+  }
+  .club-transport-page .club-transport-fields a:focus-visible {
+    outline-color: currentColor !important;
   }
 }
