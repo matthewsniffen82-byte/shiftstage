@@ -54,7 +54,7 @@ export default function DancerMediaEditor({ inline = false, open, kind, busy, on
       </div>
     </div>
     <div className="dancer-media-library-content">
-      <p className="dancer-media-library-hint">{kind === "photos" ? "Tap a photo to edit. Choose + to add more." : "Tap a video to play. Choose + to add more."}</p>
+      <p className="dancer-media-library-hint">{kind === "photos" ? "Tap a photo to view it. Use the three dots for options or + to add more." : "Tap a video to play. Choose + to add more."}</p>
       <DancerMediaUploadRules kind={kind === "photos" ? "photo" : "video"} progress={requirementProgress} />
       {children}
     </div>

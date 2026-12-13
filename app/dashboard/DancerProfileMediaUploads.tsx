@@ -387,12 +387,9 @@ export default function DancerProfileMediaUploads({
                         <small className="dancer-media-club-label">{mediaLibraryStatusLabel(item, clubMedia, isPhoto ? "photo" : "video")}</small>
                       </div> : null}
                       {isPhoto && item.isPrimary ? <span className="dancer-main-photo-badge">Main photo</span> : null}
-                      <button aria-label={`${isPhoto ? compact ? "Edit" : "View" : "Play"} ${label.toLowerCase()} ${index + 1}: ${itemStatus(item, isPhoto ? "photo" : "video")}`} disabled={Boolean(deletingVideoId || pinningId) || disabled} onClick={event => {
-                        if (compact && isPhoto) {
-                          const options = event.currentTarget.parentElement?.querySelector<HTMLDetailsElement>("details.dancer-thumbnail-menu");
-                          if (options) options.open = true;
-                        } else setActivePreview({ kind: isPhoto ? "photo" : "video", id: item.id, label: `${label} ${index + 1}` });
-                      }} type="button">
+                      <button type="button" aria-haspopup="dialog" disabled={Boolean(deletingVideoId || pinningId) || disabled}
+                        aria-label={`${isPhoto ? "View" : "Play"} ${label.toLowerCase()} ${index + 1}: ${itemStatus(item, isPhoto ? "photo" : "video")}`}
+                        onClick={() => setActivePreview({ kind: isPhoto ? "photo" : "video", id: item.id, label: `${label} ${index + 1}` })}>
                         <span className="profile-upload-thumbnail dancer-photo-preview-surface">
                           {isPhoto
                             ? <DancerPhotoPreview alt="" loading="lazy" src={item.imageUrl} />

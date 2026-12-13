@@ -105,7 +105,7 @@ export default function DancerMediaLibrarySection({ kind, items, removedIds = []
       </header>
       <div className="dancer-media-library-content">
         {clubContext}
-        <p className="dancer-media-library-hint">{kind === "photos" ? "Tap a photo to edit. Choose + to add more." : "Tap a video to play. Choose + to add more."}</p>
+        <p className="dancer-media-library-hint">{kind === "photos" ? "Tap a photo to view it. Use the three dots for options or + to add more." : "Tap a video to play. Choose + to add more."}</p>
         <DancerMediaUploadRules kind={singular} />
         <DancerMediaPreviewContext.Provider value={setUploadSnapshot}>{children}</DancerMediaPreviewContext.Provider>
       </div>

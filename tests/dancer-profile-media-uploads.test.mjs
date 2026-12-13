@@ -333,13 +333,32 @@ test("guided onboarding shows approved libraries immediately without nested expa
   assert.doesNotMatch(html, /<details class="profile-upload-group"/);
 });
 
-test("tapping a compact gallery photo opens its editing menu and retains View photo", () => {
-  const tree = Uploads({ ...defaultProps, compact: true, photos: [{ id: "p", imageUrl: "/p.jpg", status: "approved" }] });
-  const menu = { open: false };
-  const edit = buttons(tree).find(button => button.props["aria-label"] === "Edit photo 1: Approved");
-  edit.props.onClick({ currentTarget: { parentElement: { querySelector: () => menu } } });
-  assert.equal(menu.open, true);
-  assert.ok(buttons(tree).some(button => button.props.children === "View photo"));
+test("photo taps preview the selected image in the signup row, View all grid and My Media", () => {
+  const items = ["approved", "pending", "approved", "approved"].map((status, index) =>
+    ({ id: String(index), imageUrl: `/photo-${index}.jpg`, status }));
+  for (const signup of [true, false]) {
+    const ui = deletionHarness({ items, props: { compact: true, expanded: true, slotEditor: true, mediaType: "photos",
+      setupMinimum: signup ? 3 : undefined } });
+    for (const number of [2, 4]) {
+      if (signup && number === 4) {
+        ui.controls.find(button => button.props.className === "dancer-setup-view-all").props.onClick();
+        ui.rerender();
+      }
+      const tile = ui.controls.find(button => button.props["aria-label"]?.startsWith(`View photo ${number}:`));
+      assert.equal(tile.props["aria-haspopup"], "dialog");
+      assert.ok(ui.html.includes(`aria-label="Options for photo ${number}"`));
+      tile.props.onClick();
+      ui.rerender();
+      assert.equal(ui.preview.props.kind, "photo");
+      assert.equal(ui.preview.props.imageUrl, items[number - 1].imageUrl);
+      ui.preview.props.onClose();
+      ui.rerender();
+      assert.equal(ui.preview, undefined);
+      assert.equal(ui.html.includes("data-setup-strip"), signup && number === 2);
+    }
+    assert.equal(ui.requests.length, 0);
+    ui.unmount();
+  }
 });
 
 test("separate upload sections render only their own media and loading feedback", () => {
@@ -482,6 +501,7 @@ function deletionHarness({ section = "photos", items, statuses = [], props = {},
   return {
     requests, changes, busy, announcements,
     get controls() { return buttons(tree); },
+    get preview() { return React.Children.toArray(tree.props.children).find(child => child.type === viewer.default); },
     get deleteButton() { return buttons(tree).find(button => button.props.className === "profile-upload-delete"); },
     get html() { return renderToStaticMarkup(tree).replace(/<style>[\s\S]*?<\/style>/g, ""); },
     async settle() { await new Promise(resolve => setImmediate(resolve)); renderState(); },
