@@ -40,11 +40,11 @@ test('VIP card intent prepares the profile and opening hands off the already dis
   assert.deepEqual({ ...ui.profileViewer().props.prefetchProfile }, { id: dancers[0].id, venueId: venues[0].id });
   assert.equal(ui.profileViewer().props.profileId, '', 'intent must not open the dialog');
   const photo = 'blob:https://example.test/already-loaded-roster-photo';
-  const rect = { left: 24, top: 200, width: 120, height: 180 };
-  link.props.onClick(click({ currentTarget: { querySelector: () => ({ currentSrc: photo }), getBoundingClientRect: () => rect } }));
+  const sourceCard = { querySelector: () => ({ currentSrc: photo }) };
+  link.props.onClick(click({ currentTarget: sourceCard }));
   ui.render();
   assert.equal(ui.profileViewer().props.loadingIdentity.photoUrl, photo);
-  assert.equal(ui.profileViewer().props.loadingIdentity.openingRect, rect);
+  assert.equal(ui.profileViewer().props.loadingIdentity.sourceCard, sourceCard);
   ui.profileViewer().props.onClose(); ui.render();
   assert.equal(ui.planner().props.draft.selected.length, 0);
   ui.unmount();
@@ -57,6 +57,11 @@ test('pending request cards open from the displayed portrait and stay open throu
     request: async () => state(venues[0].id, { dancers: [], requests: [pending] }) });
   await ui.settle();
   const open = ui.requests().props.onOpenDancer;
+  ui.requests().props.onPrepareDancer(pending, dancers[1].id); ui.render();
+  assert.equal(ui.profileViewer().props.prefetchProfile, undefined);
+  ui.requests().props.onPrepareDancer(pending, member.id); ui.render();
+  assert.deepEqual({ ...ui.profileViewer().props.prefetchProfile }, { id: member.id, venueId: venues[0].id });
+  assert.equal(ui.profileViewer().props.profileId, '');
   open(pending, { id: dancers[1].id, stageName: 'Other' }); ui.render();
   assert.equal(ui.profileViewer().props.profileId, '');
   open(pending, member, '/aria.jpg'); ui.render();

@@ -29,14 +29,19 @@ function fixture() {
   const states = [], exports = {}, events = [];
   const animation = { current: undefined };
   const dialog = { open: false, querySelector: selector => selector === 'iframe' ? { focus: () => events.push('focus') } : null, showModal() { this.open = true; events.push('show'); }, close() { this.open = false; events.push('close'); } };
-  let index = 0, effect, previousDeps, changed;
+  const listeners = new Map(), depsByIndex = [], cleanups = [];
+  let index = 0, effectIndex, effects, changed;
   vm.runInNewContext(code, {
-    exports, document: { activeElement: null },
+    exports, document: {
+      addEventListener: (name, callback) => listeners.set(name, callback),
+      removeEventListener: (name, callback) => { if (listeners.get(name) === callback) listeners.delete(name); },
+    },
     require: name => name === 'react' ? {
       useRef: initial => initial === null ? { current: dialog } : animation,
       useLayoutEffect(callback, deps) {
-        if (!previousDeps || deps.some((dep, i) => dep !== previousDeps[i])) effect = callback;
-        previousDeps = deps;
+        const slot = effectIndex++;
+        if (!depsByIndex[slot] || deps.some((dep, i) => dep !== depsByIndex[slot][i])) effects.push([slot, callback]);
+        depsByIndex[slot] = deps;
       },
       useState: initial => {
         const i = index++;
@@ -50,12 +55,13 @@ function fixture() {
       : name === '@/public/profile-action-feedback' ? { default: require('../public/profile-action-feedback.js') }
         : { InternalFullProfile: 'iframe' },
   });
-  return { dialog, events, render(props) {
+  return { dialog, events, listeners, render(props) {
     let tree, renders = 0;
     do {
-      index = 0; changed = false; effect = undefined;
+      index = 0; effectIndex = 0; changed = false; effects = [];
       tree = exports.ClubProfileDialog(props);
-      effect?.();
+      for (const [slot] of effects) cleanups[slot]?.();
+      for (const [slot, callback] of effects) cleanups[slot] = callback();
       assert.ok(++renders < 10, 'dialog settles without a render loop');
     } while (changed);
     return tree;
@@ -65,7 +71,7 @@ function fixture() {
 function viewer(tree) { return tree.props.children[1]; }
 function opening(tree) { return tree.props.children[0]; }
 
-for (const audience of ['club preview', 'club dashboard', 'guest dashboard', 'VIP dashboard']) {
+for (const audience of ['club preview', 'club dashboard', 'guest dashboard']) {
   test(`${audience} opens the selected card before the full profile is ready`, () => {
     const f = fixture();
     const identity = { id: 'one', stageName: 'Bailey', photoUrl: 'https://example.invalid/bailey.jpg' };
@@ -76,7 +82,6 @@ for (const audience of ['club preview', 'club dashboard', 'guest dashboard', 'VI
     } else {
       props.loadingIdentity = identity;
       if (audience !== 'club dashboard') props.publicSlug = 'bailey';
-      if (audience === 'VIP dashboard') props.vipVenueId = 'club';
     }
     const pending = f.render(props);
     assert.equal(f.dialog.open, true);
@@ -104,20 +109,48 @@ test('VIP uses the home card transition once and reveals the identity only in it
       return { cancel() { f.events.push('cancel'); } };
     },
   });
-  const openingRect = { left: 20, top: 200, right: 140, bottom: 400, width: 120, height: 200 };
+  const attributes = new Map();
+  const sourceCard = {
+    isConnected: true, setAttribute: (key, value) => attributes.set(key, value), removeAttribute: key => attributes.delete(key),
+    getBoundingClientRect: () => ({ left: 20, top: 200, right: 140, bottom: 400, width: 120, height: 200 }),
+  };
   const props = { profileId: 'one', prewarm: true, profile: null, vipVenueId: 'club', onClose() {},
-    loadingIdentity: { id: 'one', stageName: 'Demo Aria', photoUrl: 'https://example.invalid/aria.jpg', openingRect } };
+    loadingIdentity: { id: 'one', stageName: 'Demo Aria', photoUrl: 'https://example.invalid/aria.jpg', sourceCard } };
   const pending = f.render(props);
-  assert.match(JSON.stringify(opening(pending)), /aria\.jpg/);
-  assert.doesNotMatch(JSON.stringify(opening(pending)), /profile-portrait-info|profile-titlebar-avatar|Demo Aria/);
+  assert.ok(!opening(pending), 'no intermediate portrait to swap out');
+  assert.equal(viewer(pending).props.initialPhotoUrl, props.loadingIdentity.photoUrl);
+  assert.equal(f.dialog.open, false);
+  assert.equal(attributes.get('aria-busy'), 'true');
+  assert.equal(runs.length, 0, 'no animation until the actual profile is ready');
+  viewer(pending).props.onReady();
+  const full = f.render(props);
+  assert.equal(viewer(full).props.hidden, false);
+  assert.equal(f.dialog.open, true);
+  assert.equal(attributes.has('aria-busy'), false);
+  assert.equal(f.listeners.size, 0);
   assert.equal(runs[0].options.duration, 240);
   assert.equal(runs[0].frames[1].scale, '1');
-  viewer(pending).props.onReady();
-  f.render(props);
   f.render({ ...props, vipRequest: { added: true } });
   assert.equal(runs.length, 1);
   f.render({ ...props, profileId: '' });
   assert.deepEqual(f.events, ['show', 'focus', 'cancel', 'close']);
+});
+
+test('slow VIP opens can be cancelled on the roster and late readiness cannot steal focus', () => {
+  for (const event of ['keydown', 'pointerdown']) {
+    const f = fixture();
+    const cancelled = [];
+    const props = { profileId: 'one', profile: null, prewarm: true, vipVenueId: 'club', onClose: reason => cancelled.push(reason) };
+    const pending = f.render(props);
+    f.listeners.get(event)({ key: 'Escape' });
+    assert.deepEqual(cancelled, ['pending']);
+    const idle = { ...props, profileId: '', vipVenueId: undefined };
+    f.render(idle);
+    assert.equal(f.listeners.size, 0);
+    viewer(pending).props.onReady();
+    assert.equal(viewer(f.render(idle)).props.hidden, true);
+    assert.deepEqual(f.events, []);
+  }
 });
 
 test('switching dancers immediately replaces the visible identity and waits for matching details', () => {

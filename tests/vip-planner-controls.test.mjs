@@ -52,10 +52,13 @@ test('VIP selection PNGs retain distinct neutral plus/check pixels and preserve 
   assert.equal(icon.width, '21px'); assert.equal(icon.height, '21px');
   assert.equal(declarations(rule(premium, '.vip-dashboard-shell .vip-dancer-select input:disabled + .vip-selection-icon')).opacity, '.5');
   assert.match(declarations(rule(premium, '.vip-dashboard-shell .vip-dancer-select input:focus-visible + .vip-selection-icon')).outline, /^2px solid/);
-  assert.equal(declarations(rule(premium, '.vip-dashboard-shell .vip-dancer-select input')).appearance, 'none');
+  const native = declarations(rule(premium, '.vip-dashboard-shell .vip-dancer-select input'));
+  assert.equal(native.appearance, 'none');
+  assert.equal(native['clip-path'], 'inset(50%)', 'a disabled fieldset can force opacity back on without exposing a second box');
   assert.equal(declarations(rule(library, 'body.dancr-button-system #vip-dashboard .vip-library-request svg')).fill, 'var(--dancr-color-background)');
   const ui=plannerHarness();
   const selection=ui.nodes().find(node=>node.props?.className==='vip-dancer-select');
+  assert.equal(selection.type, 'label', 'the entire corner activates the clipped checkbox');
   const input=ui.nodes(selection).find(node=>node.type==='input');
   assert.equal(input.props.type,'checkbox');
   const artwork=()=>ui.nodes().find(node=>node.props?.className==='vip-selection-icon');

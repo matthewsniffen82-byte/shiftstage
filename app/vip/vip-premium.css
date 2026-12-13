@@ -87,13 +87,17 @@ body.dancr-button-system .vip-shell.vip-auth-shell {
 .vip-dashboard-shell .vip-dancer { display: block !important; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 8px; outline: 1px solid rgb(255 255 255 / 22%); outline-offset: -1px; background: var(--dancr-color-surface-card); overflow: hidden; cursor: default; }
 .vip-dashboard-shell .vip-dancer.is-selected { outline: 2px solid var(--dancr-color-brand-primary); outline-offset: -2px; }
 .vip-dashboard-shell .vip-dancer-select { position: absolute; z-index: 3; top: 3px; right: 3px; display: flex; align-items: center; justify-content: center; width: 32px; height: 36px; margin: 0; border-radius: 7px; background: rgba(48, 48, 56, 0.8); cursor: pointer; }
-.vip-dashboard-shell .vip-dancer-select input { position: absolute; inset: 0; width: 100% !important; height: 100% !important; min-height: 0; margin: 0; appearance: none; -webkit-appearance: none; opacity: 0; cursor: pointer; }
+/* The shared disabled checkbox style restores opacity during roster refreshes.
+   Clip its paint in every state. The label owns the tap area and focus ring. */
+.vip-dashboard-shell .vip-dancer-select input { position: absolute; inset: 0; width: 100% !important; height: 100% !important; min-height: 0; margin: 0; appearance: none; -webkit-appearance: none; opacity: 0; clip-path: inset(50%); cursor: pointer; }
 .vip-dashboard-shell .vip-selection-icon { display: block; width: 21px; height: 21px; flex: none; object-fit: contain; pointer-events: none; }
 .vip-dashboard-shell .vip-dancer-select input:focus-visible + .vip-selection-icon { outline: 2px solid var(--dancr-color-brand-primary); outline-offset: 2px; border-radius: 3px; }
 .vip-dashboard-shell .vip-dancer-select input:disabled { cursor: default; }
 .vip-dashboard-shell .vip-dancer-select input:disabled + .vip-selection-icon { opacity: .5; }
 .vip-dashboard-shell .vip-dancer:has(:focus-visible) { outline: 2px solid var(--dancr-color-brand-primary); outline-offset: -2px; }
 .vip-dashboard-shell .vip-profile-link { position: absolute; inset: 0; display: block; color: #fff; text-decoration: none; border-radius: inherit; overflow: hidden; }
+.vip-dashboard-shell :is(.vip-profile-link, .vip-working-profile)[aria-busy="true"] { cursor: progress; }
+.vip-dashboard-shell :is(.vip-profile-link, .vip-working-profile)[aria-busy="true"] img { filter: brightness(.8); }
 .vip-dashboard-shell .vip-dancer-copy { position: absolute; inset: auto 0 0; display: grid; gap: 3px; padding: 30px 6px 7px; background: var(--dancr-grid-caption-gradient); text-shadow: 0 1px 4px rgba(0, 0, 0, .65); pointer-events: none; }
 .vip-dashboard-shell .vip-dancer-copy strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: clamp(11px, 2.8cqw, 15px); line-height: 1.25; }
 .vip-dashboard-shell .vip-dancer-copy small { margin: 0; font-size: 9px; line-height: 1.3; color: var(--dancr-color-text-secondary); }

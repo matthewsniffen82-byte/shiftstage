@@ -21,7 +21,7 @@ const selectionIcons = {
 export default function VipPlan({ venue, dancers, draft, onChange, onSubmit, onFollow, onOpenProfile, onPrepareProfile, onFeedback, followPending, busy, editing = false, unavailableSelections = false, onCancelEdit, onRequests }: {
   venue: VipVenue; dancers: VipDancer[]; draft: VipDraft; onChange: (draft: VipDraft) => void; onSubmit: () => Promise<void>; busy: boolean;
   onFollow: (dancer: VipDancer) => Promise<void>; followPending: string[];
-  onOpenProfile?: (dancer: VipDancer, photoUrl?: string, openingRect?: DOMRectReadOnly) => boolean;
+  onOpenProfile?: (dancer: VipDancer, photoUrl?: string, sourceCard?: HTMLElement) => boolean;
   onPrepareProfile?: (dancer: VipDancer) => void;
   onFeedback?: (message: string) => void;
   editing?: boolean; unavailableSelections?: boolean; onCancelEdit?: () => void;
@@ -44,7 +44,7 @@ export default function VipPlan({ venue, dancers, draft, onChange, onSubmit, onF
     const profile = <><DancerPhoto key={`${dancer.id}:${dancer.photoUrl || ""}`} dancer={dancer} /><span className="vip-dancer-copy"><strong>{dancer.stage_name}</strong><small className="vip-working">● Working now</small><span className="vip-open-profile">{slug ? "Open profile" : "Profile unavailable"}</span></span></>;
     return slug ? <a className="vip-profile-link" href={dancer.profileHref?.includes("?venue=") ? dancer.profileHref : `/?profile=${encodeURIComponent(slug)}`} aria-label={`Open ${dancer.stage_name} profile`} onPointerEnter={() => onPrepareProfile?.(dancer)} onPointerDown={() => onPrepareProfile?.(dancer)} onFocus={() => onPrepareProfile?.(dancer)} onClick={event => {
       if (!event.defaultPrevented && event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey
-        && onOpenProfile?.(dancer, event.currentTarget?.querySelector("img")?.currentSrc, event.currentTarget?.getBoundingClientRect?.())) event.preventDefault();
+        && onOpenProfile?.(dancer, event.currentTarget?.querySelector("img")?.currentSrc, event.currentTarget)) event.preventDefault();
     }}>{profile}</a> : <div className="vip-profile-link">{profile}</div>;
   }
   const stepChanged = useRef(false);

@@ -261,22 +261,27 @@ export default function VipDashboard({ account, onSignOut, signingOut, accountEr
     if (!venue || disabled || readSession()?.account?.id !== account.id || !data?.dancers.some(item => item.id === dancer.id)) return;
     setProfileIntent(previous => previous?.id === dancer.id && previous.venueId === venue.id ? previous : { id: dancer.id, venueId: venue.id });
   }
-  function openProfile(dancer: VipDancer, photoUrl?: string, openingRect?: DOMRectReadOnly) {
+  function prepareRequestedDancer(request: VipRequest, memberId: string) {
+    if (disabled || !venue || !data || request.venue_id !== venue.id || readSession()?.account?.id !== account.id
+      || !requestedProfileMember(data, request.id, memberId)) return;
+    setProfileIntent(previous => previous?.id === memberId && previous.venueId === venue.id ? previous : { id: memberId, venueId: venue.id });
+  }
+  function openProfile(dancer: VipDancer, photoUrl?: string, sourceCard?: HTMLElement) {
     const current = data?.dancers.find(item => item.id === dancer.id);
     const slug = current && vipProfileSlug(current);
     if (!venue || !current || !slug || disabled || readSession()?.account?.id !== account.id) return false;
     setProfileRequestError("");
-    setProfileSelection({ openingRect, id: current.id, slug, stageName: current.stage_name, photoUrl: photoUrl || (current.photoUrl?.startsWith("/api/internal/") ? "" : current.photoUrl) || "",
+    setProfileSelection({ sourceCard, id: current.id, slug, stageName: current.stage_name, photoUrl: photoUrl || (current.photoUrl?.startsWith("/api/internal/") ? "" : current.photoUrl) || "",
       accountId: String(account.id), venueId: venue.id,
       actions: { following: isVipFollowing(current), notificationsEnabled: current.workingAlertsEnabled === true, going: false } });
     return true;
   }
-  function openRequestedDancer(request: VipRequest, dancer: VipRequest["dancers"][number], photoUrl?: string, openingRect?: DOMRectReadOnly) {
+  function openRequestedDancer(request: VipRequest, dancer: VipRequest["dancers"][number], photoUrl?: string, sourceCard?: HTMLElement) {
     if (disabled || !venue || !data || request.venue_id !== venue.id || readSession()?.account?.id !== account.id) return;
     const member = requestedProfileMember(data, request.id, dancer.id);
     if (!member) return;
     setProfileRequestError("");
-    setProfileSelection({ openingRect, id: member.id, stageName: member.stageName, photoUrl, requestId: request.id, accountId: String(account.id), venueId: venue.id });
+    setProfileSelection({ sourceCard, id: member.id, stageName: member.stageName, photoUrl, requestId: request.id, accountId: String(account.id), venueId: venue.id });
   }
   function addProfileToQueue() {
     if (!selectedProfile || !venue || !isVipRequestable(profileDancer) || locked.current || signingOut || loading || !draftsLoaded
@@ -296,9 +301,9 @@ export default function VipDashboard({ account, onSignOut, signingOut, accountEr
       // The shared viewer's back arrow closes it whenever the guest is ready.
     } catch (failure) { setProfileRequestError(message(failure)); }
   }
-  function closeProfile() {
+  function closeProfile(reason?: "pending") {
     setProfileSelection(null); setProfileIntent(null); setProfileRequestError("");
-    if (readSession()?.account?.id === account.id) refresh();
+    if (reason !== "pending" && readSession()?.account?.id === account.id) refresh();
   }
   async function withdrawRequest(request: VipRequest) {
     if (!venue || locked.current || signingOut) return false;
@@ -442,7 +447,7 @@ export default function VipDashboard({ account, onSignOut, signingOut, accountEr
         <div className="vip-overview-content"><div className="vip-overview-visit">
         <section className="vip-panel vip-next-visit"><div className="vip-section-heading"><VipIcon kind="requests" /><div><h2>Your next visit</h2><p>{venue.name}</p></div></div>
           {data.summary?.nextVisit ? <>
-            <VipRequests requests={[data.summary.nextVisit]} venueName={venue.name} featured busy={disabled} onOpenDancer={openRequestedDancer} />
+            <VipRequests requests={[data.summary.nextVisit]} venueName={venue.name} featured busy={disabled} onPrepareDancer={prepareRequestedDancer} onOpenDancer={openRequestedDancer} />
             <button type="button" onClick={() => { setFilter("confirmed"); setPage(0); navigate("requests"); }}>View your requests →</button>
           </> : <div className="vip-next-empty">
             <span className="vip-calendar-mark" aria-hidden="true"><VipIcon kind="requests" /></span>
@@ -454,7 +459,7 @@ export default function VipDashboard({ account, onSignOut, signingOut, accountEr
           <button type="button" className="vip-summary-card" onClick={() => { setFilter("confirmed"); setPage(0); navigate("requests"); }}><VipIcon kind="requests" /><span><strong>{data.summary?.upcoming ?? "—"}</strong><small>Upcoming visits</small></span><span aria-hidden="true">→</span></button>
         </div>
         </div>
-        <VipWorkingFollowing dancers={data.dancers} onOpenProfile={openProfile} onRequest={requestDancer} onBrowse={() => navigate("dancers")} busy={disabled || loading} />
+        <VipWorkingFollowing dancers={data.dancers} onPrepareProfile={prepareProfile} onOpenProfile={openProfile} onRequest={requestDancer} onBrowse={() => navigate("dancers")} busy={disabled || loading} />
         </div>
         <div className="vip-updates"><NotificationPanel key={account.id} customerMode vipMode panelId="vip-updates" refreshKey={revision} /></div>
       </> : view === "plan" ? <VipPlan key={`${venue.id}:${activeEdit?.request.id || "new"}`} editing={!!activeEdit} unavailableSelections={activeEdit?.request.dancers.some(selected => !data.dancers.some(dancer => dancer.id === selected.id && isVipRequestable(dancer)))} onCancelEdit={cancelEditing} venue={venue} dancers={data.dancers} draft={draft} onChange={updateDraft} onSubmit={submit} onFollow={toggleFollow} onOpenProfile={openProfile} onPrepareProfile={prepareProfile} onFeedback={message => setActionFeedback({ message })} followPending={followPending} onRequests={() => { setFilter("all"); setPage(0); navigate("requests"); }} busy={disabled || loading} />
@@ -464,7 +469,7 @@ export default function VipDashboard({ account, onSignOut, signingOut, accountEr
           <label><span className="vip-sr-only">Request status</span><select value={filter} onChange={event => { setFilter(event.target.value as VipRequestFilter); setPage(0); }} disabled={disabled}>{requestFilters.map(option => <option key={option.id} value={option.id}>{option.label}</option>)}</select></label>
           <span className="vip-request-count"><strong>{data.requestCount ?? data.requests.length}</strong> {(data.requestCount ?? data.requests.length) === 1 ? "request" : "requests"}</span>
         </div>}
-        {data.requests.length ? <VipRequests requests={data.requests} venueName={venue.name} onOpenDancer={openRequestedDancer} onEdit={editRequest} onRepeat={repeatRequest} onWithdraw={withdrawRequest} busy={disabled} /> : <section className="vip-panel vip-empty-access vip-requests-empty">
+        {data.requests.length ? <VipRequests requests={data.requests} venueName={venue.name} onPrepareDancer={prepareRequestedDancer} onOpenDancer={openRequestedDancer} onEdit={editRequest} onRepeat={repeatRequest} onWithdraw={withdrawRequest} busy={disabled} /> : <section className="vip-panel vip-empty-access vip-requests-empty">
           <VipIcon kind="requests" />
           <div><h3>{filter === "all" ? "No requests yet" : `No ${filter} requests`}</h3><p>{filter === "all" ? "Choose dancers and a time for your visit." : "Try another status or view all requests."}</p></div>
           <button className={filter === "all" ? "vip-primary" : undefined} type="button" disabled={disabled} onClick={() => filter === "all" ? navigate("plan") : (setFilter("all"), setPage(0))}>{filter === "all" ? "Plan a visit" : "View all requests"}</button>
