@@ -2,9 +2,9 @@
 export const staticAssetVersions = {
   "/dancr-typography.v1.css": "7d3f648b3a3951a6",
   "/dashboard-base.css": "03293ca848504792",
-  "/club-logos.js": "7a83d108599ee61f",
+  "/club-logos.js": "e6efde34f9fa792f",
   "/club-logos.css": "03653f4a68cfa1f4",
-  "/club-brand-cards.css": "2af2afc437bc8f84",
+  "/club-brand-cards.css": "ea0e1c4ed10c9eda",
   "/dancer-main-photo.css": "aaf416c024268cb1",
   "/dancer-grid-card.js": "d80dc73519e0b2a3",
   "/dancer-identity-badge.js": "97947c10537a160c",

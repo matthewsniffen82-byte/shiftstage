@@ -45,6 +45,8 @@
     for (const target of cards) {
       paintClubSurface(target);
       if (!target.isConnected) continue;
+      // Match the isolated scroll logo's background to the Samsung card fill.
+      for (const shell of target.querySelectorAll(":scope.club-brand-card .club-logo-shell")) paintClubSurface(shell);
       for (const button of target.querySelectorAll(".free-entry-cta")) paintBrandFill(button);
       for (const button of target.querySelectorAll(".club-secondary-actions > :is(button, a), .club-hero-controls > button")) paintCircleFill(button);
       for (const pin of target.querySelectorAll('[data-action-icon="pin"]')) paintBrandPin(pin);

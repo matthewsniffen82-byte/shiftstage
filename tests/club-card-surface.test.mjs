@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import vm from 'node:vm';
+import postcss from 'postcss';
+import { clubBrandFixture } from './helpers/club-brand-render.mjs';
 
 const source = await readFile(new URL('../public/club-logos.js', import.meta.url), 'utf8');
 const surfaceSelector = '#results :is(.club-brand-card, .club-brand-hero)';
@@ -68,6 +70,42 @@ function fixture({ userAgent = 'Android SamsungBrowser/30.0', canvasAvailable = 
   return { first, card, canvases, cityPins, cityPin, rosterPins, rosterPin, api: context.window.MydancrClubLogos,
     insert: node => mutation([{ type: 'childList', addedNodes: [node] }]) };
 }
+
+test('scroll card control groups opt out of destination swipes while the logo and card remain swipeable', () => {
+  const html = clubBrandFixture().feed();
+  for (const group of ['club-secondary-actions', 'club-card-entry', 'club-card-lineup']) {
+    const tag = html.match(new RegExp(`<div class="${group}[^>]*>`))?.[0];
+    assert.ok(tag?.includes('data-global-navigation-swipe="ignore"'), group);
+  }
+  assert.doesNotMatch(html, /<(?:article|a class="club-brand-visual)[^>]*data-global-navigation-swipe/);
+});
+
+test('scroll card button effects cannot blend into the club artwork or animate the whole card', async () => {
+  const css = postcss.parse(await readFile(new URL('../public/club-brand-cards.css', import.meta.url), 'utf8'));
+  const styles = {};
+  css.walkRules(rule => {
+    if (!rule.selector.includes('#results .club-brand-card')) return;
+    styles[rule.selector.split('#results ')[1]] = Object.fromEntries(rule.nodes.map(node => [node.prop, node.value]));
+  });
+  assert.equal(styles['.club-brand-card']?.animation, 'none');
+  assert.equal(styles['.club-brand-card']?.transition, 'none');
+  assert.equal(styles['.club-brand-card .club-brand-visual']?.['mix-blend-mode'], 'normal');
+  assert.equal(styles['.club-brand-card .club-logo-shell']?.isolation, 'isolate');
+  assert.equal(styles['.club-brand-card .club-logo-shell > img']?.['mix-blend-mode'], 'lighten');
+});
+
+test('Samsung scroll card logos keep an independent charcoal base when a control changes', () => {
+  const f = fixture();
+  const shell = f.card({ publicCard: false });
+  const query = f.first.querySelectorAll;
+  f.first.querySelectorAll = selector => selector === ':scope.club-brand-card .club-logo-shell' ? [shell] : query(selector);
+  f.insert(f.first);
+  assert.equal(shell.surface?.paint.fillStyle, f.first.surface.paint.fillStyle);
+  assert.notEqual(shell.surface, f.first.surface);
+  f.insert({ closest: selector => selector === surfaceSelector ? f.first : null, querySelectorAll: () => [] });
+  assert.equal(shell.insertions, 1);
+  assert.equal(f.first.insertions, 1);
+});
 
 test('Samsung public cards paint the shared charcoal beneath their content', () => {
   const f = fixture();

@@ -244,11 +244,11 @@
             <div class="club-card-copy">
               <h3 class="club-brand-name">${safeName}</h3>
               <span class="club-brand-location">${escapeHtml(locationLabel)}${details.distanceLabel ? ` · ${escapeHtml(details.distanceLabel)}` : ""}</span>
-              <div class="club-card-lineup">${lineupMarkup}</div>
+              <div class="club-card-lineup" data-global-navigation-swipe="ignore">${lineupMarkup}</div>
             </div>
-            <div class="club-card-entry venue-card-primary-actions" aria-label="${safeName} primary actions">${railQrMarkup}</div>
+            <div class="club-card-entry venue-card-primary-actions" data-global-navigation-swipe="ignore" aria-label="${safeName} primary actions">${railQrMarkup}</div>
           </div>
-          <div class="club-secondary-actions venue-card-secondary-actions" aria-label="${safeName} secondary actions">
+          <div class="club-secondary-actions venue-card-secondary-actions" data-global-navigation-swipe="ignore" aria-label="${safeName} secondary actions">
             ${directionsMarkup}
             <a class="feed-card-action home-venue-discovery-profile-action venue-card-secondary-action venue-card-page-action club-secondary-action" href="${venueHref}" data-open-venue-profile="${venueValue}" aria-label="Open ${safeName}'s full club profile" title="Club homepage">${actionButtonLabel("clubProfile", "Club Page")}</a>
             <button class="feed-card-action venue-card-secondary-action venue-card-favorite-action club-secondary-action ${followsVenue ? "is-active" : ""}" type="button" data-venue-follow="${venueValue}" data-account-action="venue-follow" aria-label="${followsVenue ? `Unfollow ${safeName}` : `Follow ${safeName}`}" title="${followsVenue ? "Following" : "Follow"}" aria-pressed="${followsVenue}">${actionButtonLabel(followsVenue ? "clubCheck" : "clubPlus", followsVenue ? "Following" : "Follow")}</button>

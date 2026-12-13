@@ -46,6 +46,7 @@ html body.dancr-button-system :is(#results, #customer-dashboard, #adminDashboard
 /* Samsung recolors CSS fills and inset shadows. Decorative canvases retain
    the authored palette beneath card content and button labels. */
 html body.dancr-button-system #results :is(.club-brand-card, .club-brand-hero) > .club-brand-surface,
+html body.dancr-button-system #results .club-brand-card .club-logo-shell > .club-brand-surface,
 html body.dancr-button-system #results :is(.club-brand-card, .club-brand-hero) .free-entry-cta > .club-brand-accent-fill,
 html body.dancr-button-system #results :is(.club-secondary-actions, .club-hero-controls) > :is(button, a) > .club-circle-fill {
   position: absolute !important;
@@ -164,6 +165,32 @@ html body.dancr-button-system :is(#results, #customer-dashboard, #adminDashboard
   background: transparent !important;
   border: 0 !important;
   border-radius: 0 !important;
+}
+/* Keep press feedback on the scroll card's controls. The legacy venue fade
+   and glass effects otherwise apply to the entire card. */
+html body.dancr-button-system #results .club-brand-card {
+  animation: none !important;
+  transition: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  -webkit-tap-highlight-color: transparent;
+}
+html body.dancr-button-system #results .club-brand-card :is(.club-secondary-action, .free-entry-cta, .venue-lineup-profile) {
+  filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+/* Lighten black upload margins against a fixed logo-sized background.
+   Animated siblings no longer participate in the logo's blend. */
+html body.dancr-button-system #results .club-brand-card .club-brand-visual {
+  mix-blend-mode: normal !important;
+}
+html body.dancr-button-system #results .club-brand-card .club-logo-shell {
+  isolation: isolate;
+  background: var(--dancr-color-surface-club) !important;
+}
+html body.dancr-button-system #results .club-brand-card .club-logo-shell > img {
+  mix-blend-mode: lighten !important;
 }
 .club-brand-visual .club-logo-fallback {
   grid-area: 1 / 1;
