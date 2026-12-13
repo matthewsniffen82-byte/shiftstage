@@ -10,7 +10,7 @@ export const staticAssetVersions = {
   "/dancer-identity-badge.js": "97947c10537a160c",
   "/dancer-identity-badge.css": "7e5757a18fa36906",
   "/venue-grid-embed.js": "79e5199033f163d7",
-  "/venue-grid-embed.css": "4f6ebaf757afb261",
+  "/venue-grid-embed.css": "24dccc1411935a83",
   "/venue-roster-header.css": "0c831f3dd8776395",
   "/venue-brand-themes.css": "33760c469fcf89ed",
   "/dancr-account-forms.v1.css": "cce7be97f70da3dd",
