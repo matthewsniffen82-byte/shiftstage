@@ -18,8 +18,9 @@ export async function GET(_request: Request, context: { params: Promise<{ slug: 
       return NextResponse.json({ ok: false, error: "Profile unavailable." }, { status: 404, headers });
     }
     const client = createAdminSupabaseClient();
-    const venue = await getVenueProfile(client, slug);
-    const unscoped = venue ? await getDancerProfile(client, dancerSlug) : null;
+    const [venue, unscoped] = await Promise.all([
+      getVenueProfile(client, slug), getDancerProfile(client, dancerSlug),
+    ]);
     const profile = venue && unscoped ? await restrictClubProfile(client, unscoped, venue.id) : null;
     if (!venue || !profile || profile.venueId !== venue.id || !isActiveNfcPresence(profile)) {
       return NextResponse.json({ ok: false, error: "This dancer is no longer working here or their profile is unavailable." }, { status: 404, headers });
@@ -29,7 +30,7 @@ export async function GET(_request: Request, context: { params: Promise<{ slug: 
     if (presenceOnly && query?.get("media") !== "1") {
       return NextResponse.json({ ok: true }, { headers });
     }
-    const content = await loadPublicDancerContent(client, profile, venue.id);
+    const content = await loadPublicDancerContent(client, profile, venue.id, venue);
     if (presenceOnly) {
       // A failed media read cannot confirm that already displayed media is safe.
       if (content.secondaryUnavailable) {

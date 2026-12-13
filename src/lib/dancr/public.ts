@@ -259,7 +259,7 @@ export async function getDancerProfile(client: DancrClient, slug: string, resolv
   }
 
   if (!isApprovedPublicDancerRow(data)) return null;
-  const [row] = await withIdentityVerification(client, [data]);
+  const row = data;
   let metricsUnavailable = false;
   const unavailableMetric = () => {
     if (!metricsUnavailable) console.warn("PUBLIC_PROFILE_METRICS_UNAVAILABLE");
@@ -267,12 +267,14 @@ export async function getDancerProfile(client: DancrClient, slug: string, resolv
     return 0;
   };
   const [
+    [verifiedRow],
     approvedPhotos,
     followerCount,
     notificationCount,
     profileViewsToday,
     goingCount,
   ] = await Promise.all([
+    withIdentityVerification(client, [row]),
     getApprovedDancerPhotos(client, row.id),
     countDancerFollowers(client, row.id).catch(unavailableMetric),
     countDancerNotificationSubscribers(client, row.id).catch(unavailableMetric),
@@ -280,7 +282,7 @@ export async function getDancerProfile(client: DancrClient, slug: string, resolv
     countDancerGoingSignals(client, row.id).catch(unavailableMetric),
   ]);
   const [card] = await withApprovedClubAffiliations(client, [{
-    ...buildDancerCard(client, { ...row, dancer_photos: approvedPhotos }).card,
+    ...buildDancerCard(client, { ...verifiedRow, dancer_photos: approvedPhotos }).card,
     followerCount,
     notificationCount,
     profileViewsToday,
