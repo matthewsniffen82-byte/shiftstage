@@ -182,8 +182,25 @@ test("public media action icons stay neutral while preserving text and reaction 
   assert.equal(values(follow).background, values(normal).background);
   assert.equal(values(like)["--public-media-icon-color"], "#ff304f");
   assert.doesNotMatch(like.selector, /:not\(:disabled\)|:not\(\[aria-disabled/, "the optimistic liked heart keeps its color while saving");
-  const overflow = rules.find((rule) => rule.selector.includes(".profile-media-control-overflow"));
-  assert.equal(values(overflow).color, "var(--dancr-color-text-primary)");
+});
+
+test("photo, video and TV menu dots share the back button circle over the compact menu reset", () => {
+  const root = postcss.parse(css);
+  const back = root.nodes.find(rule => rule.selector?.endsWith(".profile-media-card-feed .profile-media-card-back"));
+  const menu = root.nodes.find(node => node.type === "atrule" && node.params === "dancr-palette.menu-controls");
+  const circle = menu.nodes.find(rule => rule.selector?.endsWith("summary.home-tv-feed-overflow-action"));
+  assert.match(circle.selector, /\.profile-media-card-feed summary\.profile-media-control-overflow/);
+  assert.match(circle.selector, /\.home-tv-feed summary\.home-tv-feed-overflow-action/);
+  const value = (rule, prop) => rule.nodes.find(decl => decl.prop === prop && decl.important)?.value;
+  for (const prop of ["width", "height", "border-radius"]) {
+    assert.ok(value(back, prop));
+    assert.equal(value(circle, prop), value(back, prop), prop);
+  }
+  assert.equal(value(circle, "background"), "var(--dancr-circle-background)");
+  assert.equal(value(circle, "box-shadow"), "var(--dancr-circle-shadow)");
+  assert.equal(value(circle, "color"), "#fff");
+  const dots = menu.nodes.find(rule => rule.selector?.endsWith("summary.home-tv-feed-overflow-action > span"));
+  assert.equal(value(dots, "text-shadow"), "none");
 });
 
 test("media button borders stay invisible in every state without changing transparency or focus rings", () => {
