@@ -320,9 +320,11 @@ test('setup main photo follows the current batch without a conflicting saved hin
  const ui=fixture({pending_photo_reviews:[pending]},undefined,{selectedClubMedia,onboarding:true});
  assert.equal(ui.badge,'Checking…');
  selectedClubMedia.submissionDrafts=[{id:pending.id,kind:'photo'}];ui.update({pending_photo_reviews:[pending]});
- assert.equal(ui.badge,'Ready to submit');assert.equal(ui.draftHint,undefined);
+ assert.equal(ui.badge,'Ready for review');assert.equal(ui.draftHint,undefined);
  selectedClubMedia.submissionDrafts=[];ui.update({pending_photo_reviews:[pending]});
  assert.equal(ui.badge,'Awaiting approval');
+ ui.update({pending_photo_reviews:[{...pending,status:'moderation_error'}]});
+ assert.equal(ui.badge,'Review delayed');
 });
 
 test('the full editor retains its draft and pending labels',()=>{

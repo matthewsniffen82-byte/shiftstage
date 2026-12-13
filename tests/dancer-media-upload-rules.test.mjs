@@ -153,8 +153,12 @@ test('signup badges stay at the bottom left and clear the options tap target', (
   assert.equal(rule(css,"[data-status='approved'] .dancer-media-status-face").color,'var(--dancr-color-success)');
 });
 
-test('compact status labels depend on the card width and stay hidden on larger cards', () => {
-  const sheet = postcss.parse(source('dancer-media-library.css'));
+test('signup shows the full draft and delayed labels on narrow cards and only shortens pending approval', () => {
+  const css = source('dancer-media-library.css');
+  const face = rule(css, ".dancer-setup-media .dancer-media-status-badge[data-text]:is([data-status='draft'],[data-status='needs_changes']) .dancer-media-status-face");
+  assert.equal(face['white-space'], 'normal');
+  assert.equal(face['text-wrap'], 'balance');
+  const sheet = postcss.parse(css);
   const switches = [];
   sheet.walkAtRules('container', query => {
     query.walkRules(item => {
@@ -164,7 +168,6 @@ test('compact status labels depend on the card width and stay hidden on larger c
     });
   });
   assert.deepEqual(switches, [
-    ['(max-width:94px)','draft',false,'none'], ['(max-width:94px)','draft',true,'inline'],
     ['(max-width:103px)','pending',false,'none'], ['(max-width:103px)','pending',true,'inline'],
   ]);
 });

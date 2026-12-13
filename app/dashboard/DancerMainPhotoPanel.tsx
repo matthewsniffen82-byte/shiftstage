@@ -142,7 +142,9 @@ export function DancerMainPhotoPanel({ onboarding = false, profile, onProfileCha
   const needsAttention = !busy && (Boolean(clubRejection) || retry || reviewDelayed);
   const libraryState = displayed && (hasSubmissionState || onboarding) ? mediaLibraryStatus(displayed, clubMedia, "photo") : null;
   const photoState = libraryState ?? displayed?.status ?? "required";
-  const setupLabel = onboarding && libraryState ? onboardingSubmissionLabel(libraryState, clubMedia) : null;
+  const setupLabel = onboarding && libraryState
+    ? reviewDelayed && !clubRejection ? "Review delayed" : onboardingSubmissionLabel(libraryState, clubMedia)
+    : null;
   const photoLabel = unavailable ? clubMedia?.loading ? "Loading club media…" : clubMedia?.error ? "Club media unavailable. Try again shortly." : "Choose a club to manage your main photo"
     : showProgress ? "Uploading…" : !displayed ? "Required"
     : setupLabel ?? (hasSubmissionState ? mediaLibraryStatusLabel(displayed, clubMedia, "photo") : mediaReviewLabel(displayed.status, displayed.moderationStatus));

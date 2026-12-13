@@ -227,9 +227,8 @@ body.dancr-button-system main#dancer-dashboard .dancer-profile-workspace .dancer
     font-size:clamp(10px,9cqw,11px) !important; font-weight:500; letter-spacing:-.015em;
   }
   .dancer-media-status-short { display:none; }
-  @container (max-width:94px) {
-    .dancer-media-status-badge[data-status='draft'] .dancer-media-status-full { display:none; }
-    .dancer-media-status-badge[data-status='draft'] .dancer-media-status-short { display:inline; }
+  html body.dancr-button-system #dancer-dashboard .dancer-setup-media .dancer-media-status-badge[data-text]:is([data-status='draft'],[data-status='needs_changes']) .dancer-media-status-face {
+    bottom:6px; padding:2px; white-space:normal; text-wrap:balance; overflow-wrap:normal;
   }
   @container (max-width:103px) {
     .dancer-media-status-badge[data-status='pending'] .dancer-media-status-full { display:none; }

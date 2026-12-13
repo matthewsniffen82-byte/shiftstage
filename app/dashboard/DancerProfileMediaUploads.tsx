@@ -100,23 +100,35 @@ export default function DancerProfileMediaUploads({
   const clubLabel = (item: UploadItem, kind: string) => mediaClubItemLabel(clubMedia, item.id, kind, item.status);
   const rejection = (item: UploadItem, kind: "photo" | "video") => ["rejected", "denied"].includes(item.status) ? mediaRejectionLabel(kind)
     : mediaClubRejection(scopedClubRows, item.id, kind) ? clubLabel(item, kind) || mediaClubRejection(scopedClubRows, item.id, kind) : "";
+  const setupStatus = (item: UploadItem, kind: "photo" | "video", state = mediaLibraryStatus(item, clubMedia, kind)) => {
+    // The attention filter includes both failed checks and actual review decisions.
+    if (state === "needs_changes" && !item.upload?.error && !rejection(item, kind)
+      && profileUploadStatus(item.status, item.moderationStatus, kind) === "Review delayed") return "Review delayed";
+    return onboardingSubmissionLabel(state, clubMedia);
+  };
   const itemStatus = (item: UploadItem, kind: "photo" | "video") => {
     const reason = rejection(item, kind);
     if (reason) return reason;
     if (slotEditor && isMediaProcessing(item)) return "Uploading…";
-    const setupLabel = setupMinimum ? onboardingSubmissionLabel(mediaLibraryStatus(item, clubMedia, kind), clubMedia) : null;
+    const setupLabel = setupMinimum ? setupStatus(item, kind) : null;
     return setupLabel ?? (clubMedia?.selectedClub || clubMedia?.submissionDrafts
       ? mediaLibraryStatusLabel(item, clubMedia, kind) : profileUploadStatus(item.status, item.moderationStatus, kind));
   };
   const needsAttention = (item: UploadItem, kind: "photo" | "video") => Boolean(item.upload?.error || rejection(item, kind))
     || ["Not approved", "Upload failed", "Review delayed"].includes(profileUploadStatus(item.status, item.moderationStatus, kind));
+  const reviewCaption = (item: UploadItem, kind: "photo" | "video") => {
+    const text = profileUploadStatus(item.status, item.moderationStatus, kind);
+    if (slotEditor && (clubMedia?.selectedClub || rejection(item, kind) || item.status === "approved"
+      || text === "Awaiting final approval" || (setupMinimum && text === "Review delayed"))) return null;
+    return <small className={item.status === "approved" ? "is-ready" : ""}>{text}</small>;
+  };
   const statusBadge = (item: UploadItem, kind: "photo" | "video") => {
     const unavailable = clubMedia?.selectedClub && (clubMedia.loading || clubError);
     const state = unavailable ? "unknown" : mediaLibraryStatus(item, clubMedia, kind);
-    const setupLabel = setupMinimum && state !== "unknown" ? onboardingSubmissionLabel(state, clubMedia) : null;
+    const setupLabel = setupMinimum && state !== "unknown" ? setupStatus(item, kind, state) : null;
     const label = unavailable ? clubError || "Checking club approval…" : setupLabel ?? mediaLibraryStatusLabel(item, clubMedia, kind);
     const showText = state === "draft" || Boolean(setupLabel);
-    const shortLabel = !setupLabel ? null : state === "draft" ? "Ready" : clubMedia?.submissionDrafts ? "Pending" : null;
+    const shortLabel = setupLabel && state === "pending" && clubMedia?.submissionDrafts ? "Pending" : null;
     const badgeText = shortLabel ? <>
       <span className="dancer-media-status-full">{label}</span>
       <span className="dancer-media-status-short">{shortLabel}</span>
@@ -129,7 +141,7 @@ export default function DancerProfileMediaUploads({
           {state === "approved" ? <path d="m5 12 4 4L19 6" /> : state === "pending" ? <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></> : <><path d="m12 3 10 18H2L12 3Z" /><path d="M12 9v5m0 3v.1" /></>}
         </svg>}</span>
       </summary>
-      <div><strong>{label}</strong>{club ? <p>{club}</p> : null}{reason ? <p>{reason}</p> : null}
+      <div><strong>{label}</strong>{club ? <p>{club}</p> : null}{reason && reason !== label ? <p>{reason}</p> : null}
         {!club ? clubLabels(item, kind).map(row => <p key={row.venueId}>{row.venueName}</p>) : null}
         {clubLabels(item, kind).filter(row => row.status === "rejected" && row.reason).map(row => <p key={`reason:${row.venueId}`}>{row.reason}</p>)}
       </div>
@@ -426,8 +438,7 @@ export default function DancerProfileMediaUploads({
                     </div>
                     {isPhoto ? photoAccessory?.(item.id) : null}
                     {!slotEditor ? <strong>{label} {index + 1}</strong> : null}
-                    {!slotEditor || (!clubMedia?.selectedClub && !rejection(item, isPhoto ? "photo" : "video") && item.status !== "approved" && profileUploadStatus(item.status, item.moderationStatus, isPhoto ? "photo" : "video") !== "Awaiting final approval") ?
-                      <small className={item.status === "approved" ? "is-ready" : ""}>{profileUploadStatus(item.status, item.moderationStatus, isPhoto ? "photo" : "video")}</small> : null}
+                    {reviewCaption(item, isPhoto ? "photo" : "video")}
                     {!slotEditor ? <DancerMediaRetryButton key={item.id} id={item.id} kind={isPhoto ? "photo" : "video"} status={item.status} moderationStatus={item.moderationStatus}
                       disabled={actionsDisabled} onBusyChange={busy => { setRetrying(busy); onDeleteBusyChange?.(busy); }}
                       onRetried={({ profile }) => { if (profile) onProfileChange?.(profile); }} /> : null}

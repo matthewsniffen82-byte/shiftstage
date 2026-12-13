@@ -861,7 +861,7 @@ test('signup badges visibly distinguish drafts from submitted photos and videos'
   for (const kind of ['photo', 'video']) {
     const props = { compact:true, expanded:true, slotEditor:true, mediaType:kind+'s', setupMinimum:kind==='photo'?3:1,
       [kind+'s']:[{id:'media',status:kind==='photo'?'pending':'submitted',imageUrl:'/media.jpg'}] };
-    for (const [submissionDrafts,label,short] of [[undefined,'Checking…'], [[{kind,id:'media'}],'Ready to submit','Ready'], [[], 'Awaiting approval','Pending']]) {
+    for (const [submissionDrafts,label,short] of [[undefined,'Checking…'], [[{kind,id:'media'}],'Ready for review'], [[], 'Awaiting approval','Pending']]) {
       const html = render({...props,clubMedia:{statuses:[],error:'',submissionDrafts}});
       assert.ok(html.includes(`<summary aria-label="${label}"`));
       assert.ok(html.includes(`<strong>${label}</strong>`), 'tapping the badge reveals the full status');
@@ -872,11 +872,30 @@ test('signup badges visibly distinguish drafts from submitted photos and videos'
         assert.ok(html.includes(`class="dancer-media-status-face" aria-hidden="true">${label}</span>`));
         assert.doesNotMatch(html,/dancer-media-status-short/);
       }
-      assert.doesNotMatch(html,/>Saved</);
+      assert.doesNotMatch(html,/>Saved<|>Ready<|Ready to submit/);
     }
     const approved = render({...props, [kind+'s']:[{id:'media',status:'approved',imageUrl:'/media.jpg'}]});
     assert.match(approved,/data-status="approved".*<svg.*<path d="m5 12 4 4L19 6"/);
     assert.doesNotMatch(approved,/dancer-media-status-short/);
+  }
+});
+
+test('signup distinguishes retryable checks from rejections and review-ready drafts', () => {
+  for (const kind of ["photo", "video"]) {
+    const props = { compact:true, expanded:true, slotEditor:true, mediaType:kind+"s", setupMinimum:kind==="photo"?3:1,
+      clubMedia:{statuses:[],error:"",submissionDrafts:[{kind,id:"media"}]} };
+    const card = (status,moderationStatus) => render({...props,[kind+"s"]:[{id:"media",status,moderationStatus}]});
+    for (const code of ["error","moderation_error","moderation_retry"]) {
+      const delayed = card(kind === "photo" ? "pending" : "submitted",code);
+      assert.match(delayed, /<summary aria-label="Review delayed"/);
+      assert.match(delayed, /class="dancer-media-status-face" aria-hidden="true">Review delayed</);
+      assert.ok(delayed.includes(`aria-label="Retry ${kind} review"`));
+      assert.doesNotMatch(delayed, /Needs changes|Not approved|Ready for review|<small[^>]*>Review delayed/);
+    }
+    const rejected = card("rejected","moderation_error");
+    assert.match(rejected, /Not approved/);
+    assert.doesNotMatch(rejected, /Review delayed|Ready for review|Retry (photo|video) review/);
+    assert.doesNotMatch(card("moderating","moderating"), /Ready for review/);
   }
 });
 

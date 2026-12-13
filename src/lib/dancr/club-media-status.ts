@@ -116,7 +116,7 @@ export function mediaLibraryStatusLabel(item: LibraryStatusItem, club: ClubMedia
 
 // A pending upload can still be a draft until the current batch has loaded.
 export function onboardingSubmissionLabel(state: ReturnType<typeof mediaLibraryStatus>, club?: ClubMediaState) {
-  if (state === "draft") return MEDIA_DRAFT_LABEL;
+  if (state === "draft") return "Ready for review";
   if (state === "pending") return club?.submissionDrafts ? "Awaiting approval" : "Checking…";
   return null;
 }
