@@ -123,6 +123,20 @@ test('empty setup avoids repeat instructions and still shows transfer status and
  ui.close();
 });
 
+test('setup clears obsolete drafts while checking the changed batch',async()=>{
+ const items=[];
+ const ui=mount({setupOnly:true,onDraftItemsChange:v=>items.push(v)});
+ await ui.complete(0,{onboardingMedia:{ready:false,submitted:false},draftCount:1,draftItems:[{id:'photo',kind:'photo'}]});
+ assert.equal(items.at(-1)[0].id,'photo');
+ ui.update({refreshKey:'changed'});
+ assert.equal(items.at(-1),null);
+ assert.match(ui.text(),/Checking saved uploads/);
+ await ui.complete(1,{onboardingMedia:{ready:true,submitted:true},draftCount:0,draftItems:[]});
+ assert.equal(items.at(-1).length,0);
+ assert.doesNotMatch(ui.text(),/submits them for review/);
+ ui.close();
+});
+
 test('combined setup reports readiness, processing and errors without a second submit button',async()=>{
  const states=[];
  const ui=mount({setupOnly:true,onSubmissionStatusChange:(value,error)=>states.push({value,error})});

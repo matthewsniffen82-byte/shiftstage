@@ -91,9 +91,12 @@ body.dancr-button-system main#dancer-dashboard .dancer-profile-workspace .dancer
   }
   .dancer-media-identity-pending { color:var(--dancr-color-warning); }
   .dancer-media-identity-draft { color:var(--dancr-color-text-muted); font-size:12px; }
+  .dancer-setup-photo-status { display:block; margin-top:2px; font-size:12px; font-weight:500; color:var(--dancr-color-text-muted); }
+  .dancer-setup-photo-status[data-status='pending'] { color:var(--dancr-color-warning); }
   html body.dancr-button-system #dancer-dashboard .dancer-media-identity-controls[open] > summary {
     border-color:var(--dancr-color-brand-primary) !important;
   }
+  .dancer-media-identity-controls[open] > summary .dancer-setup-photo-status,
   .dancer-media-identity-controls[open] > summary > :is([role="status"], [role="img"]) { display:none; }
   .dancer-media-identity-controls[open] > summary .dancer-media-identity-chevron { transform:rotate(180deg); }
   html body.dancr-button-system #dancer-dashboard .dancer-media-identity-controls > summary:focus-visible {
@@ -187,23 +190,27 @@ body.dancr-button-system main#dancer-dashboard .dancer-profile-workspace .dancer
     border-radius:6px; background:#101016e6; color:#e5e7eb; font-size:11px; font-weight:600;
   }
   .dancer-media-status-face svg { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
-  /* Keep the submission pill on one line above the options row, with a 44px tap target. */
-  html body.dancr-button-system #dancer-dashboard .profile-upload-preview > .dancer-media-status-badge[data-status='draft'] {
+  /* Keep text badges above the options row, with a 44px tap target. */
+  html body.dancr-button-system #dancer-dashboard .profile-upload-preview > .dancer-media-status-badge[data-text] {
     bottom:44px; right:0; container-type:inline-size;
   }
-  html body.dancr-button-system #dancer-dashboard .dancer-media-status-badge[data-status='draft'] > summary {
-    width:100%; min-width:0;
+  html body.dancr-button-system #dancer-dashboard .dancer-media-status-badge[data-text] > summary {
+    width:100%; min-width:0; grid-template-columns:minmax(0,1fr);
   }
-  html body.dancr-button-system #dancer-dashboard .dancer-media-status-badge[data-status='draft'] > div {
+  html body.dancr-button-system #dancer-dashboard .dancer-media-status-badge[data-text] > div {
     right:6px;
   }
-  html body.dancr-button-system #dancer-dashboard .dancer-media-status-badge[data-status='draft'] .dancer-media-status-face {
+  html body.dancr-button-system #dancer-dashboard .dancer-media-status-badge[data-text] .dancer-media-status-face {
     display:block; width:max-content; max-width:100%; min-width:0; height:auto; min-height:0; padding:4px 6px;
     border:1px solid #ffffff38; border-radius:999px; background:#101016ed; color:#f8fafc;
     box-shadow:0 1px 4px #0005; font-size:clamp(9px,9.5cqw,11px) !important; font-weight:600; line-height:1.2;
     white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-align:center;
   }
-  html body.dancr-button-system #dancer-dashboard .dancer-media-status-badge[data-status='draft'] > summary:focus-visible {
+  html body.dancr-button-system #dancer-dashboard .dancer-setup-media .dancer-media-status-badge[data-text] .dancer-media-status-face {
+    white-space:normal; text-wrap:balance; overflow-wrap:anywhere; overflow:visible;
+    padding:3px 5px; border-radius:10px; font-size:clamp(10px,10cqw,11px) !important;
+  }
+  html body.dancr-button-system #dancer-dashboard .dancer-media-status-badge[data-text] > summary:focus-visible {
     outline:2px solid var(--dancr-color-brand-primary); outline-offset:-2px; border-radius:8px;
   }
   html body.dancr-button-system #dancer-dashboard .dancer-media-status-badge[data-status='approved'] .dancer-media-status-face { color:var(--dancr-color-success) !important; }

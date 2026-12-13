@@ -13,7 +13,7 @@ import { isMediaProcessing } from "./media-preparation-progress";
 import { mediaRejectionLabel, mediaReviewLabel } from "@/src/lib/dancr/media-review-label";
 import { MAX_DANCER_PROFILE_PHOTOS, MAX_DANCER_PROFILE_VIDEOS } from "@/src/lib/dancr/media-limits";
 import type { MediaLibraryItem } from "./media-library-items";
-import { mediaLibraryStatus, mediaLibraryStatusLabel, type MediaLibraryFilter, clubEditorMedia, mediaClubStatuses, mediaClubRejection, mediaClubItemLabel, selectedClubMediaRows, type ClubMediaState, type ClubMediaStatus } from "@/src/lib/dancr/club-media-status";
+import { mediaLibraryStatus, mediaLibraryStatusLabel, onboardingSubmissionLabel, type MediaLibraryFilter, clubEditorMedia, mediaClubStatuses, mediaClubRejection, mediaClubItemLabel, selectedClubMediaRows, type ClubMediaState, type ClubMediaStatus } from "@/src/lib/dancr/club-media-status";
 
 type UploadItem = MediaLibraryItem;
 
@@ -98,19 +98,27 @@ export default function DancerProfileMediaUploads({
   const clubLabel = (item: UploadItem, kind: string) => mediaClubItemLabel(clubMedia, item.id, kind, item.status);
   const rejection = (item: UploadItem, kind: "photo" | "video") => ["rejected", "denied"].includes(item.status) ? mediaRejectionLabel(kind)
     : mediaClubRejection(scopedClubRows, item.id, kind) ? clubLabel(item, kind) || mediaClubRejection(scopedClubRows, item.id, kind) : "";
-  const itemStatus = (item: UploadItem, kind: "photo" | "video") => rejection(item, kind)
-    || (slotEditor && isMediaProcessing(item) ? "Uploading…" : clubMedia?.selectedClub || clubMedia?.submissionDrafts ? mediaLibraryStatusLabel(item, clubMedia, kind) : profileUploadStatus(item.status, item.moderationStatus, kind));
+  const itemStatus = (item: UploadItem, kind: "photo" | "video") => {
+    const reason = rejection(item, kind);
+    if (reason) return reason;
+    if (slotEditor && isMediaProcessing(item)) return "Uploading…";
+    const setupLabel = setupMinimum ? onboardingSubmissionLabel(mediaLibraryStatus(item, clubMedia, kind), clubMedia) : null;
+    return setupLabel ?? (clubMedia?.selectedClub || clubMedia?.submissionDrafts
+      ? mediaLibraryStatusLabel(item, clubMedia, kind) : profileUploadStatus(item.status, item.moderationStatus, kind));
+  };
   const needsAttention = (item: UploadItem, kind: "photo" | "video") => Boolean(item.upload?.error || rejection(item, kind))
     || ["Not approved", "Upload failed", "Review delayed"].includes(profileUploadStatus(item.status, item.moderationStatus, kind));
   const statusBadge = (item: UploadItem, kind: "photo" | "video") => {
     const unavailable = clubMedia?.selectedClub && (clubMedia.loading || clubError);
     const state = unavailable ? "unknown" : mediaLibraryStatus(item, clubMedia, kind);
-    const label = unavailable ? clubError || "Checking club approval…" : setupMinimum && state === "draft" ? "Saved" : mediaLibraryStatusLabel(item, clubMedia, kind);
+    const setupLabel = setupMinimum && state !== "unknown" ? onboardingSubmissionLabel(state, clubMedia) : null;
+    const label = unavailable ? clubError || "Checking club approval…" : setupLabel ?? mediaLibraryStatusLabel(item, clubMedia, kind);
+    const showText = state === "draft" || Boolean(setupLabel);
     const club = clubMedia?.selectedClub?.name;
     const reason = rejection(item, kind) || (state === "needs_changes" ? item.upload?.error || (needsAttention(item, kind) ? profileUploadStatus(item.status, item.moderationStatus, kind) : "") : "");
-    return <details className="dancer-media-status-badge" data-status={state} name="dancer-media-status">
+    return <details className="dancer-media-status-badge" data-status={state} data-text={showText || undefined} name="dancer-media-status">
       <summary aria-label={`${label}${club ? ` · ${club}` : ""}`} title={`${label}${club ? ` · ${club}` : ""}`}>
-        <span className="dancer-media-status-face" aria-hidden="true">{state === "draft" ? label : state === "unknown" ? "?" : <svg viewBox="0 0 24 24">
+        <span className="dancer-media-status-face" aria-hidden="true">{showText ? label : state === "unknown" ? "?" : <svg viewBox="0 0 24 24">
           {state === "approved" ? <path d="m5 12 4 4L19 6" /> : state === "pending" ? <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></> : <><path d="m12 3 10 18H2L12 3Z" /><path d="M12 9v5m0 3v.1" /></>}
         </svg>}</span>
       </summary>

@@ -43,12 +43,13 @@ for (const kind of ['photo', 'video']) test(kind + ' rules start collapsed with 
 
 test('onboarding summary explains the minimum once, then shows actual totals without implying approval', () => {
   const summary = progress => renderToStaticMarkup(React.createElement(requirements.default,{progress})).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
-  const minimum = 'Add at least 3 photos and 1 video. Add more anytime.';
+  const approval = 'Photos and videos need approval before guests can see them.';
+  const minimum = 'Add at least 3 photos and 1 video. Add more anytime. ' + approval;
   assert.equal(summary({photos:0,videos:0,hasMain:false}), minimum);
   assert.equal(summary({photos:3,videos:1,hasMain:false}), minimum);
   assert.equal(summary({photos:3,videos:null,hasMain:true}), minimum);
-  assert.equal(summary({photos:3,videos:1,hasMain:true}), '✓ Requirements met 3 photos · 1 video uploaded');
-  assert.equal(summary({photos:7,videos:2,hasMain:true}), '✓ Requirements met 7 photos · 2 videos uploaded');
+  assert.equal(summary({photos:3,videos:1,hasMain:true}), '✓ Requirements met 3 photos · 1 video uploaded ' + approval);
+  assert.equal(summary({photos:7,videos:2,hasMain:true}), '✓ Requirements met 7 photos · 2 videos uploaded ' + approval);
 });
 
 for (const kind of ['photo', 'video']) test('compact ' + kind + ' picker keeps limits and policy inside the disclosure', () => {
@@ -97,6 +98,21 @@ function rule(css, suffix) {
   assert.ok(match, suffix);
   return Object.fromEntries(match.nodes.filter(node => node.type === 'decl').map(node => [node.prop, node.value]));
 }
+
+test('Save & continue uses a muted surface until the profile media form can submit', () => {
+  const css = source('dancer-onboarding-compact.css');
+  const button = '#dancer-profile-media #dancer-onboarding-agreement-button';
+  const disabled = rule(css, button + ':disabled');
+  assert.equal(disabled.background, 'var(--dancr-color-surface-card)');
+  assert.equal(disabled.color, 'var(--dancr-color-text-muted)');
+  assert.equal(rule(css, button).background, 'var(--dancr-color-brand-primary)');
+});
+
+test('signup status text wraps above the options row on narrow media tiles', () => {
+  const css = source('dancer-media-library.css');
+  assert.equal(rule(css,'.profile-upload-preview > .dancer-media-status-badge[data-text]').bottom, '44px');
+  assert.equal(rule(css,'.dancer-setup-media .dancer-media-status-badge[data-text] .dancer-media-status-face')['white-space'], 'normal');
+});
 
 test('video upload styling keeps unboxed permission rows and shared button fills in both editors', () => {
   for (const file of ['dancer-profile-workspace.css', 'dancer-profile-builder-polish.css']) {

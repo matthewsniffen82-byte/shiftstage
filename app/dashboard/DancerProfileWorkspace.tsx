@@ -9,10 +9,11 @@ import { dancerPhotoItemsFromProfile, rejectedPhotoItemsFromProfile, relabelPhot
 import DancerProfileMediaUploads from "./DancerProfileMediaUploads";
 import DancerPhotoPreview from "./DancerPhotoPreview";
 import { mergeMediaLibraryItems, type MediaLibraryItem } from "./media-library-items";
+import { isMediaProcessing } from "./media-preparation-progress";
 import DancerMediaEditor from "./DancerMediaEditor";
 import DancerMediaLibrarySection from "./DancerMediaLibrarySection";
 import { mediaReviewLabel } from "@/src/lib/dancr/media-review-label";
-import { MEDIA_DRAFT_LABEL, clubEditorMedia, mediaClubItemLabel, mediaClubRejection, mediaLibraryStatus, mediaLibraryStatusLabel, selectedClubMediaRows, type ClubMediaState, type MediaSubmissionDraft } from "@/src/lib/dancr/club-media-status";
+import { MEDIA_DRAFT_LABEL, clubEditorMedia, mediaClubItemLabel, mediaClubRejection, mediaLibraryStatus, mediaLibraryStatusLabel, onboardingSubmissionLabel, selectedClubMediaRows, type ClubMediaState, type MediaSubmissionDraft } from "@/src/lib/dancr/club-media-status";
 import { setDancerMediaEditorVenue } from "./dashboard-session";
 import DancerMediaClubView from "./DancerMediaClubView";
 import { dancerAvatarPreview } from "./dancer-avatar-preview";
@@ -146,7 +147,7 @@ export default function DancerProfileWorkspace({
   } : clubMedia;
   // Keep setup's main photo, avatar and grid on the same saved submission state.
   const identityMediaContent = (content: ReactNode) => onboarding && isValidElement(content)
-    ? cloneElement(content as ReactElement<{ clubMedia?: ClubMediaState }>, { clubMedia: editorClubMedia }) : content;
+    ? cloneElement(content as ReactElement<{ clubMedia?: ClubMediaState; onboarding?: boolean }>, { clubMedia: editorClubMedia, onboarding }) : content;
   const photoUploads: MediaLibraryItem[] = JSON.parse(photoSnapshot);
   const transfers = ([...photoUploads, ...JSON.parse(videoSnapshot)] as MediaLibraryItem[])
     .filter(item => (item.editorVenueId || null) === (editorVenueId || null) && item.upload);
@@ -178,6 +179,8 @@ export default function DancerProfileWorkspace({
     : mainPhoto.status === "approved" && !avatarPreview.avatarUrl ? "Main photo approved · Avatar pending"
     : mediaReviewLabel(mainPhoto.status, mainPhoto.moderationStatus));
   const mainNeedsAttention = Boolean(mainClubRejection) || mainPhotoSummary === "Review delayed" || mainApprovalState === "needs_changes";
+  const mainSetupLabel = !onboarding || !mainPhoto || !mainApprovalState || mainNeedsAttention ? null
+    : isMediaProcessing(mainPhoto) ? "Uploading…" : onboardingSubmissionLabel(mainApprovalState, editorClubMedia);
   const showIdentityControls = !onboarding || Boolean(mainPhoto) || mainNeedsAttention
     || libraryPhotos.some(photo => photo.status === "approved" || photo.status === "pending");
   const pendingReviewIds = new Set((Array.isArray(profile?.pending_photo_reviews) ? profile.pending_photo_reviews : []).map((review: Record<string, unknown>) => String(review.id)));
@@ -451,10 +454,13 @@ export default function DancerProfileWorkspace({
         </small>}</h4>}
       {showIdentityControls && <details open={!onboarding || mainNeedsAttention} className="dancer-media-identity-controls" data-needs-attention={mainNeedsAttention || undefined}>
           <summary>
-          {onboarding && avatarPreview.avatarUrl ? <span className="dancer-setup-avatar"><DancerPhotoPreview src={avatarPreview.avatarUrl} alt="Automatic avatar" style={{ objectPosition: avatarPreview.objectPosition }} /></span> : null}
-          <span>{onboarding ? "Edit main photo & avatar" : "Main photo & avatar"}</span>
+            {onboarding && avatarPreview.avatarUrl ? <span className="dancer-setup-avatar"><DancerPhotoPreview src={avatarPreview.avatarUrl} alt="Automatic avatar" style={{ objectPosition: avatarPreview.objectPosition }} /></span> : null}
+            <span>{onboarding ? "Edit main photo & avatar" : "Main photo & avatar"}
+              {mainSetupLabel && <span className="dancer-setup-photo-status" role="status" data-status={mainApprovalState}>{mainSetupLabel}</span>}
+            </span>
             {mainNeedsAttention ? <span className="dancer-media-needs-attention" role="status">Needs attention</span>
-              : mainApprovalState === "draft" ? <span className="dancer-media-identity-draft" role="status">{onboarding ? "Saved" : MEDIA_DRAFT_LABEL}</span>
+              : mainSetupLabel ? null
+              : mainApprovalState === "draft" ? <span className="dancer-media-identity-draft" role="status">{MEDIA_DRAFT_LABEL}</span>
               : mainApprovalState === "pending" ? <svg className="dancer-media-identity-pending" role="img" aria-label="Main photo awaiting approval" viewBox="0 0 24 24">
                 <title>Main photo awaiting approval</title><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" />
               </svg> : mainAndAvatarAdded && mainApprovalState === "approved" ? <svg className="dancer-media-identity-complete" role="img" aria-label="Main photo and avatar approved" viewBox="0 0 24 24">

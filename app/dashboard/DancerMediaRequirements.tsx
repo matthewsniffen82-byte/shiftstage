@@ -17,5 +17,6 @@ export default function DancerMediaRequirements({ progress, confirmed = true }: 
       <span className="dancer-media-requirement-counts">Add at least {MIN_DANCER_ONBOARDING_PHOTOS} photos and {MIN_DANCER_ONBOARDING_VIDEOS} video.</span>
       <span>Add more anytime.</span>
     </>}
+    {progress !== undefined && <span>Photos and videos need approval before guests can see them.</span>}
   </div>;
 }

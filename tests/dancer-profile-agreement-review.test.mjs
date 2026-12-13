@@ -36,7 +36,7 @@ function ui({ accepted = false, fail = false, stale = false, submitLabel } = {})
     };
     throw new Error(name);
   } });
-  const render = (busy = false) => { cursor = 0; return exports.default({ profileId: "synthetic-profile", busy, submitLabel, onSubmit: async input => { submissions.push(input); } }); };
+  const render = (busy = false, disabled = false) => { cursor = 0; return exports.default({ profileId: "synthetic-profile", busy, disabled, submitLabel, onSubmit: async input => { submissions.push(input); } }); };
   return { render, submissions, async load() { render(); const cleanup = effects.shift()(); await new Promise(resolve => setImmediate(resolve)); return cleanup; } };
 }
 
@@ -74,6 +74,18 @@ test("loading, failed and stale agreement checks cannot submit; saved consent do
   await f.load();
   assert.doesNotMatch(renderToStaticMarkup(f.render()), /type="checkbox"/);
   assert.match(renderToStaticMarkup(f.render()), /acceptance is saved/);
+});
+
+test("Save & continue requires both media readiness and the agreement", async () => {
+  const f = ui({ submitLabel: "Save & continue" });
+  await f.load();
+  const button = (ready, busy = false) => walk(f.render(busy, !ready)).find(node => node.props.id === "dancer-onboarding-agreement-button");
+  assert.equal(button(true).props.disabled, true);
+  walk(f.render()).find(node => node.type === "input").props.onChange({ target: { checked: true } });
+  assert.equal(button(false).props.disabled, true);
+  assert.equal(button(true).props.disabled, false);
+  assert.equal(button(true, true).props.disabled, true);
+  assert.equal(button(false).props.disabled, true);
 });
 
 test("destination-specific agreement buttons still require explicit consent", async () => {

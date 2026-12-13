@@ -12,6 +12,7 @@ import { dancerMediaRequirementHint, dancerMissingMedia, dancerSubmissionMedia, 
 import { dancerAvatarPreview } from '../app/dashboard/dancer-avatar-preview.ts';
 import { dancerMainPhotoSelection } from '../app/dashboard/dancer-main-photo-selection.ts';
 import { mergeMediaLibraryItems } from '../app/dashboard/media-library-items.ts';
+import { isMediaProcessing } from '../app/dashboard/media-preparation-progress.ts';
 import * as mediaFeedback from '../app/dashboard/media-upload-feedback.ts';
 import * as returnPaths from '../src/lib/dancr/safe-return-path.ts';
 
@@ -48,6 +49,7 @@ function fixture({ count=3, pending=0, face=true, draft=false, busy=false, child
     if(name==='./DancerDashboardIdentity')return {DancerDashboardAvatar:'DashboardAvatar'};
     if(name==='./DancerPhotoPreview')return {default:'img'};
     if(name==='./media-library-items')return {mergeMediaLibraryItems};
+    if(name==='./media-preparation-progress')return {isMediaProcessing};
     if(name==='./media-upload-feedback')return mediaFeedback;
     if(name==='./useDancerProfileVideos')return {useDancerProfileVideos:()=>({uploadedVideos:videos,setUploadedVideos(){},isMediaLoading:false,mediaError:''})};
     if(name==='@/src/lib/dancr/media-limits')return {MIN_DANCER_ONBOARDING_PHOTOS,MIN_DANCER_ONBOARDING_VIDEOS,approvedProfilePhotoCount};
@@ -269,12 +271,15 @@ test('setup main, avatar and grid receive saved draft state and never retain ano
  f.props.profile.dancer_photos.push({id:'new-main',isPrimary:true,status:'pending',imageUrl:'/new.jpg'});
  const footer=f.editor().props.footer;footer.props.onDraftItemsChange([{id:'new-main',kind:'photo'}]);
  let nodes=f.draw();
- assert.equal(nodes.find(n=>n.props.className==='dancer-media-identity-draft').props.children,'Saved');
+ assert.equal(nodes.find(n=>n.props.className==='dancer-setup-photo-status').props.children,'Ready to submit');
+ assert.equal(nodes.find(n=>n.type==='Avatar').props.onboarding,true);
  for(const type of ['MainPhoto','Avatar'])assert.equal(nodes.find(n=>n.type===type).props.clubMedia.submissionDrafts[0].id,'new-main');
  assert.equal(nodes.find(n=>n.type==='./DancerProfileMediaUploads'&&n.props.mediaType==='photos').props.clubMedia.submissionDrafts[0].id,'new-main');
- footer.props.onDraftItemsChange([]);nodes=f.draw();assert.equal(nodes.some(n=>n.props.className==='dancer-media-identity-draft'),false);
+ footer.props.onDraftItemsChange([]);nodes=f.draw();
+ assert.equal(nodes.find(n=>n.props.className==='dancer-setup-photo-status').props.children,'Awaiting approval');
  f.props.profile.id='other';footer.props.onDraftItemsChange([{id:'new-main',kind:'photo'}]);
  assert.equal(f.draw().find(n=>n.type==='MainPhoto').props.clubMedia.submissionDrafts,undefined);
+ assert.equal(f.draw().find(n=>n.props.className==='dancer-setup-photo-status').props.children,'Checking…');
 });
 
 test('a rejected main photo expands the correction controls',()=>{
@@ -530,7 +535,7 @@ test('media previews open the shared chooser without a duplicate shortcut row',(
   f.props.uploadBusy=true;assert.equal(f.library('photos').props.busy,true);
 });
 
-test('main photo and avatar use a pending clock until approved, with a check only when both previews exist',()=>{
+test('setup shows approval text for submitted media and a check only with both approved previews',()=>{
   const added=f=>f.draw().some(n=>n.props.className==='dancer-media-identity-complete');
   assert.equal(added(fixture({count:1,face:true})),true);
   assert.equal(added(fixture({count:1,face:false})),false);
@@ -539,7 +544,12 @@ test('main photo and avatar use a pending clock until approved, with a check onl
   pending.props.profile.dancer_photos=[{id:'pending-main',isPrimary:true,status:'pending',imageUrl:'/main-preview.jpg'}];
   pending.props.profile.pending_photo_reviews=[{id:'pending-main',status:'pending_review',upload_context:'profile_main',avatarPreviewUrl:'/avatar-preview.jpg'}];
   assert.equal(added(pending),false,'pending uploads must not display an approval check');
-  assert.ok(pending.draw().some(n=>n.props.className==='dancer-media-identity-pending'&&n.props['aria-label']==='Main photo awaiting approval'));
+  pending.props.profile.dancer_photos[0].moderationStatus='moderating';
+  assert.equal(pending.draw().find(n=>n.props.className==='dancer-setup-photo-status').props.children,'Uploading…');
+  pending.props.profile.dancer_photos[0].moderationStatus='pending_review';
+  pending.editor().props.footer.props.onDraftItemsChange([]);
+  assert.equal(pending.draw().find(n=>n.props.className==='dancer-setup-photo-status').props.children,'Awaiting approval');
+  assert.equal(pending.draw().some(n=>n.props.className==='dancer-media-identity-pending'),false);
   pending.draw().find(n=>n.type==='./DancerProfileMediaUploads'&&n.props.mediaType==='photos').props.onPhotoDeleted('pending-main');
   assert.equal(added(pending),false);
 });

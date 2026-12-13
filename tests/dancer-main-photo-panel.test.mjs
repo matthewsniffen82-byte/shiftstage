@@ -18,7 +18,7 @@ const code = compile("app/dashboard/DancerMainPhotoPanel.tsx");
 const main = { id: "main", imageUrl: "/main.jpg", is_primary: true, review_status: "approved" };
 const pending = { id: "review", previewUrl: "/private-review.jpg", is_primary: true, status: "pending_review" };
 
-function fixture(profile = {}, result, { confirm = true, removeFails = false, clubStatuses = [], selectedClubMedia } = {}) {
+function fixture(profile = {}, result, { confirm = true, removeFails = false, clubStatuses = [], selectedClubMedia, onboarding = false } = {}) {
   const slots = [], exports = {}, uploads = [], deletes = [];
   let cursor = 0, tree;
   const hooks = {
@@ -61,7 +61,7 @@ function fixture(profile = {}, result, { confirm = true, removeFails = false, cl
   });
   function render() {
     cursor = 0;
-    tree = exports.DancerMainPhotoPanel({ profile, clubStatuses, clubMedia: selectedClubMedia, onProfileChange: next => { profile = next; } });
+    tree = exports.DancerMainPhotoPanel({ profile, onboarding, clubStatuses, clubMedia: selectedClubMedia, onProfileChange: next => { profile = next; } });
   }
   const nodes = (node = tree) => !node || typeof node !== "object" ? [] : [node, ...[node.props?.primary, node.props?.children].flat(Infinity).filter(Boolean).flatMap(child => nodes(child))];
   render();
@@ -315,7 +315,17 @@ test('a draft main photo stays editable until the shared batch is submitted', as
   assert.equal(ui.target.props.disabled, true);
 });
 
-test('setup main photo uses the same draft and pending labels as the full club editor',()=>{
+test('setup main photo follows the current batch without a conflicting saved hint',()=>{
+ const selectedClubMedia={error:'',statuses:[],filterToClub:false};
+ const ui=fixture({pending_photo_reviews:[pending]},undefined,{selectedClubMedia,onboarding:true});
+ assert.equal(ui.badge,'Checking…');
+ selectedClubMedia.submissionDrafts=[{id:pending.id,kind:'photo'}];ui.update({pending_photo_reviews:[pending]});
+ assert.equal(ui.badge,'Ready to submit');assert.equal(ui.draftHint,undefined);
+ selectedClubMedia.submissionDrafts=[];ui.update({pending_photo_reviews:[pending]});
+ assert.equal(ui.badge,'Awaiting approval');
+});
+
+test('the full editor retains its draft and pending labels',()=>{
  const selectedClubMedia={error:'',statuses:[],filterToClub:false,submissionDrafts:[{id:pending.id,kind:'photo'}]};
  const ui=fixture({pending_photo_reviews:[pending]},undefined,{selectedClubMedia});
  assert.equal(ui.badge,'Ready to submit');assert.equal(ui.target.props.disabled,false);

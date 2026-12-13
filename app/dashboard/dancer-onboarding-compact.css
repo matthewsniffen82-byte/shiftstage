@@ -151,6 +151,17 @@
   #dancer-dashboard [data-guided-signup] .dancer-profile-agreement form {
     display: grid; gap: 16px; margin: 12px 0 0;
   }
+  html body.dancr-button-system [data-guided-signup] #dancer-profile-media #dancer-onboarding-agreement-button {
+    background: var(--dancr-color-brand-primary) !important;
+    border-color: var(--dancr-color-brand-primary) !important;
+    color: #fff !important; -webkit-text-fill-color: currentColor !important;
+  }
+  html body.dancr-button-system [data-guided-signup] #dancer-profile-media #dancer-onboarding-agreement-button:disabled {
+    background: var(--dancr-color-surface-card) !important;
+    border: 1px solid var(--dancr-color-border) !important;
+    color: var(--dancr-color-text-muted) !important;
+    box-shadow: none !important; opacity: 1 !important;
+  }
   #dancer-dashboard [data-guided-signup] .dancer-onboarding-announcement:empty { display: none; }
   html body.dancr-button-system #dancer-dashboard [data-guided-signup] .dancer-setup-edit {
     min-height: 44px; background: transparent !important; color: var(--dancr-color-text-muted) !important;

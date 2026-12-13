@@ -697,6 +697,19 @@ test('photo and video badges distinguish drafts, pending review and unavailable 
  }
 });
 
+test('signup badges visibly distinguish drafts from submitted photos and videos', () => {
+  for (const kind of ['photo', 'video']) {
+    const props = { compact:true, expanded:true, slotEditor:true, mediaType:kind+'s', setupMinimum:kind==='photo'?3:1,
+      [kind+'s']:[{id:'media',status:kind==='photo'?'pending':'submitted',imageUrl:'/media.jpg'}] };
+    for (const [submissionDrafts,label] of [[undefined,'Checking…'], [[{kind,id:'media'}],'Ready to submit'], [[], 'Awaiting approval']]) {
+      const html = render({...props,clubMedia:{statuses:[],error:'',submissionDrafts}});
+      assert.ok(html.includes(`<summary aria-label="${label}"`));
+      assert.ok(html.includes(`class="dancer-media-status-face" aria-hidden="true">${label}</span>`));
+      assert.doesNotMatch(html,/>Saved</);
+    }
+  }
+});
+
 test('completed onboarding uploads retain their server approval state while a local preview remains', () => {
   for (const kind of ['photo', 'video']) {
     for (const status of ['pending', 'submitted', 'approved']) {

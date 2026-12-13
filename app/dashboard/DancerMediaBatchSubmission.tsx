@@ -110,7 +110,8 @@ export default function DancerMediaBatchSubmission({
   const photos = drafts.filter(item => item.kind === "photo").length;
   const videos = drafts.filter(item => item.kind === "video").length;
   useEffect(() => { onDraftCountsChange?.(count === null ? null : { photos, videos }); }, [count, photos, videos, onDraftCountsChange]);
-  useEffect(() => { onDraftItemsChange?.(count === null ? null : drafts); }, [count, drafts, onDraftItemsChange]);
+  const currentDrafts = count === null || (setupOnly && submissionStatus?.key !== refreshKey) ? null : drafts;
+  useEffect(() => { onDraftItemsChange?.(currentDrafts); }, [currentDrafts, onDraftItemsChange]);
   const batchGuidance = checkedIn ? "Add photos and videos, then submit them together."
     : "Photos and videos will be sent for approval when you check in.";
   const confirmedSubmission = submissionStatus?.key === refreshKey && submissionStatus.value?.submitted === true;
@@ -150,9 +151,9 @@ export default function DancerMediaBatchSubmission({
   const submissionError = error ? <p role="alert">{error} <button type="button" disabled={disabled || busy} onClick={() => void load()}>Retry status</button></p> : null;
   if (setupOnly) {
     const message = uploading ? "Uploading your media…" : disabled ? "Finishing your update…"
-      : processing ? "Your uploads are still processing…" : count === null ? "Checking saved uploads…"
+      : processing ? "Your uploads are still processing…" : currentDrafts === null ? "Checking saved uploads…"
       : submissionHint || (failedUploads ? "Failed uploads will be skipped. You can retry or remove them."
-        : submissionHint === null ? null : "Uploads saved. Save & continue submits them for review.");
+        : submissionHint === null || (confirmedSubmission && !count) ? null : "Uploads saved. Save & continue submits them for review.");
     if (!submissionError && !message) return null;
     return <section className="dancer-media-submit-bar" aria-label="Profile uploads">
       {submissionError || <p role="status">{message}</p>}

@@ -10,7 +10,7 @@ import { dancerMainPhotoSelection } from '../app/dashboard/dancer-main-photo-sel
 
 const code = ts.transpileModule(readFileSync('app/dashboard/DancerAvatarPanel.tsx','utf8'), { compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX} }).outputText;
 const main = {id:'main',status:'approved',isPrimary:true,storagePath:'owned/main.jpg'};
-function fixture({empty=false,cancel=false,refreshFails=false,saveFails=false,prepare, pending=[],menuOnly=false,clubStatuses=[],selectedClubMedia}={}) {
+function fixture({empty=false,cancel=false,refreshFails=false,saveFails=false,prepare, pending=[],menuOnly=false,onboarding=false,clubStatuses=[],selectedClubMedia}={}) {
   let profile = {id:'profile',avatar_updated_at:'version-1',avatarPhotoUrl:empty?'':'avatar.jpg',photos:[...(empty?[]:[main]),...pending.map(p=>({...p,status:'pending',isPrimary:p.is_primary}))],pending_photo_reviews:pending}, account='owner', tree, cursor=0, dirty=true;
   const slots=[], effects=[], requests=[], exports={};
   const jsx=(type,props)=>({type,props});
@@ -39,7 +39,7 @@ function fixture({empty=false,cancel=false,refreshFails=false,saveFails=false,pr
       throw Error(name);
     },
   });
-  function render(){do{dirty=false;cursor=0;tree=exports.DancerAvatarPanel({profile,menuOnly,clubStatuses,clubMedia:selectedClubMedia,onProfileChange:p=>{profile=p;dirty=true;}});effects.splice(0).forEach(fn=>fn());}while(dirty);}
+  function render(){do{dirty=false;cursor=0;tree=exports.DancerAvatarPanel({profile,menuOnly,onboarding,clubStatuses,clubMedia:selectedClubMedia,onProfileChange:p=>{profile=p;dirty=true;}});effects.splice(0).forEach(fn=>fn());}while(dirty);}
   const nodes=(n=tree)=>!n||typeof n!=='object'?[]:[n,...[n.props?.children].flat(Infinity).filter(Boolean).flatMap(child=>nodes(child))];
   const settle=async()=>{await new Promise(resolve=>setImmediate(resolve));render();};
   render();return {nodes,requests,settle,update(next){profile={...profile,...next};dirty=true;render();},click(){nodes().find(n=>n.type==='button').props.onClick();render();},changeAccount(){account='other';},unmount(){slots.forEach(s=>s?.cleanup?.());},
@@ -109,6 +109,17 @@ test('pending avatar stays a preview and cannot expose the crop action in the ph
   const ui=fixture({menuOnly:true,pending:[{id:'pending-main',is_primary:true,status:'pending_review',avatarPreviewUrl:'/pending.jpg'}]});
   assert.equal(ui.nodes().length,0);
 });
+test('setup avatar waits for submission before announcing approval is pending',()=>{
+  const selectedClubMedia={statuses:[],error:''};
+  const ui=fixture({onboarding:true,empty:true,selectedClubMedia,pending:[{id:'main',is_primary:true,status:'pending_review',avatarPreviewUrl:'/preview.jpg'}]});
+  const awaiting=()=>ui.nodes().some(n=>n.props.children==='Awaiting approval.');
+  assert.equal(awaiting(),false);
+  selectedClubMedia.submissionDrafts=[{id:'main',kind:'photo'}];ui.update({});
+  assert.equal(awaiting(),false);
+  selectedClubMedia.submissionDrafts=[];ui.update({});
+  assert.equal(awaiting(),true);
+});
+
 test('checked main photo displays its private avatar while still pending club approval', async()=>{
   const ui=fixture({empty:true,pending:[{id:'pending-main',is_primary:true,status:'pending_review',avatarPreviewUrl:'/private-avatar.jpg'}]});
   assert.equal(ui.image,'/private-avatar.jpg');

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { dancerPhotoItemsFromProfile } from "./DancerPhotoPanel";
 import type { LoadState } from "./dashboard-types";
-import { mediaClubRejection, mediaLibraryStatus, mediaLibraryStatusLabel, selectedClubMediaRows, type ClubMediaState, type ClubMediaStatus } from "@/src/lib/dancr/club-media-status";
+import { mediaClubRejection, mediaLibraryStatus, mediaLibraryStatusLabel, onboardingSubmissionLabel, selectedClubMediaRows, type ClubMediaState, type ClubMediaStatus } from "@/src/lib/dancr/club-media-status";
 import { dancerMainPhotoSelection } from "./dancer-main-photo-selection";
 import { uploadMainProfilePhoto } from "./main-profile-photo-upload";
 import DancerMediaPreparationProgress from "./DancerMediaPreparationProgress";
@@ -140,14 +140,19 @@ export function DancerMainPhotoPanel({ onboarding = false, profile, onProfileCha
   const processing = Boolean(pendingPhoto && isMediaProcessing(pendingPhoto));
   const showProgress = !cancelRequested.current && (activeUpload || !busy && !retry && !reviewDelayed && !clubRejection && processing);
   const needsAttention = !busy && (Boolean(clubRejection) || retry || reviewDelayed);
-  const photoState = displayed && hasSubmissionState ? mediaLibraryStatus(displayed, clubMedia, "photo") : displayed?.status || "required";
+  const libraryState = displayed && (hasSubmissionState || onboarding) ? mediaLibraryStatus(displayed, clubMedia, "photo") : null;
+  const photoState = libraryState ?? displayed?.status ?? "required";
+  const setupLabel = onboarding && libraryState ? onboardingSubmissionLabel(libraryState, clubMedia) : null;
   const photoLabel = unavailable ? clubMedia?.loading ? "Loading club media…" : clubMedia?.error ? "Club media unavailable. Try again shortly." : "Choose a club to manage your main photo"
-    : showProgress ? "Uploading…" : displayed ? hasSubmissionState ? mediaLibraryStatusLabel(displayed, clubMedia, "photo") : mediaReviewLabel(displayed.status, displayed.moderationStatus) : "Required";
+    : showProgress ? "Uploading…" : !displayed ? "Required"
+    : setupLabel ?? (hasSubmissionState ? mediaLibraryStatusLabel(displayed, clubMedia, "photo") : mediaReviewLabel(displayed.status, displayed.moderationStatus));
+  const previewLabel = onboarding || clubScoped ? `Main photo · ${photoLabel}` : pending ? "Main photo awaiting review" : "Current main profile photo";
+  const pendingLabel = onboarding ? previewLabel : "Main photo awaiting final approval";
 
   return <section className="dancer-main-photo-panel" aria-label="Main profile photo" aria-busy={busy || cropping}>
     <button className="dancer-main-photo-preview dancer-photo-edit-target dancer-photo-preview-surface" data-empty={!displayed} data-needs-attention={needsAttention || undefined} type="button" disabled={busy || cropping || awaitingClubApproval || unavailable}
-      aria-label={awaitingClubApproval ? "Main photo awaiting final approval" : displayed ? "Edit main photo" : "Add main photo"} onClick={() => displayed ? setEditRequested(value => value + 1) : input.current?.click()}>
-      {displayed?.imageUrl ? <DancerPhotoPreview src={displayed.imageUrl} alt={clubScoped ? `Main photo · ${photoLabel}` : pending ? "Main photo awaiting review" : "Current main profile photo"} /> : pending ? <span>Main photo awaiting review</span> : <span className="dancer-main-photo-placeholder">
+      aria-label={awaitingClubApproval ? pendingLabel : displayed ? "Edit main photo" : "Add main photo"} onClick={() => displayed ? setEditRequested(value => value + 1) : input.current?.click()}>
+      {displayed?.imageUrl ? <DancerPhotoPreview src={displayed.imageUrl} alt={previewLabel} /> : pending ? <span>{onboarding ? "Main photo" : "Main photo awaiting review"}</span> : <span className="dancer-main-photo-placeholder">
         <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 7h3l1.5-2h5L16 7h3a2 2 0 0 1 2 2v10H3V9a2 2 0 0 1 2-2Z" /><circle cx="12" cy="13" r="3" /></svg>
         <span>Add main photo</span>
       </span>}
@@ -159,8 +164,8 @@ export function DancerMainPhotoPanel({ onboarding = false, profile, onProfileCha
         label="Main photo" showLabel={false} className="dancer-upload-overall" /> : null}
       <strong className="dancer-main-photo-state" role="status" aria-live="polite" data-needs-attention={needsAttention || undefined} data-state={busy ? "pending" : clubRejection ? "rejected" : photoState}>{showProgress ? "Uploading…" : busy ? ["Removing photo…", "Canceling…"].includes(status) ? status : "Uploading…" : clubRejection || photoLabel}</strong>
       {clubRejection ? <small className="dancer-media-rejection-help">Choose a different main photo for this club. Your avatar updates automatically.</small> : null}
-      <DancerUploadsSavedNotice saved={Boolean(!showProgress && !clubScoped && photoState !== "draft" && !clubRejection && pendingPhoto && !reviewDelayed && !busy && !cropping && !retry)} />
-      {photoState === "draft" && !showProgress ? <p className="dancer-main-photo-batch-hint">{onboarding ? "Main photo saved." : "Saved. Submit with your other media."}</p> : null}
+      <DancerUploadsSavedNotice saved={Boolean(!onboarding && !showProgress && !clubScoped && photoState !== "draft" && !clubRejection && pendingPhoto && !reviewDelayed && !busy && !cropping && !retry)} />
+      {!onboarding && photoState === "draft" && !showProgress ? <p className="dancer-main-photo-batch-hint">Saved. Submit with your other media.</p> : null}
       <input ref={input} type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" aria-label="Upload main profile photo" hidden disabled={busy || cropping || awaitingClubApproval || unavailable} onChange={event => { choose(event.target.files?.[0]); event.target.value = ""; }} />
       <div className="dancer-main-photo-actions">
         {busy && selection.current ? <button type="button" disabled={cancelRequested.current} onClick={cancelUpload}>{cancelRequested.current ? "Canceling…" : "Cancel"}</button>
