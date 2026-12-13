@@ -160,6 +160,8 @@
  * Important declarations in this layer intentionally precede legacy component
  * typography, regardless of route/chunk loading order. No photo/card geometry
  * or color is owned here. Social icon pseudo-elements keep their icon font. */
+/* The live shell loads typography before the shared action stylesheet. */
+@layer dancr-actions;
 @layer dancr-typography;
 @layer dancr-typography {
   :root {

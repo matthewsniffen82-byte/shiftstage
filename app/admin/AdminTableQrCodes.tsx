@@ -240,7 +240,7 @@ export default function AdminTableQrCodes({ venueId, name }: { venueId: string; 
           {editing?.id === code.id ? <form className="admin-table-qr-rename" onSubmit={event => { event.preventDefault(); void mutate("rename", editing); }}>
             <label>Table label<input value={editLabel} onChange={event => setEditLabel(event.target.value)} maxLength={60} required disabled={busy || loading} /></label>
             <button type="submit" disabled={busy || loading || !editLabel.trim()}>Save label</button>
-            <button type="button" disabled={busy} onClick={() => setEditing(null)}>Cancel</button>
+            <button data-dancr-action="tertiary" type="button" disabled={busy} onClick={() => setEditing(null)}>Cancel</button>
           </form> : code.active ? <div className="admin-table-qr-actions">
             <button type="button" disabled={busy || loading} onClick={() => void previewCodes([code])}>View / download QR</button>
             <button type="button" disabled={busy || loading} onClick={() => void previewCodes([code])}>Print QR sign</button>

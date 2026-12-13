@@ -188,7 +188,7 @@ export default function VipAccountPanel({ account, onAccountChange }: {
           <label htmlFor="vip-delete-confirmation">Type DELETE to confirm</label>
           <input ref={deleteInput} id="vip-delete-confirmation" value={deleteConfirmation} onChange={event => setDeleteConfirmation(event.target.value)} autoComplete="off" autoCapitalize="characters" spellCheck={false} disabled={busy} required aria-describedby="vip-delete-heading" />
           <div className="vip-actions">
-            <button type="button" disabled={busy} onClick={() => { setDeleteOpen(false); setDeleteConfirmation(""); setFeedback(null); deleteButton.current?.focus(); }}>Cancel</button>
+            <button data-dancr-action="tertiary" type="button" disabled={busy} onClick={() => { setDeleteOpen(false); setDeleteConfirmation(""); setFeedback(null); deleteButton.current?.focus(); }}>Cancel</button>
             <button className="vip-delete-button" type="submit" disabled={busy || deleteConfirmation !== "DELETE"}>{busy ? "Deleting…" : "Permanently delete account"}</button>
           </div>
         </form> : null}
@@ -264,7 +264,7 @@ function CredentialForm({ credential, busy, onSubmit, onCancel }: {
     </div> : null}
     <div className="vip-credentials-credential-form-actions">
       <button className="primary-link account-form-primary" type="submit" disabled={busy} aria-busy={busy}>{busy ? credential === "email" ? "Sending confirmation…" : "Updating password…" : credential === "email" ? "Confirm email change" : "Update password"}</button>
-      <button type="button" disabled={busy} onClick={onCancel}>Cancel</button>
+      <button data-dancr-action="tertiary" type="button" disabled={busy} onClick={onCancel}>Cancel</button>
     </div>
   </form>;
 }

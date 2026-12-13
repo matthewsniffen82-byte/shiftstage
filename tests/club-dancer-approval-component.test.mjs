@@ -23,6 +23,29 @@ vm.runInNewContext(code,{exports,Error,AbortController,window:{setInterval(){ret
   function render(){if(!dirty)return;dirty=false;cursor=0;tree=exports.default(props);effects.splice(0).forEach(f=>f());}
   render();return {calls,counts,get helpContext(){render();return props.helpContext;},update(next){Object.assign(props,next);dirty=true;render();},openReview(){render();elements(tree,'button').find(b=>renderToStaticMarkup(b).includes('profile &amp; media')).props.onClick({currentTarget:{isConnected:false}});render();},mediaReady(count=0,revisions=count===0?{batch:'version'}:undefined){render();elements(tree,MediaPanel)[0].props.onReviewStateChange(count,revisions);render();},get media(){render();return elements(tree,MediaPanel)[0];},get html(){render();return renderToStaticMarkup(tree);},button(label){render();return elements(tree,'button').find(b=>renderToStaticMarkup(b).includes(label));},async settle(){for(let i=0;i<3;i++){await new Promise(r=>setImmediate(r));render();}},unmount(){cleanups.forEach(f=>f?.());}};
 }
+for (const choice of ['Approve dancer', 'Decline Aria']) {
+  test('only the selected review action shows progress for ' + choice, async () => {
+    let finish;
+    const review = new Promise(resolve => { finish = resolve; });
+    const h = harness({request: async (_path, options) =>
+      options.method === 'POST' ? review : {requests: [item], hasMore: false}});
+    await h.settle();
+    h.openReview();
+    h.mediaReady();
+    assert.equal(h.button('Approve dancer').props['data-dancr-action'], 'primary');
+    assert.equal(h.button('Decline Aria').props['data-dancr-action'], 'danger');
+    const pending = h.button(choice).props.onClick();
+    for (const label of ['Approve dancer', 'Decline Aria']) {
+      assert.equal(h.button(label).props.disabled, true);
+      assert.equal(h.button(label).props['aria-busy'], choice === label);
+    }
+    finish({ok: true});
+    await pending;
+    await h.settle();
+    h.unmount();
+  });
+}
+
 test('owner approval confirms Working Now when the saved tap completes',async()=>{
   const h=harness();await h.settle();assert.match(h.html,/New dancer/);
   assert.match(h.html,/<small>Vegas<\/small><small class="venue-media-item-count">6 media items<\/small>/);

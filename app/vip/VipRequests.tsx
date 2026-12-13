@@ -72,13 +72,13 @@ function RequestCard({ request, highlight, onReview, busy = false, venueName, fe
       {onRepeat && <button type="button" disabled={busy} onClick={() => onRepeat(request)}>Request these dancers again</button>}
       {request.status === "pending" && onWithdraw && !confirmWithdrawal && <button type="button" disabled={busy} onClick={() => setConfirmWithdrawal(true)}>Withdraw request</button>}
     </div>}
-    {request.status === "pending" && onWithdraw && confirmWithdrawal && <div className="vip-withdraw-confirm" role="group" aria-label="Confirm withdrawal"><p>Withdraw this pending request? Your club will be notified.</p><div className="vip-actions"><button type="button" disabled={busy} onClick={async () => { if (await onWithdraw(request)) setConfirmWithdrawal(false); }}>{busy ? "Withdrawing…" : "Yes, withdraw"}</button><button type="button" disabled={busy} onClick={() => setConfirmWithdrawal(false)}>Keep request</button></div></div>}
+    {request.status === "pending" && onWithdraw && confirmWithdrawal && <div className="vip-withdraw-confirm" role="group" aria-label="Confirm withdrawal"><p>Withdraw this pending request? Your club will be notified.</p><div className="vip-actions"><button data-dancr-action="danger" type="button" disabled={busy} onClick={async () => { if (await onWithdraw(request)) setConfirmWithdrawal(false); }}>{busy ? "Withdrawing…" : "Yes, withdraw"}</button><button data-dancr-action="tertiary" type="button" disabled={busy} onClick={() => setConfirmWithdrawal(false)}>Keep request</button></div></div>}
     {onReview && ["pending", "confirmed"].includes(request.status) && <div className="vip-review">
       {request.status === "pending" && <small>Check availability and each dancer’s voluntary agreement before confirming.</small>}
       <div className="vip-actions">{request.status === "pending" ? <>
         <button type="button" className="vip-primary" disabled={busy} onClick={() => void onReview(request, "confirmed")}>Confirm request</button>
-        <button type="button" disabled={busy} onClick={() => void onReview(request, "declined")}>Decline</button>
-      </> : <button type="button" disabled={busy} onClick={() => void onReview(request, "cancelled")}>Cancel confirmed request</button>}</div>
+        <button data-dancr-action="danger" type="button" disabled={busy} onClick={() => void onReview(request, "declined")}>Decline</button>
+      </> : <button data-dancr-action="danger" type="button" disabled={busy} onClick={() => void onReview(request, "cancelled")}>Cancel confirmed request</button>}</div>
     </div>}
   </article>;
 }

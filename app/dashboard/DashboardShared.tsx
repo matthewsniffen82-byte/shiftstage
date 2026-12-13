@@ -624,7 +624,7 @@ export function AccountControlsPanel({
               value={deleteConfirmation}
             />
             <div>
-              <button
+              <button data-dancr-action="tertiary"
                 className="account-action-button"
                 type="button"
                 onClick={() => {

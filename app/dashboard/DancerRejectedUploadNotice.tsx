@@ -54,6 +54,6 @@ export default function DancerRejectedUploadNotice({ id, kind, label, disabled =
     <strong>{label}</strong>
     <p>{mediaRejectionLabel(kind)}</p>
     {error ? <p>{error}</p> : null}
-    <button type="button" disabled={disabled || removing} onClick={() => void dismiss()}>{removing ? "Removing…" : error ? "Retry removal" : "Remove"}</button>
+    <button data-dancr-action="danger" aria-busy={removing} type="button" disabled={disabled || removing} onClick={() => void dismiss()}>{removing ? "Removing…" : error ? "Retry removal" : "Remove"}</button>
   </div>;
 }

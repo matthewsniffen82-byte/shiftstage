@@ -478,7 +478,7 @@ export default function DancerProfileWorkspace({
     </DancerProfileUploadContext.Provider>
     {!onboarding && <footer className="dancer-workspace-footer" hidden={!dirty && !saving}>
       <span id="dancer-workspace-next-step" role="status" aria-live="polite" hidden={!status && !busy}>{busy ? "Finishing your update…" : status}</span>
-      <button className="dancer-workspace-save" type="button" aria-describedby="dancer-workspace-next-step" disabled={busy} onClick={() => void save()}>{saving ? "Saving…" : "Save changes"}</button>
+      <button className="dancer-workspace-save" type="button" aria-busy={saving} aria-describedby="dancer-workspace-next-step" disabled={busy} onClick={() => void save()}>{saving ? "Saving…" : "Save changes"}</button>
     </footer>}
     </DancerCanLeaveUploadContext.Provider>
     </DancerPendingUploadsContext.Provider>

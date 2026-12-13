@@ -156,9 +156,9 @@ export default function DashboardHelpMessages({ role, accountId, draft, onDraftC
           placeholder={selected ? "Write a reply…" : threads.length ? "Start a new conversation…" : "Type a message…"}
           value={message} onChange={event => { if (selected) setReplies(current => ({ ...current, [selected]: event.target.value })); else onDraftChange(event.target.value); }}
           maxLength={4000} rows={2} required disabled={busy || Boolean(selected && !conversation)} />
-        {supportRole ? <button className={styles.primary} type="submit" aria-label={busy ? "Sending…" : selected ? "Send reply" : "Send message"}
+        {supportRole ? <button className={styles.primary} data-dancr-action="primary" aria-busy={busy} type="submit" aria-label={busy ? "Sending…" : selected ? "Send reply" : "Send message"}
           disabled={busy || !message.trim() || Boolean(selected && !conversation)}>{busy ? "Sending…" : "Send"}</button>
-          : draft.trim() && <a className={styles.primary} href={helpEmailHref(role, draft)}>Open email</a>}
+          : draft.trim() && <a className={styles.primary} data-dancr-action="primary" href={helpEmailHref(role, draft)}>Open email</a>}
       </div>
       <div className={styles.safety}>
         <small id={id}>No passwords, codes or sign-in links.</small>

@@ -419,7 +419,7 @@ export default function DancerProfileMediaUploads({
                         {item.upload.onRetry ? <button className="dancer-media-upload-retry" type="button" disabled={disabled || item.upload.removing} onClick={item.upload.onRetry}>Retry upload</button> : null}
                       </div> : <DancerMediaPreparationProgress label={`${label} ${index + 1}`} />)}
                       {!inlineMedia && (item.upload.error || rejection(item, isPhoto ? "photo" : "video")) ? mediaOptions(label, index, <>
-                        <button type="button" disabled={item.upload.removing} onClick={item.upload.onRemove}>{item.upload.removing ? "Removing…" : "Remove"}</button>
+                        <button data-dancr-action="danger" aria-busy={item.upload.removing} type="button" disabled={item.upload.removing} onClick={item.upload.onRemove}>{item.upload.removing ? "Removing…" : "Remove"}</button>
                         {item.upload.error ? <p className="profile-upload-menu-caption">{item.upload.error}</p> : null}
                       </>) : null}
                       <button type="button" className="dancer-media-slot-remove" data-close-control=""
@@ -465,7 +465,7 @@ export default function DancerProfileMediaUploads({
                         {isPhoto ? photoActions?.(item.id) : null}
                         {isPhoto ? <button type="button" disabled={actionsDisabled} onClick={() => setActivePreview({ kind: "photo", id: item.id, label: `${label} ${index + 1}` })}>View photo</button> : null}
                         {onMediaPinned ? <button type="button" disabled={actionsDisabled || item.status !== "approved"} onClick={() => void pinPreview(isPhoto ? "photo" : "video", item)}>{item.isPinned ? "Unpin" : "Pin"}</button> : null}
-                        <button type="button" disabled={actionsDisabled} onClick={() => void (isPhoto ? deletePreviewPhoto(item.id) : deletePreviewVideo(item.id))}>Delete</button>
+                        <button data-dancr-action="danger" type="button" disabled={actionsDisabled} onClick={() => void (isPhoto ? deletePreviewPhoto(item.id) : deletePreviewVideo(item.id))}>Delete</button>
                       </>) : <>
                       {onMediaPinned ? <DancerMediaPinButton available={item.status === "approved"} label={`${label.toLowerCase()} ${index + 1}`} pinned={item.isPinned} busy={pinningId === item.id} disabled={actionsDisabled} onClick={() => void pinPreview(isPhoto ? "photo" : "video", item)} /> : null}
                       <button

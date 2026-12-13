@@ -326,7 +326,7 @@ export function NfcTapClient({ token }: { token: string }) {
               {setupAction === "age" ? "Verify 18+" : "Complete profile"}
             </a>
           ) : state.tag.type === "cashier" && phase !== "error" ? null : (
-            <button className="nfc-primary" type="button" onClick={submitTap} disabled={isSubmitting || (state.tag.type === "dressing_room" && !visibility)}>
+            <button className="nfc-primary" type="button" onClick={submitTap} aria-busy={isSubmitting} disabled={isSubmitting || (state.tag.type === "dressing_room" && !visibility)}>
               {isSubmitting
                 ? "Confirming…"
                 : phase === "error"

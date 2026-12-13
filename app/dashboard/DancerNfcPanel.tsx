@@ -160,7 +160,7 @@ export default function DancerNfcPanel({
             <strong>{affiliation.venue?.name || "Club"}</strong>
             {affiliation.venue?.city ? <small>{affiliation.venue.city}</small> : null}
           </span>
-          <button type="button" disabled={Boolean(pendingId)} onClick={() => removeAffiliation(affiliation)}>Remove</button>
+          <button data-dancr-action="danger" aria-busy={pendingId === affiliation.id} type="button" disabled={Boolean(pendingId)} onClick={() => removeAffiliation(affiliation)}>Remove</button>
         </section>
       ))}
     </div>

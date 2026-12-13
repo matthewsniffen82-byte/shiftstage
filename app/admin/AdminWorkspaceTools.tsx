@@ -37,7 +37,7 @@ export function AdminStaffPermissions({ access, onSaved }: { access: WorkspaceAc
     {staff.map(person => <div className="admin-staff-row" key={person.id}><strong>{person.display_name || person.email}</strong><span>{person.email}</span>
       <label>Staff role<select disabled={Boolean(busy) || person.id === access.userId} value={draft[person.id] || person.admin_workspace_role} onChange={e => setDraft(values => ({ ...values, [person.id]: e.target.value as StaffRole }))}>
         <option value="owner">Owner</option><option value="reviewer">Content reviewer</option><option value="compliance">Safety & privacy</option><option value="support">Support</option><option value="billing">Billing</option></select></label>
-      {draft[person.id] && <><span>Unsaved change</span><button type="button" disabled={Boolean(busy)} onClick={() => void save(person.id)}>Save</button><button type="button" disabled={Boolean(busy)} onClick={() => setDraft(values => { const next = { ...values }; delete next[person.id]; return next; })}>Cancel</button></>}
+      {draft[person.id] && <><span>Unsaved change</span><button data-dancr-action="primary" type="button" disabled={Boolean(busy)} onClick={() => void save(person.id)}>Save</button><button data-dancr-action="tertiary" type="button" disabled={Boolean(busy)} onClick={() => setDraft(values => { const next = { ...values }; delete next[person.id]; return next; })}>Cancel</button></>}
       {access.role === "owner" && person.id !== access.userId && <AdminStaffSetupEmail id={person.id} onSaved={onSaved} />}
     </div>)}</section>;
 }

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
+import postcss from "postcss";
 
 const [buttonCss, aestheticCss, layoutSource, liveSource, dealCardSource, brandTokens, profileCss, internalGuestCss] = await Promise.all([
   readFile(new URL("../public/dancr-button-system.v1.css", import.meta.url), "utf8"),
@@ -12,6 +13,13 @@ const [buttonCss, aestheticCss, layoutSource, liveSource, dealCardSource, brandT
   readFile(new URL("../public/dancer-profile-layout.css", import.meta.url), "utf8"),
   readFile(new URL("../app/internal/internal-guest.css", import.meta.url), "utf8"),
 ]);
+
+const actions = postcss.parse(buttonCss).nodes.find(node => node.name === "layer" && node.params === "dancr-actions")
+  .nodes.find(node => node.selector === "body.dancr-button-system")
+  .nodes.find(node => node.name === "media" && node.params === "screen");
+const standard = actions.nodes.find(node => node.selector?.includes("[data-dancr-action]"));
+const variant = selector => standard.nodes.find(node => node.selector?.includes(selector));
+const properties = rule => Object.fromEntries(rule.nodes.filter(node => node.type === "decl").map(node => [node.prop, node.value]));
 
 test("the live shell and every Next page load one shared production button system", () => {
   assert.match(
@@ -27,6 +35,62 @@ test("the live shell and every Next page load one shared production button syste
     /<link href="\/dancr-button-system\.v1\.css" rel="stylesheet">/,
   );
   assert.match(liveSource, /<body class="dancr-button-system">/);
+});
+
+test("standard actions outrank legacy dashboard and shell paint without replacing the palette", async () => {
+  for (const file of ["app/components/dashboard-tokens.css", "public/dancr-typography.v1.css"]) {
+    const css = await readFile(new URL("../" + file, import.meta.url), "utf8");
+    assert.equal(postcss.parse(css).nodes.find(node => node.name === "layer").params, "dancr-actions");
+  }
+  assert.match(buttonCss, /--dancr-action-radius: 12px/);
+  const base = properties(standard);
+  assert.equal(base["--action-height"], "44px");
+  assert.equal(base["--action-fill"], "var(--dancr-color-control-secondary)");
+  assert.match(base.font, /^600 /);
+  assert.match(base.background, /linear-gradient\(var\(--action-fill\), var\(--action-fill\)\)/);
+  const primary = variant('[data-dancr-action="primary"]');
+  assert.equal(properties(primary)["--action-height"], "48px");
+  assert.equal(properties(primary)["--action-fill"], "var(--dancr-color-brand-primary)");
+  assert.match(primary.selector, /\.nfc-primary/);
+  assert.match(standard.selector, /\.dancer-setup-media-actions > button/);
+  assert.match(standard.selector, /\.dancer-setup-edit/);
+  assert.doesNotMatch(primary.selector, /\.dancer-setup-(?:edit|replace-photo|media-actions)/);
+  const tertiary = variant('[data-dancr-action="tertiary"]');
+  assert.match(tertiary.selector, /\.dancr-home-back, \.dancer-setup-view-all/);
+  assert.equal(properties(tertiary)["--action-fill"], "transparent");
+  assert.equal(properties(variant(".dancer-setup-remove-photo"))["--action-ink"], "var(--dancr-color-danger)");
+});
+
+test("disabled, loading and pressed states keep the same tap target and respect reduced motion", () => {
+  const disabled = properties(variant("&:is(:disabled"));
+  assert.equal(disabled["--action-fill"], "var(--dancr-color-surface-card)");
+  assert.equal(disabled["--action-ink"], "var(--dancr-color-text-disabled)");
+  assert.equal(disabled.opacity, "1");
+  const motion = standard.nodes.filter(node => node.name === "media" && node.params.includes("no-preference"));
+  assert.ok(motion.some(node => node.toString().includes(':active:not(:disabled, [aria-disabled="true"], [aria-busy="true"])')));
+  const busy = motion.find(node => node.params.includes("forced-colors: none")).nodes[0];
+  assert.match(busy.selector, /aria-busy="true".*:not\(\.mydancr-refresh-button\)/);
+  const spinner = properties(busy.nodes.find(node => node.selector === "&::after"));
+  assert.equal(spinner.position, "absolute");
+  assert.equal(spinner.width, "16px");
+  assert.equal(spinner.height, spinner.width);
+  assert.equal(properties(actions.nodes.find(node => node.selector?.includes(".dancer-nfc-refresh.has-label:not"))).width, "144px");
+});
+
+test("Free Entry and Request share profile sizing while club colors and compact card targets are independent", () => {
+  const profile = actions.nodes.find(node => node.selector?.includes(".club-deal-profile-action"));
+  assert.match(profile.selector, /\.profile-media-entry/);
+  assert.match(profile.selector, /\[data-internal-table-request\]/);
+  assert.equal(properties(profile)["min-height"], "48px");
+  assert.equal(properties(profile)["border-radius"], "var(--dancr-action-radius)");
+  const roster = actions.nodes.find(node => node.selector?.endsWith("button.ir-table-request"));
+  assert.equal(properties(roster)["min-height"], "44px");
+  for (const rule of [profile, roster]) {
+    assert.doesNotMatch(rule.toString(), /\b(?:background|color|filter|opacity):/);
+  }
+  const send = properties(variant('.ir-guest .ir-consent-actions > button[type="submit"]'));
+  assert.match(send["--action-fill"], /--venue-guest-accent/);
+  assert.match(send["--action-ink"], /--venue-guest-on-accent/);
 });
 
 test("the shared system covers native buttons and link-based actions without changing handlers", () => {

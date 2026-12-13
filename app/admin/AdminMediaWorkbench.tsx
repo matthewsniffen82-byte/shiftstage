@@ -145,8 +145,8 @@ export default function AdminMediaWorkbench({ venueId = "", userId, active = tru
           {mediaLabel(item) === "Main photo" ? <span className="admin-media-main-label">Main photo</span> : null}
         </div>
         {item.stage === "staff" ? <div className="admin-media-card-actions">
-          <button type="button" disabled={disabled || !item.previewUrl} onClick={() => void decide(item, "approved")}>{busy === item.queue_key && workingDecision === "approved" ? "Publishing…" : "Approve"}</button>
-          <button type="button" disabled={disabled} onClick={() => void decide(item, "rejected")}>{busy === item.queue_key && workingDecision === "rejected" ? "Rejecting…" : "Reject"}</button>
+          <button type="button" data-dancr-action="primary" aria-busy={busy === item.queue_key && workingDecision === "approved"} disabled={disabled || !item.previewUrl} onClick={() => void decide(item, "approved")}>{busy === item.queue_key && workingDecision === "approved" ? "Publishing…" : "Approve"}</button>
+          <button type="button" data-dancr-action="danger" aria-busy={busy === item.queue_key && workingDecision === "rejected"} disabled={disabled} onClick={() => void decide(item, "rejected")}>{busy === item.queue_key && workingDecision === "rejected" ? "Rejecting…" : "Reject"}</button>
         </div> : <p>{item.stage === "history" ? item.decision === "approved" ? "Approved" : item.decision === "rejected" ? "Rejected" : "Expired" : item.stage === "club" ? "Waiting for club approval" : "Preparing file"}</p>}
         {foreignClaim ? <p>Reviewing: {item.claimed_by_name || "another staff member"}. Refresh to check availability.</p> : null}
         {item.caption ? <p>Caption: {item.caption}</p> : null}

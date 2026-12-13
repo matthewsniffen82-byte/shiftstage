@@ -457,7 +457,7 @@ export default function VenueNfcTagPanel({
             </select>
           </label>
           <label>Details<textarea value={supportNotes} disabled={isSaving} maxLength={1000} rows={3} onChange={(event) => setSupportNotes(event.target.value)} /></label>
-          <div><button type="button" disabled={isSaving} aria-busy={isSaving} onClick={() => void sendSupportRequest()}>{isSaving ? "Sending…" : "Send request"}</button><button type="button" disabled={isSaving} onClick={() => { supportSubmissionRef.current = null; setSupportFeedback(null); setSupportTagId(""); }}>Cancel</button></div>
+          <div><button data-dancr-action="primary" type="button" disabled={isSaving} aria-busy={isSaving} onClick={() => void sendSupportRequest()}>{isSaving ? "Sending…" : "Send request"}</button><button data-dancr-action="tertiary" type="button" disabled={isSaving} onClick={() => { supportSubmissionRef.current = null; setSupportFeedback(null); setSupportTagId(""); }}>Cancel</button></div>
         </section>
       ) : null}
       {supportFeedback ? (

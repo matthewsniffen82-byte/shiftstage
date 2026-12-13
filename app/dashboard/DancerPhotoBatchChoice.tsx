@@ -9,9 +9,9 @@ export default function DancerPhotoBatchChoice({ photos, onKeep, onAdjust, onCan
     <div className="dancer-photo-batch-previews">{photos.map((photo, index) => <img key={photo.id}
       src={photo.previewUrl} alt={`Photo ${index + 1}: centered crop`} />)}</div>
     <div className="dancer-upload-actions">
-      <button type="button" onClick={onKeep}>Keep all crops</button>
+      <button data-dancr-action="primary" type="button" onClick={onKeep}>Keep all crops</button>
       <button type="button" onClick={onAdjust}>Adjust individually</button>
-      <button type="button" onClick={onCancel}>Cancel</button>
+      <button data-dancr-action="tertiary" type="button" onClick={onCancel}>Cancel</button>
     </div>
   </section>;
 }

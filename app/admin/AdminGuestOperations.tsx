@@ -128,7 +128,7 @@ export default function AdminGuestOperations({ venues, onActionConfirmed, active
       {section === "invitations" && data && <form className="admin-guest-invite" onSubmit={event => { event.preventDefault(); void save("invite", { email, nickname: invitationNickname }); }}>
         <label>Guest email<input type="email" maxLength={254} value={email} disabled={busy} required onChange={event => setEmail(event.target.value)} /></label>
         <label>Private nickname (optional)<input maxLength={80} value={invitationNickname} disabled={busy} onChange={event => setInvitationNickname(event.target.value)} /></label>
-        <button type="submit" disabled={busy || !data.venue.is_active}>Send VIP invitation</button>
+        <button aria-busy={saving && !confirmation} type="submit" disabled={busy || !data.venue.is_active}>Send VIP invitation</button>
       </form>}
       {loading && <p role="status">Loading {labels[section].toLowerCase()}…</p>}
       {error && <p className="admin-guest-error" role="alert">{error}</p>}
@@ -153,15 +153,15 @@ export default function AdminGuestOperations({ venues, onActionConfirmed, active
           {row.withdrawnAt && <div><dt>Withdrawn</dt><dd>{formatTime(row.withdrawnAt)}</dd></div>}
         </dl>
         {(section === "members" || section === "invitations" || section === "updates") && <div className="admin-guest-actions">
-          {section === "members" && row.status === "active" && <><button disabled={busy} type="button" onClick={() => prepare(row, "set_nickname")}>Edit private nickname</button><button disabled={busy} type="button" onClick={() => prepare(row, "revoke_member")}>Revoke VIP access</button></>}
-          {section === "invitations" && row.status === "pending" && <button disabled={busy} type="button" onClick={() => prepare(row, "revoke_invitation")}>Revoke invitation</button>}
+          {section === "members" && row.status === "active" && <><button disabled={busy} type="button" onClick={() => prepare(row, "set_nickname")}>Edit private nickname</button><button data-dancr-action="danger" disabled={busy} type="button" onClick={() => prepare(row, "revoke_member")}>Revoke VIP access</button></>}
+          {section === "invitations" && row.status === "pending" && <button data-dancr-action="danger" disabled={busy} type="button" onClick={() => prepare(row, "revoke_invitation")}>Revoke invitation</button>}
           {section === "updates" && row.status === "active" && <button disabled={busy} type="button" onClick={() => prepare(row, "unsubscribe")}>Unsubscribe {row.channel}</button>}
         </div>}
         {confirmation?.row.id === row.id && <form className="admin-guest-confirm" onSubmit={confirm}>
           <strong>{confirmation.action === "set_nickname" ? "Edit private nickname" : confirmation.action === "unsubscribe" ? `Unsubscribe this ${row.channel} address?` : "Revoke this VIP access?"}</strong>
           {confirmation.action === "set_nickname" ? <label>Private nickname<input maxLength={80} disabled={saving} value={nickname} onChange={event => setNickname(event.target.value)} /></label>
             : <label>Admin note (optional)<input maxLength={500} disabled={saving} value={note} onChange={event => setNote(event.target.value)} /></label>}
-          <div><button type="submit" disabled={saving}>{saving ? "Saving…" : "Save change"}</button><button type="button" disabled={saving} onClick={() => setConfirmation(null)}>Keep unchanged</button></div>
+          <div><button aria-busy={saving} type="submit" disabled={saving}>{saving ? "Saving…" : "Save change"}</button><button data-dancr-action="tertiary" type="button" disabled={saving} onClick={() => setConfirmation(null)}>Keep unchanged</button></div>
         </form>}
       </article>)}</div>
       {section !== "results" && <div className="admin-guest-pagination"><button type="button" disabled={busy || offset === 0} onClick={() => setOffset(value => Math.max(0, value - 50))}>Previous</button>

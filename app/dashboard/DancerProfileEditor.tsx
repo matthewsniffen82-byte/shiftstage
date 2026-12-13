@@ -493,7 +493,7 @@ export function DancerProfilePreview({
                   {(["identity", "stageName", "city", "avatar", "photos", "videos"] as DancerProfileEditorSectionId[]).includes(activeEditorSection) ? (
                     <footer className="dancer-profile-editor-modal-actions">
                       {sectionStatus ? <p role="status" aria-live="polite">{sectionStatus}</p> : <span />}
-                      <button disabled={isSectionSaving || isAvatarUploading} onClick={() => void finishActiveEditor()} type="button">
+                      <button aria-busy={isSectionSaving || isAvatarUploading} disabled={isSectionSaving || isAvatarUploading} onClick={() => void finishActiveEditor()} type="button">
                         {isAvatarUploading ? "Please wait..." : isSectionSaving ? "Saving..." : isIdentityEditor ? "Save" : "Done"}
                       </button>
                     </footer>

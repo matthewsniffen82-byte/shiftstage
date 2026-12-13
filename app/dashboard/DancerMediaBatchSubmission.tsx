@@ -142,7 +142,7 @@ export default function DancerMediaBatchSubmission({
   const overviewSubmitted = !submissionBlocked && count === 0 && (justSubmitted || waiting || waitingForClub || confirmedSubmission);
   const submitButton = (overview = false) => !overview && showAgreementContinue ? <button className="dancer-media-submit" data-state="ready" type="button"
     disabled={agreementContinueDisabled} onClick={() => { if (!agreementContinueDisabled) onContinueToAgreement?.(); }}>Continue to agreement</button>
-    : <button className="dancer-media-submit" data-secondary={overview && beforeAgreement && confirmedSubmission || undefined} data-state={overview && !busy && overviewSubmitted ? "submitted" : buttonState} type="button" disabled={disabled || submissionBlocked || busy || justSubmitted || !count || Boolean(processing)} onClick={() => void submit()}>
+    : <button className="dancer-media-submit" aria-busy={busy} data-secondary={overview && beforeAgreement && confirmedSubmission || undefined} data-state={overview && !busy && overviewSubmitted ? "submitted" : buttonState} type="button" disabled={disabled || submissionBlocked || busy || justSubmitted || !count || Boolean(processing)} onClick={() => void submit()}>
     {busy ? "Submitting…" : beforeAgreement && (overviewSubmitted || buttonState === "pending") ? "Media submitted"
       : overview && overviewSubmitted ? "Submitted for approval" : justSubmitted ? "✓ Submitted"
       : buttonState === "pending" ? waitingForClub ? "Submitted · Awaiting club tap" : "Awaiting approval" : readyLabel}

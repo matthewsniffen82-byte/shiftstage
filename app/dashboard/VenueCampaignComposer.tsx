@@ -66,7 +66,7 @@ export default function VenueCampaignComposer({ active, refreshKey }: { active: 
         <label>Offer title<input value={subject} maxLength={120} required disabled={busy} onChange={event => { edit(); setSubject(event.target.value); }} /></label>
         <label>Message<textarea value={body} maxLength={5000} rows={5} required disabled={busy} aria-describedby="venue-campaign-message-help" onChange={event => { edit(); setBody(event.target.value); }} placeholder="Write your club update…" /></label>
         <p id="venue-campaign-message-help" className="venue-campaign-note">{body.length.toLocaleString()} characters used · 5,000 maximum. Short messages are welcome.</p>
-        <button type="submit" aria-describedby={!recipients ? "venue-campaign-audience-help" : undefined} disabled={busy || !ready || !recipients || !subject.trim() || !body.trim()}>{busy ? "Preparing preview…" : "Preview offer"}</button>
+        <button type="submit" aria-busy={busy} aria-describedby={!recipients ? "venue-campaign-audience-help" : undefined} disabled={busy || !ready || !recipients || !subject.trim() || !body.trim()}>{busy ? "Preparing preview…" : "Preview offer"}</button>
         {!recipients && <p id="venue-campaign-audience-help" className="venue-campaign-note">Preview is unavailable because this club has no eligible recipients yet. At least one eligible customer must follow the club or subscribe to its updates.</p>}
       </form>}
       {preview && <section className="venue-campaign-preview" aria-label="Message preview">
@@ -75,7 +75,7 @@ export default function VenueCampaignComposer({ active, refreshKey }: { active: 
         <strong>{preview.campaign.sender_name}: {preview.campaign.subject}</strong>
         <div className="venue-campaign-message">{preview.preview}</div>
         <div className="venue-campaign-actions"><button type="button" disabled={busy} onClick={edit}>Edit message</button>
-          <button type="button" className="venue-campaign-send" disabled={busy || preview.campaign.status !== "draft"} onClick={() => void action("send")}>{busy ? "Publishing…" : `Publish to ${preview.campaign.recipient_count} customer Alerts`}</button></div>
+          <button type="button" className="venue-campaign-send" aria-busy={busy} disabled={busy || preview.campaign.status !== "draft"} onClick={() => void action("send")}>{busy ? "Publishing…" : `Publish to ${preview.campaign.recipient_count} customer Alerts`}</button></div>
       </section>}
       {state && state.history.length > 0 && <section className="venue-campaign-history" aria-label="Recent club updates"><h4>Recent updates</h4>
         <p className="venue-campaign-note">Published counts show offers added to Alerts, not email delivery or views.</p>

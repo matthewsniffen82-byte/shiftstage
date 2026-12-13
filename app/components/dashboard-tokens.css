@@ -1,3 +1,6 @@
+/* Shared text actions take precedence over dashboard-specific button paint. */
+@layer dancr-actions;
+
 /* Declare the dashboard layer before the legacy important type, paint and button
    layers. Route-specific styles can then override them without ID chains. */
 @layer dancr-dashboard {

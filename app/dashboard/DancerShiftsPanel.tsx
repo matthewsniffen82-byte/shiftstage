@@ -313,7 +313,7 @@ function DancerShiftPanel() {
         ) : null}
         {activeShift && canCheckOutOfShift(activeShift) ? (
           <>
-            <button type="button" disabled={activeCheckInId === String(activeShift.id)} onClick={() => checkOutShift(String(activeShift.id))}>
+            <button type="button" aria-busy={activeCheckInId === String(activeShift.id)} disabled={activeCheckInId === String(activeShift.id)} onClick={() => checkOutShift(String(activeShift.id))}>
               {activeCheckInId === String(activeShift.id) ? "Saving..." : "Check out"}
             </button>
           </>
@@ -382,7 +382,7 @@ function DancerShiftPanel() {
                   <input type="datetime-local" value={editEndsAt} onChange={(event) => setEditEndsAt(event.target.value)} required />
                 </label>
                 <div className="shift-actions">
-                  <button type="button" disabled={isSaving} onClick={() => saveShiftEdit(String(shift.id))}>
+                  <button data-dancr-action="primary" type="button" disabled={isSaving} onClick={() => saveShiftEdit(String(shift.id))}>
                     {isSaving ? "Saving..." : "Save shift"}
                   </button>
                   <button type="button" onClick={stopEditingShift}>
@@ -404,7 +404,7 @@ function DancerShiftPanel() {
                       <button type="button" className="check-in-confirmation" disabled aria-label="Check-in confirmed">
                         ✓ Checked in
                       </button>
-                      <button type="button" disabled={activeCheckInId === String(shift.id)} onClick={() => checkOutShift(String(shift.id))}>
+                      <button type="button" aria-busy={activeCheckInId === String(shift.id)} disabled={activeCheckInId === String(shift.id)} onClick={() => checkOutShift(String(shift.id))}>
                         {activeCheckInId === String(shift.id) ? "Saving..." : "Check Out"}
                       </button>
                     </>
@@ -414,7 +414,7 @@ function DancerShiftPanel() {
                       <button type="button" disabled={Boolean(deletingShiftId)} onClick={() => startEditingShift(shift)}>
                         Edit
                       </button>
-                      <button
+                      <button data-dancr-action="danger"
                         type="button"
                         disabled={Boolean(deletingShiftId)}
                         aria-busy={deletingShiftId === String(shift.id)}

@@ -319,7 +319,7 @@ export default function AdminDmcaPanel({ active = true }: { active?: boolean } =
                   {dmcaCase.status === "submitted" || dmcaCase.status === "needs_information" ? (
                     <>
                       <button type="button" disabled={actionBusy} onClick={() => takeAction(dmcaCase, "request_information")}>Request information</button>
-                      <button type="button" disabled={actionBusy} onClick={() => takeAction(dmcaCase, "reject")}>Reject notice</button>
+                      <button data-dancr-action="danger" type="button" disabled={actionBusy} onClick={() => takeAction(dmcaCase, "reject")}>Reject notice</button>
                       <button
                         className="danger-action"
                         type="button"

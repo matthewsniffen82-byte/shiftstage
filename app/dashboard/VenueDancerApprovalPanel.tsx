@@ -18,7 +18,7 @@ export default function VenueDancerApprovalPanel({ venueId, active, refreshKey, 
   const [hasMore, setHasMore] = useState(false);
   const [refresh, setRefresh] = useState(0);
   const [loading, setLoading] = useState(true);
-  const [busy, setBusy] = useState("");
+  const [busy, setBusy] = useState<"approved" | "rejected" | "pending" | "">("");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [loadError, setLoadError] = useState("");
@@ -75,7 +75,7 @@ export default function VenueDancerApprovalPanel({ venueId, active, refreshKey, 
       (decision === "approved" && (pendingMedia !== 0 || (profileReview && !batchRevisions)))) return;
     const controller = new AbortController();
     action.current = controller;
-    setBusy(request.dancerId); setMessage(""); setError("");
+    setBusy(decision); setMessage(""); setError("");
     try {
       const result = await requestDashboardJson("/api/venue/dancer-approvals", { method: "POST", expectedRole: "venue", signal: controller.signal,
         headers: { "content-type": "application/json" }, body: JSON.stringify({ dancerId: request.dancerId, revision: request.revision, decision,
@@ -133,9 +133,9 @@ export default function VenueDancerApprovalPanel({ venueId, active, refreshKey, 
         onBusyChange={setMediaBusy} onSubmitted={text => { setMessage(text); setRefresh(value => value + 1); }} />}
       {selected.status !== "media" && <>{selected.expired && <p>The dancer must tap again before profile approval.</p>}
       <div className="club-join-actions">
-        {selected.status === "rejected" ? <button type="button" disabled={loading || Boolean(loadError) || Boolean(busy) || selected.expired}
-          onClick={() => review(selected, "pending")}>Reopen review</button> : <button type="button" disabled={loading || Boolean(loadError) || Boolean(busy) || mediaBusy || selected.expired || pendingMedia !== 0 || (profileReview && !batchRevisions)} onClick={() => review(selected, "approved")}>{profileReview && selected.mediaCount > 0 ? "Approve dancer & submit review" : `Approve ${selected.stageName}’s profile`}</button>}
-        {selected.status === "pending" ? <button type="button" disabled={loading || Boolean(loadError) || Boolean(busy) || mediaBusy || selected.expired} onClick={() => review(selected, "rejected")}>Decline {selected.stageName}</button> : null}
+        {selected.status === "rejected" ? <button type="button" aria-busy={busy === "pending"} disabled={loading || Boolean(loadError) || Boolean(busy) || selected.expired}
+          onClick={() => review(selected, "pending")}>Reopen review</button> : <button type="button" data-dancr-action="primary" aria-busy={busy === "approved"} disabled={loading || Boolean(loadError) || Boolean(busy) || mediaBusy || selected.expired || pendingMedia !== 0 || (profileReview && !batchRevisions)} onClick={() => review(selected, "approved")}>{profileReview && selected.mediaCount > 0 ? "Approve dancer & submit review" : `Approve ${selected.stageName}’s profile`}</button>}
+        {selected.status === "pending" ? <button type="button" data-dancr-action="danger" aria-busy={busy === "rejected"} disabled={loading || Boolean(loadError) || Boolean(busy) || mediaBusy || selected.expired} onClick={() => review(selected, "rejected")}>Decline {selected.stageName}</button> : null}
       </div></>}
     </section> : null}
     {!selected && (offset > 0 || hasMore) ? <nav aria-label="Approval request pages"><button type="button" disabled={!offset || loading || Boolean(busy)} onClick={() => setOffset(value => Math.max(0, value - 25))}>Previous</button><button type="button" disabled={!hasMore || loading || Boolean(busy)} onClick={() => setOffset(value => value + 25)}>Next</button></nav> : null}

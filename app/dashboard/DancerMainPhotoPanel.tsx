@@ -159,7 +159,7 @@ export function DancerMainPhotoPanel({ inline = false, onboarding = false, profi
   const pendingLabel = onboarding ? previewLabel : "Main photo awaiting final approval";
   const cropControl = displayed?.status === "approved" ? <DancerSavedPhotoCrop key={displayed.id} photo={displayed}
     disabled={busy || pending} onBusyChange={setCropping} onProfileChange={onProfileChange} /> : null;
-  const cancelControl = activeUpload ? <button type="button" disabled={cancelRequested.current} onClick={cancelUpload}>{cancelRequested.current ? "Canceling…" : "Cancel"}</button> : null;
+  const cancelControl = activeUpload ? <button data-dancr-action="tertiary" type="button" disabled={cancelRequested.current} onClick={cancelUpload}>{cancelRequested.current ? "Canceling…" : "Cancel"}</button> : null;
 
   return <section className="dancer-main-photo-panel" aria-label="Main profile photo" aria-busy={busy || cropping}>
     <button className="dancer-main-photo-preview dancer-photo-edit-target dancer-photo-preview-surface" data-empty={!displayed} data-needs-attention={needsAttention || undefined} type="button" disabled={busy || cropping || awaitingClubApproval || unavailable}
@@ -189,13 +189,13 @@ export function DancerMainPhotoPanel({ inline = false, onboarding = false, profi
           <button type="button" className="dancer-setup-remove-photo" disabled={busy || cropping || unavailable} onClick={() => void remove()}>Remove photo</button>
         </>)}
       </div> : <div className="dancer-main-photo-actions">
-        {cancelControl ?? (pending && !clubScoped && !awaitingClubApproval && !clubRejection ? <button type="button" disabled={busy || cropping} onClick={() => void remove(true)}>Remove photo</button> : null)}
-        {awaitingClubApproval ? <button type="button" aria-label="Remove pending main photo" disabled={busy || cropping} onClick={() => void remove()}>Remove</button> : <DancerPhotoControls label="main photo" compact={!clubScoped} hidden={!displayed && !clubScoped} openRequested={editRequested} disabled={busy || cropping || unavailable} primary={
+        {cancelControl ?? (pending && !clubScoped && !awaitingClubApproval && !clubRejection ? <button data-dancr-action="danger" type="button" disabled={busy || cropping} onClick={() => void remove(true)}>Remove photo</button> : null)}
+        {awaitingClubApproval ? <button data-dancr-action="danger" type="button" aria-label="Remove pending main photo" disabled={busy || cropping} onClick={() => void remove()}>Remove</button> : <DancerPhotoControls label="main photo" compact={!clubScoped} hidden={!displayed && !clubScoped} openRequested={editRequested} disabled={busy || cropping || unavailable} primary={
           <button type="button" aria-label={pending ? "Replace main photo" : displayed ? "Change main photo" : "Add main photo"} disabled={busy || cropping || unavailable} onClick={() => input.current?.click()}>{busy ? "Updating…" : pending ? "Replace" : displayed ? "Change" : "Add"}</button>
         }>
           {displayed ? <>
             {cropControl}
-            <button type="button" disabled={busy || cropping} onClick={() => void remove()}>{photoState === "draft" ? "Remove photo" : pending ? "Remove pending photo" : "Remove main photo"}</button>
+            <button data-dancr-action="danger" type="button" disabled={busy || cropping} onClick={() => void remove()}>{photoState === "draft" ? "Remove photo" : pending ? "Remove pending photo" : "Remove main photo"}</button>
           </> : null}
         </DancerPhotoControls>}
       </div>}

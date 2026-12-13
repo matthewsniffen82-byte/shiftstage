@@ -717,7 +717,7 @@ export default function DancerTvStudio({ embedded = false, uploadOnly = false, o
         <section className="tv-upload-form" aria-label="Add profile videos">
           <DancerMediaUploadRules kind="video" compact={inlineLibrary} videoLimitMB={VIDEO_UPLOAD_MAX_BYTES / (1024 * 1024)} />
           {replacement && inlineLibrary ? <p className="tv-upload-permissions">The new video will replace the original once it uploads.</p>
-            : replacement ? <p className="tv-upload-permissions" role="status">Choose a replacement video.<button type="button" disabled={videoActionBusy} onClick={() => setReplacement(undefined)}>Cancel replacement</button></p> : null}
+            : replacement ? <p className="tv-upload-permissions" role="status">Choose a replacement video.<button data-dancr-action="tertiary" type="button" disabled={videoActionBusy} onClick={() => setReplacement(undefined)}>Cancel replacement</button></p> : null}
           <div className="tv-upload-permissions">
             <strong>Confirm permissions</strong>
             <small>Both required</small>
@@ -865,7 +865,7 @@ export default function DancerTvStudio({ embedded = false, uploadOnly = false, o
             {!processing ? <span className="tv-queue-actions">
               {item?.error && !awaitingClubApproval ? <button disabled={videoActionBusy} onClick={() => void uploadVideoBatch([{ ...item, stage: "queued", progress: 0, error: undefined }])} type="button">Retry</button> : null}
               {!awaitingClubApproval ? <button type="button" disabled={videoActionBusy} onClick={() => { setReplacement({ videoId: video?.id, queueId: item?.id }); }}>Replace</button> : null}
-              <button disabled={videoActionBusy} onClick={() => video ? void removeVideo(video.id) : item && void removeQueuedVideo(item)} type="button">Remove</button>
+              <button data-dancr-action="danger" disabled={videoActionBusy} onClick={() => video ? void removeVideo(video.id) : item && void removeQueuedVideo(item)} type="button">Remove</button>
             </span> : null}
           </div>
         </article>;
@@ -920,7 +920,7 @@ export default function DancerTvStudio({ embedded = false, uploadOnly = false, o
                   </dl>
                 ) : null}
                 {video.status === "approved" && workspace?.profileEligible ? <Link href={`/tv/${video.id}`}>Open live video</Link> : null}
-                <button type="button" disabled={videoActionBusy} onClick={() => removeVideo(video.id)}>
+                <button data-dancr-action="danger" aria-busy={removingId === video.id} type="button" disabled={videoActionBusy} onClick={() => removeVideo(video.id)}>
                   {removingId === video.id ? "Removing…" : "Remove video"}
                 </button>
               </div>

@@ -2,10 +2,13 @@ import assert from "node:assert/strict";
 import { readFile } from "./helpers/dashboard-test-fs-promises.mjs";
 import test from "node:test";
 
-const [dashboard, dancerStudio, mediaSync] = await Promise.all([
+const [dashboard, dancerStudio, mediaSync, mediaRules, mediaStatus, profileWorkspace] = await Promise.all([
   readFile(new URL("../app/dashboard/DashboardClient.tsx", import.meta.url), "utf8"),
   readFile(new URL("../app/dashboard/DancerTvStudio.tsx", import.meta.url), "utf8"),
   readFile(new URL("../app/dashboard/dancer-profile-media-sync.ts", import.meta.url), "utf8"),
+  readFile(new URL("../app/dashboard/DancerMediaUploadRules.tsx", import.meta.url), "utf8"),
+  readFile(new URL("../app/dashboard/dancer-media-status.ts", import.meta.url), "utf8"),
+  readFile(new URL("../app/dashboard/DancerProfileWorkspace.tsx", import.meta.url), "utf8"),
 ]);
 
 const identityEditor = dashboard.match(/function DancerSetupPanel\([\s\S]*?(?=\nfunction DancerAvatarPanel)/)?.[0] || "";
@@ -17,7 +20,8 @@ test("stage name and city use the compact editor without changing persistence or
   assert.match(dashboard, /identity: "Stage name & city"/);
   assert.match(identityEditor, /placeholder="Enter stage name"/);
   assert.match(identityEditor, /<label>\s*Stage name[\s\S]*?<label>\s*City/);
-  assert.match(identityEditor, /Choose from active MyDancr venue markets\./);
+  assert.match(identityEditor, /<select value=\{city\} disabled=\{cityOptionsStatus !== "ready"\}[\s\S]*?cityOptions\.map/);
+  assert.match(identityEditor, /className="dancer-profile-save-action primary-action"[^>]*aria-busy=\{saveStatus === "saving"\}/);
   assert.match(identityEditor, /\{unifiedSave \? null : <h2>Setup<\/h2>\}/);
   assert.doesNotMatch(identityEditor, /Add and save your stage name and city/);
   assert.match(identityEditor, /fetch\("\/api\/public\/cities"/);
@@ -30,9 +34,10 @@ test("stage name and city use the compact editor without changing persistence or
 test("avatar editor derives its preview from the main photo and offers crop adjustment", () => {
   assert.match(avatarEditor, /photos\.find\(photo => photo\.status === "approved" && photo\.isPrimary\)/);
   assert.match(avatarEditor, /dancerAvatarPreview\(profile, pendingMain\?\.id\)/);
-  assert.match(avatarEditor, /canAdjustCrop = Boolean\(main && !pendingAvatarUrl\)/);
+  assert.match(avatarEditor, /canAdjustCrop = Boolean\(main && !pendingAvatarUrl && !unavailable && \(!clubScoped\s*\|\| main\.id === globalMain\?\.id && !pendingMain/);
+  assert.match(avatarEditor, /disabled=\{busy \|\| !canAdjustCrop\}/);
   assert.match(avatarEditor, /alt="Avatar from your main photo"/);
-  assert.match(avatarEditor, /Add your main photo first\./);
+  assert.match(avatarEditor, /Add a main photo to create your avatar\./);
   assert.match(avatarEditor, /void adjustCrop\(\)/);
   assert.doesNotMatch(avatarEditor, /uploadAvatar|removeAvatar|type="file"/);
 });
@@ -86,7 +91,10 @@ test("video editor keeps both permission gates and hides the technical library c
   assert.match(dancerStudio, /I own this video or have permission to publish every visual, recording, song, beat, and other audio it contains\./);
   assert.match(dancerStudio, /checked=\{consentConfirmed\}/);
   assert.match(dancerStudio, /checked=\{rightsConfirmed\}/);
-  assert.match(dancerStudio, /Vertical or square · MP4, WebM, MOV/);
+  assert.match(dancerStudio, /<DancerMediaUploadRules kind="video"/);
+  assert.match(mediaRules, /MP4, WebM, MOV · 1–30 sec\/video/);
+  assert.match(mediaRules, /9:16 portrait/);
+  assert.match(dancerStudio, /accept="video\/mp4,video\/webm,video\/quicktime,\.mov"/);
   assert.match(dancerStudio, /VIDEO_UPLOAD_MAX_SECONDS/);
   assert.match(dancerStudio, /VIDEO_UPLOAD_MAX_BYTES \/ \(1024 \* 1024\)/);
   assert.doesNotMatch(dancerStudio, /0\/50|\{currentVideoCount\}\/\{maxVideos\}|up to 50|maximum 50/i);
@@ -105,7 +113,9 @@ test("video uploads, retries, and removal reject duplicate and stale work", () =
   assert.match(videoUpload, /uploadId: item\.uploadId/);
   assert.match(videoUpload, /!data\.upload\.alreadySubmitted && !data\.upload\.uploadComplete/);
   assert.match(videoUpload, /if \(!data\.upload\.alreadySubmitted\)/);
-  assert.match(videoUpload, /if \(item\.replaces\) \{[\s\S]*?if \(videoId\) \{[\s\S]*?method: "DELETE", signal: transfer\.signal/);
+  assert.match(videoUpload, /if \(item\.replaces && !inlineLibrary\) \{[\s\S]*?if \(videoId\) \{[\s\S]*?method: "DELETE", signal: transfer\.signal/);
+  assert.match(videoUpload, /stage: "submitted"[\s\S]*?inlineLibrary && item\.replaces\?\.videoId && item\.replaces\.videoId !== preparedVideoId[\s\S]*?await discardVideoUpload\(item\.replaces\.videoId/);
+  assert.match(dancerStudio, /data-dancr-action="danger" aria-busy=\{removingId === video\.id\}/);
   assert.equal((videoUpload.match(/method: "DELETE"/g) || []).length, 1);
   assert.equal((videoUpload.match(/signal: controller\.signal/g) || []).length, 1);
   assert.equal((videoUpload.match(/signal: transfer\.signal/g) || []).length, 3);
@@ -114,14 +124,15 @@ test("video uploads, retries, and removal reject duplicate and stale work", () =
 
 test("approved videos refresh into the builder and video cards render a visible preview frame", () => {
   assert.match(dancerStudio, /announceDancerProfileVideosChanged\(\)/);
-  assert.match(dancerStudio, /hasProcessingVideos[\s\S]*?window\.setInterval/);
+  assert.match(dancerStudio, /subscribeDancerMediaStatus\("videos", refresh, hasProcessingVideos\)[\s\S]*?unsubscribe\(\)/);
+  assert.match(mediaStatus, /schedule: \(callback, delay\) => window\.setTimeout\(callback, delay\)/);
   assert.match(dancerStudio, /const workspaceRequestIdRef = useRef\(0\)/);
   assert.match(dancerStudio, /const workspaceAbortRef = useRef<AbortController \| null>\(null\)/);
   assert.match(dancerStudio, /signal: controller\.signal/);
   assert.match(dancerStudio, /if \(!mountedRef\.current \|\| requestId !== workspaceRequestIdRef\.current\) return false/);
   assert.match(dancerStudio, /mountedRef\.current = false;[\s\S]*?workspaceRequestIdRef\.current \+= 1;[\s\S]*?workspaceAbortRef\.current\?\.abort\(\)/);
   assert.match(dancerStudio, /document\.visibilityState !== "visible"/);
-  assert.match(dancerStudio, /document\.addEventListener\("visibilitychange", refresh\)/);
+  assert.match(mediaStatus, /document\.addEventListener\("visibilitychange", callback\)[\s\S]*?document\.removeEventListener\("visibilitychange", callback\)/);
   assert.match(dancerStudio, /if \(updated && !cancelled\) announceDancerProfileVideosChanged\(\)/);
   assert.doesNotMatch(dancerStudio, /\.then\(\(\) => announceDancerProfileVideosChanged\(\)\)/);
   assert.match(dancerStudio, /async function removeVideo[\s\S]*?beginVideoAction\(\)[\s\S]*?method: "DELETE"[\s\S]*?isCurrentVideoAction\(requestId, controller\)[\s\S]*?setWorkspace/);
@@ -140,7 +151,14 @@ test("approved videos refresh into the builder and video cards render a visible 
 
 
 test("saving onboarding identity stays separate from the profile completion requirements", () => {
-  assert.match(dashboard, /const profileReady = Boolean\(\s*persistedStageName\s*&& persistedCity\s*&& submissionMedia\.hasMain\s*&& galleryReady,\s*\)/);
+  assert.match(dashboard, /const profileIsSaved = Boolean\(persistedStageName && persistedCity\) && hasStoredDraft === false && !hasUnsavedChanges/);
+  assert.match(profileWorkspace, /galleryReady = submittedMedia\.count >= MIN_DANCER_ONBOARDING_PHOTOS/);
+  assert.match(profileWorkspace, /photosReady = !clubCountsUnknown && submittedMedia\.hasMain && galleryReady/);
+  assert.match(profileWorkspace, /videosReady = !clubCountsUnknown && videoCount >= MIN_DANCER_ONBOARDING_VIDEOS && !isMediaLoading && !mediaError/);
+  assert.match(profileWorkspace, /mediaReady = photosReady && videosReady/);
+  assert.match(profileWorkspace, /canSave = Boolean\(mediaReady && !identityHint && !busy && !uploadingTransfers && batch\?\.ready && !batch\.processing\)/);
+  assert.match(profileWorkspace, /onMediaSubmissionChange\?\.\(confirmed, canSave, editorVenueId\)/);
+  assert.match(dashboard, /disabled=\{!renewingAgreement && !media\?\.ready\} onSubmit=\{submitProfile\}/);
   const workspace = dashboard.match(/function DancerOnboardingProfileMediaWorkspace[\s\S]*?(?=\nfunction |$)/)?.[0] || "";
   assert.match(workspace, /<DancerIdentityEditor[^>]*>\s*\{identityContent\(\)\}\s*<\/DancerIdentityEditor>/);
   assert.doesNotMatch(workspace, /DancerProfilePreview|builderRequirements|continueAfterSave/);

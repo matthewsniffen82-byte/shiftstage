@@ -20,6 +20,7 @@ const [baseMigration, nfcCheckInMigration, submissionGateMigration, activationMi
   readFile(new URL("../app/api/deals/redemptions/route.ts", import.meta.url), "utf8"),
 ]);
 const tapStyles = await readFile(new URL("../app/nfc/[token]/nfc-tap.css", import.meta.url), "utf8");
+const mediaLimits = await readFile(new URL("../src/lib/dancr/media-limits.ts", import.meta.url), "utf8");
 
 test("NFC stickers retain only high-entropy digests and remain MyDancr-provisioned", () => {
   assert.match(baseMigration, /create table if not exists public\.nfc_tags/);
@@ -59,7 +60,10 @@ test("new and existing dancers use the same submitted-profile NFC flow without m
   assert.doesNotMatch(tapRoute, /manager must scan/i);
   assert.match(dashboardRoute, /finalizePendingDancerNfcEnrollment/);
   assert.match(account, /No club request has been sent yet/);
-  assert.match(account, /at least 3 photos, including a main photo, and 1 video/);
+  assert.match(account, /Confirm your email to build your profile\. It stays private until approved\./);
+  assert.match(mediaLimits, /MIN_DANCER_ONBOARDING_PHOTOS = 3;/);
+  assert.match(mediaLimits, /MIN_DANCER_ONBOARDING_VIDEOS = 1;/);
+  assert.match(client, /className="nfc-primary"[^>]*onClick=\{submitTap\}[^>]*aria-busy=\{isSubmitting\}[^>]*disabled=\{isSubmitting \|\| \(state\.tag\.type === "dressing_room" && !visibility\)\}/);
   assert.doesNotMatch(account, /tap is saved through account creation|activates that venue automatically/);
   assert.match(client, /autoSubmittedRef/);
   assert.match(client, /void submitTap\(\)/);

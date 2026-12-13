@@ -40,8 +40,8 @@ export default function VenueParticipationPanel({ venueId, venueName, onEnded }:
       <p>Remove {venueName} from MyDancr and end its dancer affiliations and check-ins. Dancer accounts, profiles, photos, and videos stay intact.</p>
       {confirming ? <div role="alertdialog" aria-label={`Remove ${venueName} from MyDancr?`}>
         <p>The club’s check-in tags will stop working. Returning requires a new agreement with MyDancr.</p>
-        <button type="button" disabled={busy} onClick={() => setConfirming(false)}>Keep club on MyDancr</button>{" "}
-        <button className="danger-button" type="button" disabled={busy} onClick={() => void remove()}>{busy ? "Removing…" : "Confirm club removal"}</button>
+        <button data-dancr-action="tertiary" type="button" disabled={busy} onClick={() => setConfirming(false)}>Keep club on MyDancr</button>{" "}
+        <button aria-busy={busy} className="danger-button" type="button" disabled={busy} onClick={() => void remove()}>{busy ? "Removing…" : "Confirm club removal"}</button>
       </div> : <button className="danger-button" type="button" disabled={!loaded || busy} onClick={() => setConfirming(true)}>Remove club from MyDancr</button>}
     </>}
     {status ? <p role="status">{status}</p> : null}

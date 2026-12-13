@@ -238,7 +238,7 @@ export default function VenueTeamPanel({ initialAccess }: { initialAccess?: Acce
             </div>
             <p className="venue-team-owner-note"><strong>Owner access:</strong> {VENUE_TEAM_OWNER_ACCESS_NOTE}</p>
           </div>
-          <button className="venue-team-invite-submit" type="submit" disabled={isWorking}>{isInviting ? "Sending invitation…" : "Invite team member"}</button>
+          <button className="venue-team-invite-submit" aria-busy={isInviting} type="submit" disabled={isWorking}>{isInviting ? "Sending invitation…" : "Invite team member"}</button>
         </form>
       ) : (
         <p className="venue-team-permission-note">Only the club owner can invite people or change team access.</p>
@@ -259,7 +259,7 @@ export default function VenueTeamPanel({ initialAccess }: { initialAccess?: Acce
       {isOwner && invitations.length ? (
         <section className="venue-team-list" aria-label="Pending club team invitations">
           <div className="venue-team-subhead"><strong>Pending invitations</strong><span>{invitations.length}</span></div>
-          {invitations.map((invitation) => <div className="venue-team-member" key={invitation.id}><span><strong>{invitation.email}</strong><small>{invitation.role} · {invitation.expiresAt ? `expires ${formatDate(invitation.expiresAt)}` : "Available until accepted"}</small></span><button type="button" disabled={isWorking} onClick={() => void revokeInvitation(invitation.id)}>Revoke</button></div>)}
+          {invitations.map((invitation) => <div className="venue-team-member" key={invitation.id}><span><strong>{invitation.email}</strong><small>{invitation.role} · {invitation.expiresAt ? `expires ${formatDate(invitation.expiresAt)}` : "Available until accepted"}</small></span><button data-dancr-action="danger" type="button" disabled={isWorking} onClick={() => void revokeInvitation(invitation.id)}>Revoke</button></div>)}
         </section>
       ) : null}
       <section className="venue-activity-list" aria-label="Club activity log">

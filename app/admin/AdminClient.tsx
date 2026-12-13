@@ -944,7 +944,7 @@ function AdminClientContent() {
               {isResettingPassword ? "Sending reset email..." : "Forgot password?"}
             </button>
           ) : null}
-          <button data-sign-in-action={mode === "login" || undefined} type="submit" disabled={authBusy}>
+          <button data-sign-in-action={mode === "login" || undefined} type="submit" aria-busy={authBusy} disabled={authBusy}>
             {isSigningIn ? "Working..." : mode === "signup" ? "Create admin account" : "Sign in"}
           </button>
         </form>
@@ -1565,7 +1565,7 @@ function AdminClubDealManager({
                 {dealRequest.requestType === "remove" && clubDeals.some((deal) => deal.id === dealRequest.targetDealId && deal.isActive === true) && clubDeals.filter((deal) => deal.venueId === dealRequest.venueId && deal.isActive === true).length === 1 ? <small>Removing the last active deal hides this club. Dancer profiles, videos, and saved affiliations remain active.</small> : null}
               </div>
               <span>{dealRequest.status === "under_review" ? "Under review" : "New request"}</span>
-              {dealRequest.requestType === "remove" ? <button type="button" disabled={isSaving} onClick={() => void approveDealRemoval(dealRequest)}>Approve removal</button> : <button type="button" disabled={isSaving} onClick={() => prepareDealRequest(dealRequest)}>Prepare deal</button>}
+              {dealRequest.requestType === "remove" ? <button data-dancr-action="danger" type="button" disabled={isSaving} onClick={() => void approveDealRemoval(dealRequest)}>Approve removal</button> : <button type="button" disabled={isSaving} onClick={() => prepareDealRequest(dealRequest)}>Prepare deal</button>}
               <button className="danger-action" type="button" disabled={isSaving} onClick={() => void rejectDealRequest(dealRequest)}>Reject</button>
             </article>
           ))}
@@ -1605,7 +1605,7 @@ function AdminClubDealManager({
           </label>
           {requestId ? <p className="admin-club-deal-request-link wide">This draft is linked to club request {requestId}. Publishing it will approve the request automatically.</p> : null}
           <div className="admin-club-deal-actions wide">
-            <button disabled={isSaving} type="submit">{isSaving ? "Saving…" : isActive ? "Publish contract deal" : "Save unpublished deal"}</button>
+            <button aria-busy={isSaving} disabled={isSaving} type="submit">{isSaving ? "Saving…" : isActive ? "Publish contract deal" : "Save unpublished deal"}</button>
             {dealId ? <button className="secondary-action" disabled={isSaving} type="button" onClick={() => resetEditor(venueId)}>New deal</button> : null}
           </div>
         </form>
@@ -2176,7 +2176,7 @@ function RankingManager() {
           City
           <input value={city} disabled={isWorking} onChange={(event) => setCity(event.target.value)} required />
         </label>
-        <button type="submit" disabled={isWorking}>
+        <button type="submit" aria-busy={isWorking} disabled={isWorking}>
           {isWorking ? "Working..." : "Recalculate city ranks"}
         </button>
       </form>
@@ -2348,8 +2348,8 @@ function ImageModerationQueue({
                   <>
                     <p>Final review: inspect the full image against MyDancr guidelines. Dancer media must show only that dancer, with no prohibited nudity, sexual activity, branding, contact details, or unsafe content.</p>
                     <div className="image-moderation-actions">
-                      <button type="button" disabled={controlsBusy || !record.thumbnailUrl} onClick={() => decide(recordId, "approved")}>Approve and publish</button>
-                      <button type="button" disabled={controlsBusy} onClick={() => decide(recordId, "rejected")}>Reject</button>
+                      <button type="button" data-dancr-action="primary" disabled={controlsBusy || !record.thumbnailUrl} onClick={() => decide(recordId, "approved")}>Approve and publish</button>
+                      <button type="button" data-dancr-action="danger" disabled={controlsBusy} onClick={() => decide(recordId, "rejected")}>Reject</button>
                     </div>
                   </>
                 ) : null}
@@ -2564,7 +2564,7 @@ function AdminSupportInbox({
             </label>
             <div className="support-reply-actions">
               {statusByThread[threadId] ? <p role="status">{statusByThread[threadId]}</p> : null}
-              <button type="submit" disabled={Boolean(busyThreadId) || archiving}>{busyThreadId === threadId ? "Sending…" : "Send reply"}</button>
+              <button type="submit" aria-busy={busyThreadId === threadId} disabled={Boolean(busyThreadId) || archiving}>{busyThreadId === threadId ? "Sending…" : "Send reply"}</button>
             </div>
             </form>
           </article>
@@ -2963,7 +2963,7 @@ function VenueSignupRequestQueue({
           <button className="secondary" type="button" onClick={() => setIssuedAccess(null)}>Done</button>
         </div>
       ) : null}
-      {approvedVenue && onContinueSetup ? <button type="button" disabled={Boolean(busyRequestId) || archiving} onClick={() => onContinueSetup(approvedVenue.id)}>Continue {approvedVenue.name} setup →</button> : null}
+      {approvedVenue && onContinueSetup ? <button data-dancr-action="primary" type="button" disabled={Boolean(busyRequestId) || archiving} onClick={() => onContinueSetup(approvedVenue.id)}>Continue {approvedVenue.name} setup →</button> : null}
       <div className="venue-request-list">
         {requests.map((request) => {
           const requestId = asText(request.id);
@@ -3016,10 +3016,10 @@ function VenueSignupRequestQueue({
                     onChange={event => setFeedbackByRequest(current => ({ ...current, [requestId]: event.target.value }))} />
                 </label>
                 <div className="venue-request-actions">
-                  <button type="button" disabled={Boolean(busyRequestId) || archiving} onClick={() => reviewRequest(request, "approved")}>
+                  <button data-dancr-action="primary" type="button" disabled={Boolean(busyRequestId) || archiving} onClick={() => reviewRequest(request, "approved")}>
                     {isBusy ? "Working..." : request.referringAgentId ? "Confirm agent & approve" : "Approve & send access"}
                   </button>
-                  <button className="secondary" type="button" disabled={Boolean(busyRequestId) || archiving} onClick={() => reviewRequest(request, "rejected")}>
+                  <button data-dancr-action="danger" className="secondary" type="button" disabled={Boolean(busyRequestId) || archiving} onClick={() => reviewRequest(request, "rejected")}>
                     Reject request
                   </button>
                 </div>
@@ -3534,7 +3534,7 @@ function VenueManager({
                       </p>
                     </div>
                     <div className="venue-access-actions">
-                      <button className="secondary" type="button" disabled={controlsBusy} onClick={() => revokeAccessCode(venueId, activeCode)}>
+                      <button data-dancr-action="danger" className="secondary" type="button" disabled={controlsBusy} onClick={() => revokeAccessCode(venueId, activeCode)}>
                         Revoke access code
                       </button>
                     </div>
@@ -3608,7 +3608,7 @@ function VenueManager({
                         {imageUrl ? <img src={imageUrl} data-club-logo={kind === "logo" ? "" : undefined} alt={`${asText(venue.name)} ${kind}`} /> : <span>{kind === "logo" ? "Logo needed before approval" : "No cover uploaded"}</span>}
                         <input accept="image/*,.heic,.heif" name="file" type="file" required disabled={controlsBusy} />
                         <button type="submit" disabled={controlsBusy}>{imageUrl ? `Replace ${kind}` : `Upload ${kind}`}</button>
-                        {imageUrl ? <button className="secondary" type="button" disabled={controlsBusy} onClick={() => void removeVenueImage(venue, kind)}>Remove</button> : null}
+                        {imageUrl ? <button data-dancr-action="danger" className="secondary" type="button" disabled={controlsBusy} onClick={() => void removeVenueImage(venue, kind)}>Remove</button> : null}
                       </form>
                     );
                   })}
@@ -3625,8 +3625,8 @@ function VenueManager({
                     <strong>{setupComplete ? "Save changes to the club page." : "Preview the page, then send it to the club."}</strong>
                     <p>{setupComplete ? "Routine updates keep the existing approval. Visibility is managed separately above." : "The club reviews its information and deal together, then approves the page to go live."}</p>
                   </div>
-                  <button className="secondary-action" type="submit" form={`venue-page-editor-${venueId}`} disabled={controlsBusy || (setupComplete && !unsavedByVenue[venueId])}>{busyVenueId === venueId ? "Saving..." : setupComplete ? "Save changes" : "Save progress"}</button>
-                  {unsavedByVenue[venueId] && <><span>Unsaved page changes</span><button type="button" disabled={controlsBusy} onClick={() => {
+                  <button aria-busy={busyVenueId === venueId} className="primary-action" type="submit" form={`venue-page-editor-${venueId}`} disabled={controlsBusy || (setupComplete && !unsavedByVenue[venueId])}>{busyVenueId === venueId ? "Saving..." : setupComplete ? "Save changes" : "Save progress"}</button>
+                  {unsavedByVenue[venueId] && <><span>Unsaved page changes</span><button data-dancr-action="tertiary" type="button" disabled={controlsBusy} onClick={() => {
                     (document.getElementById(`venue-page-editor-${venueId}`) as HTMLFormElement | null)?.reset();
                     setUnsavedByVenue(current => ({ ...current, [venueId]: false }));
                   }}>Cancel changes</button></>}
@@ -3874,7 +3874,7 @@ function ApprovalQueue({
               <button className="secondary-action" type="button" disabled={controlsBusy} onClick={() => openFullProfile(item)}>
                 View full profile
               </button>
-              <button type="button" onClick={() => rejectProfile(dancerId)} disabled={controlsBusy}>
+              <button data-dancr-action="danger" type="button" onClick={() => rejectProfile(dancerId)} disabled={controlsBusy}>
                 {isSaving ? "Saving..." : "Reject profile"}
               </button>
             </div>
