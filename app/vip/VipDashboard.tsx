@@ -2,7 +2,9 @@
 import { useNotificationEmailArrival } from "../dashboard/useNotificationEmailArrival";
 import RefreshButton from "../components/RefreshButton";
 
+import "../components/dashboard-surfaces.css";
 import "../components/dashboard-header.css";
+import "./vip-appearance.css";
 
 import Link from "next/link";
 import { DashboardCloseButton } from "../components/DashboardCloseButton";

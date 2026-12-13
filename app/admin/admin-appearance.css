@@ -1,0 +1,115 @@
+@layer dancr-dashboard {
+  .admin-shell .admin-dashboard-head { gap: 8px !important; }
+  .admin-dashboard-session {
+    align-items: center;
+    padding: 0 !important;
+    border: 0 !important;
+    color: var(--dash-secondary) !important;
+    background: transparent !important;
+  }
+  .admin-dashboard-session > span { font: 500 12px/1.35 var(--font-ui) !important; }
+  .admin-shell .admin-context-bar {
+    background: transparent !important;
+    border: 0 !important;
+    padding: 0 !important;
+    margin-block: 0 16px !important;
+    box-shadow: none !important;
+  }
+  .admin-shell .admin-global-search input[type="search"] {
+    min-height: 48px !important;
+    border-radius: var(--dash-inset) !important;
+    padding-inline: 14px !important;
+    text-overflow: ellipsis;
+  }
+  .admin-shell .admin-workspace-nav > button { min-height: 48px !important; }
+  /* Keep the six tabs in one row on tablets without squeezing counts into the labels. */
+  @media (max-width: 980px) {
+    .admin-shell .admin-workspace-nav > button {
+      position: relative;
+      flex-direction: column !important;
+      min-height: 58px !important;
+      padding: 6px 2px !important;
+      font-size: 13px !important;
+      gap: 4px !important;
+    }
+    .admin-workspace-nav > button > .admin-workspace-count {
+      position: absolute !important;
+      top: 5px;
+      right: 5px;
+    }
+  }
+  .admin-shell :is(.admin-dashboard-loading-actions, .admin-dashboard-loading-metrics) {
+    border-color: var(--dash-divider) !important;
+    background: var(--dash-card) !important;
+    border-radius: var(--dash-radius) !important;
+  }
+  .admin-dashboard-loading :is(.admin-dashboard-loading-actions, .admin-dashboard-loading-metrics) span {
+    background: var(--dash-field) !important;
+  }
+  .admin-shell .admin-attention-inbox {
+    margin-top: 0 !important;
+    border-radius: var(--dash-radius) !important;
+  }
+  .admin-attention-inbox .operations-status-line { align-items: center; gap: 12px; }
+  .admin-attention-inbox .operations-status-line p { color: var(--dash-secondary) !important; font-size: 13px !important; }
+  .admin-attention-inbox .admin-attention-controls { gap: 8px !important; align-items: center; }
+  .admin-attention-inbox .admin-attention-list { gap: 0 !important; }
+  .admin-shell .admin-attention-list button {
+    padding: 10px 0 !important;
+    gap: 12px !important;
+    min-height: 48px !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    border-top: 1px solid rgb(255 255 255 / 8%) !important;
+    color: var(--dash-copy) !important;
+    background: transparent !important;
+    font-weight: 500 !important;
+  }
+  .admin-attention-list strong { font: 700 18px/1.2 var(--font-ui) !important; font-variant-numeric: tabular-nums; }
+  .admin-attention-list small { color: var(--dash-secondary) !important; }
+  .admin-shell .admin-panel-badge, .admin-media-count {
+    color: var(--dash-main) !important;
+    background: var(--dash-button) !important;
+    border: 0 !important;
+    border-radius: 8px !important;
+    padding: 4px 8px !important;
+    font: 600 12px/1.3 var(--font-ui) !important;
+    font-variant-numeric: tabular-nums;
+  }
+  .admin-media-filters, .admin-media-toolbar, .admin-media-card-actions { gap: 8px !important; align-items: center; }
+  .admin-media-card-actions > button {
+    min-height: 44px !important;
+    border-radius: var(--dash-inset) !important;
+    font-size: 13px !important;
+  }
+  .admin-shell :is(.admin-media-dancer-card, .admin-media-preview, .pilot-card, .pilot-kpi) {
+    background-color: var(--dash-card) !important;
+    border-radius: var(--dash-inset) !important;
+    border-color: var(--dash-divider) !important;
+    box-shadow: none !important;
+  }
+  .admin-shell .pilot-kpi strong { font: 700 24px/1.2 var(--font-ui) !important; font-variant-numeric: tabular-nums; }
+  .admin-shell .pilot-kpi > span { font: 500 12px/1.35 var(--font-ui) !important; color: var(--dash-secondary) !important; }
+  .pilot-nightly-row { padding-block: 12px !important; font-variant-numeric: tabular-nums; border-color: var(--dash-divider) !important; }
+  .admin-shell .admin-action-toast {
+    border-radius: 14px !important;
+    border-color: rgb(50 213 131 / 30%) !important;
+    background: #12231c !important;
+    color: var(--dash-main) !important;
+  }
+  .admin-action-toast > span { color: var(--dash-live) !important; }
+  @media (min-width: 820px) {
+    .admin-shell .admin-dashboard-head {
+      grid-template-columns: minmax(0, 1fr) auto !important;
+      align-items: center !important;
+    }
+    .admin-dashboard-head .dashboard-identity-back-row { grid-column: 1 / -1; }
+    .admin-dashboard-head .admin-dashboard-session { gap: 16px; justify-self: end; }
+  }
+  @media (max-width: 720px) {
+    .admin-attention-inbox .admin-attention-controls { display: flex; flex-wrap: wrap; gap: 6px !important; }
+    .admin-attention-inbox .admin-attention-controls .health-pill { margin-right: auto; }
+    .admin-shell .admin-attention-controls button { padding-inline: 8px !important; }
+  }
+}

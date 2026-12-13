@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import "../components/dashboard-surfaces.css";
 import "./internal.css";
 import "./internal-dashboard.css";
 import "./internal-grid.css";

@@ -137,5 +137,51 @@ html body.dancr-button-system .pickup-inbox .pickup-load-more { width: 100%; }
 }
 @media (max-width: 380px) {
   html body.dancr-button-system .pickup-inbox .pickup-filters { grid-template-columns: minmax(0, 1fr); }
-  html body.dancr-button-system .pickup-inbox .pickup-period button { font-size: 11px !important; }
+}
+
+@layer dancr-dashboard {
+  .pickup-inbox .pickup-inbox-header { gap: 12px; padding-bottom: 4px; }
+  .pickup-inbox .pickup-inbox-heading { align-items: center; gap: 12px; }
+  .pickup-inbox .pickup-inbox-header p { color: var(--dash-secondary) !important; font-size: 13px !important; }
+  .pickup-inbox .pickup-inbox-back { min-height: 44px !important; border-radius: var(--dash-inset) !important; }
+  .pickup-inbox .mydancr-refresh-button {
+    min-width: 44px !important;
+    min-height: 44px !important;
+    border-radius: 50% !important;
+  }
+  .pickup-inbox .pickup-period {
+    display: grid !important;
+    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+    gap: 4px !important;
+    padding: 4px;
+    border-radius: 14px;
+    background: var(--dancr-color-background) !important;
+  }
+  .pickup-inbox .pickup-period button { padding-inline: 4px !important; min-width: 0 !important; }
+  .pickup-inbox .pickup-list { gap: 12px !important; }
+  .pickup-inbox .pickup-list-item {
+    padding: var(--dash-pad) !important;
+    gap: 8px !important;
+    background: var(--dash-raised) !important;
+    border: 0 !important;
+    border-radius: var(--dash-inset) !important;
+    box-shadow: none !important;
+  }
+  .pickup-inbox .pickup-request-heading strong {
+    font: 600 17px/1.3 var(--font-display) !important;
+    overflow-wrap: anywhere;
+  }
+  .pickup-inbox .pickup-request-heading span, .pickup-inbox .pickup-list-item time {
+    color: var(--dash-secondary) !important;
+    font: 400 13px/1.4 var(--font-ui) !important;
+    font-variant-numeric: tabular-nums;
+  }
+  .pickup-inbox .pickup-list-item > span { color: var(--dash-main) !important; line-height: 1.5 !important; }
+  .pickup-inbox .pickup-contact-actions { margin-top: 4px; gap: 8px; }
+  .pickup-inbox .pickup-contact-actions a { min-height: 48px !important; }
+  @media (max-width: 460px) {
+    .pickup-inbox .pickup-period { grid-template-columns: repeat(6, minmax(0, 1fr)) !important; }
+    .pickup-inbox .pickup-period button { grid-column: span 2; }
+    .pickup-inbox .pickup-period button:nth-last-child(-n+2) { grid-column: span 3; }
+  }
 }

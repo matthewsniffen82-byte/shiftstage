@@ -1,0 +1,37 @@
+/* Declare the dashboard layer before the legacy important type, paint and button
+   layers. Route-specific styles can then override them without ID chains. */
+@layer dancr-dashboard {
+  :where(.dashboard-shell, .admin-shell, .vip-dashboard-shell, .ir-staff, .pickup-inbox) {
+    --dash-card: #16161b;
+    --dash-raised: #1c1c22;
+    --dash-field: #24242c;
+    --dash-button: #292930;
+    --dash-hover: #33333c;
+    --dash-divider: #2c2c35;
+    --dash-edge: #363640;
+    --dash-live: #32d583;
+    --dash-waiting: #f5b942;
+    --dash-error: #ff737d;
+    --dash-info: #82b4ff;
+    --dash-violet: var(--dancr-color-brand-primary);
+    --dash-main: var(--dancr-color-text-primary);
+    --dash-copy: var(--dancr-color-text-body);
+    --dash-secondary: var(--dancr-color-text-secondary);
+    --dash-muted: var(--dancr-color-text-muted);
+    --dash-radius: 16px;
+    --dash-inset: 12px;
+    --dash-pad: clamp(12px, 4vw, 16px);
+    --dash-speed: 170ms;
+    --dancr-palette-surface: var(--dash-card) !important;
+    --dancr-palette-control: var(--dash-button) !important;
+    --mydancr-dashboard-panel: var(--dash-card) !important;
+    --mydancr-dashboard-panel-raised: var(--dash-raised) !important;
+    --mydancr-dashboard-border: var(--dash-divider) !important;
+    --mydancr-dashboard-muted: var(--dash-muted) !important;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :where(.dashboard-shell, .admin-shell, .vip-dashboard-shell, .ir-staff, .pickup-inbox) {
+      --dash-speed: 0s;
+    }
+  }
+}

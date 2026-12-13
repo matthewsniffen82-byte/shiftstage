@@ -1,0 +1,157 @@
+@layer dancr-dashboard {
+  .dashboard-shell-dancer .dancer-daily-card { padding: var(--dash-pad) !important; }
+  .dancer-daily-card > header { gap: 8px; align-items: center; }
+  .dancer-daily-card > header p, .dancer-results-note, .dancer-results-range {
+    color: var(--dash-secondary) !important;
+    font-size: 13px !important;
+  }
+  .dancer-daily-card > header a, .shift-ranking-progress a {
+    font: 500 13px/1.35 var(--font-ui) !important;
+    text-underline-offset: 3px;
+  }
+  .dancer-daily-card .shift-checkin-card {
+    padding: 12px !important;
+    gap: 12px !important;
+    border-radius: var(--dash-inset) !important;
+    background: var(--dash-raised) !important;
+    border: 0 !important;
+    box-shadow: none !important;
+  }
+  .dancer-daily-card .shift-checkin-card.ready {
+    background: rgb(50 213 131 / 6%) !important;
+    border-inline-start: 3px solid var(--dash-live) !important;
+  }
+  .shift-checkin-card > span > strong { font-size: 16px !important; }
+  .shift-checkin-card :is(small, .shift-managed-note) { color: var(--dash-secondary) !important; font-size: 13px !important; }
+  .shift-checkin-card :is(time, .shift-ranking-progress strong) {
+    font-variant-numeric: tabular-nums;
+    color: var(--dash-main) !important;
+    font-weight: 600 !important;
+  }
+  .shift-checkin-card .shift-ranking-progress strong { font-size: 18px !important; }
+  .dancer-daily-card .shift-checkin-card .shift-ranking-progress {
+    padding: 10px 0 0 !important;
+    border: 0 !important;
+    border-top: 1px solid rgb(255 255 255 / 9%) !important;
+    background: transparent !important;
+    gap: 4px;
+  }
+  .dancer-daily-card .shift-checkin-card .shift-checkin-status.is-error { color: var(--dash-error) !important; }
+  .dancer-daily-card .shift-checkin-card .shift-checkin-status.is-success { color: var(--dash-live) !important; }
+  .dancer-overview-attention li { gap: 12px; padding-block: 4px; }
+  .dancer-overview-attention li > span { font-size: 13px !important; }
+  .dancer-overview-attention li > a { text-align: end; font-weight: 500 !important; }
+  .dancer-activity-counts, .dancer-audience-counts {
+    gap: 8px !important;
+    background: transparent !important;
+    border: 0 !important;
+  }
+  :is(.dancer-activity-counts, .dancer-audience-counts) > div {
+    padding: 12px !important;
+    gap: 6px !important;
+    background: var(--dash-raised) !important;
+    border: 0 !important;
+    border-radius: var(--dash-inset) !important;
+    min-width: 0;
+  }
+  :is(.dancer-activity-counts, .dancer-audience-counts) dd {
+    font: 700 20px/1.2 var(--font-ui) !important;
+    font-variant-numeric: tabular-nums !important;
+    margin: auto 0 0 !important;
+  }
+  .dancer-analytics-metric small.positive { color: var(--dash-live) !important; }
+  .dancer-analytics-metric small.negative { color: var(--dash-error) !important; }
+  .dancer-results-trend svg .dancer-trend-grid { stroke: var(--dash-edge) !important; }
+  .dancer-results-trend svg polyline { stroke: var(--dash-violet) !important; stroke-width: 3 !important; }
+  .dancer-results-trend svg circle { fill: #bfaaff !important; stroke: var(--dash-card); stroke-width: 1; }
+  .dancer-results-trend svg text { fill: var(--dash-secondary) !important; font: 500 11px var(--font-ui) !important; }
+  .dancer-results-trend .dancer-trend-axis { color: var(--dash-secondary) !important; font-size: 12px !important; }
+  .dancer-results-info p {
+    background: var(--dash-raised) !important;
+    color: var(--dash-secondary) !important;
+    font-size: 13px !important;
+    border-color: var(--dash-edge) !important;
+    border-radius: var(--dash-inset) !important;
+  }
+  .dancer-analytics-content li { border-color: var(--dash-divider) !important; }
+  .dancer-analytics-thumbnail { border-radius: 10px !important; }
+
+  /* The persistent identity header already shows the saved avatar and name.
+     Keep city, verification and all links visible in the editor. */
+  #dancer-dashboard:has(.dashboard-identity-header) .dancer-profile-summary :is(.dancer-dashboard-avatar, .dancer-profile-summary-eyebrow, h2) {
+    display: none !important;
+  }
+  #dancer-dashboard .dancer-profile-summary {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 8px !important;
+    padding: 0 !important;
+    border: 0 !important;
+  }
+  .dancer-profile-summary-copy {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+  }
+  .dancer-profile-summary-copy p { color: var(--dash-secondary) !important; overflow-wrap: anywhere; }
+  .dancer-profile-summary-actions { margin: 0 !important; }
+  .dancer-profile-shortcuts {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+  }
+  .dancer-profile-shortcuts:not(:has(.dancer-profile-public-link)) { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+  .dashboard-shell-dancer .dancer-profile-shortcuts a.dancer-profile-public-link {
+    background: var(--dash-violet) !important;
+    color: #fff !important;
+    font-weight: 600 !important;
+  }
+  @media (max-width: 620px) {
+    #dancer-dashboard .dancer-profile-shortcuts { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+    .dancer-profile-shortcuts > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+    .dancer-profile-shortcuts > a { padding-inline: 6px !important; }
+    .dancer-analytics-period { flex-wrap: wrap; }
+  }
+  .dancer-workspace-card .dancer-profile-identity-editor,
+  .dancer-profile-workspace .dancer-workspace-media {
+    border: 0 !important;
+    box-shadow: none !important;
+    background: transparent !important;
+  }
+  .dancer-media-library-card, .dancer-media-identity-controls {
+    background: var(--dash-card) !important;
+    border-radius: var(--dash-radius) !important;
+    border-color: var(--dash-divider) !important;
+    box-shadow: none !important;
+  }
+  .dancer-media-library-strip, .dancer-upload-grid { scrollbar-color: var(--dash-hover) transparent; }
+  .dancer-media-library-strip > button, .profile-upload-thumbnail, .dancer-pending-media-preview {
+    border-radius: var(--dash-inset) !important;
+  }
+  .dancer-media-library-strip > button:has(.dancer-media-add-symbol) {
+    color: var(--dash-secondary) !important;
+    background: var(--dash-raised) !important;
+    outline: 1px dashed var(--dash-edge);
+    outline-offset: -1px;
+  }
+  :is(.dancer-setup-photo-status, .dancer-media-status-badge)[data-status="approved"] { --review-ink: var(--dash-live); }
+  :is(.dancer-setup-photo-status, .dancer-media-status-badge)[data-status="pending"] { --review-ink: var(--dash-waiting); }
+  :is(.dancer-setup-photo-status, .dancer-media-status-badge)[data-status="draft"] { --review-ink: var(--dash-info); }
+  :is(.dancer-setup-photo-status, .dancer-media-status-badge):is([data-status="rejected"], [data-status="needs_changes"]) { --review-ink: var(--dash-error); }
+  .dancer-setup-photo-status[data-status], .dancer-media-status-badge[data-text] .dancer-media-status-face {
+    color: var(--review-ink, var(--dash-copy)) !important;
+    font-variant-numeric: tabular-nums;
+    text-shadow: none !important;
+  }
+  .dancer-media-status-badge[data-text] .dancer-media-status-face {
+    background: rgb(11 11 11 / 90%) !important;
+    border-radius: 8px !important;
+  }
+  .dancer-upload-progress > span {
+    background: var(--dash-violet) !important;
+    transition: width var(--dash-speed) ease-out !important;
+  }
+  .dancer-onboarding-progress-track { gap: 6px !important; }
+  .dancer-onboarding-progress-track > .is-complete { background: var(--dash-live) !important; }
+  .dancer-onboarding-progress-track > .is-current { background: var(--dash-violet) !important; }
+}

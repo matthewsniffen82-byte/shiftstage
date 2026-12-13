@@ -1,0 +1,470 @@
+/* Only loaded by dashboard routes. The shared layer is declared in dashboard-tokens.
+   Keep navigation placement, scroll offsets and media geometry with their owners. */
+@layer dancr-dashboard {
+  .dashboard-identity-header {
+    gap: 8px !important;
+    border: 0 !important;
+    padding-bottom: 0 !important;
+    margin-bottom: 16px !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+  .dashboard-identity-row {
+    align-items: center !important;
+    gap: 12px !important;
+    min-height: 48px;
+  }
+  .dashboard-identity-header .dashboard-identity-label {
+    color: var(--dash-muted) !important;
+    font-weight: 500 !important;
+    letter-spacing: .01em !important;
+    text-transform: none !important;
+  }
+  .dashboard-identity-header h1 { text-wrap: balance; overflow-wrap: anywhere !important; }
+  .dashboard-identity-header .dashboard-identity-title-row { gap: 6px 10px !important; }
+  .dashboard-identity-header .dashboard-identity-back-row {
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    justify-content: space-between !important;
+  }
+  .dashboard-identity-back-row button[aria-haspopup="dialog"] {
+    font: 500 13px/1.3 var(--font-ui) !important;
+    gap: 6px !important;
+    padding-inline: 10px !important;
+  }
+  .dashboard-identity-header .dashboard-identity-subtitle { color: var(--dash-secondary) !important; }
+  .dashboard-identity-avatar > :is(.customer-dashboard-avatar, .dancer-dashboard-avatar) {
+    border-radius: 50% !important;
+    box-shadow: none !important;
+  }
+  .dashboard-identity-avatar > :is(.customer-dashboard-avatar, .admin-dashboard-identity, .vip-identity-mark, .venue-dashboard-logo:not(:has(img))) {
+    background: var(--dash-raised) !important;
+    border: 1px solid var(--dash-edge) !important;
+    color: var(--dash-main) !important;
+  }
+  .dashboard-identity-avatar .venue-dashboard-logo img { object-fit: contain !important; }
+  .dashboard-identity-back-row :is(.dancr-home-back, .mydancr-refresh-button, button[aria-haspopup="dialog"]) {
+    min-height: 44px !important;
+    border-radius: var(--dash-inset) !important;
+    color: var(--dash-copy) !important;
+    background: var(--dash-raised) !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+  }
+  .dashboard-identity-back-row .mydancr-refresh-button:not(.has-label) {
+    width: 44px !important;
+    height: 44px !important;
+    border-radius: 50% !important;
+  }
+  .dashboard-identity-back-row .mydancr-refresh-button::before { content: none !important; }
+  @media (max-width: 480px) {
+    /* Preserve the link's aria-label and the vector arrow at narrow widths. */
+    .dashboard-identity-back-row .dancr-home-back[aria-label] {
+      width: 44px !important;
+      padding: 0 !important;
+      font-size: 0 !important;
+      gap: 0 !important;
+      justify-content: center !important;
+      border-radius: 50% !important;
+    }
+    .dashboard-identity-back-row .dancr-home-back > span[aria-hidden] {
+      width: 20px !important;
+      height: 20px !important;
+      flex-basis: 20px !important;
+    }
+    .dashboard-identity-back-row button[aria-haspopup="dialog"] { padding-inline: 6px !important; }
+  }
+
+  /* Main destinations share one visual scale, including the six admin tabs. */
+  :is(.customer-workspace-nav, .dancer-dashboard-nav, .venue-workspace-tabs, .vip-dashboard-nav, .admin-workspace-nav) {
+    gap: 4px !important;
+    padding: 4px !important;
+    border: 0 !important;
+    border-radius: var(--dash-radius) !important;
+    background: var(--dash-card) !important;
+    box-shadow: 0 4px 12px rgb(0 0 0 / 12%) !important;
+  }
+  :is(.customer-workspace-nav, .dancer-dashboard-nav, .venue-workspace-tabs, .vip-dashboard-nav, .admin-workspace-nav) > button {
+    min-width: 0 !important;
+    min-height: 52px !important;
+    padding: 8px 4px !important;
+    gap: 6px !important;
+    border: 0 !important;
+    border-radius: var(--dash-inset) !important;
+    background: var(--dash-raised) !important;
+    box-shadow: none !important;
+    color: var(--dash-secondary) !important;
+    font: 500 14px/1.25 var(--font-ui) !important;
+    letter-spacing: normal !important;
+    text-transform: none !important;
+    white-space: normal !important;
+    overflow-wrap: normal !important;
+    transition: background-color var(--dash-speed), color var(--dash-speed), scale var(--dash-speed) !important;
+  }
+  :is(.customer-workspace-nav, .dancer-dashboard-nav, .venue-workspace-tabs, .vip-dashboard-nav, .admin-workspace-nav) > button > :is(strong, span:not(.customer-nav-count, .admin-workspace-count, .vip-draft-dot)) {
+    font: inherit !important;
+    color: inherit !important;
+    text-wrap: balance;
+  }
+  :is(.customer-workspace-nav, .dancer-dashboard-nav, .venue-workspace-tabs, .vip-dashboard-nav, .admin-workspace-nav) > button svg,
+  .dashboard-identity-back-row :is(.dancr-home-back, .mydancr-refresh-button) svg {
+    width: 21px !important;
+    height: 21px !important;
+    flex: 0 0 21px !important;
+    stroke-width: 1.75 !important;
+    color: inherit !important;
+  }
+  :is(.customer-workspace-nav, .dancer-dashboard-nav, .venue-workspace-tabs, .vip-dashboard-nav, .admin-workspace-nav) > button:is([aria-current="page"], [aria-selected="true"]) {
+    background: var(--dash-violet) !important;
+    color: #fff !important;
+    font-weight: 600 !important;
+  }
+  :is(.customer-nav-count, .admin-workspace-count, .venue-tab-count, .notification-unread-pill, .customer-count, .dancer-media-tab-count) {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    min-width: 18px !important;
+    min-height: 18px !important;
+    height: auto !important;
+    padding: 2px 5px !important;
+    border: 0 !important;
+    border-radius: 8px !important;
+    color: var(--dash-main) !important;
+    background: var(--dash-hover) !important;
+    font: 600 11px/1.2 var(--font-ui) !important;
+    font-variant-numeric: tabular-nums;
+    box-shadow: none !important;
+  }
+  .venue-tab-count[data-attention="true"] {
+    color: var(--dash-waiting) !important;
+    background: #382e1b !important;
+  }
+  /* Allow three digits alongside the icon without shifting the label. */
+  @media (max-width: 420px) {
+    .customer-workspace-nav button:has(.customer-nav-count) svg,
+    .venue-workspace-tabs button:has(.venue-tab-count) svg { translate: -11px 0; }
+    .customer-workspace-nav .customer-nav-count, .venue-workspace-tabs .venue-tab-count {
+      padding-inline: 3px !important;
+      right: 3px !important;
+    }
+    .admin-workspace-nav button:has(.admin-workspace-count) svg { translate: -5px 0; }
+  }
+  @media (max-width: 720px) {
+    :is(.customer-workspace-nav, .dancer-dashboard-nav, .venue-workspace-tabs, .vip-dashboard-nav, .admin-workspace-nav) > button {
+      min-height: 68px !important;
+      padding: 5px 2px !important;
+      font-size: 13px !important;
+      gap: 4px !important;
+    }
+  }
+
+  /* Secondary navigation is quieter than the destination bar. */
+  :is(.customer-saved-filters, .venue-guests-tabs, .venue-roster-tabs, .venue-analytics-period,
+    .dancer-analytics-period, .dancer-media-editor-tabs, .admin-media-stages, .pickup-period) button {
+    color: var(--dash-secondary) !important;
+    background: transparent !important;
+    border: 1px solid transparent !important;
+    border-radius: 10px !important;
+    box-shadow: none !important;
+    min-height: 44px !important;
+    font: 500 13px/1.3 var(--font-ui) !important;
+    transition: background-color var(--dash-speed), color var(--dash-speed), border-color var(--dash-speed) !important;
+  }
+  :is(.customer-saved-filters, .venue-guests-tabs, .venue-roster-tabs, .venue-analytics-period,
+    .dancer-analytics-period, .dancer-media-editor-tabs, .admin-media-stages, .pickup-period)
+    button:is([aria-selected="true"], [aria-pressed="true"], .active) {
+    color: var(--dash-main) !important;
+    background: var(--dash-button) !important;
+    border-color: var(--dash-edge) !important;
+    font-weight: 600 !important;
+  }
+
+  :is(.customer-surface, .customer-explore, .customer-night-disclosure, .customer-account-disclosure,
+    .dancer-daily-card, .dancer-workspace-card, .venue-dashboard-section, .venue-auto-category,
+    .venue-guest-list, .vip-dashboard-shell .vip-panel, .admin-shell .admin-panel,
+    .ir-staff .ir-panel, .pickup-inbox) {
+    border-color: var(--dash-divider) !important;
+    border-radius: var(--dash-radius) !important;
+    background: var(--dash-card) !important;
+    box-shadow: none !important;
+  }
+  :is(.venue-dashboard-section-body, .dancer-workspace-card, .dancer-daily-card, .customer-surface) > .info-panel {
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+  :is(.dashboard-shell, .admin-shell, .vip-dashboard-shell) :is(.dashboard-section, .venue-auto-category, .customer-account-disclosure) > summary {
+    min-height: 48px;
+    padding: var(--dash-pad) !important;
+    border-radius: 14px !important;
+  }
+  .venue-dashboard-section-copy > strong { font-size: 17px !important; }
+  .venue-dashboard-section-copy > span:last-child { color: var(--dash-secondary) !important; }
+  :is(.dashboard-identity-status, .venue-guest-status, .vip-dashboard-shell .vip-badge, .admin-shell .health-pill) {
+    border-radius: 8px !important;
+    padding: 4px 8px !important;
+    font: 600 12px/1.3 var(--font-ui) !important;
+    letter-spacing: normal !important;
+    text-transform: none !important;
+    box-shadow: none !important;
+  }
+  :is(.dashboard-identity-status.is-live, .vip-status-confirmed, .admin-shell .health-pill.healthy) {
+    color: var(--dash-live) !important;
+    background: rgb(50 213 131 / 9%) !important;
+    border-color: rgb(50 213 131 / 22%) !important;
+  }
+  :is(.vip-status-pending, .admin-shell .health-pill.warning) {
+    color: var(--dash-waiting) !important;
+    background: rgb(245 185 66 / 9%) !important;
+    border-color: rgb(245 185 66 / 22%) !important;
+  }
+  :is(.vip-status-declined, .admin-shell .health-pill.critical, .dashboard-identity-error, .dancer-analytics-error, .venue-guest-error) {
+    color: var(--dash-error) !important;
+  }
+
+  :is(.venue-attention, .dancer-request-attention, .dancer-overview-attention[data-needs-attention], .admin-attention-inbox[data-needs-attention]) {
+    padding: var(--dash-pad) !important;
+    background: #1d1b17 !important;
+    border: 1px solid rgb(245 185 66 / 18%) !important;
+    border-inline-start: 3px solid var(--dash-waiting) !important;
+    border-radius: var(--dash-radius) !important;
+    box-shadow: none !important;
+  }
+  :is(.venue-attention, .dancer-request-attention, .dancer-overview-attention[data-needs-attention], .admin-attention-inbox[data-needs-attention]) :is(h2, h3) {
+    color: var(--dash-waiting) !important;
+    font-size: 17px !important;
+  }
+  :is(.venue-attention, .dancer-request-attention) > :is(a, button) {
+    min-height: 44px !important;
+    align-items: center;
+    font-size: 14px !important;
+    border-color: rgb(255 255 255 / 8%) !important;
+  }
+  :is(.venue-attention, .dancer-request-attention) > :is(a, button) > strong {
+    font: 500 13px/1.3 var(--font-ui) !important;
+    color: var(--dash-waiting) !important;
+  }
+
+  /* Inputs keep their native type, labels and affordances. Never resize upload
+     pickers, toggle inputs, sliders, media controls or hidden form fields. */
+  :is(.dashboard-shell, .admin-shell, .vip-dashboard-shell, .pickup-inbox, .ir-staff)
+    :is(input:not([type]), input:is([type="text"], [type="email"], [type="tel"], [type="url"],
+      [type="password"], [type="number"], [type="search"], [type="date"], [type="time"], [type="datetime-local"]),
+      select:not([multiple]), textarea):not([hidden]) {
+    min-height: 44px !important;
+    min-width: 0;
+    box-sizing: border-box;
+    border: 1px solid var(--dash-edge) !important;
+    border-radius: 10px !important;
+    background-color: var(--dash-field) !important;
+    color: var(--dash-main) !important;
+    box-shadow: none !important;
+    font: 400 16px/1.4 var(--font-ui) !important;
+    transition: border-color var(--dash-speed), box-shadow var(--dash-speed) !important;
+  }
+  :is(.dashboard-shell, .admin-shell, .vip-dashboard-shell, .pickup-inbox, .ir-staff)
+    :is(input, select, textarea)[aria-invalid="true"] { border-color: var(--dash-error) !important; }
+  :is(.dashboard-shell, .admin-shell, .vip-dashboard-shell, .pickup-inbox, .ir-staff)
+    :is(input, select, textarea):disabled { color: var(--dancr-color-text-disabled) !important; }
+  :is(.dashboard-shell, .admin-shell, .vip-dashboard-shell, .pickup-inbox, .ir-staff)
+    :is(button, a, summary, input, select, textarea):focus-visible {
+    outline: 2px solid #b79aff !important;
+    outline-offset: 2px !important;
+  }
+  :is(.dashboard-shell, .vip-dashboard-shell, .admin-shell) :is(input[type="checkbox"], input[type="radio"]) {
+    accent-color: var(--dash-violet);
+  }
+  .dashboard-shell [role="switch"] :is(.customer-switch-track, .venue-switch-track, .dancer-switch-track) {
+    background: var(--dash-button) !important;
+    border-color: var(--dash-edge) !important;
+    transition: background-color var(--dash-speed), border-color var(--dash-speed) !important;
+  }
+  .dashboard-shell [role="switch"][aria-checked="true"] :is(.customer-switch-track, .venue-switch-track, .dancer-switch-track) {
+    background: var(--dash-violet) !important;
+    border-color: var(--dash-violet) !important;
+  }
+  .dashboard-shell [role="switch"] :is(.customer-switch-track, .venue-switch-track, .dancer-switch-track) > i {
+    transition: transform var(--dash-speed) ease-out !important;
+  }
+  :is(.dashboard-shell, .vip-dashboard-shell, .admin-shell) :is(.password-control, .customer-password-field) button,
+  .dashboard-shell .customer-password-toggle {
+    color: var(--dash-secondary) !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+  :is(.dashboard-shell, .vip-dashboard-shell, .admin-shell, .ir-staff, .pickup-inbox)
+    :is(.account-action-button, .admin-logout, .notification-mark-read-button, .customer-card-actions a,
+      .dancer-profile-shortcuts a, .shift-checkin-card > button, .vip-actions button, .pickup-contact-actions a,
+      .venue-team-member button, .admin-attention-controls button, .ir-consent-actions button) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px !important;
+    padding: 8px 12px !important;
+    border-radius: var(--dash-inset) !important;
+    background: var(--dash-button) !important;
+    color: var(--dash-copy) !important;
+    border: 1px solid transparent !important;
+    box-shadow: none !important;
+    font: 500 13px/1.3 var(--font-ui) !important;
+    text-align: center;
+    transition: background-color var(--dash-speed), scale var(--dash-speed) !important;
+  }
+  :is(.dashboard-shell, .admin-shell, .vip-dashboard-shell, .pickup-inbox)
+    :is(.account-form-primary, .dashboard-primary-action, .primary-action, .vip-primary,
+      .venue-team-invite-submit, .dancer-media-submit[data-state="ready"]:not([data-secondary]),
+      .dancer-profile-save-action, .customer-pass-cta, .pickup-contact-actions a[href^="tel:"],
+      .venue-ride-actions a[href^="tel:"], .customer-empty-state > a) {
+    min-height: 48px !important;
+    padding: 10px 16px !important;
+    background: var(--dash-violet) !important;
+    color: #fff !important;
+    border: 1px solid transparent !important;
+    border-radius: var(--dash-inset) !important;
+    box-shadow: none !important;
+    font: 600 14px/1.3 var(--font-ui) !important;
+    transition: background-color var(--dash-speed), scale var(--dash-speed) !important;
+  }
+  :is(.admin-shell, .dashboard-shell, .vip-dashboard-shell)
+    :is(.account-action-button.danger-button, .vip-delete-button, .venue-team-remove, .customer-plan-cancel) {
+    background: transparent !important;
+    color: var(--dash-error) !important;
+    border-color: rgb(255 115 125 / 28%) !important;
+  }
+  :is(.dashboard-shell, .admin-shell, .vip-dashboard-shell, .ir-staff, .pickup-inbox)
+    :is(.account-action-button, .account-form-primary, .dashboard-primary-action, .primary-action,
+        .vip-primary, .pickup-button, .venue-team-invite-submit):disabled:not([aria-busy="true"]) {
+    opacity: .6 !important;
+    cursor: not-allowed;
+  }
+  @media (hover: hover) {
+    :is(.customer-workspace-nav, .dancer-dashboard-nav, .venue-workspace-tabs, .vip-dashboard-nav, .admin-workspace-nav)
+      > button:enabled:hover:not([aria-selected="true"], [aria-current="page"]),
+    :is(.customer-card-actions, .dancer-profile-shortcuts, .admin-attention-list, .admin-attention-controls)
+      > :is(button:enabled, a):hover {
+      background-color: var(--dash-hover) !important;
+      color: #fff !important;
+    }
+    :is(.dashboard-shell, .vip-dashboard-shell, .admin-shell, .pickup-inbox)
+      :is(.account-form-primary, .primary-action, .vip-primary, .venue-team-invite-submit):enabled:hover,
+    .customer-pass-card:hover .customer-pass-cta {
+      background-color: #7843ff !important;
+    }
+  }
+
+  :is(.dashboard-shell, .vip-dashboard-shell, .admin-shell) :is(.metric, .dancer-analytics-metric, .dancer-request-count) > strong {
+    font: 700 clamp(24px, 3vw, 28px)/1.15 var(--font-ui) !important;
+    font-variant-numeric: tabular-nums !important;
+    letter-spacing: -.02em !important;
+  }
+  :is(.dashboard-shell, .vip-dashboard-shell, .admin-shell) :is(.metric, .dancer-analytics-metric, .dancer-request-count) > span:first-child,
+  :is(.dancer-activity-counts, .dancer-audience-counts) dt {
+    color: var(--dash-secondary) !important;
+    font: 500 12px/1.35 var(--font-ui) !important;
+    text-transform: none !important;
+    letter-spacing: normal !important;
+    text-wrap: balance;
+  }
+  :is(.admin-shell, .dashboard-shell) :is(.metric, .dancer-analytics-metric) {
+    background: var(--dash-raised) !important;
+    border: 0 !important;
+    border-radius: var(--dash-inset) !important;
+    box-shadow: none !important;
+  }
+  :is(.venue-priority-metrics, .venue-auto-metrics, .dancer-analytics-metrics) {
+    gap: 8px !important;
+    background: transparent !important;
+    border: 0 !important;
+  }
+  :is(.dashboard-shell, .admin-shell) :is(th, td) {
+    padding-block: 12px !important;
+    text-align: start;
+    border-color: var(--dash-divider) !important;
+    font-variant-numeric: tabular-nums;
+  }
+  :is(.dashboard-shell, .admin-shell) th {
+    color: var(--dash-secondary) !important;
+    background-color: var(--dash-raised) !important;
+  }
+  :is(.dashboard-shell, .vip-dashboard-shell, .admin-shell) .notification-row {
+    border: 0 !important;
+    border-bottom: 1px solid var(--dash-divider) !important;
+    padding-block: 12px !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+  :is(.dashboard-shell, .vip-dashboard-shell, .admin-shell) .notification-row-meta {
+    align-items: baseline;
+    gap: 8px;
+    color: var(--dash-muted) !important;
+  }
+  :is(.dashboard-shell, .vip-dashboard-shell, .admin-shell, .pickup-inbox, .ir-staff)
+    :is(.customer-empty-state, .venue-guest-empty, .venue-value-empty, .vip-empty, .vip-requests-empty,
+       .dancer-analytics-empty, .ir-empty, .admin-panel p.empty, .pickup-inbox-state:not([role="alert"])) {
+    padding: 20px var(--dash-pad) !important;
+    color: var(--dash-secondary) !important;
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    text-align: center;
+    text-wrap: pretty;
+  }
+  :is(.dashboard-shell, .ir-staff, .pickup-inbox)
+    :is(.customer-empty-state:not(.compact), div.venue-guest-empty, .dancer-analytics-empty, .ir-empty,
+        .pickup-inbox-state:not([role]))::before {
+    content: "";
+    display: block;
+    width: 28px;
+    height: 28px;
+    margin: 0 auto 8px;
+    background: var(--dash-muted);
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linejoin='round'%3E%3Cpath d='M3 13 7 5h10l4 8v6H3zM3 13h6l1 2h4l1-2h6'/%3E%3C/svg%3E") center / contain no-repeat;
+  }
+  .venue-dashboard-loading-spinner { border-top-color: var(--dash-violet) !important; }
+  .venue-dashboard-loading { justify-content: center; }
+  :is(.dashboard-shell-dancer[aria-busy="true"], .dashboard-shell .customer-loading-state[role="status"],
+      .dashboard-shell .venue-guest-empty[role="status"], .vip-dashboard-shell .vip-loading,
+      .pickup-inbox .pickup-inbox-state[role="status"])::after {
+    content: "";
+    display: block;
+    width: min(100%, 420px);
+    height: 32px;
+    margin: 12px auto;
+    border-radius: 6px;
+    background: linear-gradient(var(--dash-button) 0 0) left top / 65% 10px no-repeat,
+                linear-gradient(var(--dash-raised) 0 0) left bottom / 100% 10px no-repeat;
+  }
+  .dashboard-shell-dancer[aria-busy="true"]::after { margin-top: 32px; }
+  :is(.dashboard-shell, .ir-staff) dialog:is(.dancer-identity-editor-dialog, .dancer-media-library-dialog, .dancer-request-dialog, .ir-consent-dialog) {
+    border: 1px solid var(--dash-edge) !important;
+    border-radius: 20px !important;
+    background-color: var(--dash-card) !important;
+    box-shadow: 0 16px 48px rgb(0 0 0 / 32%) !important;
+  }
+  :is(.dashboard-shell, .ir-staff) dialog:is(.dancer-identity-editor-dialog, .dancer-media-library-dialog, .dancer-request-dialog, .ir-consent-dialog)::backdrop {
+    background: rgb(4 4 7 / 76%) !important;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :is(.dashboard-shell, .admin-shell, .vip-dashboard-shell, .ir-staff, .pickup-inbox)
+      :is(nav button, .account-action-button, .account-form-primary, .vip-primary, .customer-pass-cta,
+          .pickup-button, .dashboard-primary-action, .venue-team-invite-submit, .primary-action):active:not(:disabled) {
+      scale: .98;
+    }
+    :is(.dashboard-shell, .admin-shell, .vip-dashboard-shell, .ir-staff)
+      :is(dialog[open]:is(.dancer-identity-editor-dialog, .dancer-media-library-dialog, .dancer-request-dialog, .ir-consent-dialog),
+      .admin-action-toast, .vip-confirmation, .customer-action-status,
+      .dashboard-section[open] > .venue-dashboard-section-body, .venue-auto-category[open] > .venue-auto-category-body,
+      .customer-plans[open] > .customer-plans-content, .dancer-attention-note) {
+      animation: dashboard-appear var(--dash-speed) ease-out;
+    }
+    :is(.dancer-activity-counts dd, .venue-tab-count, .customer-nav-count, .admin-workspace-count, .vip-summary-card strong) {
+      animation: dashboard-appear var(--dash-speed) ease-out;
+    }
+  }
+  @keyframes dashboard-appear {
+    from { opacity: 0; translate: 0 3px; }
+    to { opacity: 1; translate: 0 0; }
+  }
+}
