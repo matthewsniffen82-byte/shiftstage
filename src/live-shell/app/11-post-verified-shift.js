@@ -374,7 +374,7 @@
               <h3 class="section-title" id="venue-working-now"><span>Working now${roster.count === null ? "" : ` · ${roster.count}`}</span></h3>
               ${discoveryRefreshButtonMarkup()}
             </div>
-            <p class="roster-participation-note">Only participating MyDancr dancers are shown. Additional dancers may be working at the club.</p>
+            <p class="roster-participation-note">Only participating MyDancr dancers are shown.</p>
             ${roster.message || !tonight.length
               ? `<p class="venue-roster-message" role="status">${escapeHtml(roster.message || "No dancers checked in right now")}</p>`
               : ""}

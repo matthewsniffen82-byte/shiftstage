@@ -180,7 +180,10 @@ test("dancer introduction has consistent gaps and no floating baseline-aligned c
 });
 
 test("the one-sentence discovery note keeps 8px separation independently of the card gaps", () => {
-  assert.equal((liveShell.match(/class="roster-participation-note(?: venue-directory-roster-note)?">Only participating MyDancr dancers are shown\.<\/p>/g) || []).length, 2);
+  const notes = [...liveShell.matchAll(/<p class="roster-participation-note(?: venue-directory-roster-note)?">([^<]*)<\/p>/g)];
+  assert.equal(notes.length, 3, "dancer directory, club directory and club profile");
+  for (const note of notes) assert.equal(note[1], "Only participating MyDancr dancers are shown.");
+  assert.match(aesthetic, /\.venue-activity-section > \.roster-participation-note \{[^}]*margin: 1px 0;/);
   const prefix = "html body.dancer-directory-active.dancr-button-system > .app main.stack > section.stack > #results.home-dancer-grid > ";
   const rules = new Map();
   consistency.walkRules((rule) => {

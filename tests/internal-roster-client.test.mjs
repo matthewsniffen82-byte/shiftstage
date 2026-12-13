@@ -264,6 +264,18 @@ test("the table header shows the original artwork if the fitting script cannot l
   assert.equal(app.render().props.style.visibility, "visible");
 });
 
+test("the guest roster uses the directory disclaimer and keeps it off staff screens", async t => {
+  for (const staff of [false, true]) {
+    const app = harness(async () => response(roster), staff ? {
+      session: { accessToken: "owner-token", account: { role: "venue" } }, props: { token: undefined },
+    } : {});
+    t.after(() => app.unmount());
+    await app.mount();
+    const note = find(app.render(), node => node.props?.className === "ir-roster-scope-note" && !node.props.role);
+    assert.equal(note?.props.children, staff ? undefined : "Only participating MyDancr dancers are shown.");
+  }
+});
+
 test("saved venue colors brand only customer grids and preserve the uploaded logo", async t => {
   for (const [accent, staff, expected] of [["#C99842", false, "#c99842"], [null, false, null], ["red;display:none", false, null], ["#c99842", true, null]]) {
     const venueLogoUrl = "https://example.invalid/rhino-logo.webp";
