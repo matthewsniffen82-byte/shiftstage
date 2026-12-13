@@ -33,7 +33,11 @@ function fixture(options = {}) {
     },
     auth: { admin: {
       async getUserById() { return { data: { user: { ...user } } }; },
-      async generateLink(input) { authCalls.push(input); return { data: { user: { ...user }, properties: { hashed_token: 'synthetic-one-time-provider-token' } } }; },
+      async generateLink(input) {
+        authCalls.push(input);
+        const verification_type = controls.providerType || input.type;
+        return { data: { user: { ...user }, properties: { verification_type, hashed_token: 'synthetic-one-time-provider-token' } } };
+      },
       async updateUserById(userId, input) { assert.equal(userId, user.id); authCalls.push(input); if(controls.updateFails)return {error:new Error('Temporary email update failure')}; Object.assign(user, input); return { data: { user: { ...user } } }; },
     } },
   };
@@ -49,6 +53,12 @@ function fixture(options = {}) {
         return { data: { user: { ...user, id: controls.wrongUser ? id(2) : user.id }, session: { access_token: 'temporary-password-check' } } };
       },
       async verifyOtp(input) { authCalls.push(input); if (controls.verifyFails) return { error: new Error('Temporary verification failure') };
+        // Supabase clears an unconfirmed password on passwordless sign-in. The
+        // credential-change trigger then invalidates pending signup links.
+        if (!user.email_confirmed_at && authCalls.at(-2).type === 'magiclink') {
+          controls.passwordChanged = true;
+          for (const action of actions) if (action.purpose === 'confirmation') action.revoked_at = new Date().toISOString();
+        }
         user.email_confirmed_at = new Date().toISOString(); controls.duringVerify?.(actions); return { data: { user: { ...user }, session: { access_token: 'access', refresh_token: 'refresh', expires_at: 1000 } } }; },
       async signOut(input) { assert.equal(input.scope, 'local'); authCalls.push('signout'); },
     } }) },
@@ -70,6 +80,27 @@ function fixture(options = {}) {
   };
 }
 
+test('first dancer confirmation keeps the signup password and the dashboard handoff valid', async () => {
+  const f = fixture({ role: 'dancer' });
+  await f.send();
+  const result = await f.redeem();
+  assert.equal(result.returnTo, '/dashboard/dancer');
+  assert.deepEqual({ ...f.authCalls[0] }, { type: 'signup', email: f.user.email, password: '' });
+  assert.equal(f.authCalls[1].type, 'signup');
+  assert.equal(f.controls.passwordChanged, false);
+  assert.equal(f.actions[0].revoked_at, null);
+  await f.finish();
+  assert.ok(f.actions[0].completed_at);
+});
+
+test('confirmation refuses an unexpected provider link type before verification', async () => {
+  const f = fixture({ providerType: 'magiclink' });
+  await f.send();
+  await assert.rejects(f.redeem(), /no longer available/);
+  assert.equal(f.authCalls.length, 1);
+  assert.equal(f.user.email_confirmed_at, null);
+});
+
 for (const role of ['customer','dancer','venue','admin']) test(`${role} confirmation remains retryable until verification and authenticated completion succeed`, async () => {
   const f = fixture({ role }); await f.send(); const claim = f.claim();
   assert.equal(new URL(f.emails[0].text.match(/https:\/\/[^\s]+/)[0]).searchParams.get('purpose'),'confirmation');
@@ -80,6 +111,7 @@ for (const role of ['customer','dancer','venue','admin']) test(`${role} confirma
   assert.equal(result.returnTo, role === 'admin' ? '/admin' : `/dashboard/${role}`);
   assert.equal(f.actions[0].completed_at, null);
   await f.redeem(claim); // An interrupted browser save can use the same email again.
+  assert.equal(f.authCalls.at(-2).type, 'magiclink');
   await assert.rejects(f.finish(claim, id(2)), /no longer available/);
   await f.finish(claim); assert.ok(f.actions[0].completed_at);
   await assert.rejects(f.redeem(claim), /already been completed/);
@@ -127,8 +159,10 @@ test('resending and delivery failures preserve the same pending credential', asy
 });
 
 test('password recovery can be reopened after verification and stops only after a successful password update', async () => {
-  const f = fixture(); await f.send('recovery'); const claim = f.claim();
+  const f = fixture(); f.user.email_confirmed_at = new Date().toISOString();
+  await f.send('recovery'); const claim = f.claim();
   for (let attempt = 0; attempt < 2; attempt++) { const result = await f.redeem(claim); assert.equal(result.returnTo, '/account/reset-password'); }
+  assert.equal(f.authCalls[0].type, 'magiclink');
   assert.equal(f.actions[0].completed_at, null);
   await assert.rejects(f.finish(claim));
   // The credential-update trigger is exercised independently with real Postgres below.

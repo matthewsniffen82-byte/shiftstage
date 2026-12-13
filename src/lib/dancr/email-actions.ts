@@ -156,11 +156,19 @@ export async function redeemEmailAction(admin: SupabaseClient, claim: Claim) {
     if (completed.error) throw completed.error;
     return { complete: true, returnTo: current.account?.role === "admin" ? "/admin" : "/?auth=login", message: "Your email has been changed. Sign in with your new email." };
   }
-  const generated = await admin.auth.admin.generateLink({ type: "magiclink", email: current.user.email! });
+  // A magic link clears an unconfirmed signup password, revoking this action.
+  // For the existing signup, Supabase refreshes only the confirmation token.
+  // The SDK requires a password field. An empty value cannot create a new user.
+  const firstConfirmation = current.action.purpose === "confirmation" && !current.user.email_confirmed_at;
+  const email = current.action.email;
+  const generated = await admin.auth.admin.generateLink(firstConfirmation
+    ? { type: "signup", email, password: "" }
+    : { type: "magiclink", email });
   if (generated.error) throw generated.error;
   if (generated.data.user?.id !== current.user.id || !generated.data.properties?.hashed_token) throw unavailable();
+  if (firstConfirmation && generated.data.properties.verification_type !== "signup") throw unavailable();
   const client = createServerSupabaseClient();
-  const verified = await client.auth.verifyOtp({ type: "email", token_hash: generated.data.properties.hashed_token });
+  const verified = await client.auth.verifyOtp({ type: firstConfirmation ? "signup" : "email", token_hash: generated.data.properties.hashed_token });
   if (verified.error) throw verified.error;
   let keepSession = false;
   try {

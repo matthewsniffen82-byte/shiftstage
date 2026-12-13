@@ -42,7 +42,7 @@ async function fixture(options={}) {
       requests.push({url,...init});if(options.switchSession)storage.set('session','another-account');
       if(requests.length===1&&options.requestFails)throw new Error('Temporary outage');
       if(requests.length===2)options.duringCompletion?.(storage);
-      return {ok:requests.length===2?!options.completionFails:true,json:async()=>options.result||success};},
+      return {ok:requests.length===2?!options.completionFails:!options.errorStatus,status:options.errorStatus||200,json:async()=>options.result||success};},
   });
   return {response,elements,storage,requests,detailsRequests,redirects,location,click:()=>elements.continue.click(),
     settleDetails:()=>new Promise(setImmediate),releaseDetails:()=>releaseDetails()};
@@ -131,6 +131,15 @@ for(const options of [{missingLink:true},{result:{ok:false,error:'This email lin
   const f=await fixture(options);await f.click();assert.deepEqual(f.redirects,[]);assert.equal(f.storage.size,0);
   assert.equal(f.elements.signIn.hidden,false);assert.equal(f.elements.continue.textContent,'Try again');
   assert.equal(f.elements.status.hidden,false);assert.ok(f.elements.status.textContent);
+});
+
+test('a closed confirmation link points to password recovery instead of retrying a revoked link',async()=>{
+  const f=await fixture({errorStatus:409,result:{ok:false,code:'CONFLICT',error:'Link unavailable'}});
+  await f.click();await f.click();
+  assert.equal(f.requests.length,1);assert.deepEqual(f.redirects,[]);assert.equal(f.storage.size,0);
+  assert.equal(f.elements.continue.hidden,true);assert.equal(f.elements.signIn.hidden,false);
+  assert.equal(f.elements.signIn.href,'/?auth=login');
+  assert.match(f.elements.status.textContent,/Forgot password\?/);
 });
 
 test('confirmation shows only progress until the dashboard opens and ignores repeat taps',async()=>{

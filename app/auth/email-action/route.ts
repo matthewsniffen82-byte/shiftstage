@@ -44,7 +44,13 @@ export function GET(request: Request) {
           if(!link)throw new Error('Open the complete link from your email.');
           var previous=localStorage.getItem(key);
           var response=await fetch('/api/auth/email-action',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({link:link}),cache:'no-store',signal:AbortSignal.timeout(25000)});
-          var data=await response.json();if(!response.ok||!data.ok)throw new Error(data.error||'Unable to continue. Please try again.');
+          var data=await response.json();
+          if(${purpose === "confirmation"}&&response.status===409&&data.code==='CONFLICT'){
+            document.getElementById('heading').textContent='Link no longer active';
+            status.textContent='Sign in to continue. If your password doesn’t work, choose “Forgot password?” on the sign-in screen.';
+            signIn.hidden=false;return;
+          }
+          if(!response.ok||!data.ok)throw new Error(data.error||'Unable to continue. Please try again.');
           if(data.pending){status.textContent='This inbox is confirmed. Open the confirmation link in your other inbox to finish changing your email.';button.hidden=true;return;}
           if(data.complete){document.getElementById('heading').textContent='Email changed';status.textContent=data.message;button.hidden=true;signIn.href=data.returnTo==='/admin'?'/admin':'/?auth=login';signIn.hidden=false;return;}
           if(localStorage.getItem(key)!==previous)throw new Error('Your sign-in changed in another window. Open the email link again to continue.');
