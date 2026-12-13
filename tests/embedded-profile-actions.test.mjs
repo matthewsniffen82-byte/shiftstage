@@ -62,6 +62,20 @@ const profile = {
   }],
 };
 
+test("only the matching public live shift offers table instructions outside the club link", () => {
+  const live = { ...profile, inClubRequests: true, shiftId: "shift-one", venueId: "venue-one",
+    upcomingShifts: [{ ...profile.upcomingShifts[0], locationVerificationExpiresAt: new Date(Date.now() + 60000).toISOString() }] };
+  const render = props => renderToStaticMarkup(h(profileComponent, { profile: live, tvVideos: [], ...props }));
+  for (const embedded of [false, true]) {
+    const html = render({ embedded });
+    assert.match(html, /Working now[\s\S]*?<\/a><\/div><button[^>]*data-in-club-requests=[^>]*>Request in Club<\/button>/);
+    assert.equal((html.match(/data-in-club-requests/g) || []).length, 1);
+  }
+  for (const props of [{ preview: true }, { vipReturnHref: "/vip" }, ...[
+    { shiftId: "previous" }, { venueId: "elsewhere" }, { inClubRequests: false }, { upcomingShifts: [] },
+  ].map(change => ({ profile: { ...live, ...change } }))]) assert.doesNotMatch(render(props), /data-in-club-requests/);
+});
+
 test("embedded profile removes social controls, keeps visit actions, and links city and club to directions", () => {
   for (const preview of [false, true]) {
     const html = renderToStaticMarkup(h(profileComponent, {
@@ -149,7 +163,7 @@ function mediaMarkup(kind, embedded, expanded) {
       return React.useState(index === 1 ? { kind, index: 0 } : index === 2 ? expanded : initial);
     } },
     "react-dom": { flushSync: noop, preload: noop },
-    "@/app/components/MediaLikeButton": { MediaLikeButton: () => h("button", { "aria-label": "Like media" }) },
+    "@/app/components/MediaLikeButton": { HeartIcon: () => h("svg"), MediaLikeButton: () => h("button", { "aria-label": "Like media" }) },
     "@/app/components/ClubDealCard": { ClubDealCard: deal },
     "./DancerProfileActions": { DancerMediaFollowButton: () => h("button", { "aria-label": "Follow Star" }) },
     "@/app/components/PublicReportReasonDialog": {},
@@ -166,6 +180,7 @@ function mediaMarkup(kind, embedded, expanded) {
     "@/src/lib/dancr/media-limits": { DANCER_PROFILE_MEDIA_PAGE_SIZE: 12 },
     "@/src/lib/dancr/image-focal-point": { imageFocalPointCss: () => "50% 50%" },
     "@/src/lib/dancr/profile-media-refresh": { refreshedMediaIndex },
+    "@/public/profile-action-feedback": {},
     "@/public/profile-media-fullscreen": {},
     "@/public/profile-media-progress": {},
     "@/public/profile-video-views": { default: { mount: () => noop } },

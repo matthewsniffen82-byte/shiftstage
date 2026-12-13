@@ -109,3 +109,46 @@ html body dialog.dancer-identity-explanation p { margin: 10px 0 14px; color: var
 html body dialog.dancer-identity-explanation form { margin: 0; }
 html body dialog.dancer-identity-explanation button { width: 100%; min-height: 44px; padding: 10px 16px; border: 0 !important; border-radius: 12px !important; background: var(--dancr-color-brand-primary) !important; color: var(--dancr-color-text-primary) !important; font: inherit; font-weight: 600; cursor: pointer; }
 html body dialog.dancer-identity-explanation button:focus-visible { outline: 2px solid var(--dancr-color-brand-primary); outline-offset: 3px; }
+
+/* Informational, separate from the live indicator and the club link. */
+html body :is(.home-dancer-grid-copy, .profile-shift-card) button.in-club-request-badge {
+  box-sizing: border-box;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  justify-self: start;
+  width: fit-content !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  min-height: 32px !important;
+  height: auto !important;
+  margin: 0 !important;
+  padding: 4px 10px !important;
+  border: 1px solid var(--dancr-color-brand-core-soft) !important;
+  border-radius: 999px !important;
+  background: var(--dancr-color-surface-card) !important;
+  color: var(--dancr-color-brand-core) !important;
+  -webkit-text-fill-color: currentColor !important;
+  font: 600 12px/1.2 var(--font-ui, sans-serif) !important;
+  text-transform: none !important;
+  letter-spacing: normal !important;
+  text-shadow: none !important;
+  box-shadow: none !important;
+  white-space: normal !important;
+  pointer-events: auto !important;
+  cursor: pointer;
+}
+html body .home-dancer-grid-copy button.in-club-request-badge {
+  margin-top: 3px !important;
+  min-height: 24px !important;
+  padding: 2px clamp(4px, 1.3vw, 8px) !important;
+  font-size: clamp(10px, 2.7vw, 12px) !important;
+}
+html body .profile-shift-card button.in-club-request-badge::before {
+  content: "✦" / "";
+  margin-right: 5px;
+}
+html body :is(.home-dancer-grid-copy, .profile-shift-card) button.in-club-request-badge[hidden] { display: none !important; }
+html body button.in-club-request-badge:focus-visible { outline: 2px solid var(--dancr-color-brand-core) !important; outline-offset: 2px; }
+html body button.in-club-request-badge:hover { border-color: var(--dancr-color-brand-core) !important; }
+html body dialog.dancer-identity-explanation h2:first-child { margin-left: 0; }

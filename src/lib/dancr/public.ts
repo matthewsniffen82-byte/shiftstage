@@ -147,7 +147,7 @@ async function getApprovedDancerRowsByCity(client: DancrClient, city: string, af
     rawCount: data?.length || 0,
     publicApprovedCount: rows.length,
   });
-  return { rows: await withIdentityVerification(client, rows), nextAfterId };
+  return { rows: await withPublicDancerBadges(client, rows), nextAfterId };
 }
 
 export async function getTonightShifts(client: DancrClient, city: string, now = new Date()): Promise<DancerCard[]> {
@@ -203,7 +203,7 @@ export async function getTonightShifts(client: DancrClient, city: string, now = 
 
   if (error) throw error;
 
-  const rows = await withIdentityVerification(client, (data || []).filter(isApprovedPublicDancerRow));
+  const rows = await withPublicDancerBadges(client, (data || []).filter(isApprovedPublicDancerRow));
   const cards = await toDancerCards(client, rows, { checkedInOnly: true });
   return cards.filter((card) => card.shiftId && card.locationStatus !== "self_reported");
 }
@@ -259,7 +259,7 @@ export async function getDancerProfile(client: DancrClient, slug: string, resolv
   }
 
   if (!isApprovedPublicDancerRow(data)) return null;
-  const [row] = await withIdentityVerification(client, [data]);
+  const [row] = await withPublicDancerBadges(client, [data]);
   let metricsUnavailable = false;
   const unavailableMetric = () => {
     if (!metricsUnavailable) console.warn("PUBLIC_PROFILE_METRICS_UNAVAILABLE");
@@ -424,6 +424,69 @@ async function countDancerGoingSignals(client: DancrClient, dancerId: string): P
 
 type DancerCardOptions = { checkedInOnly?: boolean };
 
+async function withPublicDancerBadges(client: DancrClient, rows: any[]) {
+  const [verified, requestable] = await Promise.all([
+    withIdentityVerification(client, rows),
+    requestablePublicShifts(client, rows),
+  ]);
+  return verified.map(row => ({ ...row, requestable_shift_id: requestable.get(row.id) }));
+}
+
+// Only check shifts already selected for public display. Neither a venue
+// affiliation nor Working Now alone establishes table-request eligibility.
+async function requestablePublicShifts(client: DancrClient, rows: any[]) {
+  const candidates = new Map<string, { dancer: string; venue: string }>();
+  const requestable = new Map<string, string>();
+  const now = Date.now();
+  for (const row of rows) {
+    const shifts = Array.isArray(row.shifts) ? row.shifts : [row.shifts];
+    const shift = shifts.find((item: any) => item && isShiftPubliclyVisible(item, now));
+    const venue = Array.isArray(shift?.venues) ? shift.venues[0] : shift?.venues;
+    if (row.is_public === true && shift?.id && venue?.id) {
+      candidates.set(shift.id, { dancer: row.id, venue: venue.id });
+    }
+  }
+  if (!candidates.size) return requestable;
+
+  try {
+    // One batch checks Both on the exact shift and at least one usable
+    // customer sticker. Never read table tokens, labels or tag credentials.
+    const signal = AbortSignal.timeout(2500);
+    const { data, error } = await client.from("venues").select(`
+      id, channels:dancer_shift_channels!inner(shift_id,dancer_id),
+      tables:internal_roster_links!internal_roster_links_venue_id_fkey!inner(
+        tag:internal_nfc_tags!internal_nfc_tags_link_id_fkey!inner(status))
+    `).in("id", [...new Set([...candidates.values()].map(row => row.venue))])
+      .in("channels.shift_id", [...candidates.keys()]).eq("channels.visibility", "both")
+      .eq("tables.kind", "table").eq("tables.active", true).eq("tables.tag.status", "active")
+      .limit(1, { referencedTable: "tables" }).abortSignal(signal);
+    if (error) throw error;
+    // Reuse the actual guest roster rules, including incognito, account
+    // status, club approval, verification and checkout. One read per club.
+    await Promise.all((data || []).map(async venue => {
+      const channels = venue.channels.filter(channel => {
+        const candidate = candidates.get(channel.shift_id);
+        return candidate?.venue === venue.id && candidate?.dancer === channel.dancer_id;
+      });
+      if (!channels.length || !venue.tables.length) return;
+      const members = await client.rpc("internal_roster_members", { p_venue_id: venue.id })
+        .select("id").in("id", channels.map(channel => channel.dancer_id)).abortSignal(signal);
+      if (members.error || !Array.isArray(members.data)) {
+        console.warn("PUBLIC_TABLE_ROSTER_UNAVAILABLE");
+        return;
+      }
+      const ids = new Set(members.data.map(member => member.id));
+      for (const channel of channels) {
+        if (ids.has(channel.dancer_id)) requestable.set(channel.dancer_id, channel.shift_id);
+      }
+    }));
+  } catch {
+    // A failed badge check must never remove an otherwise public profile.
+    console.warn("PUBLIC_TABLE_REQUESTS_UNAVAILABLE");
+  }
+  return requestable;
+}
+
 // Called only after the existing visibility checks. Private verification records
 // stay server-side; the card serializer below exposes just the derived boolean.
 async function withIdentityVerification(client: DancrClient, rows: any[]) {
@@ -491,6 +554,7 @@ function buildDancerCard(
       city: row.city,
       verified: true,
       identityVerified: row.identity_verified === true,
+      inClubRequests: Boolean(shift?.id && row.requestable_shift_id === shift.id),
       primaryPhotoUrl: primaryPhoto?.imageUrl || null,
       primaryPhotoFocalX: primaryPhoto?.imageFocalX ?? 50,
       primaryPhotoFocalY: primaryPhoto?.imageFocalY ?? 50,
