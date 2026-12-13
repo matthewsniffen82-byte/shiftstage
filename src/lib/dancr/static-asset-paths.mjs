@@ -11,6 +11,7 @@ export const staticAssetPaths = [
   "/dancer-identity-badge.css",
   "/venue-grid-embed.js",
   "/venue-grid-embed.css",
+  "/venue-embed-profile.css",
   "/venue-roster-header.css",
   "/venue-brand-themes.css",
   "/dancr-account-forms.v1.css",

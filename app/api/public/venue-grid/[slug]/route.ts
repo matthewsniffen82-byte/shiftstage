@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { apiError } from "@/src/lib/api";
 import { getVenueProfile } from "@/src/lib/dancr/public";
+import { getActiveClubDealForVenue } from "@/src/lib/dancr/deals";
 import { getRankedDirectoryPage } from "@/src/lib/dancr/public-directory";
 import { parseDiscoveryCursor } from "@/src/lib/dancr/discovery-pagination";
 import { PublicRequestRateLimitError } from "@/src/lib/dancr/public-request-rate-limit";
@@ -23,9 +24,11 @@ export async function GET(request: Request, context: { params: Promise<{ slug: s
     try { cursor = parseDiscoveryCursor(new URL(request.url).searchParams.get("cursor"), venue.city); }
     catch { return NextResponse.json({ ok: false, error: "Invalid discovery cursor." }, { status: 400, headers }); }
     // City, venue and Working Now are derived here, never from iframe query options.
-    const [page, { embedAccent, configured }] = await Promise.all([
+    const [page, { embedAccent, configured }, activeDeal] = await Promise.all([
       getRankedDirectoryPage(client, request, { city: venue.city, venueId: venue.id, filter: "now", cursor, venueEmbed: true }),
       getVenueGuestColors(client, venue.id),
+      // The opening card only needs availability. The profile owns the offer and attribution.
+      getActiveClubDealForVenue(client, venue.id).catch(() => null),
     ]);
     const workingIds = new Set(page.tonightDancers.map(dancer => dancer.id));
     const dancers = page.dancers.filter(dancer => dancer.venueId === venue.id && workingIds.has(dancer.id)).map(dancer => ({
@@ -36,6 +39,7 @@ export async function GET(request: Request, context: { params: Promise<{ slug: s
     return NextResponse.json({ ok: true, venue: {
       id: venue.id, slug: venue.slug, name: venue.name, city: venue.city,
       logoImageUrl: venue.logoImageUrl || null,
+      hasActiveDeal: !!activeDeal,
       embedAccent: configured ? embedAccent || "#6d28ff" : null,
     }, dancers, nextCursor: page.nextCursor }, { headers });
   } catch (error) {

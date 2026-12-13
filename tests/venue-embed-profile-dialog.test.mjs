@@ -30,10 +30,11 @@ function fixture() {
   const node = id => { if (!nodes.has(id)) nodes.set(id, new Node()); return nodes.get(id); };
   const classes = new Set(), styles = new Map();
   const document = new EventTarget();
+  document.documentElement = new Node();
   document.getElementById = node;
   document.createElement = name => { const result = new Node(); if (name === "iframe") result.contentWindow = {}; return result; };
   document.body = {
-    dataset: { venueSlug: "rhino" },
+    dataset: { venueSlug: "rhino", hasActiveDeal: "true" },
     classList: { add: name => classes.add(name), remove: name => classes.delete(name) },
     style: { setProperty: (key, value) => styles.set(key, value), removeProperty: key => styles.delete(key) },
   };
@@ -141,10 +142,56 @@ test("a card opens over the preserved grid and Back restores scroll and keyboard
   assert.equal(f.window.history.backCalls, 1);
 });
 
+test("Free Entry appears with the opening card and an early tap uses the verified action once", () => {
+  const f = fixture();
+  f.document.documentElement.setAttribute("data-android-dimmed", "");
+  f.mount();
+  f.click();
+  const entry = f.node("venue-profile-entry");
+  assert.equal(f.node("venue-profile-deal").hidden, false);
+  assert.equal(f.node("venue-profile-entry-label").textContent, "Free Entry");
+  assert.equal(f.node("venue-profile-loading").dataset.guestDimmed, "");
+  assert.equal(f.frame().dataset.loading, "true");
+  let clicks = 0;
+  f.frame().contentDocument = { querySelector(selector) {
+    if (!selector.includes(".free-entry-cta")) return null;
+    assert.match(selector, /\.profile-tonight-deal .*data-club-deal-state="available".*:enabled/);
+    return { click() { clicks++; } };
+  } };
+  entry.dispatchEvent(new Event("click"));
+  entry.dispatchEvent(new Event("click"));
+  assert.equal(entry.getAttribute("aria-busy"), "true");
+  f.receive("ready", { source: {} });
+  assert.equal(clicks, 0);
+  f.receive("ready");
+  f.receive("ready");
+  assert.equal(clicks, 1);
+});
+
+test("absent, withdrawn and timed-out deals never trigger a late action", () => {
+  for (const state of ["absent", "withdrawn", "timeout"]) {
+    const f = fixture();
+    f.document.body.dataset.hasActiveDeal = String(state !== "absent");
+    f.mount(); f.click();
+    assert.equal(f.node("venue-profile-deal").hidden, state === "absent");
+    f.node("venue-profile-entry").dispatchEvent(new Event("click"));
+    if (state === "timeout") [...f.timers.values()][0]();
+    let checks = 0;
+    f.frame().contentDocument = { querySelector(selector) {
+      if (selector.includes(".free-entry-cta")) checks++;
+      return null;
+    } };
+    f.receive("ready");
+    assert.equal(checks, state === "withdrawn" ? 1 : 0);
+    assert.equal(f.frame().dataset.loading, "false");
+  }
+});
+
 test("a quick second selection replaces the pending embed and Back returns directly to the grid", async () => {
   const f = fixture(), viewer = f.mount();
   f.click();
   const first = f.frame();
+  f.node("venue-profile-entry").dispatchEvent(new Event("click"));
   f.click();
   assert.equal(f.frame(), first, "a second tap on one link does not restart it");
   const second = f.node("second");
@@ -153,6 +200,12 @@ test("a quick second selection replaces the pending embed and Back returns direc
   f.node("results").contains = child => [f.link, second].includes(child);
   assert.equal(f.click({ target: second }), true);
   assert.equal(first.isConnected, false);
+  assert.equal(f.node("venue-profile-entry").hasAttribute("aria-busy"), false);
+  assert.equal(f.node("venue-profile-entry-label").textContent, "Free Entry");
+  f.frame().contentDocument = { querySelector(selector) {
+    assert.doesNotMatch(selector, /free-entry-cta/, "the previous tap must not follow a different dancer");
+    return null;
+  } };
   assert.equal(f.link.hasAttribute("aria-busy"), false);
   f.receive("ready", { source: first.contentWindow });
   assert.equal(f.frame().dataset.loading, "true");

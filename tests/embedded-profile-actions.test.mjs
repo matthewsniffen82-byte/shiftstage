@@ -109,13 +109,17 @@ test("embedded profile removes social controls, keeps visit actions, and links c
   }
 });
 
-test("embed loads the shared portrait footer styles and only customizes its metric count and button glow", () => {
+test("the opening card and embedded portrait share Free Entry timing, metrics and branding", () => {
   const page = readFileSync(new URL('../app/embed/venues/[slug]/dancers/[dancerSlug]/page.tsx', import.meta.url), 'utf8');
   assert.match(page, /import "@\/public\/dancer-profile-details\.css"/);
-  const css = postcss.parse(readFileSync(new URL('../app/embed/venues/[slug]/dancers/[dancerSlug]/embedded-profile.css', import.meta.url), 'utf8'));
+  assert.match(page, /import "@\/public\/venue-embed-profile\.css"/);
+  const css = postcss.parse(readFileSync(new URL('../public/venue-embed-profile.css', import.meta.url), 'utf8'));
   const rules = [];
   css.walkRules(rule => rules.push(rule));
   const value = (rule, prop) => rule.nodes.find(node => node.prop === prop);
+  const deal = rules.find(rule => rule.selector.endsWith('.profile-portrait-copy > .profile-tonight-deal'));
+  assert.equal(value(deal, 'opacity').value, 'var(--profile-identity-opacity, 1)');
+  assert.equal(value(deal, 'opacity').important, true);
   const metrics = rules.find(rule => rule.selector.endsWith('[data-profile-layout="portrait-details"] .profile-header-metrics'));
   assert.equal(metrics.parent.params, 'dancr-palette');
   assert.equal(value(metrics, 'grid-template-columns').value, 'repeat(2, minmax(0, 1fr))');
@@ -128,7 +132,9 @@ test("embed loads the shared portrait footer styles and only customizes its metr
 });
 
 test("Android color fixes stay on branded profile photos, icons and available Free Entry actions", () => {
-  const css = postcss.parse(readFileSync(new URL('../app/embed/venues/[slug]/dancers/[dancerSlug]/embedded-profile.css', import.meta.url), 'utf8'));
+  const discovery = readFileSync(new URL('../public/dancr-aesthetic.v1.css', import.meta.url), 'utf8');
+  assert.match(discovery, /html\[data-android-dimmed\] :is\(#profileBackdrop, \.public-profile-shell\)\s+\.free-entry-cta:not\([^)]*\.venue-embed-profile-page \*/, 'the public purple paint must skip branded cards');
+  const css = postcss.parse(readFileSync(new URL('../public/venue-embed-profile.css', import.meta.url), 'utf8'));
   const filters = new Map();
   css.walkDecls('filter', decl => {
     const rule = decl.parent;

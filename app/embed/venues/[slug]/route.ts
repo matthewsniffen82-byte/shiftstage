@@ -33,6 +33,7 @@ export async function GET(request: Request, context: { params: Promise<{ slug: s
     <link href="/profile-media-card-feed.css" rel="stylesheet">
     <link href="/dancer-profile-layout.css" rel="stylesheet">
     <link href="/dancer-profile-details.css" rel="stylesheet">
+    <link href="/venue-embed-profile.css" rel="stylesheet">
     <link href="/venue-grid-embed.css" rel="stylesheet">
     <link href="/venue-roster-header.css" rel="stylesheet">
     <link href="/venue-brand-themes.css" rel="stylesheet">
@@ -65,7 +66,7 @@ export async function GET(request: Request, context: { params: Promise<{ slug: s
       <noscript>Enable JavaScript to see who is working now.</noscript>
     </section></main></div>
     <dialog id="venue-profile-dialog" class="venue-profile-dialog" aria-label="Dancer profile">
-      <div id="venue-profile-loading" class="venue-profile-loading" hidden>
+      <div id="venue-profile-loading" class="venue-profile-loading venue-embed-profile-page" hidden>
         <div class="public-profile-shell profile-split-layout" data-profile-layout="portrait-details">
           <div class="profile-featured-column"><img id="venue-profile-photo" class="profile-featured-photo" data-image-state="ready" fetchpriority="high" alt=""></div>
           <header class="profile-titlebar"><div class="profile-titlebar-controls">
@@ -83,6 +84,12 @@ export async function GET(request: Request, context: { params: Promise<{ slug: s
                 <strong id="venue-profile-club"></strong>
               </span>
             </div></div>
+            <div id="venue-profile-deal" class="profile-tonight-deal" hidden>
+              <button id="venue-profile-entry" class="club-deal-profile-action club-deal-active-action free-entry-cta" type="button">
+                <span id="venue-profile-entry-label" class="free-entry-label">Free Entry</span>
+                <span class="free-entry-cue" aria-hidden="true">›</span>
+              </button>
+            </div>
             <dl class="profile-header-metrics" aria-label="Profile activity">
               <div data-profile-metric="going"><dd>—</dd><dt>I’m Going</dt></div>
               <div data-profile-metric="views"><dd>—</dd><dt>Views today</dt></div>
@@ -95,6 +102,11 @@ export async function GET(request: Request, context: { params: Promise<{ slug: s
         </div>
       </div>
     </dialog>
+    <svg aria-hidden="true" width="0" height="0" focusable="false">
+      <defs><filter id="venue-profile-accent" color-interpolation-filters="sRGB">
+        <feColorMatrix id="venue-profile-accent-matrix" type="matrix"/>
+      </filter></defs>
+    </svg>
   </body></html>`;
   return new Response(versionStaticAssetReferences(html), { headers: {
     "Content-Type": "text/html; charset=utf-8", "Cache-Control": "private, no-store",

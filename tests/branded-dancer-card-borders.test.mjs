@@ -7,7 +7,7 @@ const readCss = path => postcss.parse(readFileSync(new URL('../' + path, import.
 const themes = readCss('public/venue-brand-themes.css');
 const palette = readCss('public/dancr-palette.v1.css');
 const embed = readCss('public/venue-grid-embed.css');
-const embedProfile = readCss('app/embed/venues/[slug]/dancers/[dancerSlug]/embedded-profile.css');
+const embedProfile = readCss('public/venue-embed-profile.css');
 
 function ruleMatching(css, predicate) {
   const matches = [];

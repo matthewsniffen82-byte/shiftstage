@@ -3,7 +3,7 @@ const assets = new Set([
   "/club-logos.css", "/club-logos.js", "/dancer-identity-badge.css", "/dancer-identity-badge.js",
   "/dancer-grid-card.js", "/profile-action-feedback.js", "/venue-grid-embed.js", "/venue-grid-embed.css",
   "/profile-media-card-feed.css", "/dancer-profile-layout.css", "/dancer-profile-details.css",
-  "/venue-brand-themes.css",
+  "/venue-brand-themes.css", "/venue-embed-profile.css",
   "/outputs/live-shell.css", "/outputs/live-shell-overrides.css", "/outputs/dancr-aesthetic.css",
   "/dancr-brand-tokens.v1.css", "/dancr-palette.v1.css", "/dancr-button-system.v1.css", "/dancr-ui-consistency.v1.css",
   // Public scripts emitted by the shared React layout, containing no account data.

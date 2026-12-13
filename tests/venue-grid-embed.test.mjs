@@ -40,6 +40,10 @@ function apiFixture(options = {}) {
     "@/src/lib/api": { apiError: (error, fallback, status) => Response.json({ ok: false, error: fallback }, { status: error.status || status }) },
     "@/src/lib/supabase/admin": { createAdminSupabaseClient: () => ({}) },
     "@/src/lib/dancr/public": { getVenueProfile: async (_client, slug) => { assert.equal(slug, location.slug); return options.missing ? null : location; } },
+    "@/src/lib/dancr/deals": { getActiveClubDealForVenue: async (_client, venueId) => {
+      if (options.dealError) throw new Error("Unavailable");
+      return venueId === location.id ? options.deal : null;
+    } },
     "@/src/lib/dancr/discovery-pagination": { parseDiscoveryCursor },
     "@/src/lib/dancr/venue-guest-colors": { getVenueGuestColors: async (_client, venueId) => { assert.equal(venueId, location.id); return options.colors || { internalAccent: null, embedAccent: null, configured: false }; } },
     "@/src/lib/dancr/venue-embed-media.mjs": embedMedia,
@@ -88,6 +92,17 @@ test("embed API locks venue, city and Working Now even when query filters are ta
   assert.equal(body.nextCursor, "next");
   assert.equal(response.headers.get("cache-control"), "private, no-store");
   assert.equal(response.headers.get("set-cookie"), null);
+});
+
+test("the roster shares only club deal availability and keeps working if the deal lookup fails", async () => {
+  const deal = { id: "private-offer-id", dealTitle: "Private offer details" };
+  for (const options of [{ deal }, { deal: null }, { dealError: true }]) {
+    const response = await apiFixture(options).get("?hasActiveDeal=true");
+    const result = await response.json();
+    assert.equal(result.venue.hasActiveDeal, !!options.deal);
+    assert.equal(result.dancers[0].id, dancer.id);
+    assert.doesNotMatch(JSON.stringify(result), /private-offer-id|Private offer details/);
+  }
 });
 
 test("unavailable clubs, invalid city cursors and rate limits never fall back to another feed", async () => {
@@ -143,11 +158,12 @@ test("only dedicated embed documents allow same-origin and HTTPS website framing
   assert.match(html, /home-dancer-grid home-dancer-three-column/);
   assert.match(html, /dancer-grid-card\.js/);
   assert.match(html, /<dialog id="venue-profile-dialog"/);
-  for (const sheet of ["profile-media-card-feed.css", "dancer-profile-layout.css", "dancer-profile-details.css"]) {
+  for (const sheet of ["profile-media-card-feed.css", "dancer-profile-layout.css", "dancer-profile-details.css", "venue-embed-profile.css"]) {
     assert.ok(html.includes(`href="/${sheet}`), `opening uses the shared profile sizing and motion in ${sheet}`);
   }
   assert.match(html, /class="public-profile-shell profile-split-layout" data-profile-layout="portrait-details"/);
   assert.match(html, /profile-portrait-copy[\s\S]*venue-profile-name[\s\S]*Working now[\s\S]*venue-profile-club[\s\S]*profile-header-metrics/);
+  assert.match(html, /venue-profile-club[\s\S]*class="profile-tonight-deal" hidden>\s*<button id="venue-profile-entry"[^>]*free-entry-cta[^>]*>\s*<span[^>]*>Free Entry<\/span>[\s\S]*profile-header-metrics/);
   for (const tag of html.matchAll(/<(script|link)\b[^>]*\b(?:src|href)="([^"]+)"[^>]*>/g)) {
     const asset = new URL(tag[2], "https://www.mydancr.com").pathname;
     assert.ok(isPublicVenueEmbedRequest("GET", asset), asset);
@@ -208,7 +224,7 @@ function componentFixture() {
   vm.runInNewContext(read("public/venue-grid-embed.js"), { window, URL, URLSearchParams, AbortSignal, Event, Date: class extends Date { static now() { return now; } } });
   const node = id => {
     if (!nodes.has(id)) nodes.set(id, { textContent: "", innerHTML: "", hidden: false, listeners: {},
-      focus() {}, close() {}, showModal() {},
+      dataset: {}, focus() {}, close() {}, showModal() {},
       addEventListener(event, handler) { this.listeners[event] = handler; }, setAttribute() {}, removeAttribute(key) { delete this[key]; }, querySelectorAll() { return []; } });
     return nodes.get(id);
   };
@@ -234,12 +250,14 @@ test("dashboard origin follows profile links without changing public embed links
 
 test("an existing embed applies saved club colors on load and refresh without replacing its link", async () => {
   const f = componentFixture();
-  f.respond(() => ({ ok: true, venue: { ...venue, embedAccent: "#00aaff" }, dancers: [dancer], nextCursor: null }));
+  f.respond(() => ({ ok: true, venue: { ...venue, embedAccent: "#00aaff", hasActiveDeal: true }, dancers: [dancer], nextCursor: null }));
   await f.window.MydancrVenueEmbed.mount(f.document);
   assert.equal(f.styles.get("--embed-accent"), "#00aaff");
+  assert.equal(f.document.body.dataset.hasActiveDeal, "true");
   f.respond(() => ({ ok: true, venue: { ...venue, embedAccent: "#6d28ff" }, dancers: [dancer], nextCursor: null }));
   f.timers[0].handler(); await settle();
   assert.equal(f.styles.get("--embed-accent"), "#6d28ff");
+  assert.equal(f.document.body.dataset.hasActiveDeal, "false");
   assert.ok(f.requests.every(request => request.url.includes(`/venue-grid/${venue.slug}`)));
 });
 
@@ -276,9 +294,11 @@ test("the standalone club grid only compensates for measured Android dimming", a
   const paint = { drawImage() {}, getImageData: () => ({ data: [level, level, level, 255] }) };
   const attrs = new Set();
   f.window.navigator = { userAgent: "Android SamsungBrowser" };
-  f.document.documentElement = { toggleAttribute(name, active) { if (active) attrs.add(name); else attrs.delete(name); } };
+  const classes = new Set();
+  f.document.documentElement = { classList: { add: value => classes.add(value) }, toggleAttribute(name, active) { if (active) attrs.add(name); else attrs.delete(name); } };
   f.document.createElement = tag => tag === "img" ? probe : { getContext: () => paint };
   await f.window.MydancrVenueEmbed.mount(f.document);
+  assert.deepEqual([...classes], ["is-android", "is-samsung-browser"]);
   probe.onload();
   assert.equal(attrs.size, 0);
   level = 178;
@@ -286,7 +306,7 @@ test("the standalone club grid only compensates for measured Android dimming", a
   assert.deepEqual([...attrs], ["data-android-dimmed"]);
   const css = read("public/venue-grid-embed.css");
   assert.match(css, /html\[data-android-dimmed\][^{}]*\.venue-grid-embed[^{}]*img\.home-dancer-grid-photo\.has-custom-photo\s*\{\s*filter: brightness\(1\.63\) contrast\(1\.03\)/);
-  const detail = read("app/embed/venues/[slug]/dancers/[dancerSlug]/embedded-profile.css");
+  const detail = read("public/venue-embed-profile.css");
   assert.match(detail, /\.venue-embed-profile-page\[data-guest-dimmed\]\s+button:is\(\.free-entry-cta, \.profile-media-entry\)[^{]*\{\s*border: 0 !important;\s*box-shadow: none !important;/);
 });
 
@@ -442,7 +462,13 @@ test("venue scope ignores URL color overrides and saved colors use readable butt
   for (const [accent, text] of [["#ffffff", "#050507"], ["#000000", "#ffffff"], ["#c99842", "#050507"], ["red", "#ffffff"]]) {
     const values = new Map();
     const dataset = { accent, venueGuestColor: "custom" };
-    window.MydancrVenueEmbed.applyTheme({ body: { dataset, style: { setProperty: (key, value) => values.set(key, value) } } });
+    const loading = { dataset: {} };
+    const matrix = { setAttribute: (key, value) => values.set(key, value) };
+    window.MydancrVenueEmbed.applyTheme({ body: { dataset, style: { setProperty: (key, value) => values.set(key, value) } },
+      getElementById: id => id === "venue-profile-loading" ? loading : matrix });
+    const channels = values.get("values").split(/\s+/).map(Number);
+    assert.equal(Buffer.from([4, 9, 14].map(i => Math.round(channels[i] * 255))).toString("hex"), values.get("--embed-accent").slice(1));
+    assert.equal("darkAccentText" in loading.dataset, text === "#050507");
     assert.equal(values.get("--embed-accent"), accent === "red" ? "#6d28ff" : accent);
     assert.equal(values.get("--embed-accent-text"), text);
     assert.equal(dataset.venueGuestColor, accent === "red" ? "default" : "custom");
@@ -803,7 +829,7 @@ test("embedded profile uses the full shared component, preserves media and retur
     "@/src/lib/dancr/public-dancer-content": { loadPublicDancerContent: async () => { contentReads++; return { tvVideos: [{ id: "v1", videoUrl: "/api/media/dancer-video?id=v1" }], secondaryUnavailable: false }; } },
     "./EmbeddedDancerProfile": { default: component, __esModule: true },
     "@/public/profile-media-owner-controls.css": {}, "@/public/profile-media-card-feed.css": {},
-    "@/public/profile-actions-compact.css": {}, "@/public/dancer-profile-layout.css": {}, "@/public/dancer-profile-details.css": {}, "./embedded-profile.css": {},
+    "@/public/profile-actions-compact.css": {}, "@/public/dancer-profile-layout.css": {}, "@/public/dancer-profile-details.css": {}, "@/public/venue-embed-profile.css": {},
   });
   const render = query => route.default({ params: Promise.resolve({ slug: profileVenue.slug, dancerSlug: "ty" }), searchParams: Promise.resolve(query) });
   const result = await render({ demo: "1", location: "boise" });

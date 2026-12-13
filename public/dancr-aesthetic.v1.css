@@ -14741,8 +14741,9 @@ html:is(.is-android, .android-rendering, .is-samsung-browser, .samsung-rendering
     html.is-samsung-browser[data-android-dimmed] #results .dancer-directory-filter[data-dancer-directory-filter="now"][aria-selected="true"]::before {
       filter: brightness(2) !important;
     }
+    /* Branded profiles already paint the club accent, including the opening card. */
     html[data-android-dimmed] :is(#profileBackdrop, .public-profile-shell)
-      .free-entry-cta:not(:disabled, [aria-disabled="true"], .is-unavailable, [aria-busy="true"]) {
+      .free-entry-cta:not(:disabled, [aria-disabled="true"], .is-unavailable, [aria-busy="true"], .venue-embed-profile-page *) {
       position: relative;
       isolation: isolate;
       &::before {

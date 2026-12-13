@@ -1715,8 +1715,8 @@
       :is(#profileBackdrop, .public-profile-shell) :is(#modalClose, .public-profile-close,
         .profile-action-icon-control, .profile-media-tabs, .profile-photo-viewer-actions) svg
     ))){filter:brightness(1.43) !important}#customer-dashboard :is(html[data-android-dimmed] :is(#profileBackdrop, .public-profile-shell)
-      .free-entry-cta:not(:disabled, [aria-disabled="true"], .is-unavailable, [aria-busy="true"]), :where(html[data-android-dimmed] :is(#profileBackdrop, .public-profile-shell)
-      .free-entry-cta:not(:disabled, [aria-disabled="true"], .is-unavailable, [aria-busy="true"]))){position:relative;isolation:isolate}}}@media screen{}@layer dancr-palette{}#customer-dashboard :is(html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profile-shell)
+      .free-entry-cta:not(:disabled, [aria-disabled="true"], .is-unavailable, [aria-busy="true"], .venue-embed-profile-page *), :where(html[data-android-dimmed] :is(#profileBackdrop, .public-profile-shell)
+      .free-entry-cta:not(:disabled, [aria-disabled="true"], .is-unavailable, [aria-busy="true"], .venue-embed-profile-page *))){position:relative;isolation:isolate}}}@media screen{}@layer dancr-palette{}#customer-dashboard :is(html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profile-shell)
   .profile-tonight-card :is(.profile-club-deal-qr-button, .club-deal-profile-action, .profile-club-deal-action-copy strong, .free-entry-cta > .free-entry-label), :where(html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profile-shell)
   .profile-tonight-card :is(.profile-club-deal-qr-button, .club-deal-profile-action, .profile-club-deal-action-copy strong, .free-entry-cta > .free-entry-label))){font-size:14px !important;font-weight:700 !important}#customer-dashboard :is(html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profile-shell, .dancer-profile-preview-overlay)
   :is(.profile-venue-destination, .profile-working-destination, .profile-upcoming-destination)

@@ -33,18 +33,27 @@
   function applyTheme(document) {
     const value = String(document.body.dataset.accent || "").trim();
     const accent = /^#[0-9a-f]{6}$/i.test(value) ? value.toLowerCase() : "#6d28ff";
-    const channels = accent.slice(1).match(/../g).map(value => parseInt(value, 16) / 255)
-      .map(value => value <= .04045 ? value / 12.92 : ((value + .055) / 1.055) ** 2.4);
+    const rgb = accent.slice(1).match(/../g).map(value => parseInt(value, 16) / 255);
+    const channels = rgb.map(value => value <= .04045 ? value / 12.92 : ((value + .055) / 1.055) ** 2.4);
     const luminance = channels[0] * .2126 + channels[1] * .7152 + channels[2] * .0722;
     document.body.style.setProperty("--embed-accent", accent);
     document.body.style.setProperty("--embed-accent-text", luminance > .179 ? "#050507" : "#ffffff");
     document.body.dataset.venueGuestColor = accent === "#6d28ff" ? "default" : "custom";
+    const loading = document.getElementById("venue-profile-loading");
+    if (luminance > .179) loading.dataset.darkAccentText = "";
+    else delete loading.dataset.darkAccentText;
+    const [r, g, b] = rgb;
+    document.getElementById("venue-profile-accent-matrix").setAttribute("values",
+      `0 0 0 0 ${r}  0 0 0 0 ${g}  0 0 0 0 ${b}  0 0 0 1 0`);
   }
   function mountProfileDialog(document, onClose = () => {}) {
     const dialog = document.getElementById("venue-profile-dialog");
     if (!dialog || typeof dialog.showModal !== "function" || !root.addEventListener) return { isOpen: () => false };
     const results = document.getElementById("results");
     const loading = document.getElementById("venue-profile-loading");
+    const deal = document.getElementById("venue-profile-deal");
+    const entry = document.getElementById("venue-profile-entry");
+    const entryLabel = document.getElementById("venue-profile-entry-label");
     const status = document.getElementById("venue-profile-status");
     const fallback = document.getElementById("venue-profile-fallback");
     const back = document.getElementById("venue-profile-back");
@@ -79,6 +88,11 @@
       }
       loading.dataset.hasPhoto = String(!!photo);
       loading.dataset.hasCard = String(!!card);
+      if (document.documentElement.hasAttribute("data-android-dimmed")) loading.dataset.guestDimmed = "";
+      else delete loading.dataset.guestDimmed;
+      deal.hidden = !card || document.body.dataset.hasActiveDeal !== "true";
+      entry.removeAttribute("aria-busy");
+      entryLabel.textContent = "Free Entry";
       loading.hidden = false;
       if (!dialog.open) {
         current.scroll = { left: root.scrollX, top: root.scrollY, behavior: "instant" };
@@ -147,6 +161,8 @@
       reveal(current);
       const failed = () => {
         if (active !== current || frame.dataset.loading !== "true") return;
+        current.openEntry = false;
+        deal.hidden = true;
         status.textContent = "This profile could not load. Go back or open it in a new tab.";
         fallback.hidden = false;
         loading.dataset.hasCard = "false";
@@ -164,6 +180,13 @@
       if (!link || !results.contains(link) || link.hasAttribute("download") || (link.target && link.target !== "_self")) return;
       if (open(link.href, link)) event.preventDefault();
     });
+    entry.addEventListener("click", () => {
+      if (!active || active.frame.dataset.loading !== "true" || deal.hidden || active.openEntry) return;
+      // Keep the tap on this exact opening. Only its verified profile can launch a deal.
+      active.openEntry = true;
+      entry.setAttribute("aria-busy", "true");
+      entryLabel.textContent = "Opening…";
+    });
     back.addEventListener("click", () => close());
     dialog.addEventListener("cancel", event => { event.preventDefault(); close(); });
     dialog.addEventListener("close", () => { if (!dialog.open && active?.scroll) close(); });
@@ -177,6 +200,11 @@
         loading.hidden = true;
         active.frame.dataset.loading = "false";
         active.frame.focus({ preventScroll: true });
+        if (active.openEntry) {
+          active.frame.contentDocument?.querySelector(
+            '.profile-portrait-copy .profile-tonight-deal button.free-entry-cta[data-club-deal-state="available"]:enabled:not([aria-disabled="true"], .is-unavailable)'
+          )?.click();
+        }
       }
     });
     root.addEventListener("popstate", event => {
@@ -201,8 +229,12 @@
     return { isOpen: () => !!active };
   }
   function mount(document) {
-    if (/Android|SamsungBrowser|Linux.*Mobile/i.test(root.navigator?.userAgent || "") ||
-        root.navigator?.userAgentData?.platform === "Android") grid.watchAndroidDimming(document);
+    const ua = root.navigator?.userAgent || "";
+    const android = /Android|Linux.*Mobile/i.test(ua) || root.navigator?.userAgentData?.platform === "Android";
+    const samsung = /SamsungBrowser/i.test(ua);
+    if (android) document.documentElement.classList.add("is-android");
+    if (samsung) document.documentElement.classList.add("is-samsung-browser");
+    if (android || samsung) grid.watchAndroidDimming(document);
     applyTheme(document);
     const profileDialog = mountProfileDialog(document, () => { if (rosterExpired()) void load(); });
     const legacyAccent = document.body.dataset.accent;
@@ -240,6 +272,7 @@
       count.hidden = value === "";
     }
     function render(venue) {
+      document.body.dataset.hasActiveDeal = String(venue.hasActiveDeal === true);
       const visible = dancers;
       const query = new URLSearchParams();
       if (document.body.dataset.fromClubDashboard === "true") query.set("from", "club-dashboard");
