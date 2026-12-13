@@ -115,6 +115,21 @@ test('signup reserves the same space for the first-photo hint and the avatar con
   assert.equal(rule(source('dancer-media-library.css'), '.profile-upload-items .dancer-media-slot-add').border, '1px dashed var(--dancr-color-border)');
 });
 
+test('signup aligns the main photo status and actions and uses a secondary Replace button', () => {
+  const css = source('dancer-media-identity-card.css');
+  const setup = '.dancer-setup-media #dancer-required-photos ';
+  const column = rule(css, setup + ':is(.dancer-main-photo-state,.dancer-main-photo-actions)');
+  const buttons = rule(css, setup + '.dancer-main-photo-actions button');
+  assert.equal(rule(css, setup + '.dancer-main-photo-copy')['align-items'], 'center');
+  assert.equal(column.width, 'min(100%, 12rem)');
+  assert.equal(column['text-align'], 'center');
+  assert.equal(buttons.width, '100%');
+  assert.equal(buttons['text-align'], 'center');
+  assert.equal(buttons['min-height'], '44px');
+  assert.equal(rule(css, setup + '.dancer-setup-replace-photo').background, 'var(--dancr-color-control-secondary)');
+  assert.equal(rule(css, setup + '.dancer-setup-remove-photo').color, 'var(--dancr-color-danger)');
+});
+
 test('only the signup strip scrolls sideways and leaves space for open card options', () => {
   const css = source('dancer-onboarding-compact.css');
   const strip = rule(css, '.dancer-setup-media .profile-upload-items[data-setup-strip]');
