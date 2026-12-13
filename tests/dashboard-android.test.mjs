@@ -71,6 +71,28 @@ test("compensated tiles reproduce the standard dashboard colors after background
   assert.match(sheet.toString(), /background: var\(--android-brand\)[^}]*brightness\(2\)/);
 });
 
+test("Tonight restores all three guest panels, active controls and contrasting counts", () => {
+  const faces = new Map();
+  sheet.walkDecls("background-image", decl => {
+    const selectors = faces.get(decl.value) || [];
+    selectors.push(decl.parent.selector);
+    faces.set(decl.value, selectors);
+  });
+  const cards = faces.get("var(--android-card)").join(" ");
+  for (const name of ["venue-guest-tab-panel", "venue-guest-scroll", "venue-vip-tabs", "venue-guest-count", "venue-vip-count"]) {
+    assert.ok(cards.includes("." + name), name);
+  }
+  const primary = [];
+  sheet.walkDecls("background", decl => {
+    if (decl.value === "var(--android-brand)" && decl.parent.selector === "&::before") primary.push(decl.parent.parent.selector);
+  });
+  for (const selector of ['.venue-search-form button[type="submit"]', '.venue-vip-tabs button[aria-selected="true"]',
+    ':is(.venue-guest-filters, .venue-vip-request-filters) button[aria-pressed="true"]']) {
+    assert.ok(primary.some(rule => rule.includes(selector)), selector);
+  }
+  assert.match(faces.get("var(--android-control)").join(" "), /venue-guest-filters button\[aria-pressed="false"\]::before/);
+});
+
 test("all dashboard routes share the Android layer without changing native high contrast or media layout", () => {
   assert.match(read("app/layout.tsx"), /<DashboardAndroidPaint \/>/);
   assert.match(read("app/components/dashboard-surfaces.css"), /@import "\.\/dashboard-android.css"/);

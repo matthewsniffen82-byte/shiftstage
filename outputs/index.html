@@ -68,26 +68,7 @@
       if (isAndroid) root.classList.add("is-android", "android-rendering");
       if (isSamsung) root.classList.add("is-samsung-browser", "samsung-rendering");
 
-      // The standalone directory runs without React. Use the same local white
-      // swatch as the dashboard to check for actual browser image dimming.
-      if ((isAndroid || isSamsung) && typeof document.createElement === "function") {
-        const swatch = document.createElement("img");
-        const measure = () => {
-          if (document.hidden || !swatch.complete || !swatch.naturalWidth) return;
-          try {
-            const canvas = document.createElement("canvas");
-            canvas.width = canvas.height = 1;
-            const paint = canvas.getContext("2d");
-            if (!paint) return;
-            paint.drawImage(swatch, 0, 0, 1, 1);
-            const [r, g, b, a] = paint.getImageData(0, 0, 1, 1).data;
-            if (a === 255) root.toggleAttribute("data-android-dimmed", Math.max(r, g, b) < 235);
-          } catch { /* Leave normal exposure in place if canvas reads are blocked. */ }
-        };
-        swatch.onload = measure;
-        swatch.src = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"><rect width="1" height="1" fill="white"/></svg>');
-        document.addEventListener("visibilitychange", measure);
-      }
+      if (isAndroid || isSamsung) window.MydancrDancerGrid?.watchAndroidDimming?.(document);
 
       window.__dancrApplyDeviceClasses = () => {
         const body = document.body;
@@ -41867,6 +41848,39 @@ html.internal-profile-embed #profileBackdrop #profileModal .internal-profile-per
     }
   }
 }
+@media screen and (forced-colors: none) {
+  @layer dancr-palette.android-discovery {
+    html.internal-profile-embed[data-android-dimmed] #profileBackdrop #profileModal {
+      & .profile-venue-destination > [data-action-icon="pin"] > svg,
+      & .profile-modal-media-tabs::after,
+      & [data-internal-table-request]:enabled:not([data-request-sent], [aria-busy="true"])::before {
+        filter: url("#internal-profile-brand") !important;
+      }
+      & [data-internal-table-request]:enabled:not([data-request-sent], [aria-busy="true"])::before {
+        content: "" !important;
+        display: block !important;
+        position: absolute !important;
+        inset: 0 !important;
+        width: auto !important;
+        height: auto !important;
+        z-index: -1 !important;
+        border-radius: inherit !important;
+        border: 0 !important;
+        background: var(--internal-profile-accent, var(--dancr-color-brand-primary)) !important;
+        pointer-events: none !important;
+      }
+      & [data-internal-table-request]:enabled:not([data-request-sent], [aria-busy="true"]) {
+        isolation: isolate;
+        &:active::before { opacity: .85; }
+        & > span {
+          color: #fff !important;
+          -webkit-text-fill-color: currentColor !important;
+          filter: var(--internal-request-ink, none) !important;
+        }
+      }
+    }
+  }
+}
 html.internal-profile-embed .internal-profile-request { width: 100%; }
 /* The table request shares its club's saved accent with the roster cards. */
 @layer dancr-palette {
@@ -43515,6 +43529,13 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       </div>
     </section>
 
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+      <defs>
+        <filter id="internal-profile-brand" color-interpolation-filters="sRGB">
+          <feColorMatrix id="internal-profile-brand-color" type="matrix" />
+        </filter>
+      </defs>
+    </svg>
     <div class="modal-backdrop" id="profileBackdrop" aria-hidden="true">
       <section class="profile-modal profile-split-layout" id="profileModal" role="dialog" aria-modal="true" aria-labelledby="modalName">
         <aside class="profile-featured-column" aria-label="Featured profile photo">
@@ -43760,9 +43781,20 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
     let internalProfileMediaController = new AbortController();
     let internalTableRequest = null;
     let internalVipRequest = null;
+
     let internalProfileActivity = {};
     const internalProfileMedia = new Map();
     let vipProfilePrefetch = null;
+
+    // Restore the saved accent after browser recoloring without changing the
+    // shape of the pin, tab underline or Request button in this reusable frame.
+    function setInternalProfilePaint(accent) {
+      const matrix = document.getElementById("internal-profile-brand-color");
+      if (!matrix) return;
+      const color = /^#[0-9a-f]{6}$/i.test(accent) ? accent : "#6d28ff";
+      const [r, g, b] = [1, 3, 5].map(offset => parseInt(color.slice(offset, offset + 2), 16) / 255);
+      matrix.setAttribute("values", `0 0 0 0 ${r}  0 0 0 0 ${g}  0 0 0 0 ${b}  0 0 0 1 0`);
+    }
 
     function requestVipProfile(profileId, venueId) {
       const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -43911,6 +43943,8 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         document.body.style.removeProperty("--profile-media-tab-indicator-image");
         document.body.style.removeProperty("--internal-profile-accent");
         document.body.style.removeProperty("--internal-profile-on-accent");
+        document.body.style.removeProperty("--internal-request-ink");
+        setInternalProfilePaint();
         openProfileModal(profileId);
         // The public image can still be decoding when the dashboard hands off
         // the animation. Keep the card beneath it, just like the staff viewer.
@@ -43950,6 +43984,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       document.body.style.removeProperty("--venue-guest-on-accent");
       // Only the authorized profile's saved accent can color its tabs and location pin.
       const mediaAccent = typeof source.internalAccent === "string" ? source.internalAccent.trim() : "";
+      setInternalProfilePaint(mediaAccent);
       if (/^#[0-9a-f]{6}$/i.test(mediaAccent)) {
         document.body.style.setProperty("--profile-media-tab-indicator-image", `linear-gradient(${mediaAccent}, ${mediaAccent})`);
         document.body.style.setProperty("--internal-profile-accent", mediaAccent);
@@ -43957,10 +43992,12 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
           .map(value => value <= .04045 ? value / 12.92 : ((value + .055) / 1.055) ** 2.4);
         const luminance = channels[0] * .2126 + channels[1] * .7152 + channels[2] * .0722;
         document.body.style.setProperty("--internal-profile-on-accent", luminance > .179 ? "#050507" : "#ffffff");
+        document.body.style.setProperty("--internal-request-ink", luminance > .179 ? "brightness(0)" : "none");
       } else {
         document.body.style.removeProperty("--profile-media-tab-indicator-image");
         document.body.style.removeProperty("--internal-profile-accent");
         document.body.style.removeProperty("--internal-profile-on-accent");
+        document.body.style.removeProperty("--internal-request-ink");
       }
       internalTableRequest = token && event.data.request ? {
         tableLabel: String(event.data.request.tableLabel || "our table").slice(0, 60),
@@ -44233,8 +44270,11 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       const confirmed = sent && internalTableRequest.confirmed;
       const label = internalTableRequest.busy ? sent ? "Cancelling…" : "Sending…" : confirmed ? "Request sent" : sent ? "Cancel" : "Request";
       const accessibleLabel = internalTableRequest.busy || confirmed ? label : `${sent ? "Cancel request" : "Request"} at ${internalTableRequest.tableLabel}`;
+      const content = confirmed ? `<span class="internal-request-sent-label">${escapeHtml(label)}</span>`
+        : sent || internalTableRequest.busy ? escapeHtml(label)
+        : `<span class="internal-request-label">${escapeHtml(label)}</span><span aria-hidden="true">›</span>`;
       return `<div class="internal-profile-request">
-        <div class="modal-actions profile-actions-compact profile-venue-actions"><button type="button" class="action-btn profile-action-icon-control" aria-label="${escapeHtml(accessibleLabel)}" data-internal-table-request ${sent ? "data-request-sent" : ""} ${confirmed || internalTableRequest.busy || (sent ? !internalTableRequest.requestId : !profile.scheduled) ? "disabled" : ""} aria-busy="${internalTableRequest.busy}">${confirmed ? `<span class="internal-request-sent-label">${escapeHtml(label)}</span>` : `${escapeHtml(label)}${!sent && !internalTableRequest.busy ? '<span aria-hidden="true">›</span>' : ""}`}</button></div>
+        <div class="modal-actions profile-actions-compact profile-venue-actions"><button type="button" class="action-btn profile-action-icon-control" aria-label="${escapeHtml(accessibleLabel)}" data-internal-table-request ${sent ? "data-request-sent" : ""} ${confirmed || internalTableRequest.busy || (sent ? !internalTableRequest.requestId : !profile.scheduled) ? "disabled" : ""} aria-busy="${internalTableRequest.busy}">${content}</button></div>
         <p role="status" class="internal-profile-request-status">${escapeHtml(internalTableRequest.message || (internalTableRequest.status === "acknowledged" ? "Seen by club staff." : sent ? "Sent to club staff. Availability is confirmed by staff." : ""))}</p>
       </div>`;
     }
@@ -44335,6 +44375,8 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       document.body.style.removeProperty("--profile-media-tab-indicator-image");
       document.body.style.removeProperty("--internal-profile-accent");
       document.body.style.removeProperty("--internal-profile-on-accent");
+      document.body.style.removeProperty("--internal-request-ink");
+      setInternalProfilePaint();
       internalProfileToken = "";
       internalVipVenueId = "";
       internalProfileRevision = "";

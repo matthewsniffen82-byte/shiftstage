@@ -220,3 +220,35 @@ html body.venue-grid-embed #venue-profile-back svg { width: 24px; height: 24px; 
 html body.venue-grid-embed #venue-profile-fallback {
   min-height: 44px; padding: 12px; color: var(--dancr-color-text-primary); text-underline-offset: 3px;
 }
+
+@media screen and (forced-colors: none) {
+  @layer dancr-palette.android-discovery {
+    /* The embed starts at 1.14 exposure. Compensate for Samsung retaining 70%
+       of foreground brightness without affecting the club's color choices. */
+    html[data-android-dimmed] body.dancr-button-system.venue-grid-embed #results.home-dancer-grid img.home-dancer-grid-photo.has-custom-photo {
+      filter: brightness(1.63) contrast(1.03) !important;
+    }
+    html[data-android-dimmed] body.venue-grid-embed :is(.venue-embed-logo, #venue-refresh svg) {
+      filter: brightness(1.43) !important;
+    }
+    html[data-android-dimmed] body.venue-grid-embed :is(.venue-embed-credit, .venue-embed-city) {
+      color: rgb(255 255 255 / 72%) !important;
+      -webkit-text-fill-color: currentColor !important;
+    }
+    /* The browser halves raster backgrounds. Restore #0b0b0b, #181818 and #2c2c2c. */
+    html[data-android-dimmed]:has(body.venue-grid-embed),
+    html[data-android-dimmed] body.venue-grid-embed {
+      background-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADElEQVQImWMQExMDAACIAENanzoFAAAAAElFTkSuQmCC") !important;
+    }
+    html[data-android-dimmed] body.venue-grid-embed .venue-embed-heading {
+      background-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADElEQVQImWMwMDAAAAEkAJHXVfwlAAAAAElFTkSuQmCC") !important;
+    }
+    html[data-android-dimmed] body.venue-grid-embed .dancr-home-back,
+    html[data-android-dimmed] body.venue-grid-embed #venue-refresh::before {
+      background-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADElEQVQImWOIiIgAAAIUAQnjcTI8AAAAAElFTkSuQmCC") !important;
+    }
+    html[data-android-dimmed] body.venue-grid-embed #venue-count {
+      background-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADElEQVQImWOQslEDAADwAH0SOp1LAAAAAElFTkSuQmCC") !important;
+    }
+  }
+}

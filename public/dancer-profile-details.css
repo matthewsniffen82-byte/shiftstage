@@ -309,7 +309,7 @@ html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profil
   /* Samsung darkens the gradient and halves background images. Encode the
      blended green face (#0f2918) at double intensity, leaving the dot and text alone. */
   @media screen and (forced-colors: none) {
-    &:where(html[data-android-dimmed] *) {
+    &:where(html[data-android-dimmed] *, .venue-embed-profile-page[data-guest-dimmed] *) {
       background-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADElEQVQImWOQCzIAAAEyAKFCu8+lAAAAAElFTkSuQmCC") !important;
     }
   }

@@ -264,6 +264,27 @@ test("empty rosters retain club branding and refresh updated or removed logos sa
   }
 });
 
+test("the standalone club grid only compensates for measured Android dimming", async () => {
+  const f = componentFixture();
+  const probe = { complete: true, naturalWidth: 1 };
+  let level = 255;
+  const paint = { drawImage() {}, getImageData: () => ({ data: [level, level, level, 255] }) };
+  const attrs = new Set();
+  f.window.navigator = { userAgent: "Android SamsungBrowser" };
+  f.document.documentElement = { toggleAttribute(name, active) { if (active) attrs.add(name); else attrs.delete(name); } };
+  f.document.createElement = tag => tag === "img" ? probe : { getContext: () => paint };
+  await f.window.MydancrVenueEmbed.mount(f.document);
+  probe.onload();
+  assert.equal(attrs.size, 0);
+  level = 178;
+  probe.onload();
+  assert.deepEqual([...attrs], ["data-android-dimmed"]);
+  const css = read("public/venue-grid-embed.css");
+  assert.match(css, /html\[data-android-dimmed\][^{}]*\.venue-grid-embed[^{}]*img\.home-dancer-grid-photo\.has-custom-photo\s*\{\s*filter: brightness\(1\.63\) contrast\(1\.03\)/);
+  const detail = read("app/embed/venues/[slug]/dancers/[dancerSlug]/embedded-profile.css");
+  assert.match(detail, /\.venue-embed-profile-page\[data-guest-dimmed\]\s+button:is\(\.free-entry-cta, \.profile-media-entry\)[^{]*\{\s*border: 0 !important;\s*box-shadow: none !important;/);
+});
+
 test("widget paginates without cookies and refreshes all loaded pages with a new placement visit", async () => {
   const f = componentFixture();
   await f.window.MydancrVenueEmbed.mount(f.document);

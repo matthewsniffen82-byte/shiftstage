@@ -26,7 +26,8 @@ test("dimmed Android restores the Working now fill without filtering the text or
   const badge = findRule(/\.schedule-live > \.profile-schedule-primary, \.profile-working-destination > \.profile-live-state\)$/);
   assert.match(value(badge, "background"), /var\(--dancr-color-background\) linear-gradient/);
   const media = badge.nodes.find(node => node.params === "screen and (forced-colors: none)");
-  const correction = media.nodes.find(node => node.selector === "&:where(html[data-android-dimmed] *)");
+  const correction = media.nodes.find(node => node.selector.includes("html[data-android-dimmed]"));
+  assert.match(correction.selector, /\.venue-embed-profile-page\[data-guest-dimmed\]/);
   assert.deepEqual(correction.nodes.map(node => node.prop), ["background-image"]);
   const png = value(correction, "background-image").match(/base64,([^"]+)/)[1];
   const pixel = await sharp(Buffer.from(png, "base64")).raw().toBuffer();

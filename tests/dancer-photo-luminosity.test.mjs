@@ -125,6 +125,7 @@ test("Android discovery checks a white swatch and restores normal exposure when 
   document.getElementById = () => null;
   document.createElement = tag => tag === "canvas" ? { getContext: () => paint } : swatch;
   const window = { location: { search: "" }, addEventListener() {} };
+  vm.runInNewContext(fs.readFileSync(new URL("../public/dancer-grid-card.js", import.meta.url), "utf8"), { window });
   vm.runInNewContext(source, { document, window, navigator: { userAgent: "Android SamsungBrowser" }, URLSearchParams });
   assert.match(decodeURIComponent(swatch.src), /^data:image\/svg\+xml,.*fill="white"/);
   swatch.onload();
@@ -156,6 +157,10 @@ test("dimmed discovery corrects the photo once and isolates the stronger avatar 
   assert.doesNotMatch(photos, /#profileBackdrop [^,]*\.profile-featured-photo/);
   assert.match(photos, /\.public-profile-shell \.profile-media-grid-item\.is-photo img/);
   assert.match(filters.get("brightness(2.48) contrast(1.03)"), /\.profile-modal-avatar\.has-photo/);
+  const viewer = filters.get("brightness(2.28) contrast(1.03)");
+  assert.match(viewer, /#profilePhotoViewer\s+\[data-profile-photo-card\] > \.profile-photo-viewer-slide-image\.has-custom-photo/);
+  assert.doesNotMatch(viewer, /#profileBackdrop|video/);
+  assert.match(homeSource, /document\.body\.appendChild\(profilePhotoViewer\)/);
   assert.match(filters.get("brightness(1.43)"), /home-dancer-grid-quick-follow svg/);
 });
 

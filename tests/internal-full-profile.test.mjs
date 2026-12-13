@@ -129,14 +129,23 @@ for (const focal of [null, [22, 8]]) test(`the profile circle uses ${focal ? 'sa
 
 test('Internal tabs and location pins follow the saved accent, update in place and clear on close', async () => {
   const f = fixture();
+  let matrix;
+  f.context.document.getElementById = id => id === 'internal-profile-brand-color' ? {
+    setAttribute(name, value) { if (name === 'values') matrix = value.trim().split(/\s+/).map(Number); },
+  } : null;
+  const paintedColor = () => Buffer.from([4, 9, 14].map(i => Math.round(matrix[i] * 255))).toString('hex');
   const open = internalAccent => f.bridge.openInternalProfileMessage(f.event({
     data: { ...f.event().data, profile: { ...profile, internalAccent } },
   }));
   await open('#d8aa42');
+  assert.equal(paintedColor(), 'd8aa42');
+  assert.deepEqual(matrix.slice(15), [0, 0, 0, 1, 0]);
+  assert.equal(f.body.style.values['--internal-request-ink'], 'brightness(0)');
   assert.equal(f.body.style.values['--profile-media-tab-indicator-image'], 'linear-gradient(#d8aa42, #d8aa42)');
   assert.equal(f.body.style.values['--internal-profile-accent'], '#d8aa42');
   assert.equal(f.body.style.values['--internal-profile-on-accent'], '#050507');
   await open('#2b9caa');
+  assert.equal(paintedColor(), '2b9caa');
   assert.equal(f.body.style.values['--profile-media-tab-indicator-image'], 'linear-gradient(#2b9caa, #2b9caa)');
   assert.equal(f.body.style.values['--internal-profile-accent'], '#2b9caa');
   assert.equal(f.opens.length, 1, 'changing the saved accent does not reopen the profile');
@@ -144,12 +153,16 @@ test('Internal tabs and location pins follow the saved accent, update in place a
   assert.equal(f.body.style.values['--internal-profile-on-accent'], '#ffffff');
   for (const invalid of [null, '', 'red', '#ffffff; background: url(https://foreign.invalid)', '#12345']) {
     await open(invalid);
+    assert.equal(paintedColor(), '6d28ff');
+    assert.equal(f.body.style.values['--internal-request-ink'], undefined);
     assert.equal(f.body.style.values['--profile-media-tab-indicator-image'], undefined);
     assert.equal(f.body.style.values['--internal-profile-accent'], undefined);
     assert.equal(f.body.style.values['--internal-profile-on-accent'], undefined);
   }
   await open('#d8aa42');
   f.bridge.closeInternalProfileFrame();
+  assert.equal(paintedColor(), '6d28ff');
+  assert.equal(f.body.style.values['--internal-request-ink'], undefined);
   assert.equal(f.body.style.values['--profile-media-tab-indicator-image'], undefined);
   assert.equal(f.body.style.values['--internal-profile-accent'], undefined);
   assert.equal(f.body.style.values['--internal-profile-on-accent'], undefined);
@@ -795,7 +808,7 @@ test('signup and sign-in hand off to the parent without closing the embedded pro
 test('profile requests send one parent action, then share the confirmed status without resetting media', async () => {
   const f=fixture(); await f.bridge.openInternalProfileMessage(f.event());
   assert.match(f.bridge.internalProfileRequestActionsMarkup(f.bridge.profile()), /Request at Table 1/);
-  assert.match(f.bridge.internalProfileRequestActionsMarkup(f.bridge.profile()), /aria-busy="false">Request<span aria-hidden="true">›<\/span>/);
+  assert.match(f.bridge.internalProfileRequestActionsMarkup(f.bridge.profile()), /aria-busy="false"><span class="internal-request-label">Request<\/span><span aria-hidden="true">›<\/span>/);
   f.bridge.sendInternalTableRequest(); f.bridge.sendInternalTableRequest();
   assert.equal(f.messages.filter(([message])=>message.type==='mydancr:internal-table-request').length,1);
   const updated=f.event(); updated.data.profile={...profile,requestsTonight:3,requestStatus:'pending',requestId:id(8)}; updated.data.request.confirmed=true;
@@ -827,7 +840,7 @@ test('full-profile cancellation uses the exact request, blocks duplicates, and p
  await f.bridge.openInternalProfileMessage(f.event());
  assert.equal(f.opens.length,1,'Cancelling must not reset the media viewer');
  assert.match(f.bridge.internalProfileRequestActionsMarkup(f.bridge.profile()),/aria-label="Request at Table 1"/);
- assert.match(f.bridge.internalProfileRequestActionsMarkup(f.bridge.profile()),/>Request<span/);
+ assert.match(f.bridge.internalProfileRequestActionsMarkup(f.bridge.profile()),/class="internal-request-label">Request<\/span><span/);
  assert.doesNotMatch(f.bridge.internalProfileRequestActionsMarkup(f.bridge.profile()),/data-request-sent/);
 });
 

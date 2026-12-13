@@ -167,6 +167,39 @@ html.internal-profile-embed #profileBackdrop #profileModal .internal-profile-per
     }
   }
 }
+@media screen and (forced-colors: none) {
+  @layer dancr-palette.android-discovery {
+    html.internal-profile-embed[data-android-dimmed] #profileBackdrop #profileModal {
+      & .profile-venue-destination > [data-action-icon="pin"] > svg,
+      & .profile-modal-media-tabs::after,
+      & [data-internal-table-request]:enabled:not([data-request-sent], [aria-busy="true"])::before {
+        filter: url("#internal-profile-brand") !important;
+      }
+      & [data-internal-table-request]:enabled:not([data-request-sent], [aria-busy="true"])::before {
+        content: "" !important;
+        display: block !important;
+        position: absolute !important;
+        inset: 0 !important;
+        width: auto !important;
+        height: auto !important;
+        z-index: -1 !important;
+        border-radius: inherit !important;
+        border: 0 !important;
+        background: var(--internal-profile-accent, var(--dancr-color-brand-primary)) !important;
+        pointer-events: none !important;
+      }
+      & [data-internal-table-request]:enabled:not([data-request-sent], [aria-busy="true"]) {
+        isolation: isolate;
+        &:active::before { opacity: .85; }
+        & > span {
+          color: #fff !important;
+          -webkit-text-fill-color: currentColor !important;
+          filter: var(--internal-request-ink, none) !important;
+        }
+      }
+    }
+  }
+}
 html.internal-profile-embed .internal-profile-request { width: 100%; }
 /* The table request shares its club's saved accent with the roster cards. */
 @layer dancr-palette {

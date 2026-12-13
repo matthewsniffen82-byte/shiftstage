@@ -14693,7 +14693,6 @@ html:is(.is-android, .android-rendering, .is-samsung-browser, .samsung-rendering
       #results .home-discovery-feed-slide:not(.home-venue-discovery-slide) img.home-discovery-feed-photo.has-custom-photo,
       #profileBackdrop .modal-image.has-custom-photo:not(.is-video-media),
       #profileBackdrop .gallery .thumb img.portrait.has-custom-photo,
-      #profileBackdrop .profile-photo-viewer-slide-image,
       .public-profile-shell .profile-titlebar-avatar img,
       .public-profile-shell .profile-featured-photo[data-image-state="ready"],
       .public-profile-shell .profile-media-grid-item.is-photo img[data-image-state="ready"],
@@ -14709,10 +14708,17 @@ html:is(.is-android, .android-rendering, .is-samsung-browser, .samsung-rendering
     ) {
       filter: brightness(2.48) contrast(1.03) !important;
     }
+    /* The photo viewer moves to body. Its background photos normally use
+       1.14 exposure, including fullscreen, and lose half their brightness. */
+    html[data-android-dimmed] body.dancr-button-system #profilePhotoViewer
+      [data-profile-photo-card] > .profile-photo-viewer-slide-image.has-custom-photo {
+      filter: brightness(2.28) contrast(1.03) !important;
+    }
     html[data-android-dimmed] body.dancr-button-system :is(
       #results .home-dancer-grid-quick-follow svg,
       #results .home-dancer-grid-venue .venue-dot svg,
       #results .mydancr-refresh-button svg,
+      #profilePhotoViewer :is(.profile-media-card-back, .profile-photo-viewer-actions, .profile-media-control-options) svg,
       :is(#profileBackdrop, .public-profile-shell) :is(#modalClose, .public-profile-close,
         .profile-action-icon-control, .profile-media-tabs, .profile-photo-viewer-actions) svg
     ) {

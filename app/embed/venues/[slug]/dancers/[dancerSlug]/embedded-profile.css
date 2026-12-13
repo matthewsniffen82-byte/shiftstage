@@ -50,6 +50,22 @@ html body.dancr-button-system .venue-embed-profile-page :is(.profile-options-pan
 
 @media screen and (forced-colors: none) {
   @layer dancr-palette.venue-profile {
+    /* Keep the club-colored face flush with the button edge. Preserve the
+       separate focus outline for keyboard navigation. */
+    .venue-embed-profile-page[data-guest-dimmed]
+      button:is(.free-entry-cta, .profile-media-entry):enabled:not([aria-disabled="true"], .is-unavailable) {
+      border: 0 !important;
+      box-shadow: none !important;
+      background: transparent !important;
+      &::before {
+        border: 0 !important;
+        box-shadow: none !important;
+      }
+    }
+    .venue-embed-profile-page[data-guest-dimmed] .public-profile-shell .profile-venue-pin,
+    .venue-embed-profile-page[data-guest-dimmed] .public-profile-shell .profile-media-tabs::after {
+      filter: url("#venue-profile-accent") !important;
+    }
     /* Color only the button face. The label and chevron keep their own contrast
        in both the portrait and the full-screen media viewer. */
     html:is(.is-android, .is-samsung-browser) .venue-embed-profile-page

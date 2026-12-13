@@ -190,6 +190,8 @@
     return { isOpen: () => !!active };
   }
   function mount(document) {
+    if (/Android|SamsungBrowser|Linux.*Mobile/i.test(root.navigator?.userAgent || "") ||
+        root.navigator?.userAgentData?.platform === "Android") grid.watchAndroidDimming(document);
     applyTheme(document);
     const profileDialog = mountProfileDialog(document, () => { if (rosterExpired()) void load(); });
     const legacyAccent = document.body.dataset.accent;

@@ -28,26 +28,7 @@
       if (isAndroid) root.classList.add("is-android", "android-rendering");
       if (isSamsung) root.classList.add("is-samsung-browser", "samsung-rendering");
 
-      // The standalone directory runs without React. Use the same local white
-      // swatch as the dashboard to check for actual browser image dimming.
-      if ((isAndroid || isSamsung) && typeof document.createElement === "function") {
-        const swatch = document.createElement("img");
-        const measure = () => {
-          if (document.hidden || !swatch.complete || !swatch.naturalWidth) return;
-          try {
-            const canvas = document.createElement("canvas");
-            canvas.width = canvas.height = 1;
-            const paint = canvas.getContext("2d");
-            if (!paint) return;
-            paint.drawImage(swatch, 0, 0, 1, 1);
-            const [r, g, b, a] = paint.getImageData(0, 0, 1, 1).data;
-            if (a === 255) root.toggleAttribute("data-android-dimmed", Math.max(r, g, b) < 235);
-          } catch { /* Leave normal exposure in place if canvas reads are blocked. */ }
-        };
-        swatch.onload = measure;
-        swatch.src = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"><rect width="1" height="1" fill="white"/></svg>');
-        document.addEventListener("visibilitychange", measure);
-      }
+      if (isAndroid || isSamsung) window.MydancrDancerGrid?.watchAndroidDimming?.(document);
 
       window.__dancrApplyDeviceClasses = () => {
         const body = document.body;

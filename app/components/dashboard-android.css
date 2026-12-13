@@ -37,9 +37,19 @@
       color: var(--dash-secondary) !important;
     }
     html[data-android-dimmed] .dashboard-shell-venue :is(.venue-page-preview p, .venue-refresh-control small,
-        .venue-roster-content > small, .venue-roster-results, .venue-roster-controls label) {
+        .venue-roster-content > small, .venue-roster-results, .venue-roster-controls label,
+        .venue-guest-date-controls label, .venue-ride-filter, .venue-guest-empty p,
+        .venue-pickup-preview > p:not([class], [role])) {
       color: rgb(255 255 255 / 72%) !important;
       -webkit-text-fill-color: currentColor !important;
+    }
+    html[data-android-dimmed] .dashboard-shell-venue .venue-guest-toolbar .venue-search-form label {
+      color: rgb(255 255 255 / 83%) !important;
+      -webkit-text-fill-color: currentColor !important;
+    }
+    html[data-android-dimmed] .dashboard-shell-venue .venue-pickup-preview > .dashboard-primary-action {
+      color: #fff !important;
+      -webkit-text-fill-color: #fff !important;
     }
     html[data-android-dimmed] :is(.dashboard-shell, .admin-shell, .vip-dashboard-shell, .ir-staff, .pickup-inbox)
       :is(input, textarea)::placeholder {
@@ -53,6 +63,7 @@
         .customer-saved-filters, .dancer-daily-card, .dancer-workspace-card, .dancer-media-library-card,
         .dancer-media-identity-controls, .venue-publication-panel, .venue-workspace-summary,
         .venue-dashboard-section:not(.venue-roster-panel), .venue-auto-category, .venue-guest-list,
+        .venue-guest-tab-panel, .venue-guest-scroll, .venue-vip-tabs, .venue-guest-count, .venue-vip-count,
         .venue-guests-tabs, .venue-roster-tabs, .venue-nfc-roster, .venue-analytics-period, .admin-panel, .admin-workspace-card,
         .admin-media-dancer-card, .pilot-card, .pilot-kpi, .vip-panel:not(.vip-request-featured), .vip-summary-card,
         .vip-card, .vip-request:not(.vip-request-featured), .ir-panel, .notification-panel, .dashboard-menu-panel,
@@ -74,6 +85,29 @@
     html[data-android-dimmed] .dashboard-shell-venue :is(.venue-workspace-tabs, .venue-roster-tabs,
         .venue-guests-tabs, .venue-analytics-period) > button::before {
       content: none !important;
+    }
+    /* Tonight uses different control faces for admissions and VIP visit filters.
+       Restore the face below the label, keeping counts and focus rings separate. */
+    html[data-android-dimmed] .dashboard-shell-venue .venue-guest-filters button[aria-pressed="false"]::before {
+      background-image: var(--android-control) !important;
+    }
+    html[data-android-dimmed] .dashboard-shell-venue .venue-vip-request-filters button[aria-pressed="false"]::before {
+      /* The inactive request filter uses #08080c. */
+      background-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADElEQVQImWMQEJAAAABsADn1QV95AAAAAElFTkSuQmCC") !important;
+    }
+    html[data-android-dimmed] .dashboard-shell-venue .venue-vip-tabs button[aria-selected="false"] {
+      background-image: var(--android-button) !important;
+    }
+    html[data-android-dimmed] .dashboard-shell-venue .venue-guest-empty::before {
+      /* Preserve the existing inbox mask and its muted gray. */
+      background-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADElEQVQImWNYtGgNAAPaAfEKwSb/AAAAAElFTkSuQmCC") !important;
+      filter: brightness(2);
+    }
+    html[data-android-dimmed] .dashboard-shell-venue .venue-live-pill:not(.is-draft) {
+      background-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADElEQVQImWOQslEDAADwAH0SOp1LAAAAAElFTkSuQmCC") !important;
+    }
+    html[data-android-dimmed] .dashboard-shell-venue .venue-tonight-summary > a.is-live {
+      filter: brightness(1.16);
     }
     html[data-android-dimmed] :is(.dashboard-shell, .admin-shell, .vip-dashboard-shell)
       :is(.customer-nav-count, .admin-workspace-count, .venue-tab-count:not([data-attention="true"]),
@@ -144,6 +178,9 @@
         > button:is([aria-current="page"], [aria-selected="true"]),
       .vip-dashboard-shell .vip-roster-filters button[aria-pressed="true"],
       .dashboard-shell-venue .venue-roster-filters button[aria-pressed="true"],
+      .dashboard-shell-venue .venue-guest-toolbar .venue-search-form button[type="submit"],
+      .dashboard-shell-venue :is(.venue-guest-filters, .venue-vip-request-filters) button[aria-pressed="true"],
+      .dashboard-shell-venue .venue-vip-tabs button[aria-selected="true"],
       .dashboard-shell-dancer .dancer-profile-public-link,
       .ir-staff .ir-consent-dialog .ir-consent-actions button:not(.ir-secondary),
       dialog:has([data-dashboard-messages]) nav button[aria-pressed="true"],

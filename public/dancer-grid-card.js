@@ -80,5 +80,26 @@
     template.innerHTML = markup;
     syncChildren(container, template.content);
   }
-  root.MydancrDancerGrid = Object.freeze({ render, escape, update });
+  // Both standalone directories use this local white swatch. The club embed
+  // runs without the homepage's device bootstrap or the React dashboard.
+  function watchAndroidDimming(document) {
+    if (typeof document.createElement !== "function") return;
+    const swatch = document.createElement("img");
+    const measure = () => {
+      if (document.hidden || !swatch.complete || !swatch.naturalWidth) return;
+      try {
+        const canvas = document.createElement("canvas");
+        canvas.width = canvas.height = 1;
+        const paint = canvas.getContext("2d");
+        if (!paint) return;
+        paint.drawImage(swatch, 0, 0, 1, 1);
+        const [r, g, b, a] = paint.getImageData(0, 0, 1, 1).data;
+        if (a === 255) document.documentElement.toggleAttribute("data-android-dimmed", Math.max(r, g, b) < 235);
+      } catch { /* Leave normal exposure in place if canvas reads are blocked. */ }
+    };
+    swatch.onload = measure;
+    swatch.src = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"><rect width="1" height="1" fill="white"/></svg>');
+    document.addEventListener("visibilitychange", measure);
+  }
+  root.MydancrDancerGrid = Object.freeze({ render, escape, update, watchAndroidDimming });
 })(window);
