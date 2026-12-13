@@ -1,5 +1,29 @@
 @layer dancr-dashboard {
-  .vip-dashboard-shell { --vip-champagne: #d8ba7a; }
+  /* Keep the lounge's neutral text and icons separate from invitations and club tools. */
+  .vip-dashboard-shell {
+    --vip-champagne: #d8ba7a;
+    --dancr-color-text-primary: #fff;
+    --dancr-color-text-body: #e8e8e8;
+    --dancr-color-text-secondary: #c4c4c4;
+    --dancr-color-text-muted: #a8a8a8;
+    --dancr-color-icon-accent: var(--dancr-color-text-secondary);
+    --dancr-color-icon-accent-small: var(--dancr-color-text-muted);
+    --dancr-color-icon-accent-active: var(--dancr-color-text-primary);
+    --vip-gold: var(--vip-champagne) !important;
+    color: var(--dash-main) !important;
+    background: var(--dancr-color-background) !important;
+  }
+  .vip-dashboard-shell :is(.vip-link-action, .vip-actions a, .vip-date-grid label) {
+    color: var(--dash-copy) !important;
+  }
+  .vip-dashboard-shell :is(.vip-step-heading > span, .vip-summary-card > span[aria-hidden]) {
+    color: var(--dash-secondary) !important;
+  }
+  .vip-dashboard-shell :is(.vip-memberships, .vip-plan-heading) .vip-badge,
+  .vip-dashboard-shell .vip-dashboard-footer > span { color: var(--vip-champagne) !important; }
+  .vip-dashboard-shell :is(button, a, input, select, textarea, summary):focus-visible {
+    outline-color: var(--vip-champagne) !important;
+  }
   .vip-dashboard-shell .dashboard-identity-avatar .vip-identity-mark {
     color: var(--vip-champagne) !important;
     background: rgb(216 186 122 / 8%) !important;

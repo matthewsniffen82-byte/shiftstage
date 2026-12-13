@@ -34,13 +34,26 @@ test('VIP primary actions retain the shared brand color and keyboard focus', () 
   assert.match(declarations(rule(polish, 'body.dancr-button-system #vip-dashboard :is(button, a, input, select, textarea):focus-visible')).outline, /^2px solid/);
 });
 
+test('VIP uses neutral text for counts and alerts and champagne accents for membership', () => {
+  const appearance = styles('vip-appearance.css');
+  const shell = declarations(rule(appearance, '.vip-dashboard-shell'));
+  assert.equal(shell['--vip-champagne'], '#d8ba7a');
+  assert.equal(shell['--vip-gold'], 'var(--vip-champagne)');
+  for (const role of ['body', 'secondary', 'muted']) {
+    assert.match(shell['--dancr-color-text-' + role], /^#([a-f0-9]{2})\1\1$/i, role);
+  }
+  const prefix = 'body.dancr-button-system #vip-dashboard ';
+  assert.equal(declarations(rule(polish, prefix + '.vip-filter-count')).color, 'var(--dancr-color-text-secondary)');
+  assert.equal(declarations(rule(styles('vip-working-alerts.css'), '#vip-dashboard .vip-updates .notification-row em')).color, 'var(--dancr-color-text-secondary)');
+});
+
 test('VIP selection PNGs retain distinct neutral plus/check pixels and preserve checkbox states', async () => {
   const icon = declarations(rule(premium, '.vip-dashboard-shell .vip-selection-icon'));
   assert.equal(icon.width, '21px'); assert.equal(icon.height, '21px');
   assert.equal(declarations(rule(premium, '.vip-dashboard-shell .vip-dancer-select input:disabled + .vip-selection-icon')).opacity, '.5');
   assert.match(declarations(rule(premium, '.vip-dashboard-shell .vip-dancer-select input:focus-visible + .vip-selection-icon')).outline, /^2px solid/);
   assert.equal(declarations(rule(premium, '.vip-dashboard-shell .vip-dancer-select input')).appearance, 'none');
-  assert.equal(declarations(rule(library, 'body.dancr-button-system #vip-dashboard .vip-library-request svg')).fill, '#17111f');
+  assert.equal(declarations(rule(library, 'body.dancr-button-system #vip-dashboard .vip-library-request svg')).fill, 'var(--dancr-color-background)');
   const ui=plannerHarness();
   const selection=ui.nodes().find(node=>node.props?.className==='vip-dancer-select');
   const input=ui.nodes(selection).find(node=>node.type==='input');

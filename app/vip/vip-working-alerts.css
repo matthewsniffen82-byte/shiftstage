@@ -1,16 +1,32 @@
-body.dancr-button-system #vip-dashboard .vip-roster-filters[role=group] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+body.dancr-button-system #vip-dashboard .vip-roster-filters[role=group] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  background: linear-gradient(var(--dancr-color-background), var(--dancr-color-background));
+  border-radius: 8px;
+}
 body.dancr-button-system #vip-dashboard .vip-roster-filters[role=group] button:nth-child(n) { grid-column: auto; }
-body.dancr-button-system #vip-dashboard { --vip-nav-height: 80px; --vip-roster-header-height: 220px; }
+body.dancr-button-system #vip-dashboard { --vip-nav-height: 80px; --vip-roster-header-height: 220px; --vip-chooser-gap: 8px; }
 body.dancr-button-system #vip-dashboard .vip-dashboard-nav { top: env(safe-area-inset-top, 0px); }
+/* Mask the scrolling photos between the pinned controls without resizing the tabs. */
+@media (min-height: 501px) {
+  #vip-dashboard .vip-dashboard-nav:has([aria-controls="vip-panel-plan"][aria-current="page"])::after {
+    content: "";
+    position: absolute;
+    inset: 100% 0 auto;
+    height: var(--vip-chooser-gap);
+    background: var(--dancr-color-background);
+    pointer-events: none;
+  }
+}
 body.dancr-button-system #vip-dashboard .vip-roster-header {
-  position: sticky; top: calc(env(safe-area-inset-top, 0px) + var(--vip-nav-height)); z-index: 4;
+  position: sticky; top: calc(env(safe-area-inset-top, 0px) + var(--vip-nav-height) + var(--vip-chooser-gap)); z-index: 4;
   padding-block: 4px; box-shadow: none;
   /* Image-backed colors avoid Android recoloring the separator into a gray strip. */
   background: linear-gradient(var(--dancr-color-border), var(--dancr-color-border)) top / 100% 1px no-repeat, linear-gradient(var(--dancr-color-surface-card), var(--dancr-color-surface-card));
 }
 body.dancr-button-system #vip-dashboard .vip-dancers { max-height: none; overflow: visible; overscroll-behavior-y: auto; }
 body.dancr-button-system #vip-dashboard :is(.vip-dancer, .vip-dancer a, .vip-dancer button, .vip-dancer input) {
-  scroll-margin-top: calc(env(safe-area-inset-top, 0px) + var(--vip-nav-height) + var(--vip-roster-header-height) + 24px);
+  scroll-margin-top: calc(env(safe-area-inset-top, 0px) + var(--vip-nav-height) + var(--vip-chooser-gap) + var(--vip-roster-header-height) + 24px);
   scroll-margin-bottom: calc(120px + env(safe-area-inset-bottom, 0px));
 }
 body.dancr-button-system #vip-dashboard :is(.vip-roster-panel, .vip-visit-panel, .vip-confirmation) {
@@ -41,8 +57,8 @@ body.dancr-button-system #vip-dashboard :is(.vip-roster-panel, .vip-visit-panel,
 #vip-dashboard .vip-updates .notification-toolbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
 #vip-dashboard .vip-updates h2 { margin: 0; font-size: 22px; }
 #vip-dashboard .vip-updates .notification-list { display: grid; gap: 0; margin-top: 16px; }
-#vip-dashboard .vip-updates .notification-row { display: grid; gap: 8px; padding: 16px 0; border: 0; border-bottom: 1px solid var(--dancr-color-border); border-radius: 0; background: transparent; color: #f5effa; text-decoration: none; overflow-wrap: anywhere; }
+#vip-dashboard .vip-updates .notification-row { display: grid; gap: 8px; padding: 16px 0; border: 0; border-bottom: 1px solid var(--dancr-color-border); border-radius: 0; background: transparent; color: var(--dancr-color-text-primary); text-decoration: none; overflow-wrap: anywhere; }
 #vip-dashboard .vip-updates .notification-row.read { opacity: .7; }
-#vip-dashboard .vip-updates .notification-row-meta { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; font-size: 12px; color: #bab0c5; }
+#vip-dashboard .vip-updates .notification-row-meta { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; font-size: 12px; color: var(--dancr-color-text-muted); }
 #vip-dashboard .vip-updates .notification-row strong { min-width: 0; font-size: 15px; }
-#vip-dashboard .vip-updates .notification-row em { font-size: 13px; color: #c9a5ef; }
+#vip-dashboard .vip-updates .notification-row em { font-size: 13px; color: var(--dancr-color-text-secondary); }

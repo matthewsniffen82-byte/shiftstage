@@ -77,7 +77,10 @@ test('the dancer box sticks from its heading below safe-area-aware navigation in
   assert.equal(nav.top, 'env(safe-area-inset-top, 0px)');
   assert.equal(filters.position, undefined);
   assert.equal(header.position, 'sticky');
-  assert.equal(header.top, 'calc(env(safe-area-inset-top, 0px) + var(--vip-nav-height))');
+  assert.equal(values('body.dancr-button-system #vip-dashboard')['--vip-chooser-gap'], '8px');
+  assert.equal(header.top, 'calc(env(safe-area-inset-top, 0px) + var(--vip-nav-height) + var(--vip-chooser-gap))');
+  assert.equal(filters.gap, '6px');
+  assert.match(filters.background, /var\(--dancr-color-background\)/);
   assert.equal(header['z-index'], '4');
   assert.equal(header['padding-block'], '4px'); assert.equal(header['box-shadow'], 'none');
   assert.equal(header.background, 'linear-gradient(var(--dancr-color-border), var(--dancr-color-border)) top / 100% 1px no-repeat, linear-gradient(var(--dancr-color-surface-card), var(--dancr-color-surface-card))');
@@ -87,7 +90,7 @@ test('the dancer box sticks from its heading below safe-area-aware navigation in
   const grid = values(prefix + '.vip-dancers');
   assert.equal(grid['max-height'], 'none'); assert.equal(grid.overflow, 'visible'); assert.equal(grid['overscroll-behavior-y'], 'auto');
   const tile = values(prefix + ':is(.vip-dancer, .vip-dancer a, .vip-dancer button, .vip-dancer input)');
-  assert.match(tile['scroll-margin-top'], /var\(--vip-nav-height\).*var\(--vip-roster-header-height\)/);
+  assert.match(tile['scroll-margin-top'], /var\(--vip-nav-height\).*var\(--vip-chooser-gap\).*var\(--vip-roster-header-height\)/);
   assert.match(tile['scroll-margin-bottom'], /120px.*safe-area-inset-bottom/);
   const confirmation = values(prefix + ':is(.vip-roster-panel, .vip-visit-panel, .vip-confirmation)');
   assert.equal(confirmation['scroll-margin-top'], 'calc(env(safe-area-inset-top, 0px) + var(--vip-nav-height) + 16px)');

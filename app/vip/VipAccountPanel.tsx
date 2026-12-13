@@ -199,24 +199,24 @@ export default function VipAccountPanel({ account, onAccountChange }: {
         .vip-credentials-account-details-heading h2 { margin: 0; }
         .vip-credentials-account-details-heading .account-status-pill { flex: 0 0 auto; font-size: 10px; text-transform: capitalize; }
         .vip-credentials-account-details .vip-credentials-account-email { display: grid; gap: 5px; }
-        .vip-credentials-account-email > span { color: #aaa4b8; font-size: 12px; }
-        .vip-credentials-account-email > strong { color: #f5f2fa; font-size: 16px; line-height: 1.4; overflow-wrap: anywhere; }
+        .vip-credentials-account-email > span { color: var(--dancr-color-text-muted); font-size: 12px; }
+        .vip-credentials-account-email > strong { color: var(--dancr-color-text-primary); font-size: 16px; line-height: 1.4; overflow-wrap: anywhere; }
         .vip-credentials-account-details .vip-credentials-credential-options { display: grid; grid-template-columns: minmax(0, 1fr); gap: 9px; }
         .vip-credentials-dropdown { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; }
-        body.dancr-button-system .vip-credentials-account-details button.vip-credentials-credential-option { display: flex !important; align-items: center !important; justify-content: flex-start !important; gap: 11px !important; width: 100% !important; min-width: 0 !important; min-height: 54px !important; padding: 11px 13px !important; border: 1px solid var(--dancr-color-border) !important; border-radius: 12px !important; background: rgba(48, 48, 56, 0.06) !important; color: #f2ebfc !important; box-shadow: none !important; font-size: 14px !important; }
+        body.dancr-button-system .vip-credentials-account-details button.vip-credentials-credential-option { display: flex !important; align-items: center !important; justify-content: flex-start !important; gap: 11px !important; width: 100% !important; min-width: 0 !important; min-height: 54px !important; padding: 11px 13px !important; border: 1px solid var(--dancr-color-border) !important; border-radius: 12px !important; background: rgba(48, 48, 56, 0.06) !important; color: var(--dancr-color-text-body) !important; box-shadow: none !important; font-size: 14px !important; }
         .vip-credentials-credential-icon, .vip-credentials-credential-chevron { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
-        .vip-credentials-credential-icon { color: #aaa6b5; }
+        .vip-credentials-credential-icon { color: var(--dancr-color-text-secondary); }
         .vip-credentials-credential-chevron { margin-left: auto; width: 16px; }
         .vip-credentials-dropdown .vip-credentials-credential-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-top: 8px; padding: 14px; border: 1px solid var(--dancr-color-border); border-radius: 12px; background: var(--dancr-color-surface-card); }
         .vip-credentials-credential-form h3 { margin: 0; font-size: 17px; }
-        .vip-credentials-credential-form > p { margin: 0; color: #aaa4b8; font-size: 13px; line-height: 1.5; }
-        .vip-credentials-credential-form label { display: grid; gap: 8px; font-size: 13px; color: #e3ddea; }
+        .vip-credentials-credential-form > p { margin: 0; color: var(--dancr-color-text-muted); font-size: 13px; line-height: 1.5; }
+        .vip-credentials-credential-form label { display: grid; gap: 8px; font-size: 13px; color: var(--dancr-color-text-body); }
         .vip-credentials-credential-field { display: grid; gap: 8px; min-width: 0; }
         .vip-credentials-credential-form input { box-sizing: border-box; width: 100%; min-width: 0; min-height: 48px; padding: 12px; border: 1px solid var(--dancr-color-border); border-radius: 10px; background: var(--dancr-color-control-secondary); color: #fff; font-size: 16px; }
         .vip-credentials-credential-form input:focus-visible, .vip-credentials-credential-options button:focus-visible { outline: 2px solid var(--dancr-color-brand-primary); outline-offset: 2px; }
         .vip-credentials-password-control { position: relative; min-width: 0; }
         .vip-credentials-credential-form .vip-credentials-password-control input { padding-right: 56px; }
-        body.dancr-button-system .vip-credentials-password-control button.vip-credentials-password-toggle { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); display: grid !important; place-items: center; width: 44px !important; min-width: 44px !important; height: 44px !important; min-height: 44px !important; margin: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 8px !important; background: transparent !important; box-shadow: none !important; color: #aaa6b5 !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+        body.dancr-button-system .vip-credentials-password-control button.vip-credentials-password-toggle { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); display: grid !important; place-items: center; width: 44px !important; min-width: 44px !important; height: 44px !important; min-height: 44px !important; margin: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 8px !important; background: transparent !important; box-shadow: none !important; color: var(--dancr-color-text-secondary) !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
         .vip-credentials-password-toggle svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
         .vip-credentials-password-toggle:focus-visible { outline: 2px solid var(--dancr-color-brand-primary); outline-offset: -2px; }
         .vip-credentials-credential-form-actions { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 9px; }
@@ -225,7 +225,7 @@ export default function VipAccountPanel({ account, onAccountChange }: {
         .vip-credentials-credential-feedback.is-error { color: #fda4af; }
         .vip-account-deletion { margin-top: 24px; padding-top: 20px; border-top: 1px solid rgba(251,113,133,.22); }
         .vip-account-deletion h3 { margin: 0; font-size: 16px; color: #fda4af; }
-        .vip-account-deletion p { margin: 10px 0 16px; color: #aaa4b8; font-size: 13px; line-height: 1.6; }
+        .vip-account-deletion p { margin: 10px 0 16px; color: var(--dancr-color-text-muted); font-size: 13px; line-height: 1.6; }
         body.dancr-button-system #vip-dashboard .vip-account-deletion button.vip-delete-button { background: #30171f !important; border: 1px solid #a74b64 !important; color: #ffd4df !important; box-shadow: none !important; }
         .vip-account-deletion .vip-delete-form { margin-top: 16px; padding: 16px; border: 1px solid #734052; border-radius: 12px; background: var(--dancr-color-surface-card); gap: 12px; }
         .vip-delete-form > p { margin: 0; color: #ffd4df; }
