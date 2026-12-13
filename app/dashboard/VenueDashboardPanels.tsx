@@ -341,7 +341,7 @@ export function VenuePanel({
     ? `/?city=${encodeURIComponent(venueCity)}&venue=${encodeURIComponent(venueSlug)}&venue_preview=1`
     : "";
   return (
-    <VenueProfileProvider>
+    <VenueProfileProvider venueName={String(profile?.name || "")} affiliations={initialAffiliations as VenueDancerAffiliation[]} workingNow={workingNow}>
       <div className="venue-workspace-toolbar">
         <nav className="venue-workspace-tabs" aria-label="Club workspace" role="tablist">
           {([

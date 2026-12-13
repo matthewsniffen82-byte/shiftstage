@@ -1863,6 +1863,24 @@ test("a venue card starts one profile read on press and the click takes over the
   assert.equal(calls.length, 2, "future refreshes still use fresh data");
 });
 
+test("club cards show the matching dancer's details while the authorized profile is pending", async t => {
+  const app = harness(() => new Promise(() => {}), {
+    component: "VenueProfileProvider", session: { accessToken: "staff", account: { role: "venue" } },
+    props: { venueName: "Club", workingNow: [{ dancerId: "first" }],
+      affiliations: [{ dancerId: "first", status: "active", dancer: { city: "Las Vegas" } }] },
+  });
+  t.after(() => app.unmount()); await app.mount();
+  const dialog = () => find(app.render(), node => node.type?.name === "ClubProfileDialog").props;
+  app.render().props.value.open({ id: "first", stageName: "First" });
+  assert.equal(dialog().profile, null);
+  assert.equal(dialog().loadingIdentity.venueName, "Club");
+  assert.equal(dialog().loadingIdentity.city, "Las Vegas");
+  assert.equal(dialog().loadingIdentity.workingNow, true);
+  app.render().props.value.open({ id: "second", stageName: "Second", workingNow: false });
+  assert.equal(dialog().loadingIdentity.city, undefined);
+  assert.equal(dialog().loadingIdentity.workingNow, false);
+});
+
 test("shared venue preparation drops scrolls, abandoned presses and mismatched dancers or sessions", async t => {
   const calls = [];
   const app = harness((url, options) => {

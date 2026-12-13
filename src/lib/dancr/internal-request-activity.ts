@@ -15,7 +15,7 @@ export async function internalOpenRequests(client: SupabaseClient, venueId: stri
 }
 
 /** Call only after the dancer and venue have passed Internal roster authorization. */
-export async function internalRequestsTonight(client: SupabaseClient, venueId: string, dancerId: string) {
+export async function internalRequestShift(client: SupabaseClient, venueId: string, dancerId: string) {
   const { data: shift, error } = await client.from("shifts")
     .select("checked_in_at,location_verification_expires_at")
     .eq("venue_id", venueId).eq("dancer_id", dancerId).eq("status", "posted")
@@ -23,6 +23,10 @@ export async function internalRequestsTonight(client: SupabaseClient, venueId: s
     .eq("location_status", "club_confirmed").gt("location_verification_expires_at", new Date().toISOString())
     .order("checked_in_at", { ascending: false }).limit(1).maybeSingle();
   if (error) throw error;
+  return shift;
+}
+
+export async function internalRequestsTonight(client: SupabaseClient, venueId: string, dancerId: string, shift: Awaited<ReturnType<typeof internalRequestShift>>) {
   if (!shift) return 0;
   // Saved rows are unique by table + request key. Replayed submissions cannot
   // inflate the count. Count sent requests, including ones staff have finished.

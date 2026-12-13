@@ -26,7 +26,8 @@ function fixture(props = {}, request = async () => ({}), sameSession = () => tru
   const children = { type: "Dashboard", props: { children: "Unfinished form" } };
   const render = () => { cursor = 0; return exports.CustomerProfileViewer({ children, ...props }); };
   const link = { href: "https://example.invalid/?city=Las+Vegas&profile=star", target: "", hasAttribute: () => false,
-    dataset: { profileId: id, profileName: "Star" }, querySelector: () => ({ currentSrc: "https://example.invalid/card.jpg" }) };
+    dataset: { profileId: id, profileName: "Star", profileCity: "Las Vegas", profileWorking: "true", profileVenue: "Club" },
+    querySelector: () => ({ currentSrc: "https://example.invalid/card.jpg" }) };
   const event = overrides => ({ button: 0, target: new Element(link), defaultPrevented: false, preventDefault() { this.defaultPrevented = true; }, ...overrides });
   return { render, event, link, children };
 }
@@ -46,6 +47,9 @@ test("all customer cards use one warm viewer and keep the dashboard mounted", ()
   assert.equal(viewer.publicSlug, "star");
   assert.equal(viewer.loadingIdentity.sourceCard, f.link, "animate from the tapped dashboard card");
   assert.equal(viewer.loadingIdentity.photoUrl, "https://example.invalid/card.jpg");
+  assert.equal(viewer.loadingIdentity.city, "Las Vegas");
+  assert.equal(viewer.loadingIdentity.venueName, "Club");
+  assert.equal(viewer.loadingIdentity.workingNow, true);
   viewer.onClose();
   assert.equal(f.render().props.children[2].props.profileId, "");
   assert.equal(f.render().props.children[0].props.children, f.children);

@@ -45,6 +45,8 @@ test('VIP card intent prepares the profile and opening hands off the already dis
   ui.render();
   assert.equal(ui.profileViewer().props.loadingIdentity.photoUrl, photo);
   assert.equal(ui.profileViewer().props.loadingIdentity.sourceCard, sourceCard);
+  assert.equal(ui.profileViewer().props.loadingIdentity.venueName, venues[0].name);
+  assert.equal(ui.profileViewer().props.loadingIdentity.workingNow, true);
   ui.profileViewer().props.onClose(); ui.render();
   assert.equal(ui.planner().props.draft.selected.length, 0);
   ui.unmount();

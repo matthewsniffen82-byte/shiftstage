@@ -34,6 +34,8 @@ export function CustomerProfileViewer({ children, saved, onSavedChange }: { chil
     setError("");
     const follow = saved?.follows?.find(item => (item.dancerId || item.dancer?.id) === id);
     setSelection({ id, slug, sourceCard: link, stageName: link.dataset.profileName || "Dancer", photoUrl: image?.currentSrc || image?.src || "",
+      city: link.dataset.profileCity || follow?.dancer?.city, venueName: link.dataset.profileVenue,
+      workingNow: link.dataset.profileWorking === undefined ? undefined : link.dataset.profileWorking === "true",
       actions: { following: !!follow, notificationsEnabled: follow?.notificationsEnabled === true,
         going: !!saved?.goingSignals?.some(item => item.shift?.dancer?.id === id && item.shift?.status === "posted") } });
   };

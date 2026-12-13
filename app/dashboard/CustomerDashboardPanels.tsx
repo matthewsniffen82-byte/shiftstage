@@ -533,11 +533,14 @@ function CustomerNightPanel({
           const portrait = <SavedCardImage image={dancer} name={String(dancer.stageName || "Dancer")} sizes="72px" />;
           return <article className="customer-night-card" key={item.shiftId} data-public-dancer-id={dancer.id}>
             <div className="customer-night-identity">
-              {dancer.slug ? <Link className="customer-night-portrait" href={customerDancerHref(dancer)} prefetch={false} data-profile-id={dancer.id} data-profile-name={dancer.stageName} aria-label={`Open ${dancer.stageName || "dancer"} profile`}>{portrait}</Link> : <div className="customer-night-portrait">{portrait}</div>}
+              {dancer.slug ? <Link className="customer-night-portrait" href={customerDancerHref(dancer)} prefetch={false} data-profile-id={dancer.id} data-profile-name={dancer.stageName}
+                data-profile-city={dancer.city} data-profile-working={shiftLabel === "Working now"} data-profile-venue={venue.name}
+                aria-label={`Open ${dancer.stageName || "dancer"} profile`}>{portrait}</Link> : <div className="customer-night-portrait">{portrait}</div>}
               <div className="customer-night-copy"><h3>{dancer.stageName || "Dancer"}</h3><p className="customer-night-date" data-working={shiftLabel === "Working now" || undefined}>{shiftLabel}</p></div>
             </div>
             <div className="customer-night-controls"><div className="customer-card-actions customer-night-actions">
-              {dancer.slug ? <Link href={customerDancerHref(dancer)} prefetch={false} data-profile-id={dancer.id} data-profile-name={dancer.stageName}>View profile</Link> : null}
+              {dancer.slug ? <Link href={customerDancerHref(dancer)} prefetch={false} data-profile-id={dancer.id} data-profile-name={dancer.stageName}
+                data-profile-city={dancer.city} data-profile-working={shiftLabel === "Working now"} data-profile-venue={venue.name}>View profile</Link> : null}
               <CustomerDirectionsButton dancerId={dancer.id} onDirections={onDirections} pending={Boolean(pendingAction)} venue={venue} />
             </div><details className="customer-card-menu" data-compact-menu name="customer-card-options"><summary className="dashboard-menu-trigger" aria-label={`Manage plan for ${dancer.stageName || "dancer"}`}><span className="dashboard-menu-dots" aria-hidden="true">•••</span></summary><div>
               {venue.slug ? <Link href={customerVenueHref(venue)}>Club page</Link> : null}
@@ -689,6 +692,7 @@ function FollowedDancerGridCard({
       aria-label={`Open ${dancerName} profile`}
       className="customer-followed-dancer-tile"
       href={customerDancerHref(dancer)} prefetch={false} data-profile-id={dancer.id} data-profile-name={dancer.stageName}
+      data-profile-city={dancer.city} data-profile-working={isWorkingNow} data-profile-venue={shift?.venue.name}
     >
       <SavedCardImage
         image={dancer}
@@ -764,7 +768,8 @@ function SavedVenueCard({
       <div className="club-card-lineup">
         {count ? <span className="home-venue-discovery-lineup club-lineup" role="group" aria-label={`${count} ${count === 1 ? "dancer" : "dancers"} working now`}>
           <span className="club-lineup-label" aria-hidden="true"><strong>{count}</strong><span>now</span></span>
-          <span className="club-lineup-avatars">{visibleDancers.map(dancer => <Link key={dancer.id} className="home-venue-discovery-lineup-avatar venue-lineup-profile" href={customerDancerHref(dancer)} prefetch={false} data-profile-id={dancer.id} data-profile-name={dancer.stageName} data-dancer-avatar data-working-now="true" aria-label={`Open ${dancer.stageName}, working now`}>
+          <span className="club-lineup-avatars">{visibleDancers.map(dancer => <Link key={dancer.id} className="home-venue-discovery-lineup-avatar venue-lineup-profile" href={customerDancerHref(dancer)} prefetch={false} data-profile-id={dancer.id} data-profile-name={dancer.stageName}
+            data-profile-city={dancer.city} data-profile-working="true" data-profile-venue={venue.name} data-dancer-avatar data-working-now="true" aria-label={`Open ${dancer.stageName}, working now`}>
             <span data-dancer-avatar-border aria-hidden="true">
               {dancer.imageUrl ? <img className="venue-lineup-avatar-photo" src={dancer.imageUrl} srcSet={dancer.imageSrcSet || undefined} sizes="32px" width={64} height={64} style={{ objectPosition: `${dancer.imageFocalX ?? 50}% ${dancer.imageFocalY ?? 50}%` }} alt="" loading="lazy" decoding="async" data-image-state="loading" onLoad={event => { event.currentTarget.dataset.imageState = "ready"; }} onError={event => { event.currentTarget.dataset.imageState = "error"; }} /> : null}
               <span className="venue-lineup-avatar-initial">{customerInitials(dancer.stageName || "Dancer")}</span>

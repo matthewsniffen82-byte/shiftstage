@@ -8,7 +8,7 @@ import { deliverInternalRequestAlerts } from "@/src/lib/dancr/internal-request-a
 import { internalAvatarPath, internalAvatarPaths, internalMainPhotos } from "@/src/lib/dancr/internal-main-photo";
 import { getVenueGuestColors } from "@/src/lib/dancr/venue-guest-colors";
 import { serveInternalMedia } from "@/src/lib/dancr/internal-media-delivery";
-import { internalOpenRequests, internalRequestsTonight, internalTableRequestStates } from "@/src/lib/dancr/internal-request-activity";
+import { internalOpenRequests, internalRequestShift, internalRequestsTonight, internalTableRequestStates } from "@/src/lib/dancr/internal-request-activity";
 import { createHash } from "node:crypto";
 import { createAdminSupabaseClient } from "@/src/lib/supabase/admin";
 import { readBoundedJsonObject } from "@/src/lib/bounded-json-body";
@@ -76,7 +76,8 @@ export async function GET(request: Request, context: Context) {
     }
     // Media ownership and current roster eligibility can be read together after scope authorization.
     const [rawMembers, mediaResult] = await Promise.all([
-      vipVenueId !== null ? vipProfileMembers(admin, scope.venueId) : scope.link ? internalMembers(admin, scope.venueId) : venueRosterMembers(admin, scope.venueId),
+      vipVenueId !== null ? vipProfileMembers(admin, scope.venueId, path[0] === "profile" || path[0] === "avatar" ? path[1] : undefined)
+        : scope.link ? internalMembers(admin, scope.venueId) : venueRosterMembers(admin, scope.venueId),
       mediaQuery?.maybeSingle() ?? null,
     ]);
     if (mediaResult?.error) throw mediaResult.error;
@@ -88,8 +89,11 @@ export async function GET(request: Request, context: Context) {
     if ((media || path[0] === "profile") && !scopedMembers.length) return json({ ok: false, error: "Profile or media unavailable." }, 404);
     const ids = scopedMembers.map(member => member.id);
     const permissionRead = clubMediaPermissions(admin, scope.venueId, ids);
-    const [permissions, scopedMainPhotos] = await Promise.all([
+    // The shift window only needs roster access. Defer the actual request
+    // count until media eligibility passes, alongside the other details.
+    const [permissions, scopedMainPhotos, requestShift] = await Promise.all([
       permissionRead, internalMainPhotos(admin, ids, scope.venueId, permissionRead),
+      path[0] === "profile" && vipVenueId === null ? internalRequestShift(admin, scope.venueId, path[1]) : null,
     ]);
     const eligible = scopedMembers.filter(member => !(scope.link || vipVenueId !== null) || scopedMainPhotos.has(member.id));
     if (path[0] === "profile") {
@@ -102,7 +106,7 @@ export async function GET(request: Request, context: Context) {
         admin.from("dancer_photos").select("id,is_primary,is_pinned,sort_order,like_count").eq("dancer_id", path[1]).eq("review_status", "approved").order("is_pinned", { ascending: false }).order("is_primary", { ascending: false }).order("sort_order").limit(50),
         admin.from("social_links").select("platform,handle,url").eq("dancer_id", path[1]).eq("is_active", true),
         admin.from("mydancr_tv_videos").select("id,caption,duration_seconds,like_count,is_pinned,published_at,storage_path,moderation_details").eq("dancer_id", path[1]).eq("status", "approved").lte("published_at", new Date().toISOString()).or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`).order("published_at", { ascending: false }).limit(12),
-        vipVenueId !== null ? 0 : internalRequestsTonight(admin, scope.venueId, path[1]),
+        vipVenueId !== null ? 0 : internalRequestsTonight(admin, scope.venueId, path[1], requestShift),
         scope.link ? internalTableRequestStates(admin, scope.venueId, scope.link.id) : null,
         scope.link ? getVenueGuestColors(admin, scope.venueId) : null,
       ]);

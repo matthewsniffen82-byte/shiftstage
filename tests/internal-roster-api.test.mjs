@@ -189,16 +189,36 @@ test('after media permissions, roster ranking, request state, receipt, and color
  assert.equal((await response).status,200);
 });
 
-test('profile photo selection shares one permission read, then independent profile details load together', async () => {
+test('VIP profile reads only query the selected eligible dancer for identity and shifts', async () => {
+  const vip = {}, queries = [];
+  vm.runInNewContext(compile('src/lib/dancr/vip-profile.ts'), { exports: vip, require: () => ({}) });
+  const client = {
+    rpc: async () => ({ data: [{ id: id(5) }, { id: id(6) }] }),
+    from(table) {
+      return {
+        data: table === 'dancer_profiles' ? [{ id: id(5) }] : [],
+        select() { return this; }, eq() { return this; }, not() { return this; },
+        gt() { return this; }, is() { return this; },
+        in(column, ids) { queries.push([table, column, ...ids]); return this; },
+      };
+    },
+  };
+  assert.equal((await vip.vipProfileMembers(client, id(2), id(7))).length, 0);
+  assert.equal(queries.length, 0, 'ineligible dancer does not trigger additional reads');
+  assert.equal((await vip.vipProfileMembers(client, id(2), id(5)))[0].id, id(5));
+  assert.deepEqual(queries, [['dancer_profiles', 'id', id(5)], ['shifts', 'dancer_id', id(5)]]);
+});
+
+test('profile photo and shift selection run together before the remaining authorized details', async () => {
   let allowMedia, allowDetails;
   const media = new Promise(resolve => { allowMedia = resolve; });
   const details = new Promise(resolve => { allowDetails = resolve; });
   const started = [];
   const f = fixture({ beforeRead: async (name, columns) => {
-    if (name === 'club_public_media' || (name === 'dancer_photos' && columns.includes('storage_path'))) {
+    if (name === 'club_public_media' || name === 'shifts' || (name === 'dancer_photos' && columns.includes('storage_path'))) {
       started.push(name);
       await media;
-    } else if (['dancer_profiles', 'social_links', 'dancer_photos', 'mydancr_tv_videos', 'shifts', 'internal_roster_requests', 'guestColors'].includes(name)) {
+    } else if (['dancer_profiles', 'social_links', 'dancer_photos', 'mydancr_tv_videos', 'internal_roster_requests', 'guestColors'].includes(name)) {
       started.push(name);
       await details;
     }
@@ -206,10 +226,10 @@ test('profile photo selection shares one permission read, then independent profi
   const response = f.get(['profile', id(5)], '?token=' + id(3));
   try {
     await setImmediate();
-    assert.deepEqual(started.sort(), ['club_public_media', 'dancer_photos']);
+    assert.deepEqual(started.sort(), ['club_public_media', 'dancer_photos', 'shifts']);
     allowMedia();
     await setImmediate();
-    assert.deepEqual(started.slice(2).sort(), ['dancer_photos', 'dancer_profiles', 'guestColors', 'internal_roster_requests', 'mydancr_tv_videos', 'shifts', 'social_links']);
+    assert.deepEqual(started.slice(3).sort(), ['dancer_photos', 'dancer_profiles', 'guestColors', 'internal_roster_requests', 'mydancr_tv_videos', 'social_links']);
   } finally { allowMedia(); allowDetails(); }
   const body = await (await response).json();
   assert.equal(body.profile.stage_name, 'Aster');

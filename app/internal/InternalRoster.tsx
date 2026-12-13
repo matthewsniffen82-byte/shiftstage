@@ -6,6 +6,7 @@ import { InternalDashboardHelp } from "../components/DashboardHelp";
 
 import { createContext, useContext, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { DEMO_TABLE_REQUEST_COUNT } from "@/src/lib/dancr/venue-dashboard-demo";
+import type { VenueDancerAffiliation } from "@/src/lib/dancr/venue-roster";
 import { notifyVenueOperationsChanged } from "@/src/lib/dancr/venue-operations";
 import VenueAdminUtilities from "../dashboard/VenueAdminUtilities";
 import VenueGridImage from "../dashboard/VenueGridImage";
@@ -504,7 +505,8 @@ export function InternalRoster({ token, operationsOnly = false, sampleTableReque
 
   async function openProfile(dancer: Dancer, sourceCard?: HTMLButtonElement, tableRequest?: Profile["tableRequest"]) {
     const photoUrl = selectedCardPhoto(sourceCard);
-    const card = { id: dancer.id, stageName: dancer.stageName, photoUrl, sourceCard };
+    const card = { id: dancer.id, stageName: dancer.stageName, photoUrl, sourceCard,
+      venueName: snapshot?.venueName, workingNow: Date.parse(dancer.workingUntil) > Date.now() };
     if (!token && openVenueProfile) {
       openVenueProfile.open({ ...card, tableRequest });
       return;
@@ -753,7 +755,9 @@ export function InternalRoster({ token, operationsOnly = false, sampleTableReque
 }
 
 /** One warm discovery viewer serves every dancer card in a venue workspace. */
-export function VenueProfileProvider({ children }: { children: ReactNode }) {
+export function VenueProfileProvider({ children, venueName, affiliations, workingNow }: {
+  children: ReactNode; venueName?: string; affiliations?: VenueDancerAffiliation[]; workingNow?: Array<Record<string, unknown>>;
+}) {
   const [selection, setSelection] = useState<ProfileSelection | null>(null);
   const close = useCallback(() => setSelection(null), []);
   const { profile, error, fail, prepare, cancelPreparation } = useStaffProfile(selection?.id || "", !!selection, close, selection?.photoUrl);
@@ -770,10 +774,19 @@ export function VenueProfileProvider({ children }: { children: ReactNode }) {
   // Opening the dialog should not re-render every card subscribed to the provider.
   const actions = useMemo(() => ({ open: setSelection, prepare, cancelPreparation, syncTableRequests, syncRosterStatus, syncPerformanceScore }),
     [prepare, cancelPreparation, syncTableRequests, syncRosterStatus, syncPerformanceScore]);
+  // Results, requests and roster cards all share the dashboard's existing snapshot.
+  // This is display data only. The viewer still requires its own authorized read.
+  const affiliation = selection && affiliations?.find(item => item.dancerId === selection.id && item.status === "active");
+  const identity = selection && {
+    ...selection, venueName: selection.venueName || venueName,
+    city: selection.city || affiliation?.dancer?.city,
+    workingNow: selection.workingNow ?? (workingNow?.some(shift => shift.dancerId === selection.id)
+      ? true : affiliation?.workingUntil ? Date.parse(affiliation.workingUntil) > Date.now() : undefined),
+  };
   return <VenueProfileContext.Provider value={actions}>
     {children}
     {error ? <p role="status" className="ir-notice">{error}</p> : null}
-    <ClubProfileDialog prewarm profile={profile ? { ...profile, tableRequest: selection?.tableRequest, rosterStatus: selection?.rosterStatus, performanceScore: selection?.performanceScore } : null} profileId={selection?.id || ""} loadingIdentity={selection} onError={fail} onClose={close} />
+    <ClubProfileDialog prewarm profile={profile ? { ...profile, tableRequest: selection?.tableRequest, rosterStatus: selection?.rosterStatus, performanceScore: selection?.performanceScore } : null} profileId={selection?.id || ""} loadingIdentity={identity} onError={fail} onClose={close} />
   </VenueProfileContext.Provider>;
 }
 
@@ -860,7 +873,7 @@ function useStaffProfile(dancerId: string, open: boolean, onClose: () => void, p
   return { profile: open && profile?.id === dancerId ? profile : null, error, fail, prepare, cancelPreparation };
 }
 
-export function VenueRosterProfileButton({ dancerId, stageName, rosterStatus, performanceScore, children, className, ariaLabel }: { dancerId: string; stageName: string; rosterStatus?: Profile["rosterStatus"]; performanceScore?: Profile["performanceScore"]; children?: ReactNode; className?: string; ariaLabel?: string }) {
+export function VenueRosterProfileButton({ dancerId, stageName, city, workingNow, rosterStatus, performanceScore, children, className, ariaLabel }: { dancerId: string; stageName: string; city?: string; workingNow?: boolean; rosterStatus?: Profile["rosterStatus"]; performanceScore?: Profile["performanceScore"]; children?: ReactNode; className?: string; ariaLabel?: string }) {
   const openVenueProfile = useContext(VenueProfileContext);
   const syncRosterStatus = openVenueProfile?.syncRosterStatus;
   const syncPerformanceScore = openVenueProfile?.syncPerformanceScore;
@@ -882,7 +895,7 @@ export function VenueRosterProfileButton({ dancerId, stageName, rosterStatus, pe
     onPointerCancel={openVenueProfile?.cancelPreparation || cancelPreparation}
     onClick={event => {
       const sourceCard = event?.currentTarget;
-      const card = { id: dancerId, stageName, photoUrl: selectedCardPhoto(sourceCard), sourceCard, rosterStatus, performanceScore };
+      const card = { id: dancerId, stageName, city, workingNow, photoUrl: selectedCardPhoto(sourceCard), sourceCard, rosterStatus, performanceScore };
       if (openVenueProfile) openVenueProfile.open(card);
       else setSelection(card);
     }} aria-label={ariaLabel || `View ${stageName} profile`} aria-busy={open && !profile}>{children || "View profile"}</button>{error ? <small role="status">{error}</small> : null}{!openVenueProfile ? <ClubProfileDialog profile={profile ? { ...profile, rosterStatus, performanceScore } : null} profileId={open ? dancerId : ""} loadingIdentity={selection} onError={fail} onClose={close} /> : null}</div>;

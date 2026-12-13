@@ -16,11 +16,12 @@ export async function vipProfileScope(client: SupabaseClient, request: Request, 
     userId: auth.user.id, role: null, session: auth.session || null, link: null };
 }
 
-export async function vipProfileMembers(client: SupabaseClient, venueId: string): Promise<InternalMember[]> {
+export async function vipProfileMembers(client: SupabaseClient, venueId: string, targetId?: string): Promise<InternalMember[]> {
   const { data, error } = await client.rpc("vip_eligible_dancers", { p_venue: venueId });
   if (error) throw error;
   if (!data?.length) return [];
-  const ids = data.map((row: { id: string }) => row.id);
+  const ids = data.map((row: { id: string }) => row.id).filter((id: string) => targetId === undefined || id === targetId);
+  if (!ids.length) return [];
   const [profiles, shifts] = await Promise.all([
     client.from("dancer_profiles").select("id,stage_name,avatar_storage_path").in("id", ids).eq("is_incognito", false),
     client.from("shifts").select("dancer_id,location_verification_expires_at").in("dancer_id", ids).eq("venue_id", venueId)

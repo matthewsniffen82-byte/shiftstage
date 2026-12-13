@@ -60,7 +60,9 @@ test("a blank reusable viewer can warm up without receiving any private profile 
   const result = await fixture().get('?internal_profile=viewer');
   assert.equal(result.status, 200);
   assert.match(result.headers.get('cache-control'), /no-store/);
-  assert.doesNotMatch(await result.text(), new RegExp(id));
+  const html = await result.text();
+  assert.doesNotMatch(html, new RegExp(id));
+  assert.match(html, /html\.internal-profile-embed #profileBackdrop\.show #profileModal > \.profile-portrait-info > \.profile-portrait-copy\s*\{\s*animation: none !important;/, 'handoff never hides the visible details for a second entrance');
 });
 
 test("an unexpected source framing policy fails closed", async () => {

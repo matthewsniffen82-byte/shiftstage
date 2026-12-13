@@ -492,7 +492,9 @@ export default function VipDashboard({ account, onSignOut, signingOut, accountEr
     <footer className="vip-dashboard-footer"><span>MyDancr VIP</span><small>Private access. Plans confirmed by your club.</small></footer>
     <div className="vip-action-toast" role="status" aria-live="polite" aria-atomic="true">{actionFeedback?.message || ""}</div>
     <ClubProfileDialog key={`${account.id}:${venue?.id || ""}`} prewarm prefetchProfile={profileIntent || undefined} profile={null} profileId={selectedProfile?.id || ""} publicSlug={selectedProfile?.slug} vipVenueId={selectedProfile?.venueId}
-      publicActions={selectedProfile?.actions} loadingIdentity={selectedProfile}
+      publicActions={selectedProfile?.actions} loadingIdentity={selectedProfile && {
+        ...selectedProfile, venueName: venue?.name, workingNow: profileDancer?.working_now,
+      }}
       vipRequest={selectedProfile && !selectedProfile.requestId && view !== "requests" ? { added: draft.selected.includes(selectedProfile.id),
         disabled: disabled || loading || !draftsLoaded || !isVipRequestable(profileDancer),
         message: profileRequestError || (!isVipRequestable(profileDancer) ? "Only dancers working now at this club can be requested." : "") } : undefined}

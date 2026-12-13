@@ -116,8 +116,14 @@ for (const audience of ['VIP', 'customer dashboard', 'club dashboard', 'internal
     getBoundingClientRect: () => ({ left: 20, top: 200, right: 140, bottom: 400, width: 120, height: 200 }),
   };
   const props = { profileId: 'one', prewarm: true, profile: null, onClose() {},
-    loadingIdentity: { id: 'one', stageName: 'Demo Aria', photoUrl: 'https://example.invalid/aria.jpg', sourceCard } };
-  if (audience === 'VIP') props.vipVenueId = 'club';
+    loadingIdentity: { id: 'one', stageName: 'Demo Aria', photoUrl: 'https://example.invalid/aria.jpg', sourceCard,
+      venueName: 'Example Club', city: 'Las Vegas', workingNow: true, rosterStatus: 'Affiliated',
+      performanceScore: { value: 80, period: '7d', early: true } } };
+  if (audience === 'VIP') {
+    props.vipVenueId = 'club';
+    props.vipRequest = { added: false, disabled: true };
+    props.onVipRequest = () => assert.fail('opening a profile must never request a dancer');
+  }
   if (audience === 'customer dashboard') props.publicSlug = 'demo-aria';
   if (audience.startsWith('internal')) {
     props.token = 'guest-token';
@@ -129,7 +135,20 @@ for (const audience of ['VIP', 'customer dashboard', 'club dashboard', 'internal
   const portrait = opening(pending).props.children[0].props.children;
   assert.equal(portrait.props.src, props.loadingIdentity.photoUrl);
   assert.equal(portrait.props.fetchPriority, 'high');
-  assert.doesNotMatch(JSON.stringify(opening(pending)), /profile-titlebar-avatar|profile-titlebar-identity|spinner/, 'no temporary initials, shifting name or spinner');
+  const initial = JSON.stringify(opening(pending));
+  assert.equal(pending.props['aria-busy'], true);
+  assert.equal(opening(pending).props['aria-busy'], undefined, 'the shared details animation starts with the card');
+  for (const label of ['profile-titlebar-avatar', 'Demo Aria', 'Las Vegas', 'Working now', 'Example Club', 'Views today']) {
+    assert.ok(initial.includes(label), label);
+  }
+  assert.doesNotMatch(initial, /"DA"|spinner/, 'no initials or spinner');
+  assert.equal(initial.includes('Followers'), ['VIP', 'customer dashboard'].includes(audience));
+  assert.equal(initial.includes('Requests tonight'), audience !== 'customer dashboard');
+  assert.equal(initial.includes('Going'), audience === 'customer dashboard');
+  assert.equal(initial.includes('Affiliated'), audience === 'club dashboard');
+  assert.equal(initial.includes('Overall score'), audience === 'club dashboard');
+  assert.equal(initial.includes('vip-profile-queue-action'), audience === 'VIP');
+  if (audience === 'VIP') assert.match(initial, /vip-profile-queue-action","disabled":true/);
   assert.equal(viewer(pending).props.initialPhotoUrl, props.loadingIdentity.photoUrl);
   assert.equal(f.dialog.open, true);
   assert.equal(viewer(pending).props.hidden, true);
@@ -138,8 +157,10 @@ for (const audience of ['VIP', 'customer dashboard', 'club dashboard', 'internal
   assert.equal(runs[0].frames[0].scale, String(120 / 390));
   assert.equal(runs[0].frames[1].scale, '1');
   if (audience === 'club dashboard') {
-    props.profile = { id: 'one', stage_name: 'Demo Aria', rosterStatus: 'Affiliated' };
+    props.profile = { id: 'one', stage_name: 'Demo Aria', rosterStatus: 'Affiliated', workingUntil: null, requestsTonight: 4 };
     pending = f.render(props);
+    assert.match(JSON.stringify(opening(pending)), /Not working now/);
+    assert.doesNotMatch(JSON.stringify(opening(pending)), /Example Club/);
     assert.equal(viewer(pending).props.hidden, true, 'the authorized response alone does not expose an unpainted frame');
     assert.equal(f.dialog.open, true);
   }
