@@ -16,8 +16,7 @@ import "../dashboard/venue-dancer-grid.css";
 import { deferMediaLoad } from "@/src/lib/defer-media-load";
 import { BROWSER_AUTH_SESSION_KEY, isCurrentBrowserSession, persistRefreshedBrowserAuthSession, readBrowserAuthSession } from "@/src/lib/dancr/browser-session";
 import { ACCESS_TERMS_HREF, TABLE_REQUEST_NOTICE } from "@/src/lib/dancr/access-terms";
-import { DEFAULT_GUEST_ACCENT, venueGuestTheme } from "@/src/lib/dancr/venue-guest-theme";
-import { guestAccentMatrix, mountGuestDisplay } from "@/src/lib/dancr/venue-guest-display";
+import { venueGuestTheme } from "@/src/lib/dancr/venue-guest-theme";
 import TableRequestConsent from "./TableRequestConsent";
 
 type Dancer = { id: string; stageName: string; workingUntil: string; avatarRevision: string; mainPhotoId: string | null; mainPhotoRevision: string; avatarPhotoFocalX?: number; avatarPhotoFocalY?: number; requestStatus?: "pending" | "acknowledged" | null; requestId?: string | null };
@@ -179,32 +178,6 @@ function VenueBrandLogo({ url, name, embed = false }: { url: string; name: strin
     style={{ visibility: ready ? "visible" : "hidden" }} decoding="async" referrerPolicy="no-referrer"
     onLoad={event => void showFittedLogo(event.currentTarget)} onError={() => setFailed(true)} />;
   return <h1 className="ir-venue-identity">{failed ? name : <img className="ir-venue-logo" src={url} alt={name} width={208} height={76} decoding="async" referrerPolicy="no-referrer" onError={() => setFailed(true)} />}</h1>;
-}
-
-function paintGuestRoster(root: HTMLDivElement | null) {
-  if (!root) return;
-  // The neutral background tiles lose half their brightness in forced dark mode.
-  const surfaces = { ground: [11, 11, 13], panel: [24, 24, 24], control: [44, 44, 44] };
-  const stop = mountGuestDisplay(root, (canvas, paint, dimmed) => {
-    try {
-      const samples = Object.entries(surfaces).map(([name, channels]) => {
-        paint.fillStyle = `rgb(${channels.map(value => dimmed ? value * 2 : value).join(",")})`;
-        paint.fillRect(0, 0, 1, 1);
-        return [`--ir-paint-${name}`, canvas.toDataURL("image/png")] as const;
-      });
-      if (samples.some(([, image]) => !image.startsWith("data:image/png;base64,"))) return;
-      for (const [key, image] of samples) root.style.setProperty(key, `url("${image}")`);
-      root.setAttribute("data-guest-paint", "");
-    } catch {
-      // Keep the normal CSS surfaces when privacy settings block canvas export.
-    }
-  });
-  if (!stop && !root.hasAttribute("data-guest-paint")) return;
-  return () => {
-    stop?.();
-    root.removeAttribute("data-guest-paint");
-    for (const name of Object.keys(surfaces)) root.style.removeProperty(`--ir-paint-${name}`);
-  };
 }
 
 export function InternalRoster({ token, operationsOnly = false, sampleTableRequests = false, roster, fromClubDashboard = false, initialInternalAccent }: { token?: string; operationsOnly?: boolean; sampleTableRequests?: boolean; roster?: ReactNode; fromClubDashboard?: boolean; initialInternalAccent?: string | null }) {
@@ -500,11 +473,9 @@ export function InternalRoster({ token, operationsOnly = false, sampleTableReque
     setPrompt({ action: "cancel", dancerId, requestId, stageName });
   }
 
-  async function openProfile(dancer: Dancer, sourceCard?: HTMLButtonElement, tableRequest?: Profile["tableRequest"]) {
-    const photoUrl = selectedCardPhoto(sourceCard);
-    const card = { id: dancer.id, stageName: dancer.stageName, photoUrl, sourceCard };
+  async function openProfile(dancer: Dancer, photoUrl = "", tableRequest?: Profile["tableRequest"]) {
     if (!token && openVenueProfile) {
-      openVenueProfile.open({ ...card, tableRequest });
+      openVenueProfile.open({ id: dancer.id, stageName: dancer.stageName, photoUrl, tableRequest });
       return;
     }
     if (token) dismissDancerNotice(dancer.id);
@@ -520,7 +491,7 @@ export function InternalRoster({ token, operationsOnly = false, sampleTableReque
       initialPhotoUrl: photoUrl || (dancer.mainPhotoId ? new URL(`/api/internal/photo/${dancer.mainPhotoId}?token=${encodeURIComponent(token)}&revision=${encodeURIComponent(dancer.mainPhotoRevision || "")}&width=320`, window.location.href).toString() : ""),
       photos: dancer.mainPhotoId ? [{ id: dancer.mainPhotoId, is_primary: true }] : [], videos: [], socialLinks: [],
     } : null);
-    setOpeningCard(card);
+    setOpeningCard({ id: dancer.id, stageName: dancer.stageName, photoUrl });
     selectedProfile.current = dancer.id;
     selectedTableRequest.current = token ? undefined : tableRequest;
     const generation = refreshGeneration.current;
@@ -586,7 +557,6 @@ export function InternalRoster({ token, operationsOnly = false, sampleTableReque
     ? <a className="dancr-home-back ir-dashboard-return" href="/dashboard/venue#venue-internal-preview"><span aria-hidden="true">‹</span> Back to club dashboard</a>
     : null;
   const guestTheme = !staff && !operationsOnly ? venueGuestTheme(snapshot ? snapshot.internalAccent : initialInternalAccent) : undefined;
-  const accent = guestTheme?.["--venue-guest-accent"] ?? DEFAULT_GUEST_ACCENT;
   // Show progress until the first response supplies the real venue/table identity.
   if (!staff && !snapshot && !error) return <div className="ir-shell ir-guest" aria-busy={true} data-global-navigation-swipe="ignore"
     style={guestTheme as CSSProperties | undefined} data-venue-guest-color={guestTheme ? "custom" : undefined}>
@@ -598,17 +568,8 @@ export function InternalRoster({ token, operationsOnly = false, sampleTableReque
   </div>;
   const venueLogoUrl = snapshot?.venueLogoUrl;
   return <div className={`ir-shell${staff ? " ir-staff" : " ir-guest"}${operationsOnly ? " ir-embedded" : ""}`} data-global-navigation-swipe="ignore"
-    ref={!staff && !operationsOnly ? paintGuestRoster : undefined}
-    data-dark-accent-text={guestTheme?.["--venue-guest-on-accent"] === "#050507" || undefined}
     style={guestTheme as CSSProperties | undefined} data-venue-guest-color={guestTheme ? "custom" : undefined}
     data-venue-brand={operationsOnly ? undefined : snapshot?.venueSlug}>
-    {!staff && !operationsOnly && <svg aria-hidden="true" width="0" height="0" style={{ position: "absolute" }}>
-      <defs>
-        <filter id="ir-guest-accent" colorInterpolationFilters="sRGB">
-          <feColorMatrix type="matrix" values={guestAccentMatrix(accent)} />
-        </filter>
-      </defs>
-    </svg>}
     {staff && outcomeRequest && <TableRequestOutcomeDialog
       dancerName={outcomeRequest.dancerName || snapshot?.dancers.find(dancer => dancer.id === outcomeRequest.dancer_id)?.stageName || "Dancer"}
       tableLabel={requestTable(outcomeRequest)} sample={outcomeRequest.sample} busy={busy} error={notice}
@@ -633,7 +594,7 @@ export function InternalRoster({ token, operationsOnly = false, sampleTableReque
         <h1 className="venue-embed-name">{snapshot.venueName}</h1>
         <div className="venue-embed-location">
           {snapshot.venueCity ? <p className="venue-embed-city">{snapshot.venueCity}</p> : null}
-          {snapshot.label?.trim() && <p className="ir-table-label"><span>{snapshot.label.trim()}</span></p>}
+          {snapshot.label?.trim() && <p className="ir-table-label">{snapshot.label.trim()}</p>}
         </div>
         <a className="venue-embed-credit" href="https://www.mydancr.com" target="_blank" rel="noopener noreferrer">Powered by mydancr.com</a>
       </div>
@@ -661,7 +622,7 @@ export function InternalRoster({ token, operationsOnly = false, sampleTableReque
         {!staff ? <p className="ir-roster-scope-note">Only participating MyDancr dancers are shown.</p> : null}
         {!staff && refreshMessage ? <p className="ir-refresh-message" data-error={refreshMessage !== "Roster updated." || undefined} role="status">{refreshMessage}</p> : null}
         {dancers.length ? <div className="ir-grid ir-directory-grid">{dancers.map((dancer, index) => <article className={`ir-dancer${snapshot.kind === "table" ? " ir-dancer-requestable" : ""}`} key={dancer.id} data-request-state={!staff ? dancer.requestStatus || undefined : undefined} data-has-notice={!!dancerNotices[dancer.id] || undefined}>
-          <button type="button" className="ir-profile-link" aria-label={`View ${dancer.stageName}’s full profile`} aria-describedby={dancerNotices[dancer.id] ? `ir-dancer-notice-${dancer.id}` : undefined} aria-busy={openingProfileId === dancer.id} onClick={event => void openProfile(dancer, event?.currentTarget)}>
+          <button type="button" className="ir-profile-link" aria-label={`View ${dancer.stageName}’s full profile`} aria-describedby={dancerNotices[dancer.id] ? `ir-dancer-notice-${dancer.id}` : undefined} aria-busy={openingProfileId === dancer.id} onClick={event => void openProfile(dancer, selectedCardPhoto(event?.currentTarget))}>
             {dancer.mainPhotoId ? <ProtectedMedia key={dancer.mainPhotoId} id={dancer.mainPhotoId} revision={dancer.mainPhotoRevision} kind="photo" token={token} priority={index < 3} lazy={index >= 9} className="ir-main-photo" alt={`${dancer.stageName}’s main photo`} /> : <span className="ir-main-photo ir-photo-placeholder">Photo unavailable</span>}
             {!staff && dancer.requestStatus ? <span className="ir-card-request-state">{dancer.requestStatus === "acknowledged" ? "Seen by staff" : "Requested ✓"}</span> : null}
             <span className="ir-dancer-copy"><strong>{dancer.stageName}</strong><span>View profile ↗</span></span>
@@ -673,7 +634,7 @@ export function InternalRoster({ token, operationsOnly = false, sampleTableReque
             aria-describedby={dancerNotices[dancer.id] ? `ir-dancer-notice-${dancer.id}` : undefined}
             disabled={requestingDancers.includes(dancer.id) || confirmedDancers.includes(dancer.id) || Boolean(dancer.requestStatus && !dancer.requestId)}
             onClick={() => dancer.requestStatus ? cancelDancer(dancer.id, dancer.requestId, dancer.stageName) : requestDancer(dancer.id)}>
-            {requestingDancers.includes(dancer.id) ? dancer.requestStatus ? "Cancelling…" : "Sending…" : confirmedDancers.includes(dancer.id) ? <span className="internal-request-sent-label">Request sent</span> : dancer.requestStatus ? "Cancel request" : <span className="ir-request-label">Request</span>}
+            {requestingDancers.includes(dancer.id) ? dancer.requestStatus ? "Cancelling…" : "Sending…" : confirmedDancers.includes(dancer.id) ? <span className="internal-request-sent-label">Request sent</span> : dancer.requestStatus ? "Cancel request" : "Request"}
           </button> : null}
           {dancerNotices[dancer.id] ? <div className="ir-dancer-notice" data-error={dancerNotices[dancer.id].error || undefined}>
             <div id={`ir-dancer-notice-${dancer.id}`} role={dancerNotices[dancer.id].error ? "alert" : "status"} aria-atomic="true">
@@ -838,8 +799,7 @@ export function VenueRosterProfileButton({ dancerId, stageName, rosterStatus, pe
     if (scoreValue !== undefined && scorePeriod && scoreEarly !== undefined) syncPerformanceScore?.(dancerId, { value: scoreValue, period: scorePeriod, early: scoreEarly });
   }, [dancerId, scoreValue, scorePeriod, scoreEarly, syncPerformanceScore]);
   return <div className="ir-profile-control ir-staff"><button type="button" className={className} onClick={event => {
-    const sourceCard = event?.currentTarget;
-    const card = { id: dancerId, stageName, photoUrl: selectedCardPhoto(sourceCard), sourceCard, rosterStatus, performanceScore };
+    const card = { id: dancerId, stageName, photoUrl: selectedCardPhoto(event?.currentTarget), rosterStatus, performanceScore };
     if (openVenueProfile) openVenueProfile.open(card);
     else setSelection(card);
   }} aria-label={ariaLabel || `View ${stageName} profile`} aria-busy={open && !profile}>{children || "View profile"}</button>{error ? <small role="status">{error}</small> : null}{!openVenueProfile ? <ClubProfileDialog profile={profile ? { ...profile, rosterStatus, performanceScore } : null} profileId={open ? dancerId : ""} loadingIdentity={selection} onError={fail} onClose={close} /> : null}</div>;

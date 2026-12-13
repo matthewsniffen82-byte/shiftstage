@@ -14,30 +14,24 @@ export function ClubProfileDialog({ prewarm = false, prefetchProfile, publicSlug
   const profileDialog = useRef<HTMLDialogElement>(null);
   const opening = useRef<Animation | undefined>(undefined);
   const lastDancer = useRef("");
-  const [shown, setShown] = useState<{ id: string; origin?: DOMRect } | null>(null);
+  const [readyId, setReadyId] = useState("");
   const [viewerAttempt, setViewerAttempt] = useState(0);
-  const ready = !!profileId && shown?.id === profileId;
+  const ready = !!profileId && readyId === profileId;
   const card = loadingIdentity?.id === profileId ? loadingIdentity : null;
   const selected = profile?.id === profileId ? profile : null;
   const name = card?.stageName || selected?.stage_name || "Dancer";
   const photo = card?.photoUrl || selected?.initialPhotoUrl;
-  const sourceCard = card?.sourceCard;
-  const waitingForViewer = !!(sourceCard || vipVenueId) && !!profileId && !ready;
-  function revealProfile() {
-    if (ready || !profileId) return;
-    // Internal clears the pending card on readiness. Measure it before that
-    // update so the real viewer expands from the same spot as the home grid.
-    const origin = sourceCard?.isConnected ? sourceCard.getBoundingClientRect() : undefined;
-    setShown({ id: profileId, origin });
-    onReady?.();
-  }
+  const sourceCard = vipVenueId ? card?.sourceCard : undefined;
+  const waitingForVip = !!vipVenueId && !!profileId && !ready;
   useLayoutEffect(() => {
     const dialog = profileDialog.current;
-    if (profileId && !waitingForViewer) {
+    if (profileId && !waitingForVip) {
       if (dialog && !dialog.open) {
+        const rect = sourceCard?.isConnected ? sourceCard.getBoundingClientRect() : undefined;
         dialog.showModal();
-        if (ready && shown?.origin) opening.current = profileActionFeedback.profileTransition(dialog, shown.origin);
-      } else if (lastDancer.current && lastDancer.current !== profileId) {
+        if (rect) opening.current = profileActionFeedback.profileTransition(dialog, rect);
+      }
+      if (lastDancer.current && lastDancer.current !== profileId) {
         profileActionFeedback.switchDancer(dialog?.querySelector("iframe, .public-profile-shell") || null);
       }
       lastDancer.current = profileId;
@@ -47,13 +41,13 @@ export function ClubProfileDialog({ prewarm = false, prefetchProfile, publicSlug
       opening.current = undefined;
       if (dialog?.open) dialog.close();
     }
-    if (shown && !ready) setShown(null);
-  }, [profileId, ready, shown, waitingForViewer]);
+    if (readyId && readyId !== profileId) setReadyId("");
+  }, [profileId, ready, readyId, sourceCard, waitingForVip]);
 
   // Keep the original card in place while the venue authorizes the real viewer.
   // A second tap elsewhere or Escape cancels a slow open before it takes focus.
   useLayoutEffect(() => {
-    if (!waitingForViewer) return;
+    if (!waitingForVip) return;
     const cancel = (event: KeyboardEvent) => { if (event.key === "Escape") onClose("pending"); };
     const leave = (event: PointerEvent) => { if (!sourceCard?.contains(event.target as Node)) onClose("pending"); };
     sourceCard?.setAttribute("aria-busy", "true");
@@ -64,10 +58,10 @@ export function ClubProfileDialog({ prewarm = false, prefetchProfile, publicSlug
       document.removeEventListener("keydown", cancel);
       document.removeEventListener("pointerdown", leave);
     };
-  }, [waitingForViewer, sourceCard, onClose]);
+  }, [waitingForVip, sourceCard, onClose]);
   return (
     <dialog className="ir-profile-dialog ir-full-profile-dialog" ref={profileDialog} onCancel={event => { event.preventDefault(); onClose(); }} aria-label={profileId ? `${name}’s full profile` : "Dancer profile"}>
-      {!waitingForViewer && profileId && !ready && <div key={profileId} className="public-profile-shell profile-split-layout" data-profile-layout="portrait-details" aria-busy="true">
+      {!vipVenueId && profileId && !ready && <div key={profileId} className="public-profile-shell profile-split-layout" data-profile-layout="portrait-details" aria-busy="true">
         <div className="profile-featured-column">
           {photo && <img className="profile-featured-photo" src={photo} data-image-state="ready" alt="" referrerPolicy="no-referrer" onError={event => { event.currentTarget.style.visibility = "hidden"; }} />}
         </div>
@@ -83,7 +77,7 @@ export function ClubProfileDialog({ prewarm = false, prefetchProfile, publicSlug
           </div>
         </div></div>
       </div>}
-      {prewarm || profileId ? <InternalFullProfile key={viewerAttempt} hidden={!ready} prefetchProfile={prefetchProfile} initialPhotoUrl={card?.photoUrl} profileId={profileId} publicSlug={publicSlug} vipVenueId={vipVenueId} publicActions={publicActions} vipRequest={vipRequest} onVipRequest={onVipRequest} profile={profile} token={token} request={request} onRequest={onRequest} onCancel={onCancel} onReady={revealProfile} onError={() => { setShown(null); setViewerAttempt(attempt => attempt + 1); (onError || onClose)(); }} onClose={onClose} /> : null}
+      {prewarm || profileId ? <InternalFullProfile key={viewerAttempt} hidden={!ready} prefetchProfile={prefetchProfile} initialPhotoUrl={card?.photoUrl} profileId={profileId} publicSlug={publicSlug} vipVenueId={vipVenueId} publicActions={publicActions} vipRequest={vipRequest} onVipRequest={onVipRequest} profile={profile} token={token} request={request} onRequest={onRequest} onCancel={onCancel} onReady={() => { setReadyId(profileId); onReady?.(); }} onError={() => { setReadyId(""); setViewerAttempt(attempt => attempt + 1); (onError || onClose)(); }} onClose={onClose} /> : null}
     </dialog>
   );
 }

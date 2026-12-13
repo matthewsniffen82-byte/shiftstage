@@ -64,8 +64,6 @@
       savedScrollY = window.scrollY;
 
       modalName.textContent = profile.name;
-      // Start the responsive portrait before the gallery queues its thumbnails.
-      setProfileMainPhoto(basePhotoUrl, profilePhotoSrcSet(profile, basePhotoUrl));
       document.getElementById("modalIdentityBadge").innerHTML = window.MydancrIdentityBadge?.markup(profile.identityVerified, true) || "";
       profileModal.querySelector(".profile-options")?.removeAttribute("open");
       modalGallery.dataset.profileMediaProfile = String(profile.id || "");
@@ -118,9 +116,9 @@
         modalProfileAvatar.style.removeProperty("--custom-photo-position");
       }
       modalProfileAvatar.setAttribute("aria-label", `${profile.name} profile photo${modalIsWorkingNow ? ", working now" : modalHasUpcomingShift ? ", upcoming shift posted" : ""}`);
-      // Apply the main photo once, even if the first gallery item is pinned.
-      setProfileMediaTab("photo", false);
+      setProfileMediaTab("photo");
       setModalPhoto(basePhoto, basePhotoUrl);
+      setProfileMainPhoto(basePhotoUrl, profilePhotoSrcSet(profile, basePhotoUrl));
 
       modalMediaSocials.replaceChildren();
       modalMediaSocials.hidden = true;
@@ -784,7 +782,11 @@
     function publicProfileForNavigation(reference, city = citySelect.value) {
       const normalizedReference = String(reference || "").trim();
       if (!normalizedReference) return null;
-      return findDirectoryProfile(discoveryMarket(city)?.dancers || [], normalizedReference);
+      const profiles = discoveryMarket(city)?.dancers?.filter(isApprovedPublicProfile) || [];
+      return profiles.find((item) => (
+        String(item.id || "") === normalizedReference ||
+        String(item.slug || "") === normalizedReference
+      )) || profiles.find((item) => item.name === normalizedReference) || null;
     }
 
     function pruneProfileNavigationPrefetchCache(now = Date.now()) {
@@ -831,9 +833,7 @@
     function prefetchProfileNavigation(reference, city = citySelect.value) {
       if (!canWarmAdjacentVideo()) return;
       const profile = publicProfileForNavigation(reference, city);
-      if (!profile) return;
-      void loadShellStyles("profile").catch(() => {});
-      void requestProfileTvPayload(profile, city);
+      if (profile) void requestProfileTvPayload(profile, city);
     }
 
     function prefetchProfileNavigationFromElement(element) {

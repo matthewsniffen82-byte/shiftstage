@@ -2,7 +2,6 @@
 
 import { useEffect, useState, type CSSProperties } from "react";
 import { DEFAULT_GUEST_ACCENT, guestAccentText, normalizeGuestAccent } from "@/src/lib/dancr/venue-guest-theme";
-import { guestAccentMatrix, mountGuestDisplay } from "@/src/lib/dancr/venue-guest-display";
 import PublicDancerProfile, { type PublicDancerProfileProps } from "@/app/dancers/[slug]/PublicDancerProfile";
 
 function notifyProfileHost(type: "ready" | "close") {
@@ -24,7 +23,6 @@ export default function EmbeddedDancerProfile({ venueSlug, returnHref, accent, m
   const scope = `${venueSlug}/${props.profile.slug}`;
   const [current, setCurrent] = useState({ scope, available: true, profile: props.profile, tvVideos: props.tvVideos });
   const clubAccent = normalizeGuestAccent(accent) || DEFAULT_GUEST_ACCENT;
-  const accentText = guestAccentText(clubAccent);
   const closeProfile = () => {
     if (!notifyProfileHost("close")) window.location.assign(returnHref);
   };
@@ -68,25 +66,10 @@ export default function EmbeddedDancerProfile({ venueSlug, returnHref, accent, m
     };
     document.addEventListener("keydown", closeOnEscape);
     document.addEventListener("visibilitychange", checkPresence);
-    // Let the approved portrait paint with the opening animation. A slow or
-    // missing image must never block the rest of the profile.
-    const portrait = document.querySelector<HTMLImageElement>(".venue-embed-profile-page .profile-featured-photo");
-    let readyTimer: number | undefined;
-    let announced = false;
-    const announce = () => {
-      if (disposed || announced) return;
-      announced = true;
-      window.clearTimeout(readyTimer);
-      notifyProfileHost("ready");
-    };
-    if (portrait?.decode && !portrait.complete && window.parent !== window) {
-      readyTimer = window.setTimeout(announce, 400);
-      void portrait.decode().then(announce, announce);
-    } else announce();
+    notifyProfileHost("ready");
     void checkPresence();
     return () => {
       disposed = true;
-      window.clearTimeout(readyTimer);
       controller.abort();
       window.clearInterval(timer);
       document.removeEventListener("keydown", closeOnEscape);
@@ -95,9 +78,8 @@ export default function EmbeddedDancerProfile({ venueSlug, returnHref, accent, m
   }, [venueSlug, scope, props.profile, props.tvVideos, mediaRevision]);
 
   return (
-    <div className="venue-embed-profile-page" data-venue-slug={venueSlug} ref={mountGuestDisplay}
-      data-dark-accent-text={accentText === "#050507" || undefined}
-      style={{ "--embed-accent": clubAccent, "--embed-accent-text": accentText } as CSSProperties}
+    <div className="venue-embed-profile-page" data-venue-slug={venueSlug}
+      style={{ "--embed-accent": clubAccent, "--embed-accent-text": guestAccentText(clubAccent) } as CSSProperties}
       onClickCapture={event => {
         // Account and club pages stay in the main app; never frame private pages.
         const anchor = (event.target as Element).closest<HTMLAnchorElement>("a[href]");
@@ -120,13 +102,6 @@ export default function EmbeddedDancerProfile({ venueSlug, returnHref, accent, m
           <span>Powered by mydancr.com</span>
         </a>
       </footer>
-      <svg aria-hidden="true" width="0" height="0" style={{ position: "absolute" }}>
-        <defs>
-          <filter id="venue-profile-accent" colorInterpolationFilters="sRGB">
-            <feColorMatrix type="matrix" values={guestAccentMatrix(clubAccent)} />
-          </filter>
-        </defs>
-      </svg>
     </div>
   );
 }

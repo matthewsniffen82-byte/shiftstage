@@ -10,46 +10,19 @@ import { notificationIconName } from '../src/lib/dancr/notification-icon.ts';
 
 const dancer={id:'aria',stage_name:'Aria',working_now:false,favorite:true,following:true,canRequest:true,profileHref:'/dancers/aria'};
 
-const workingAlert={id:'notice',title:'Aria is working now',body:'Aria checked in at Club B.',createdAt:'2026-10-12T00:00:00Z',payload:{kind:'vip_dancer_working_now',venueId:venues[1].id}};
-
-function renderInbox(notices, loadState='ready', vipMode=true) {
+test('VIP inbox reuses read controls and opens working alerts in the correct club workspace',()=>{
+  let index=0;
+  const notices=[{id:'notice',title:'Aria is working now',body:'Aria checked in at Club B.',createdAt:'2026-10-12T00:00:00Z',payload:{kind:'vip_dancer_working_now',venueId:venues[1].id}}];
   const shared=compileVip('app/dashboard/DashboardShared.tsx',{
-    react:{...React,useState:initial=>[Array.isArray(initial)?notices:initial==='loading'?loadState:initial,()=>{}],useEffect(){},useRef:initial=>({current:initial}),useCallback:cb=>cb},
+    react:{...React,useState:initial=>[index++===0?notices:initial,()=>{}],useEffect(){},useRef:initial=>({current:initial}),useCallback:cb=>cb},
     'next/link':{__esModule:true,default:'a'},
-    '@/app/components/NotificationIcon':compileVip('app/components/NotificationIcon.tsx',{'@/src/lib/dancr/notification-icon':{notificationIconName}}),
-    '@/src/lib/dancr/navigation':{homeDiscoveryHref:()=>'/dancers'},
+    '@/app/components/NotificationIcon':{__esModule:true,default:'svg'},
     '@/src/lib/dancr/pickup-links':{pickupNotificationHref:()=>''},
   });
-  return renderToStaticMarkup(shared.NotificationPanel({customerMode:true,vipMode}));
-}
-
-test('VIP inbox reuses read controls and opens working alerts in the correct club workspace',()=>{
-  const html=renderInbox([workingAlert]);
-  assert.match(html,/1 unread/);
+  const html=renderToStaticMarkup(shared.NotificationPanel({customerMode:true,vipMode:true}));
   assert.match(html,/Aria checked in at Club B/);assert.match(html,/Mark all read/);
   assert.match(html,/href="\/vip\?venueId=venue-2#vip-plan"/);
   assert.doesNotMatch(html,/Follow dancers and clubs/);
-});
-
-test('VIP alerts show a single empty message only once loading is complete',()=>{
-  const empty=renderInbox([]);
-  assert.match(empty,/<h2><svg[^>]*data-notification-icon="bell"[^>]*aria-hidden="true"/);
-  assert.match(empty,/You’re all caught up\./);
-  assert.doesNotMatch(empty,/No alerts yet|No new VIP updates|0 unread|Mark all read|Clear all/);
-  const loading=renderInbox([], 'loading');
-  assert.match(loading,/Loading notifications/);
-  assert.doesNotMatch(loading,/caught up|0 unread|Mark all read/);
-  const customer=renderInbox([], 'ready', false);
-  assert.match(customer,/No alerts yet/);
-  assert.match(customer,/Browse dancers/);
-  assert.doesNotMatch(customer,/caught up|data-notification-icon="bell"/);
-});
-
-test('read VIP alerts remain available without the unread toolbar',()=>{
-  const read=renderInbox([{...workingAlert,readAt:'2026-10-12T01:00:00Z'}]);
-  assert.match(read,/Aria checked in at Club B/);
-  assert.match(read,/Clear all/);
-  assert.doesNotMatch(read,/notification-toolbar|0 unread|Mark all read|caught up/);
 });
 
 test('returning from a profile immediately refreshes Follow and Unfollow without changing visit drafts',async()=>{

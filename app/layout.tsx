@@ -4,7 +4,6 @@ import Script from "next/script";
 import { GlobalMobileBottomNav } from "./components/GlobalMobileBottomNav";
 import { versionedStaticAssetUrl } from "../src/lib/dancr/static-asset-cache.mjs";
 import { androidDeviceClassScript } from "../src/lib/security/android-device-script.mjs";
-import DashboardAndroidPaint from "./components/DashboardAndroidPaint";
 import "./components/dashboard-tokens.css";
 import "../public/dancr-typography.v1.css";
 import "../public/dancr-brand-tokens.v1.css";
@@ -71,7 +70,6 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           id="dancr-android-device-classes"
         />
         {children}
-        <DashboardAndroidPaint />
         <GlobalMobileBottomNav />
         <script defer src={versionedStaticAssetUrl("/dancer-identity-badge.js")} />
         <script defer src={versionedStaticAssetUrl("/club-logos.js")} />

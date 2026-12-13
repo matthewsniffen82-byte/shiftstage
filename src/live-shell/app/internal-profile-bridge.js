@@ -292,9 +292,7 @@
       const viewed = internalRosterProfile;
       const loadedPhotos = new Map(photos.map(photo => [photo.id, photo]));
       let photosLoading = source.photos.length > 0;
-      let photoRenderQueued = false;
       const publishPhotos = () => {
-        photoRenderQueued = false;
         if (sequence !== internalProfileLoadSequence) return;
         const gallery = source.photos.map(photo => loadedPhotos.get(photo.id)).filter(photo => photo?.imageUrl);
         viewed.submittedPhotos = gallery;
@@ -320,15 +318,17 @@
       const syncAvatar = () => {
         const avatar = document.getElementById("modalProfileAvatar");
         if (!avatar) return;
-        const url = viewed.avatarPhotoUrl || viewed.mainPhotoUrl;
+        const url = viewed.avatarPhotoUrl || (viewed.vipProfile && viewed.mainPhotoUrl);
         const initials = avatar.querySelector("[data-dancer-avatar-border]");
-        // A tap can beat the card's own lazy image. Reserve its space and
-        // reveal initials only if both image requests finish without a photo.
-        avatar.style.visibility = !url && (avatarPending || primaryPending) ? "hidden" : "";
-        if (!url && previous?.mainPhotoUrl) {
-          avatar.classList.remove("has-photo");
-          avatar.style.removeProperty("background-image");
-          if (initials) initials.textContent = viewed.name.split(/\s+/).slice(0, 2).map(part => part[0]).join("").toUpperCase();
+        if (viewed.vipProfile) {
+          // A tap can beat the card's own lazy image. Reserve its space and
+          // reveal initials only if both image requests finish without a photo.
+          avatar.style.visibility = !url && (avatarPending || primaryPending) ? "hidden" : "";
+          if (!url && previous?.mainPhotoUrl) {
+            avatar.classList.remove("has-photo");
+            avatar.style.removeProperty("background-image");
+            if (initials) initials.textContent = viewed.name.split(/\s+/).slice(0, 2).map(part => part[0]).join("").toUpperCase();
+          }
         }
         if (!url) return;
         avatar.classList.add("has-photo");
@@ -343,44 +343,26 @@
         viewed.avatarPhotoUrl = avatarPhotoUrl || "";
         syncAvatar();
       });
-      const loadPhoto = async photo => {
+      const photosReady = Promise.all(source.photos.map(async photo => {
         const isPrimary = photo.id === mainPhoto?.id;
         const result = await (isPrimary ? primaryRequest : photoMedia(photo));
         if (sequence !== internalProfileLoadSequence) return;
         internalProfileMediaIncomplete ||= !result?.imageUrl;
         if (isPrimary) primaryPending = false;
         if (!result?.imageUrl) {
-          if (isPrimary) syncAvatar();
+          if (isPrimary && viewed.vipProfile) syncAvatar();
           return;
         }
         loadedPhotos.set(photo.id, result);
         if (isPrimary) {
           viewed.mainPhotoUrl = result.imageUrl;
           viewed.mainPhotoSrcSet = result.imageSrcSet || "";
-          if (!viewed.avatarPhotoUrl) syncAvatar();
+          if (viewed.vipProfile && !viewed.avatarPhotoUrl) syncAvatar();
           setModalPhoto(portraitClass(-1), viewed.mainPhotoUrl);
           setProfileMainPhoto(viewed.mainPhotoUrl, viewed.mainPhotoSrcSet);
         }
-        // Several images can resolve together. Paint the portrait immediately,
-        // then reconcile the gallery at most once per frame.
-        if (!photoRenderQueued) {
-          photoRenderQueued = true;
-          window.requestAnimationFrame(() => { if (photoRenderQueued) publishPhotos(); });
-        }
-      };
-      const gallery = source.photos.filter(photo => photo.id !== mainPhoto?.id);
-      let nextPhoto = 0;
-      const loadGallery = async () => {
-        while (sequence === internalProfileLoadSequence && nextPhoto < gallery.length) {
-          await loadPhoto(gallery[nextPhoto++]);
-        }
-      };
-      // Guest URLs are local strings. Staff and VIP photos each need an
-      // authorized download, so leave bandwidth for the portrait and avatar.
-      const photosReady = Promise.all([
-        mainPhoto ? loadPhoto(mainPhoto) : null,
-        ...(token ? gallery.map(loadPhoto) : Array.from({ length: Math.min(gallery.length, 3) }, loadGallery)),
-      ]).then(() => { photosLoading = false; publishPhotos(); });
+        publishPhotos();
+      })).then(() => { photosLoading = false; publishPhotos(); });
       // Finish images before staff video downloads compete for the connection.
       viewed.internalVideosRequest = Promise.all([avatarReady, photosReady]).then(() => sequence !== internalProfileLoadSequence ? [] : Promise.all(source.videos.map(async video => ({
         id: video.id, videoUrl: await internalProfileMediaUrl("video", video.id, token),
@@ -396,7 +378,7 @@
       citySelect.value = city;
       if (!previous) {
         openProfileModal(source.id);
-        if (viewed.mainPhotoUrl) {
+        if (viewed.vipProfile && viewed.mainPhotoUrl) {
           // Keep the authorized card visible under the full photo until it decodes.
           document.body.style.setProperty("--profile-opening-photo", `url('${safeCssUrl(viewed.mainPhotoUrl)}')`);
         }
@@ -411,11 +393,10 @@
         }
         void loadProfileMyDancrTv(viewed);
       }
-      syncAvatar();
+      if (viewed.vipProfile) syncAvatar();
       publishPhotos();
       const identityCity = document.getElementById("modalCity");
-      // Reserve the city line so the name stays put as the guest summary fills in.
-      if (identityCity) identityCity.style.visibility = source.summaryOnly === true ? "hidden" : "";
+      if (identityCity) identityCity.hidden = source.summaryOnly === true;
       syncInternalProfilePublicMetrics();
       if (!external) void loadInternalProfilePublicMetrics(viewed, sequence);
       document.documentElement.classList.add("internal-profile-ready");
@@ -631,9 +612,8 @@
 
     function initializeInternalProfileFrame() {
       if (!internalProfileFrameId) return;
-      // Prepare the viewer code alongside its CSS, without reading any dancer data.
+      // Prepare the same portrait styles before the first card opens.
       void loadShellStyles("profile").catch(() => {});
-      if (canWarmAdjacentVideo()) void loadLiveShellFeature("profile").catch(() => {});
       const profileModal = document.getElementById("profileModal");
       if (profileModal && !profileModal.querySelector(".internal-profile-powered-by")) {
         const credit = document.createElement("footer");
@@ -661,8 +641,7 @@
           showToast(event.data.message);
           return;
         }
-        const targetId = event.data?.profileId || event.data?.profile?.id;
-        if (targetId && targetId !== internalProfileTargetId) syncInternalProfileCardSize();
+        syncInternalProfileCardSize();
         const opening = event.data?.type === "mydancr:public-profile-open" ? openPublicProfileMessage(event) : openInternalProfileMessage(event);
         void opening.catch(() => {
           const profileId = event.data?.profileId || event.data?.profile?.id;

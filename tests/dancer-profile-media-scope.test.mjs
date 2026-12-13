@@ -62,7 +62,6 @@ function fixture(initial = profile([shift(clubA)]), { empty = false, fail = fals
     '@/src/lib/dancr/deals': { getActiveClubDealsForVenue: async () => [] },
     '@/src/lib/dancr/public-club-deal': { toPublicClubDeal: deal => deal },
     '@/src/lib/dancr/tv': { getPublicMyDancrTvFeed: async (_, options) => {
-      assert.equal(options.includeDeals, false);
       videoReads.push(options.venueId); return [{ id: options.venueId === clubA ? 'video-a' : 'video-b', videoUrl: 'approved-video' }];
     } },
     'next/server': { NextResponse: { json: (body, options = {}) => ({ body, status: options.status || 200, headers: options.headers }) } },
@@ -133,13 +132,6 @@ test('invalid club links are rejected before a permission lookup', async () => {
 test('video content resolves active club even when its caller supplies no club', async () => {
   const f = fixture(); await f.content.loadPublicDancerContent(f.client, profile([shift(clubB)]));
   assert.deepEqual(f.videoReads, [clubB]);
-});
-test('a branded profile reuses only the venue matching the active shift', async () => {
-  const f = fixture();
-  const venue = { id: clubA, slug: 'club', name: 'Loaded club' };
-  const load = shiftVenue => f.content.loadPublicDancerContent(f.client, profile([shift(shiftVenue)]), clubA, venue);
-  assert.equal((await load(clubA)).actionVenue, venue);
-  assert.equal((await load(clubB)).actionVenue, null);
 });
 test('canonical redirects preserve explicit context without pinning an automatic check-in', async () => {
   const f = fixture({ ...profile([shift(clubB)]), slug: 'canonical' });

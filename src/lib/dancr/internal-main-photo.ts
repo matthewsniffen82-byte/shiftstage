@@ -5,16 +5,14 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 type MainPhoto = { id: string; storage_path: string };
 
 /** Only approved photos belonging to the currently authorized roster can be selected. */
-export async function internalMainPhotos(client: SupabaseClient, dancerIds: string[], venueId?: string, approvedMedia?: Map<string, ClubMedia> | Promise<Map<string, ClubMedia>>) {
+export async function internalMainPhotos(client: SupabaseClient, dancerIds: string[], venueId?: string, approvedMedia?: Map<string, ClubMedia>) {
   const result = new Map<string, MainPhoto>();
   if (!dancerIds.length) return result;
   // The main photo is shared with public cards; legacy roster-only choices are ignored.
-  const [photos, permissions] = await Promise.all([
-    client.from("dancer_photos").select("id,dancer_id,storage_path,is_primary,sort_order")
-      .in("dancer_id", dancerIds).eq("review_status", "approved"),
-    approvedMedia ?? (venueId ? clubMediaPermissions(client, venueId, dancerIds) : null),
-  ]);
+  const photos = await client.from("dancer_photos").select("id,dancer_id,storage_path,is_primary,sort_order")
+    .in("dancer_id", dancerIds).eq("review_status", "approved");
   if (photos.error) throw photos.error;
+  const permissions = approvedMedia || (venueId ? await clubMediaPermissions(client, venueId, dancerIds) : null);
   // Stable fallback using only media permitted at this club.
   const ordered = (photos.data || []).sort((a, b) =>
     Number(permissions?.get(b.dancer_id)?.mainPhotoId === b.id) - Number(permissions?.get(a.dancer_id)?.mainPhotoId === a.id)
@@ -29,14 +27,6 @@ export async function internalMainPhotos(client: SupabaseClient, dancerIds: stri
 }
 
 /** A saved crop is eligible only when its exact source is the club's approved main photo. */
-export function internalAvatarPath(main: MainPhoto | undefined, profile: {
-  avatar_storage_path: string | null; avatar_source_photo_id: string | null; avatar_source_storage_path: string | null;
-}) {
-  if (main && profile.avatar_storage_path && profile.avatar_source_photo_id === main.id
-    && profile.avatar_source_storage_path === main.storage_path) return profile.avatar_storage_path;
-  return main?.storage_path || "";
-}
-
 export async function internalAvatarPaths(client: SupabaseClient, mainPhotos: Map<string, MainPhoto>) {
   const paths = new Map([...mainPhotos].map(([id, photo]) => [id, photo.storage_path]));
   if (!mainPhotos.size) return paths;
@@ -45,7 +35,8 @@ export async function internalAvatarPaths(client: SupabaseClient, mainPhotos: Ma
   if (error) throw error;
   for (const profile of data || []) {
     const main = mainPhotos.get(profile.id);
-    if (main) paths.set(profile.id, internalAvatarPath(main, profile));
+    if (main && profile.avatar_storage_path && profile.avatar_source_photo_id === main.id
+      && profile.avatar_source_storage_path === main.storage_path) paths.set(profile.id, profile.avatar_storage_path);
   }
   return paths;
 }

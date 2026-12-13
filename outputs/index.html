@@ -130,65 +130,37 @@
         ".internal-profile-embed, .dancer-profile-bootstrap, .venue-profile-bootstrap, .venue-preview-bootstrap"
       )) return;
 
-      // A new visit can start in a tab that has already shown the hero.
-      // Reloads, history traversal and links within MyDancr are continuations.
-      const navigation = window.performance?.getEntriesByType?.("navigation")?.[0];
-      if (navigation?.type === "reload" || navigation?.type === "back_forward") return;
-      const previous = document.referrer || window.navigation?.activation?.from?.url;
-      if (previous?.startsWith(window.location.origin + "/")) return;
-
-      // Fall back to once per tab when the browser can't identify reloads.
       const key = "mydancrHeroSeen";
-      if (!navigation?.type) {
-        try {
-          if (window.sessionStorage.getItem(key)) return;
-        } catch { /* The artwork listener still runs only once. */ }
-      }
-
-      let art;
-      let lights;
-      function stopWatchingArtwork() {
-        document.removeEventListener("load", onArtwork, true);
-        document.removeEventListener("error", onArtwork, true);
-      }
-
-      function finish() {
-        stopWatchingArtwork();
-        document.removeEventListener("visibilitychange", start);
-        document.removeEventListener("visibilitychange", finish);
-        window.removeEventListener("pagehide", finish);
-        lights?.remove();
-      }
+      try {
+        if (window.sessionStorage.getItem(key)) return;
+      } catch { /* When storage is blocked the one-shot listener is enough. */ }
 
       function onArtwork(event) {
-        if (!event.target.matches?.(".reference-hero > img.hero-art")) return;
-        stopWatchingArtwork();
-        art = event.target;
-        if (event.type !== "load" || !art.naturalWidth) return finish();
+        const art = event.target;
+        if (!art.matches?.(".reference-hero > img.hero-art")) return;
+        document.removeEventListener("load", onArtwork, true);
+        document.removeEventListener("error", onArtwork, true);
+        if (event.type !== "load" || !art.naturalWidth) return;
+
+        function start() {
+          if (document.hidden) {
+            document.addEventListener("visibilitychange", start, { once: true });
+            return;
+          }
+          if (!motion.matches || !art.isConnected) return;
+          const lights = document.createElement("span");
+          lights.className = "hero-intro";
+          lights.setAttribute("aria-hidden", "true");
+          const glow = lights.appendChild(document.createElement("span"));
+          const finish = () => lights.remove();
+          glow.addEventListener("animationend", finish, { once: true });
+          glow.addEventListener("animationcancel", finish, { once: true });
+          art.parentElement.appendChild(lights);
+          try { window.sessionStorage.setItem(key, "1"); } catch { /* Optional. */ }
+        }
         start();
       }
 
-      function start() {
-        if (document.hidden) {
-          document.addEventListener("visibilitychange", start, { once: true });
-          return;
-        }
-        if (!motion.matches || !art.isConnected) return finish();
-        lights = document.createElement("span");
-        lights.className = "hero-intro";
-        lights.setAttribute("aria-hidden", "true");
-        const glow = lights.appendChild(document.createElement("span"));
-        glow.addEventListener("animationend", finish, { once: true });
-        glow.addEventListener("animationcancel", finish, { once: true });
-        document.addEventListener("visibilitychange", finish, { once: true });
-        art.parentElement.appendChild(lights);
-        if (!navigation?.type) {
-          try { window.sessionStorage.setItem(key, "1"); } catch { /* Optional. */ }
-        }
-      }
-
-      // A page restored from the back/forward cache must not resume the intro.
-      window.addEventListener("pagehide", finish, { once: true });
       document.addEventListener("load", onArtwork, true);
       document.addEventListener("error", onArtwork, true);
     })();
@@ -43988,9 +43960,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       const viewed = internalRosterProfile;
       const loadedPhotos = new Map(photos.map(photo => [photo.id, photo]));
       let photosLoading = source.photos.length > 0;
-      let photoRenderQueued = false;
       const publishPhotos = () => {
-        photoRenderQueued = false;
         if (sequence !== internalProfileLoadSequence) return;
         const gallery = source.photos.map(photo => loadedPhotos.get(photo.id)).filter(photo => photo?.imageUrl);
         viewed.submittedPhotos = gallery;
@@ -44016,15 +43986,17 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       const syncAvatar = () => {
         const avatar = document.getElementById("modalProfileAvatar");
         if (!avatar) return;
-        const url = viewed.avatarPhotoUrl || viewed.mainPhotoUrl;
+        const url = viewed.avatarPhotoUrl || (viewed.vipProfile && viewed.mainPhotoUrl);
         const initials = avatar.querySelector("[data-dancer-avatar-border]");
-        // A tap can beat the card's own lazy image. Reserve its space and
-        // reveal initials only if both image requests finish without a photo.
-        avatar.style.visibility = !url && (avatarPending || primaryPending) ? "hidden" : "";
-        if (!url && previous?.mainPhotoUrl) {
-          avatar.classList.remove("has-photo");
-          avatar.style.removeProperty("background-image");
-          if (initials) initials.textContent = viewed.name.split(/\s+/).slice(0, 2).map(part => part[0]).join("").toUpperCase();
+        if (viewed.vipProfile) {
+          // A tap can beat the card's own lazy image. Reserve its space and
+          // reveal initials only if both image requests finish without a photo.
+          avatar.style.visibility = !url && (avatarPending || primaryPending) ? "hidden" : "";
+          if (!url && previous?.mainPhotoUrl) {
+            avatar.classList.remove("has-photo");
+            avatar.style.removeProperty("background-image");
+            if (initials) initials.textContent = viewed.name.split(/\s+/).slice(0, 2).map(part => part[0]).join("").toUpperCase();
+          }
         }
         if (!url) return;
         avatar.classList.add("has-photo");
@@ -44039,44 +44011,26 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         viewed.avatarPhotoUrl = avatarPhotoUrl || "";
         syncAvatar();
       });
-      const loadPhoto = async photo => {
+      const photosReady = Promise.all(source.photos.map(async photo => {
         const isPrimary = photo.id === mainPhoto?.id;
         const result = await (isPrimary ? primaryRequest : photoMedia(photo));
         if (sequence !== internalProfileLoadSequence) return;
         internalProfileMediaIncomplete ||= !result?.imageUrl;
         if (isPrimary) primaryPending = false;
         if (!result?.imageUrl) {
-          if (isPrimary) syncAvatar();
+          if (isPrimary && viewed.vipProfile) syncAvatar();
           return;
         }
         loadedPhotos.set(photo.id, result);
         if (isPrimary) {
           viewed.mainPhotoUrl = result.imageUrl;
           viewed.mainPhotoSrcSet = result.imageSrcSet || "";
-          if (!viewed.avatarPhotoUrl) syncAvatar();
+          if (viewed.vipProfile && !viewed.avatarPhotoUrl) syncAvatar();
           setModalPhoto(portraitClass(-1), viewed.mainPhotoUrl);
           setProfileMainPhoto(viewed.mainPhotoUrl, viewed.mainPhotoSrcSet);
         }
-        // Several images can resolve together. Paint the portrait immediately,
-        // then reconcile the gallery at most once per frame.
-        if (!photoRenderQueued) {
-          photoRenderQueued = true;
-          window.requestAnimationFrame(() => { if (photoRenderQueued) publishPhotos(); });
-        }
-      };
-      const gallery = source.photos.filter(photo => photo.id !== mainPhoto?.id);
-      let nextPhoto = 0;
-      const loadGallery = async () => {
-        while (sequence === internalProfileLoadSequence && nextPhoto < gallery.length) {
-          await loadPhoto(gallery[nextPhoto++]);
-        }
-      };
-      // Guest URLs are local strings. Staff and VIP photos each need an
-      // authorized download, so leave bandwidth for the portrait and avatar.
-      const photosReady = Promise.all([
-        mainPhoto ? loadPhoto(mainPhoto) : null,
-        ...(token ? gallery.map(loadPhoto) : Array.from({ length: Math.min(gallery.length, 3) }, loadGallery)),
-      ]).then(() => { photosLoading = false; publishPhotos(); });
+        publishPhotos();
+      })).then(() => { photosLoading = false; publishPhotos(); });
       // Finish images before staff video downloads compete for the connection.
       viewed.internalVideosRequest = Promise.all([avatarReady, photosReady]).then(() => sequence !== internalProfileLoadSequence ? [] : Promise.all(source.videos.map(async video => ({
         id: video.id, videoUrl: await internalProfileMediaUrl("video", video.id, token),
@@ -44092,7 +44046,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       citySelect.value = city;
       if (!previous) {
         openProfileModal(source.id);
-        if (viewed.mainPhotoUrl) {
+        if (viewed.vipProfile && viewed.mainPhotoUrl) {
           // Keep the authorized card visible under the full photo until it decodes.
           document.body.style.setProperty("--profile-opening-photo", `url('${safeCssUrl(viewed.mainPhotoUrl)}')`);
         }
@@ -44107,11 +44061,10 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         }
         void loadProfileMyDancrTv(viewed);
       }
-      syncAvatar();
+      if (viewed.vipProfile) syncAvatar();
       publishPhotos();
       const identityCity = document.getElementById("modalCity");
-      // Reserve the city line so the name stays put as the guest summary fills in.
-      if (identityCity) identityCity.style.visibility = source.summaryOnly === true ? "hidden" : "";
+      if (identityCity) identityCity.hidden = source.summaryOnly === true;
       syncInternalProfilePublicMetrics();
       if (!external) void loadInternalProfilePublicMetrics(viewed, sequence);
       document.documentElement.classList.add("internal-profile-ready");
@@ -44327,9 +44280,8 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
 
     function initializeInternalProfileFrame() {
       if (!internalProfileFrameId) return;
-      // Prepare the viewer code alongside its CSS, without reading any dancer data.
+      // Prepare the same portrait styles before the first card opens.
       void loadShellStyles("profile").catch(() => {});
-      if (canWarmAdjacentVideo()) void loadLiveShellFeature("profile").catch(() => {});
       const profileModal = document.getElementById("profileModal");
       if (profileModal && !profileModal.querySelector(".internal-profile-powered-by")) {
         const credit = document.createElement("footer");
@@ -44357,8 +44309,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
           showToast(event.data.message);
           return;
         }
-        const targetId = event.data?.profileId || event.data?.profile?.id;
-        if (targetId && targetId !== internalProfileTargetId) syncInternalProfileCardSize();
+        syncInternalProfileCardSize();
         const opening = event.data?.type === "mydancr:public-profile-open" ? openPublicProfileMessage(event) : openInternalProfileMessage(event);
         void opening.catch(() => {
           const profileId = event.data?.profileId || event.data?.profile?.id;
@@ -55134,7 +55085,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         return `<button type="button" class="${classPrefix}-lineup-avatar venue-lineup-profile" data-public-dancer-id="${escapeOptionValue(profile.id || "")}" data-venue-dancer-profile data-grid-profile-action="${escapeOptionValue(profileReferenceValue(profile))}" data-dancer-id="${escapeOptionValue(profile.id || "")}" data-dancer-avatar data-working-now="true" aria-label="Open ${escapeHtml(profile.name)}, working now"><span data-dancer-avatar-border aria-hidden="true">${avatarPhoto}</span><span data-working-now-indicator aria-hidden="true">NOW</span></button>`;
       }).join("");
       const liveLabel = `${total} ${total === 1 ? "dancer" : "dancers"} working now`;
-      const liveCount = `<span class="club-lineup-label ${classPrefix}-lineup-label" aria-hidden="true"><strong>${total}</strong><span>now</span></span>`;
+      const liveCount = `<span class="club-lineup-label ${classPrefix}-lineup-label" aria-hidden="true"><strong>${total}</strong></span>`;
       const avatarStack = `<span class="club-lineup-avatars ${classPrefix}-lineup-avatars">${avatars}</span>`;
       return `<span class="${classPrefix}-lineup club-lineup" role="group" aria-label="${liveLabel}">${liveCount}${avatarStack}</span>`;
     }
@@ -55319,20 +55270,19 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       return String(profile?.slug || profile?.id || profile?.name || "").trim();
     }
 
-    function findDirectoryProfile(profiles, reference, includePending = false) {
-      // Check visibility only on matches. IDs and slugs still win over stage names.
-      const allowed = item => includePending || isApprovedPublicProfile(item);
-      return profiles.find(item => item && (String(item.id || "") === reference || String(item.slug || "") === reference) && allowed(item))
-        || profiles.find(item => item?.name === reference && allowed(item)) || null;
-    }
-
     function findProfile(reference, options = {}) {
       const includePending = Boolean(options.includePending);
       const normalizedReference = String(reference || "").trim();
       if (!normalizedReference) return null;
       const internal = internalProfileMatches(normalizedReference);
       if (internal) return internal;
-      const profile = findDirectoryProfile(discoveryMarket(citySelect.value).dancers, normalizedReference, includePending);
+      const availableProfiles = discoveryMarket(citySelect.value).dancers.filter((item) => (
+        includePending || isApprovedPublicProfile(item)
+      ));
+      const profile = availableProfiles.find((item) => (
+        String(item.id || "") === normalizedReference ||
+        String(item.slug || "") === normalizedReference
+      )) || availableProfiles.find((item) => item.name === normalizedReference);
       return profile ? (profile.status === "Pending" ? profile : withTrendingRank(profile, citySelect.value)) : null;
     }
 
@@ -55471,7 +55421,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       });
     }
 
-    function setProfileMediaTab(requestedTab, selectPhoto = true) {
+    function setProfileMediaTab(requestedTab) {
       const tab = requestedTab === "video" && !modalMediaTvTab.disabled
         ? "video"
         : !modalMediaPhotoTab.disabled
@@ -55495,7 +55445,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         ? "No approved MyDancr TV videos yet."
         : "No approved profile photos yet.";
       const selected = visibleThumbs.find((thumb) => thumb.classList.contains("active")) || visibleThumbs[0];
-      if (selectPhoto && selected && tab === "photo") selectModalMediaThumb(selected);
+      if (selected && tab === "photo") selectModalMediaThumb(selected);
       if (tab === "video") clearModalVideoPreview();
       window.requestAnimationFrame(observeProfileMediaSentinel);
     }
@@ -56248,23 +56198,27 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       return uploadedProfilePhotoUrls(profile, false)[0] || "";
     }
 
-    function profilePhotoSrcSet(profile, photoUrl, lookup) {
+    function profilePhotoSrcSet(profile, photoUrl) {
       const normalizedUrl = String(photoUrl || "").trim();
       if (!normalizedUrl) return "";
-      const submittedPhoto = lookup ? lookup.submitted : (profile?.submittedPhotos || []).find((photo) =>
+      const submittedPhoto = (profile?.submittedPhotos || []).find((photo) =>
         [photo.imageUrl, photo.image_url, photo.url].some((url) => String(url || "").trim() === normalizedUrl)
       );
       if (submittedPhoto) return submittedPhoto.imageSrcSet || submittedPhoto.image_src_set || "";
       if (String(profile?.mainPhotoUrl || "").trim() === normalizedUrl) {
         return profile?.mainPhotoSrcSet || "";
       }
-      const galleryIndex = lookup ? lookup.index : (profile?.galleryPhotoUrls || []).findIndex(
+      const galleryIndex = (profile?.galleryPhotoUrls || []).findIndex(
         (url) => String(url || "").trim() === normalizedUrl
       );
       return galleryIndex >= 0 ? profile?.galleryPhotoSrcSets?.[galleryIndex] || "" : "";
     }
 
-    function profilePhotoLikeMetadata(profile, { submitted: submittedPhoto, index: galleryIndex }) {
+    function profilePhotoLikeMetadata(profile, photoUrl) {
+      const normalizedUrl = String(photoUrl || "").trim();
+      const submittedPhoto = (profile?.submittedPhotos || []).find((photo) =>
+        [photo.imageUrl, photo.image_url, photo.url].some((url) => String(url || "").trim() === normalizedUrl)
+      );
       if (submittedPhoto?.id) {
         return {
           mediaId: String(submittedPhoto.id),
@@ -56272,6 +56226,9 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
           isPinned: submittedPhoto.isPinned === true || submittedPhoto.is_pinned === true
         };
       }
+      const galleryIndex = (profile?.galleryPhotoUrls || []).findIndex(
+        (url) => String(url || "").trim() === normalizedUrl
+      );
       return galleryIndex >= 0 ? {
         mediaId: String(profile?.galleryPhotoIds?.[galleryIndex] || ""),
         likeCount: safePublicMediaLikeCount(profile?.galleryPhotoLikeCounts?.[galleryIndex]),
@@ -56302,24 +56259,8 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       const galleryOffsets = uploadedUrls.length
         ? uploadedUrls.map((photoUrl, offset) => ({ offset, photoUrl }))
         : [0, 1, 2, 3].map((offset) => ({ offset, photoUrl: customPhotoUrl(profile, offset) }));
-      // Index only this render's data. Keep the first matching row, just as
-      // find/findIndex do, without scanning the whole gallery for every tile.
-      const submitted = new Map();
-      const indices = new Map();
-      for (const photo of profile.submittedPhotos || []) {
-        for (const value of [photo.imageUrl, photo.image_url, photo.url]) {
-          const key = String(value || "").trim();
-          if (key && !submitted.has(key)) submitted.set(key, photo);
-        }
-      }
-      (profile.galleryPhotoUrls || []).forEach((value, index) => {
-        const key = String(value || "").trim();
-        if (key && !indices.has(key)) indices.set(key, index);
-      });
       return galleryOffsets.map(({ offset, photoUrl }) => {
-        const key = String(photoUrl || "").trim();
-        const lookup = { submitted: submitted.get(key), index: indices.get(key) ?? -1 };
-        const like = profilePhotoLikeMetadata(profile, lookup);
+        const like = profilePhotoLikeMetadata(profile, photoUrl);
         return {
           index: offset,
           id: like.mediaId,
@@ -56327,7 +56268,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
           isPinned: like.isPinned === true,
           photoClass: portraitClass(baseIndex + offset),
           photoUrl,
-          photoSrcSet: profilePhotoSrcSet(profile, photoUrl, lookup)
+          photoSrcSet: profilePhotoSrcSet(profile, photoUrl)
         };
       });
     }
@@ -56483,6 +56424,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         thumb.setAttribute("aria-pressed", String(index === 0));
       });
       profileMediaLastAppendScrollTop = 0;
+      profileMediaSentinel();
     }
 
     function shiftNotesMarkup(profile) {
@@ -56919,8 +56861,6 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       savedScrollY = window.scrollY;
 
       modalName.textContent = profile.name;
-      // Start the responsive portrait before the gallery queues its thumbnails.
-      setProfileMainPhoto(basePhotoUrl, profilePhotoSrcSet(profile, basePhotoUrl));
       document.getElementById("modalIdentityBadge").innerHTML = window.MydancrIdentityBadge?.markup(profile.identityVerified, true) || "";
       profileModal.querySelector(".profile-options")?.removeAttribute("open");
       modalGallery.dataset.profileMediaProfile = String(profile.id || "");
@@ -56973,9 +56913,9 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         modalProfileAvatar.style.removeProperty("--custom-photo-position");
       }
       modalProfileAvatar.setAttribute("aria-label", `${profile.name} profile photo${modalIsWorkingNow ? ", working now" : modalHasUpcomingShift ? ", upcoming shift posted" : ""}`);
-      // Apply the main photo once, even if the first gallery item is pinned.
-      setProfileMediaTab("photo", false);
+      setProfileMediaTab("photo");
       setModalPhoto(basePhoto, basePhotoUrl);
+      setProfileMainPhoto(basePhotoUrl, profilePhotoSrcSet(profile, basePhotoUrl));
 
       modalMediaSocials.replaceChildren();
       modalMediaSocials.hidden = true;
@@ -57639,7 +57579,11 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
     function publicProfileForNavigation(reference, city = citySelect.value) {
       const normalizedReference = String(reference || "").trim();
       if (!normalizedReference) return null;
-      return findDirectoryProfile(discoveryMarket(city)?.dancers || [], normalizedReference);
+      const profiles = discoveryMarket(city)?.dancers?.filter(isApprovedPublicProfile) || [];
+      return profiles.find((item) => (
+        String(item.id || "") === normalizedReference ||
+        String(item.slug || "") === normalizedReference
+      )) || profiles.find((item) => item.name === normalizedReference) || null;
     }
 
     function pruneProfileNavigationPrefetchCache(now = Date.now()) {
@@ -57686,9 +57630,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
     function prefetchProfileNavigation(reference, city = citySelect.value) {
       if (!canWarmAdjacentVideo()) return;
       const profile = publicProfileForNavigation(reference, city);
-      if (!profile) return;
-      void loadShellStyles("profile").catch(() => {});
-      void requestProfileTvPayload(profile, city);
+      if (profile) void requestProfileTvPayload(profile, city);
     }
 
     function prefetchProfileNavigationFromElement(element) {

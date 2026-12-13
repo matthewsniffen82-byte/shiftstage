@@ -198,11 +198,7 @@ html body.venue-grid-embed .venue-profile-dialog {
   max-width: none; max-height: none; margin: 0; padding: 0; border: 0; border-radius: 0;
   overflow: hidden; background: var(--dancr-color-background); color: var(--dancr-color-text-primary);
 }
-/* Lay out the incoming profile at its final size while the grid stays visible. */
-html body.venue-grid-embed .venue-profile-dialog:not([open]) {
-  display: block; visibility: hidden; pointer-events: none;
-}
-html body.venue-grid-embed .venue-profile-dialog::backdrop { background: transparent; }
+html body.venue-grid-embed .venue-profile-dialog::backdrop { background: rgb(0 0 0 / 70%); }
 html body.venue-grid-embed .venue-profile-frame { display: block; width: 100%; height: 100%; border: 0; }
 html body.venue-grid-embed .venue-profile-frame[data-loading="true"] { visibility: hidden; }
 html body.venue-grid-embed .venue-profile-loading {

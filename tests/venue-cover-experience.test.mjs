@@ -148,7 +148,7 @@ test("venue lineups show only dancers working now as compact avatar stacks", () 
   assert.match(lineupHelper, /role="group" aria-label="\$\{liveLabel\}"/);
   assert.doesNotMatch(lineupHelper, /on the lineup/);
   assert.match(lineupHelper, /const total = hasSummary \? venue\.workingNowCount : liveProfiles\.length/);
-  assert.match(lineupHelper, /<strong>\$\{total\}<\/strong><span>now<\/span><\/span>/);
+  assert.match(lineupHelper, /<strong>\$\{total\}<\/strong><\/span>/);
   assert.match(venueSlide, /venueLineupMarkup\(venue, city, \{ mobile: true, profiles: workingNow, eager: index < 2 \}\)/);
   assert.match(venueSlide, /home-venue-discovery-slide club-brand-card\$\{workingNow\.length \? " has-live-lineup" : ""\}/);
   assert.doesNotMatch(venueSlide, /workingNowMarkup|home-discovery-feed-status is-now/);

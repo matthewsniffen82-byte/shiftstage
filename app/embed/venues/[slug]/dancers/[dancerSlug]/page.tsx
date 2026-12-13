@@ -27,15 +27,14 @@ export default async function EmbeddedDancerPage({ params, searchParams }: {
   const slug = canonicalVenueSlug(requestedSlug);
   if (![slug, dancerSlug].every(value => value.length <= 160 && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value))) notFound();
   const client = createAdminSupabaseClient();
-  const [venue, unscoped] = await Promise.all([
-    getVenueProfile(client, slug), getDancerProfile(client, dancerSlug),
-  ]);
-  const source = venue && unscoped ? await restrictClubProfile(client, unscoped, venue.id) : null;
+  const venue = await getVenueProfile(client, slug);
+  const unscoped = venue ? await getDancerProfile(client, dancerSlug) : null;
+    const source = venue && unscoped ? await restrictClubProfile(client, unscoped, venue.id) : null;
   // Only publicly visible dancers currently working at this exact club.
   if (!venue || !source || source.venueId !== venue.id || !isActiveNfcPresence(source)) notFound();
   const query = await searchParams;
   const [content, colors] = await Promise.all([
-    loadPublicDancerContent(client, source, venue.id, venue),
+    loadPublicDancerContent(client, source, venue.id),
     getVenueGuestColors(client, venue.id),
   ]);
   const media = venueEmbedMediaSnapshot(source, content.tvVideos);

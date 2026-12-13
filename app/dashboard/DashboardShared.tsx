@@ -274,14 +274,11 @@ export function NotificationPanel({
       <div className="notification-title-row">
         <div>
           {customerMode && !vipMode ? <span>Updates that matter</span> : null}
-          <h2>
-            {vipMode ? <NotificationIcon notification={{ icon: "bell" }} /> : null}
-            {customerMode ? "Alerts" : "Notifications"}
-          </h2>
+          <h2>{customerMode ? "Alerts" : "Notifications"}</h2>
           {!customerMode && !dancerMode && (preferencesHref ? <a className="notification-settings-button" href={preferencesHref} onClick={event => openDashboardSection(event, preferencesHref.slice(1))}>Notification preferences</a> : <button type="button" data-push-settings>Notification settings</button>)}
         </div>
         {dancerMode ? <a className="notification-settings-button" href="#dancer-notification-settings" onClick={event => openDashboardSection(event, "dancer-notification-settings")}>Preferences</a> : null}
-        {!dancerMode && (!vipMode || unreadCount > 0) ? <div className="notification-toolbar">
+        {!dancerMode ? <div className="notification-toolbar">
           <span ref={unreadBadge} className="notification-unread-pill">{unreadCount} unread</span>
           <button className="notification-mark-read-button" type="button" onClick={markAllRead} disabled={!unreadCount}>
             Mark all read
@@ -360,13 +357,9 @@ export function NotificationPanel({
         {!notifications.length && notificationLoadState === "loading" ? <p role="status">Loading notifications…</p> : null}
         {!notifications.length && notificationLoadState === "ready" ? (
           <div className="customer-empty-state compact">
-            {vipMode ? <p>You’re all caught up.</p> : (
-              <>
-                <strong>{customerMode ? "No alerts yet" : "No notifications yet"}</strong>
-                <p>{customerMode ? "Follow dancers and clubs to receive schedule and club updates here." : "Account and profile updates will appear here."}</p>
-                {customerMode ? <Link href={homeDiscoveryHref("dancers")}>Browse dancers</Link> : null}
-              </>
-            )}
+            <strong>{customerMode ? "No alerts yet" : "No notifications yet"}</strong>
+            <p>{vipMode ? "No new VIP updates." : customerMode ? "Follow dancers and clubs to receive schedule and club updates here." : "Account and profile updates will appear here."}</p>
+            {customerMode && !vipMode ? <Link href={homeDiscoveryHref("dancers")}>Browse dancers</Link> : null}
           </div>
         ) : null}
       </div>

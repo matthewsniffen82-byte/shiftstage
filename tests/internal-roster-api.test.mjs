@@ -189,34 +189,6 @@ test('after media permissions, roster ranking, request state, receipt, and color
  assert.equal((await response).status,200);
 });
 
-test('profile photo selection shares one permission read, then independent profile details load together', async () => {
-  let allowMedia, allowDetails;
-  const media = new Promise(resolve => { allowMedia = resolve; });
-  const details = new Promise(resolve => { allowDetails = resolve; });
-  const started = [];
-  const f = fixture({ beforeRead: async (name, columns) => {
-    if (name === 'club_public_media' || (name === 'dancer_photos' && columns.includes('storage_path'))) {
-      started.push(name);
-      await media;
-    } else if (['dancer_profiles', 'social_links', 'dancer_photos', 'mydancr_tv_videos', 'shifts', 'internal_roster_requests', 'guestColors'].includes(name)) {
-      started.push(name);
-      await details;
-    }
-  } });
-  const response = f.get(['profile', id(5)], '?token=' + id(3));
-  try {
-    await setImmediate();
-    assert.deepEqual(started.sort(), ['club_public_media', 'dancer_photos']);
-    allowMedia();
-    await setImmediate();
-    assert.deepEqual(started.slice(2).sort(), ['dancer_photos', 'dancer_profiles', 'guestColors', 'internal_roster_requests', 'mydancr_tv_videos', 'shifts', 'social_links']);
-  } finally { allowMedia(); allowDetails(); }
-  const body = await (await response).json();
-  assert.equal(body.profile.stage_name, 'Aster');
-  assert.equal(started.filter(name => name === 'dancer_profiles').length, 1);
-  assert.doesNotMatch(JSON.stringify(body), /storage_path|avatar_source|PRIVATE/);
-});
-
 test('media metadata and live roster membership load together before any storage access',async()=>{
  const started=[];
  const releases={};

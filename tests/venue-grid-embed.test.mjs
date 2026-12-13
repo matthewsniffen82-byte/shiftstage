@@ -2,7 +2,6 @@ import { canonicalVenueSlug } from "../src/lib/dancr/venue-branding.ts";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { randomUUID } from "node:crypto";
-import sharp from "sharp";
 import vm from "node:vm";
 import test from "node:test";
 import ts from "typescript";
@@ -16,7 +15,6 @@ import { isPublicVenueEmbedRequest } from "../src/lib/security/venue-embed-acces
 import { isActiveNfcPresence } from "../src/lib/dancr/shift-presence.ts";
 import * as embedMedia from "../src/lib/dancr/venue-embed-media.mjs";
 import * as guestTheme from "../src/lib/dancr/venue-guest-theme.ts";
-import * as guestDisplay from "../src/lib/dancr/venue-guest-display.ts";
 
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 const { pathToRegexp } = pathToRegexpModule;
@@ -168,7 +166,6 @@ test("only dashboard previews link back to the club’s website grid section", a
   for (const [query, expected] of [["", false], ["?from=club-dashboard", true], ["?from=https://example.com", false]]) {
     const response = await route.GET(new Request(`https://www.mydancr.com/embed/venues/echo-house${query}`), { params: Promise.resolve({ slug: venue.slug }) });
     const html = await response.text();
-    assert.match(html, /src="\/profile-action-feedback\.js\?v=[a-f0-9]+"[\s\S]+src="\/venue-grid-embed\.js\?v=/);
     assert.equal(html.includes('href="/dashboard/venue#venue-website-grid"'), expected);
     assert.equal(html.includes("Back to club dashboard"), expected);
     assert.ok(html.includes(`data-from-club-dashboard="${expected}"`));
@@ -493,12 +490,12 @@ test("media checks detect photo and video withdrawal while the dancer remains pr
   assert.equal((await response.json()).ok, false);
 });
 
-function embeddedProfileFixture(host = {}, portrait = null) {
+function embeddedProfileFixture(host = {}) {
   let current, cleanup, deps, dirty = false;
   const requests = [], timers = [], listeners = new Map();
   const revision = embedMedia.venueEmbedMediaRevision(publicProfile, []);
   let responder = () => Response.json({ ok: true, mediaRevision: revision, media: embedMedia.venueEmbedMediaSnapshot(publicProfile, []) });
-  const document = { hidden: false, querySelector: selector => selector.includes(".profile-featured-photo") ? portrait : null, addEventListener: (name, fn) => listeners.set(name, fn), removeEventListener: name => listeners.delete(name) };
+  const document = { hidden: false, querySelector: () => null, addEventListener: (name, fn) => listeners.set(name, fn), removeEventListener: name => listeners.delete(name) };
   const jsx = (type, props) => ({ type, props });
   let effect;
   const component = loadTs("app/embed/venues/[slug]/dancers/[dancerSlug]/EmbeddedDancerProfile.tsx", {
@@ -511,10 +508,9 @@ function embeddedProfileFixture(host = {}, portrait = null) {
     },
     "react/jsx-runtime": { jsx, jsxs: jsx },
     "@/src/lib/dancr/venue-guest-theme": guestTheme,
-    "@/src/lib/dancr/venue-guest-display": guestDisplay,
     "@/app/dancers/[slug]/PublicDancerProfile": { default: "public-profile" },
   }, { document, AbortController, AbortSignal,
-    window: { clearTimeout, ...host, setInterval: (fn, delay) => { timers.push({ fn, delay }); return 1; }, clearInterval: () => { timers.length = 0; } },
+    window: { ...host, setInterval: (fn, delay) => { timers.push({ fn, delay }); return 1; }, clearInterval: () => { timers.length = 0; } },
     fetch: async (url, options) => { requests.push({ url, options }); return responder(); },
   }).default;
   let props = { venueSlug: venue.slug, returnHref: "/embed/venues/echo-house", accent: "#c99842", mediaRevision: revision, profile: publicProfile, tvVideos: [] };
@@ -531,70 +527,6 @@ function embeddedProfileFixture(host = {}, portrait = null) {
   render();
   return { render, requests, timers, listeners, document, revision, cleanup: () => cleanup(), respond: fn => { responder = fn; }, available: () => current.available };
 }
-
-test("branded profiles restore the club accent on a darkened Free Entry face and keep the correct label", async t => {
-  const f = embeddedProfileFixture();
-  t.after(f.cleanup);
-  for (const [accent, color, text] of [
-    ["#C99842", "#c99842", "#050507"], ["#402060", "#402060", "#ffffff"], ["invalid", "#6d28ff", "#ffffff"],
-  ]) {
-    const { props } = f.render({ accent });
-    assert.equal(props.style["--embed-accent"], color);
-    assert.equal(props.style["--embed-accent-text"], text);
-    assert.equal(Boolean(props["data-dark-accent-text"]), text === "#050507");
-    const defs = props.children.find(child => child.type === "svg").props.children;
-    const filter = defs.props.children;
-    assert.equal(filter.props.id, "venue-profile-accent");
-    assert.equal(filter.props.colorInterpolationFilters, "sRGB");
-    const matrix = filter.props.children.props.values;
-    // Use the measured dark Android fill (#663701) beside the undimmed club fill.
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="1">
-      <filter id="tint" color-interpolation-filters="sRGB"><feColorMatrix values="${matrix}"/></filter>
-      <g filter="url(#tint)"><rect width="1" height="1" fill="#663701"/>
-      <rect x="1" width="1" height="1" fill="${color}"/></g></svg>`;
-    const pixels = await sharp(Buffer.from(svg)).ensureAlpha().raw().toBuffer();
-    assert.equal(pixels.toString("hex"), (color.slice(1) + "ff").repeat(2));
-  }
-});
-
-test("branded profiles adjust exposure only while Samsung dims the local test image", t => {
-  const f = embeddedProfileFixture();
-  t.after(f.cleanup);
-  const attach = f.render().props.ref;
-  const attrs = new Set(), listeners = new Map();
-  const probe = { complete: true, naturalWidth: 1 };
-  let value = 255;
-  const paint = {
-    clearRect() {}, drawImage() {},
-    getImageData: () => ({ data: [value, value, value, 255] }),
-  };
-  const root = {
-    ownerDocument: {
-      documentElement: { matches: selector => selector.includes(".is-samsung-browser") },
-      createElement: tag => tag === "canvas" ? { getContext: () => paint } : probe,
-      addEventListener: (name, fn) => listeners.set(name, fn),
-      removeEventListener: (name, fn) => listeners.get(name) === fn && listeners.delete(name),
-    },
-    hasAttribute: key => attrs.has(key),
-    toggleAttribute: (key, on) => on ? attrs.add(key) : attrs.delete(key),
-    removeAttribute: key => attrs.delete(key),
-  };
-  const cleanup = attach(root);
-  probe.onload();
-  assert.equal(attrs.size, 0);
-  value = 178;
-  listeners.get("visibilitychange")();
-  assert.deepEqual([...attrs], ["data-guest-dimmed"]);
-  value = 255;
-  listeners.get("visibilitychange")();
-  assert.equal(attrs.size, 0);
-  cleanup();
-  assert.equal(probe.onload, null);
-  assert.equal(listeners.size, 0);
-  root.ownerDocument.documentElement.matches = selector => selector.includes(".is-android");
-  assert.equal(attach(root), undefined);
-  assert.equal(listeners.size, 0);
-});
 
 test("open profiles remove media when availability or the current manifest cannot be confirmed", async () => {
   for (const reply of [() => Response.json({ ok: true, mediaRevision: "changed" }), () => Response.json({ ok: true }),
@@ -689,25 +621,6 @@ test("cards retain direct embedded profile links as a progressive fallback", asy
   assert.equal(f.node("venue-count").hidden, false);
   const invalid = f.window.MydancrDancerGrid.render({ href: "/embed/venues/echo-house/settings", name: "Ty" });
   assert.match(invalid, /href="#"/);
-});
-
-test("the branded profile waits briefly for its approved portrait and signals readiness once", async () => {
-  for (const mode of ["decode", "failure", "timeout", "unmount"]) {
-    const origin = "https://www.mydancr.com", sent = [];
-    let resolve, reject, timeout;
-    const host = { location: { origin, search: "?overlay=1" },
-      parent: { location: { origin }, postMessage: message => sent.push(message.type) },
-      setTimeout(fn, ms) { timeout = fn; assert.equal(ms, 400); return 1; }, clearTimeout() {} };
-    const f = embeddedProfileFixture(host, { complete: false, decode: () => new Promise((done, fail) => { resolve = done; reject = fail; }) });
-    assert.equal(sent.length, 0);
-    if (mode === "unmount") f.cleanup();
-    if (mode === "timeout") { timeout(); assert.equal(sent.length, 1); }
-    if (mode === "failure") reject(new Error("Unavailable"));
-    else resolve();
-    await settle();
-    assert.deepEqual(sent, mode === "unmount" ? [] : ["mydancr:embed-profile-ready"]);
-    f.cleanup();
-  }
 });
 
 test("embedded profile Back and Escape close the overlay while direct visits return to the club", () => {

@@ -93,7 +93,7 @@
 .dialog .primary { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 62px; font-weight: 600; text-align: center; text-decoration: none; }
 .dialog .error { color: var(--dancr-color-danger); overflow-wrap: anywhere; padding: 6px 14px; }
 .handoff { display: flex; flex-direction: column; min-height: 0; flex: 1; }
-.messageTools { display: flex; flex-shrink: 0; justify-content: space-between; align-items: center; gap: 6px; padding: 8px 14px 0; min-height: 44px; }
+.messageTools { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding-inline: 14px; min-height: 44px; }
 .messageTools .back span { font-size: 20px; vertical-align: -1px; }
 .welcome { height: 100%; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; gap: 12px; color: var(--dancr-color-text-secondary); }
 .welcome svg { width: 36px; height: 36px; }
@@ -201,6 +201,12 @@
     text-decoration: underline !important;
     text-underline-offset: 3px;
   }
+  :global(html body.dancr-button-system) .dialog button:global(.mydancr-refresh-button) {
+    min-width: 44px !important;
+    padding: 0 !important;
+    background: transparent !important;
+    border: 0 !important;
+  }
   :global(html body.dancr-button-system) .dialog .back {
     padding-inline: 0 !important;
     border: 0 !important;
@@ -216,7 +222,7 @@
     border-color: var(--dancr-color-brand-primary) !important;
     background: var(--dancr-color-brand-primary) !important;
   }
-  :global(html body.dancr-button-system) .dialog button:disabled:not(:global(.mydancr-refresh-button)) {
+  :global(html body.dancr-button-system) .dialog button:disabled {
     opacity: 1 !important;
     color: var(--dancr-color-text-muted) !important;
     border-color: var(--dancr-color-border) !important;

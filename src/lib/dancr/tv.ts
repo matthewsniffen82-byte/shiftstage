@@ -81,7 +81,6 @@ const UUID_PATTERN =
 type AdminClient = SupabaseClient<any, any, any>;
 
 type FeedOptions = {
-  includeDeals?: boolean;
   candidateVideoIds?: string[];
   city?: string;
   filter?: string;
@@ -366,7 +365,7 @@ export async function getPublicMyDancrTvFeed(
     page ? pageLimit + Number(Boolean(selectedRow))
       : Math.min(MYDANCR_TV_PROFILE_VIDEO_LIMIT, Math.max(1, options.limit || 12)),
   );
-  const activeVenueIds = options.includeDeals === false ? [] : deduped
+  const activeVenueIds = deduped
     .filter((video) => video.shift?.isActive && video.venue)
     .map((video) => video.venue?.id || "");
   const [signedVideos, deals] = await Promise.all([

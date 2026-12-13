@@ -134,7 +134,7 @@ test('combined cards hide retired future schedules and retain profile identity',
     isWorkingTonight: () => false, isApprovedPublicProfile: () => true, withTrendingRank: p => p,
     cityTimeZone: city => city === 'Miami' ? 'America/New_York' : 'America/Los_Angeles',
   });
-  vm.runInContext(fn('discoveryMarket') + fn('profileDiscoveryCity') + fn('homeDancerGridScheduleLabel') + fn('findDirectoryProfile') + fn('findProfile'), ctx);
+  vm.runInContext(fn('discoveryMarket') + fn('profileDiscoveryCity') + fn('homeDancerGridScheduleLabel') + fn('findProfile'), ctx);
   assert.equal(ctx.homeDancerGridScheduleLabel(vegas, 'All cities'), 'Not working now');
   assert.equal(ctx.homeDancerGridScheduleLabel(miami, 'All cities'), 'Not working now');
   assert.equal(ctx.findProfile('luna-miami').id, 'miami');

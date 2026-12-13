@@ -27,6 +27,7 @@ const code = ts.transpileModule(readFileSync('app/internal/FullProfileDialog.tsx
 
 function fixture() {
   const states = [], exports = {}, events = [];
+  const animation = { current: undefined };
   const dialog = { open: false, querySelector: selector => selector === 'iframe' ? { focus: () => events.push('focus') } : null, showModal() { this.open = true; events.push('show'); }, close() { this.open = false; events.push('close'); } };
   const listeners = new Map(), depsByIndex = [], cleanups = [];
   let index = 0, effectIndex, effects, changed;
@@ -36,10 +37,7 @@ function fixture() {
       removeEventListener: (name, callback) => { if (listeners.get(name) === callback) listeners.delete(name); },
     },
     require: name => name === 'react' ? {
-      useRef: initial => {
-        const i = index++;
-        return states[i] ??= { current: initial === null ? dialog : initial };
-      },
+      useRef: initial => initial === null ? { current: dialog } : animation,
       useLayoutEffect(callback, deps) {
         const slot = effectIndex++;
         if (!depsByIndex[slot] || deps.some((dep, i) => dep !== depsByIndex[slot][i])) effects.push([slot, callback]);
@@ -74,7 +72,7 @@ function viewer(tree) { return tree.props.children[1]; }
 function opening(tree) { return tree.props.children[0]; }
 
 for (const audience of ['club preview', 'club dashboard', 'guest dashboard']) {
-  test(`${audience} keeps the identity fallback when there is no originating card`, () => {
+  test(`${audience} opens the selected card before the full profile is ready`, () => {
     const f = fixture();
     const identity = { id: 'one', stageName: 'Bailey', photoUrl: 'https://example.invalid/bailey.jpg' };
     const props = { profileId: identity.id, prewarm: true, profile: null, onClose() {} };
@@ -100,7 +98,7 @@ for (const audience of ['club preview', 'club dashboard', 'guest dashboard']) {
   });
 }
 
-for (const audience of ['VIP', 'club dashboard', 'internal roster', 'internal table']) test(`${audience} expands the actual viewer from the tapped card once`, () => {
+test('VIP uses the home card transition once and reveals the identity only in its final position', () => {
   const f = fixture();
   const runs = [];
   Object.assign(f.dialog, {
@@ -116,26 +114,14 @@ for (const audience of ['VIP', 'club dashboard', 'internal roster', 'internal ta
     isConnected: true, setAttribute: (key, value) => attributes.set(key, value), removeAttribute: key => attributes.delete(key),
     getBoundingClientRect: () => ({ left: 20, top: 200, right: 140, bottom: 400, width: 120, height: 200 }),
   };
-  const props = { profileId: 'one', prewarm: true, profile: null, onClose() {},
+  const props = { profileId: 'one', prewarm: true, profile: null, vipVenueId: 'club', onClose() {},
     loadingIdentity: { id: 'one', stageName: 'Demo Aria', photoUrl: 'https://example.invalid/aria.jpg', sourceCard } };
-  if (audience === 'VIP') props.vipVenueId = 'club';
-  if (audience.startsWith('internal')) {
-    props.token = 'guest-token';
-    props.profile = { id: 'one', stage_name: 'Demo Aria', summaryOnly: true };
-    if (audience === 'internal table') props.request = { tableLabel: 'Table 1', busy: false, message: '' };
-    props.onReady = () => { props.loadingIdentity = null; };
-  }
-  let pending = f.render(props);
+  const pending = f.render(props);
   assert.ok(!opening(pending), 'no intermediate portrait to swap out');
   assert.equal(viewer(pending).props.initialPhotoUrl, props.loadingIdentity.photoUrl);
   assert.equal(f.dialog.open, false);
   assert.equal(attributes.get('aria-busy'), 'true');
   assert.equal(runs.length, 0, 'no animation until the actual profile is ready');
-  if (audience === 'club dashboard') {
-    props.profile = { id: 'one', stage_name: 'Demo Aria', rosterStatus: 'Affiliated' };
-    pending = f.render(props);
-    assert.equal(f.dialog.open, false, 'the authorized response alone does not expose an unpainted frame');
-  }
   viewer(pending).props.onReady();
   const full = f.render(props);
   assert.equal(viewer(full).props.hidden, false);
@@ -143,45 +129,11 @@ for (const audience of ['VIP', 'club dashboard', 'internal roster', 'internal ta
   assert.equal(attributes.has('aria-busy'), false);
   assert.equal(f.listeners.size, 0);
   assert.equal(runs[0].options.duration, 240);
-  assert.equal(runs[0].frames[0].scale, String(120 / 390));
   assert.equal(runs[0].frames[1].scale, '1');
-  viewer(full).props.onReady();
-  f.render({ ...props, profile: { ...props.profile, id: 'one', requestsTonight: 2 }, vipRequest: { added: true } });
+  f.render({ ...props, vipRequest: { added: true } });
   assert.equal(runs.length, 1);
   f.render({ ...props, profileId: '' });
   assert.deepEqual(f.events, ['show', 'focus', 'cancel', 'close']);
-});
-
-for (const token of [undefined, 'guest-token']) test(`a second ${token ? 'Internal' : 'dashboard'} tap and Escape cancel pending opens without taking focus`, () => {
-  const f = fixture(), busy = new Set(), dismissed = [];
-  const props = id => ({
-    token, prewarm: true, profileId: id, profile: { id, stage_name: id }, onClose: reason => dismissed.push(reason),
-    loadingIdentity: { id, stageName: id, sourceCard: {
-      isConnected: true, contains: target => target === id, getBoundingClientRect: () => ({}),
-      setAttribute: () => busy.add(id), removeAttribute: () => busy.delete(id),
-    } },
-  });
-  const first = props('first'), second = props('second');
-  const old = viewer(f.render(first));
-  f.listeners.get('pointerdown')({ target: 'first' });
-  assert.equal(dismissed.length, 0);
-  f.listeners.get('pointerdown')({ target: 'second' });
-  assert.deepEqual(dismissed, ['pending']);
-  f.render(second);
-  old.props.onReady();
-  const pending = f.render(second);
-  assert.deepEqual([...busy], ['second']);
-  assert.equal(viewer(pending).props.hidden, true);
-  assert.ok(!opening(pending));
-  f.listeners.get('keydown')({ key: 'Escape' });
-  assert.deepEqual(dismissed, ['pending', 'pending']);
-  const idle = { ...second, profileId: '', profile: null, loadingIdentity: null };
-  f.render(idle);
-  viewer(pending).props.onReady();
-  assert.equal(viewer(f.render(idle)).props.hidden, true);
-  assert.equal(busy.size, 0);
-  assert.equal(f.listeners.size, 0);
-  assert.deepEqual(f.events, []);
 });
 
 test('slow VIP opens can be cancelled on the roster and late readiness cannot steal focus', () => {

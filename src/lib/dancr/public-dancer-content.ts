@@ -7,10 +7,11 @@ import { getPublicMyDancrTvFeed } from "@/src/lib/dancr/tv";
 import { isActiveNfcPresence } from "@/src/lib/dancr/shift-presence";
 import { dancerProfileMediaVenue } from "./dancer-profile-media-scope";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { DancerProfile, VenueSummary } from "./types";
+import type { DancerProfile } from "./types";
 
-export async function loadPublicDancerContent(client: SupabaseClient, profile: DancerProfile, venueId?: string, loadedVenue?: VenueSummary) {
+export async function loadPublicDancerContent(client: SupabaseClient, profile: DancerProfile, venueId?: string) {
   const activeShift = profile.upcomingShifts.find(shift => isActiveNfcPresence(shift));
+  const actionShift = activeShift || null;
   let secondaryUnavailable = false;
   const optionalFailure = () => {
     if (!secondaryUnavailable) console.warn("PUBLIC_PROFILE_SECONDARY_CONTENT_UNAVAILABLE");
@@ -24,14 +25,11 @@ export async function loadPublicDancerContent(client: SupabaseClient, profile: D
       city: profile.city,
       dancerId: profile.id,
       venueId: dancerProfileMediaVenue(profile, venueId),
-      includeDeals: false, // The profile loads its own deals once above.
       limit: MAX_DANCER_PROFILE_VIDEOS,
     }).catch(() => { optionalFailure(); return []; }),
-    loadedVenue && loadedVenue.id === activeShift?.venueId && loadedVenue.slug === activeShift.venueSlug
-      ? loadedVenue
-      : activeShift?.venueSlug
-        ? getVenueProfile(client, activeShift.venueSlug).catch(() => { optionalFailure(); return null; })
-        : null,
+    actionShift?.venueSlug
+      ? getVenueProfile(client, actionShift.venueSlug).catch(() => { optionalFailure(); return null; })
+      : Promise.resolve(null),
   ]);
   const dancerAttributionEligible = Boolean(
     activeShift && activeShift.shiftSource !== "demo_locked",

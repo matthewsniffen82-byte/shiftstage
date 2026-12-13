@@ -5,7 +5,7 @@ import { orderByPerformance } from "@/src/lib/dancr/performance-placement";
 import { cancelInternalRequest } from "@/src/lib/dancr/internal-request-cancel";
 import { deliverInternalCancellationPush } from "@/src/lib/dancr/internal-request-cancellation-push";
 import { deliverInternalRequestAlerts } from "@/src/lib/dancr/internal-request-alerts";
-import { internalAvatarPath, internalAvatarPaths, internalMainPhotos } from "@/src/lib/dancr/internal-main-photo";
+import { internalAvatarPaths, internalMainPhotos } from "@/src/lib/dancr/internal-main-photo";
 import { getVenueGuestColors } from "@/src/lib/dancr/venue-guest-colors";
 import { serveInternalMedia } from "@/src/lib/dancr/internal-media-delivery";
 import { internalOpenRequests, internalRequestsTonight, internalTableRequestStates } from "@/src/lib/dancr/internal-request-activity";
@@ -86,46 +86,36 @@ export async function GET(request: Request, context: Context) {
       : media || path[0] === "profile" ? path[1] : null;
     const scopedMembers = media || path[0] === "profile" ? rawMembers.filter(member => member.id === targetDancer) : rawMembers;
     if ((media || path[0] === "profile") && !scopedMembers.length) return json({ ok: false, error: "Profile or media unavailable." }, 404);
-    const ids = scopedMembers.map(member => member.id);
-    const permissionRead = clubMediaPermissions(admin, scope.venueId, ids);
-    const [permissions, scopedMainPhotos] = await Promise.all([
-      permissionRead, internalMainPhotos(admin, ids, scope.venueId, permissionRead),
-    ]);
-    const eligible = scopedMembers.filter(member => !(scope.link || vipVenueId !== null) || scopedMainPhotos.has(member.id));
+    const permissions = await clubMediaPermissions(admin, scope.venueId, scopedMembers.map(member => member.id));
+    const scopedMainPhotos = await internalMainPhotos(admin, scopedMembers.map(member => member.id), scope.venueId, permissions);
+    const avatarPaths = !media || path[0] === "avatar" ? await internalAvatarPaths(admin, scopedMainPhotos) : null;
+    const members = scopedMembers.filter(member => !(scope.link || vipVenueId !== null) || scopedMainPhotos.has(member.id))
+      .map(member => ({ ...member, avatar_storage_path: avatarPaths?.get(member.id) || scopedMainPhotos.get(member.id)?.storage_path || "" }));
     if (path[0] === "profile") {
-      const member = eligible.find(item => item.id === path[1]);
+      const member = members.find(item => item.id === path[1]);
       if (!member) return json({ ok: false, error: "This profile is no longer on the club roster." }, 404);
-      // The roster and club media checks have passed. Read the remaining
-      // details together, including the avatar source on the identity row.
-      const [identity, photos, links, clips, requestsTonight, tableRequests, colors] = await Promise.all([
-        admin.from("dancer_profiles").select("id,slug,stage_name,city,is_public,avatar_storage_path,avatar_source_photo_id,avatar_source_storage_path").eq("id", path[1]).single(),
+      const results = await Promise.all([
+        admin.from("dancer_profiles").select("id,slug,stage_name,city,is_public").eq("id", path[1]).single(),
         admin.from("dancer_photos").select("id,is_primary,is_pinned,sort_order,like_count").eq("dancer_id", path[1]).eq("review_status", "approved").order("is_pinned", { ascending: false }).order("is_primary", { ascending: false }).order("sort_order").limit(50),
         admin.from("social_links").select("platform,handle,url").eq("dancer_id", path[1]).eq("is_active", true),
         admin.from("mydancr_tv_videos").select("id,caption,duration_seconds,like_count,is_pinned,published_at,storage_path,moderation_details").eq("dancer_id", path[1]).eq("status", "approved").lte("published_at", new Date().toISOString()).or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`).order("published_at", { ascending: false }).limit(12),
-        vipVenueId !== null ? 0 : internalRequestsTonight(admin, scope.venueId, path[1]),
-        scope.link ? internalTableRequestStates(admin, scope.venueId, scope.link.id) : null,
-        scope.link ? getVenueGuestColors(admin, scope.venueId) : null,
       ]);
-      for (const result of [identity, photos, links, clips]) if (result.error) throw result.error;
-      const socials = (links.data || []).flatMap(link => {
+      for (const result of results) if (result.error) throw result.error;
+      const socials = (results[2].data || []).flatMap(link => {
         const url = safeSocialProfileUrl(link.platform as SocialPlatform, link.url);
         return url ? [{ platform: link.platform, handle: link.handle, url }] : [];
       });
-      const videos = (clips.data || []).filter(video => permissions.get(path[1])?.videoIds.has(video.id)).map(({ storage_path, moderation_details, ...video }) => ({
+      const [requestsTonight, tableRequests] = await Promise.all([
+        vipVenueId !== null ? 0 : internalRequestsTonight(admin, scope.venueId, path[1]),
+        scope.link ? internalTableRequestStates(admin, scope.venueId, scope.link.id) : null,
+      ]);
+      const videos = (results[3].data || []).filter(video => permissions.get(path[1])?.videoIds.has(video.id)).map(({ storage_path, moderation_details, ...video }) => ({
         ...video, has_poster: Boolean(videoPosterStoragePath({ storage_path, moderation_details })),
       }));
-      const { id, slug, stage_name, city, is_public } = identity.data!;
-      const avatarPath = internalAvatarPath(scopedMainPhotos.get(id), identity.data!);
-      return json({ ok: true, profile: {
-        id, slug, stage_name, city, ...(vipVenueId !== null ? { is_public } : {}),
-        internalAccent: colors?.internalAccent ?? null, venueSlug: scope.venueSlug, ...internalAvatarMetadata(avatarPath),
-        workingUntil: member.working_until, venueName: scope.venueName, requestsTonight,
-        requestStatus: tableRequests?.get(id)?.status || null, requestId: tableRequests?.get(id)?.id || null,
-        photos: (photos.data || []).filter(photo => permissions.get(id)?.photoIds.has(photo.id)), socialLinks: socials, videos,
-      }, session: scope.session });
+      const { is_public, ...identity } = results[0].data!;
+      const internalAccent = scope.link ? (await getVenueGuestColors(admin, scope.venueId)).internalAccent : null;
+      return json({ ok: true, profile: { ...identity, ...(vipVenueId !== null ? { is_public } : {}), internalAccent, venueSlug: scope.venueSlug, ...internalAvatarMetadata(member.avatar_storage_path), workingUntil: member.working_until, venueName: scope.venueName, requestsTonight, requestStatus: tableRequests?.get(path[1])?.status || null, requestId: tableRequests?.get(path[1])?.id || null, photos: (results[1].data || []).filter(photo => permissions.get(path[1])?.photoIds.has(photo.id)), socialLinks: socials, videos }, session: scope.session });
     }
-    const avatarPaths = !media || path[0] === "avatar" ? await internalAvatarPaths(admin, scopedMainPhotos) : null;
-    const members = eligible.map(member => ({ ...member, avatar_storage_path: avatarPaths?.get(member.id) || scopedMainPhotos.get(member.id)?.storage_path || "" }));
     if (media) {
       let storagePath = members.find(item => item.id === path[1])?.avatar_storage_path;
       if (path[0] !== "avatar") {

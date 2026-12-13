@@ -45,19 +45,6 @@ test('embedded dancer cards use the same neutral border without resizing cards',
   assert.deepEqual(card.nodes.filter(node => node.type === 'decl').map(node => node.prop), ['border-color', 'outline', 'outline-offset', 'background', 'box-shadow']);
 });
 
-test('pending profile links never draw a loading circle over a dancer card', () => {
-  for (const css of [embed, themes, palette, readCss('public/dancr-ui-consistency.v1.css'),
-    readCss('app/internal/internal-grid.css'), readCss('app/internal/internal-guest.css'),
-    readCss('app/dashboard/venue-dancer-grid.css'), readCss('app/vip/vip-premium.css')]) {
-    css.walkRules(rule => {
-      for (const selector of rule.selectors) {
-        if (!/home-dancer-grid-|ir-profile-link|venue-card-profile|vip-profile-link|vip-working-profile/.test(selector)) continue;
-        assert.doesNotMatch(selector, /\[aria-busy\b[^\]]*\].*::(?:before|after)/s);
-      }
-    });
-  }
-});
-
 test('discovery and embedded cards share the lighter caption fade without moving the caption or border', () => {
   const base = readCss('public/dancr-ui-consistency.v1.css');
   const selector = 'html body.dancr-button-system #results.home-dancer-grid.home-dancer-three-column .home-dancer-grid-copy';

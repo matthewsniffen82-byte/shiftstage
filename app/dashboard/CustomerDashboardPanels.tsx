@@ -763,7 +763,7 @@ function SavedVenueCard({
         <span className="club-brand-location">{[venue.city, venue.state].filter(Boolean).join(", ") || "Location unavailable"}</span>
       <div className="club-card-lineup">
         {count ? <span className="home-venue-discovery-lineup club-lineup" role="group" aria-label={`${count} ${count === 1 ? "dancer" : "dancers"} working now`}>
-          <span className="club-lineup-label" aria-hidden="true"><strong>{count}</strong><span>now</span></span>
+          <span className="club-lineup-label" aria-hidden="true"><strong>{count}</strong></span>
           <span className="club-lineup-avatars">{visibleDancers.map(dancer => <Link key={dancer.id} className="home-venue-discovery-lineup-avatar venue-lineup-profile" href={customerDancerHref(dancer)} prefetch={false} data-profile-id={dancer.id} data-profile-name={dancer.stageName} data-dancer-avatar data-working-now="true" aria-label={`Open ${dancer.stageName}, working now`}>
             <span data-dancer-avatar-border aria-hidden="true">
               {dancer.imageUrl ? <img className="venue-lineup-avatar-photo" src={dancer.imageUrl} srcSet={dancer.imageSrcSet || undefined} sizes="32px" width={64} height={64} style={{ objectPosition: `${dancer.imageFocalX ?? 50}% ${dancer.imageFocalY ?? 50}%` }} alt="" loading="lazy" decoding="async" data-image-state="loading" onLoad={event => { event.currentTarget.dataset.imageState = "ready"; }} onError={event => { event.currentTarget.dataset.imageState = "error"; }} /> : null}
@@ -923,7 +923,7 @@ function CustomerDealPassPanel({
         </div>
         <strong>{savedDeals.length}</strong>
       </div>
-      {savedDeals.length > 0 ? <p className="saved-deal-privacy-note">Saved deals are private bookmarks. Saving does not reserve, select, or redeem an offer.</p> : null}
+      <p className="saved-deal-privacy-note">Saved deals are private bookmarks. Saving does not reserve, select, or redeem an offer.</p>
       <div className="saved-deal-list saved-deal-bookmarks">
         {savedDeals.map((item) => (
           <article className={`saved-deal-item saved-deal-bookmark${item.deviceOnly || item.deal.isActive ? "" : " unavailable"}`} key={item.dealId}>
@@ -952,10 +952,9 @@ function CustomerDealPassPanel({
         ))}
         {accountSavedUnavailable ? <p role="status">Account saves could not be loaded. Any deals saved on this device are shown here. Try loading your saved activity again above.</p> : null}
         {!savedDeals.length && !accountSavedUnavailable ? (
-          <div className="customer-empty-state compact">
-            <CustomerDashboardIcon section="customer-saved-deals" />
+          <div className="customer-empty-state">
             <strong>No saved Club Deals yet</strong>
-            <p>Save offers from club or dancer profiles for later.</p>
+            <p>Save an offer from a club or dancer profile and it will appear here without redeeming it.</p>
             <Link href={homeDiscoveryHref("venues")}>Browse Club Deals</Link>
           </div>
         ) : null}

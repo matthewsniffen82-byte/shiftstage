@@ -252,7 +252,7 @@ function HelpDialog({ role, context, accountId, initialView, openRevision, rende
         <button type="button" onClick={handoff}>{renderMessages ? "Open messages" : "Message our team"}</button>
       </footer>
     </section>
-    <section className={styles.messagesPane} data-dashboard-messages="" hidden={mode !== "messages"} aria-label="Messages">
+    <section className={styles.messagesPane} hidden={mode !== "messages"} aria-label="Messages">
       {messagesOpened && (renderMessages
         ? <div className={styles.adminMessages}>{renderMessages(mode === "messages")}</div>
         : <DashboardHelpMessages subject={draft.text ? draft.subject : subject} role={role} accountId={accountId} draft={draft.text} onDraftChange={editDraft} draftRevision={draftRevision} active={mode === "messages"} />)}

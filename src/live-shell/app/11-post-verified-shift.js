@@ -238,7 +238,7 @@
         return `<button type="button" class="${classPrefix}-lineup-avatar venue-lineup-profile" data-public-dancer-id="${escapeOptionValue(profile.id || "")}" data-venue-dancer-profile data-grid-profile-action="${escapeOptionValue(profileReferenceValue(profile))}" data-dancer-id="${escapeOptionValue(profile.id || "")}" data-dancer-avatar data-working-now="true" aria-label="Open ${escapeHtml(profile.name)}, working now"><span data-dancer-avatar-border aria-hidden="true">${avatarPhoto}</span><span data-working-now-indicator aria-hidden="true">NOW</span></button>`;
       }).join("");
       const liveLabel = `${total} ${total === 1 ? "dancer" : "dancers"} working now`;
-      const liveCount = `<span class="club-lineup-label ${classPrefix}-lineup-label" aria-hidden="true"><strong>${total}</strong><span>now</span></span>`;
+      const liveCount = `<span class="club-lineup-label ${classPrefix}-lineup-label" aria-hidden="true"><strong>${total}</strong></span>`;
       const avatarStack = `<span class="club-lineup-avatars ${classPrefix}-lineup-avatars">${avatars}</span>`;
       return `<span class="${classPrefix}-lineup club-lineup" role="group" aria-label="${liveLabel}">${liveCount}${avatarStack}</span>`;
     }
@@ -423,20 +423,19 @@
       return String(profile?.slug || profile?.id || profile?.name || "").trim();
     }
 
-    function findDirectoryProfile(profiles, reference, includePending = false) {
-      // Check visibility only on matches. IDs and slugs still win over stage names.
-      const allowed = item => includePending || isApprovedPublicProfile(item);
-      return profiles.find(item => item && (String(item.id || "") === reference || String(item.slug || "") === reference) && allowed(item))
-        || profiles.find(item => item?.name === reference && allowed(item)) || null;
-    }
-
     function findProfile(reference, options = {}) {
       const includePending = Boolean(options.includePending);
       const normalizedReference = String(reference || "").trim();
       if (!normalizedReference) return null;
       const internal = internalProfileMatches(normalizedReference);
       if (internal) return internal;
-      const profile = findDirectoryProfile(discoveryMarket(citySelect.value).dancers, normalizedReference, includePending);
+      const availableProfiles = discoveryMarket(citySelect.value).dancers.filter((item) => (
+        includePending || isApprovedPublicProfile(item)
+      ));
+      const profile = availableProfiles.find((item) => (
+        String(item.id || "") === normalizedReference ||
+        String(item.slug || "") === normalizedReference
+      )) || availableProfiles.find((item) => item.name === normalizedReference);
       return profile ? (profile.status === "Pending" ? profile : withTrendingRank(profile, citySelect.value)) : null;
     }
 
@@ -575,7 +574,7 @@
       });
     }
 
-    function setProfileMediaTab(requestedTab, selectPhoto = true) {
+    function setProfileMediaTab(requestedTab) {
       const tab = requestedTab === "video" && !modalMediaTvTab.disabled
         ? "video"
         : !modalMediaPhotoTab.disabled
@@ -599,7 +598,7 @@
         ? "No approved MyDancr TV videos yet."
         : "No approved profile photos yet.";
       const selected = visibleThumbs.find((thumb) => thumb.classList.contains("active")) || visibleThumbs[0];
-      if (selectPhoto && selected && tab === "photo") selectModalMediaThumb(selected);
+      if (selected && tab === "photo") selectModalMediaThumb(selected);
       if (tab === "video") clearModalVideoPreview();
       window.requestAnimationFrame(observeProfileMediaSentinel);
     }

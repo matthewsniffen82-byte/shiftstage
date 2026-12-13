@@ -7,7 +7,7 @@ test('club summaries show the complete count with only five green circles', () =
   const f = clubBrandFixture({ workingNowCount: 147 }, dancers);
   for (const render of [f.card, f.feed]) {
     const html = render();
-    assert.match(html, /<strong>147<\/strong><span>now<\/span><\/span>/);
+    assert.match(html, /<strong>147<\/strong><\/span>/);
     assert.match(html, /aria-label="147 dancers working now"/);
     assert.doesNotMatch(html, /club-lineup-more/);
     assert.equal((html.match(/data-working-now="true"/g) || []).length, 5);
