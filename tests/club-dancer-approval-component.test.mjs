@@ -153,11 +153,12 @@ function renderClubAccess(props) {
   return renderToStaticMarkup(React.createElement(exports.default, props));
 }
 
-test('first-tap onboarding explains review at other clubs before the collapsed check-in timing details',()=>{
+test('first-tap onboarding explains the phone tap, visibility and approvals before the collapsed timing details',()=>{
   const html = renderClubAccess({onboarding:true});
   const [instructions, timing] = html.split('<details class="dancer-nfc-details">');
-  assert.match(instructions, /At any MyDancr-approved club where you work/);
-  assert.match(instructions, /Choose who can see you, then tap <strong>Request approval<\/strong> to send that club your profile and media for review/);
+  assert.match(instructions, /<h3>Ready for your first check-in<\/h3>/);
+  assert.match(instructions, /Tap your phone against the dancer check-in tag at your club\. Choose who can see your profile, then tap <strong>Request approval<\/strong>\./);
+  assert.match(instructions, /Your profile stays private until club and media approval are complete\./);
   assert.doesNotMatch(instructions, /within 6 hours/);
   assert.match(timing, /<summary>When will I show as Working now\?<\/summary>/);
   assert.match(timing, /within 6 hours of your tap.*If approval comes later, tap again/);
