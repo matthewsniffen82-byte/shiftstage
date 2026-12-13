@@ -2555,7 +2555,8 @@ html body.dancr-button-system > .app main.stack > section.stack
   > #results.home-dancer-grid .home-dancer-grid-venue,
 html body.dancr-button-system > .app main.stack > section.stack
   > #results.venue-profile-overlay .venue-dancer-grid .home-dancer-grid-venue {
-  color: #e2e4ec !important;
+  color: #d0d2dc !important;
+  -webkit-text-fill-color: currentColor !important;
   font-size: clamp(9px, 2.15vw, 10px);
   font-weight: 500;
   line-height: 1.2;

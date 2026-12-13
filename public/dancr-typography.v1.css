@@ -295,8 +295,11 @@
     line-height: var(--dancr-leading-caption) !important;
     letter-spacing: normal !important;
   }
-  /* Give club names a little more room in the compact caption hierarchy. */
-  :root :is(.home-dancer-grid-venue, .customer-followed-dancer-copy > small:not(.customer-followed-dancer-time)) {
+  /* Keep the club name just above the distance caption on public dancer cards. */
+  :root .home-dancer-grid-venue {
+    font-size: calc(var(--dancr-text-grid-caption) + .5px) !important;
+  }
+  :root .customer-followed-dancer-copy > small:not(.customer-followed-dancer-time) {
     font-size: calc(var(--dancr-text-grid-caption) + 1px) !important;
   }
   :is(.home-dancer-grid-card.is-compact-directory .home-dancer-grid-copy,
