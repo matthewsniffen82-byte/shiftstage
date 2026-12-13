@@ -3620,26 +3620,39 @@ html body.dancr-button-system #results.venue-profile-overlay .venue-detail .venu
     -webkit-backdrop-filter: none !important;
     backdrop-filter: none !important;
   }
+  /* Standalone TV owns its button dimensions, edges and shadows. */
+  html body.dancr-button-system :where(.tv-media-actions > :is(.tv-sound, .tv-like), .tv-video-viewer-previous, .tv-video-viewer-next) {
+    background: var(--dancr-circle-background) !important;
+    color: #fff !important;
+  }
   html body.dancr-button-system :where(
     .club-secondary-actions > :is(button, a),
     .club-hero-controls > button,
-    .profile-split-layout[data-profile-layout="portrait-details"] .profile-actions-compact .profile-action-icon-control:not([data-internal-table-request]),
+    #results .home-dancer-grid-quick-follow,
+    .profile-split-layout:is([data-profile-layout="portrait-details"], :not(.dancer-profile-preview-shell)) .profile-actions-compact .profile-action-icon-control:not([data-internal-table-request]),
     .profile-split-layout:not(.dancer-profile-preview-shell) :is(.profile-modal-header-controls, .profile-titlebar-controls) :is(#modalClose, .public-profile-close),
     .profile-split-layout:not(.dancer-profile-preview-shell) :is(.profile-modal-header-controls, .profile-titlebar-controls) .profile-options > summary > span,
     .profile-media-card-feed :is(.profile-media-card-back, .profile-media-viewer-sound, .profile-photo-viewer-previous, .profile-photo-viewer-next, .profile-tv-viewer-previous, .profile-tv-viewer-next, .profile-media-viewer-previous, .profile-media-viewer-next),
     .profile-media-card-feed :is(.profile-photo-viewer-actions, .profile-tv-viewer-actions, .profile-media-viewer-actions) > button,
     #results.home-tv-feed .home-tv-feed-action:not(.home-tv-feed-deal-action),
     .profile-modal-video-controls > button,
+    .tv-media-actions > :is(.tv-sound, .tv-like),
     .tv-video-viewer-actions > button,
     .public-profile-play,
     button.profile-media-delete,
     button.profile-media-viewer-delete,
     .photo-card-actions .photo-order-action,
     .profile-media-socials :is(.social-link, .social-list > a)
-  ):not([data-close-control]):not(.dancr-home-back) :is(.action-icon, .profile-action-icon-frame, svg, svg *) {
-    /* Club location pins supply violet; other circular icons inherit white. */
-    color: var(--club-action-icon-color, #fff) !important;
+  ):not([data-close-control]):not(.dancr-home-back) :is(.action-icon, .profile-action-icon-frame, svg, svg *, .club-brand-pin-paint) {
+    color: #fff !important;
     -webkit-text-fill-color: currentColor !important;
+    /* Apply white to the artwork after Android recolors it. Filtering only
+       the shapes preserves the SVG's shadow and the button's like count. */
+    @media screen and (forced-colors: none) {
+      &:is(svg > *, .club-brand-pin-paint):where(.is-android *, .is-samsung-browser *) {
+        filter: var(--dancr-circle-icon-filter, brightness(0) invert(1)) !important;
+      }
+    }
   }
 
   /* These controls paint a smaller circle inside a larger touch target. */
@@ -3651,14 +3664,6 @@ html body.dancr-button-system #results.venue-profile-overlay .venue-detail .venu
     box-shadow: var(--dancr-circle-shadow) !important;
     -webkit-backdrop-filter: none !important;
     backdrop-filter: none !important;
-  }
-  html body.dancr-button-system :where(
-    #results .home-dancer-grid-quick-follow,
-    .profile-split-layout:not([data-profile-layout="portrait-details"]):not(.dancer-profile-preview-shell)
-      .profile-actions-compact .profile-action-icon-control:not([data-internal-table-request])
-  ):not([data-close-control]):not(.dancr-home-back) :is(.action-icon, .profile-action-icon-frame, svg, svg *) {
-    color: #fff !important;
-    -webkit-text-fill-color: currentColor !important;
   }
   /* Older close skins also paint an inset circle behind profile back arrows. */
   html body.dancr-button-system .profile-split-layout:not(.dancer-profile-preview-shell)
@@ -3674,8 +3679,9 @@ html body.dancr-button-system #results.venue-profile-overlay .venue-detail .venu
   /* Preserve the liked-heart signal and its existing fill; only its face is shared. */
   html body.dancr-button-system :where(
     .home-tv-feed-like-action, .profile-photo-viewer-like,
-    .profile-tv-viewer-like, .profile-media-viewer-like, .tv-video-viewer-like
+    .profile-tv-viewer-like, .profile-media-viewer-like, .tv-video-viewer-like, .tv-like
   )[aria-pressed="true"]:not([data-close-control]):not(.dancr-home-back) :is(svg, svg *) {
+    --dancr-circle-icon-filter: none;
     color: #ff304f !important;
   }
 }

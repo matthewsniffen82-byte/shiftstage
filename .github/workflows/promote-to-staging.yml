@@ -1,0 +1,53 @@
+name: Promote to staging
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: Type promote to fast-forward staging to validated dev
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: mydancr-release-promotion
+  cancel-in-progress: false
+
+jobs:
+  promote:
+    runs-on: ubuntu-24.04
+    environment: release-promotion
+    timeout-minutes: 25
+    steps:
+      - name: Require confirmation on main
+        env:
+          CONFIRM: ${{ inputs.confirm }}
+        run: '[[ "$GITHUB_REF" == refs/heads/main && "$CONFIRM" == promote ]]'
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check dev validation and fast-forward staging
+        env:
+          GH_TOKEN: ${{ secrets.PROMOTE_TOKEN }}
+        run: |
+          set -euo pipefail
+          gh auth setup-git
+          git fetch origin refs/heads/dev:refs/remotes/origin/dev refs/heads/staging:refs/remotes/origin/staging
+          sha=$(git rev-parse origin/dev)
+          node scripts/check-release-candidate.mjs validation dev "$sha"
+          git merge-base --is-ancestor origin/staging "$sha" || { echo "Branches diverged. Review their history before promoting."; exit 1; }
+          # A normal push also rejects divergence if staging moves after the fetch.
+          git push origin "$sha:refs/heads/staging"
+          echo "CANDIDATE_SHA=$sha" >> "$GITHUB_ENV"
+      - name: Wait for the staging project and verify both health endpoints
+        env:
+          STAGING_ORIGIN: ${{ secrets.STAGING_ORIGIN }}
+          STAGING_PROJECT_ID: ${{ secrets.STAGING_PROJECT_ID }}
+          VERCEL_TEAM_ID: ${{ secrets.VERCEL_TEAM_ID }}
+          VERCEL_READ_TOKEN: ${{ secrets.VERCEL_READ_TOKEN }}
+          STAGING_PROTECTION_BYPASS: ${{ secrets.STAGING_PROTECTION_BYPASS }}
+        run: |
+          node scripts/check-release-candidate.mjs staging "$CANDIDATE_SHA" --wait
+          echo "Staging Ready. Both health checks passed for $CANDIDATE_SHA." >> "$GITHUB_STEP_SUMMARY"
