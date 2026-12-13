@@ -87,6 +87,37 @@ test("saved Follow updates preserve the card, focused button, loaded logo and lo
   assert.equal(two.childNodes[0].getAttribute("loading"), "eager", "an in-flight image is not restarted");
 });
 
+for (const detail of [false, true]) test(`Samsung club ${detail ? "profile" : "card"} retains artwork and controls through Follow and Unfollow`, () => {
+  const { results, render } = fixture();
+  const show = following => {
+    const club = card("club", { following });
+    if (detail) club.removeAttribute("data-discovery-key");
+    render(detail ? new DomNode("DIV", { "data-stable-media-key": "venue-detail:club" }, [club]) : club);
+  };
+  show(false);
+  const club = detail ? results.childNodes[0].childNodes[0] : results.childNodes[0];
+  const [logo, , lineup, follow] = club.childNodes;
+  logo.setAttribute("data-image-state", "ready");
+  logo.setAttribute("style", "width: 90px");
+  // club-logos.js adds these after the initial markup has been recorded.
+  const surface = new DomNode("CANVAS", { class: "club-brand-surface" });
+  const circle = new DomNode("CANVAS", { class: "club-circle-fill" });
+  club.insertBefore(surface, logo);
+  follow.insertBefore(circle, follow.childNodes[0]);
+  for (const following of [true, false]) {
+    show(following);
+    assert.ok(club.childNodes[0] === surface, "the painted surface stays mounted");
+    assert.ok(club.childNodes[1] === logo, "the fitted logo stays mounted");
+    assert.equal(logo.getAttribute("data-image-state"), "ready");
+    assert.equal(logo.getAttribute("style"), "width: 90px");
+    assert.ok(club.childNodes[3] === lineup);
+    assert.ok(club.childNodes[4] === follow);
+    assert.ok(follow.childNodes[0] === circle);
+    assert.equal(follow.getAttribute("aria-pressed"), String(following));
+    assert.equal(follow.childNodes[1].nodeValue, following ? "Following" : "Follow");
+  }
+});
+
 test("lineup and venue reordering preserve matching dancers while additions and removals take effect", () => {
   const { results, render } = fixture();
   render(card("a"), card("b"));
@@ -166,14 +197,17 @@ test("card refreshes retain a recovered picture without reinstating the failed m
   assert.equal(image.getAttribute("data-image-state"), "ready");
 });
 
-test("Follow request cleanup keeps the newly rendered label on a reused button", async () => {
+test("club profile feedback updates in place before and after a save", async () => {
   const actions = readFileSync(new URL("../src/live-shell/app/22-create-home-tv-landing-preloader.js", import.meta.url), "utf8");
   const handler = actions.slice(actions.indexOf("      const followVenueButton ="), actions.indexOf("      const venueJump ="));
-  const button = new DomNode("BUTTON");
-  button.classList = { contains: () => false, toggle() {} };
+  const button = new DomNode("BUTTON", {}, [text("Follow")]);
+  const classes = new Set(["follow-venue-btn", "club-secondary-action"]);
+  button.classList = { contains: key => classes.has(key), toggle: (key, on) => on ? classes.add(key) : classes.delete(key) };
   button.dataset = { venueFollow: "club-id" };
-  button.innerHTML = "Follow";
+  const circle = new DomNode("CANVAS", { class: "club-circle-fill" });
+  const label = button.childNodes[0];
   const state = {
+    document: { createElement: () => ({ set innerHTML(value) { this.content = new DomNode("FRAGMENT", {}, [text(value)]); } }) },
     event: { target: { closest: () => button }, preventDefault() {}, stopPropagation() {} },
     requireCustomerAccountForProfileAction: () => true,
     actionButtonLabel: (_icon, label) => label,
@@ -183,15 +217,22 @@ test("Follow request cleanup keeps the newly rendered label on a reused button",
     postAuthenticatedJson: async (_url, data) => ({ ok: true, following: data.following }),
     window: { dispatchEvent() {} }, CustomEvent: class {},
     customerDashboard: { classList: { contains: () => false } },
-    render() { button.innerHTML = state.followedVenuesByCity["Las Vegas"].length ? "Following" : "Follow"; },
+    render() { state.renderStableMediaMarkup(button, state.followedVenuesByCity["Las Vegas"].length ? "Following" : "Follow"); },
     showToast(message) { throw new Error(message); },
   };
-  vm.runInNewContext(`async function handleFollow() { ${handler} }`, state);
-  await state.handleFollow();
-  assert.equal(button.innerHTML, "Following");
-  assert.equal(button.disabled, false);
-  assert.equal(button.hasAttribute("aria-busy"), false);
-  await state.handleFollow();
-  assert.equal(button.innerHTML, "Follow");
-  assert.equal(button.disabled, false);
+  vm.runInNewContext(`${reconciliation}\nasync function handleFollow() { ${handler} }`, state);
+  state.rememberStableMediaNode(button);
+  button.insertBefore(circle, label);
+  for (const following of [true, false]) {
+    const saving = state.handleFollow();
+    assert.equal(classes.has("is-following"), following);
+    assert.equal(classes.has("is-active"), false);
+    assert.equal(label.nodeValue, following ? "Following" : "Follow");
+    assert.ok(button.childNodes[0] === circle);
+    await saving;
+    assert.ok(button.childNodes[0] === circle && button.childNodes[1] === label);
+    assert.equal(label.nodeValue, following ? "Following" : "Follow");
+    assert.equal(button.disabled, false);
+    assert.equal(button.hasAttribute("aria-busy"), false);
+  }
 });

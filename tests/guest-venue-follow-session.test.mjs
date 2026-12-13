@@ -59,6 +59,7 @@ for(const wasFollowing of [false,true])for(const succeeds of [true,false])test(`
   getAuthenticatedJson:async()=>{calls.push('refresh');if(!succeeds)throw new Error('Sign in required.');},
   postAuthenticatedJson:async(_url,body)=>{calls.push('follow');assert.equal(confirmations.length,0);assert.equal(body.following,!wasFollowing);return {ok:true,following:!wasFollowing};},
   customerSavedStateVersion:0,actionButtonLabel:(_icon,label)=>label,
+  renderStableMediaMarkup:(target,markup)=>{target.innerHTML=markup;},
   window:{MyDancrActionFeedback:{dismiss(){},show:(anchor,label,fallback)=>confirmations.push({anchor,label,fallback})}},
   render(){},customerDashboard:{classList:{contains:()=>false}},renderDashboard(){},
   showToast:(text)=>notices.push(text),openAuthRole:()=>calls.push('sign-in'),setCustomerAuthStatus:(text)=>notices.push(text),

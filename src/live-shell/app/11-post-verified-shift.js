@@ -412,9 +412,7 @@
             </div>
             <div class="club-secondary-actions" aria-label="Club actions">
               ${venueDirectionsMarkup({ venue, className: "venue-address-directions club-secondary-action", city })}
-              <button class="follow-venue-btn club-secondary-action ${followsVenue ? "is-following" : ""}" type="button" data-venue-follow="${venueValue}" data-account-action="venue-follow" aria-label="${followsVenue ? "Unfollow" : "Follow"} ${escapeHtml(details.name)}" aria-pressed="${followsVenue}">
-                ${actionButtonLabel(followsVenue ? "clubCheck" : "clubPlus", followsVenue ? "Following" : "Follow")}
-              </button>
+              <button class="follow-venue-btn club-secondary-action ${followsVenue ? "is-following" : ""}" type="button" data-venue-follow="${venueValue}" data-account-action="venue-follow" aria-label="${followsVenue ? "Unfollow" : "Follow"} ${escapeHtml(details.name)}" aria-pressed="${followsVenue}">${actionButtonLabel(followsVenue ? "clubCheck" : "clubPlus", followsVenue ? "Following" : "Follow")}</button>
               <button class="venue-detail-share club-secondary-action" type="button" data-share-venue="${venueValue}" data-share-city="${escapeOptionValue(city)}" aria-haspopup="dialog" aria-expanded="false" aria-label="Share ${escapeHtml(details.name)} club profile">${actionButtonLabel("share", "Share")}</button>
             </div>
           </article>

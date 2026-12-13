@@ -237,6 +237,12 @@
 
     function syncStableMediaChildren(current, next) {
       const existing = [...current.childNodes];
+      // club-logos.js prepends a paint layer on Samsung. Keep it mounted and
+      // match the template's children without shifting the logo or controls.
+      const first = existing[0];
+      const hasClubPaint = first?.nodeName === "CANVAS" &&
+        ["club-brand-surface", "club-circle-fill", "club-brand-accent-fill"].includes(first.getAttribute("class"));
+      if (hasClubPaint) existing.shift();
       const keyed = new Map(existing.map((node) => [stableMediaNodeKey(node), node]).filter(([key]) => key));
       const retained = new Set();
       [...next.childNodes].forEach((child, index) => {
@@ -247,7 +253,8 @@
           : null;
         const node = syncStableMediaNode(previous, child);
         retained.add(node);
-        if (current.childNodes[index] !== node) current.insertBefore(node, current.childNodes[index] || null);
+        const position = hasClubPaint ? index + 1 : index;
+        if (current.childNodes[position] !== node) current.insertBefore(node, current.childNodes[position] || null);
       });
       existing.forEach((node) => {
         if (!retained.has(node) && node.parentNode === current) node.remove();

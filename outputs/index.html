@@ -44559,6 +44559,12 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
 
     function syncStableMediaChildren(current, next) {
       const existing = [...current.childNodes];
+      // club-logos.js prepends a paint layer on Samsung. Keep it mounted and
+      // match the template's children without shifting the logo or controls.
+      const first = existing[0];
+      const hasClubPaint = first?.nodeName === "CANVAS" &&
+        ["club-brand-surface", "club-circle-fill", "club-brand-accent-fill"].includes(first.getAttribute("class"));
+      if (hasClubPaint) existing.shift();
       const keyed = new Map(existing.map((node) => [stableMediaNodeKey(node), node]).filter(([key]) => key));
       const retained = new Set();
       [...next.childNodes].forEach((child, index) => {
@@ -44569,7 +44575,8 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
           : null;
         const node = syncStableMediaNode(previous, child);
         retained.add(node);
-        if (current.childNodes[index] !== node) current.insertBefore(node, current.childNodes[index] || null);
+        const position = hasClubPaint ? index + 1 : index;
+        if (current.childNodes[position] !== node) current.insertBefore(node, current.childNodes[position] || null);
       });
       existing.forEach((node) => {
         if (!retained.has(node) && node.parentNode === current) node.remove();
@@ -55203,9 +55210,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
             </div>
             <div class="club-secondary-actions" aria-label="Club actions">
               ${venueDirectionsMarkup({ venue, className: "venue-address-directions club-secondary-action", city })}
-              <button class="follow-venue-btn club-secondary-action ${followsVenue ? "is-following" : ""}" type="button" data-venue-follow="${venueValue}" data-account-action="venue-follow" aria-label="${followsVenue ? "Unfollow" : "Follow"} ${escapeHtml(details.name)}" aria-pressed="${followsVenue}">
-                ${actionButtonLabel(followsVenue ? "clubCheck" : "clubPlus", followsVenue ? "Following" : "Follow")}
-              </button>
+              <button class="follow-venue-btn club-secondary-action ${followsVenue ? "is-following" : ""}" type="button" data-venue-follow="${venueValue}" data-account-action="venue-follow" aria-label="${followsVenue ? "Unfollow" : "Follow"} ${escapeHtml(details.name)}" aria-pressed="${followsVenue}">${actionButtonLabel(followsVenue ? "clubCheck" : "clubPlus", followsVenue ? "Following" : "Follow")}</button>
               <button class="venue-detail-share club-secondary-action" type="button" data-share-venue="${venueValue}" data-share-city="${escapeOptionValue(city)}" aria-haspopup="dialog" aria-expanded="false" aria-label="Share ${escapeHtml(details.name)} club profile">${actionButtonLabel("share", "Share")}</button>
             </div>
           </article>
@@ -66521,12 +66526,17 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
           const icon = following ? "clubCheck" : "clubPlus";
           const label = following ? "Following" : "Follow";
           const profileControl = followVenueButton.classList.contains("profile-action-icon-control");
-          followVenueButton.classList.toggle(profileControl ? "is-following" : "is-active", following);
+          const detailControl = profileControl || followVenueButton.classList.contains("follow-venue-btn");
+          followVenueButton.classList.toggle(detailControl ? "is-following" : "is-active", following);
           followVenueButton.setAttribute("aria-pressed", String(following));
           followVenueButton.setAttribute("aria-label", `${following ? "Unfollow" : "Follow"} ${venueName}`);
           followVenueButton.title = label;
-          followVenueButton.innerHTML = profileControl ? `<span class="profile-action-main">${actionButtonLabel(icon, label)}</span>`
-            : followVenueButton.classList.contains("venue-card-follow") && !followVenueButton.classList.contains("club-secondary-action") ? actionIconMarkup(icon) : actionButtonLabel(icon, label);
+          if (followVenueButton.classList.contains("club-secondary-action")) {
+            renderStableMediaMarkup(followVenueButton, actionButtonLabel(icon, label));
+          } else {
+            followVenueButton.innerHTML = profileControl ? `<span class="profile-action-main">${actionButtonLabel(icon, label)}</span>`
+              : followVenueButton.classList.contains("venue-card-follow") ? actionIconMarkup(icon) : actionButtonLabel(icon, label);
+          }
         };
         followVenueButton.disabled = true;
         followVenueButton.setAttribute("aria-busy", "true");

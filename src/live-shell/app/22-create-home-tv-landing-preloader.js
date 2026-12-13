@@ -597,12 +597,17 @@
           const icon = following ? "clubCheck" : "clubPlus";
           const label = following ? "Following" : "Follow";
           const profileControl = followVenueButton.classList.contains("profile-action-icon-control");
-          followVenueButton.classList.toggle(profileControl ? "is-following" : "is-active", following);
+          const detailControl = profileControl || followVenueButton.classList.contains("follow-venue-btn");
+          followVenueButton.classList.toggle(detailControl ? "is-following" : "is-active", following);
           followVenueButton.setAttribute("aria-pressed", String(following));
           followVenueButton.setAttribute("aria-label", `${following ? "Unfollow" : "Follow"} ${venueName}`);
           followVenueButton.title = label;
-          followVenueButton.innerHTML = profileControl ? `<span class="profile-action-main">${actionButtonLabel(icon, label)}</span>`
-            : followVenueButton.classList.contains("venue-card-follow") && !followVenueButton.classList.contains("club-secondary-action") ? actionIconMarkup(icon) : actionButtonLabel(icon, label);
+          if (followVenueButton.classList.contains("club-secondary-action")) {
+            renderStableMediaMarkup(followVenueButton, actionButtonLabel(icon, label));
+          } else {
+            followVenueButton.innerHTML = profileControl ? `<span class="profile-action-main">${actionButtonLabel(icon, label)}</span>`
+              : followVenueButton.classList.contains("venue-card-follow") ? actionIconMarkup(icon) : actionButtonLabel(icon, label);
+          }
         };
         followVenueButton.disabled = true;
         followVenueButton.setAttribute("aria-busy", "true");
