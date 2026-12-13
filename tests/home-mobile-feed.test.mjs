@@ -66,7 +66,7 @@ test("the Home TV button renders a larger mobile snap-scroll feed without leavin
   );
   assert.match(
     homeSource,
-    /const openDancerProfile = \(event\) => \{[\s\S]*?discoveryMarket\(selectedCity\(\)\)\?\.dancers\.find[\s\S]*?profileItem\.slug === dancerSlug && isApprovedPublicProfile\(profileItem\)[\s\S]*?event\.preventDefault\(\);[\s\S]*?openProfileModal\(profileReferenceValue\(profile\)\)[\s\S]*?dancer\.addEventListener\("click", openDancerProfile\)/,
+    /const openDancerProfile = \(event\) => \{[\s\S]*?discoveryMarket\(selectedCity\(\)\)\?\.dancers\.find[\s\S]*?profileItem\.slug === dancerSlug && isApprovedPublicProfile\(profileItem\)[\s\S]*?event\.preventDefault\(\);[\s\S]*?openProfileModal\(profileReferenceValue\(profile\), \{ sourceCard: event\.currentTarget \}\)[\s\S]*?dancer\.addEventListener\("click", openDancerProfile\)/,
   );
   assert.match(homeSource, /venue\.href = venueExperienceHref\([\s\S]*?\{ slug: venueSlug, name: venueName \}[\s\S]*?item\?\.dancer\?\.city \|\| citySelect\.value/);
   assert.match(homeSource, /"Working Now"[\s\S]*?dateLabel \? `Upcoming · \$\{dateLabel\}` : "Upcoming"/);
@@ -739,10 +739,16 @@ test("Now grid cards keep production actions while Dancers directory cards link 
     homeSource,
     /results\.addEventListener\("click", async \(event\) => \{[\s\S]*?handleQrClick\(event\)[\s\S]*?handleShareClick\(event\)[\s\S]*?data-grid-profile-action[\s\S]*?openProfileModal\(gridProfileButton\.dataset\.gridProfileAction, \{\s*sourceCard: gridProfileButton\.closest\("\.dancer-card"\) \|\| gridProfileButton\s*\}\)[\s\S]*?const card = event\.target\.closest\("\.dancer-card"\);[\s\S]*?openProfileModal\(card\.dataset\.profileReference \|\| card\.dataset\.profile, \{ sourceCard: card \}\);/,
   );
-  assert.match(
-    homeSource,
-    /function findProfile\(reference, options = \{\}\)[\s\S]*?String\(item\.id \|\| ""\) === normalizedReference[\s\S]*?String\(item\.slug \|\| ""\) === normalizedReference[\s\S]*?item\.name === normalizedReference/,
-  );
+  const dancers = [{ name: "star" }, { id: "one", slug: "star", name: "Aster" }];
+  const lookup = homeSource.slice(homeSource.indexOf("    function findDirectoryProfile("), homeSource.indexOf("    function modalVideoPlaybackIcon("));
+  const { findProfile } = vm.runInNewContext(lookup + "\n({ findProfile })", {
+    discoveryMarket: () => ({ dancers }), citySelect: { value: "Las Vegas" }, internalProfileMatches: () => null,
+    isApprovedPublicProfile: dancer => !dancer.hidden, withTrendingRank: dancer => dancer,
+  });
+  assert.equal(findProfile(" one "), dancers[1]);
+  assert.equal(findProfile("star"), dancers[1], "slug takes precedence over another dancer's stage name");
+  dancers[1].hidden = true;
+  assert.equal(findProfile("star"), dancers[0], "unavailable matches are excluded before the name fallback");
   assert.match(
     homeSource,
     /function homeDancerGridCard\([^)]*\)[\s\S]*?reference: profileReferenceValue\(profile\)/,

@@ -42,6 +42,8 @@ export function ClubProfileDialog({ prewarm = false, prefetchProfile, publicSlug
   const customer = !!publicSlug && !vipVenueId;
   function revealProfile() {
     if (ready || !profileId || lastDancer.current !== profileId) return;
+    const dialog = profileDialog.current;
+    if (dialog) profileActionFeedback.continueProfileEntrance(dialog, dialog.querySelector("iframe"));
     setShownId(profileId);
     onReady?.();
   }

@@ -391,6 +391,11 @@
     results.addEventListener("pointerover", handleProfileNavigationIntent, { passive: true });
     results.addEventListener("focusin", handleProfileNavigationIntent);
     results.addEventListener("touchstart", handleProfileNavigationIntent, { passive: true });
+    for (const dashboard of [customerDashboard, venueDashboard]) {
+      dashboard.addEventListener("pointerover", handleProfileNavigationIntent, { passive: true });
+      dashboard.addEventListener("focusin", handleProfileNavigationIntent);
+      dashboard.addEventListener("touchstart", handleProfileNavigationIntent, { passive: true });
+    }
 
     results.addEventListener("click", async (event) => {
       if (!event.target.closest(".home-tv-feed-actions, .home-tv-feed-tools")) closeHomeTvFeedReportMenus();
@@ -673,7 +678,7 @@
       const venueShift = event.target.closest(".venue-shift-row");
       if (venueShift) {
         event.preventDefault();
-        openProfileModal(venueShift.dataset.profile);
+        openProfileModal(venueShift.dataset.profile, { sourceCard: venueShift });
         return;
       }
       const card = event.target.closest(".dancer-card");

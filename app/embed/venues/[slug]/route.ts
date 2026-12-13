@@ -30,6 +30,9 @@ export async function GET(request: Request, context: { params: Promise<{ slug: s
     <link href="/outputs/dancr-aesthetic.css" rel="stylesheet">
     <link href="/dancr-ui-consistency.v1.css" rel="stylesheet">
     <link href="/outputs/live-shell-overrides.css" rel="stylesheet">
+    <link href="/profile-media-card-feed.css" rel="stylesheet">
+    <link href="/dancer-profile-layout.css" rel="stylesheet">
+    <link href="/dancer-profile-details.css" rel="stylesheet">
     <link href="/venue-grid-embed.css" rel="stylesheet">
     <link href="/venue-roster-header.css" rel="stylesheet">
     <link href="/venue-brand-themes.css" rel="stylesheet">
@@ -62,10 +65,34 @@ export async function GET(request: Request, context: { params: Promise<{ slug: s
       <noscript>Enable JavaScript to see who is working now.</noscript>
     </section></main></div>
     <dialog id="venue-profile-dialog" class="venue-profile-dialog" aria-label="Dancer profile">
-      <div id="venue-profile-loading" class="venue-profile-loading">
-        <button id="venue-profile-back" type="button" aria-label="Back to dancers"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7M5 12h14"/></svg></button>
-        <p id="venue-profile-status" role="status">Opening profile…</p>
-        <a id="venue-profile-fallback" target="_blank" rel="noopener noreferrer" hidden>Open profile in a new tab</a>
+      <div id="venue-profile-loading" class="venue-profile-loading" hidden>
+        <div class="public-profile-shell profile-split-layout" data-profile-layout="portrait-details">
+          <div class="profile-featured-column"><img id="venue-profile-photo" class="profile-featured-photo" data-image-state="ready" fetchpriority="high" alt=""></div>
+          <header class="profile-titlebar"><div class="profile-titlebar-controls">
+            <button id="venue-profile-back" class="public-profile-close" type="button" aria-label="Back to dancers"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7M5 12h14"/></svg></button>
+          </div></header>
+          <div class="profile-portrait-info"><div class="profile-portrait-copy">
+            <div class="profile-titlebar-person">
+              <span id="venue-profile-avatar" class="profile-titlebar-avatar has-photo" data-working-now="true" aria-hidden="true"><img id="venue-profile-avatar-photo" alt=""></span>
+              <div class="profile-titlebar-identity"><h1 id="venue-profile-name"></h1><span id="venue-profile-city" class="profile-titlebar-city"></span></div>
+            </div>
+            <div class="profile-shift-card"><div class="profile-working-destination">
+              <span class="profile-live-state">Working now</span>
+              <span class="profile-working-copy">
+                <svg class="profile-venue-pin" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s7-6.1 7-12A7 7 0 1 0 5 9c0 5.9 7 12 7 12Z"/><circle cx="12" cy="9" r="2.4"/></svg>
+                <strong id="venue-profile-club"></strong>
+              </span>
+            </div></div>
+            <dl class="profile-header-metrics" aria-label="Profile activity">
+              <div data-profile-metric="going"><dd>—</dd><dt>I’m Going</dt></div>
+              <div data-profile-metric="views"><dd>—</dd><dt>Views today</dt></div>
+            </dl>
+          </div></div>
+        </div>
+        <div class="venue-profile-notice">
+          <p id="venue-profile-status" role="status"></p>
+          <a id="venue-profile-fallback" target="_blank" rel="noopener noreferrer" hidden>Open profile in a new tab</a>
+        </div>
       </div>
     </dialog>
   </body></html>`;

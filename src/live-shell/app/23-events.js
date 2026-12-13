@@ -677,6 +677,7 @@
       const dancerCity = String(dancerProfileButton.dataset.venueDashboardDancerCity || "").trim();
       if (dancerCity && markets[dancerCity]) citySelect.value = dancerCity;
       openProfileModal(dancerProfileButton.dataset.venueDashboardDancerProfile, {
+        sourceCard: dancerProfileButton,
         returnTo: "venue-dashboard"
       });
     });

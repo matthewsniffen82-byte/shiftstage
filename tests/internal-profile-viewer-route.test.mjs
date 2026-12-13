@@ -62,7 +62,7 @@ test("a blank reusable viewer can warm up without receiving any private profile 
   assert.match(result.headers.get('cache-control'), /no-store/);
   const html = await result.text();
   assert.doesNotMatch(html, new RegExp(id));
-  assert.match(html, /html\.internal-profile-embed #profileBackdrop\.show #profileModal > \.profile-portrait-info > \.profile-portrait-copy\s*\{\s*animation: none !important;/, 'handoff never hides the visible details for a second entrance');
+  assert.doesNotMatch(html.match(/<style id="internal-profile-viewport">[\s\S]*?<\/style>/)[0], /animation:/, 'the frame uses the same timed entrance as the tapped card');
 });
 
 test("an unexpected source framing policy fails closed", async () => {

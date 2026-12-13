@@ -97,6 +97,25 @@
     });
   }
 
+  // The grid starts the shared CSS entrance on tap. When a same-origin viewer
+  // takes over, continue the fades at their current time, skipping finished ones.
+  function continueProfileEntrance(dialog, frame) {
+    const selector = ".profile-portrait-info > .profile-portrait-copy";
+    const incoming = frame?.contentDocument?.querySelector(selector);
+    if (!incoming) return;
+    const current = dialog?.querySelector(selector)?.getAnimations?.() || [];
+    if (!current.length || !incoming.getAnimations) {
+      incoming.style.setProperty("animation", "none", "important");
+      return;
+    }
+    for (const fade of incoming.getAnimations()) {
+      if (!/^profile-(identity|shift|actions)-in$/.test(fade.animationName)) continue;
+      const previous = current.find(item => item.animationName === fade.animationName);
+      if (previous?.currentTime != null) fade.currentTime = previous.currentTime;
+      else fade.cancel();
+    }
+  }
+
   const mediaTransitions = new WeakMap();
 
   function cancelMediaTransition(viewer) {
@@ -375,7 +394,7 @@
     };
   }
 
-  const api = { show, dismiss, switchDancer, openDeal, savedPass, profileTransition, openMediaTransition, closeMediaTransition, cancelMediaTransition,
+  const api = { show, dismiss, switchDancer, openDeal, savedPass, profileTransition, continueProfileEntrance, openMediaTransition, closeMediaTransition, cancelMediaTransition,
     selectionTap, mediaLike, videoHeart, videoTap: mediaTap, profileMediaTap, captureMediaPosition };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (typeof window !== "undefined") window.MyDancrActionFeedback = api;

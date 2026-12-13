@@ -489,7 +489,7 @@
       const card = event.target.closest(".dancer-card");
       if (!card) return;
       event.preventDefault();
-      openProfileModal(card.dataset.profileReference || card.dataset.profile);
+      openProfileModal(card.dataset.profileReference || card.dataset.profile, { sourceCard: card });
     });
 
     async function handleDancerControlAction(action, trigger = null) {

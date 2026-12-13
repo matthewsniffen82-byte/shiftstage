@@ -57805,14 +57805,15 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
     function prefetchProfileNavigationFromElement(element) {
       if (!(element instanceof Element)) return;
       const target = element.closest(
-        "[data-profile-reference], [data-grid-profile-action], .venue-shift-row, .home-tv-feed-dancer"
+        "[data-profile-reference], [data-grid-profile-action], .venue-shift-row, .home-tv-feed-dancer, .dancer-card[data-profile], [data-venue-dashboard-dancer-profile]"
       );
       if (!target) return;
       const reference = target.dataset.profileReference ||
         target.dataset.gridProfileAction ||
+        target.dataset.venueDashboardDancerProfile ||
         target.dataset.profile ||
         "";
-      const city = target.dataset.profileCity || citySelect.value;
+      const city = target.dataset.profileCity || target.dataset.venueDashboardDancerCity || citySelect.value;
       prefetchProfileNavigation(reference, city);
     }
 
@@ -65314,7 +65315,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         ));
         if (!profile) return;
         event.preventDefault();
-        openProfileModal(profileReferenceValue(profile));
+        openProfileModal(profileReferenceValue(profile), { sourceCard: event.currentTarget });
       };
 
       const dancer = document.createElement("a");
@@ -66559,6 +66560,11 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
     results.addEventListener("pointerover", handleProfileNavigationIntent, { passive: true });
     results.addEventListener("focusin", handleProfileNavigationIntent);
     results.addEventListener("touchstart", handleProfileNavigationIntent, { passive: true });
+    for (const dashboard of [customerDashboard, venueDashboard]) {
+      dashboard.addEventListener("pointerover", handleProfileNavigationIntent, { passive: true });
+      dashboard.addEventListener("focusin", handleProfileNavigationIntent);
+      dashboard.addEventListener("touchstart", handleProfileNavigationIntent, { passive: true });
+    }
 
     results.addEventListener("click", async (event) => {
       if (!event.target.closest(".home-tv-feed-actions, .home-tv-feed-tools")) closeHomeTvFeedReportMenus();
@@ -66841,7 +66847,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       const venueShift = event.target.closest(".venue-shift-row");
       if (venueShift) {
         event.preventDefault();
-        openProfileModal(venueShift.dataset.profile);
+        openProfileModal(venueShift.dataset.profile, { sourceCard: venueShift });
         return;
       }
       const card = event.target.closest(".dancer-card");
@@ -68012,6 +68018,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       const dancerCity = String(dancerProfileButton.dataset.venueDashboardDancerCity || "").trim();
       if (dancerCity && markets[dancerCity]) citySelect.value = dancerCity;
       openProfileModal(dancerProfileButton.dataset.venueDashboardDancerProfile, {
+        sourceCard: dancerProfileButton,
         returnTo: "venue-dashboard"
       });
     });
@@ -69000,7 +69007,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       const card = event.target.closest(".dancer-card");
       if (!card) return;
       event.preventDefault();
-      openProfileModal(card.dataset.profileReference || card.dataset.profile);
+      openProfileModal(card.dataset.profileReference || card.dataset.profile, { sourceCard: card });
     });
 
     async function handleDancerControlAction(action, trigger = null) {

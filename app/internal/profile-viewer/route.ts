@@ -15,11 +15,6 @@ html.internal-profile-embed body.dancr-button-system #profileBackdrop .profile-m
   min-height: 0 !important;
   max-height: 100dvh !important;
 }
-/* The parent already animates these details from the tap. Never fade the
-   visible name and status back out when the authorized frame replaces it. */
-html.internal-profile-embed #profileBackdrop.show #profileModal > .profile-portrait-info > .profile-portrait-copy {
-  animation: none !important;
-}
 </style>`;
 
 export async function GET(request: Request) {

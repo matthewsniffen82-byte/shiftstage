@@ -38,6 +38,10 @@ function fixture() {
     style: { setProperty: (key, value) => styles.set(key, value), removeProperty: key => styles.delete(key) },
   };
   const card = new Node(), link = new Node(), animations = [];
+  card.dataset.profile = "Kelly";
+  card.querySelector = () => ({ currentSrc: origin + "/kelly.jpg" });
+  node("venue-name").textContent = "Rhino";
+  node("venue-city").textContent = "Las Vegas";
   link.closest = selector => selector === ".home-dancer-grid-card" ? card : link;
   card.getBoundingClientRect = () => ({ left: 10, top: 110, right: 130, bottom: 310, width: 120, height: 200 });
   link.href = `${origin}/embed/venues/rhino/dancers/kelly?from=club-dashboard`;
@@ -92,20 +96,31 @@ test("a card opens over the preserved grid and Back restores scroll and keyboard
   f.node("results").innerHTML = "existing cards and loaded pages";
   assert.equal(f.click(), true);
   assert.equal(viewer.isOpen(), true);
-  assert.equal(f.node("venue-profile-dialog").open, false);
-  assert.equal(f.link.getAttribute("aria-busy"), "true");
-  assert.equal(f.animations.length, 0);
-  assert.equal(f.styles.has("--venue-profile-scroll-y"), false);
+  assert.equal(f.node("venue-profile-dialog").open, true);
+  assert.equal(f.link.hasAttribute("aria-busy"), false);
+  assert.equal(f.animations.length, 1, "opening starts immediately, before the iframe replies");
+  assert.equal(f.styles.get("--venue-profile-scroll-y"), "-940px");
+  assert.equal(f.node("venue-profile-photo").src, "https://www.mydancr.com/kelly.jpg");
+  assert.equal(f.node("venue-profile-avatar-photo").src, f.node("venue-profile-photo").src);
+  assert.equal(f.node("venue-profile-name").textContent, "Kelly");
+  assert.equal(f.node("venue-profile-city").textContent, "Las Vegas");
+  assert.equal(f.node("venue-profile-club").textContent, "Rhino");
+  assert.equal(f.node("venue-profile-status").textContent, "");
   const frame = f.frame();
   assert.equal(frame.src, "https://www.mydancr.com/embed/venues/rhino/dancers/kelly?from=club-dashboard&overlay=1");
   assert.equal(frame.dataset.loading, "true");
   assert.equal(f.window.history.state.unrelated, "retained");
   assert.equal(f.window.history.gridLockedAtPush, false, "browser Back must capture the grid scroll before locking it");
+  const fade = { animationName: "profile-shift-in", currentTime: 0 };
+  f.node("venue-profile-dialog").querySelector = () => ({ getAnimations: () => [{ animationName: fade.animationName, currentTime: 120 }] });
+  frame.contentDocument = { querySelector: () => ({ getAnimations: () => [fade] }) };
   f.receive("ready");
+  assert.equal(fade.currentTime, 120, "the club viewer continues the same status fade");
   assert.equal(f.node("venue-profile-dialog").open, true);
   assert.equal(f.styles.get("--venue-profile-scroll-y"), "-940px");
   assert.equal(f.link.hasAttribute("aria-busy"), false);
   assert.equal(f.animations[0].options.duration, 240);
+  assert.equal(f.animations[0].options.easing, "ease-out");
   assert.equal(f.animations[0].frames[0].scale, String(120 / 390), "starts from the entire card, including name-link clicks");
   f.receive("ready");
   assert.equal(f.animations.length, 1);
@@ -140,9 +155,11 @@ test("a quick second selection replaces the pending embed and Back returns direc
   assert.equal(first.isConnected, false);
   assert.equal(f.link.hasAttribute("aria-busy"), false);
   f.receive("ready", { source: first.contentWindow });
-  assert.equal(f.animations.length, 0);
+  assert.equal(f.frame().dataset.loading, "true");
+  assert.equal(f.animations[0].cancelled, true);
+  assert.equal(f.animations.length, 2);
   f.receive("ready");
-  assert.equal(f.animations.length, 1);
+  assert.equal(f.animations.length, 2, "the new viewer takes over without a second expansion");
   f.receive("close");
   await Promise.resolve();
   assert.equal(f.window.history.state.mydancrVenueProfile, undefined);
@@ -150,17 +167,19 @@ test("a quick second selection replaces the pending embed and Back returns direc
   assert.equal(f.document.activeElement, second);
 });
 
-test("Escape or a tap elsewhere cancels a pending embed without moving the grid", async () => {
-  for (const type of ["keydown", "pointerdown"]) {
+test("Escape or Back cancels a pending embed immediately and restores the grid", async () => {
+  for (const type of ["cancel", "back"]) {
     const f = fixture(), viewer = f.mount();
     f.click();
-    f.document.dispatchEvent(Object.assign(new Event(type), { key: "Escape" }));
+    if (type === "cancel") f.node("venue-profile-dialog").dispatchEvent(new Event("cancel", { cancelable: true }));
+    else f.node("venue-profile-back").dispatchEvent(new Event("click"));
     await Promise.resolve();
     f.receive("ready");
     assert.equal(viewer.isOpen(), false);
     assert.equal(f.link.hasAttribute("aria-busy"), false);
-    assert.equal(f.scrolls.length, 0);
-    assert.equal(f.animations.length, 0);
+    assert.equal(f.scrolls.at(-1).top, 940);
+    assert.equal(f.animations.length, 1);
+    assert.equal(f.animations[0].cancelled, true);
     assert.equal(f.timers.size, 0);
   }
 });
@@ -169,8 +188,8 @@ test("reduced motion and removed cards reveal the branded viewer without movemen
   for (const reduced of [true, false]) {
     const f = fixture();
     f.window.matchMedia = () => ({ matches: reduced });
-    f.mount(); f.click();
     f.card.isConnected = reduced;
+    f.mount(); f.click();
     f.receive("ready");
     assert.equal(f.node("venue-profile-dialog").open, true);
     assert.equal(f.document.activeElement, f.frame());

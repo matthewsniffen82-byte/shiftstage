@@ -331,7 +331,7 @@
         ));
         if (!profile) return;
         event.preventDefault();
-        openProfileModal(profileReferenceValue(profile));
+        openProfileModal(profileReferenceValue(profile), { sourceCard: event.currentTarget });
       };
 
       const dancer = document.createElement("a");

@@ -839,14 +839,15 @@
     function prefetchProfileNavigationFromElement(element) {
       if (!(element instanceof Element)) return;
       const target = element.closest(
-        "[data-profile-reference], [data-grid-profile-action], .venue-shift-row, .home-tv-feed-dancer"
+        "[data-profile-reference], [data-grid-profile-action], .venue-shift-row, .home-tv-feed-dancer, .dancer-card[data-profile], [data-venue-dashboard-dancer-profile]"
       );
       if (!target) return;
       const reference = target.dataset.profileReference ||
         target.dataset.gridProfileAction ||
+        target.dataset.venueDashboardDancerProfile ||
         target.dataset.profile ||
         "";
-      const city = target.dataset.profileCity || citySelect.value;
+      const city = target.dataset.profileCity || target.dataset.venueDashboardDancerCity || citySelect.value;
       prefetchProfileNavigation(reference, city);
     }
 

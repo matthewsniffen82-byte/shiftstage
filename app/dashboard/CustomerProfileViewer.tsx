@@ -30,10 +30,11 @@ export function CustomerProfileViewer({ children, saved, onSavedChange }: { chil
     const id = link.dataset.profileId || "";
     if (url.origin !== window.location.origin || !slug || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) return;
     const image = link.querySelector("img") || link.closest(`article[data-public-dancer-id="${id}"]`)?.querySelector("img");
+    const sourceCard = image?.closest<HTMLAnchorElement>(`a[data-profile-id="${id}"]`) || link;
     event.preventDefault();
     setError("");
     const follow = saved?.follows?.find(item => (item.dancerId || item.dancer?.id) === id);
-    setSelection({ id, slug, sourceCard: link, stageName: link.dataset.profileName || "Dancer", photoUrl: image?.currentSrc || image?.src || "",
+    setSelection({ id, slug, sourceCard, stageName: link.dataset.profileName || "Dancer", photoUrl: image?.currentSrc || image?.src || "",
       city: link.dataset.profileCity || follow?.dancer?.city, venueName: link.dataset.profileVenue,
       workingNow: link.dataset.profileWorking === undefined ? undefined : link.dataset.profileWorking === "true",
       actions: { following: !!follow, notificationsEnabled: follow?.notificationsEnabled === true,

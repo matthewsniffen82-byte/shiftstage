@@ -175,6 +175,7 @@ for (const audience of ['VIP', 'customer dashboard', 'club dashboard', 'internal
   assert.equal(viewer(pending).props.hidden, true);
   assert.equal(runs.length, 1);
   assert.equal(runs[0].options.duration, 240);
+  assert.equal(runs[0].options.easing, 'ease-out');
   assert.equal(runs[0].frames[0].scale, String(120 / 390));
   assert.equal(runs[0].frames[1].scale, '1');
   if (audience === 'club dashboard') {
@@ -185,7 +186,12 @@ for (const audience of ['VIP', 'customer dashboard', 'club dashboard', 'internal
     assert.equal(viewer(pending).props.hidden, true, 'the authorized response alone does not expose an unpainted frame');
     assert.equal(f.dialog.open, true);
   }
+  const animationName = 'profile-shift-in';
+  const frameFade = { animationName, currentTime: 0 };
+  const frame = { ...f.dialog.querySelector('iframe'), contentDocument: { querySelector: () => ({ getAnimations: () => [frameFade] }) } };
+  f.dialog.querySelector = selector => selector === 'iframe' ? frame : { getAnimations: () => [{ animationName, currentTime: 120 }] };
   viewer(pending).props.onReady();
+  assert.equal(frameFade.currentTime, 120, 'the status continues halfway through the same card expansion');
   const full = f.render(props);
   assert.equal(viewer(full).props.hidden, false);
   assert.equal(f.dialog.open, true);

@@ -198,26 +198,28 @@ html body.venue-grid-embed .venue-profile-dialog {
   max-width: none; max-height: none; margin: 0; padding: 0; border: 0; border-radius: 0;
   overflow: hidden; background: var(--dancr-color-background); color: var(--dancr-color-text-primary);
 }
-/* Lay out the incoming profile at its final size while the grid stays visible. */
-html body.venue-grid-embed .venue-profile-dialog:not([open]) {
-  display: block; visibility: hidden; pointer-events: none;
-}
+html body.venue-grid-embed .venue-profile-dialog:not([open]) { display: none; }
 html body.venue-grid-embed .venue-profile-dialog::backdrop { background: transparent; }
 html body.venue-grid-embed .venue-profile-frame { display: block; width: 100%; height: 100%; border: 0; }
 html body.venue-grid-embed .venue-profile-frame[data-loading="true"] { visibility: hidden; }
 html body.venue-grid-embed .venue-profile-loading {
-  position: absolute; inset: 0; z-index: 1;
-  display: grid; align-content: center; justify-items: center; gap: 16px;
-  height: 100%; padding: 24px; text-align: center;
+  position: absolute; inset: 0; z-index: 1; overflow: hidden;
 }
-html body.venue-grid-embed #venue-profile-back {
-  position: absolute; top: max(12px, env(safe-area-inset-top)); left: 12px;
-  display: grid; place-items: center; width: 48px; height: 48px; min-height: 48px; padding: 0;
-  border: 1px solid var(--dancr-color-border); border-radius: 50%;
-  background: rgb(48 48 56 / 65%); color: var(--dancr-color-text-primary);
+html body.venue-grid-embed .venue-profile-notice {
+  position: absolute; inset: 0; z-index: 3; text-align: center; pointer-events: none;
+  display: grid; align-content: center; justify-items: center; gap: 16px; padding: 24px;
 }
-html body.venue-grid-embed #venue-profile-back svg { width: 24px; height: 24px; }
+html body.venue-grid-embed #venue-profile-avatar-photo { display: block; width: 100%; height: 100%; object-fit: cover; }
+html body.venue-grid-embed .venue-profile-loading[data-has-photo="false"] :is(#venue-profile-photo, #venue-profile-avatar),
+html body.venue-grid-embed .venue-profile-loading[data-has-card="false"] .profile-portrait-info { visibility: hidden; }
+html body.venue-grid-embed #venue-profile-status:empty { display: none; }
+@layer dancr-palette {
+  html body.dancr-button-system .venue-profile-loading :is(#profileBackdrop #profileModal, .public-profile-shell).profile-split-layout.profile-split-layout.profile-split-layout[data-profile-layout="portrait-details"] .profile-header-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
 html body.venue-grid-embed #venue-profile-fallback {
+  pointer-events: auto;
   min-height: 44px; padding: 12px; color: var(--dancr-color-text-primary); text-underline-offset: 3px;
 }
 

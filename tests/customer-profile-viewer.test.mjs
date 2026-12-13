@@ -27,7 +27,7 @@ function fixture(props = {}, request = async () => ({}), sameSession = () => tru
   const render = () => { cursor = 0; return exports.CustomerProfileViewer({ children, ...props }); };
   const link = { href: "https://example.invalid/?city=Las+Vegas&profile=star", target: "", hasAttribute: () => false,
     dataset: { profileId: id, profileName: "Star", profileCity: "Las Vegas", profileWorking: "true", profileVenue: "Club" },
-    querySelector: () => ({ currentSrc: "https://example.invalid/card.jpg" }) };
+    querySelector: () => ({ currentSrc: "https://example.invalid/card.jpg", closest: () => link }) };
   const event = overrides => ({ button: 0, target: new Element(link), defaultPrevented: false, preventDefault() { this.defaultPrevented = true; }, ...overrides });
   return { render, event, link, children };
 }
@@ -53,6 +53,21 @@ test("all customer cards use one warm viewer and keep the dashboard mounted", ()
   viewer.onClose();
   assert.equal(f.render().props.children[2].props.profileId, "");
   assert.equal(f.render().props.children[0].props.children, f.children);
+});
+
+test("the plan's text link opens from its matching portrait, just like the photo link", () => {
+  const f = fixture();
+  const portrait = {};
+  const image = { currentSrc: "https://example.invalid/plan.jpg", closest: selector => {
+    assert.equal(selector, `a[data-profile-id="${id}"]`);
+    return portrait;
+  } };
+  f.link.querySelector = () => null;
+  f.link.closest = () => ({ querySelector: () => image });
+  f.render().props.children[0].props.onClickCapture(f.event());
+  const selection = f.render().props.children[2].props.loadingIdentity;
+  assert.equal(selection.sourceCard, portrait);
+  assert.equal(selection.photoUrl, image.currentSrc);
 });
 
 test("cancelling before the viewer appears does not refresh saved activity", () => {

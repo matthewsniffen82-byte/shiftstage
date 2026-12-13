@@ -6,6 +6,7 @@ declare module "@/public/profile-action-feedback" {
     openDeal(sheet: HTMLElement | null, trigger?: HTMLElement | null): Animation | undefined;
     savedPass(card: Element | null): Animation | undefined;
     profileTransition(backdrop: HTMLElement, from?: DOMRectReadOnly, closing?: boolean): Animation | undefined;
+    continueProfileEntrance(dialog: HTMLDialogElement, frame: HTMLIFrameElement | null): void;
     openMediaTransition(viewer: HTMLElement | null, thumb: HTMLElement, index: number): void;
     closeMediaTransition(viewer: HTMLElement | null, index: number, finish: () => void): boolean;
     cancelMediaTransition(viewer: HTMLElement | null): void;

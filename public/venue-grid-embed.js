@@ -63,20 +63,37 @@
       } catch { return null; }
     }
     function reveal(current) {
-      if (dialog.open) return;
       const card = current.trigger?.closest(".home-dancer-grid-card");
       const origin = card?.isConnected ? card.getBoundingClientRect() : null;
-      current.trigger?.removeAttribute("aria-busy");
-      current.scroll = { left: root.scrollX, top: root.scrollY, behavior: "instant" };
-      document.body.style.setProperty("--venue-profile-scroll-y", `${-current.scroll.top}px`);
-      document.body.classList.add("venue-profile-open");
-      dialog.showModal();
-      if (origin && loading.hidden) current.animation = root.MyDancrActionFeedback?.profileTransition(dialog, origin);
+      // Both the photo and name links belong to the same public roster card.
+      // Use its already displayed portrait while the club-scoped viewer loads.
+      const image = card?.querySelector("img.home-dancer-grid-photo");
+      const photo = safeImageUrl(image?.currentSrc || image?.src);
+      document.getElementById("venue-profile-name").textContent = card?.dataset.profile || "Dancer";
+      document.getElementById("venue-profile-city").textContent = document.getElementById("venue-city").textContent;
+      document.getElementById("venue-profile-club").textContent = document.getElementById("venue-name").textContent;
+      for (const id of ["venue-profile-photo", "venue-profile-avatar-photo"]) {
+        const target = document.getElementById(id);
+        if (photo) target.src = photo;
+        else target.removeAttribute("src");
+      }
+      loading.dataset.hasPhoto = String(!!photo);
+      loading.dataset.hasCard = String(!!card);
+      loading.hidden = false;
+      if (!dialog.open) {
+        current.scroll = { left: root.scrollX, top: root.scrollY, behavior: "instant" };
+        document.body.style.setProperty("--venue-profile-scroll-y", `${-current.scroll.top}px`);
+        document.body.classList.add("venue-profile-open");
+        dialog.showModal();
+      }
+      if (origin) current.animation = root.MyDancrActionFeedback?.profileTransition(dialog, origin);
     }
     function discard(current) {
       root.clearTimeout(current.timer);
       current.animation?.cancel();
-      current.trigger?.removeAttribute("aria-busy");
+      loading.hidden = true;
+      document.getElementById("venue-profile-photo").removeAttribute("src");
+      document.getElementById("venue-profile-avatar-photo").removeAttribute("src");
       current.frame.remove(); // Stop playback and release profile listeners.
     }
     function close(updateHistory = true) {
@@ -100,10 +117,10 @@
     function open(href, trigger, pushHistory = true) {
       const url = profileUrl(href);
       if (!url) return false;
-      if (dialog.open || returning) return true;
-      const replacing = Boolean(active);
+      if (returning || (dialog.open && active?.frame.dataset.loading !== "true")) return true;
+      const previous = active;
       if (active) {
-        if (active.trigger === trigger) return true;
+        if (active.href === url.pathname + url.search) return true;
         discard(active);
       }
       const frame = document.createElement("iframe");
@@ -115,25 +132,25 @@
       url.searchParams.set("overlay", "1");
       frame.src = url.href;
       frame.dataset.loading = "true";
-      const current = { frame, href: profileHref, trigger, timer: null };
+      const current = { frame, href: profileHref, trigger, timer: null, scroll: previous?.scroll };
       active = current;
-      trigger?.setAttribute("aria-busy", "true");
-      loading.hidden = false;
       fallback.hidden = true;
       fallback.href = profileHref;
-      status.textContent = "Opening profile…";
+      status.textContent = "";
       dialog.setAttribute("aria-label", frame.title);
       // Back can cancel a pending open. A second selection uses the same entry.
       if (pushHistory) {
         const state = { ...root.history.state, [historyKey]: { href: profileHref } };
-        if (replacing) root.history.replaceState(state, "");
+        if (previous) root.history.replaceState(state, "");
         else root.history.pushState(state, "");
       }
+      reveal(current);
       const failed = () => {
         if (active !== current || frame.dataset.loading !== "true") return;
         status.textContent = "This profile could not load. Go back or open it in a new tab.";
         fallback.hidden = false;
-        reveal(current);
+        loading.dataset.hasCard = "false";
+        loading.dataset.hasPhoto = "false";
         back.focus({ preventScroll: true });
       };
       frame.addEventListener("error", failed);
@@ -147,12 +164,6 @@
       if (!link || !results.contains(link) || link.hasAttribute("download") || (link.target && link.target !== "_self")) return;
       if (open(link.href, link)) event.preventDefault();
     });
-    document.addEventListener("keydown", event => {
-      if (active && !dialog.open && event.key === "Escape") close();
-    });
-    document.addEventListener("pointerdown", event => {
-      if (active && !dialog.open && !results.contains(event.target.closest?.("a[href]"))) close();
-    });
     back.addEventListener("click", () => close());
     dialog.addEventListener("cancel", event => { event.preventDefault(); close(); });
     dialog.addEventListener("close", () => { if (!dialog.open && active?.scroll) close(); });
@@ -162,9 +173,9 @@
       else if (event.data?.type === "mydancr:embed-profile-ready") {
         root.clearTimeout(active.timer);
         if (active.frame.dataset.loading !== "true") return;
+        root.MyDancrActionFeedback?.continueProfileEntrance(dialog, active.frame);
         loading.hidden = true;
         active.frame.dataset.loading = "false";
-        reveal(active);
         active.frame.focus({ preventScroll: true });
       }
     });

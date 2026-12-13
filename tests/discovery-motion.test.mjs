@@ -65,6 +65,40 @@ test("profile moves from the selected card and releases its visual exit on finis
   assert.equal(backdrop.classes.size, 0);
 });
 
+test("a profile handoff keeps the tap's timing and never replays completed details", () => {
+  const fade = animationName => ({ animationName, currentTime: 0, cancel() { this.cancelled = true; } });
+  const incoming = ["profile-identity-in", "profile-shift-in", "profile-actions-in", "unrelated"].map(fade);
+  const ongoing = incoming.slice(1, 3).map(item => ({ ...item, currentTime: 242 }));
+  const dialog = { querySelector: () => ({ getAnimations: () => ongoing }) };
+  const styles = [];
+  const frame = { contentDocument: { querySelector: () => ({
+    getAnimations: () => incoming, style: { setProperty: (...args) => styles.push(args) },
+  }) } };
+  feedback.continueProfileEntrance(dialog, frame);
+  assert.equal(incoming[0].cancelled, true);
+  assert.equal(incoming[1].currentTime, 242);
+  assert.equal(incoming[2].currentTime, 242);
+  assert.equal(incoming[3].cancelled, undefined);
+  assert.equal(incoming[3].currentTime, 0);
+  assert.deepEqual(styles, []);
+  ongoing.length = 0;
+  feedback.continueProfileEntrance(dialog, frame);
+  assert.deepEqual(styles, [["animation", "none", "important"]], "a late viewer or reduced motion cannot restart the fade");
+});
+
+test("every grid in the discovery shell opens its dancer from the selected element", () => {
+  const results = read("app/22-create-home-tv-landing-preloader.js");
+  const customer = read("app/24-events.js");
+  const club = read("app/23-events.js");
+  const tv = read("app/21-deactivate-home-tv-feed.js");
+  for (const source of [results, customer, club, tv]) {
+    const openers = [...source.matchAll(/openProfileModal\(([\s\S]*?)\);/g)].filter(match => !match[1].includes("preview: true"));
+    assert.ok(openers.length > 0);
+    for (const [, args] of openers) assert.match(args, /sourceCard:/);
+  }
+  assert.match(results, /\[customerDashboard, venueDashboard\][\s\S]*dashboard\.addEventListener\("touchstart", handleProfileNavigationIntent/);
+});
+
 test("deep links, removed dancers and off-screen origins never leave an exit overlay", () => {
   const { motion } = fixture();
   const backdrop = element(), card = element();
