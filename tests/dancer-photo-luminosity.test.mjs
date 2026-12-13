@@ -3,6 +3,7 @@ import fs from "./helpers/dashboard-test-fs.mjs";
 import test from "node:test";
 import vm from "node:vm";
 import postcss from "postcss";
+import { externalizeLiveShellAppScript } from "../src/lib/dancr/live-shell-script.mjs";
 
 const homeSource = fs.readFileSync(
   new URL("../outputs/index.html", import.meta.url),
@@ -107,10 +108,23 @@ test("Android's final media layer outranks the coarse-pointer filter reset", () 
   );
 });
 
-test("Android discovery checks a white swatch and restores normal exposure when dimming stops", () => {
-  const source = fs.readFileSync(new URL("../src/live-shell/device-bootstrap.js", import.meta.url), "utf8");
+test("Android discovery detects dimming with the deferred production grid", () => {
+  const page = externalizeLiveShellAppScript(homeSource, "/live-shell.js?v=test");
+  assert.match(page, /<script src="\/dancer-grid-card\.js" defer>/);
+  checkAndroidExposure(page, true);
+});
+
+test("Android discovery also restores normal exposure when the grid loads first", () => {
+  checkAndroidExposure(homeSource, false);
+});
+
+function checkAndroidExposure(page, deferred) {
+  const source = fs.readFileSync(new URL("../src/live-shell/device-bootstrap.js", import.meta.url), "utf8").trim().replace(/\r\n/g, "\n");
+  assert.ok(page.replace(/\r\n/g, "\n").includes(source), "the device bootstrap runs inline");
+  const grid = fs.readFileSync(new URL("../public/dancer-grid-card.js", import.meta.url), "utf8");
   const attributes = new Set();
   const document = new EventTarget();
+  document.readyState = "loading";
   let pixel = [255, 255, 255, 255];
   const swatch = { complete: true, naturalWidth: 1 };
   const paint = {
@@ -123,10 +137,20 @@ test("Android discovery checks a white swatch and restores normal exposure when 
     toggleAttribute: (name, on) => on ? attributes.add(name) : attributes.delete(name),
   };
   document.getElementById = () => null;
-  document.createElement = tag => tag === "canvas" ? { getContext: () => paint } : swatch;
+  let probes = 0;
+  document.createElement = tag => {
+    if (tag === "canvas") return { getContext: () => paint };
+    probes++;
+    return swatch;
+  };
   const window = { location: { search: "" }, addEventListener() {} };
-  vm.runInNewContext(fs.readFileSync(new URL("../public/dancer-grid-card.js", import.meta.url), "utf8"), { window });
-  vm.runInNewContext(source, { document, window, navigator: { userAgent: "Android SamsungBrowser" }, URLSearchParams });
+  const context = vm.createContext({ document, window, navigator: { userAgent: "Android SamsungBrowser" }, URLSearchParams });
+  if (!deferred) vm.runInContext(grid, context);
+  vm.runInContext(source, context);
+  document.readyState = "interactive";
+  if (deferred) vm.runInContext(grid, context);
+  document.dispatchEvent(new Event("DOMContentLoaded"));
+  assert.equal(probes, 1, "the grid must start exactly one image dimming check");
   assert.match(decodeURIComponent(swatch.src), /^data:image\/svg\+xml,.*fill="white"/);
   swatch.onload();
   assert.equal(attributes.size, 0);
@@ -138,7 +162,7 @@ test("Android discovery checks a white swatch and restores normal exposure when 
   paint.getImageData = () => { throw new Error("blocked"); };
   swatch.onload();
   assert.equal(attributes.size, 0);
-});
+}
 
 test("dimmed discovery corrects the photo once and isolates the stronger avatar adjustment", () => {
   const sheet = postcss.parse(aestheticSource);

@@ -28,7 +28,12 @@
       if (isAndroid) root.classList.add("is-android", "android-rendering");
       if (isSamsung) root.classList.add("is-samsung-browser", "samsung-rendering");
 
-      if (isAndroid || isSamsung) window.MydancrDancerGrid?.watchAndroidDimming?.(document);
+      if (isAndroid || isSamsung) {
+        // Production defers the grid script. The standalone HTML loads it first.
+        const startDimmingCheck = () => window.MydancrDancerGrid?.watchAndroidDimming?.(document);
+        if (window.MydancrDancerGrid) startDimmingCheck();
+        else document.addEventListener("DOMContentLoaded", startDimmingCheck, { once: true });
+      }
 
       window.__dancrApplyDeviceClasses = () => {
         const body = document.body;
