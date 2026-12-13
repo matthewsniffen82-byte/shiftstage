@@ -196,20 +196,71 @@ test("a new check-in fades once per club, independent of reordering and rebuilt 
   assert.equal(second.avatars[0].animations.length, 1);
 });
 
-test("bell moves for a new unread ID even at the badge limit, never on initial sync or account switch", () => {
+test("deals expand from the tapped card and a saved pass settles after a white lift", () => {
+  const sheet = element(10, 100, 360, 500);
+  sheet.ownerDocument.defaultView = { innerWidth: 390, innerHeight: 800 };
+  const opening = feedback.openDeal(sheet, element(10, 200, 180, 80));
+  assert.equal(opening.frames[0].translate, "-90px -110px");
+  assert.equal(opening.frames[0].scale, "0.5");
+  assert.equal(opening.frames[0].clipPath, "inset(170px 0px round 18px)");
+  assert.equal(opening.frames.at(-1).scale, "1");
+  const saved = feedback.savedPass(sheet);
+  assert.ok(opening.cancelled);
+  assert.equal(saved.frames[1].translate, "0 -5px");
+  assert.match(saved.frames[1].filter, /255 255 255/);
+  assert.equal(saved.frames.at(-1).filter, "none");
+  const linked = feedback.openDeal(sheet, element(10, 900, 180, 80));
+  assert.equal(linked.frames[0].translate, "0px 12px");
+  assert.equal(feedback.switchDancer(sheet).frames.at(-1).translate, "0 0");
+  sheet.ownerDocument.defaultView.matchMedia = () => ({ matches: true });
+  assert.equal(feedback.openDeal(sheet), undefined);
+  assert.equal(feedback.savedPass(sheet), undefined);
+  assert.equal(feedback.switchDancer(sheet), undefined);
+});
+
+test("filter and city changes only move visible results, without replaying on refresh", () => {
+  const { context, motion, reduced } = fixture();
+  context.window.innerHeight = 800;
+  const card = (id, top) => ({ ...element(0, top, 140, 150), dataset: { publicDancerId: id } });
+  let grid = [card("same", 0), card("before", 160), card("move", 320)];
+  const container = { querySelectorAll: () => grid };
+  const change = (city, filter) => motion.resultsChange(container, "dancers", city, filter, "");
+  assert.equal(change("Vegas", "all"), undefined);
+  const apply = change("Vegas", "working");
+  grid = [card("same", 0), card("move", 160), card("new", 320), card("below", 900)];
+  apply();
+  assert.equal(grid[0].animations.length, 0);
+  assert.equal(grid[1].animations[0].frames[0].translate, "0px 160px");
+  assert.equal(grid[2].animations[0].frames[0].opacity, 0);
+  assert.equal(grid[3].animations.length, 0);
+  assert.equal(change("Vegas", "working"), undefined);
+  const update = change("Miami", "working");
+  grid = [card("Miami", 0)];
+  update();
+  assert.equal(grid[0].animations.length, 1);
+  reduced.matches = true;
+  assert.equal(change("Vegas", "all"), undefined);
+  reduced.matches = false;
+  assert.equal(change("Vegas", "all"), undefined);
+});
+
+test("bell and badge move for a new unread ID even at the badge limit, never on initial sync or account switch", () => {
   const { motion } = fixture();
-  const icon = element(), bell = { querySelector: () => icon };
+  const icon = element(), badge = element(), bell = { querySelector: () => icon };
+  const notify = (items, account = "account") => motion.notifications(bell, account, items, badge);
   const items = Array.from({ length: 10 }, (_, i) => ({ id: String(i) }));
-  motion.notifications(bell, "account", items);
-  motion.notifications(bell, "account", [...items].reverse());
+  notify(items);
+  notify([...items].reverse());
   items[0].readAt = "today";
-  motion.notifications(bell, "account", items);
-  motion.notifications(bell, "account", [{ id: "read", readAt: "today" }, ...items]);
+  notify(items);
+  notify([{ id: "read", readAt: "today" }, ...items]);
   assert.equal(icon.animations.length, 0);
-  motion.notifications(bell, "account", [{ id: "new" }, ...items]);
-  motion.notifications(bell, "account", [{ id: "new" }, ...items]);
-  motion.notifications(bell, "other", [{ id: "different" }]);
+  notify([{ id: "new" }, ...items]);
+  notify([{ id: "new" }, ...items]);
+  notify([{ id: "different" }], "other");
   assert.equal(icon.animations.length, 1);
+  assert.equal(badge.animations.length, 1);
+  assert.equal(badge.animations[0].frames.at(-1).scale, "1");
 });
 
 test("motion preference is checked at interaction time and repeat notifications replace pending motion", () => {

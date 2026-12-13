@@ -195,7 +195,9 @@ test('failed submissions preserve the draft and retry identity; successful retry
   const confirmation = ui.nodes().find(node => node.props?.id === 'vip-confirmation');
   assert.equal(confirmation.props.role, 'status'); assert.equal(confirmation.props.tabIndex, -1);
   assert.equal(confirmation.props['data-tone'], 'success');
-  assert.match(renderToStaticMarkup(confirmation), /class="vip-confirmation-check"[^>]*aria-hidden="true"/);
+  assert.equal(confirmation.props['data-request-sent'], true);
+  assert.match(renderToStaticMarkup(confirmation), /<svg[^>]*aria-hidden="true"/);
+  assert.doesNotMatch(renderToStaticMarkup(confirmation), /vip-confirmation-check/);
   assert.equal(ui.feedbackEvents.length, 2, 'rerenders must not pull the guest back to the confirmation');
   ui.nodes().find(node => node.props?.['aria-label'] === 'Dismiss confirmation').props.onClick(); ui.render();
   assert.equal(ui.nodes().some(node => node.props?.id === 'vip-confirmation'), false);
@@ -223,6 +225,24 @@ test('sending waits for server success and keeps the confirmation visible while 
   assert.equal(ui.feedbackEvents.length, 2);
   ui.unmount();
 });
+test('VIP confirmation highlights a newly accepted request once across refreshes and sections', async () => {
+  let status = 'pending';
+  const ui = dashboardHarness({ hash: '#vip-requests', request: async () => {
+    const visit = { id: 'my-visit', status, starts_at: '2099-05-06T01:00:00Z' };
+    return state(venues[0].id, { requests: [visit], summary: { nextVisit: status === 'confirmed' ? visit : null } });
+  } });
+  await ui.settle();
+  assert.equal(ui.requests().props.confirmed.length, 0);
+  status = 'confirmed';
+  ui.advance(60000); ui.tick(); await ui.settle();
+  assert.deepEqual([...ui.requests().props.confirmed], ['my-visit']);
+  ui.advance(60000); ui.tick(); await ui.settle();
+  assert.equal(ui.requests().props.confirmed.length, 0);
+  ui.navigate('overview'); await ui.settle();
+  assert.equal(ui.requests().props.confirmed.length, 0);
+  ui.unmount();
+});
+
 test('late responses cannot replace another section or disclose data after the active account changes', async () => {
   const pending = [];
   const ui = dashboardHarness({ request: (_url, options) => new Promise(resolve => pending.push({ resolve, signal: options.signal })) });

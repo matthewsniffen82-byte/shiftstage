@@ -6,6 +6,7 @@
       const profile = findProfile(profileReference, { includePending: isPrivatePreview });
       if (!profile) return;
       const internal = profile.internalRoster === true;
+      const lastDancer = profileModal.dataset.publicDancerId;
       profileModal.dataset.profileLayout = "portrait-details";
       profileModal.querySelector(":scope > .internal-profile-request-status")?.remove();
       // Restore shared identity before replacing the previous profile's body.
@@ -145,6 +146,9 @@
       focusProfileModalStart();
       syncOverlayScrollLock();
       globalThis.MyDancrDiscoveryMotion?.profile(profileBackdrop, options.sourceCard || null);
+      if (lastDancer && profileModal.dataset.publicDancerId && lastDancer !== profileModal.dataset.publicDancerId) {
+        window.MyDancrActionFeedback?.switchDancer?.(profileModal);
+      }
       if (!isPending && !isPrivatePreview && !internal && profile.shiftId) {
         void refreshProfileGoingState(profile);
       }

@@ -162,7 +162,9 @@
         observeDiscoveryGrid();
         return;
       }
+      const animateResults = globalThis.MyDancrDiscoveryMotion?.resultsChange?.(results, "venues", city, "all", venueFilter);
       renderStableMediaMarkup(results, items.map((item) => venueCard(item)).join(""));
+      animateResults?.();
       globalThis.MyDancrDiscoveryMotion?.clubs(results);
     }
 

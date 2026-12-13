@@ -4,6 +4,7 @@
       const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)");
       const running = new WeakMap();
       const lineups = new WeakMap();
+      const directories = new WeakMap();
       let previousWorking;
       let inbox;
       let profileCard;
@@ -71,11 +72,48 @@
         }
       }
 
-      function notifications(button, account, items) {
+      // Measure once before reconciliation, and only for a changed filter or city.
+      // Pagination, image loads and background refreshes leave the grid still.
+      function resultsChange(container, tab, city, filter, venue) {
+        const key = JSON.stringify([city, filter, venue]);
+        const previous = directories.get(container);
+        directories.set(container, { tab, key });
+        if (previous?.tab !== tab || previous.key === key || reduced?.matches || document.hidden) return;
+        function visibleCards() {
+          const cards = new Map();
+          for (const card of container.querySelectorAll(":scope > .home-dancer-grid-card, :scope > .club-brand-card")) {
+            const bounds = card.getBoundingClientRect();
+            if (bounds.top >= window.innerHeight) break;
+            if (bounds.bottom <= 0 || !bounds.width) continue;
+            const id = card.dataset.publicDancerId || card.dataset.profileReference || card.dataset.discoveryKey;
+            if (id) cards.set(id, { card, bounds });
+          }
+          return cards;
+        }
+        const before = visibleCards();
+        return () => {
+          const after = visibleCards();
+          after.forEach(({ card, bounds }, id) => {
+            const old = before.get(id)?.bounds;
+            const dx = old ? old.left - bounds.left : 0;
+            const dy = old ? old.top - bounds.top : 10;
+            if (old && Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+            play(card, [
+              { translate: `${dx}px ${dy}px`, opacity: old ? .65 : 0 },
+              { translate: "0 0", opacity: 1 }
+            ], old ? 240 : 190);
+          });
+        };
+      }
+
+      function notifications(button, account, items, badge) {
         const previous = inbox;
         inbox = { account, ids: new Set(items.map(item => item.id)) };
         if (previous?.account !== account || button.hidden) return;
         if (!items.some(item => item.id && !item.readAt && !previous.ids.has(item.id))) return;
+        if (badge && !badge.hidden) play(badge, [
+          { scale: ".8" }, { scale: "1.16", offset: .45 }, { scale: "1" }
+        ], 220);
         play(button.querySelector("svg"), [
           { rotate: "0deg" }, { rotate: "-10deg" }, { rotate: "7deg" }, { rotate: "-3deg" }, { rotate: "0deg" }
         ], 240);
@@ -105,5 +143,5 @@
         };
       }
 
-      return { working, clubs, clubProfile, cancelClubProfile, notifications, profile };
+      return { working, clubs, clubProfile, cancelClubProfile, resultsChange, notifications, profile };
     })();

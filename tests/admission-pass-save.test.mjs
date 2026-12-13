@@ -94,6 +94,7 @@ function buttonFixture(options = {}) {
   };
   const imports = {
     react, 'react/jsx-runtime': { jsx, jsxs: jsx },
+    '@/public/profile-action-feedback': { default: { savedPass: card => calls.push(['lift', card]) } },
     '@/src/lib/dancr/admission-pass-image': {
       createAdmissionPassImage: async input => { calls.push(['prepare', input]); if (options.failPrepare) throw new Error('Canvas unavailable'); return png; },
       saveAdmissionPassImage: file => { calls.push(['save', file]); if (options.failSave) throw new Error('Download blocked'); },
@@ -104,7 +105,7 @@ function buttonFixture(options = {}) {
   render();
   return { calls, button: () => tree.props.children[0], message: () => tree.props.children[1]?.props.children,
     async ready() { await new Promise(resolve => setImmediate(resolve)); render(); },
-    click() { this.button().props.onClick(); render(); },
+    click() { this.button().props.onClick({ currentTarget: { closest: selector => selector } }); render(); },
     update(next) { props = { ...props, ...next }; render(); },
   };
 }
@@ -115,6 +116,7 @@ test('Save to phone waits for a prepared image and starts a download only on the
   assert.equal(ui.calls.some(call => call[0] === 'save'), false);
   await ui.ready(); assert.equal(ui.button().props.disabled, false);
   ui.click(); assert.equal(ui.calls.find(call => call[0] === 'save')[1], png);
+  assert.deepEqual(ui.calls.slice(-2), [['save', png], ['lift', '.deal-pass-card']]);
   assert.match(ui.message(), /Download started/);
 });
 
@@ -137,5 +139,6 @@ test('image or download failures leave a useful screenshot fallback without clai
   const prepare = buttonFixture({ failPrepare: true }); await prepare.ready();
   assert.equal(prepare.button().props.disabled, true); assert.match(prepare.message(), /screenshot/);
   const save = buttonFixture({ failSave: true }); await save.ready(); save.click();
+  assert.equal(save.calls.some(call => call[0] === 'lift'), false);
   assert.match(save.message(), /Unable to save/); assert.doesNotMatch(save.message(), /Download started/);
 });

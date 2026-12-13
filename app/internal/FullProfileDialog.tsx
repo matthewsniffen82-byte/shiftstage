@@ -13,6 +13,7 @@ export type ProfileSelection = { id: string; stageName: string; photoUrl?: strin
 export function ClubProfileDialog({ prewarm = false, prefetchProfile, publicSlug, vipVenueId, publicActions, vipRequest, onVipRequest, loadingIdentity, profile, profileId = profile?.id || "", token, request, onRequest, onCancel, onReady, onError, onClose }: { prewarm?: boolean; prefetchProfile?: VipProfileIntent; publicSlug?: string; vipVenueId?: string; publicActions?: PublicProfileActions; vipRequest?: VipProfileRequestAction; onVipRequest?: () => void; loadingIdentity?: ProfileSelection | null; profile: Profile | null; profileId?: string; token?: string; request?: InternalRequestAction; onRequest?: () => void; onCancel?: () => void; onReady?: () => void; onError?: () => void; onClose: (reason?: "pending") => void }) {
   const profileDialog = useRef<HTMLDialogElement>(null);
   const opening = useRef<Animation | undefined>(undefined);
+  const lastDancer = useRef("");
   const [readyId, setReadyId] = useState("");
   const [viewerAttempt, setViewerAttempt] = useState(0);
   const ready = !!profileId && readyId === profileId;
@@ -30,6 +31,10 @@ export function ClubProfileDialog({ prewarm = false, prefetchProfile, publicSlug
         dialog.showModal();
         if (rect) opening.current = profileActionFeedback.profileTransition(dialog, rect);
       }
+      if (lastDancer.current && lastDancer.current !== profileId) {
+        profileActionFeedback.switchDancer(dialog?.querySelector("iframe, .public-profile-shell") || null);
+      }
+      lastDancer.current = profileId;
       if (ready) dialog?.querySelector("iframe")?.focus({ preventScroll: true });
     } else {
       opening.current?.cancel();

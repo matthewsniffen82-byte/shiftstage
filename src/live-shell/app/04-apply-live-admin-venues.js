@@ -465,13 +465,13 @@
       }
       const items = customerQuickNotificationItems();
       const visible = visibleNavigationNotifications();
-      if (liveNotificationsState === "ready" && !liveNotificationClearPending) {
-        globalThis.MyDancrDiscoveryMotion?.notifications(customerNotificationQuickBtn, notificationClearStorageKey(), visible);
-      }
       const unreadCount = visible.filter((notification) => !notification.readAt).length;
       const count = unreadCount;
       customerNotificationQuickCount.hidden = count <= 0;
       customerNotificationQuickCount.textContent = String(Math.min(count, 9));
+      if (liveNotificationsState === "ready" && !liveNotificationClearPending) {
+        globalThis.MyDancrDiscoveryMotion?.notifications(customerNotificationQuickBtn, notificationClearStorageKey(), visible, customerNotificationQuickCount);
+      }
       customerNotificationQuickBtn?.setAttribute(
         "aria-label",
         count > 0 ? `Open notifications, ${count} unread` : "Open notifications"

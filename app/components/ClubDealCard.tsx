@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import profileActionFeedback from "@/public/profile-action-feedback";
 import type { PublicClubDeal, DealSourceType } from "@/src/lib/dancr/types";
 import { customerFacingDealDescription, customerFacingDealTerms, customerFacingDealTitle } from "@/src/lib/dancr/deal-copy";
@@ -130,6 +130,12 @@ export function ClubDealCard({
   useEffect(() => {
     setTermsExpanded(false);
   }, [activeDeal.id, dialogOpen]);
+
+  useLayoutEffect(() => {
+    if (!dialogOpen) return;
+    const effect = profileActionFeedback.openDeal(dialogRef.current, dialogReturnContext.current?.focusTarget);
+    return () => effect?.cancel();
+  }, [dialogOpen]);
 
   useEffect(() => {
     if (dialogOpen && intentState === "ready") {
@@ -274,6 +280,7 @@ export function ClubDealCard({
         return;
       }
       setSavedOnDevice(true);
+      profileActionFeedback.savedPass(dialogRef.current);
       setStatus(savedToAccount
         ? "Saved to your account. Find it in Saved Club Deals beside the bell on Home."
         : hasCustomerAccount

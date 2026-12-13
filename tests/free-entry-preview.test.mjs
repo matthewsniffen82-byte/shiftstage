@@ -16,7 +16,7 @@ function load(path, mocks, globals = {}) {
     assert.ok(name in mocks, `Unexpected import: ${name}`); return mocks[name];
   } }); return exports;
 }
-const venue = { id: '11111111-1111-4111-8111-111111111111', name: 'Private club', slug: 'private-club', city: 'Las Vegas', state: 'NV', isActive: false, ownerUserId: 'private-owner' };
+const venue = { id: '11111111-1111-4111-8111-111111111111', name: 'Private club', slug: 'private-club', city: 'Las Vegas', state: 'NV', isActive: false, transportEnabled: true, ownerUserId: 'private-owner' };
 const deal = { id: '22222222-2222-4222-8222-222222222222', venueId: venue.id, isActive: true, dealTitle: 'Free Entry', payoutAmountCents: 5000 };
 
 function endpoint({ role = 'venue', active = true, session = true, ownClub = true, ownerAdmin = true, offer = deal } = {}) {

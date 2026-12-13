@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import profileActionFeedback from "@/public/profile-action-feedback";
 import { createAdmissionPassImage, saveAdmissionPassImage, type AdmissionPassImage } from "@/src/lib/dancr/admission-pass-image";
 
 export default function AdmissionPassSaveButton({ qrImage, venueName, title, arrivalLabel, expiresAt, timezone, offerHours }: AdmissionPassImage) {
@@ -19,7 +20,7 @@ export default function AdmissionPassSaveButton({ qrImage, venueName, title, arr
     return () => { active = false; };
   }, [source, qrImage, venueName, title, arrivalLabel, expiresAt, timezone, offerHours]);
 
-  function save() {
+  function save(button: HTMLButtonElement) {
     if (!file) return;
     if (Date.parse(expiresAt) <= Date.now()) {
       setMessage("This pass has expired. Open My QR passes to choose an active pass.");
@@ -31,11 +32,13 @@ export default function AdmissionPassSaveButton({ qrImage, venueName, title, arr
       setMessage("Download started. Keep your pass image for the door.");
     } catch {
       setMessage("Unable to save the image. Try again or take a screenshot of your QR.");
+      return;
     }
+    profileActionFeedback.savedPass(button.closest(".deal-pass-card"));
   }
 
   return <>
-    <button type="button" className="deal-pass-continue is-secondary" disabled={!file} onClick={save}>
+    <button type="button" className="deal-pass-continue is-secondary" disabled={!file} onClick={event => save(event.currentTarget)}>
       Save to phone
     </button>
     {message ? <small role="status">{message}</small> : null}

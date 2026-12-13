@@ -158,7 +158,42 @@ body.dancr-button-system #vip-dashboard .vip-dancer-follow[aria-busy=true] { opa
 .vip-dashboard-shell .vip-request .vip-request-time { margin-top: 20px; font-size: 20px; color: var(--dancr-color-text-primary); letter-spacing: -.02em; }
 .vip-dashboard-shell .vip-request-time small { letter-spacing: 0; font-size: 11px; }
 .vip-dashboard-shell .vip-note { border-color: var(--dancr-color-border); margin: 15px 0; }
-.vip-dashboard-shell .vip-status-confirmed { background: var(--dancr-color-success-soft); }
+.vip-dashboard-shell .vip-status-confirmed {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--dancr-color-success-soft);
+}
+.vip-dashboard-shell .vip-confirmation[data-request-sent="true"] .vip-confirmation-message > svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .vip-dashboard-shell .vip-submit-area button[data-sending="true"] > span {
+    animation: vip-send-arrow 180ms ease-out both;
+  }
+  .vip-dashboard-shell .vip-confirmation[data-request-sent="true"] {
+    animation: vip-sent-in 200ms ease-out;
+  }
+  .vip-dashboard-shell .vip-confirmation[data-request-sent="true"] .vip-confirmation-message > svg {
+    animation: vip-clock-in 240ms ease-out;
+  }
+  .vip-dashboard-shell .vip-status-confirmed[data-new-confirmation="true"] {
+    animation: vip-confirmed-pulse 280ms ease-out;
+  }
+  .vip-dashboard-shell .vip-status-confirmed[data-new-confirmation="true"] path {
+    stroke-dasharray: 24;
+    animation: vip-confirmed-draw 210ms ease-out both;
+  }
+}
+@keyframes vip-send-arrow { to { translate: 10px 0; opacity: 0; } }
+@keyframes vip-sent-in { from { translate: 0 6px; opacity: .35; } }
+@keyframes vip-clock-in { from { rotate: -45deg; scale: .8; } }
+@keyframes vip-confirmed-pulse {
+  45% { scale: 1.06; filter: drop-shadow(0 0 6px rgb(255 255 255 / .4)); }
+}
+@keyframes vip-confirmed-draw { from { stroke-dashoffset: 24; } to { stroke-dashoffset: 0; } }
 .vip-dashboard-shell .vip-status-pending { background: var(--dancr-color-warning-surface); }
 .vip-dashboard-shell .vip-status-declined, .vip-dashboard-shell .vip-status-cancelled { background: #38232b55; }
 .vip-pagination { display: flex; justify-content: space-between; align-items: center; gap: 12px; color: var(--vip-muted); font-size: 12px; }

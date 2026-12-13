@@ -14,6 +14,55 @@
       && !doc.defaultView.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
   }
 
+  const feedbackEffects = new WeakMap();
+
+  function playFeedback(element, frames, duration) {
+    if (!element) return;
+    feedbackEffects.get(element)?.cancel();
+    if (!motionAllowed(element)) return;
+    const effect = element.animate(frames, { duration, easing: "cubic-bezier(.2,.8,.25,1)" });
+    feedbackEffects.set(element, effect);
+    return effect;
+  }
+
+  function switchDancer(panel) {
+    return playFeedback(panel, [
+      { translate: "16px 0", opacity: .3 },
+      { translate: "0 0", opacity: 1 }
+    ], 210);
+  }
+
+  // Animate the real sheet from the tapped card, without moving the page,
+  // reparenting the offer or stretching the text on a wide screen.
+  function openDeal(sheet, trigger) {
+    if (!motionAllowed(sheet)) return;
+    feedbackEffects.get(sheet)?.cancel();
+    feedbackEffects.delete(sheet);
+    const from = trigger?.isConnected ? trigger.getBoundingClientRect() : null;
+    const to = sheet.getBoundingClientRect();
+    if (!to.width || !to.height) return;
+    const win = sheet.ownerDocument.defaultView;
+    const visible = from?.width && from.height && from.right > 0 && from.bottom > 0
+      && from.left < win.innerWidth && from.top < win.innerHeight;
+    const dx = visible ? from.left + from.width / 2 - to.left - to.width / 2 : 0;
+    const dy = visible ? from.top + from.height / 2 - to.top - to.height / 2 : 12;
+    const scale = visible ? Math.min(1, Math.max(.45, from.width / to.width, from.height / to.height)) : .96;
+    const x = visible ? Math.max(0, (to.width - from.width / scale) / 2) : 0;
+    const y = visible ? Math.max(0, (to.height - from.height / scale) / 2) : 0;
+    return playFeedback(sheet, [
+      { translate: `${dx}px ${dy}px`, scale: String(scale), opacity: .25, clipPath: `inset(${y}px ${x}px round 18px)` },
+      { translate: "0 0", scale: "1", opacity: 1, clipPath: "inset(0px round 0px)" }
+    ], 250);
+  }
+
+  function savedPass(card) {
+    return playFeedback(card, [
+      { translate: "0 0", filter: "none" },
+      { translate: "0 -5px", filter: "drop-shadow(0 0 8px rgb(255 255 255 / .42))", offset: .45 },
+      { translate: "0 0", filter: "none" }
+    ], 280);
+  }
+
   function profileTransition(backdrop, from, closing = false, media) {
     if (!from || !motionAllowed(backdrop)) return;
     const to = backdrop.getBoundingClientRect();
@@ -326,7 +375,7 @@
     };
   }
 
-  const api = { show, dismiss, profileTransition, openMediaTransition, closeMediaTransition, cancelMediaTransition,
+  const api = { show, dismiss, switchDancer, openDeal, savedPass, profileTransition, openMediaTransition, closeMediaTransition, cancelMediaTransition,
     selectionTap, mediaLike, videoHeart, videoTap: mediaTap, profileMediaTap, captureMediaPosition };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (typeof window !== "undefined") window.MyDancrActionFeedback = api;

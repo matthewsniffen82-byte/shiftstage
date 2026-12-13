@@ -254,6 +254,20 @@ export function NotificationPanel({
   }
 
   const unreadCount = notifications.filter((item) => !item.readAt).length;
+  const unreadBadge = useRef<HTMLSpanElement>(null);
+  const previousAlerts = useRef<Set<unknown> | null>(null);
+  useEffect(() => {
+    if (notificationLoadState !== "ready") return;
+    const previous = previousAlerts.current;
+    previousAlerts.current = new Set(confirmedNotifications.map(item => item.id));
+    if (!previous || !confirmedNotifications.some(item => item.id && !item.readAt && !previous.has(item.id))) return;
+    const badge = unreadBadge.current;
+    if (!badge?.animate || document.hidden || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    const effect = badge.animate([
+      { scale: ".8" }, { scale: "1.16", offset: .45 }, { scale: "1" }
+    ], { duration: 220, easing: "ease-out" });
+    return () => effect.cancel();
+  }, [confirmedNotifications, notificationLoadState]);
 
   return (
     <article className="info-panel notification-panel" id={panelId ?? (customerMode ? "customer-alerts" : dancerMode ? "dancer-notifications" : undefined)} tabIndex={customerMode || dancerMode ? -1 : undefined}>
@@ -265,7 +279,7 @@ export function NotificationPanel({
         </div>
         {dancerMode ? <a className="notification-settings-button" href="#dancer-notification-settings" onClick={event => openDashboardSection(event, "dancer-notification-settings")}>Preferences</a> : null}
         {!dancerMode ? <div className="notification-toolbar">
-          <span className="notification-unread-pill">{unreadCount} unread</span>
+          <span ref={unreadBadge} className="notification-unread-pill">{unreadCount} unread</span>
           <button className="notification-mark-read-button" type="button" onClick={markAllRead} disabled={!unreadCount}>
             Mark all read
           </button>
@@ -273,7 +287,7 @@ export function NotificationPanel({
       </div>
       {dancerMode ? (
         <div className="notification-toolbar">
-          <span className="notification-unread-pill">{unreadCount} unread</span>
+          <span ref={unreadBadge} className="notification-unread-pill">{unreadCount} unread</span>
           <button className="notification-mark-read-button" type="button" onClick={markAllRead} disabled={!unreadCount}>
             Mark all read
           </button>

@@ -521,8 +521,10 @@
         return;
       }
       homeDancerGridRenderKey = nextRenderKey;
+      const animateResults = globalThis.MyDancrDiscoveryMotion?.resultsChange?.(results, "dancers", city, dancerDirectoryFilter, venueFilter);
       renderStableMediaMarkup(results, pagedMarkup);
       revealDancerGridRows(results);
+      animateResults?.();
       window.requestAnimationFrame(() => {
         prefetchProfileNavigationFromElement(results.querySelector(".home-dancer-grid-card"));
       });
@@ -743,7 +745,9 @@
       }
       homeDiscoveryFeedRenderKey = nextRenderKey;
       if (isVenueFeed) {
+        const animateResults = globalThis.MyDancrDiscoveryMotion?.resultsChange?.(results, "venues", city, "all", selectedVenueFilter());
         renderStableMediaMarkup(results, markup);
+        animateResults?.();
         globalThis.MyDancrDiscoveryMotion?.clubs(results);
       } else {
         results.innerHTML = markup;

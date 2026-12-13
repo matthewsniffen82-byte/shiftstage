@@ -14,9 +14,9 @@ type RequestActions = {
   onEdit?: (request: VipRequest) => void;
   onWithdraw?: (request: VipRequest) => Promise<boolean>;
 };
-export default function VipRequests({ requests, emptyMessage, ...actions }: RequestActions & { requests: VipRequest[]; emptyMessage?: string }) {
+export default function VipRequests({ requests, emptyMessage, confirmed, ...actions }: RequestActions & { requests: VipRequest[]; emptyMessage?: string; confirmed?: string[] }) {
   return <div className="vip-request-list">{requests.length ? requests.map(request =>
-    <RequestCard key={request.id} request={request} {...actions} />
+    <RequestCard key={request.id} request={request} highlight={confirmed?.includes(request.id)} {...actions} />
   ) : <p className="vip-empty">{emptyMessage || (actions.onReview ? "No visit requests yet." : "No requests yet. Your requests and club responses will appear here.")}</p>}</div>;
 }
 
@@ -48,10 +48,18 @@ function RequestedDancers({ request, showCards, featured, onPrepareDancer, onOpe
   </>;
 }
 
-function RequestCard({ request, onReview, busy = false, venueName, featured, onRepeat, onEdit, onWithdraw, renderDancers, onPrepareDancer, onOpenDancer }: { request: VipRequest } & RequestActions) {
+function RequestCard({ request, highlight, onReview, busy = false, venueName, featured, onRepeat, onEdit, onWithdraw, renderDancers, onPrepareDancer, onOpenDancer }: { request: VipRequest; highlight?: boolean } & RequestActions) {
   const [confirmWithdrawal, setConfirmWithdrawal] = useState(false);
   return <article className={`vip-request${featured ? " vip-request-featured" : ""}`}>
-    <div className="vip-row"><strong>{onReview ? request.nickname || request.guest_name : featured ? "Your night is confirmed" : "Your visit"}</strong><span className={`vip-badge vip-status-${request.status}`}>{request.status}</span></div>
+    <div className="vip-row">
+      <strong>{onReview ? request.nickname || request.guest_name : featured ? "Your night is confirmed" : "Your visit"}</strong>
+      <span className={`vip-badge vip-status-${request.status}`} data-new-confirmation={highlight || undefined}>
+        {!onReview && request.status === "confirmed" && <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="m5 12 4.2 4.2L19 6.5" />
+        </svg>}
+        {request.status}
+      </span>
+    </div>
     {onReview && request.nickname && <small>Guest: {request.guest_name}</small>}
     <p className="vip-request-time"><time dateTime={request.starts_at}>{featured ? <><span>{new Intl.DateTimeFormat("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric", timeZone: request.timezone }).format(new Date(request.starts_at))}</span><strong>{new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", timeZone: request.timezone }).format(new Date(request.starts_at))}</strong></> : formatVipDate(request.starts_at, request.timezone)}</time><small>{request.timezone.replaceAll("_", " ")}</small></p>
     {renderDancers ? renderDancers(request) : <RequestedDancers request={request} showCards={!onReview && (featured === true || request.status === "pending")} featured={featured} onPrepareDancer={onPrepareDancer} onOpenDancer={onOpenDancer} />}

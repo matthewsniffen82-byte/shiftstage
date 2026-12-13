@@ -18,13 +18,13 @@ const selectionIcons = {
   "selected": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFQAAABUCAYAAAAcaxDBAAAACXBIWXMAAAsTAAALEwEAmpwYAAADuUlEQVR4nO2cz0pbQRTG3egrHDB5gnhJrl3Ydl20+9p1WxpcmYiuCq4KKW798wy2EtDspaUPoW4Cuva/Xletq6+ccAticq8mM3Nn5t7zwUEDIZnz48ydOUPmGxsTiUQikUgkEmUlABMAXgN4D2AJwBdPoglgHsArAOMugHwLYAdABP91C+AHgDkbIF8A+I386heA6axgfgZwj/zrnnM1DfMbiqeWKZifUFwtmHhmpk7zq6sr7O7uYmNjA61Wy4vgse7t7fXG/oT+Agh1Ak1cgE5PT9FoNDA5OQki8jJ47M1mE2dnZ2lQf+rcGg3UwcEBqtWqdSCkKWq1Gg4PD9OgzuoAupNUmXmCSXGEYYjz8/MkoN9VYY7HG94+LS4uWk+eDMXSEjd7A8UNzIQKUG7J+nR5een1M5OeCM7t+vo6CeqMClDuzfvEq7ntpMlwdDqdJKDzKkAH1v76+rr1hMlwbG5uJgFtqgBdHfSJa2tr1hMmw8E5JmhVgJIAhVSow1Eul1Gv13vtJv/l1zLlaTSY3Hw87n74daVSkWcojdBKHh8fD1xZ2u22ACVNMFlRFAlQ0gRTgJK+ypQpT/ph8ntkUaJ0mEEQoNvtPgnz5OSkd0Qn2ybKDmahW8/AAMzCAg0MwSwk0MAgzMIBDQzDLBTQIAOYTgItj3DCo3Ofye9V+S6ngFYqlb4TnqOjI6Uks4TpHNB2u6012axhOgc0iiJtSduA6RXQYZK3BdObKT8MBJswnQM6NTWlBMM2TOeAksJ+Mat9pndAaQQ4rsB0FigNOX1tT3MvgNIQlepCZXoBlDRAzRKmF0BJAWrWML0BSiNAtQHTK6DkyD4zV0DpGZVqqzK9BUoplWqzMr0GSvHZKff+d3d3veD/uXW1CdNroORoCFASoLBdhVKhJEBhu9KkQsk+TFmUyB+g7GvUJ762Z7uCyHBsbW0lAW1ovzzLthK2EyZ7l2ffab/ezR4deb7eXSqVcHNzY+R6NxsQDPxk9uiwnTgZipWVlSSYt8qWbrF9WZ/Y8MT2AQZlb5GxrQQzBjqX9On8g7A8QQ3DsPejthS9UQYaQ2UvOCRVKnt0+PxMLZVKWF5exsXFRRrMfS0wY6DTsRlUotijo9Pp9LZUtg2unhs8Vh5zygL0X38AVLUBjaF+QHFV1wrzAdQWiqevRmA+MhVMnf45Eef40SjMB1Br7AWH/Gpf+zPzmWBn2b4syX3MM/HKtK1ta6QIljuql9znxgcqPpla85hnnDC1FolEIpFIJBorjP4BIA8ilvwHJXAAAAAASUVORK5CYII="
 };
 
-export default function VipPlan({ venue, dancers, draft, onChange, onSubmit, onFollow, onOpenProfile, onPrepareProfile, onFeedback, followPending, busy, editing = false, unavailableSelections = false, onCancelEdit, onRequests }: {
+export default function VipPlan({ venue, dancers, draft, onChange, onSubmit, onFollow, onOpenProfile, onPrepareProfile, onFeedback, followPending, busy, submitting = false, editing = false, unavailableSelections = false, onCancelEdit, onRequests }: {
   venue: VipVenue; dancers: VipDancer[]; draft: VipDraft; onChange: (draft: VipDraft) => void; onSubmit: () => Promise<void>; busy: boolean;
   onFollow: (dancer: VipDancer) => Promise<void>; followPending: string[];
   onOpenProfile?: (dancer: VipDancer, photoUrl?: string, sourceCard?: HTMLElement) => boolean;
   onPrepareProfile?: (dancer: VipDancer) => void;
   onFeedback?: (message: string) => void;
-  editing?: boolean; unavailableSelections?: boolean; onCancelEdit?: () => void;
+  submitting?: boolean; editing?: boolean; unavailableSelections?: boolean; onCancelEdit?: () => void;
   onRequests?: () => void;
 }) {
   const [search, setSearch] = useState("");
@@ -96,7 +96,13 @@ export default function VipPlan({ venue, dancers, draft, onChange, onSubmit, onF
               remove(dancer.id); onFeedback?.(`${dancer.stage_name} removed from your visit`);
             }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg></button>
           </li>)}</ul></div> : <p>Go back to dancers to choose at least one.</p>}</div>
-          <div className="vip-submit-area"><button type="submit" className="vip-primary" disabled={busy || !selected.length}>{busy ? editing ? "Saving changes…" : "Sending request…" : editing ? "Save changes" : "Send request to club"}<span aria-hidden="true">→</span></button><small>{editing ? "Your request stays pending until the club confirms. Affected dancers receive anonymous schedule updates." : "Sending a request does not confirm a booking. Dancers receive anonymous visit details. Track the response in Requests."} Club confirmation remains subject to availability and each dancer’s voluntary agreement.</small></div>
+          <div className="vip-submit-area">
+            <button type="submit" className="vip-primary" disabled={busy || !selected.length} aria-busy={submitting || undefined} data-sending={submitting && !editing || undefined}>
+              {submitting ? editing ? "Saving changes…" : "Sending request…" : editing ? "Save changes" : "Send request to club"}
+              <span aria-hidden="true">→</span>
+            </button>
+            <small>{editing ? "Your request stays pending until the club confirms. Affected dancers receive anonymous schedule updates." : "Sending a request does not confirm a booking. Dancers receive anonymous visit details. Track the response in Requests."} Club confirmation remains subject to availability and each dancer’s voluntary agreement.</small>
+          </div>
         </form>
       </section>
     </div>

@@ -49,10 +49,11 @@ export default function VipDashboard({ account, onSignOut, signingOut, accountEr
   const [page, setPage] = useState(0);
   const [linkedRequest, setLinkedRequest] = useState("");
   const [revision, setRevision] = useState(0);
-  const [response, setResponse] = useState<{ key: string; data: VipState } | null>(null);
+  const [response, setResponse] = useState<{ key: string; data: VipState; confirmed?: string[] } | null>(null);
+  const seenRequests = useRef(new Map<string, VipRequest["status"]>());
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [status, setStatus] = useState<{ tone: "success" | "info"; message: string } | null>(null);
+  const [status, setStatus] = useState<{ tone: "success" | "info"; message: string; sent?: boolean } | null>(null);
   const confirmation = useRef<HTMLDivElement | null>(null);
   const [busy, setBusy] = useState(false);
   const [drafts, setDrafts] = useState<Record<string, VipDraft>>({});
@@ -191,8 +192,19 @@ export default function VipDashboard({ account, onSignOut, signingOut, accountEr
           setEditing(previous => previous?.request.venue_id === result.selectedVenueId ? { ...previous, draft: reconcileVipDraft(previous.draft, result.dancers) } : previous);
         }
         lastFetched.current = Date.now();
+        // A request can move between the pending list and the next-visit card.
+        // Keep its last visible status across filters and silent refreshes.
+        const visibleRequests = view === "requests" ? result.requests
+          : view === "overview" && result.summary?.nextVisit ? [result.summary.nextVisit] : [];
+        const confirmed = visibleRequests.filter(request => {
+          const key = `${expectedAccount}:${request.id}`;
+          const previous = seenRequests.current.get(key);
+          seenRequests.current.set(key, request.status);
+          return request.status === "confirmed" && (previous === "pending"
+            || (!previous && (request.id === linkedRequest || Date.parse(request.starts_at) > Date.now())));
+        }).map(request => request.id);
         // A read started before a follow was saved must not undo that newer save.
-        setResponse({ key: requestScope, data: { ...result, dancers: result.dancers.map(dancer => {
+        setResponse({ key: requestScope, confirmed, data: { ...result, dancers: result.dancers.map(dancer => {
           const confirmed = confirmedFollows.current.values.get(`${expectedAccount}:${dancer.id}`);
           return confirmed && confirmed.revision > followRevision ? { ...dancer, following: confirmed.following } : dancer;
         }) } });
@@ -392,7 +404,7 @@ export default function VipDashboard({ account, onSignOut, signingOut, accountEr
       const next = { ...latestDrafts.current, [venue.id]: selected.length ? { ...current, selected } : emptyVipDraft() };
       persistDrafts(next);
       setDrafts(next);
-      setStatus({ tone: "success", message: `Request sent to ${venue.name}. Awaiting club confirmation.` });
+      setStatus({ tone: "success", sent: true, message: `Request sent to ${venue.name}. Awaiting club confirmation.` });
       setFilter("pending"); setPage(0); setView("requests"); setRevision(value => value + 1);
       window.history.replaceState(null, "", "#vip-requests");
     } catch (failure) { if (mounted.current && !controller.signal.aborted && readSession()?.account?.id === expectedAccount) setError(message(failure)); }
@@ -424,9 +436,9 @@ export default function VipDashboard({ account, onSignOut, signingOut, accountEr
         <VipIcon kind={item.id === "plan" ? "dancers" : item.id} /><span>{item.label}</span>{item.id === "plan" && draft.selected.length > 0 && <span className="vip-draft-dot" aria-label="Unsubmitted visit draft" />}
       </button>)}
     </nav>
-    {status && <div ref={confirmation} id="vip-confirmation" className="vip-feedback vip-confirmation" data-tone={status.tone} role="status" tabIndex={-1} aria-atomic="true">
+    {status && <div ref={confirmation} id="vip-confirmation" className="vip-feedback vip-confirmation" data-tone={status.tone} data-request-sent={status.sent} role="status" tabIndex={-1} aria-atomic="true">
       <span className="vip-confirmation-message">
-        {status.tone === "success" && <svg className="vip-confirmation-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="m5 12 4.2 4.2L19 6.5" /></svg>}
+        {status.sent ? <VipIcon kind="clock" /> : status.tone === "success" && <svg className="vip-confirmation-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="m5 12 4.2 4.2L19 6.5" /></svg>}
         <span>{status.message}</span>
       </span>
       <button type="button" className="vip-dismiss" onClick={() => setStatus(null)} data-close-control="" aria-label="Dismiss confirmation"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 6 12 12M18 6 6 18" /></svg></button>
@@ -447,7 +459,7 @@ export default function VipDashboard({ account, onSignOut, signingOut, accountEr
         <div className="vip-overview-content"><div className="vip-overview-visit">
         <section className="vip-panel vip-next-visit"><div className="vip-section-heading"><VipIcon kind="requests" /><div><h2>Your next visit</h2><p>{venue.name}</p></div></div>
           {data.summary?.nextVisit ? <>
-            <VipRequests requests={[data.summary.nextVisit]} venueName={venue.name} featured busy={disabled} onPrepareDancer={prepareRequestedDancer} onOpenDancer={openRequestedDancer} />
+            <VipRequests requests={[data.summary.nextVisit]} confirmed={response?.confirmed} venueName={venue.name} featured busy={disabled} onPrepareDancer={prepareRequestedDancer} onOpenDancer={openRequestedDancer} />
             <button type="button" onClick={() => { setFilter("confirmed"); setPage(0); navigate("requests"); }}>View your requests →</button>
           </> : <div className="vip-next-empty">
             <span className="vip-calendar-mark" aria-hidden="true"><VipIcon kind="requests" /></span>
@@ -462,14 +474,14 @@ export default function VipDashboard({ account, onSignOut, signingOut, accountEr
         <VipWorkingFollowing dancers={data.dancers} onPrepareProfile={prepareProfile} onOpenProfile={openProfile} onRequest={requestDancer} onBrowse={() => navigate("dancers")} busy={disabled || loading} />
         </div>
         <div className="vip-updates"><NotificationPanel key={account.id} customerMode vipMode panelId="vip-updates" refreshKey={revision} /></div>
-      </> : view === "plan" ? <VipPlan key={`${venue.id}:${activeEdit?.request.id || "new"}`} editing={!!activeEdit} unavailableSelections={activeEdit?.request.dancers.some(selected => !data.dancers.some(dancer => dancer.id === selected.id && isVipRequestable(dancer)))} onCancelEdit={cancelEditing} venue={venue} dancers={data.dancers} draft={draft} onChange={updateDraft} onSubmit={submit} onFollow={toggleFollow} onOpenProfile={openProfile} onPrepareProfile={prepareProfile} onFeedback={message => setActionFeedback({ message })} followPending={followPending} onRequests={() => { setFilter("all"); setPage(0); navigate("requests"); }} busy={disabled || loading} />
+      </> : view === "plan" ? <VipPlan key={`${venue.id}:${activeEdit?.request.id || "new"}`} editing={!!activeEdit} unavailableSelections={activeEdit?.request.dancers.some(selected => !data.dancers.some(dancer => dancer.id === selected.id && isVipRequestable(dancer)))} onCancelEdit={cancelEditing} venue={venue} dancers={data.dancers} draft={draft} onChange={updateDraft} onSubmit={submit} onFollow={toggleFollow} onOpenProfile={openProfile} onPrepareProfile={prepareProfile} onFeedback={message => setActionFeedback({ message })} followPending={followPending} onRequests={() => { setFilter("all"); setPage(0); navigate("requests"); }} busy={disabled || loading} submitting={busy} />
       : <>
         <div className="vip-section-heading"><VipIcon kind="requests" /><div><h2>{linkedRequest ? "Your visit request" : "Your requests"}</h2><p>{linkedRequest ? venue.name : "View plans and club responses."}</p></div></div>
         {linkedRequest ? <button type="button" onClick={() => navigate("requests")}>View all requests</button> : <div className="vip-request-toolbar">
           <label><span className="vip-sr-only">Request status</span><select value={filter} onChange={event => { setFilter(event.target.value as VipRequestFilter); setPage(0); }} disabled={disabled}>{requestFilters.map(option => <option key={option.id} value={option.id}>{option.label}</option>)}</select></label>
           <span className="vip-request-count"><strong>{data.requestCount ?? data.requests.length}</strong> {(data.requestCount ?? data.requests.length) === 1 ? "request" : "requests"}</span>
         </div>}
-        {data.requests.length ? <VipRequests requests={data.requests} venueName={venue.name} onPrepareDancer={prepareRequestedDancer} onOpenDancer={openRequestedDancer} onEdit={editRequest} onRepeat={repeatRequest} onWithdraw={withdrawRequest} busy={disabled} /> : <section className="vip-panel vip-empty-access vip-requests-empty">
+        {data.requests.length ? <VipRequests requests={data.requests} confirmed={response?.confirmed} venueName={venue.name} onPrepareDancer={prepareRequestedDancer} onOpenDancer={openRequestedDancer} onEdit={editRequest} onRepeat={repeatRequest} onWithdraw={withdrawRequest} busy={disabled} /> : <section className="vip-panel vip-empty-access vip-requests-empty">
           <VipIcon kind="requests" />
           <div><h3>{filter === "all" ? "No requests yet" : `No ${filter} requests`}</h3><p>{filter === "all" ? "Choose dancers and a time for your visit." : "Try another status or view all requests."}</p></div>
           <button className={filter === "all" ? "vip-primary" : undefined} type="button" disabled={disabled} onClick={() => filter === "all" ? navigate("plan") : (setFilter("all"), setPage(0))}>{filter === "all" ? "Plan a visit" : "View all requests"}</button>

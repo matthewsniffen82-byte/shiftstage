@@ -293,6 +293,7 @@
           button.textContent = persisted ? "Saved ✓" : "Try saving again";
           button.setAttribute("aria-pressed", persisted ? "true" : "false");
           button.classList.toggle("is-saved", persisted);
+          if (persisted) window.MyDancrActionFeedback?.savedPass?.(overlay.querySelector(".deal-pass-sheet"));
           button.title = persisted ? "Remove saved deal" : "Save this deal";
           feedback.textContent = persisted
             ? savedDealPasses.some((item) => item.id === pass.id && item.serverSaved)
@@ -518,6 +519,7 @@
       overlay.setAttribute("aria-hidden", "false");
       syncOverlayScrollLock();
       overlay.querySelector("[data-close-deal-pass]")?.focus({ preventScroll: true });
+      window.MyDancrActionFeedback?.openDeal?.(overlay.querySelector(".deal-pass-sheet"), triggerButton);
     }
 
     function closeDealPassOverlay(restorePosition = true) {
@@ -648,6 +650,7 @@
       overlay.setAttribute("aria-hidden", "false");
       syncOverlayScrollLock();
       overlay.querySelector(".club-deal-hub-sheet")?.focus({ preventScroll: true });
+      window.MyDancrActionFeedback?.openDeal?.(overlay.querySelector(".club-deal-hub-sheet"), triggerButton);
     }
 
     async function handleDealPassClick(event) {
