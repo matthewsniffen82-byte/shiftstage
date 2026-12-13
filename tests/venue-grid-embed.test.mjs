@@ -166,6 +166,7 @@ test("only dashboard previews link back to the club’s website grid section", a
   for (const [query, expected] of [["", false], ["?from=club-dashboard", true], ["?from=https://example.com", false]]) {
     const response = await route.GET(new Request(`https://www.mydancr.com/embed/venues/echo-house${query}`), { params: Promise.resolve({ slug: venue.slug }) });
     const html = await response.text();
+    assert.match(html, /src="\/profile-action-feedback\.js\?v=[a-f0-9]+"[\s\S]+src="\/venue-grid-embed\.js\?v=/);
     assert.equal(html.includes('href="/dashboard/venue#venue-website-grid"'), expected);
     assert.equal(html.includes("Back to club dashboard"), expected);
     assert.ok(html.includes(`data-from-club-dashboard="${expected}"`));
@@ -490,12 +491,12 @@ test("media checks detect photo and video withdrawal while the dancer remains pr
   assert.equal((await response.json()).ok, false);
 });
 
-function embeddedProfileFixture(host = {}) {
+function embeddedProfileFixture(host = {}, portrait = null) {
   let current, cleanup, deps, dirty = false;
   const requests = [], timers = [], listeners = new Map();
   const revision = embedMedia.venueEmbedMediaRevision(publicProfile, []);
   let responder = () => Response.json({ ok: true, mediaRevision: revision, media: embedMedia.venueEmbedMediaSnapshot(publicProfile, []) });
-  const document = { hidden: false, querySelector: () => null, addEventListener: (name, fn) => listeners.set(name, fn), removeEventListener: name => listeners.delete(name) };
+  const document = { hidden: false, querySelector: selector => selector.includes(".profile-featured-photo") ? portrait : null, addEventListener: (name, fn) => listeners.set(name, fn), removeEventListener: name => listeners.delete(name) };
   const jsx = (type, props) => ({ type, props });
   let effect;
   const component = loadTs("app/embed/venues/[slug]/dancers/[dancerSlug]/EmbeddedDancerProfile.tsx", {
@@ -510,7 +511,7 @@ function embeddedProfileFixture(host = {}) {
     "@/src/lib/dancr/venue-guest-theme": guestTheme,
     "@/app/dancers/[slug]/PublicDancerProfile": { default: "public-profile" },
   }, { document, AbortController, AbortSignal,
-    window: { ...host, setInterval: (fn, delay) => { timers.push({ fn, delay }); return 1; }, clearInterval: () => { timers.length = 0; } },
+    window: { clearTimeout, ...host, setInterval: (fn, delay) => { timers.push({ fn, delay }); return 1; }, clearInterval: () => { timers.length = 0; } },
     fetch: async (url, options) => { requests.push({ url, options }); return responder(); },
   }).default;
   let props = { venueSlug: venue.slug, returnHref: "/embed/venues/echo-house", accent: "#c99842", mediaRevision: revision, profile: publicProfile, tvVideos: [] };
@@ -621,6 +622,25 @@ test("cards retain direct embedded profile links as a progressive fallback", asy
   assert.equal(f.node("venue-count").hidden, false);
   const invalid = f.window.MydancrDancerGrid.render({ href: "/embed/venues/echo-house/settings", name: "Ty" });
   assert.match(invalid, /href="#"/);
+});
+
+test("the branded profile waits briefly for its approved portrait and signals readiness once", async () => {
+  for (const mode of ["decode", "failure", "timeout", "unmount"]) {
+    const origin = "https://www.mydancr.com", sent = [];
+    let resolve, reject, timeout;
+    const host = { location: { origin, search: "?overlay=1" },
+      parent: { location: { origin }, postMessage: message => sent.push(message.type) },
+      setTimeout(fn, ms) { timeout = fn; assert.equal(ms, 400); return 1; }, clearTimeout() {} };
+    const f = embeddedProfileFixture(host, { complete: false, decode: () => new Promise((done, fail) => { resolve = done; reject = fail; }) });
+    assert.equal(sent.length, 0);
+    if (mode === "unmount") f.cleanup();
+    if (mode === "timeout") { timeout(); assert.equal(sent.length, 1); }
+    if (mode === "failure") reject(new Error("Unavailable"));
+    else resolve();
+    await settle();
+    assert.deepEqual(sent, mode === "unmount" ? [] : ["mydancr:embed-profile-ready"]);
+    f.cleanup();
+  }
 });
 
 test("embedded profile Back and Escape close the overlay while direct visits return to the club", () => {

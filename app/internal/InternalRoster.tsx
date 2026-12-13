@@ -473,9 +473,11 @@ export function InternalRoster({ token, operationsOnly = false, sampleTableReque
     setPrompt({ action: "cancel", dancerId, requestId, stageName });
   }
 
-  async function openProfile(dancer: Dancer, photoUrl = "", tableRequest?: Profile["tableRequest"]) {
+  async function openProfile(dancer: Dancer, sourceCard?: HTMLButtonElement, tableRequest?: Profile["tableRequest"]) {
+    const photoUrl = selectedCardPhoto(sourceCard);
+    const card = { id: dancer.id, stageName: dancer.stageName, photoUrl, sourceCard };
     if (!token && openVenueProfile) {
-      openVenueProfile.open({ id: dancer.id, stageName: dancer.stageName, photoUrl, tableRequest });
+      openVenueProfile.open({ ...card, tableRequest });
       return;
     }
     if (token) dismissDancerNotice(dancer.id);
@@ -491,7 +493,7 @@ export function InternalRoster({ token, operationsOnly = false, sampleTableReque
       initialPhotoUrl: photoUrl || (dancer.mainPhotoId ? new URL(`/api/internal/photo/${dancer.mainPhotoId}?token=${encodeURIComponent(token)}&revision=${encodeURIComponent(dancer.mainPhotoRevision || "")}&width=320`, window.location.href).toString() : ""),
       photos: dancer.mainPhotoId ? [{ id: dancer.mainPhotoId, is_primary: true }] : [], videos: [], socialLinks: [],
     } : null);
-    setOpeningCard({ id: dancer.id, stageName: dancer.stageName, photoUrl });
+    setOpeningCard(card);
     selectedProfile.current = dancer.id;
     selectedTableRequest.current = token ? undefined : tableRequest;
     const generation = refreshGeneration.current;
@@ -622,7 +624,7 @@ export function InternalRoster({ token, operationsOnly = false, sampleTableReque
         {!staff ? <p className="ir-roster-scope-note">Only participating MyDancr dancers are shown.</p> : null}
         {!staff && refreshMessage ? <p className="ir-refresh-message" data-error={refreshMessage !== "Roster updated." || undefined} role="status">{refreshMessage}</p> : null}
         {dancers.length ? <div className="ir-grid ir-directory-grid">{dancers.map((dancer, index) => <article className={`ir-dancer${snapshot.kind === "table" ? " ir-dancer-requestable" : ""}`} key={dancer.id} data-request-state={!staff ? dancer.requestStatus || undefined : undefined} data-has-notice={!!dancerNotices[dancer.id] || undefined}>
-          <button type="button" className="ir-profile-link" aria-label={`View ${dancer.stageName}’s full profile`} aria-describedby={dancerNotices[dancer.id] ? `ir-dancer-notice-${dancer.id}` : undefined} aria-busy={openingProfileId === dancer.id} onClick={event => void openProfile(dancer, selectedCardPhoto(event?.currentTarget))}>
+          <button type="button" className="ir-profile-link" aria-label={`View ${dancer.stageName}’s full profile`} aria-describedby={dancerNotices[dancer.id] ? `ir-dancer-notice-${dancer.id}` : undefined} aria-busy={openingProfileId === dancer.id} onClick={event => void openProfile(dancer, event?.currentTarget)}>
             {dancer.mainPhotoId ? <ProtectedMedia key={dancer.mainPhotoId} id={dancer.mainPhotoId} revision={dancer.mainPhotoRevision} kind="photo" token={token} priority={index < 3} lazy={index >= 9} className="ir-main-photo" alt={`${dancer.stageName}’s main photo`} /> : <span className="ir-main-photo ir-photo-placeholder">Photo unavailable</span>}
             {!staff && dancer.requestStatus ? <span className="ir-card-request-state">{dancer.requestStatus === "acknowledged" ? "Seen by staff" : "Requested ✓"}</span> : null}
             <span className="ir-dancer-copy"><strong>{dancer.stageName}</strong><span>View profile ↗</span></span>
@@ -799,7 +801,8 @@ export function VenueRosterProfileButton({ dancerId, stageName, rosterStatus, pe
     if (scoreValue !== undefined && scorePeriod && scoreEarly !== undefined) syncPerformanceScore?.(dancerId, { value: scoreValue, period: scorePeriod, early: scoreEarly });
   }, [dancerId, scoreValue, scorePeriod, scoreEarly, syncPerformanceScore]);
   return <div className="ir-profile-control ir-staff"><button type="button" className={className} onClick={event => {
-    const card = { id: dancerId, stageName, photoUrl: selectedCardPhoto(event?.currentTarget), rosterStatus, performanceScore };
+    const sourceCard = event?.currentTarget;
+    const card = { id: dancerId, stageName, photoUrl: selectedCardPhoto(sourceCard), sourceCard, rosterStatus, performanceScore };
     if (openVenueProfile) openVenueProfile.open(card);
     else setSelection(card);
   }} aria-label={ariaLabel || `View ${stageName} profile`} aria-busy={open && !profile}>{children || "View profile"}</button>{error ? <small role="status">{error}</small> : null}{!openVenueProfile ? <ClubProfileDialog profile={profile ? { ...profile, rosterStatus, performanceScore } : null} profileId={open ? dancerId : ""} loadingIdentity={selection} onError={fail} onClose={close} /> : null}</div>;

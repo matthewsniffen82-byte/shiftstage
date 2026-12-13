@@ -1061,8 +1061,10 @@ test("opening a profile paints the authorized roster identity and photo before t
  const portrait=find(app.render(),node=>node.type?.name==='ProtectedMedia' && node.props.className==='ir-main-photo');
  assert.equal(portrait.props.kind,'photo');
  assert.equal(portrait.props.position,undefined,'an older roster response cannot override the homepage grid framing');
- find(app.render(),node=>node.props?.className==='ir-profile-link').props.onClick({currentTarget:{querySelector:()=>({currentSrc:'https://example.invalid/authorized-grid-photo'})}});await flush();
+ const sourceCard={querySelector:()=>({currentSrc:'https://example.invalid/authorized-grid-photo'})};
+ find(app.render(),node=>node.props?.className==='ir-profile-link').props.onClick({currentTarget:sourceCard});await flush();
  const dialog=find(app.render(),node=>node.type?.name==='ClubProfileDialog');
+ assert.equal(dialog.props.loadingIdentity.sourceCard,sourceCard);
  assert.equal(dialog.props.profileId,dancer.id);assert.equal(dialog.props.profile.summaryOnly,true);assert.ok(grid(app));
  assert.deepEqual([dialog.props.profile.avatarPhotoFocalX,dialog.props.profile.avatarPhotoFocalY],[24,10]);
  assert.equal(dialog.props.profile.stage_name,dancer.stageName);
@@ -1090,6 +1092,7 @@ test('the roster warms one viewer after authorization, while individual staff bu
   await openStandaloneCard(staff);
   const loading = find(staff.render(), node => node.type?.name === 'ClubProfileDialog');
   assert.equal(loading.props.loadingIdentity.photoUrl, '/card-photo.jpg');
+  assert.equal(loading.props.loadingIdentity.sourceCard.querySelector('img').currentSrc, '/card-photo.jpg');
   assert.equal(loading.props.prewarm, undefined);
   assert.equal(loading.props.profileId, dancer.id);
   assert.equal(loading.props.profile, null, 'The staff viewer starts alongside its API request');
@@ -1605,8 +1608,10 @@ test("shared venue cards hand off their existing image without creating per-card
   t.after(() => app.unmount()); await app.mount();
   const tree = app.render();
   assert.equal(find(tree, node => node.type?.name === "ClubProfileDialog"), undefined);
-  find(tree, node => node.type === "button").props.onClick({ currentTarget: { querySelector: () => ({ currentSrc: "blob:https://example.invalid/card" }) } });
+  const sourceCard = { querySelector: () => ({ currentSrc: "blob:https://example.invalid/card" }) };
+  find(tree, node => node.type === "button").props.onClick({ currentTarget: sourceCard });
   assert.equal(selections[0].id, dancer.id);
+  assert.equal(selections[0].sourceCard, sourceCard);
   assert.equal(selections[0].photoUrl, "blob:https://example.invalid/card");
 });
 

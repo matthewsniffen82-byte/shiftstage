@@ -16,6 +16,12 @@ const gridCancel = 'body.dancr-button-system .ir-shell.ir-guest button.ir-table-
 const profileCancel = 'html.internal-profile-embed body.dancr-button-system #profileBackdrop #profileModal [data-internal-table-request][data-request-sent]';
 const profileLabel = 'html.internal-profile-embed body.dancr-button-system #profileBackdrop #profileModal .profile-actions-compact.profile-venue-actions :is(#goingBtn, .profile-action-icon-control)[data-internal-table-request][data-request-sent]';
 
+test('the Internal participation disclaimer is centered independently of the preview notice', () => {
+  const note = 'body .ir-guest .ir-roster-scope-note';
+  assert.equal(declarations(grid, note)['text-align'], 'center');
+  assert.equal(declarations(grid, note + '[role="status"]')['text-align'], 'left');
+});
+
 test('grid and profile cancellation share a visible charcoal face, border, white label and press feedback', () => {
   assert.equal(declarations(grid, gridCancel)['--ir-guest-control-edge'], '#85858f');
   assert.equal(declarations(profile, profileCancel)['--profile-action-border'], '#85858f');

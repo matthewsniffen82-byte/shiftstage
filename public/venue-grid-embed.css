@@ -60,8 +60,14 @@ html body.venue-grid-embed #venue-refresh:enabled:active::before { filter: brigh
 html body.venue-grid-embed #venue-refresh:disabled { opacity: .7 !important; cursor: wait; }
 html body.venue-grid-embed #venue-refresh:disabled svg { animation: venue-refresh-spin .9s linear infinite; }
 @keyframes venue-refresh-spin { to { transform: rotate(360deg); } }
+html body.venue-grid-embed #results .home-dancer-grid-card:has(a[aria-busy="true"]) .home-dancer-grid-link::before {
+  content: ""; position: absolute; z-index: 3; top: 10px; right: 10px; pointer-events: none;
+  width: 18px; height: 18px; border: 2px solid #ffffff99; border-top-color: var(--embed-accent);
+  border-radius: 50%; background: #0006; animation: venue-refresh-spin .8s linear infinite;
+}
 @media (prefers-reduced-motion: reduce) {
   html body.venue-grid-embed #venue-refresh::before { transition: none; }
+  html body.venue-grid-embed #results .home-dancer-grid-card:has(a[aria-busy="true"]) .home-dancer-grid-link::before,
   html body.venue-grid-embed #venue-refresh:disabled svg,
   html body.venue-grid-embed .venue-loading-ring { animation: none; }
 }
@@ -198,7 +204,11 @@ html body.venue-grid-embed .venue-profile-dialog {
   max-width: none; max-height: none; margin: 0; padding: 0; border: 0; border-radius: 0;
   overflow: hidden; background: var(--dancr-color-background); color: var(--dancr-color-text-primary);
 }
-html body.venue-grid-embed .venue-profile-dialog::backdrop { background: rgb(0 0 0 / 70%); }
+/* Lay out the incoming profile at its final size while the grid stays visible. */
+html body.venue-grid-embed .venue-profile-dialog:not([open]) {
+  display: block; visibility: hidden; pointer-events: none;
+}
+html body.venue-grid-embed .venue-profile-dialog::backdrop { background: transparent; }
 html body.venue-grid-embed .venue-profile-frame { display: block; width: 100%; height: 100%; border: 0; }
 html body.venue-grid-embed .venue-profile-frame[data-loading="true"] { visibility: hidden; }
 html body.venue-grid-embed .venue-profile-loading {

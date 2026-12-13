@@ -387,7 +387,43 @@ test('VIP intent and opening share one authorized read and reuse the grid photo 
   f.bridge.closeInternalProfileFrame();
 });
 
-test('a VIP tap before the grid image loads reserves the avatar until the photo succeeds or both sources fail', async () => {
+test('the guest summary reserves the city line until the full profile fills it in without reopening', async () => {
+  const f = fixture();
+  const city = { style: {} };
+  f.context.document.getElementById = id => id === 'modalCity' ? city : null;
+  const summary = f.event();
+  summary.data.profile = { ...profile, summaryOnly: true, city: '' };
+  await f.bridge.openInternalProfileMessage(summary);
+  assert.equal(city.style.visibility, 'hidden');
+  assert.ok(!city.hidden);
+  await f.bridge.openInternalProfileMessage(f.event());
+  assert.equal(city.style.visibility, '');
+  assert.equal(city.textContent, profile.city);
+  assert.equal(f.opens.length, 1);
+});
+
+for (const staff of [true, false]) test(`${staff ? 'club staff' : 'internal guest'} keeps the selected card photo visible while the full images load`, async () => {
+  const f = fixture({ staff });
+  const initials = { textContent: 'SD' };
+  const avatar = { classList: { add() {} }, style: { setProperty() {} }, querySelector: () => initials };
+  f.context.document.getElementById = id => id === 'modalProfileAvatar' ? avatar : null;
+  const photo = staff ? 'blob:https://example.invalid/card' : 'https://example.invalid/api/internal/photo/first?width=320';
+  const event = f.event();
+  event.data.profile = { ...profile, initialPhotoUrl: photo };
+  const opening = f.bridge.openInternalProfileMessage(event);
+  assert.equal(f.messages.at(-1)[0].type, 'mydancr:internal-profile-shown');
+  assert.equal(f.body.style.values['--profile-opening-photo'], `url('${photo}')`);
+  assert.equal(avatar.style.backgroundImage, `url('${photo}')`);
+  assert.equal(initials.textContent, '');
+  await opening;
+  assert.equal(f.opens.length, 1);
+  assert.equal(avatar.style.backgroundImage, `url('${f.bridge.profile().avatarPhotoUrl}')`);
+  assert.equal(f.body.style.values['--profile-opening-photo'], `url('${photo}')`);
+  f.bridge.closeInternalProfileFrame();
+  assert.equal(f.body.style.values['--profile-opening-photo'], undefined);
+});
+
+for (const vip of [true, false]) test(`a ${vip ? 'VIP' : 'staff'} tap before the grid image loads reserves the avatar until the photo succeeds or both sources fail`, async () => {
   for (const mediaFailure of [false, true]) {
     let release;
     const pending = new Promise(resolve => { release = resolve; });
@@ -399,7 +435,7 @@ test('a VIP tap before the grid image loads reserves the avatar until the photo 
     const avatar = { classList: { add() {} }, style: { setProperty() {} }, querySelector: () => initials };
     f.context.document.getElementById = id => id === 'modalProfileAvatar' ? avatar : null;
     const event = f.event();
-    event.data.vipVenueId = id(20);
+    if (vip) event.data.vipVenueId = id(20);
     const opening = f.bridge.openInternalProfileMessage(event);
     await new Promise(resolve => setImmediate(resolve));
     assert.deepEqual(f.opens, [profile.id], 'the media cannot block opening');
