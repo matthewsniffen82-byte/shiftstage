@@ -181,7 +181,7 @@ export function DancerPanel({
   const identityClubMedia = isApproved && !agreementReviewRequired ? clubMedia : undefined;
   const identityMediaKey = JSON.stringify([profile?.id, identityClubMedia?.selectedClub?.id]);
   const avatarContent = <DancerAvatarPanel key={identityMediaKey} compact profile={profile} clubMedia={identityClubMedia} clubStatuses={selectedClubMediaRows(clubMedia)} onProfileChange={onProfileChange} />;
-  const mainPhotoContent = <DancerMainPhotoPanel onboarding={onboarding} key={identityMediaKey} clubMedia={identityClubMedia} clubStatuses={selectedClubMediaRows(clubMedia)} showRules={false} onBusyChange={setMainBusy} profile={profile} onProfileChange={onProfileChange} />;
+  const mainPhotoContent = <DancerMainPhotoPanel inline onboarding={onboarding} key={identityMediaKey} clubMedia={identityClubMedia} clubStatuses={selectedClubMediaRows(clubMedia)} showRules={false} onBusyChange={setMainBusy} profile={profile} onProfileChange={onProfileChange} />;
   const photoContent = (
     <DancerPhotoPanel
       uploadOnly

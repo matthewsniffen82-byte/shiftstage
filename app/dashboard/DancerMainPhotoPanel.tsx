@@ -21,7 +21,8 @@ import { readSession, requestDancerPhotosJson, requestDancerProfileJson } from "
 import "../../public/dancer-main-photo.css";
 import "./dancer-upload-queue.css";
 
-export function DancerMainPhotoPanel({ onboarding = false, profile, onProfileChange, onBusyChange, showRules = true, clubStatuses = [], clubMedia }: {
+export function DancerMainPhotoPanel({ inline = false, onboarding = false, profile, onProfileChange, onBusyChange, showRules = true, clubStatuses = [], clubMedia }: {
+  inline?: boolean;
   onboarding?: boolean;
   clubMedia?: ClubMediaState;
   clubStatuses?: ClubMediaStatus[];
@@ -151,7 +152,9 @@ export function DancerMainPhotoPanel({ onboarding = false, profile, onProfileCha
     : null;
   const photoLabel = unavailable ? clubMedia?.loading ? "Loading club media…" : clubMedia?.error ? "Club media unavailable. Try again shortly." : "Choose a club to manage your main photo"
     : showProgress ? "Uploading…" : !displayed ? "Required"
+    : inline && photoState === "draft" ? "Ready for review"
     : setupLabel ?? (hasSubmissionState ? mediaLibraryStatusLabel(displayed, clubMedia, "photo") : mediaReviewLabel(displayed.status, displayed.moderationStatus));
+  const directActions = onboarding || inline;
   const previewLabel = onboarding || clubScoped ? `Main photo · ${photoLabel}` : pending ? "Main photo awaiting review" : "Current main profile photo";
   const pendingLabel = onboarding ? previewLabel : "Main photo awaiting final approval";
   const cropControl = displayed?.status === "approved" ? <DancerSavedPhotoCrop key={displayed.id} photo={displayed}
@@ -160,8 +163,8 @@ export function DancerMainPhotoPanel({ onboarding = false, profile, onProfileCha
 
   return <section className="dancer-main-photo-panel" aria-label="Main profile photo" aria-busy={busy || cropping}>
     <button className="dancer-main-photo-preview dancer-photo-edit-target dancer-photo-preview-surface" data-empty={!displayed} data-needs-attention={needsAttention || undefined} type="button" disabled={busy || cropping || awaitingClubApproval || unavailable}
-      aria-label={awaitingClubApproval ? pendingLabel : !displayed ? "Add main photo" : onboarding ? "Replace main photo" : "Edit main photo"}
-      onClick={() => displayed && !onboarding ? setEditRequested(value => value + 1) : input.current?.click()}>
+      aria-label={awaitingClubApproval ? pendingLabel : !displayed ? "Add main photo" : directActions ? "Replace main photo" : "Edit main photo"}
+      onClick={() => displayed && !directActions ? setEditRequested(value => value + 1) : input.current?.click()}>
       {displayed?.imageUrl ? <DancerPhotoPreview src={displayed.imageUrl} alt={previewLabel} /> : pending ? <span>{onboarding ? "Main photo" : "Main photo awaiting review"}</span> : <span className="dancer-main-photo-placeholder">
         <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 7h3l1.5-2h5L16 7h3a2 2 0 0 1 2 2v10H3V9a2 2 0 0 1 2-2Z" /><circle cx="12" cy="13" r="3" /></svg>
         <span>Add main photo</span>
@@ -177,7 +180,7 @@ export function DancerMainPhotoPanel({ onboarding = false, profile, onProfileCha
       <DancerUploadsSavedNotice saved={Boolean(!onboarding && !showProgress && !clubScoped && photoState !== "draft" && !clubRejection && pendingPhoto && !reviewDelayed && !busy && !cropping && !retry)} />
       {!onboarding && photoState === "draft" && !showProgress ? <p className="dancer-main-photo-batch-hint">Saved. Submit with your other media.</p> : null}
       <input ref={input} type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" aria-label="Upload main profile photo" hidden disabled={busy || cropping || awaitingClubApproval || unavailable} onChange={event => { choose(event.target.files?.[0]); event.target.value = ""; }} />
-      {onboarding ? <div className="dancer-main-photo-actions">
+      {directActions ? <div className="dancer-main-photo-actions">
         {cancelControl ?? (displayed && <>
           {!awaitingClubApproval && <>
             <button type="button" className="dancer-setup-replace-photo" disabled={busy || cropping || unavailable} onClick={() => input.current?.click()}>Replace photo</button>

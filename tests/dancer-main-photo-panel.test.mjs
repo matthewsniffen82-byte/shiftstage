@@ -18,7 +18,7 @@ const code = compile("app/dashboard/DancerMainPhotoPanel.tsx");
 const main = { id: "main", imageUrl: "/main.jpg", is_primary: true, review_status: "approved" };
 const pending = { id: "review", previewUrl: "/private-review.jpg", is_primary: true, status: "pending_review" };
 
-function fixture(profile = {}, result, { confirm = true, removeFails = false, clubStatuses = [], selectedClubMedia, onboarding = false } = {}) {
+function fixture(profile = {}, result, { confirm = true, removeFails = false, clubStatuses = [], selectedClubMedia, onboarding = false, inline = false } = {}) {
   const slots = [], exports = {}, uploads = [], deletes = [];
   let cursor = 0, tree;
   const hooks = {
@@ -61,7 +61,7 @@ function fixture(profile = {}, result, { confirm = true, removeFails = false, cl
   });
   function render() {
     cursor = 0;
-    tree = exports.DancerMainPhotoPanel({ profile, onboarding, clubStatuses, clubMedia: selectedClubMedia, onProfileChange: next => { profile = next; } });
+    tree = exports.DancerMainPhotoPanel({ profile, onboarding, inline, clubStatuses, clubMedia: selectedClubMedia, onProfileChange: next => { profile = next; } });
   }
   const nodes = (node = tree) => !node || typeof node !== "object" ? [] : [node, ...[node.props?.primary, node.props?.children].flat(Infinity).filter(Boolean).flatMap(child => nodes(child))];
   render();
@@ -391,4 +391,21 @@ test('an empty club main slot offers Add and does not inherit an explicitly unse
   assert.equal(ui.controls.props.hidden, false);
   assert.equal(ui.controls.props.primary.props['aria-label'], 'Add main photo');
   assert.equal(ui.choices.length, 1);
+});
+
+test('the full dashboard offers direct main photo controls and only approved choices at the selected club',()=>{
+ const selectedClubMedia={filterToClub:true,selectedClub:{id:'club',name:'Test Club'},statuses:[
+   {id:main.id,venueId:'club',kind:'photo',status:'approved',isMain:true},
+   {id:'other',venueId:'elsewhere',kind:'photo',status:'approved',isMain:false},
+ ]};
+ const ui=fixture({dancer_photos:[main,{...main,id:'other',is_primary:false}]},undefined,{inline:true,selectedClubMedia});
+ assert.equal(ui.controls,undefined);
+ assert.equal(ui.choices.length,0);
+ assert.ok(ui.crop);
+ assert.deepEqual(ui.actions.map(b=>b.props.children),['Replace photo','Remove photo']);
+ let clicks=0;
+ ui.connectInput(()=>clicks++);
+ ui.actions[0].props.onClick();
+ assert.equal(clicks,1);
+ assert.equal(ui.deletes.length,0);
 });

@@ -101,6 +101,7 @@ function videoPreparationState(video: ManagedVideo) {
 export default function DancerTvStudio({ embedded = false, uploadOnly = false, onboarding = false, onBusyChange }: {
   embedded?: boolean; uploadOnly?: boolean; onboarding?: boolean; onBusyChange?: (busy: boolean) => void;
 }) {
+  const inlineLibrary = uploadOnly || onboarding;
   const [workspace, setWorkspace] = useState<Workspace | null>(null);
   const [queuedVideos, setQueuedVideos] = useState<QueuedVideo[]>([]);
   const [uploadBatchIds, setUploadBatchIds] = useState<string[]>([]);
@@ -425,7 +426,7 @@ export default function DancerTvStudio({ embedded = false, uploadOnly = false, o
           item = { ...item, edit };
           updateQueuedVideo(item.id, { edit });
           const metadata = { ...edit.source, duration: edit.source.durationSeconds };
-          if (item.replaces && !onboarding) {
+          if (item.replaces && !inlineLibrary) {
             const { videoId, queueId } = item.replaces;
             if (videoId) {
               await requestDancerTvVideoJson(videoId, { method: "DELETE", signal: transfer.signal, fallbackMessage: "Unable to replace this video. Try again." });
@@ -494,8 +495,8 @@ export default function DancerTvStudio({ embedded = false, uploadOnly = false, o
           if (transfer.canceled) { await discardVideoUpload(preparedVideoId, item.id); return; }
           setSavedUploadIds(current => new Set(current).add(preparedVideoId));
           updateQueuedVideo(item.id, { stage: "submitted", progress: 100, uploadId: preparedVideoId, replaces: undefined });
-          // Signup keeps the original through picking, cropping, transfer and any retries.
-          if (onboarding && item.replaces?.videoId && item.replaces.videoId !== preparedVideoId) {
+          // The profile editor keeps the original through picking, cropping, transfer and any retries.
+          if (inlineLibrary && item.replaces?.videoId && item.replaces.videoId !== preparedVideoId) {
             try {
               await discardVideoUpload(item.replaces.videoId, item.replaces.queueId, true, controller.signal, item.editorVenueId);
             } catch {
@@ -622,7 +623,7 @@ export default function DancerTvStudio({ embedded = false, uploadOnly = false, o
 
   const videoActionBusy = isSubmitting || retrying || Boolean(removingId) || Boolean(pinningId);
   function replaceFromPreview(videoId: string) {
-    if (!onboarding || !workspace || atVideoLimit) return undefined;
+    if (!inlineLibrary || !workspace || atVideoLimit) return undefined;
     return () => {
       if (actionInFlightRef.current) return;
       setReplacementWarning("");
@@ -687,7 +688,8 @@ export default function DancerTvStudio({ embedded = false, uploadOnly = false, o
         </div>
       ) : null}
 
-      {isLoading ? <p className="tv-studio-status">Loading your real videos…</p> : null}
+      {isLoading ? <p className="tv-studio-status">Loading videos…</p> : uploadOnly && !workspace ?
+        <button type="button" onClick={() => { setStatus(""); void loadWorkspace(); }}>Retry loading video uploads</button> : null}
       {!embedded && !isLoading && workspace && !workspace.profileEligible ? (
         <div className="tv-studio-lock">
           <strong>Profile approval required</strong>
@@ -704,17 +706,17 @@ export default function DancerTvStudio({ embedded = false, uploadOnly = false, o
       {workspace && atVideoLimit && !replacement ? (
         <div className="tv-studio-limit" role="status">
           <strong>Your profile video library is full</strong>
-          <p>{onboarding ? "Remove a video to make room before adding or replacing one." : uploadOnly ? "Close this box and delete a video from your profile editor before adding another." : "Remove a video below before uploading another."}</p>
+          <p>{inlineLibrary ? "Remove a video to make room before adding or replacing one." : "Remove a video below before uploading another."}</p>
         </div>
       ) : null}
 
       {replacementWarning && <p role="status">{replacementWarning}</p>}
       {workspace && (!atVideoLimit || replacement) ? (
         <DancerUploadDisclosure kind="videos" label="Add videos" openRequested={Boolean(replacement)}
-          onDismiss={onboarding ? () => setReplacement(undefined) : undefined}>
+          onDismiss={inlineLibrary ? () => setReplacement(undefined) : undefined}>
         <section className="tv-upload-form" aria-label="Add profile videos">
-          <DancerMediaUploadRules kind="video" compact={onboarding} videoLimitMB={VIDEO_UPLOAD_MAX_BYTES / (1024 * 1024)} />
-          {replacement && onboarding ? <p className="tv-upload-permissions">The new video will replace the original once it uploads.</p>
+          <DancerMediaUploadRules kind="video" compact={inlineLibrary} videoLimitMB={VIDEO_UPLOAD_MAX_BYTES / (1024 * 1024)} />
+          {replacement && inlineLibrary ? <p className="tv-upload-permissions">The new video will replace the original once it uploads.</p>
             : replacement ? <p className="tv-upload-permissions" role="status">Choose a replacement video.<button type="button" disabled={videoActionBusy} onClick={() => setReplacement(undefined)}>Cancel replacement</button></p> : null}
           <div className="tv-upload-permissions">
             <strong>Confirm permissions</strong>
@@ -734,7 +736,7 @@ export default function DancerTvStudio({ embedded = false, uploadOnly = false, o
               accept="video/mp4,video/webm,video/quicktime,.mov"
               className="tv-video-source-input"
               disabled={videoActionBusy}
-              multiple={!onboarding || !replacement}
+              multiple={!inlineLibrary || !replacement}
               tabIndex={-1}
               type="file"
               onChange={(event) => {
@@ -754,8 +756,8 @@ export default function DancerTvStudio({ embedded = false, uploadOnly = false, o
                 <svg viewBox="0 0 24 24"><path d="M4 5.5h16v13H4z" /><path d="m10 9 5 3-5 3z" /></svg>
               </span>
               <span className="tv-video-source-copy">
-                {onboarding ? <strong>Gallery</strong> : <strong>Choose video</strong>}
-                <small>{onboarding ? replacement ? "Choose a replacement video" : "Choose one or more videos" : "Choose one or several videos"}</small>
+                {inlineLibrary ? <strong>Gallery</strong> : <strong>Choose video</strong>}
+                <small>{inlineLibrary ? replacement ? "Choose a replacement video" : "Choose one or more videos" : "Choose one or several videos"}</small>
               </span>
               <span className="tv-video-source-cta" aria-hidden="true">Choose</span>
             </button>
@@ -784,13 +786,13 @@ export default function DancerTvStudio({ embedded = false, uploadOnly = false, o
                 <svg viewBox="0 0 24 24"><path d="M4 7h11v10H4z" /><path d="m15 10 5-2v8l-5-2z" /></svg>
               </span>
               <span className="tv-video-source-copy">
-                {onboarding ? <strong>Camera</strong> : <strong>Record video</strong>}
-                <small>{onboarding ? "Record a video" : "Open your camera now"}</small>
+                {inlineLibrary ? <strong>Camera</strong> : <strong>Record video</strong>}
+                <small>{inlineLibrary ? "Record a video" : "Open your camera now"}</small>
               </span>
               <span className="tv-video-source-cta" aria-hidden="true">Open</span>
             </button>
           </div>
-          {!onboarding && <small className="tv-upload-requirements">
+          {!inlineLibrary && <small className="tv-upload-requirements">
             Portrait crop (9:16) · MP4, WebM, MOV · 1–{VIDEO_UPLOAD_MAX_SECONDS} sec · {VIDEO_UPLOAD_MAX_BYTES / (1024 * 1024)} MB max · Up to {MEDIA_UPLOAD_CONCURRENCY} videos upload at once; extras wait in line.
           </small>}
           {!embedded ? (
@@ -803,7 +805,7 @@ export default function DancerTvStudio({ embedded = false, uploadOnly = false, o
         </DancerUploadDisclosure>
       ) : null}
 
-      <DancerUploadGrid kind="videos" items={[...(workspace?.videos || []).filter(video => !["removed", "hidden", "expired"].includes(video.status)
+      <DancerUploadGrid kind="videos" canAdd={Boolean(workspace && !atVideoLimit)} items={[...(workspace?.videos || []).filter(video => !["removed", "hidden", "expired"].includes(video.status)
         && !queuedVideos.some(item => item.uploadId === video.id)).map(video => ({
           ...video, ...videoPreparationState(video), imageUrl: video.posterUrl, onReplaceVideo: replaceFromPreview(video.id),
           upload: video.status === "rejected" ? { label: mediaRejectionLabel("video"), error: mediaRejectionLabel("video"), onRemove: () => void removeVideo(video.id) } : undefined,
@@ -826,7 +828,7 @@ export default function DancerTvStudio({ embedded = false, uploadOnly = false, o
             onRemove: () => {
               if (video?.status === "rejected") return void removeVideo(video.id);
               if (item.stage !== "rejected") return void cancelVideoUpload(item, video);
-              if (!onboarding || window.confirm("Remove this video?")) dismissRejectedVideo(item.uploadId);
+              if (!inlineLibrary || window.confirm("Remove this video?")) dismissRejectedVideo(item.uploadId);
             },
             onRetry: item.error && item.stage !== "rejected" && video?.status !== "rejected" ? () => void uploadVideoBatch([{ ...item, stage: "queued", progress: 0, error: undefined }]) : undefined,
           } : undefined,

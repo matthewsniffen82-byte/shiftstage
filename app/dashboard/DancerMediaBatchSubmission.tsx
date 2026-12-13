@@ -13,9 +13,9 @@ export type MediaBatchSetupStatus = OnboardingMediaSubmission & { waitingForClub
 export default function DancerMediaBatchSubmission({
   disabled, refreshKey, venueId, checkedIn = true, hasPendingMedia = false, venueName, failedUploads = 0, uploading = false, beforeAgreement = false,
   submissionHint = "", submissionBlocked = false, submissionHintNeedsAttention = false, onBusyChange, onDraftCountsChange, onDraftItemsChange, onSubmissionStatusChange, overviewTarget,
-  onContinueToAgreement, continueToAgreementDisabled = false, setupOnly = false,
+  onContinueToAgreement, continueToAgreementDisabled = false, setupOnly = false, dashboardLibrary = false,
 }: {
-  setupOnly?: boolean;
+  setupOnly?: boolean; dashboardLibrary?: boolean;
   disabled: boolean; refreshKey: string; venueId?: string; checkedIn?: boolean; hasPendingMedia?: boolean; beforeAgreement?: boolean;
   venueName?: string; failedUploads?: number; uploading?: boolean; submissionHint?: string | ReactElement | null; submissionBlocked?: boolean; submissionHintNeedsAttention?: boolean;
   onBusyChange?: (busy: boolean) => void;
@@ -75,7 +75,7 @@ export default function DancerMediaBatchSubmission({
   }, [venueId, refreshKey, setupOnly]);
   useEffect(() => { if (!disabled) void load(); return () => read.current?.abort(); }, [disabled, refreshKey, load]);
   useEffect(() => {
-    if (disabled || (!hasPendingMedia && !(setupOnly && processing)) || (count !== null && count > 0 && !processing)) return;
+    if (disabled || (!hasPendingMedia && !((setupOnly || dashboardLibrary) && processing)) || (count !== null && count > 0 && !processing)) return;
     // File preparation can finish without changing the profile's review status.
     // Recheck readiness directly, without interrupting a slow request or a submit.
     const refresh = () => {
@@ -83,7 +83,7 @@ export default function DancerMediaBatchSubmission({
       return false;
     };
     return subscribeDancerMediaStatus("batch", refresh, !(waiting || waitingForClub));
-  }, [disabled, hasPendingMedia, count, waiting, waitingForClub, processing, load, setupOnly]);
+  }, [disabled, hasPendingMedia, count, waiting, waitingForClub, processing, load, setupOnly, dashboardLibrary]);
   async function submit() {
     if (disabled || submissionBlocked || submitting.current || justSubmitted || !count || processing) return;
     // Onboarding submits media first; accepting the agreement is a separate step.
@@ -124,7 +124,8 @@ export default function DancerMediaBatchSubmission({
     : uploading ? "Uploading your media…"
     : disabled ? "Finishing your update…"
     : processing ? `${processing} ${processing === 1 ? "file is" : "files are"} still processing…`
-    : count === null ? "Checking saved uploads…"
+    : count === null || (dashboardLibrary && !submissionStatus) ? "Checking saved uploads…"
+    : dashboardLibrary && failedUploads && !count ? "Retry or remove failed uploads."
     : submissionBlocked && submissionHint ? submissionHint
     : count ? (!checkedIn && message) || (venueName ? `${draftSummary} for ${venueName}` : draftSummary)
     : waitingForClub && (beforeAgreement || !justSubmitted) ? clubTapGuidance
@@ -160,8 +161,13 @@ export default function DancerMediaBatchSubmission({
       {progress}
     </section>;
   }
+  // The club summary already covers an up-to-date library. Keep live feedback
+  // and wait for the current batch before exposing a new action on Profile.
+  if (dashboardLibrary && !(submissionError || busy || uploading || processing || message || waiting || waitingForClub || count || failedUploads)) return null;
+  const showAction = !dashboardLibrary || (submissionStatus?.key === refreshKey && Boolean(count)
+    && !processing && !disabled && !submissionBlocked && !busy && !justSubmitted);
   return <><section className="dancer-media-submit-bar" aria-label="Submit media updates">
-    {feedback ? <p className={feedback === batchGuidance ? "dancer-media-submit-guidance" : undefined} data-needs-attention={needsAttention || undefined} role="status">
+    {feedback && !(dashboardLibrary && submissionError) ? <p className={feedback === batchGuidance ? "dancer-media-submit-guidance" : undefined} data-needs-attention={needsAttention || undefined} role="status">
       {needsAttention && venueName ? <span className="dancer-missing-media-hint">
         <span className="dancer-missing-media-club">Still needed for {venueName}</span>
         {feedback}
@@ -169,8 +175,8 @@ export default function DancerMediaBatchSubmission({
       {failedUploads > 0 && count && !disabled && !submissionBlocked && !processing && !busy && !justSubmitted
         ? ` ${failedUploads} failed upload${failedUploads === 1 ? "" : "s"} will be skipped.` : null}
     </p> : null}
-    {progress}
-    {submitButton()}
+    {!dashboardLibrary && progress}
+    {showAction && submitButton()}
     {submissionError}
   </section>
     {/* Keep one submission controller for the editor and setup overview. */}

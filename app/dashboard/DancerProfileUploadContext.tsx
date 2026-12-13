@@ -17,5 +17,5 @@ export const DancerProfileUploadContext = createContext<{
   busy?: boolean;
   venueId?: string | null;
   displayedMedia?: { photos: string[]; videos: string[] };
-  renderLibrary?: (kind: ProfileUploadKind, uploads: MediaLibraryItem[]) => ReactNode;
+  renderLibrary?: (kind: ProfileUploadKind, uploads: MediaLibraryItem[], canAdd?: boolean) => ReactNode;
 } | null>(null);

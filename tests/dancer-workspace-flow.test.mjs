@@ -83,16 +83,16 @@ function fixture({ count=3, pending=0, face=true, draft=false, busy=false, child
     }
     assert.equal(dirty,false,'effects settle');return nodes;
   }
-  const library=kind=>draw().find(n=>n.type==='./DancerMediaLibrarySection'&&n.props.kind===kind);
+  const grid=kind=>draw().find(n=>n.type==='./DancerProfileMediaUploads'&&n.props.mediaType===kind);
   const button=label=>draw().find(n=>n.type==='button'&&textContent(n)===label);
   const footer=()=>draw().find(n=>n.props.className==='dancer-workspace-save');
-  return {draw,button,library,setup:()=>{draw();return setup;},grid:kind=>draw().find(n=>n.type==='./DancerProfileMediaUploads'&&n.props.mediaType===kind),editor:()=>draw().find(n=>n.type==='./DancerMediaEditor'),editorOpen:kind=>{const editor=draw().find(n=>n.type==='./DancerMediaEditor');return editor.props.open&&editor.props.kind===kind;},openLibrary(kind) { library(kind).props.onOpen(); draw(); },footer,calls,props,message:()=>draw().find(n=>n.type==='./DancerMediaEditor').props.footer.props.submissionHint,
+  return {draw,button,grid,setup:()=>{draw();return setup;},editor:()=>draw().find(n=>n.type==='./DancerMediaEditor'),editorOpen:kind=>{const editor=draw().find(n=>n.type==='./DancerMediaEditor');return Boolean(editor.props.open && editor.props.kind===kind);},addMedia(kind) { grid(kind).props.onAdd(); draw(); },footer,calls,props,message:()=>draw().find(n=>n.type==='./DancerMediaEditor').props.footer.props.submissionHint,
     async click(label) {const b=label ? button(label) : footer();assert.ok(b,label);if(!b.props.disabled)b.props.onClick();draw();await new Promise(resolve=>setImmediate(resolve));draw();},
   };
 }
 
-test('both media tabs show the full upload grid and preserve saved review failures',()=>{
- const f=fixture({onboarding:false});f.openLibrary('videos');
+test('both inline media rows show the full inventory and preserve saved review failures',()=>{
+ const f=fixture({onboarding:false});f.addMedia('videos');
  f.props.profile.dancer_photos.push({id:'delayed',status:'pending',moderationStatus:'moderation_error'});
  const grids=f.draw().filter(n=>n.type==='./DancerProfileMediaUploads');
  assert.equal(grids.length,2);assert.ok(grids.every(n=>!n.props.mediaFilter || n.props.mediaFilter==='all'));
@@ -106,9 +106,9 @@ test('returning profile puts visible name and city before club media and sharing
  const ordered=[nodes.findIndex(n=>n.type==='header'&&n.props.className.includes('dancer-profile-summary')),
   nodes.findIndex(n=>n.props.id==='visibility-notice'),
   nodes.findIndex(n=>n.props.id==='dancer-details-section'),
-  nodes.findIndex(n=>n.type==='./DancerMediaClubView'),nodes.findIndex(n=>n.props.className==='dancer-main-photo-overview'),
-  nodes.findIndex(n=>n.type==='./DancerMediaLibrarySection'&&n.props.kind==='photos'),
-  nodes.findIndex(n=>n.type==='./DancerMediaLibrarySection'&&n.props.kind==='videos'),
+  nodes.findIndex(n=>n.type==='./DancerMediaClubView'),nodes.findIndex(n=>n.props.className==='dancer-media-identity-controls'),
+  nodes.findIndex(n=>n.type==='./DancerProfileMediaUploads'&&n.props.mediaType==='photos'),
+  nodes.findIndex(n=>n.type==='./DancerProfileMediaUploads'&&n.props.mediaType==='videos'),
   nodes.findIndex(n=>n.props.id==='sharing')];
  assert.ok(ordered.every((value,i)=>value>=0&&(!i||value>ordered[i-1])));
  assert.equal(nodes.find(n=>n.type==='./DancerMediaClubView').props.summaryOnly,true);
@@ -162,21 +162,23 @@ test('details links keep the form visible and invalid details cannot be saved',a
  assert.equal(invalid.calls.includes('save'),false);
 });
 
-test('both media tabs share draft counts while another club or owner never inherits them',()=>{
+test('inline rows share one submission controller, keyed to the selected club and owner',()=>{
  const f=fixture({onboarding:false});
- f.props.clubMedia={loading:false,error:'',statuses:[],selectedClub:{id:'club-a',name:'Club A'}};
+ f.props.clubMedia={loading:false,error:'',statuses:[],activeClub:{id:'club-a'},selectedClub:{id:'club-a',name:'Club A'}};
  const first=f.editor().props.footer;
- first.props.onDraftCountsChange({photos:3,videos:1});
- assert.deepEqual(f.editor().props.draftCounts,{photos:3,videos:1});
- f.openLibrary('videos');assert.equal(f.editor().props.footer.key,first.key);
- assert.deepEqual(f.editor().props.draftCounts,{photos:3,videos:1});
+ assert.equal(first.props.venueId,'club-a');
+ assert.equal(first.props.checkedIn,true);
+ for(const kind of ['photos','videos']) {
+   f.addMedia(kind);
+   assert.equal(f.editor().props.footer.key,first.key);
+ }
  f.props.clubMedia.selectedClub={id:'club-b',name:'Club B'};
- assert.equal(f.editor().props.draftCounts,null);assert.notEqual(f.editor().props.footer.key,first.key);
- first.props.onDraftCountsChange({photos:9,videos:8});
- assert.equal(f.editor().props.draftCounts,null,'late results from another club stay hidden');
- f.editor().props.footer.props.onDraftCountsChange({photos:0,videos:2});
- assert.deepEqual(f.editor().props.draftCounts,{photos:0,videos:2});
- f.props.profile.id='another-owner';assert.equal(f.editor().props.draftCounts,null);
+ const next=f.editor().props.footer;
+ assert.notEqual(next.key,first.key);
+ assert.equal(next.props.venueId,'club-b');
+ assert.equal(next.props.checkedIn,false);
+ f.props.profile.id='another-owner';
+ assert.notEqual(f.editor().props.footer.key,next.key);
 });
 
 test('setup renders details, the checklist and both upload grids with one parent action',()=>{
@@ -197,7 +199,7 @@ test('setup renders details, the checklist and both upload grids with one parent
  assert.ok(!nodes.some(n=>n.props.className==='dancer-media-identity-controls'));
  assert.deepEqual(nodes.filter(n=>n.type==='small'&&n.props.role==='status').map(textContent),['0/3 required · Extras optional','0/1 required · Extras optional']);
  assert.equal(f.calls.includes('save'),false);
- for(const kind of ['photos','videos'])assert.equal(nodes.find(n=>n.props.id==='media-panel-'+kind).props.hidden,false);
+ for(const kind of ['photos','videos'])assert.equal(nodes.find(n=>n.props.id==='media-panel-'+kind).props.hidden,undefined);
 });
 
 test('first photo guidance sits between the Photos heading and grid until the main photo is uploaded',()=>{
@@ -325,19 +327,22 @@ test('a rejected main photo expands the correction controls',()=>{
  for(const kind of ['photos','videos'])assert.equal(f.grid(kind).props.clubMedia.statuses,f.props.clubMedia.statuses);
 });
 
-test('the media overview shows main photo and avatar before either library is opened',()=>{
-    const f=fixture({onboarding:false});
-    const nodes=f.draw(), overview=nodes.find(n=>n.props.className==='dancer-main-photo-overview');
-    assert.deepEqual(walk(overview).filter(n=>n.type==='img').map(n=>n.props.src),['/0.jpg','/face.jpg']);
-    assert.equal(nodes.find(n=>n.props.id==='dancer-main-photo-overview-status').props.children,'Approved');
-    assert.equal(overview.props['data-needs-attention'],undefined);
-    assert.ok(nodes.indexOf(overview)<nodes.findIndex(n=>n.type==='./DancerMediaLibrarySection'));
-    assert.equal(f.editorOpen('photos'),false);
-    assert.equal(f.editorOpen('videos'),false);
-    overview.props.onClick();
-    assert.equal(f.editorOpen('photos'),true);
-    assert.equal(f.editorOpen('videos'),false);
-    assert.ok(f.calls.includes('#dancer-main-photo'));
+test('the returning dashboard has one inline avatar editor and both media rows, without a duplicate Edit step',()=>{
+  const f=fixture({onboarding:false});
+  const nodes=f.draw(), overview=nodes.find(n=>n.props.className==='dancer-media-identity-controls');
+  assert.equal(overview.type,'details');
+  assert.equal(overview.props.open,false);
+  assert.deepEqual(walk(overview).filter(n=>n.type==='img').map(n=>n.props.src),['/face.jpg']);
+  assert.equal(nodes.find(n=>n.props.id==='dancer-main-photo-overview-status').props.children,'Approved');
+  assert.doesNotMatch(textContent(overview),/Required/);
+  assert.equal(overview.props['data-needs-attention'],undefined);
+  assert.ok(nodes.indexOf(overview)<nodes.findIndex(n=>n.type==='./DancerProfileMediaUploads'));
+  assert.equal(nodes.some(n=>n.type==='./DancerMediaLibrarySection'),false);
+  assert.equal(nodes.filter(n=>n.type==='./DancerMediaClubView').length,1);
+  assert.equal(f.editor().props.inline,true);
+  assert.equal(f.editor().props.footer.props.dashboardLibrary,true);
+  assert.equal(f.grid('photos').props.photos[0].imageUrl,'/0.jpg');
+  assert.ok(walk(f.grid('photos').props.photoActions('p1')).some(n=>n.props.allowReplace));
 });
 
 test('the overview uses the pending replacement and its generated avatar, with its current review state',()=>{
@@ -346,35 +351,38 @@ test('the overview uses the pending replacement and its generated avatar, with i
   f.props.profile.pending_photo_reviews=[{id:'replacement',status:'pending_review',avatarPreviewUrl:'/new-avatar.jpg'}];
   f.props.clubMedia={error:'',statuses:[{id:'p0',kind:'photo',status:'rejected',venueName:'Spearmint Rhino'}]};
   let nodes=f.draw();
-  assert.deepEqual(walk(nodes.find(n=>n.props.className==='dancer-main-photo-overview')).filter(n=>n.type==='img').map(n=>n.props.src),['/replacement.jpg','/new-avatar.jpg']);
+  assert.deepEqual(walk(nodes.find(n=>n.props.className==='dancer-media-identity-controls')).filter(n=>n.type==='img').map(n=>n.props.src),['/new-avatar.jpg']);
   assert.equal(nodes.find(n=>n.props.id==='dancer-main-photo-overview-status').props.children,'Awaiting final approval');
-  assert.equal(nodes.find(n=>n.props.className==='dancer-main-photo-overview').props['data-needs-attention'],undefined);
+  assert.equal(nodes.find(n=>n.props.className==='dancer-media-identity-controls').props['data-needs-attention'],undefined);
   assert.equal(nodes.some(n=>n.props.className==='dancer-media-needs-attention'),false,'old photo rejection must not follow its replacement');
   f.props.profile.dancer_photos.at(-1).moderationStatus='moderation_error';
   nodes=f.draw();
   assert.equal(nodes.find(n=>n.props.id==='dancer-main-photo-overview-status').props.children,'Review delayed');
-  assert.equal(nodes.find(n=>n.props.className==='dancer-main-photo-overview').props['data-needs-attention'],true);
+  assert.equal(nodes.find(n=>n.props.className==='dancer-media-identity-controls').props['data-needs-attention'],true);
 });
 
 test('the main-photo overview shows an avatar immediately while its generated crop is processing', () => {
   const f = fixture({ onboarding:false, count: 0, face: false });
   f.props.profile.dancer_photos = [{ id: 'new-main', isPrimary: true, status: 'pending', imageUrl: '/main-preview.jpg', moderationStatus: 'moderating' }];
   f.props.profile.pending_photo_reviews = [{ id: 'new-main', is_primary: true, status: 'moderating', previewUrl: '/main-preview.jpg' }];
-  const images = () => walk(f.draw().find(n => n.props.className === 'dancer-main-photo-overview')).filter(n => n.type === 'img').map(n => n.props.src);
-  assert.deepEqual(images(), ['/main-preview.jpg', '/main-preview.jpg']);
+  const images = () => walk(f.draw().find(n => n.props.className === 'dancer-media-identity-controls')).filter(n => n.type === 'img').map(n => n.props.src);
+  assert.deepEqual(images(), ['/main-preview.jpg']);
   f.props.profile.pending_photo_reviews = [{ id: 'new-main', is_primary: true, status: 'pending_review', avatarPreviewUrl: '/generated-avatar.jpg' }];
-  assert.deepEqual(images(), ['/main-preview.jpg', '/generated-avatar.jpg']);
+  assert.deepEqual(images(), ['/generated-avatar.jpg']);
 });
 
 test('the overview distinguishes a missing main photo from an avatar still pending and respects upload busy state',()=>{
   const empty=fixture({onboarding:false,count:0,face:false});
   assert.equal(empty.draw().find(n=>n.props.id==='dancer-main-photo-overview-status').props.children,'Add your main photo');
-  assert.equal(walk(empty.draw().find(n=>n.props.className==='dancer-main-photo-overview')).some(n=>n.type==='img'),false);
+  assert.equal(walk(empty.draw().find(n=>n.props.className==='dancer-media-identity-controls')).some(n=>n.type==='img'),false);
   const f=fixture({onboarding:false,face:false,busy:true});
   assert.equal(f.draw().find(n=>n.props.id==='dancer-main-photo-overview-status').props.children,'Main photo approved · Avatar pending');
-  const overview=f.draw().find(n=>n.props.className==='dancer-main-photo-overview');
-  assert.equal(overview.props.disabled,true);
-  overview.props.onClick();
+  const overview=f.draw().find(n=>n.props.className==='dancer-media-identity-controls');
+  const summary=walk(overview).find(n=>n.type==='summary');
+  assert.equal(summary.props['aria-disabled'],true);
+  let blocked=false;
+  summary.props.onClick({preventDefault(){blocked=true;}});
+  assert.ok(blocked);
   assert.equal(f.editorOpen('photos'),false);
 });
 
@@ -494,21 +502,23 @@ test('loading, failed reads, processing, busy editors and stale drafts cannot ad
 
 for (const onboarding of [true, false]) test(`shared media editor retains both queues: onboarding=${onboarding}`,()=>{
   const f=fixture({onboarding,pending:2});
-  assert.equal(f.editorOpen('photos'),false); assert.equal(f.editorOpen('videos'),false);
-  if (!onboarding) {
-    f.openLibrary('photos'); assert.equal(f.editorOpen('photos'),true);
-  f.openLibrary('videos'); assert.equal(f.editorOpen('videos'),true); assert.equal(f.editorOpen('photos'),false);
-  f.library('photos').props.onClose(); assert.equal(f.editorOpen('videos'),true,'closing an older dialog cannot close the newer editor');
-  f.props.uploadBusy=true; assert.equal(f.library('videos').props.busy,true);
-  f.library('videos').props.onClose(); assert.equal(f.editorOpen('videos'),true);
-  f.props.uploadBusy=false; f.library('videos').props.onClose(); assert.equal(f.editorOpen('videos'),false);
+  assert.equal(f.editor().props.inline,true);
+  for (const kind of ['photos','videos']) {
+    f.addMedia(kind);
+    assert.equal(f.editorOpen(kind),false);
+    assert.ok(f.calls.includes('click:#dancer-profile-'+(kind==='photos'?'media':'video')+'-library button[data-profile-upload]'));
   }
+  f.props.uploadBusy=true;
   for (const kind of ['photos','videos']) {
     const nodes=walk(f.draw().find(n=>n.props.id===`media-panel-${kind}`));
     assert.equal(nodes.filter(n=>n.props.children===(kind==='photos'?'Photo uploader':'Video uploader')).length,1);
     const gallery=nodes.find(n=>n.type==='./DancerProfileMediaUploads');
     assert.equal(gallery.props.slotEditor,true); assert.equal(gallery.props.expanded,true);
     assert.equal(gallery.props.mediaType,kind);
+    assert.equal(gallery.props.dashboardLibrary,!onboarding);
+    assert.equal(gallery.props.disabled,true);
+    assert.equal(nodes[0].props.hidden,undefined);
+    assert.equal(nodes[0].props.role,undefined);
   }
 });
 
@@ -521,7 +531,7 @@ test('libraries combine approved and pending media without changing approval',()
 test('owner video library shows processing uploads before approval while hidden and removed media stay absent',()=>{
   const statuses=['uploading','moderating','submitted','approved','failed','rejected','hidden','removed','expired'];
   const f=fixture({onboarding:false,videos:statuses.map(status=>({id:status,status,videoUrl:`/private/${status}.mp4`}))});
-  const items=f.library('videos').props.items;
+  const items=f.grid('videos').props.videos;
   assert.deepEqual(items.map(item=>item.status),statuses.slice(0,6));
   assert.equal(items[0].videoUrl,'/private/uploading.mp4');
 });
@@ -531,16 +541,15 @@ test('confirmed removal cannot reappear in the strip or old pending queue during
   const gallery=kind=>f.draw().find(n=>n.type==='./DancerProfileMediaUploads'&&n.props.mediaType===kind);
   gallery('photos').props.onPhotoDeleted('pending0');
   gallery('videos').props.onVideoDeleted('optional');
-  assert.ok(!f.library('photos').props.items.some(item=>item.id==='pending0'));
-  assert.equal(f.library('videos').props.items.length,0);
-  assert.ok(f.library('videos').props.removedIds.includes('optional'));
+  assert.ok(!f.grid('photos').props.photos.some(item=>item.id==='pending0'));
+  assert.equal(f.grid('videos').props.videos.length,0);
+  assert.equal(f.grid('videos').props.videos.some(item=>item.id==='optional'),false);
   const context=f.draw().find(n=>n.type===uploadContext.Provider).props.value;
   assert.ok(context.displayedMedia.photos.includes('pending0')); assert.ok(context.displayedMedia.videos.includes('optional'));
 });
 
 test('main photo and avatar have one dedicated section above the photo library', () => {
   const f = fixture({ onboarding: false });
-  f.openLibrary('photos');
   f.props.profile.dancer_photos.reverse();
   f.props.profile.dancer_photos[0].isPinned = true;
   const library = () => f.draw().find(node => node.type === './DancerProfileMediaUploads' && node.props.mediaType === 'photos');
@@ -558,13 +567,13 @@ test('main photo and avatar have one dedicated section above the photo library',
   assert.equal(f.draw().filter(node => node.type !== 'h4' && React.Children.toArray(node.props.children).includes('Avatar')).length, 1);
 });
 
-test('media previews open the shared chooser without a duplicate shortcut row',()=>{
+test('the add buttons open the shared chooser without a duplicate shortcut row',()=>{
   const f=fixture({onboarding:false});
   const active=()=>f.draw().find(n=>n.type===uploadContext.Provider).props.value.active;
-  f.openLibrary('videos');assert.equal(active(),'videos');
-  f.openLibrary('photos');assert.equal(active(),'photos');
+  f.addMedia('videos');assert.equal(active(),'videos');
+  f.addMedia('photos');assert.equal(active(),'photos');
   assert.equal(f.draw().some(n=>n.props.className==='dancer-editor-shortcuts'),false);
-  f.props.uploadBusy=true;assert.equal(f.library('photos').props.busy,true);
+  f.props.uploadBusy=true;assert.equal(f.grid('photos').props.disabled,true);
 });
 
 test('setup shows approval text for submitted media and a check only with both approved previews',()=>{
@@ -606,8 +615,8 @@ test('returning dancers can open photo and video uploads from incoming links',()
   for (const [hash,kind] of [['#dancer-profile-videos','videos'],['#dancer-profile-media-library','photos'],['#dancer-photos-title','photos'],['#dancer-videos-title','videos'],['#dancer-required-photos','photos'],['#dancer-main-photo','photos'],['#dancer-face-photo','photos']]) {
     const f=fixture({onboarding:false,hash});
     assert.equal(f.draw().find(n=>n.type===uploadContext.Provider).props.value.active,kind);
-    assert.equal(f.editorOpen('photos'),kind==='photos');
-    assert.equal(f.editorOpen('videos'),kind==='videos');
+    assert.equal(f.editorOpen(kind),false);
+    assert.ok(f.grid('photos') && f.grid('videos'));
     if (['#dancer-required-photos','#dancer-main-photo','#dancer-face-photo'].includes(hash)) assert.ok(f.calls.includes(hash));
   }
 });
@@ -638,17 +647,18 @@ test('media links cannot open a modal until the parent onboarding section is vis
   }
 });
 
-test('returning dancers defer media dialogs and anchor scrolling until Profile is visible',()=>{
+test('returning dancers defer inline batch and anchor scrolling until Profile is visible',()=>{
   for (const [hash,kind] of [['#dancer-main-photo','photos'],['#dancer-profile-media-library','photos'],['#dancer-profile-video-library','videos']]) {
     const f=fixture({onboarding:false,hash});f.props.active=false;
     assert.equal(f.editorOpen(kind),false);
     assert.equal(f.calls.includes(hash),false,'hidden panels must not scroll the dashboard');
     f.props.active=true;
-    assert.equal(f.editorOpen(kind),true);
-    assert.ok(f.editor().props.footer,'the media dialog includes the submission controls');
-    if(hash==='#dancer-main-photo')assert.ok(f.calls.includes(hash));
+    assert.equal(f.editorOpen(kind),false);
+    assert.ok(f.editor().props.footer,'the inline editor includes the submission controls');
+    assert.ok(f.calls.includes(hash));
     f.props.active=false;
-    assert.equal(f.editorOpen(kind),false,'leaving Profile releases the modal without unmounting uploads');
+    assert.equal(f.editor().props.footer,null);
+    assert.ok(f.grid(kind),'leaving Profile retains the uploader');
   }
 });
 
@@ -661,7 +671,7 @@ test('returning dancers retain their editor and save without a preview control',
 
 
 for (const videos of [[],[{id:'bad',status:'rejected',fileChecksPassed:true}],[{id:'working',status:'moderating'}],[{id:'failed',status:'submitted',fileChecksPassed:false}]]) test('onboarding cannot continue without a finished eligible video: '+JSON.stringify(videos),()=>{
- const f=fixture({videos});assert.equal(f.setup().ready,false);assert.equal(f.editor().props.open,false);
+ const f=fixture({videos});assert.equal(f.setup().ready,false);assert.equal(f.editor().props.inline,true);
  assert.equal(f.message(),videos.some(video=>video.status==='moderating')?'Your video is still processing…':'Add 1 video to continue.');
  assert.equal(f.editor().props.requirementProgress.videos,0);
 });
@@ -691,7 +701,7 @@ test('an approved video satisfies onboarding and removing it blocks continuation
 });
 test('already active accounts can save without the new onboarding video minimum',async()=>{
  const f=fixture({onboarding:false,videos:[],draft:true});await f.click('Save changes');assert.ok(f.calls.includes('save'));assert.ok(!f.draw().some(n=>n.props.className==='dancer-builder-media-requirements'));
- assert.equal(f.library('photos').props.minimumCount,undefined);assert.equal(f.library('videos').props.minimumCount,undefined);
+ assert.equal(f.grid('photos').props.setupMinimum,undefined);assert.equal(f.grid('videos').props.setupMinimum,undefined);
 });
 
 test('Save & continue reads the current server batch and rejects obsolete media and owners',()=>{
@@ -717,10 +727,10 @@ test('checked-in editor preserves the approved avatar crop without borrowing a p
  f.props.profile.avatarPhotoFocalX=43;f.props.profile.avatarPhotoFocalY=37;
  f.props.profile.pending_photo_reviews=[{id:'pending0',is_primary:true,status:'pending_review',avatarPreviewUrl:'/pending-face.jpg'}];
  f.props.clubMedia={selectedClub:{id:'a',name:'Club A'},filterToClub:true,error:'',statuses:[{id:'p0',kind:'photo',venueId:'a',status:'approved'}]};
- const overview=f.draw().find(n=>n.props.className==='dancer-main-photo-overview');
+ const overview=f.draw().find(n=>n.props.className==='dancer-media-identity-controls');
  const images=walk(overview).filter(n=>n.type==='img');
- assert.deepEqual(images.map(n=>n.props.src),['/0.jpg','/face.jpg']);
- assert.equal(images[1].props.style.objectPosition,'43% 37%');
+ assert.deepEqual(images.map(n=>n.props.src),['/face.jpg']);
+ assert.equal(images[0].props.style.objectPosition,'43% 37%');
 });
 
 test('checked-in editor uses a club-approved main and avatar while retaining the full library for updates',()=>{
@@ -731,16 +741,16 @@ test('checked-in editor uses a club-approved main and avatar while retaining the
  ]};
  f.props.clubMedia=context;
  let nodes=f.draw();
- const overview=()=>nodes.find(n=>n.props.className==='dancer-main-photo-overview');
- assert.deepEqual(walk(overview()).filter(n=>n.type==='img').map(n=>n.props.src),['/1.jpg','/1.jpg']);
+ const overview=()=>nodes.find(n=>n.props.className==='dancer-media-identity-controls');
+ assert.deepEqual(walk(overview()).filter(n=>n.type==='img').map(n=>n.props.src),['/1.jpg']);
  assert.equal(nodes.find(n=>n.props.className==='dancer-media-identity-controls').props.hidden,undefined);
- assert.equal(nodes.find(n=>n.props.className==='dancer-media-identity-controls').props.open,true);
- assert.equal(f.library('photos').props.clubMedia,context);assert.equal(f.library('videos').props.clubMedia,context);
+ assert.equal(nodes.find(n=>n.props.className==='dancer-media-identity-controls').props.open,false);
+ assert.equal(f.grid('photos').props.clubMedia,context);assert.equal(f.grid('videos').props.clubMedia,context);
  assert.equal(nodes.find(n=>n.props.value?.displayedMedia).props.value.displayedMedia.photos.length,3);
  let uploads=nodes.find(n=>n.type==='./DancerProfileMediaUploads'&&n.props.mediaType==='photos');
  assert.equal(uploads.props.photos.length,3,'filtering must not change the shared editor inventory');
  uploads.props.onAdd();nodes=f.draw();
- assert.equal(f.library('photos').props.clubMedia,context,'adding media stays in the selected club');
+ assert.equal(f.grid('photos').props.clubMedia,context,'adding media stays in the selected club');
  for(const extra of [{loading:true},{error:'Offline'},{statuses:[]}]){
    f.props.clubMedia={...context,...extra};nodes=f.draw();assert.equal(walk(overview()).some(n=>n.type==='img'),false);
    assert.equal(nodes.find(n=>n.props.id==='dancer-required-photos').props.disabled,Boolean(extra.loading||extra.error));
@@ -758,7 +768,7 @@ test('an empty club main slot never inherits a completion check or preview from 
  ];
  f.props.clubMedia={selectedClub:{id:'a',name:'Club A'},filterToClub:true,error:'',statuses};
  const added=nodes=>nodes.some(n=>n.props.className==='dancer-media-identity-complete');
- const previews=nodes=>walk(nodes.find(n=>n.props.className==='dancer-main-photo-overview')).filter(n=>n.type==='img').map(n=>n.props.src);
+ const previews=nodes=>walk(nodes.find(n=>n.props.className==='dancer-media-identity-controls')).filter(n=>n.type==='img').map(n=>n.props.src);
  assert.equal(added(f.draw()),true);
  f.props.clubMedia.selectedClub={id:'b',name:'Club B'};
  let nodes=f.draw();
@@ -766,7 +776,7 @@ test('an empty club main slot never inherits a completion check or preview from 
  assert.deepEqual(previews(nodes),[]);
  assert.equal(nodes.find(n=>n.props.id==='dancer-main-photo-overview-status').props.children,'Add your main photo for Club B');
  statuses[2].isMain=true;
- nodes=f.draw();assert.equal(added(nodes),true);assert.deepEqual(previews(nodes),['/1.jpg','/1.jpg']);
+ nodes=f.draw();assert.equal(added(nodes),true);assert.deepEqual(previews(nodes),['/1.jpg']);
  for(const extra of [{loading:true},{error:'Offline'},{selectedClub:null}]){
    const context=f.props.clubMedia;
    f.props.clubMedia={...context,...extra};nodes=f.draw();
@@ -786,13 +796,12 @@ test('the club main completion indicator follows the uploaded draft and its matc
    {id:'draft-main',kind:'photo',venueId:'b',status:'pending',submissionState:'draft',isMain:true},
  ]};
  let nodes=f.draw();
- assert.deepEqual(walk(nodes.find(n=>n.props.className==='dancer-main-photo-overview')).filter(n=>n.type==='img').map(n=>n.props.src),['/draft-main.jpg','/draft-avatar.jpg']);
- assert.equal(nodes.find(n=>n.props.id==='dancer-main-photo-overview-status').props.children,'Ready to submit');
+ assert.deepEqual(walk(nodes.find(n=>n.props.className==='dancer-media-identity-controls')).filter(n=>n.type==='img').map(n=>n.props.src),['/draft-avatar.jpg']);
+ assert.equal(nodes.find(n=>n.props.id==='dancer-main-photo-overview-status').props.children,'Ready for review');
  assert.equal(nodes.some(n=>n.props.className==='dancer-media-identity-complete'),false);
- assert.equal(nodes.find(n=>n.props.className==='dancer-media-identity-draft').props.children,'Ready to submit');
+ assert.equal(nodes.find(n=>n.props.id==='dancer-main-photo-overview-status').props['data-status'],'draft');
  f.props.clubMedia.statuses[1].submissionState='pending';nodes=f.draw();
- assert.ok(nodes.some(n=>n.props.className==='dancer-media-identity-pending'));
- assert.equal(nodes.some(n=>n.props.className==='dancer-media-identity-draft'),false);
+ assert.equal(nodes.find(n=>n.props.id==='dancer-main-photo-overview-status').props['data-status'],'pending');
  f.props.profile.dancer_photos.at(-1).imageUrl='';nodes=f.draw();
  assert.equal(nodes.some(n=>n.props.className==='dancer-media-identity-complete'),false,'an avatar alone cannot complete an empty photo preview');
 });

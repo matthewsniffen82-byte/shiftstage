@@ -440,3 +440,30 @@ test('losing the club context during submission releases the parent busy state',
  assert.equal(f.requests[1].options.signal.aborted,true);assert.deepEqual(busy,[true,false]);
  await f.complete(1,{submitted:1});assert.equal(f.requests.length,2,'an unmounted submission cannot issue another status read');
 });
+
+test('the inline dashboard offers a club-scoped action only for a ready batch and keeps feedback visible', async () => {
+ for (const checkedIn of [true,false]) {
+   const ui=mount({dashboardLibrary:true,checkedIn,venueId:'test',venueName:'Test Club',refreshKey:'base'});
+   await ui.complete(0);
+   assert.equal(ui.text(),'');
+   ui.update({refreshKey:'upload',uploading:true,disabled:true});
+   assert.equal(ui.button(),undefined);
+   assert.match(ui.text(),/Uploading/);
+   assert.equal(ui.progress(),undefined);
+   ui.update({refreshKey:'processing',uploading:false,disabled:false});
+   await ui.complete(1,{draftCount:1,processingCount:1});
+   assert.equal(ui.button(),undefined);
+   assert.match(ui.text(),/processing/);
+   ui.update({refreshKey:'ready',failedUploads:1});
+   await ui.complete(2,{draftCount:1,draftItems:[{kind:'photo',id:'p1'}]});
+   assert.equal(text(ui.button()),checkedIn?'Submit for approval':'Save for next check-in');
+   assert.match(ui.text(),/1 failed upload will be skipped/);
+   ui.update({refreshKey:'next'});
+   assert.equal(ui.button(),undefined,'stale counts cannot submit another batch');
+   await ui.complete(3,{batches:[{state:'club'}]});
+   ui.update({failedUploads:0});
+   assert.match(ui.text(),/awaiting approval/i);
+   assert.equal(ui.button(),undefined);
+   ui.close();
+ }
+});

@@ -5,8 +5,8 @@ import { DancerMediaPreviewContext, DancerProfileUploadContext, type ProfileUplo
 import type { MediaLibraryItem } from "./media-library-items";
 
 // The uploader owns its local previews; the workspace supplies the shared grid.
-export default function DancerUploadGrid({ kind, items, children }: {
-  kind: ProfileUploadKind; items: MediaLibraryItem[]; children: ReactNode;
+export default function DancerUploadGrid({ kind, items, children, canAdd = true }: {
+  kind: ProfileUploadKind; items: MediaLibraryItem[]; children: ReactNode; canAdd?: boolean;
 }) {
   const workspace = useContext(DancerProfileUploadContext);
   const origins = useRef(new Map<string, string | null>());
@@ -29,5 +29,5 @@ export default function DancerUploadGrid({ kind, items, children }: {
   })));
   useEffect(() => { publishPreview?.(snapshot); }, [kind, publishPreview, snapshot]);
   useEffect(() => () => { publishPreview?.("[]"); }, [kind, publishPreview]);
-  return workspace?.renderLibrary ? workspace.renderLibrary(kind, items) : children;
+  return workspace?.renderLibrary ? workspace.renderLibrary(kind, items, canAdd) : children;
 }

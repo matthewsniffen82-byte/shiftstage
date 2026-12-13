@@ -11,7 +11,7 @@ import DancerPhotoPreview from "./DancerPhotoPreview";
 import { mergeMediaLibraryItems, type MediaLibraryItem } from "./media-library-items";
 import { isMediaProcessing } from "./media-preparation-progress";
 import DancerMediaEditor from "./DancerMediaEditor";
-import DancerMediaLibrarySection from "./DancerMediaLibrarySection";
+import "./dancer-media-library.css";
 import { mediaReviewLabel } from "@/src/lib/dancr/media-review-label";
 import { MEDIA_DRAFT_LABEL, clubEditorMedia, mediaClubItemLabel, mediaClubRejection, mediaLibraryStatus, mediaLibraryStatusLabel, onboardingSubmissionLabel, selectedClubMediaRows, type ClubMediaState, type MediaSubmissionDraft } from "@/src/lib/dancr/club-media-status";
 import { setDancerMediaEditorVenue } from "./dashboard-session";
@@ -21,7 +21,7 @@ import { dancerMainPhotoSelection } from "./dancer-main-photo-selection";
 import DancerSavedPhotoCrop from "./DancerSavedPhotoCrop";
 import DancerChooseMainPhoto from "./DancerChooseMainPhoto";
 import DancerMediaReviewOutcome from "./DancerMediaReviewOutcome";
-import DancerMediaBatchSubmission, { type MediaBatchDraftCounts, type MediaBatchSetupStatus } from "./DancerMediaBatchSubmission";
+import DancerMediaBatchSubmission, { type MediaBatchSetupStatus } from "./DancerMediaBatchSubmission";
 import DancerMediaRequirements from "./DancerMediaRequirements";
 import { DancerDashboardAvatar } from "./DancerDashboardIdentity";
 import type { DancerAgeVerification } from "./DancerAgeVerificationGate";
@@ -77,12 +77,8 @@ export default function DancerProfileWorkspace({
   const outcome = profile?.media_review_outcome as { venueId?: string } | null;
   const editorVenueId = onboarding ? linkedVenue || outcome?.venueId : clubMedia?.selectedClub?.id;
   const draftBatchKey = JSON.stringify([profile?.id, onboarding, editorVenueId]);
-  const [batchDrafts, setBatchDrafts] = useState<{ key: string; counts: MediaBatchDraftCounts | null } | null>(null);
   const [batchItems, setBatchItems] = useState<{ key: string; items: MediaSubmissionDraft[] | null } | null>(null);
   const [batchSubmission, setBatchSubmission] = useState<{ key: string; status: MediaBatchSetupStatus | null; error: string } | null>(null);
-  const reportDraftCounts = useCallback((counts: MediaBatchDraftCounts | null) => {
-    setBatchDrafts({ key: draftBatchKey, counts });
-  }, [draftBatchKey]);
   const reportDraftItems = useCallback((items: MediaSubmissionDraft[] | null) => {
     setBatchItems(current => current?.key === draftBatchKey && current.items === items ? current : { key: draftBatchKey, items });
   }, [draftBatchKey]);
@@ -93,8 +89,8 @@ export default function DancerProfileWorkspace({
       if (!/photo|video|media|details|share|visibility/.test(hash)) return;
       if (/video/.test(hash)) setUploadKind("videos");
       else if (/photo|media-library/.test(hash)) setUploadKind("photos");
-      if (active && ["#dancer-profile-media-library", "#dancer-profile-video-library", "#dancer-photos-title", "#dancer-videos-title", "#dancer-required-photos", "#dancer-main-photo", "#dancer-face-photo"].includes(hash)) {
-        const targetId = hash === "#dancer-videos-title" ? "dancer-builder-video-upload"
+      if (active && ["#dancer-profile-media-library", "#dancer-profile-video-library", "#dancer-profile-videos", "#dancer-photos-title", "#dancer-videos-title", "#dancer-required-photos", "#dancer-main-photo", "#dancer-face-photo"].includes(hash)) {
+        const targetId = hash === "#dancer-videos-title" || hash === "#dancer-profile-videos" ? "dancer-builder-video-upload"
           : hash === "#dancer-photos-title" ? "dancer-profile-media-library" : hash.slice(1);
         window.requestAnimationFrame(() => {
           const target = editorArea(root.current, targetId);
@@ -221,6 +217,7 @@ export default function DancerProfileWorkspace({
   const identityHint = [draftIdentity.stageName.trim().length < 2 ? "Enter your stage name." : "",
     !draftIdentity.city.trim() ? "Choose your city." : ""].filter(Boolean).join(" ");
   const busy = batchBusy || saving || avatarBusy || mediaBusy || cropBusy || uploadBusy;
+  const identityLocked = !onboarding && (busy || editorUnavailable);
   const requirementProgress = clubCountsUnknown ? undefined : { photos: submittedMedia.count, videos: isMediaLoading || mediaError ? null : videoCount, hasMain: submittedMedia.hasMain };
   const batch = submissionStatus?.status;
   const requirementsMet = mediaReady && Boolean(batch?.ready);
@@ -245,11 +242,6 @@ export default function DancerProfileWorkspace({
     return () => window.removeEventListener("beforeunload", warn);
   }, [dirty, busy]);
   const reportCropBusy = useCallback((value: boolean) => setCropBusy(value), []);
-
-  function closeMediaEditor(kind: ProfileUploadKind) {
-    if (hasActiveUpload()) return;
-    setUploadKind(current => current === kind ? null : current);
-  }
 
   function addMedia(kind: ProfileUploadKind) {
     if (hasActiveUpload() || editorUnavailable) return;
@@ -298,9 +290,9 @@ export default function DancerProfileWorkspace({
     }
   }
 
-  function renderLibrary(kind: ProfileUploadKind, uploads: MediaLibraryItem[]) {
+  function renderLibrary(kind: ProfileUploadKind, uploads: MediaLibraryItem[], canAdd = true) {
     return kind === "photos" ? (
-        <DancerProfileMediaUploads key={clubScoped ? clubMedia?.selectedClub?.id : "profile"} clubMedia={editorClubMedia} compact expanded slotEditor
+        <DancerProfileMediaUploads key={clubScoped ? clubMedia?.selectedClub?.id : "profile"} clubMedia={editorClubMedia} compact expanded slotEditor dashboardLibrary={!onboarding}
           setupMinimum={onboarding ? MIN_DANCER_ONBOARDING_PHOTOS : undefined} setupMinimumMet={photosReady}
           onAdd={() => addMedia("photos")} mediaType="photos" photos={mergeMediaLibraryItems(libraryPhotos, uploads, removedMedia.photos)} videos={[]}
           onProfileChange={onProfileChange}
@@ -319,9 +311,9 @@ export default function DancerProfileWorkspace({
           onMediaPinned={(_kind, id, pinned) => { if (!clubScoped) onProfileChange?.({ ...profile, dancer_photos: (Array.isArray(profile?.dancer_photos) ? profile.dancer_photos : []).map((photo: Record<string, unknown>) => photo.id === id ? { ...photo, is_pinned: pinned } : photo) }); }}
           photoActionBusy={cropBusy}
           photoActions={id => {
-            const photo = (onboarding ? libraryPhotos : photos).find(item => item.id === id);
+            const photo = libraryPhotos.find(item => item.id === id);
             if (!photo) return null;
-            if (onboarding && photo.status === "rejected") {
+            if (photo.status === "rejected") {
               return <DancerSavedPhotoCrop photo={photo} pendingReviewId={photo.id} disabled={busy} onProfileChange={onProfileChange} onBusyChange={reportCropBusy} />;
             }
             if (photo.status === "pending") {
@@ -332,15 +324,15 @@ export default function DancerProfileWorkspace({
               return <DancerSavedPhotoCrop photo={photo} pendingReviewId={reviewId} replacementPhotoId={replacementId} disabled={busy} onProfileChange={onProfileChange} onBusyChange={reportCropBusy} />;
             }
             return photo.status === "approved" ? <>
-              <DancerSavedPhotoCrop photo={clubScoped ? { ...photo, isPrimary: mainPhoto?.id === photo.id } : photo} allowReplace={onboarding} disabled={busy} onProfileChange={onProfileChange} onBusyChange={reportCropBusy} />
+              <DancerSavedPhotoCrop photo={clubScoped ? { ...photo, isPrimary: mainPhoto?.id === photo.id } : photo} allowReplace disabled={busy} onProfileChange={onProfileChange} onBusyChange={reportCropBusy} />
               {photo.id !== mainPhoto?.id ? <DancerChooseMainPhoto photo={photo} mainPhotoId={mainPhoto?.id} disabled={busy} onProfileChange={onProfileChange} onBusyChange={reportCropBusy} /> : <span className="dancer-main-label">Main photo</span>}
             </> : null;
           }}
         />
     ) : (
-        <DancerProfileMediaUploads key={clubScoped ? clubMedia?.selectedClub?.id : "profile"} clubMedia={editorClubMedia} compact expanded slotEditor
+        <DancerProfileMediaUploads key={clubScoped ? clubMedia?.selectedClub?.id : "profile"} clubMedia={editorClubMedia} compact expanded slotEditor dashboardLibrary={!onboarding}
           setupMinimum={onboarding ? MIN_DANCER_ONBOARDING_VIDEOS : undefined} setupMinimumMet={videosReady}
-          onAdd={() => addMedia("videos")} mediaType="videos" photos={[]} videos={mergeMediaLibraryItems(libraryVideos, uploads, removedMedia.videos)}
+          onAdd={canAdd ? () => addMedia("videos") : undefined} mediaType="videos" photos={[]} videos={mergeMediaLibraryItems(libraryVideos, uploads, removedMedia.videos)}
           onProfileChange={onProfileChange}
           isApproved={!onboarding} isPublic={isPublic} isVideoLoading={isMediaLoading} videoError={mediaError}
           disabled={busy || editorUnavailable}
@@ -412,39 +404,9 @@ export default function DancerProfileWorkspace({
       {!onboarding && <DancerMediaClubView summaryOnly state={editorClubMedia} photos={libraryPhotos} videos={libraryVideos} disabled={busy} videoLoading={isMediaLoading} videoError={mediaError} />}
       <DancerMediaReviewOutcome attentionOnly={!onboarding} value={profile?.media_review_outcome} disabled={busy} onAction={openEditorArea} />
       {!onboarding ? <h3 className="dancer-profile-media-title">Photos &amp; videos</h3> : null}
-      {!onboarding && <>
-      <button type="button" className="dancer-main-photo-overview" disabled={busy || editorUnavailable}
-        data-needs-attention={mainNeedsAttention || undefined}
-        aria-label="Edit main photo and avatar" aria-describedby="dancer-main-photo-overview-requirement dancer-main-photo-overview-status" aria-haspopup="dialog"
-        onClick={() => openEditorArea("dancer-main-photo")}>
-        <span className="dancer-main-photo-overview-previews" aria-hidden="true">
-          <span className="dancer-main-photo-overview-image dancer-photo-preview-surface">{mainPhoto?.imageUrl ? <DancerPhotoPreview src={mainPhoto.imageUrl} alt="Main photo" loading="lazy" /> : <span className="dancer-media-add-symbol">+</span>}</span>
-          <span className="dancer-main-photo-overview-avatar dancer-photo-preview-surface">{mainPhoto && avatarPreview.avatarUrl ? <DancerPhotoPreview src={avatarPreview.avatarUrl} alt="Avatar" loading="lazy" style={{ objectPosition: avatarPreview.objectPosition }} /> : null}</span>
-        </span>
-        <span className="dancer-main-photo-overview-copy">
-          <span id="dancer-main-photo-overview-requirement">Required</span>
-          <strong>Main photo &amp; avatar</strong>
-          <span id="dancer-main-photo-overview-status" role="status">{mainPhotoSummary}</span>
-        </span>
-        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6" /></svg>
-      </button>
-      <DancerMediaLibrarySection kind="photos" clubMedia={editorClubMedia} items={libraryPhotos} previewOnly open={false}
-
-        attentionIds={libraryPhotos.filter(photo => mediaClubRejection(clubRows, photo.id)).map(photo => photo.id)}
-        busy={busy} onOpen={() => openUpload("photos")} onClose={() => closeMediaEditor("photos")} />
-      <DancerMediaLibrarySection kind="videos" clubMedia={editorClubMedia} items={libraryVideos} previewOnly open={false} previewSnapshot={videoSnapshot}
-        removedIds={removedMedia.videos}
-        attentionIds={libraryVideos.filter(video => mediaClubRejection(clubRows, video.id, "video")).map(video => video.id)}
-        busy={busy} loading={isMediaLoading} error={mediaError} onOpen={() => openUpload("videos")} onClose={() => closeMediaEditor("videos")} />
-      </>}
-      <DancerMediaEditor inline={onboarding} open={!onboarding && active && Boolean(uploadKind)} kind={uploadKind || "photos"}
-        requirementProgress={onboarding ? requirementProgress : undefined}
-        busy={busy} onClose={() => closeMediaEditor(uploadKind || "photos")} onKindChange={openUpload}
-        draftCounts={!editorUnavailable && batchDrafts?.key === draftBatchKey ? batchDrafts?.counts : null}
-        clubContext={!onboarding && <DancerMediaClubView state={editorClubMedia} compact disabled={busy} />}
+      <DancerMediaEditor inline requirementProgress={onboarding ? requirementProgress : undefined}
         footer={(active || onboarding) && !editorUnavailable ? <DancerMediaBatchSubmission key={draftBatchKey}
-          setupOnly={onboarding}
-          onDraftCountsChange={reportDraftCounts}
+          setupOnly={onboarding} dashboardLibrary={!onboarding}
           onDraftItemsChange={onboarding ? reportDraftItems : undefined}
           venueId={editorVenueId} venueName={editorVenueId ? clubMedia?.clubs?.find(club => club.id === editorVenueId)?.name : undefined} onBusyChange={setBatchBusy}
           onSubmissionStatusChange={onboarding ? reportSubmissionStatus : undefined}
@@ -455,23 +417,25 @@ export default function DancerProfileWorkspace({
           checkedIn={onboarding || Boolean(clubMedia?.activeClub && clubMedia.activeClub.id === clubMedia.selectedClub?.id)}
           refreshKey={batchRefreshKey} /> : null}>
         <DancerMediaPreviewContext.Provider value={setPhotoSnapshot}>
-        <div id="media-panel-photos" role={onboarding ? undefined : "tabpanel"} aria-labelledby={onboarding ? undefined : "media-tab-photos"} hidden={!onboarding && uploadKind !== "photos"}>
+        <div id="media-panel-photos">
       <section className="dancer-workspace-card dancer-workspace-media" id="dancer-profile-media-library" aria-label="Photo uploads and library">
         {onboarding && <h4>Photos <small role="status" data-complete={photosReady || undefined}>
           {clubCountsUnknown ? "Checking…" : photosReady ? `✓ ${submittedMedia.count} added`
             : galleryReady ? "Main photo needed" : `${submittedMedia.count}/${MIN_DANCER_ONBOARDING_PHOTOS} required · Extras optional`}
         </small></h4>}
         {!showIdentityControls && <small className="dancer-setup-photo-hint">Your first photo becomes your main photo and creates your avatar.</small>}
-      {showIdentityControls && <details open={!onboarding || mainNeedsAttention} className="dancer-media-identity-controls" data-needs-attention={mainNeedsAttention || undefined}>
-          <summary>
-            {onboarding && avatarPreview.avatarUrl ? <span className="dancer-setup-avatar"><DancerPhotoPreview src={avatarPreview.avatarUrl} alt="Automatic avatar" style={{ objectPosition: avatarPreview.objectPosition }} /></span> : null}
-            <span>{onboarding ? "Edit main photo & avatar" : "Main photo & avatar"}
+      {showIdentityControls && <details open={mainNeedsAttention} className="dancer-media-identity-controls" data-needs-attention={mainNeedsAttention || undefined}>
+          <summary aria-disabled={identityLocked || undefined} onClick={event => { if (identityLocked) event.preventDefault(); }}>
+            {mainPhoto && avatarPreview.avatarUrl ? <span className="dancer-setup-avatar"><DancerPhotoPreview src={avatarPreview.avatarUrl} alt="Automatic avatar" style={{ objectPosition: avatarPreview.objectPosition }} /></span> : null}
+            <span>Edit main photo &amp; avatar
+              {!onboarding && <span id="dancer-main-photo-overview-status" className="dancer-setup-photo-status" role="status" data-status={mainApprovalState}>
+                {mainPhotoSummary === MEDIA_DRAFT_LABEL ? "Ready for review" : mainPhotoSummary}
+              </span>}
               {mainSetupLabel && <span className="dancer-setup-photo-status" role="status" data-status={mainApprovalState}>{mainSetupLabel}</span>}
             </span>
-            {mainNeedsAttention ? <span className="dancer-media-needs-attention" role="status">Needs attention</span>
+            {onboarding && mainNeedsAttention ? <span className="dancer-media-needs-attention" role="status">Needs attention</span>
               : mainSetupLabel ? null
-              : !onboarding && mainApprovalState === "draft" ? <span className="dancer-media-identity-draft" role="status">{MEDIA_DRAFT_LABEL}</span>
-              : mainApprovalState === "pending" ? <svg className="dancer-media-identity-pending" role="img" aria-label="Main photo awaiting approval" viewBox="0 0 24 24">
+              : onboarding && mainApprovalState === "pending" ? <svg className="dancer-media-identity-pending" role="img" aria-label="Main photo awaiting approval" viewBox="0 0 24 24">
                 <title>Main photo awaiting approval</title><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" />
               </svg> : mainAndAvatarAdded && mainApprovalState === "approved" ? <svg className="dancer-media-identity-complete" role="img" aria-label="Main photo and avatar approved" viewBox="0 0 24 24">
                 <title>Main photo and avatar approved</title><path d="m5 12 4 4L19 6" />
@@ -480,10 +444,10 @@ export default function DancerProfileWorkspace({
               <path d="m6 9 6 6 6-6" />
             </svg>
           </summary>
-        <fieldset disabled={editorUnavailable || batchBusy || saving} className="dancer-workspace-card dancer-profile-photos" id="dancer-required-photos" aria-label="Main photo and automatic avatar">
+        <fieldset disabled={editorUnavailable || batchBusy || saving || (!onboarding && (mediaBusy || cropBusy))} className="dancer-workspace-card dancer-profile-photos" id="dancer-required-photos" aria-label="Main photo and automatic avatar">
           <div className="dancer-profile-photo-slot dancer-workspace-main-photo" id="dancer-main-photo" role="group" aria-labelledby="dancer-main-upload-title">
             <h4 id="dancer-main-upload-title">Main photo</h4>
-            <p className="dancer-photo-guidance">{onboarding ? "Shown on your dancer card and public profile." : "For your dancer card and public profile."}</p>
+            <p className="dancer-photo-guidance">Shown on your dancer card and public profile.</p>
             {identityMediaContent(mainPhotoContent)}
           </div>
           <div className="dancer-profile-photo-slot dancer-face-photo" id="dancer-face-photo" role="group" aria-labelledby="dancer-face-photo-title">
@@ -497,7 +461,7 @@ export default function DancerProfileWorkspace({
         </div>
         </DancerMediaPreviewContext.Provider>
         <DancerMediaPreviewContext.Provider value={setVideoSnapshot}>
-        <div id="media-panel-videos" role={onboarding ? undefined : "tabpanel"} aria-labelledby={onboarding ? undefined : "media-tab-videos"} hidden={!onboarding && uploadKind !== "videos"}>
+        <div id="media-panel-videos">
       <section className="dancer-workspace-card dancer-workspace-media" id="dancer-profile-video-library" aria-label="Video uploads and library">
         {onboarding && <h4>Videos <small>1–30 seconds</small> <small role="status" data-complete={videosReady || undefined}>
           {mediaError ? "Unavailable" : requirementProgress?.videos == null ? "Checking…" : videosReady

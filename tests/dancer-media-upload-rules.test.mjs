@@ -86,7 +86,7 @@ test('every dancer upload entry includes rules for its own media type', () => {
   }
   // Avatars now crop an approved main photo rather than accepting another upload.
   assert.doesNotMatch(source('DancerAvatarPanel.tsx'), /type="file"/);
-  assert.match(source('DancerTvStudio.tsx'), /<DancerMediaUploadRules kind="video" compact=\{onboarding\}/);
+  assert.match(source('DancerTvStudio.tsx'), /<DancerMediaUploadRules kind="video" compact=\{inlineLibrary\}/);
 });
 
 function rule(css, suffix) {
@@ -256,4 +256,11 @@ test('permission, footer and enabled button colors have readable text contrast',
     const values = [luminance(foreground), luminance(background)].sort((a, b) => b - a);
     assert.ok((values[0] + .05) / (values[1] + .05) >= 4.5, `${foreground} on ${background}`);
   }
+});
+
+test("dashboard status labels stay centered at the bottom of both media layouts", () => {
+  const face = rule(source("dancer-media-library.css"), ".dancer-profile-workspace:not([data-onboarding]) .dancer-setup-media .profile-upload-preview > .dancer-media-status-badge[data-text] .dancer-media-status-face");
+  assert.equal(face.right,"4px");
+  assert.equal(face["margin-inline"],"auto");
+  assert.equal(face.bottom,"6px");
 });

@@ -126,7 +126,7 @@ test('duplicate save events are ignored until the first save settles', async () 
 test('uploads lock save and media controls and retain a navigation warning', () => {
   const ui = harness(editorFile, { ...editingProps, uploadBusy: true });
   assert.equal(ui.button('Save changes').props.disabled, true);
-  assert.equal(ui.nodes().find(node => node.props?.className === 'dancer-main-photo-overview').props.disabled, true);
+  assert.equal(ui.nodes().find(node => node.type === 'summary' && node.props['aria-disabled']).props['aria-disabled'], true);
   assert.ok(ui.listeners.has('beforeunload'));
   assert.equal(ui.nodes().find(node => node.type === 'fieldset').props.disabled, false, 'upload cancellation and crop choices remain operable');
   ui.button('Save changes').props.onClick(); assert.equal(ui.saves, 0);

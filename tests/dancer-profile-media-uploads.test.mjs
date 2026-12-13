@@ -555,6 +555,7 @@ function deletionHarness({ section = "photos", items, statuses = [], props = {},
   };
   const Module = loadUploads({ hooks, confirm, announce: () => announcements.push(true), api: {
     requestDashboardJson: async () => ({statuses}),
+    requestDancerMediaPin: async (kind, id, isPinned) => { requests.push({kind, id, isPinned}); return {isPinned}; },
     requestDancerPhotosJson: options => { requests.push(options); return remove(options); },
     requestDancerProfileJson: options => { requests.push(options); throw new Error("Deletion must not wait for a profile refresh."); },
     requestDancerTvVideoJson: (videoId, options) => { requests.push({ ...options, videoId }); return remove(options); },
@@ -613,12 +614,12 @@ test("signup retains the same four slots through upload, processing and checks f
   }
 });
 
-test("signup expands twenty photos or videos in place without losing actions or the Add more button", () => {
+for (const dashboardLibrary of [false, true]) test(`twenty uploads expand in place with all actions (dashboard=${dashboardLibrary})`, () => {
   for (const section of ["photos", "videos"]) {
     const items = Array.from({ length: 20 }, (_, i) => ({ id: String(i), status: "approved", imageUrl: "/preview.jpg" }));
     let adds = 0;
     const ui = deletionHarness({ section, items, props: { compact:true, expanded:true, slotEditor:true, mediaType:section,
-      setupMinimum: section === "photos" ? 3 : 1, setupMinimumMet:true, onAdd: () => { adds++; } } });
+      dashboardLibrary, setupMinimum: dashboardLibrary ? undefined : section === "photos" ? 3 : 1, setupMinimumMet:true, onAdd: () => { adds++; } } });
     const toggle = () => ui.controls.find(button => button.props.className === "dancer-setup-view-all");
     for (const expanded of [false, true, false]) {
       assert.equal(ui.html.includes("data-setup-strip"), !expanded);
@@ -1028,4 +1029,68 @@ test('a failed transfer retries only its own file and status filters retain club
  assert.equal(controls.some(n=>n.props.className==='dancer-media-slot-add'),false);
  const hidden=walk(Uploads({...props,clubMedia:{...props.clubMedia,selectedClub:{id:'b',name:'B'}}}));
  assert.equal(hidden.some(n=>n.props.className==='dancer-media-upload-retry'),false);
+});
+
+test("dashboard rows show the selected club's count and status with one Add button, no filler tiles or Edit step", () => {
+  for (const section of ["photos", "videos"]) {
+    const kind = section === "photos" ? "photo" : "video";
+    const props = { compact:true, expanded:true, slotEditor:true, isApproved:true, dashboardLibrary:true, mediaType:section, onAdd() {} };
+    const empty = render(props);
+    assert.match(empty, /0 added/);
+    assert.doesNotMatch(render({...props,onAdd:undefined}), /dancer-media-slot-add/);
+    assert.doesNotMatch(empty, /dancer-media-empty-slot|dancer-setup-view-all/);
+    assert.equal((empty.match(/class="dancer-media-slot-add"/g) || []).length, 1);
+    const statuses = ["approved","pending","draft","approved"].map((submissionState,i) => ({
+      id: String(i), kind, submissionState, venueId:i===3?"elsewhere":"club", status:submissionState==="draft"?"pending":submissionState
+    }));
+    const html = render({...props, clubMedia:{selectedClub:{id:"club",name:"Test Club"}, filterToClub:true, statuses},
+      [section]:statuses.map(({id,status})=>({id,status,imageUrl:"/file-"+id+".jpg",videoUrl:"/item.mp4"}))});
+    assert.match(html,/3 added/);
+    assert.match(html,/data-setup-strip/);
+    if (section === "videos") assert.match(html,/1–30 seconds/);
+    assert.doesNotMatch(html,/file-3|dancer-thumbnail-menu|dancer-media-empty-slot|dancer-setup-view-all|profile-upload-visibility/);
+    for (const state of ["approved","pending","draft"]) assert.ok(html.includes('data-status="'+state+'" data-text="true"'));
+    assert.match(html,/Ready for review/);
+    assert.equal((html.match(/class="dancer-media-slot-remove"/g) || []).length, 3);
+    assert.equal((html.match(/class="dancer-media-slot-add"/g) || []).length, 1);
+  }
+});
+
+test("dashboard previews pin or unpin using the selected club's value, never pending media", async () => {
+  for (const section of ["photos","videos"]) for (const pinned of [true,false]) {
+    const kind = section === "photos" ? "photo" : "video";
+    const items = ["approved","pending"].map(status=>({id:status,status,isPinned:!pinned,imageUrl:"/a.jpg",videoUrl:"/v.mp4"}));
+    const changes=[];
+    const ui=deletionHarness({section,items,props:{compact:true, expanded:true, slotEditor:true, dashboardLibrary:true, mediaType:section,
+      onMediaPinned:(...args)=>changes.push(args),
+      clubMedia:{filterToClub:true,selectedClub:{id:"club",name:"Club"},statuses:items.map(item=>({...item,kind,venueId:"club",isPinned:pinned && item.status==="approved"}))}}});
+    const open = index => {
+      ui.controls.find(b=>b.props["aria-label"]?.startsWith((kind==="photo"?"View photo ":"Play video ")+index+":")).props.onClick();
+      ui.rerender();
+      return buttons(ui.preview.props.actions);
+    };
+    assert.equal(ui.html.includes("dancer-photo-pin-indicator"),pinned);
+    assert.equal(open(2).length,0);
+    ui.preview.props.onClose(); ui.rerender();
+    const actions=open(1);
+    const toggle=actions.find(b=>React.Children.toArray(b.props.children).join("")===(pinned?"Unpin ":"Pin ")+kind);
+    assert.ok(toggle);
+    toggle.props.onClick(); await ui.settle();
+    assert.deepEqual(ui.requests,[{kind,id:"approved",isPinned:!pinned}]);
+    assert.deepEqual(changes,[[kind,"approved",!pinned]]);
+    assert.equal(ui.preview,undefined);
+    ui.unmount();
+  }
+});
+
+test("dashboard main badge and card order follow the selected club, including an empty main slot", () => {
+  const photos = ["global","local"].map(id=>({id,status:"approved",isPrimary:id==="global",imageUrl:"/"+id+".jpg"}));
+  const statuses = photos.map(item=>({...item,kind:"photo",venueId:"club",isMain:false}));
+  const props = {compact:true,expanded:true,slotEditor:true,dashboardLibrary:true,mediaType:"photos",photos,
+    clubMedia:{filterToClub:true,selectedClub:{id:"club",name:"Test Club"},statuses}};
+  assert.doesNotMatch(render(props),/dancer-main-photo-badge/);
+  statuses[1].isMain=true;
+  const html=render(props);
+  assert.equal((html.match(/dancer-main-photo-badge/g)||[]).length,1);
+  assert.ok(html.indexOf("/local.jpg")<html.indexOf("/global.jpg"));
 });

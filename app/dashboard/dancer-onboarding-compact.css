@@ -112,13 +112,14 @@
   #dancer-dashboard [data-guided-signup] .dancer-onboarding-command-head {
     margin-bottom: 10px; scroll-margin-top: 12px;
   }
-  #dancer-dashboard [data-guided-signup] .dancer-setup-media {
+  #dancer-dashboard .dancer-profile-workspace .dancer-setup-media {
     display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px;
   }
   html body.dancr-button-system #dancer-dashboard .dancer-setup-media .dancer-workspace-media {
     padding: 0 !important; margin: 0 !important; background: transparent !important; border: 0 !important;
   }
-  #dancer-dashboard .dancer-setup-media .dancer-workspace-media > h4 {
+  #dancer-dashboard .dancer-setup-media .dancer-workspace-media > h4,
+  #dancer-dashboard .dancer-setup-media .dancer-library-heading {
     display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px;
     margin: 0; font-size: 15px; line-height: 1.4;
   }

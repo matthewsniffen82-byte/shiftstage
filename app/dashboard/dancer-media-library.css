@@ -79,6 +79,7 @@ body.dancr-button-system main#dancer-dashboard .dancer-profile-workspace .dancer
     background:var(--dancr-control-secondary-background) !important; color:var(--dancr-color-text-primary) !important;
     box-shadow:none !important; cursor:pointer; list-style:none; font-size:14px !important; font-weight:600; line-height:1.4;
   }
+  .dancer-media-identity-controls > summary > span { min-width:0; overflow-wrap:anywhere; }
   .dancer-media-identity-controls > summary::-webkit-details-marker { display:none; }
   .dancer-media-identity-controls > summary::marker { content:""; }
   .dancer-media-identity-chevron {
@@ -229,6 +230,14 @@ body.dancr-button-system main#dancer-dashboard .dancer-profile-workspace .dancer
   html body.dancr-button-system #dancer-dashboard .dancer-setup-media .dancer-media-status-badge[data-text][data-status='draft'] .dancer-media-status-face {
     right:4px; margin-inline:auto;
   }
+  html body.dancr-button-system #dancer-dashboard .dancer-profile-workspace:not([data-onboarding]) .dancer-setup-media .profile-upload-preview > .dancer-media-status-badge[data-text] .dancer-media-status-face {
+    right:4px; bottom:6px; margin-inline:auto; white-space:normal; text-wrap:balance;
+  }
+  #dancer-dashboard .dancer-setup-media .profile-upload-preview > .dancer-photo-pin-indicator {
+    position:absolute; z-index:2; top:6px; left:6px; width:18px; height:18px; pointer-events:none;
+    padding:2px; border-radius:6px; background:#000b; stroke:#fff; stroke-width:2; fill:none;
+  }
+  #dancer-dashboard .dancer-setup-media .dancer-main-photo-badge ~ .dancer-photo-pin-indicator { top:40px; }
   @container (max-width:103px) {
     .dancer-media-status-badge[data-status='pending'] .dancer-media-status-full { display:none; }
     .dancer-media-status-badge[data-status='pending'] .dancer-media-status-short { display:inline; }
@@ -276,13 +285,12 @@ body.dancr-button-system main#dancer-dashboard .dancer-profile-workspace .dancer
     .dancer-builder-requirement[data-state='attention'],
     .dancer-main-photo-state[data-state='rejected'], .dancer-main-photo-state[data-needs-attention='true'],
     .dancer-upload-overall[data-needs-attention='true'] > strong,
-    .dancer-main-photo-overview[data-needs-attention='true'] #dancer-main-photo-overview-status,
+    .dancer-media-identity-controls[data-needs-attention='true'] #dancer-main-photo-overview-status,
     .profile-upload-items > li[data-needs-attention='true'] > small:not(.is-ready),
     .profile-upload-items > li[data-needs-attention='true'] .dancer-media-slot-progress > :is(span,small),
     .profile-upload-menu-caption[data-needs-attention='true'], [data-club-status='rejected']
   ) { color:var(--dancr-color-danger) !important; }
   html body.dancr-button-system #dancer-dashboard .dancer-profile-workspace :is(
-    .dancer-main-photo-overview[data-needs-attention='true'],
     .dancer-media-identity-controls[data-needs-attention='true'] > summary,
     .dancer-main-photo-state[data-state='rejected'], .dancer-main-photo-state[data-needs-attention='true']
   ) { border-color:var(--dancr-color-danger) !important; }
@@ -292,7 +300,7 @@ body.dancr-button-system main#dancer-dashboard .dancer-profile-workspace .dancer
   /* Use a real edge on preview buttons so media cannot cover the attention ring. */
   html body.dancr-button-system #dancer-dashboard .dancer-media-library-strip > button[data-needs-attention='true'],
   html body.dancr-button-system #dancer-dashboard #dancer-required-photos .dancer-main-photo-preview[data-needs-attention='true'],
-  html body.dancr-button-system #dancer-dashboard .dancer-main-photo-overview[data-needs-attention='true'] :is(.dancer-main-photo-overview-image,.dancer-main-photo-overview-avatar) {
+  html body.dancr-button-system #dancer-dashboard .dancer-media-identity-controls[data-needs-attention='true'] .dancer-setup-avatar {
     box-sizing:border-box !important; border:2px solid var(--dancr-color-danger) !important;
   }
   .dancer-media-slot-progress .dancer-upload-progress { width:100%; height:4px; }

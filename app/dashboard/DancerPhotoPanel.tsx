@@ -669,7 +669,7 @@ export function DancerPhotoPanel({
     <article aria-busy={photoActionBusy} aria-label="Profile photo manager" className="info-panel upload-panel">
       <DancerUploadDisclosure kind="photos" label={uploadLabel}>
       <div className="dancer-photo-upload-form">
-        {!automaticMain && <strong className="photo-source-heading">{uploadLabel}</strong>}
+        {!uploadOnly && !automaticMain && <strong className="photo-source-heading">{uploadLabel}</strong>}
         {needsMainPhoto && !uploadOnly ? <button type="button" className="dancer-main-photo-empty" disabled={photoActionBusy}
           aria-label="Add a main photo and create your avatar" onClick={() => galleryPhotoInputRef.current?.click()}>
           <span className="dancer-main-photo-empty-preview" aria-hidden="true">
@@ -678,7 +678,7 @@ export function DancerPhotoPanel({
           </span>
           <span className="dancer-main-photo-empty-copy"><strong>Add main photo</strong><small>Your avatar will be created automatically.</small></span>
         </button> : null}
-        {showRules ? <DancerMediaUploadRules kind="photo" compact={automaticMain} /> : null}
+        {showRules ? <DancerMediaUploadRules kind="photo" compact={uploadOnly || automaticMain} /> : null}
         {!uploadOnly && !approvedPhotos.length ? <div className="photo-upload-heading">
           <span><strong>Add at least 1 solo photo of yourself. You can add more later.</strong></span>
         </div> : null}
@@ -709,7 +709,7 @@ export function DancerPhotoPanel({
             </span>
             <span className="photo-source-copy">
               <strong>Gallery</strong>
-              <small>{automaticMain ? "Choose one or more photos" : "Choose existing photos"}</small>
+              <small>{uploadOnly || automaticMain ? "Choose one or more photos" : "Choose existing photos"}</small>
             </span>
             <span className="photo-source-cta" aria-hidden="true">Choose</span>
           </button>

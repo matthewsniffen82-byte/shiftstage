@@ -25,10 +25,10 @@ function loadUi(file) {
 const feedback=loadUi('DancerUploadFeedback'),pendingGrid=loadUi('DancerPendingMediaGrid').default;
 
 // Run real component handlers with in-memory API/storage fixtures. No browser or remote uploads.
-function harness(initial = [], { maxVideos = 50, upload = async options => options.onProgress(100), crop, onboarding = false } = {}) {
+function harness(initial = [], { maxVideos = 50, upload = async options => options.onProgress(100), crop, onboarding = false, uploadOnly = onboarding } = {}) {
   let rows = [...initial], cursor = 0, effects = [], dirty = true, tree, readError = false, uploadError = false, metadataError = false, deleteError = false;
   const slots = [], calls = [], intervals = new Set(), revoked = [];
-  const props = { embedded: true, onboarding, uploadOnly: onboarding };
+  const props = { embedded: true, onboarding, uploadOnly };
   const depsChanged = (a, b) => !a || b.some((dep, i) => !Object.is(dep, a[i]));
   const hooks = {
     useState(initial) { const i = cursor++; if (!(i in slots)) slots[i] = { value: typeof initial === 'function' ? initial() : initial };
@@ -117,8 +117,8 @@ function harness(initial = [], { maxVideos = 50, upload = async options => optio
   render(); return ui;
 }
 
-test('onboarding offers Gallery and Camera for extras while retaining both permission checks', async () => {
-  const ui = harness([], { onboarding: true }); await ui.settle();
+for (const onboarding of [true,false]) test((onboarding ? 'signup' : 'dashboard') + ' offers Gallery and Camera for extras while retaining both permission checks', async () => {
+  const ui = harness([], { onboarding, uploadOnly:true }); await ui.settle();
   assert.deepEqual(ui.sourceLabels, ['Gallery','Camera']);
   assert.equal(ui.sourceRules.compact, true);
   ui.openSource(0); ui.setPermission(0,true); ui.openSource(1);
@@ -129,8 +129,8 @@ test('onboarding offers Gallery and Camera for extras while retaining both permi
   assert.equal(ui.calls.filter(call=>call[0]==='upload').length,2);
 });
 
-test('signup replacement goes through the permission picker and dismissing it restores normal Add', async () => {
-  const ui = harness([video('original')], { onboarding: true }); await ui.settle();
+for (const onboarding of [true,false]) test((onboarding ? 'signup' : 'dashboard') + ' replacement goes through the permission picker and dismissing it restores normal Add', async () => {
+  const ui = harness([video('original')], { onboarding, uploadOnly:true }); await ui.settle();
   ui.gridItems[0].onReplaceVideo(); ui.rerender();
   assert.equal(ui.source.openRequested, true);
   assert.equal(ui.libraryInput.multiple, false);
@@ -143,8 +143,8 @@ test('signup replacement goes through the permission picker and dismissing it re
   assert.equal(ui.calls.some(call => call[1] === 'DELETE'), false);
 });
 
-test('signup removes only the selected original after a successful replacement upload', async () => {
-  const ui = harness([video('first'), video('second')], { onboarding: true }); await ui.settle();
+for (const onboarding of [true,false]) test((onboarding ? 'signup' : 'dashboard') + ' removes only the selected original after a successful replacement upload', async () => {
+  const ui = harness([video('first'), video('second')], { onboarding, uploadOnly:true }); await ui.settle();
   ui.gridItems[1].onReplaceVideo(); ui.rerender();
   ui.permissions(); ui.setUploadError(true); ui.select(); await ui.settle();
   assert.equal(ui.calls.some(call => call[1] === 'DELETE'), false);
