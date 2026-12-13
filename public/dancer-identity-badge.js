@@ -7,30 +7,44 @@
     if (verified !== true) return "";
     return `<button type="button" class="dancer-identity-badge${profile ? " is-profile" : ""}" data-identity-verified-badge aria-label="ID verified. Learn about verification" aria-haspopup="dialog" title="${explanation}">${icon}</button>`;
   }
-  let dialog, opener;
-  function show(button) {
+  // The same badge controls are mounted by the directory, club embed and
+  // standalone profile. Keep one native dialog per explanation across renders.
+  const dialogs = new Map();
+  let opener;
+  function show(button, requests) {
+    const id = requests ? "in-club-request" : "dancer-identity";
+    let dialog = dialogs.get(id);
     if (!dialog) {
+      const title = requests ? "Request in Club" : "ID verified";
+      const description = requests
+        ? "When you arrive, tap the MyDancr sticker at your table with your phone. Choose this dancer and send a request to club staff. Availability can change."
+        : explanation;
       dialog = root.document.createElement("dialog");
       dialog.className = "dancer-identity-explanation";
-      dialog.setAttribute("aria-labelledby", "dancer-identity-title");
-      dialog.setAttribute("aria-describedby", "dancer-identity-description");
-      dialog.innerHTML = `${icon}<h2 id="dancer-identity-title">ID verified</h2><p id="dancer-identity-description">${explanation}</p><form method="dialog"><button type="submit" autofocus>Got it</button></form>`;
+      dialog.setAttribute("aria-labelledby", `${id}-title`);
+      dialog.setAttribute("aria-describedby", `${id}-description`);
+      dialog.innerHTML = `${requests ? "" : icon}<h2 id="${id}-title">${title}</h2><p id="${id}-description">${description}</p><form method="dialog"><button type="submit" autofocus>Got it</button></form>`;
       dialog.addEventListener("keydown", event => { if (event.key === "Escape") event.stopPropagation(); });
       dialog.addEventListener("click", event => { if (event.target === dialog) dialog.close(); });
       dialog.addEventListener("close", () => { if (opener?.isConnected) opener.focus({ preventScroll: true }); });
       root.document.body.append(dialog);
+      dialogs.set(id, dialog);
     }
     opener = button;
     if (!dialog.open) dialog.showModal();
   }
   root.document.addEventListener("click", event => {
-    const button = event.target.closest?.("[data-identity-verified-badge]");
+    const button = event.target.closest?.("[data-identity-verified-badge], [data-in-club-requests]");
     if (!button) return;
-    // This action explains verification; it must not open the surrounding card
-    // or count as a dancer-profile navigation in delegated analytics handlers.
+    // Keep the surrounding card and delegated navigation analytics untouched.
     event.preventDefault();
     event.stopImmediatePropagation();
-    show(button);
+    const expiresAt = button.dataset?.inClubRequests;
+    if (expiresAt && !(Date.parse(expiresAt) > Date.now())) {
+      button.hidden = true;
+      return;
+    }
+    show(button, expiresAt !== undefined);
   }, true);
   root.MydancrIdentityBadge = Object.freeze({ markup });
 })(window);

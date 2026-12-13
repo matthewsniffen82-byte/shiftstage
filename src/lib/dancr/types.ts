@@ -203,6 +203,8 @@ export type DancerCard = {
   verified: boolean;
   /** Completed Ondato ID, face and 18+ checks; distinct from profile approval. */
   identityVerified?: boolean;
+  /** This public check-in is also on the club's guest table roster. */
+  inClubRequests?: boolean;
   distanceMiles?: number;
   primaryPhotoUrl: string | null;
   primaryPhotoFocalX?: number;

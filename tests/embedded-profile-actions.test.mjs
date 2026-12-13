@@ -62,15 +62,18 @@ const profile = {
   }],
 };
 
-test("standalone and embedded profiles ignore request eligibility in cached profile data", () => {
+test("only the matching public live shift offers table instructions outside the club link", () => {
   const live = { ...profile, inClubRequests: true, shiftId: "shift-one", venueId: "venue-one",
     upcomingShifts: [{ ...profile.upcomingShifts[0], locationVerificationExpiresAt: new Date(Date.now() + 60000).toISOString() }] };
   const render = props => renderToStaticMarkup(h(profileComponent, { profile: live, tvVideos: [], ...props }));
   for (const embedded of [false, true]) {
     const html = render({ embedded });
-    assert.match(html, /Working now/);
-    assert.doesNotMatch(html, /data-in-club-requests|Request in Club/);
+    assert.match(html, /Working now[\s\S]*?<\/a><\/div><button[^>]*data-in-club-requests=[^>]*>Request in Club<\/button>/);
+    assert.equal((html.match(/data-in-club-requests/g) || []).length, 1);
   }
+  for (const props of [{ preview: true }, { vipReturnHref: "/vip" }, ...[
+    { shiftId: "previous" }, { venueId: "elsewhere" }, { inClubRequests: false }, { upcomingShifts: [] },
+  ].map(change => ({ profile: { ...live, ...change } }))]) assert.doesNotMatch(render(props), /data-in-club-requests/);
 });
 
 test("embedded profile removes social controls, keeps visit actions, and links city and club to directions", () => {
