@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import fs from "./helpers/dashboard-test-fs.mjs";
 import test from "node:test";
+import vm from "node:vm";
+import postcss from "postcss";
 
 const homeSource = fs.readFileSync(
   new URL("../outputs/index.html", import.meta.url),
@@ -105,10 +107,62 @@ test("Android's final media layer outranks the coarse-pointer filter reset", () 
   );
 });
 
+test("Android discovery checks a white swatch and restores normal exposure when dimming stops", () => {
+  const source = fs.readFileSync(new URL("../src/live-shell/device-bootstrap.js", import.meta.url), "utf8");
+  const attributes = new Set();
+  const document = new EventTarget();
+  let pixel = [255, 255, 255, 255];
+  const swatch = { complete: true, naturalWidth: 1 };
+  const paint = {
+    drawImage(image) { assert.equal(image, swatch); },
+    getImageData() { return { data: pixel }; },
+  };
+  document.documentElement = {
+    classList: { add() {} },
+    style: { setProperty() {} },
+    toggleAttribute: (name, on) => on ? attributes.add(name) : attributes.delete(name),
+  };
+  document.getElementById = () => null;
+  document.createElement = tag => tag === "canvas" ? { getContext: () => paint } : swatch;
+  const window = { location: { search: "" }, addEventListener() {} };
+  vm.runInNewContext(source, { document, window, navigator: { userAgent: "Android SamsungBrowser" }, URLSearchParams });
+  assert.match(decodeURIComponent(swatch.src), /^data:image\/svg\+xml,.*fill="white"/);
+  swatch.onload();
+  assert.equal(attributes.size, 0);
+  for (const [value, alpha, dimmed] of [[0, 0, false], [178, 255, true], [127, 255, true], [255, 255, false]]) {
+    pixel = [value, value, value, alpha];
+    document.dispatchEvent(new Event("visibilitychange"));
+    assert.equal(attributes.has("data-android-dimmed"), dimmed);
+  }
+  paint.getImageData = () => { throw new Error("blocked"); };
+  swatch.onload();
+  assert.equal(attributes.size, 0);
+});
+
+test("dimmed discovery corrects the photo once and isolates the stronger avatar adjustment", () => {
+  const sheet = postcss.parse(aestheticSource);
+  const filters = new Map();
+  sheet.walkAtRules("layer", layer => {
+    if (layer.params !== "dancr-palette.android-discovery") return;
+    assert.match(layer.parent.params, /forced-colors: none/);
+    layer.walkRules(rule => {
+      if (rule.parent === layer) assert.match(rule.selector, /^html(?:\.is-samsung-browser)?\[data-android-dimmed\]/);
+      rule.walkDecls("filter", decl => filters.set(decl.value, rule.selector));
+    });
+  });
+  const photos = filters.get("brightness(1.77) contrast(1.03)");
+  assert.match(photos, /#results img\.home-dancer-grid-photo/);
+  assert.match(photos, /#profileBackdrop \.modal-image\.has-custom-photo:not\(\.is-video-media\)/);
+  assert.doesNotMatch(photos, /#profileBackdrop [^,]*\.profile-featured-photo/);
+  assert.match(photos, /\.public-profile-shell \.profile-media-grid-item\.is-photo img/);
+  assert.match(filters.get("brightness(2.48) contrast(1.03)"), /\.profile-modal-avatar\.has-photo/);
+  assert.match(filters.get("brightness(1.43)"), /home-dancer-grid-quick-follow svg/);
+});
+
 test("venue-card heroes avoid Android-only logo correction and whole-card backdrop compositing", () => {
   assert.match(
     homeSource,
-    /home-venue-discovery-art is-venue-logo-artwork\$\{logoMarkup \? " has-venue-logo" : ""\}/,
+    /home-venue-discovery-slide club-brand-card[\s\S]*?class="club-brand-visual venue-card-link"[^>]*data-venue-visual-source="logo"[^>]*>\s*\$\{logoMarkup\}<span class="club-logo-fallback"/,
   );
   assert.match(
     aestheticSource,

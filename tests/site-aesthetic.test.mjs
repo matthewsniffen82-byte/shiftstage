@@ -49,7 +49,7 @@ test("the live homepage declares its authored dark scheme before CSS loads", () 
 test("scrollable production surfaces use one quiet neutral scrollbar", () => {
   assert.match(
     aesthetic,
-    /--mydancr-scrollbar-thumb: rgba\(255, 255, 255, \.18\);[\s\S]*?:where\(html, body, \*\) \{[\s\S]*?scrollbar-color: var\(--mydancr-scrollbar-thumb\) transparent;[\s\S]*?:where\(\*\)::\-webkit-scrollbar \{[\s\S]*?width: 3px;[\s\S]*?height: 3px;[\s\S]*?:where\(\*\)::\-webkit-scrollbar-thumb \{[\s\S]*?background: var\(--mydancr-scrollbar-thumb\);[\s\S]*?box-shadow: none;/,
+    /--mydancr-scrollbar-thumb: #686868;[\s\S]*?:where\(html, body, \*\) \{[\s\S]*?scrollbar-color: var\(--mydancr-scrollbar-thumb\) transparent;[\s\S]*?:where\(\*\)::\-webkit-scrollbar \{[\s\S]*?width: 3px;[\s\S]*?height: 3px;[\s\S]*?:where\(\*\)::\-webkit-scrollbar-thumb \{[\s\S]*?background: var\(--mydancr-scrollbar-thumb\);[\s\S]*?box-shadow: none;/,
   );
   assert.match(
     liveApp,
@@ -240,8 +240,8 @@ test("dancer discovery follows the neutral brand and semantic state hierarchy", 
   assert.doesNotMatch(discoveryPalette, /home-bottom|home-nav-|global-mobile-bottom-nav/);
   assert.doesNotMatch(discoveryPalette, /\.hero|reference-hero|hero-art/);
 
-  assert.match(liveApp, /classList\.toggle\("is-active", !loading && !unavailable && workingNowCount > 0\)/);
-  assert.match(liveApp, /const empty = countKnown && count === 0;/);
+  assert.match(liveApp, /classList\.toggle\("is-active", !loading && !unavailable && workingNow\.count > 0\)/);
+  assert.match(liveApp, /const empty = filter\.id === "now" \? workingNow\.count === 0 : countKnown && count === 0;/);
   assert.match(
     liveApp,
     /const hasPublishedVenue = Boolean\(\s*isWorkingTonight\(profile, city\) &&\s*venueName &&\s*venueName\.toLowerCase\(\) !== "venue pending"[\s\S]*?const venueMarkup = hasPublishedVenue/,

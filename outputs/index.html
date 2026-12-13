@@ -68,6 +68,27 @@
       if (isAndroid) root.classList.add("is-android", "android-rendering");
       if (isSamsung) root.classList.add("is-samsung-browser", "samsung-rendering");
 
+      // The standalone directory runs without React. Use the same local white
+      // swatch as the dashboard to check for actual browser image dimming.
+      if ((isAndroid || isSamsung) && typeof document.createElement === "function") {
+        const swatch = document.createElement("img");
+        const measure = () => {
+          if (document.hidden || !swatch.complete || !swatch.naturalWidth) return;
+          try {
+            const canvas = document.createElement("canvas");
+            canvas.width = canvas.height = 1;
+            const paint = canvas.getContext("2d");
+            if (!paint) return;
+            paint.drawImage(swatch, 0, 0, 1, 1);
+            const [r, g, b, a] = paint.getImageData(0, 0, 1, 1).data;
+            if (a === 255) root.toggleAttribute("data-android-dimmed", Math.max(r, g, b) < 235);
+          } catch { /* Leave normal exposure in place if canvas reads are blocked. */ }
+        };
+        swatch.onload = measure;
+        swatch.src = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"><rect width="1" height="1" fill="white"/></svg>');
+        document.addEventListener("visibilitychange", measure);
+      }
+
       window.__dancrApplyDeviceClasses = () => {
         const body = document.body;
         if (!body) return;
@@ -42020,6 +42041,37 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
             transition: none !important;
           }
         }
+/* Samsung Internet can dim the background art separately from the dock icons. */
+@media screen and (forced-colors: none) {
+  @layer dancr-palette.android-discovery {
+    html.is-samsung-browser[data-android-dimmed]:has(#discoveryTabs),
+    html.is-samsung-browser[data-android-dimmed]:has(#discoveryTabs) :is(body, body > .app, body > .app > header, body > .app > main.stack) {
+      background-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADElEQVQImWMQExMDAACIAENanzoFAAAAAElFTkSuQmCC") !important;
+    }
+    html[data-android-dimmed] body.dancr-button-system #discoveryTabs svg {
+      filter: brightness(1.43) !important;
+    }
+    html[data-android-dimmed] body.dancr-button-system #discoveryTabs button:not(.active, [aria-current="page"], [aria-current="true"]) :is(.home-nav-label, .home-tv-mobile-label) {
+      color: rgb(255 255 255 / 76%) !important;
+      -webkit-text-fill-color: currentColor !important;
+    }
+    @media (max-width: 720px) {
+      html.is-samsung-browser[data-android-dimmed] #discoveryTabs {
+        background-image: none !important;
+      }
+      html.is-samsung-browser[data-android-dimmed] #discoveryTabs::before {
+        content: "" !important;
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        border-radius: inherit;
+        pointer-events: none;
+        background: url("/discovery-dock-glass.png") center / 100% 100% no-repeat;
+        filter: brightness(2);
+      }
+    }
+  }
+}
       </style>
 
       <section class="stack" aria-live="polite">

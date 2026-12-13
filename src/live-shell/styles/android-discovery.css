@@ -1,0 +1,31 @@
+/* Samsung Internet can dim the background art separately from the dock icons. */
+@media screen and (forced-colors: none) {
+  @layer dancr-palette.android-discovery {
+    html.is-samsung-browser[data-android-dimmed]:has(#discoveryTabs),
+    html.is-samsung-browser[data-android-dimmed]:has(#discoveryTabs) :is(body, body > .app, body > .app > header, body > .app > main.stack) {
+      background-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADElEQVQImWMQExMDAACIAENanzoFAAAAAElFTkSuQmCC") !important;
+    }
+    html[data-android-dimmed] body.dancr-button-system #discoveryTabs svg {
+      filter: brightness(1.43) !important;
+    }
+    html[data-android-dimmed] body.dancr-button-system #discoveryTabs button:not(.active, [aria-current="page"], [aria-current="true"]) :is(.home-nav-label, .home-tv-mobile-label) {
+      color: rgb(255 255 255 / 76%) !important;
+      -webkit-text-fill-color: currentColor !important;
+    }
+    @media (max-width: 720px) {
+      html.is-samsung-browser[data-android-dimmed] #discoveryTabs {
+        background-image: none !important;
+      }
+      html.is-samsung-browser[data-android-dimmed] #discoveryTabs::before {
+        content: "" !important;
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        border-radius: inherit;
+        pointer-events: none;
+        background: url("/discovery-dock-glass.png") center / 100% 100% no-repeat;
+        filter: brightness(2);
+      }
+    }
+  }
+}
