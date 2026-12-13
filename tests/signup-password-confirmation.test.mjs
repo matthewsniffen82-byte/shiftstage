@@ -48,7 +48,17 @@ function fixture(role, confirmation = 'Pass1!', mode = 'signup') {
   };
 }
 
-for (const role of ['customer', 'dancer', 'venue', 'admin']) {
+test('dancers create a login with one password and can reveal it before submitting', async () => {
+  const f = fixture('dancer', '');
+  await f.submit();
+  assert.equal(f.calls.length, 1);
+  assert.equal(f.calls[0].role, 'dancer');
+  assert.equal(f.calls[0].password, 'Pass1!');
+  assert.doesNotMatch(shell, /dancerConfirmPassword/);
+  assert.match(shell, /data-password-toggle="dancerPassword"/);
+});
+
+for (const role of ['customer', 'venue', 'admin']) {
   test(`${role} signup blocks a mismatch before sending credentials and accepts a corrected confirmation`, async () => {
     const f = fixture(role, 'Different1!');
     await f.submit();
@@ -100,13 +110,13 @@ test('admin signup confirmation is required only in Create mode and clears when 
 });
 
 test('all homepage signup confirmations have consistent labels, autocomplete and visibility controls', () => {
-  for (const id of ['customerConfirmPassword', 'dancerConfirmPassword', 'venueConfirmPassword', 'venueRequestConfirmPassword', 'adminConfirmPassword']) {
+  for (const id of ['customerConfirmPassword', 'venueConfirmPassword', 'venueRequestConfirmPassword', 'adminConfirmPassword']) {
     assert.ok(shell.includes(`<label for="${id}">Confirm password</label>`));
     const input = shell.match(new RegExp(`<input id="${id}"[^>]*>`))[0];
     for (const attribute of ['type="password"', 'autocomplete="new-password"', 'placeholder="Re-enter password"']) assert.ok(input.includes(attribute), `${id}: ${attribute}`);
     assert.match(shell, new RegExp(`data-password-toggle="${id}" aria-label="Show confirm password" aria-pressed="false"`));
   }
   const nfcSignup = read('app/account/AccountClient.tsx');
-  assert.match(nfcSignup, /if \(mode === "signup" && password !== confirmPassword\)/);
-  assert.match(nfcSignup, /\{mode === "signup" \? \(\s*<label>\s*Confirm password/);
+  assert.match(nfcSignup, /if \(mode === "signup" && role === "customer" && password !== confirmPassword\)/);
+  assert.match(nfcSignup, /\{mode === "signup" && role === "customer" \? \(\s*<label>\s*Confirm password/);
 });

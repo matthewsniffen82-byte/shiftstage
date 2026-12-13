@@ -7,7 +7,6 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { effectiveDancerProfileStatus } from "@/src/lib/dancr/profile-approval";
-import { dancerCheckInState, type DancerCheckInSnapshot } from "@/src/lib/dancr/dancer-check-in-state";
 import { publishDancerVisibility } from "@/src/lib/dancr/publish-dancer-visibility";
 import { safeErrorMetadata } from "@/src/lib/security/safe-error-metadata";
 import { DancerDashboardIcon } from "./DancerDashboardIdentity";
@@ -59,7 +58,7 @@ export function DancerPanel({
   affiliations: Array<Record<string, unknown>>;
   analytics?: LoadState["analytics"];
   nfc?: LoadState["nfc"];
-  onProfileChange?: (profile: Record<string, unknown>) => void;
+  onProfileChange?: (profile: Record<string, unknown>, agreement?: LoadState["agreement"]) => void;
   onWorkingNowChange?: (workingNow: boolean) => void;
   profile?: LoadState["profile"];
 }) {
@@ -67,11 +66,6 @@ export function DancerPanel({
   const isApproved = effectiveStatus === "approved";
   const agreementReviewRequired = agreement?.required === true && !agreement.accepted;
   const isPublic = isApproved && profile?.is_public !== false && profile?.isPublic !== false;
-  const isVenueApproved = Boolean(profile?.venue_approved_at || profile?.venueApprovedAt)
-    || affiliations.some((item) => item.status === "active");
-  const [checkInSnapshot, setCheckInSnapshot] = useState<DancerCheckInSnapshot>({ ...nfc, affiliations });
-  useEffect(() => { setCheckInSnapshot({ ...nfc, affiliations }); }, [nfc, affiliations]);
-  const checkIn = dancerCheckInState(checkInSnapshot);
   const [editorBusy, setEditorBusy] = useState(false);
   const [mainBusy, setMainBusy] = useState(false);
   const [photosBusy, setPhotosBusy] = useState(false);
@@ -187,10 +181,11 @@ export function DancerPanel({
   const identityClubMedia = isApproved && !agreementReviewRequired ? clubMedia : undefined;
   const identityMediaKey = JSON.stringify([profile?.id, identityClubMedia?.selectedClub?.id]);
   const avatarContent = <DancerAvatarPanel key={identityMediaKey} compact profile={profile} clubMedia={identityClubMedia} clubStatuses={selectedClubMediaRows(clubMedia)} onProfileChange={onProfileChange} />;
-  const mainPhotoContent = <DancerMainPhotoPanel key={identityMediaKey} clubMedia={identityClubMedia} clubStatuses={selectedClubMediaRows(clubMedia)} showRules={false} onBusyChange={setMainBusy} profile={profile} onProfileChange={onProfileChange} />;
+  const mainPhotoContent = <DancerMainPhotoPanel onboarding={onboarding} key={identityMediaKey} clubMedia={identityClubMedia} clubStatuses={selectedClubMediaRows(clubMedia)} showRules={false} onBusyChange={setMainBusy} profile={profile} onProfileChange={onProfileChange} />;
   const photoContent = (
     <DancerPhotoPanel
       uploadOnly
+      automaticMain={onboarding}
       onBusyChange={setPhotosBusy}
       deletedPhotoIds={deletedPhotoIds}
       deletedPhotoStoragePaths={deletedPhotoStoragePaths}
@@ -226,9 +221,9 @@ export function DancerPanel({
   return <>
     <DancerActivationConfirmation affiliations={affiliations} isLive={isPublic} nfc={nfc} profile={profile} />
     {!isApproved || agreementReviewRequired ? <>
-      <DancerOnboardingCommand agreementReviewRequired={agreementReviewRequired} effectiveStatus={effectiveStatus} isVenueApproved={isVenueApproved} checkInDetail={checkIn.title} onProfileChange={onProfileChange} profile={profile}
-        profileMediaContent={({ active, profileReady, agreementComplete, continueToAgreement, continueLabel, onMediaSubmissionChange }) => <DancerProfileWorkspace key={String(profile?.id || "profile")} {...workspaceProps} onboarding active={active} profileReady={profileReady} agreementComplete={agreementComplete} onContinue={continueToAgreement} continueLabel={continueLabel} onMediaSubmissionChange={onMediaSubmissionChange} />}
-        venueVerificationContent={<DancerNfcPanel onboarding initialAffiliations={affiliations} initialNfcState={nfc || null} onCheckInChange={setCheckInSnapshot} onAuthorizationChange={refreshDancerProfile} />} />
+      <DancerOnboardingCommand key={String(profile?.id)} agreementReviewRequired={agreementReviewRequired} effectiveStatus={effectiveStatus} onProfileChange={onProfileChange} profile={profile}
+        profileMediaContent={controls => <DancerProfileWorkspace {...workspaceProps} onboarding {...controls} />}
+        venueVerificationContent={<DancerNfcPanel onboarding initialAffiliations={affiliations} initialNfcState={nfc || null} onAuthorizationChange={refreshDancerProfile} />} />
       {accountContent}
     </> : <DancerDashboardWorkspace onDestinationChange={setDestination} busy={editorBusy} onResultsOpen={refreshResults}
       overview={<>
@@ -465,6 +460,14 @@ function DancerSetupPanel({
   const actionSequenceRef = useRef(0);
   const actionAbortRef = useRef<AbortController | null>(null);
   const actionInFlightRef = useRef(false);
+  function cacheDraft(key: string, value: DancerIdentityDraft | null) {
+    try {
+      if (value) window.localStorage.setItem(key, JSON.stringify(value));
+      else window.localStorage.removeItem(key);
+    } catch {
+      // The local copy is optional. The server save must still complete.
+    }
+  }
   const draftHydratedRef = useRef(false);
   const draftDirtyRef = useRef(false);
   const draftRevision = useRef(0);
@@ -527,7 +530,7 @@ function DancerSetupPanel({
           draftDirtyRef.current = nextDraft.stageName !== savedStageName || nextDraft.city !== savedCity;
         }
       } catch {
-        window.localStorage.removeItem(draftKey);
+        // Private browsing can block even reads. Keep the server values.
       }
       draftHydratedRef.current = true;
     }
@@ -540,7 +543,7 @@ function DancerSetupPanel({
     if (!draftHydratedRef.current) return;
     const draft = { stageName, city };
     onDraftChange?.(draft);
-    if (draftDirtyRef.current) window.localStorage.setItem(draftKey, JSON.stringify(draft));
+    if (draftDirtyRef.current) cacheDraft(draftKey, draft);
   }, [city, draftKey, onDraftChange, stageName]);
 
   useEffect(() => {
@@ -630,7 +633,7 @@ function DancerSetupPanel({
       onDeletedPhotoIdsSaved?.();
       onProfileChange?.(data.profile);
       draftDirtyRef.current = false;
-      window.localStorage.removeItem(draftKey);
+      cacheDraft(draftKey, null);
       setSaveStatus("idle");
       setStatus("Latest saved profile reloaded.");
     } catch (error) {
@@ -738,8 +741,7 @@ function DancerSetupPanel({
         city: draftRevision.current !== revision || field === "stageName" ? latestDraft.current.city : savedIdentity.city,
       };
       draftDirtyRef.current = nextDraft.stageName !== savedIdentity.stageName || nextDraft.city !== savedIdentity.city;
-      if (draftDirtyRef.current) window.localStorage.setItem(draftKey, JSON.stringify(nextDraft));
-      else window.localStorage.removeItem(draftKey);
+      cacheDraft(draftKey, draftDirtyRef.current ? nextDraft : null);
       setStageName(nextDraft.stageName);
       setCity(nextDraft.city);
       onDraftChange?.(nextDraft);

@@ -50,6 +50,7 @@ export default function DancerProfileMediaUploads({
   photoActions,
   photoAccessory,
   slotEditor = false,
+  setupMinimum,
   onAdd,
   clubMedia,
   mediaFilter = "all",
@@ -57,6 +58,7 @@ export default function DancerProfileMediaUploads({
   clubMedia?: ClubMediaState;
   mediaFilter?: MediaLibraryFilter;
   slotEditor?: boolean;
+  setupMinimum?: number;
   onAdd?: () => void;
   compact?: boolean;
   expanded?: boolean;
@@ -103,7 +105,7 @@ export default function DancerProfileMediaUploads({
   const statusBadge = (item: UploadItem, kind: "photo" | "video") => {
     const unavailable = clubMedia?.selectedClub && (clubMedia.loading || clubError);
     const state = unavailable ? "unknown" : mediaLibraryStatus(item, clubMedia, kind);
-    const label = unavailable ? clubError || "Checking club approval…" : mediaLibraryStatusLabel(item, clubMedia, kind);
+    const label = unavailable ? clubError || "Checking club approval…" : setupMinimum && state === "draft" ? "Saved" : mediaLibraryStatusLabel(item, clubMedia, kind);
     const club = clubMedia?.selectedClub?.name;
     const reason = rejection(item, kind) || (state === "needs_changes" ? item.upload?.error || (needsAttention(item, kind) ? profileUploadStatus(item.status, item.moderationStatus, kind) : "") : "");
     return <details className="dancer-media-status-badge" data-status={state} name="dancer-media-status">
@@ -256,8 +258,10 @@ export default function DancerProfileMediaUploads({
         });
         if (compact && !slotEditor && !items.length && (isPhoto || (!isVideoLoading && !videoError))) return null;
         const capacity = isPhoto ? MAX_DANCER_PROFILE_PHOTOS : MAX_DANCER_PROFILE_VIDEOS;
-        const emptySlots = slotEditor && mediaFilter === "all" ? Math.max(0, Math.min(capacity - allItems.length, Math.max(visibleSlots[section], Math.ceil(items.length / 9) * 9) - items.length)) : 0;
-        const slotsToAdd = slotEditor && mediaFilter === "all" ? Math.max(0, Math.min(9, capacity - allItems.length - emptySlots)) : 0;
+        const remaining = capacity - allItems.length;
+        const gridSize = setupMinimum ?? Math.max(visibleSlots[section], Math.ceil(items.length / 9) * 9);
+        const emptySlots = slotEditor && mediaFilter === "all" ? Math.max(0, Math.min(remaining, gridSize - items.length)) : 0;
+        const slotsToAdd = !setupMinimum && slotEditor && mediaFilter === "all" ? Math.max(0, Math.min(9, remaining - emptySlots)) : 0;
         const Group = compact && !expanded ? "details" : "div";
         const Heading = compact && !expanded ? "summary" : "header";
         return (
@@ -378,6 +382,8 @@ export default function DancerProfileMediaUploads({
                 </li>)}
               </ul>
             ) : null}
+            {setupMinimum && remaining > 0 && !emptySlots ? <button type="button" className="dancer-media-more-slots"
+              disabled={actionsDisabled || (!isPhoto && isVideoLoading)} onClick={onAdd}>+ Add more {section}</button> : null}
             {slotsToAdd ? <button type="button" className="dancer-media-more-slots" aria-label={`Add ${slotsToAdd} more ${label.toLowerCase()} slots`}
               disabled={actionsDisabled || (!isPhoto && isVideoLoading)}
               onClick={() => setVisibleSlots(current => ({ ...current, [section]: items.length + emptySlots + slotsToAdd }))}>
@@ -385,7 +391,7 @@ export default function DancerProfileMediaUploads({
             </button> : null}
             {isPhoto && photoStatus ? <p role="status" aria-live="polite">{photoStatus}</p> : null}
             {!isPhoto && videoStatus ? <p role="status" aria-live="polite">{videoStatus}</p> : null}
-            {!isPhoto && videoError ? <p role="status">{videoError} {!slotEditor ? <button className="profile-upload-retry" onClick={() => announceDancerProfileVideosChanged()} type="button">Retry</button> : null}</p> : null}
+            {!isPhoto && videoError ? <p role="status">{videoError} {!slotEditor || setupMinimum ? <button className="profile-upload-retry" onClick={() => announceDancerProfileVideosChanged()} type="button">Retry</button> : null}</p> : null}
           </Group>
         );
       })}

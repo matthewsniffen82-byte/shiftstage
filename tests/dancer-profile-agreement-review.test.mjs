@@ -137,7 +137,7 @@ function submission({ main = true, photoCount = 3, videoCount = 1, acceptanceFai
       assert.equal(name, 'dancer_submission_media'); assert.equal(args.p_dancer_id, 'profile');
       return { data: { count: photoCount, hasMain: main, videoCount }, error: lookupFails ? new Error('lookup failed') : null };
     } }), onboardingMediaSubmission: async (_db,id) => { assert.equal(id,'profile'); if(submissionLookupFails)throw new Error('submission unavailable');return {submitted:mediaSubmitted}; },
-    acceptDancerProfileSubmissionAgreement: async () => { calls.push("accept"); if (acceptanceFails) throw new Error("acceptance failed"); },
+    acceptDancerProfileSubmissionAgreement: async () => { calls.push("accept"); if (acceptanceFails) throw new Error("acceptance failed"); return receipt(true); },
     transitionDancerPublication: async (_db, _id, action) => { calls.push(action); return { status: "pending_review" }; } });
   return { calls, run: () => exports.submitProfileForReview({}, "owner", "profile", { stageName: "Synthetic", city: "Las Vegas", identitySavedAt: "2026-09-20", status }, {}, {}) };
 }
@@ -155,7 +155,7 @@ test("profile submission checks required media before agreement acceptance", asy
   await assert.rejects(unavailable.run(), /lookup failed/); assert.deepEqual(unavailable.calls, []);
   const drafts = submission({mediaSubmitted:false}); await assert.rejects(drafts.run(),/Submit your required photos and video/);assert.deepEqual(drafts.calls,[]);
   const submissionUnavailable = submission({submissionLookupFails:true});await assert.rejects(submissionUnavailable.run(),/submission unavailable/);assert.deepEqual(submissionUnavailable.calls,[]);
-  const valid = submission(); await valid.run(); assert.deepEqual(valid.calls, ["accept", "submit_for_venue_review"]);
+  const valid = submission(); assert.deepEqual(await valid.run(), receipt(true)); assert.deepEqual(valid.calls, ["accept", "submit_for_venue_review"]);
 });
 
 test("an already approved dancer can renew without the new video minimum", async () => {

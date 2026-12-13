@@ -9,12 +9,13 @@ import type { MediaSubmissionDraft } from "@/src/lib/dancr/club-media-status";
 import type { OnboardingMediaSubmission } from "@/src/lib/dancr/dancer-submission-media";
 import "./dancer-upload-queue.css";
 export type MediaBatchDraftCounts = { photos: number; videos: number };
-export type MediaBatchSetupStatus = OnboardingMediaSubmission & { waitingForClub: boolean };
+export type MediaBatchSetupStatus = OnboardingMediaSubmission & { waitingForClub: boolean; processing?: boolean };
 export default function DancerMediaBatchSubmission({
   disabled, refreshKey, venueId, checkedIn = true, hasPendingMedia = false, venueName, failedUploads = 0, uploading = false, beforeAgreement = false,
   submissionHint = "", submissionBlocked = false, submissionHintNeedsAttention = false, onBusyChange, onDraftCountsChange, onDraftItemsChange, onSubmissionStatusChange, overviewTarget,
-  onContinueToAgreement, continueToAgreementDisabled = false,
+  onContinueToAgreement, continueToAgreementDisabled = false, setupOnly = false,
 }: {
+  setupOnly?: boolean;
   disabled: boolean; refreshKey: string; venueId?: string; checkedIn?: boolean; hasPendingMedia?: boolean; beforeAgreement?: boolean;
   venueName?: string; failedUploads?: number; uploading?: boolean; submissionHint?: string | ReactElement; submissionBlocked?: boolean; submissionHintNeedsAttention?: boolean;
   onBusyChange?: (busy: boolean) => void;
@@ -61,7 +62,9 @@ export default function DancerMediaBatchSubmission({
       setDrafts(data.draftItems || []); setProcessing(data.processingCount || 0);
       setCount(data.draftCount); setWaiting(data.batches.some((b: { state: string }) => b.state !== "completed")); setWaitingForClub(data.waitingForClub === true); setError("");
       const inFinalReview = data.batches.some((batch: { state: string }) => batch.state === "admin");
-      const setupStatus = data.onboardingMedia ? { ...data.onboardingMedia, waitingForClub: data.waitingForClub === true } : null;
+      if (setupOnly && !data.onboardingMedia) throw new Error("Unable to confirm your profile uploads. Refresh your dashboard.");
+      const setupStatus = data.onboardingMedia ? { ...data.onboardingMedia, waitingForClub: data.waitingForClub === true,
+        ...(setupOnly && { processing: data.processingCount > 0 }) } : null;
       setSubmissionStatus({ key: refreshKey, value: setupStatus, error: "", inFinalReview });
       return true;
     } catch (e) { if (!controller.signal.aborted) {
@@ -69,10 +72,10 @@ export default function DancerMediaBatchSubmission({
       setCount(null); setError(message); setSubmissionStatus({ key: refreshKey, value: null, error: message });
     } return false; }
     finally { if (read.current === controller) read.current = null; }
-  }, [venueId, refreshKey]);
+  }, [venueId, refreshKey, setupOnly]);
   useEffect(() => { if (!disabled) void load(); return () => read.current?.abort(); }, [disabled, refreshKey, load]);
   useEffect(() => {
-    if (disabled || !hasPendingMedia || (count !== null && count > 0 && !processing)) return;
+    if (disabled || (!hasPendingMedia && !(setupOnly && processing)) || (count !== null && count > 0 && !processing)) return;
     // File preparation can finish without changing the profile's review status.
     // Recheck readiness directly, without interrupting a slow request or a submit.
     const refresh = () => {
@@ -80,7 +83,7 @@ export default function DancerMediaBatchSubmission({
       return false;
     };
     return subscribeDancerMediaStatus("batch", refresh, !(waiting || waitingForClub));
-  }, [disabled, hasPendingMedia, count, waiting, waitingForClub, processing, load]);
+  }, [disabled, hasPendingMedia, count, waiting, waitingForClub, processing, load, setupOnly]);
   async function submit() {
     if (disabled || submissionBlocked || submitting.current || justSubmitted || !count || processing) return;
     // Onboarding submits media first; accepting the agreement is a separate step.
@@ -145,6 +148,15 @@ export default function DancerMediaBatchSubmission({
   const progress = showProgress ? <span className="dancer-upload-progress is-indeterminate" role="progressbar"
     aria-label={uploading ? "Media uploading" : "Media processing"} aria-valuemin={0} aria-valuemax={100}><span /></span> : null;
   const submissionError = error ? <p role="alert">{error} <button type="button" disabled={disabled || busy} onClick={() => void load()}>Retry status</button></p> : null;
+  if (setupOnly) {
+    const message = uploading ? "Uploading your media…" : disabled ? "Finishing your update…"
+      : processing ? "Your uploads are still processing…" : count === null ? "Checking saved uploads…"
+      : submissionHint || (failedUploads ? "Failed uploads will be skipped. You can retry or remove them." : "Uploads saved. Save & continue submits them for review.");
+    return <section className="dancer-media-submit-bar" aria-label="Profile uploads">
+      {submissionError || <p role="status">{message}</p>}
+      {progress}
+    </section>;
+  }
   return <><section className="dancer-media-submit-bar" aria-label="Submit media updates">
     {feedback ? <p className={feedback === batchGuidance ? "dancer-media-submit-guidance" : undefined} data-needs-attention={needsAttention || undefined} role="status">
       {needsAttention && venueName ? <span className="dancer-missing-media-hint">

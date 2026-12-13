@@ -44,7 +44,7 @@ test("the live app consumes the session saved by the server callback", () => {
   assert.match(resumeHandler, /params\.get\("dancr_confirm"\) === "1"/);
   assert.match(resumeHandler, /isAuthCallback && authSession\?\.accessToken \? authSession : null/);
   assert.match(resumeHandler, /openConfirmedSessionDashboard\("dancer", state\)/);
-  assert.match(liveAppSource, /showToast\("Email confirmed\. Complete your 3-step dancer profile setup\."\)/);
+  assert.match(liveAppSource, /showToast\("Email confirmed\. Build your profile\."\)/);
 });
 
 test("confirmed guest accounts open their private customer dashboard", () => {

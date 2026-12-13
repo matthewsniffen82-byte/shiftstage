@@ -4,170 +4,99 @@ import { createRequire } from 'node:module';
 import test from 'node:test';
 import vm from 'node:vm';
 import ts from 'typescript';
-import { dancerMediaRequirementHint, dancerSubmissionMedia } from "../src/lib/dancr/dancer-submission-media.ts";
+import { dancerSubmissionMedia } from "../src/lib/dancr/dancer-submission-media.ts";
 import React from 'react';
 import { dancerSetupHelpContext } from '../src/lib/dancr/dashboard-help-context.ts';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { approvedProfilePhotoCount, MIN_DANCER_ONBOARDING_PHOTOS, MIN_DANCER_ONBOARDING_VIDEOS } from '../src/lib/dancr/media-limits.ts';
+import { MIN_DANCER_ONBOARDING_PHOTOS, MIN_DANCER_ONBOARDING_VIDEOS } from '../src/lib/dancr/media-limits.ts';
 
 const require = createRequire(import.meta.url);
 const source = readFileSync(new URL('../app/dashboard/DancerProfileEditor.tsx', import.meta.url), 'utf8');
 const component = source.slice(source.indexOf('export function DancerOnboardingCommand('), source.indexOf('function persistedStageNameAndCity('));
 const code = ts.transpileModule(component, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX } }).outputText;
-function render(effectiveStatus, verification, profileOverrides = {}, approvalProps = {}) {
+function render(effectiveStatus, verification, profileOverrides = {}, submitted = true) {
   const exports = {}; let stateIndex = 0;
-  const states = ['', false, '', verification, { profileId: 'synthetic', submitted: effectiveStatus !== 'draft' }];
+  const states = [];
   vm.runInNewContext(code, {
-    exports, require, useState: () => [states[stateIndex++], () => {}], useRef: value => ({ current: value }),
+    exports, require, useState: initial => {
+      const index = stateIndex++;
+      if (!(index in states)) states[index] = initial;
+      return [states[index], value => { states[index] = typeof value === 'function' ? value(states[index]) : value; }];
+    }, useRef: value => ({ current: value }),
     useMemo: fn => fn(), useCallback: fn => fn, useEffect() {},
     dancerSetupHelpContext, useDashboardHelpArea() {}, DashboardHelpArea: ({children}) => children, SamsungBrandFill: () => null,
     persistedDancerStageName: profile => profile.stageName,
-    approvedProfilePhotoCount, MIN_DANCER_ONBOARDING_PHOTOS, MIN_DANCER_ONBOARDING_VIDEOS, dancerSubmissionMedia, dancerMediaRequirementHint,
-    dancerPhotoItemsFromProfile: () => [1, 2, 3].map(id => ({ id, status: 'approved', isPrimary: id === 1 })),
-    DancerAgeVerificationGate: ({ profileSubmitted, children }) => React.createElement('div', { 'data-profile-submitted': profileSubmitted }, children),
+    MIN_DANCER_ONBOARDING_PHOTOS, MIN_DANCER_ONBOARDING_VIDEOS, dancerSubmissionMedia,
+    DancerAgeVerificationGate: ({ profileSubmitted, onVerificationChange }) => {
+      if (verification) onVerificationChange(verification);
+      return React.createElement('div', { 'data-profile-submitted': profileSubmitted });
+    },
     DancerProfileAgreementReview: ({ children }) => React.createElement('div', null, 'PROFILE_AGREEMENT_REVIEW', children),
-    DancerProfilePreview: () => React.createElement('button', null, 'Preview profile'),
   });
-  return renderToStaticMarkup(exports.DancerOnboardingCommand({
-    effectiveStatus, isVenueApproved: false, ...approvalProps, profile: { id: 'synthetic', stageName: 'Synthetic dancer', city: 'Las Vegas', avatarPhotoUrl: '/synthetic', onboarding_video_count: 1, dancer_photos: [1,2,3].map(id=>({id,review_status:'approved',is_primary:id===1})), ...profileOverrides },
-    profileMediaContent: () => React.createElement('div', null, 'PROFILE_SETUP_TOOLS'),
+  const draw = () => renderToStaticMarkup(exports.DancerOnboardingCommand({
+    effectiveStatus, profile: { id: 'synthetic', stageName: 'Synthetic dancer', city: 'Las Vegas', avatarPhotoUrl: '/synthetic', onboarding_video_count: 1, dancer_photos: [1,2,3].map(id=>({id,review_status:'approved',is_primary:id===1})), ...profileOverrides },
+    profileMediaContent: ({onMediaSubmissionChange}) => {
+      onMediaSubmissionChange(submitted, submitted === true);
+      return React.createElement('div', null, 'PROFILE_SETUP_TOOLS');
+    },
     venueVerificationContent: React.createElement('div', null, 'FIRST_TAP_TOOLS'),
   }));
+  // Re-render after receiving the media receipt, then the verification result.
+  draw(); stateIndex = 0;
+  draw(); stateIndex = 0;
+  return draw();
 }
-function locked(html, id) {
-  const button = html.match(new RegExp(`<button[^>]*id="${id}-button"[^>]*>`))?.[0];
-  assert.ok(button, id + ' should exist');
-  return button.includes('disabled=""');
-}
 
-test('draft dancers can set up profiles while verification and tap steps stay locked', () => {
-  const html = render('draft', { required: true, status: 'not_started' });
-  assert.ok(html.includes('PROFILE_SETUP_TOOLS'));
-  assert.equal(locked(html, 'dancer-profile-media'), false);
-  assert.equal(locked(html, 'dancer-onboarding-age'), true);
-  assert.equal(locked(html, 'dancer-onboarding-nfc'), true);
-  assert.ok(!html.includes('FIRST_TAP_TOOLS'));
-  assert.ok(html.includes('data-profile-submitted="false"'));
+test('a draft opens the combined profile with no age or club controls', () => {
+  const html = render('draft', { status: 'verified' });
+  assert.match(html, /Build your profile/);
+  assert.match(html, /aria-valuenow="2"/);
+  assert.match(html, /PROFILE_SETUP_TOOLS.*PROFILE_AGREEMENT_REVIEW/);
+  assert.doesNotMatch(html, /FIRST_TAP_TOOLS|data-profile-submitted|Edit profile/);
 });
 
-test('Create profile shows all missing media and updates the summary when each minimum is met',()=>{
- const photos=count=>Array.from({length:count},(_,i)=>({id:String(i),review_status:'approved',is_primary:i===0}));
- for(const [photoCount,videoCount,expected] of [
-  [0,0,'Add 3 photos (including your main photo) and 1 video. Extras optional.'],
-  [1,0,'Add 2 more photos and 1 video. Extras optional.'],
-  [2,0,'Add 1 more photo and 1 video. Extras optional.'],
-  [3,0,'Add 1 video. Extras optional.'],
-  [1,1,'Add 2 more photos. Extras optional.'],
-  [3,1,'Submit your photos and videos to continue.'],
- ]) {
-  const html=render('draft',null,{dancer_photos:photos(photoCount),onboarding_video_count:videoCount});
-  assert.ok(html.includes(expected),expected);
-  assert.equal(locked(html,'dancer-onboarding-age'),true);
- }
-});
-
-test('Create profile counts pending photos once, excludes rejected uploads and retains the main-photo requirement',()=>{
- const profile={onboarding_video_count:0,dancer_photos:[{id:'main',review_status:'approved',is_primary:true}],pending_photo_reviews:[
-  {id:'replacement',status:'pending_review',upload_context:'profile_main',photo_publication_mode:'replace',replacement_photo_id:'main'},
-  {id:'gallery',status:'pending_review',upload_context:'profile_gallery'},
-  {id:'rejected',status:'rejected',upload_context:'profile_gallery'},
- ]};
- assert.ok(render('draft',null,profile).includes('Add 1 more photo and 1 video. Extras optional.'));
- profile.dancer_photos=[1,2,3].map(id=>({id:String(id),review_status:'approved',is_primary:false}));
- profile.pending_photo_reviews=[];
- assert.ok(render('draft',null,profile).includes('Add your main photo and 1 video. Extras optional.'));
-});
-
-test('submitted profiles can verify, but first-tap tools wait through loading, review and failed results', () => {
-  for (const verification of [null, ...['not_started', 'pending', 'in_review', 'declined', 'expired'].map(status => ({ required: true, status }))]) {
-    const html = render('pending_review', verification);
-    assert.ok(html.includes('PROFILE_SETUP_TOOLS'));
-    assert.equal(locked(html, 'dancer-onboarding-age'), false);
-    assert.equal(locked(html, 'dancer-onboarding-nfc'), true);
-    assert.ok(!html.includes('FIRST_TAP_TOOLS'));
+test('a stale verified result cannot bypass an incomplete profile, required photo or video', () => {
+  for (const changes of [
+    { stageName: '' }, { city: '' }, { onboarding_video_count: 0 },
+    { dancer_photos: [1,2,3].map(id => ({ id, review_status: 'approved', is_primary: false })) },
+    { dancer_photos: [1,2,3].map(id => ({ id, review_status: id === 3 ? 'rejected' : 'approved', is_primary: id === 1 })) },
+  ]) {
+    const html = render('pending_review', { status: 'verified' }, changes);
+    assert.match(html, /Build your profile/);
+    assert.doesNotMatch(html, /FIRST_TAP_TOOLS|data-profile-submitted/);
   }
 });
 
-test('verified adults unlock the tap even with an older settings response', () => {
-  for (const verification of [{ required: true, status: 'verified' }, { required: false, status: 'verified' }]) {
-    const html = render('pending_review', verification);
-    assert.equal(locked(html, 'dancer-onboarding-nfc'), false);
-    assert.ok(html.includes('FIRST_TAP_TOOLS'));
-    assert.ok(html.indexOf('id="dancer-profile-media"') < html.indexOf('id="dancer-onboarding-age"'));
-    assert.ok(html.indexOf('id="dancer-onboarding-age"') < html.indexOf('id="dancer-onboarding-nfc"'));
+test('on return, only a confirmed media receipt can open verification', () => {
+  for (const submitted of [null, false]) {
+    const html = render('pending_review', { status: 'verified' }, {}, submitted);
+    assert.match(html, submitted === null ? /Checking your profile/ : /Build your profile/);
+    assert.doesNotMatch(html, /FIRST_TAP_TOOLS|data-profile-submitted/);
   }
 });
 
-test('a legacy optional flag cannot bypass verification', () => {
-  for (const status of ['not_started', 'pending', 'in_review', 'declined', 'expired']) {
-    const verification = { required: false, status };
-    for (const [profileStatus, completed, currentStep] of [
-      ['draft', 0, 'dancer-profile-media'],
-      ['pending_review', 1, 'dancer-onboarding-age'],
-    ]) {
-      const html = render(profileStatus, verification);
-      const ageRow = html.match(/<li[^>]*id="dancer-onboarding-age"[\s\S]*?<\/li>/)?.[0] || '';
-      assert.equal(locked(html, 'dancer-onboarding-nfc'), true);
-      assert.doesNotMatch(ageRow, /is-complete|✓/);
-      assert.match(html, new RegExp(`aria-valuenow="${completed}"`));
-      assert.ok(html.includes(`${completed} of 3 complete`));
-      assert.ok(!html.includes("1 not required"));
-      const currentButton = html.match(new RegExp(`<button[^>]*id="${currentStep}-button"[^>]*>`))?.[0] || '';
-      assert.ok(currentButton.includes('aria-current="step"'));
-    }
-  }
-});
-
-test('only an actual verified result gives the age step a completion checkmark', () => {
+test('first-tap tools wait for a verified result, even with a legacy optional response', () => {
   for (const required of [true, false]) {
-    const html = render('pending_review', { required, status: 'verified' });
-    const ageRow = html.match(/<li[^>]*id="dancer-onboarding-age"[\s\S]*?<\/li>/)?.[0] || '';
-    assert.match(ageRow, /class="is-complete/);
-    assert.ok(ageRow.includes('✓'));
-    assert.match(html, /aria-valuenow="2"/);
-    assert.ok(html.includes('2 of 3 complete'));
-    assert.ok(!html.includes('1 not required'));
+    for (const status of [null, 'not_started', 'pending', 'review', 'failed', 'rejected', 'expired']) {
+      const html = render('pending_review', status && { status, required });
+      assert.match(html, /Verify you’re 18\+/);
+      assert.match(html, /aria-valuenow="3"/);
+      assert.match(html, /data-profile-submitted="true"/);
+      assert.doesNotMatch(html, /FIRST_TAP_TOOLS|Profile setup complete/);
+    }
+    const verified = render('pending_review', { status: 'verified', required });
+    assert.match(verified, /Profile setup complete/);
+    assert.match(verified, /FIRST_TAP_TOOLS/);
+    assert.doesNotMatch(verified, /Working now|profile is live|PROFILE_AGREEMENT_REVIEW/i);
   }
 });
 
-
-test('pending uploads allow verification, and verified dancers can tap before media approval', () => {
+test('submitted uploads allow verification before approval and only verified adults can tap', () => {
   const profile = { onboarding_video_count: 1, avatarPhotoUrl: '', dancer_photos: [], pending_photo_reviews: [1,2,3].map(id=>({id,decision:'review',status:'moderating',upload_context:id===1?'profile_main':'profile_gallery:'+id})) };
   assert.deepEqual(dancerSubmissionMedia(profile), {count:3,hasMain:true,videoCount:1});
-  const awaitingAge = render('pending_review', {required:true,status:'not_started'}, profile);
-  assert.equal(locked(awaitingAge, 'dancer-onboarding-age'), false);
-  assert.equal(locked(awaitingAge, 'dancer-onboarding-nfc'), true);
+  const waiting = render('pending_review', {required:true,status:'not_started'}, profile);
+  assert.match(waiting, /data-profile-submitted="true"/);
+  assert.doesNotMatch(waiting, /FIRST_TAP_TOOLS/);
   const verified = render('pending_review', {required:true,status:'verified'}, profile);
-  assert.equal(locked(verified, 'dancer-onboarding-nfc'), false);
-  assert.ok(verified.includes('FIRST_TAP_TOOLS'));
-});
-
-test('a first-time profile without its required video returns to setup, including already submitted profiles', () => {
-  for (const status of ['draft', 'pending_review']) {
-    const html = render(status, { required: true, status: 'verified' }, { onboarding_video_count: 0 });
-    assert.equal(locked(html, 'dancer-onboarding-age'), true);
-    assert.equal(locked(html, 'dancer-onboarding-nfc'), true);
-    assert.ok(html.includes('Create your profile'));
-  }
-  const active = render('approved', { required: true, status: 'verified' }, { onboarding_video_count: 0 });
-  assert.equal(locked(active, 'dancer-onboarding-nfc'), false);
-});
-
-test('the final step explains club and media approval without completing on affiliation alone', () => {
-  for (const [profileStatus, isVenueApproved, detail, complete] of [
-    ['pending_review', true, 'Club confirmed · Media approval pending', false],
-    ['pending_review', false, 'Awaiting club approval', false],
-    ['approved', true, 'Approved—tap again to check in', true],
-  ]) {
-    const html = render(profileStatus, { required: true, status: 'verified' }, {}, { isVenueApproved, checkInDetail: detail });
-    const ageRow = html.match(/<li[^>]*id="dancer-onboarding-age"[\s\S]*?<\/li>/)?.[0] || '';
-    assert.match(ageRow, /Your age is verified/);
-    assert.doesNotMatch(ageRow, /first club tap|Tap the club/);
-    const row = html.match(/<li[^>]*id="dancer-onboarding-nfc"[\s\S]*?<\/li>/)?.[0] || '';
-    assert.ok(html.includes('id="dancer-onboarding-heading">Club &amp; media approval</h2>'));
-    assert.ok(row.includes('Club &amp; media approval'));
-    assert.ok(row.includes(detail));
-    assert.equal(/<li class="is-complete/.test(row), complete);
-    assert.ok(html.includes(`${complete ? 3 : 2} of 3 complete`));
-  }
+  assert.match(verified, /FIRST_TAP_TOOLS/);
 });

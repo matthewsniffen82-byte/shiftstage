@@ -670,7 +670,7 @@ export function DancerPhotoPanel({
       <DancerUploadDisclosure kind="photos" label={uploadLabel}>
       <div className="dancer-photo-upload-form">
         <strong className="photo-source-heading">{uploadLabel}</strong>
-        {needsMainPhoto ? <button type="button" className="dancer-main-photo-empty" disabled={photoActionBusy}
+        {needsMainPhoto && !uploadOnly ? <button type="button" className="dancer-main-photo-empty" disabled={photoActionBusy}
           aria-label="Add a main photo and create your avatar" onClick={() => galleryPhotoInputRef.current?.click()}>
           <span className="dancer-main-photo-empty-preview" aria-hidden="true">
             <svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM5 16l5-5 4 4 3-3 3 3" /><circle cx="16" cy="9" r="1" /></svg>

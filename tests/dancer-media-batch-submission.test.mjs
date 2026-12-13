@@ -113,6 +113,31 @@ test('agreement navigation honors readiness and busy guards, and new drafts stil
 const nodes=node=>node&&typeof node==='object'?[node,...[node.props?.children].flat(Infinity).flatMap(nodes)]:[];
 const text=node=>typeof node==='string'?node:[node?.props?.children].flat(Infinity).map(child=>typeof child==='object'?text(child):String(child??'')).join('');
 const settle=()=>new Promise(resolve=>setImmediate(resolve));
+test('combined setup reports readiness, processing and errors without a second submit button',async()=>{
+ const states=[];
+ const ui=mount({setupOnly:true,onSubmissionStatusChange:(value,error)=>states.push({value,error})});
+ assert.equal(ui.button(),undefined);
+ const onboardingMedia={ready:true,submitted:false};
+ await ui.complete(0,{onboardingMedia,draftCount:4,processingCount:1});
+ ui.render();
+ assert.equal(states.at(-1).value.processing,true);
+ assert.match(ui.text(),/processing/);
+ ui.tick();
+ await ui.complete(1,{onboardingMedia,draftCount:4,processingCount:0});
+ ui.render();
+ assert.equal(states.at(-1).value.processing,false);
+ assert.equal(states.at(-1).value.ready,true);
+ assert.equal(ui.button(),undefined);
+ assert.equal(ui.overview(),undefined);
+ assert.match(ui.text(),/Uploads saved/);
+ ui.update({refreshKey:'refresh'});
+ await ui.complete(2,{draftCount:4});
+ ui.render();
+ assert.equal(states.at(-1).value,null);
+ assert.match(ui.text(),/Retry status/);
+ ui.close();
+});
+
 function mount(overrides={}) {
  const slots=[],effects=[],requests=[],timers=new Map(),timeouts=new Map(),listeners=new Map();let cursor=0,tree,timerId=0;
  let props={disabled:false,refreshKey:'same-upload',venueId:'club-b',checkedIn:true,hasPendingMedia:true,...overrides};

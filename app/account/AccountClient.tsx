@@ -283,7 +283,7 @@ export default function AccountClient() {
     const isSessionUnchanged = captureBrowserAuthSessionGuard();
     setStatus("");
 
-    if (mode === "signup" && password !== confirmPassword) {
+    if (mode === "signup" && role === "customer" && password !== confirmPassword) {
       setStatus("Passwords do not match.");
       return;
     }
@@ -321,7 +321,7 @@ export default function AccountClient() {
         setStatus(
           role === "customer"
             ? `Confirmation email sent to ${email}. After confirmation, Mydancr will open the homepage signed in.`
-            : `Confirmation email sent to ${email}. Check your email or spam folder, then tap Confirm email to open your three-step dancer profile setup.`,
+            : `Check ${email} and tap Confirm email to build your profile. Check your spam folder if needed.`,
         );
         await revokeBrowserAuthSession();
         return;
@@ -517,9 +517,9 @@ export default function AccountClient() {
             <>
               <span className="eyebrow">MyDancr account</span>
               <h1>{mode === "login" ? "Sign in to MyDancr" : role === "dancer" ? "Create dancer account" : "Create guest account"}</h1>
-              <p>
+              {!isDancerSignup && <p>
                 {mode === "login" ? "Use your account email and password to continue." : "Create your account, then confirm your email to continue."}
-              </p>
+              </p>}
             </>
           )}
         </div>
@@ -592,15 +592,11 @@ export default function AccountClient() {
           ) : null}
 
           {isDancerSignup ? (
-            <>
-              <section className="dancer-signup-note" aria-label="Dancer verification next steps">
-                <span className="eyebrow">Dancer signup</span>
-                <h2>Create your dancer login first</h2>
-                <p>{venueNfcToken && "No club request has been sent yet. "}
-                  Confirm your email, then add at least 3 photos, including a main photo, and 1 video.
-                  After you verify you’re 18+, tap the club’s tag, choose your visibility, and confirm to request approval.</p>
-              </section>
-            </>
+            <section className="dancer-signup-note" aria-label="Dancer signup">
+              <div className="eyebrow">Step 1 of 3 · Create account</div>
+              <div className="signup-track" role="progressbar" aria-label="Dancer signup" aria-valuemin={1} aria-valuemax={3} aria-valuenow={1}><i /><i /><i /></div>
+              <p>{venueNfcToken && "No club request has been sent yet. "}Confirm your email to build your profile. It stays private until approved.</p>
+            </section>
           ) : null}
 
           <label>
@@ -634,7 +630,7 @@ export default function AccountClient() {
             </span>
           </label>
           <PasswordRequirements password={password} />
-          {mode === "signup" ? (
+          {mode === "signup" && role === "customer" ? (
             <label>
               Confirm password
               <span className="password-control">
@@ -831,7 +827,9 @@ function AccountStyles() {
       .customer-benefit-tile strong { color: #fff; font-size: 13px; line-height: 1.2; }
       .customer-benefit-tile span { color: #d8cfeb; font-size: 12px; font-weight: 750; line-height: 1.35; }
       .dancer-signup-note { display: grid; gap: 10px; padding: 14px; border: 1px solid rgba(139,92,246,.34); border-radius: 8px; background: linear-gradient(135deg, rgba(139,92,246,.14), rgba(5,5,9,.72)); box-shadow: 0 0 24px rgba(139,92,246,.12); }
-      .dancer-signup-note h2 { margin: 0; font-size: 20px; }
+      .signup-track { display: flex; gap: 6px; }
+      .signup-track i { flex: 1; height: 4px; border-radius: 999px; background: #958fa833; }
+      .signup-track i:first-child { background: linear-gradient(90deg,#6d28d9,#a855f7); }
       .dancer-signup-note p { font-size: 14px; line-height: 1.45; }
       .nfc-account-shell { padding-top: max(18px, env(safe-area-inset-top)); padding-bottom: max(112px, calc(96px + env(safe-area-inset-bottom))); background: radial-gradient(circle at 50% -8%, rgba(109,40,255,.3), transparent 26rem), radial-gradient(circle at 82% 30%, rgba(34,211,238,.08), transparent 22rem), #050507; }
       .nfc-account-header { width: min(100%, 920px); min-height: 60px; margin: 0 auto clamp(24px,5vw,52px); display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 0 2px 14px; border-bottom: 1px solid rgba(248,250,252,.1); }

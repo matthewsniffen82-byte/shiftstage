@@ -699,7 +699,7 @@
           closeAuthPage();
           closeDashboard();
           closeVenueDashboard();
-          showToast("Email confirmed. Complete your 3-step dancer profile setup.");
+          showToast("Email confirmed. Build your profile.");
           openUnifiedDashboard("dancer", "dancer-profile-media");
           return;
         }
@@ -712,7 +712,7 @@
           }
           return;
         }
-        showToast(dashboardRole === "dancer" ? "Email confirmed. Complete your 3-step dancer profile setup." : "Email confirmed. Welcome back to Mydancr.");
+        showToast(dashboardRole === "dancer" ? "Email confirmed. Build your profile." : "Email confirmed. Welcome back to Mydancr.");
         openUnifiedDashboard("customer");
       });
     }

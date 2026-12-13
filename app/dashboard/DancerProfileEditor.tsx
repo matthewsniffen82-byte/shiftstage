@@ -3,7 +3,7 @@ import { DashboardHelpArea, useDashboardHelpArea } from "../components/dashboard
 import SamsungBrandFill from "../components/SamsungBrandFill";
 import { dancerSetupHelpContext } from "../../src/lib/dancr/dashboard-help-context";
 
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import { DancerPhotoCarousel } from "@/app/dancers/[slug]/DancerPhotoCarousel";
 import { effectiveDancerProfileStatus } from "@/src/lib/dancr/profile-approval";
@@ -15,7 +15,7 @@ import { relabelPhotoItems, dancerPhotoItemsFromProfile } from "./DancerPhotoPan
 import DancerAgeVerificationGate, { type DancerAgeVerification } from "./DancerAgeVerificationGate";
 import DancerProfileAgreementReview, { type DancerProfileAgreementInput } from "./DancerProfileAgreementReview";
 import { DANCER_AGREEMENT_VERSION } from "@/src/lib/dancr/dancer-agreement-version";
-import { dancerMediaRequirementHint, dancerSubmissionMedia } from "@/src/lib/dancr/dancer-submission-media";
+import { dancerSubmissionMedia } from "@/src/lib/dancr/dancer-submission-media";
 import { MIN_DANCER_ONBOARDING_PHOTOS, MIN_DANCER_ONBOARDING_VIDEOS } from "@/src/lib/dancr/media-limits";
 import DancerIdentityEditor from "./DancerIdentityEditor";
 const DancerProfileMediaUploads = dynamic(() => import("./DancerProfileMediaUploads"));
@@ -502,8 +502,6 @@ export function DancerProfilePreview({
 export function DancerOnboardingCommand({
   agreementReviewRequired = false,
   effectiveStatus,
-  isVenueApproved,
-  checkInDetail,
   onProfileChange,
   profile,
   profileMediaContent,
@@ -511,91 +509,43 @@ export function DancerOnboardingCommand({
 }: {
   agreementReviewRequired?: boolean;
   effectiveStatus: string;
-  isVenueApproved: boolean;
-  checkInDetail?: string;
-  onProfileChange?: (profile: Record<string, unknown>) => void;
+  onProfileChange?: (profile: Record<string, unknown>, agreement?: LoadState["agreement"]) => void;
   profile?: LoadState["profile"];
-  profileMediaContent: (controls: { active: boolean; continueToAgreement: () => void; continueLabel: string; profileReady: boolean; agreementComplete: boolean; onMediaSubmissionChange: (submitted: boolean) => void }) => ReactNode;
+  profileMediaContent: (controls: {
+    active: boolean;
+    submissionRevision: number;
+    onMediaSubmissionChange: (submitted: boolean | null, ready: boolean, venueId?: string) => void;
+  }) => ReactNode;
   venueVerificationContent: ReactNode;
 }) {
   const [status, setStatus] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [expandedStepId, setExpandedStepId] = useState("");
+  const [editing, setEditing] = useState(false);
+  const [submissionRevision, setSubmissionRevision] = useState(0);
   const [ageVerification, setAgeVerification] = useState<DancerAgeVerification | null>(null);
-  const [mediaSubmission, setMediaSubmission] = useState<{ profileId: unknown; submitted: boolean } | null>(null);
-  const onMediaSubmissionChange = useCallback((submitted: boolean) => {
-    setMediaSubmission(current => current && current.profileId === profile?.id && current.submitted === submitted
-      ? current : { profileId: profile?.id, submitted });
-  }, [profile?.id]);
-  const submissionMedia = dancerSubmissionMedia(profile);
-  const galleryReady = submissionMedia.count >= MIN_DANCER_ONBOARDING_PHOTOS;
+  const [media, setMedia] = useState<{ submitted: boolean | null; ready: boolean; venueId?: string } | null>(null);
+  const onMediaSubmissionChange = useCallback((submitted: boolean | null, ready: boolean, venueId?: string) => {
+    setMedia(current => current && current.submitted === submitted && current.ready === ready && current.venueId === venueId
+      ? current : { submitted, ready, venueId });
+  }, []);
   const previouslySubmitted = effectiveStatus === "pending_review" || effectiveStatus === "approved";
   const renewingAgreement = previouslySubmitted && agreementReviewRequired;
-  const [reviewAgreement, setReviewAgreement] = useState(renewingAgreement);
   const mountedRef = useRef(false);
   const profileSubmissionSequenceRef = useRef(0);
   const profileSubmissionAbortRef = useRef<AbortController | null>(null);
   const profileSubmissionInFlightRef = useRef(false);
-  const persistedStageName = persistedDancerStageName(profile);
-  const persistedCity = String(profile?.city || "").trim();
-  const avatarUrl = String(profile?.avatarPhotoUrl || "").trim();
-  const pendingAvatar = profile?.pending_avatar_review as Record<string, unknown> | undefined;
-  const photos = dancerPhotoItemsFromProfile(profile);
-  const profileStarted = Boolean(
-    persistedStageName
-    || persistedCity
-    || avatarUrl
-    || Object.keys(pendingAvatar || {}).length
-    || photos.length,
-  );
-  const requiredMediaAdded = Boolean(
-    persistedStageName
-    && persistedCity
-    && submissionMedia.hasMain
-    && galleryReady && submissionMedia.videoCount >= MIN_DANCER_ONBOARDING_VIDEOS,
-  );
-  const profileReady = requiredMediaAdded && (mediaSubmission?.profileId === profile?.id && mediaSubmission?.submitted === true);
-  const submitted = previouslySubmitted && !agreementReviewRequired && (effectiveStatus === "approved" || profileReady);
-  const profileEditorHidden = reviewAgreement && (profileReady || renewingAgreement) && !submitted;
+  const saved = dancerSubmissionMedia(profile);
+  const savedRequirements = Boolean(persistedDancerStageName(profile) && String(profile?.city || "").trim()
+    && saved.hasMain && saved.count >= MIN_DANCER_ONBOARDING_PHOTOS && saved.videoCount >= MIN_DANCER_ONBOARDING_VIDEOS);
+  // Resume from server receipts only. A stored tab or URL cannot unlock verification.
+  const submitted = previouslySubmitted && !agreementReviewRequired && savedRequirements && media?.submitted === true;
+  const checking = previouslySubmitted && savedRequirements && media?.submitted == null && !editing && !renewingAgreement;
   const ageVerified = ageVerification?.status === "verified";
-  const nextStepLabel = ageVerified ? "Continue to club & media approval" : "Continue to verification";
-  const agreementNextStep = renewingAgreement ? "Review the updated agreement to continue."
-    : "Review and accept the Dancer Agreement to continue to age verification.";
-  const setupDetail = profileReady
-    ? "Your uploads are saved. Continue to age verification, then tap at your club for media approval."
-    : requiredMediaAdded ? "Submit your photos and videos to continue."
-    : dancerProfileSetupBlocker({ persistedStageName, persistedCity, submissionMedia });
-  const steps = useMemo(() => [
-    {
-      id: "dancer-profile-media",
-      label: "Create profile",
-      complete: submitted,
-      detail: renewingAgreement ? "Review the updated Dancer Agreement." : submitted ? ageVerified ? "Profile submitted. Continue to club & media approval." : "Profile submitted. Continue with verification." : profileReady ? "Profile ready. Continue to the Dancer Agreement." : setupDetail,
-      locked: false,
-    },
-    {
-      id: "dancer-onboarding-age",
-      label: "Verify 18+",
-      complete: ageVerified,
-      detail: ageVerified ? "Your age is verified."
-        : !submitted ? "Unlocks after profile submission."
-        : "Verify with Ondato before your first club tap.",
-      locked: !submitted,
-    },
-    {
-      id: "dancer-onboarding-nfc",
-      label: "Club & media approval",
-      complete: isVenueApproved && effectiveStatus === "approved",
-      detail: submitted && ageVerified ? checkInDetail || "Ready for your first club visit. Tap the dancer check-in tag when you arrive." : "Unlocks after profile setup and age verification.",
-      locked: !submitted || !ageVerified,
-    },
-  ], [ageVerified, checkInDetail, effectiveStatus, isVenueApproved, profileReady, renewingAgreement, setupDetail, submitted]);
-  const firstIncomplete = steps.find((step) => !step.complete) || steps[steps.length - 1];
-  const completedSteps = steps.filter((step) => step.complete).length;
-  const progressLabel = `${completedSteps} of ${steps.length} complete`;
-  const visibleExpandedStepId = expandedStepId;
-  useDashboardHelpArea(dancerSetupHelpContext(visibleExpandedStepId || firstIncomplete.id, reviewAgreement));
-  const storageKey = `mydancr:dancer-onboarding-step:${String(profile?.id || "profile")}`;
+  const showProfile = !renewingAgreement && !checking && (editing || !submitted);
+  const showClub = submitted && !editing && ageVerified;
+  const currentStep = showProfile ? 2 : 3;
+  const helpContext = showProfile ? "setup-profile" : dancerSetupHelpContext(showClub ? "dancer-onboarding-nfc" : renewingAgreement ? "dancer-profile-media" : "dancer-onboarding-age", renewingAgreement);
+  useDashboardHelpArea(helpContext);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -609,73 +559,25 @@ export function DancerOnboardingCommand({
   }, []);
 
   useEffect(() => {
-    if (!profile?.id) return;
-    window.localStorage.removeItem(storageKey);
-    if (renewingAgreement) {
-      setReviewAgreement(true);
-    } else if (new URLSearchParams(window.location.search).get("age-verification") === "returned") {
-      setExpandedStepId("dancer-onboarding-age");
-    }
-  }, [profile?.id, renewingAgreement, storageKey]);
-
-  useEffect(() => {
     const revealProfile = () => {
-      if (!/^#dancer-.*(?:photo|video|media|details|share|visibility)/.test(window.location.hash)) return;
-      // Notification links must reveal the parent before its media dialog opens.
-      setReviewAgreement(false);
-      setExpandedStepId("dancer-profile-media");
+      if (/^#dancer-.*(?:photo|video|media|details|share|visibility)/.test(window.location.hash)) setEditing(true);
+      else if (["#dancer-onboarding-age", "#dancer-onboarding-nfc"].includes(window.location.hash)) setEditing(false);
     };
     revealProfile();
     window.addEventListener("hashchange", revealProfile);
     return () => window.removeEventListener("hashchange", revealProfile);
-  }, [profile?.id]);
+  }, []);
 
   useEffect(() => {
-    const keepPhotosOpen = () => {
-      window.localStorage.setItem(storageKey, "dancer-profile-media");
-      setExpandedStepId("dancer-profile-media");
-    };
-    window.addEventListener(DANCER_PHOTOS_KEEP_OPEN_EVENT, keepPhotosOpen);
-    return () => window.removeEventListener(DANCER_PHOTOS_KEEP_OPEN_EVENT, keepPhotosOpen);
-  }, [storageKey]);
+    if (!submitted || editing) setAgeVerification(null);
+  }, [submitted, editing]);
 
-  function openStep(id: string) {
-    const step = steps.find((candidate) => candidate.id === id);
-    if (!step || step.locked) return;
-    window.localStorage.setItem(storageKey, id);
-    setExpandedStepId(id);
+  function focusSetup() {
     window.requestAnimationFrame(() => {
-      const section = document.getElementById(id);
-      section?.scrollIntoView({ behavior: "smooth", block: "start" });
-      document.getElementById(`${id}-button`)?.focus({ preventScroll: true });
-    });
-  }
-
-  function toggleStep(id: string) {
-    const step = steps.find((candidate) => candidate.id === id);
-    if (!step || step.locked) return;
-    if (visibleExpandedStepId === id) {
-      setExpandedStepId("");
-      window.localStorage.removeItem(storageKey);
-      return;
-    }
-    openStep(id);
-  }
-
-  function continueToProfileAgreement() {
-    if (submitted) {
-      openStep(ageVerified ? "dancer-onboarding-nfc" : "dancer-onboarding-age");
-      return;
-    }
-    if (!profileReady && !renewingAgreement) return;
-    setReviewAgreement(true);
-    setExpandedStepId("dancer-profile-media");
-    try { window.localStorage.setItem(storageKey, "dancer-profile-media"); } catch { /* Agreement navigation must work without browser storage. */ }
-    window.requestAnimationFrame(() => {
-      document.getElementById("dancer-onboarding-agreement")?.scrollIntoView({ behavior: "smooth", block: "start" });
-      const nextAction = document.querySelector<HTMLElement>('#dancer-onboarding-agreement input[type="checkbox"]:not(:disabled), #dancer-onboarding-agreement button[type="submit"]:not(:disabled)')
-        || document.getElementById("dancer-onboarding-agreement");
-      nextAction?.focus({ preventScroll: true });
+      if (!mountedRef.current) return;
+      const title = document.getElementById("dancer-onboarding-heading");
+      title?.scrollIntoView({ behavior: "smooth", block: "start" });
+      title?.focus({ preventScroll: true });
     });
   }
 
@@ -701,9 +603,9 @@ export function DancerOnboardingCommand({
   }
 
   async function submitProfile(agreement: DancerProfileAgreementInput) {
-    if (!profileReady && !renewingAgreement) return;
+    if (!renewingAgreement && (!showProfile || !media?.ready)) return;
     const session = readSession();
-    if (!session?.accessToken) {
+    if (!session?.accessToken || !session.account?.id || session.account.role !== "dancer") {
       setStatus("Sign in again before submitting your profile.");
       return;
     }
@@ -711,7 +613,14 @@ export function DancerOnboardingCommand({
     if (!action) return;
     const { requestId, controller } = action;
     setIsSubmitting(true);
-    setStatus(renewingAgreement ? "Saving your agreement…" : "Submitting your profile…");
+    const owner = session.account.id;
+    function assertCurrent() {
+      const account = readSession()?.account;
+      if (!isCurrentProfileSubmissionAction(requestId, controller) || account?.id !== owner || account.role !== "dancer") {
+        throw new Error("Your account changed. Sign in again to continue.");
+      }
+    }
+    setStatus("");
     try {
       if (renewingAgreement) {
         const data = await requestDashboardJson("/api/dancer/agreement", {
@@ -720,12 +629,36 @@ export function DancerOnboardingCommand({
           body: JSON.stringify(agreement), signal: controller.signal,
         });
         if (!isCurrentProfileSubmissionAction(requestId, controller)) return;
+        assertCurrent();
         if (data.agreement?.accepted !== true || data.agreement.version !== DANCER_AGREEMENT_VERSION) {
           throw new Error("Your agreement acceptance was not confirmed. Please try again.");
         }
         setStatus("Agreement saved.");
         window.dispatchEvent(new Event("mydancr:dancer-agreement-saved"));
         return;
+      }
+      if (!await saveDancerProfileEditor()) throw new Error("Check your stage name and city, then try again.");
+      assertCurrent();
+      // A partial save can be retried without sending the same media twice.
+      const batchOptions = {
+        expectedRole: "dancer" as const, signal: controller.signal, timeoutMs: 25000,
+        headers: { "content-type": "application/json", ...(media?.venueId ? { "x-dancer-media-venue": media.venueId } : {}) },
+      };
+      const readMedia = () => requestDashboardJson("/api/media-batches", { ...batchOptions, cache: "no-store" });
+      let batch = await readMedia();
+      assertCurrent();
+      if (!batch.onboardingMedia?.ready || batch.processingCount > 0) {
+        throw new Error("Check your required uploads and wait for processing to finish.");
+      }
+      if (batch.draftCount > 0) {
+        await requestDashboardJson("/api/media-batches", { ...batchOptions, method: "POST", body: JSON.stringify({ action: "submit" }) });
+        assertCurrent();
+        batch = await readMedia();
+        assertCurrent();
+        window.dispatchEvent(new Event("mydancr:dancer-media-changed"));
+      }
+      if (batch.onboardingMedia?.submitted !== true || batch.processingCount > 0 || batch.draftCount > 0) {
+        throw new Error("We couldn’t confirm all your uploads. Check your media and try again.");
       }
       const data = await requestDancerProfileJson({
         method: "PATCH",
@@ -735,22 +668,27 @@ export function DancerOnboardingCommand({
         signal: controller.signal,
       });
       if (!isCurrentProfileSubmissionAction(requestId, controller)) return;
-      if (!data.profile) throw new Error("Unable to submit profile.");
+      assertCurrent();
+      if (!data.profile || data.profile.id !== profile?.id) throw new Error("Unable to submit profile.");
       const confirmedStatus = effectiveDancerProfileStatus(data.profile);
       if (confirmedStatus !== "pending_review" && confirmedStatus !== "approved") {
         throw new Error("Your profile submission was not confirmed. Please try again.");
       }
-      onProfileChange?.(data.profile);
-      window.dispatchEvent(new Event("mydancr:dancer-agreement-saved"));
-      const nextStep = "dancer-onboarding-age";
-      window.localStorage.setItem(storageKey, nextStep);
-      setExpandedStepId(nextStep);
-      setStatus("Profile submitted. Continue to age verification.");
-      window.requestAnimationFrame(() => {
-        if (!isCurrentProfileSubmissionAction(requestId, controller)) return;
-        document.getElementById(nextStep)?.scrollIntoView({ behavior: "smooth", block: "start" });
-        document.getElementById(`${nextStep}-button`)?.focus({ preventScroll: true });
-      });
+      // Keep the dashboard mounted when the save already returned the current receipt.
+      const receipt = data.agreement;
+      if (receipt?.accepted === true && receipt.version === DANCER_AGREEMENT_VERSION && confirmedStatus === "pending_review") {
+        onProfileChange?.(data.profile, receipt);
+      } else {
+        window.dispatchEvent(new Event("mydancr:dancer-agreement-saved"));
+      }
+      setMedia(null);
+      setSubmissionRevision(value => value + 1);
+      setEditing(false);
+      if (/^#dancer-.*(?:photo|video|media|details|share|visibility)/.test(window.location.hash)) {
+        window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
+      }
+      setStatus("");
+      focusSetup();
     } catch (error) {
       if (isCurrentProfileSubmissionAction(requestId, controller)) {
         setStatus(error instanceof Error ? error.message : "Unable to submit profile.");
@@ -760,145 +698,50 @@ export function DancerOnboardingCommand({
     }
   }
 
+  const heading = renewingAgreement ? "Dancer Agreement" : checking ? "Checking your profile…"
+    : showClub ? "Profile setup complete" : showProfile ? "Build your profile" : "Verify you’re 18+";
+  const agreementForm = <div className="dancer-onboarding-agreement" id="dancer-onboarding-agreement">
+    <DancerProfileAgreementReview key={String(profile?.id)} profileId={String(profile?.id)} busy={isSubmitting}
+      disabled={!renewingAgreement && !media?.ready} onSubmit={submitProfile}
+      submitLabel={renewingAgreement ? "Save agreement" : "Save & continue"} />
+    <p className="dancer-onboarding-announcement" id="dancer-onboarding-agreement-status" role="status" aria-live="polite">{status}</p>
+  </div>;
   return (
-    <section className="dancer-onboarding-command" aria-labelledby="dancer-onboarding-heading">
-      <div className="dancer-onboarding-command-head" data-profile-step={firstIncomplete.id === "dancer-profile-media" && !renewingAgreement || undefined}>
-        <span>
-          <span className="eyebrow">Step {steps.indexOf(firstIncomplete) + 1} of 3</span>
-          <h2 id="dancer-onboarding-heading">{renewingAgreement ? "Dancer Agreement" : firstIncomplete.id === "dancer-profile-media" ? "Create your profile" : firstIncomplete.id === "dancer-onboarding-age" ? "Verify you’re 18+" : "Club & media approval"}</h2>
-          {renewingAgreement ? <p>Your saved profile and verification stay in place.</p> : null}
-        </span>
-        <div className="dancer-onboarding-progress">
-          <div className="dancer-onboarding-progress-track" role="progressbar" aria-label="Profile setup progress" aria-valuemin={0} aria-valuemax={steps.length} aria-valuenow={completedSteps} aria-valuetext={progressLabel}>
-            {steps.map((step) => <span className={step.complete ? "is-complete" : step.id === firstIncomplete.id ? "is-current" : ""} key={step.id}>{!step.complete && step.id === firstIncomplete.id ? <SamsungBrandFill /> : null}{step.complete ? "✓" : ""}</span>)}
-          </div>
-          <b>{progressLabel}</b>
-        </div>
+    <section className="dancer-onboarding-command" aria-labelledby="dancer-onboarding-heading" data-guided-signup="">
+      <div className="dancer-onboarding-command-head">
+        {!renewingAgreement && !checking && !showClub && <span className="eyebrow">Step {currentStep} of 3</span>}
+        <h2 id="dancer-onboarding-heading" tabIndex={-1}>{heading}</h2>
+        {!renewingAgreement && !checking && <div className="dancer-onboarding-progress-track" role="progressbar" aria-label="Dancer signup"
+          aria-valuemin={1} aria-valuemax={3} aria-valuenow={currentStep} aria-valuetext={showClub ? "Setup complete" : `Step ${currentStep} of 3`}>
+          {[1, 2, 3].map(step => <span key={step} className={showClub || step < currentStep ? "is-complete" : step === currentStep ? "is-current" : ""}>
+            {!showClub && step === currentStep ? <SamsungBrandFill /> : null}
+          </span>)}
+        </div>}
       </div>
-      <ol className="dancer-onboarding-steps" aria-label="Dancer profile approval progress">
-        {steps.map((step, index) => {
-          const open = visibleExpandedStepId === step.id;
-          const displayComplete = step.complete;
-          const controlLabel = step.locked
-            ? "Locked"
-            : displayComplete
-              ? "Complete"
-              : step.id === "dancer-profile-media"
-                ? profileStarted ? "Continue" : "Start"
-                : "Verify";
-          const controlTone = step.locked ? "locked" : displayComplete ? "complete" : "action";
-          const panelId = `${step.id}-panel`;
-          return (
-            <li
-              className={`${displayComplete ? "is-complete" : step.id === firstIncomplete.id ? "is-current" : ""} ${open ? "is-open" : ""} ${step.locked ? "is-locked" : ""}`.trim()}
-              id={step.id}
-              key={step.id}
-            >
-              <button
-                aria-label={`${step.label}. ${step.detail} ${controlLabel}.`}
-                aria-controls={panelId}
-                aria-current={step.id === firstIncomplete.id ? "step" : undefined}
-                aria-disabled={step.locked}
-                aria-expanded={open}
-                disabled={step.locked}
-                id={`${step.id}-button`}
-                onClick={() => toggleStep(step.id)}
-                type="button"
-              >
-                <span className="dancer-onboarding-step-marker" aria-hidden="true">{!displayComplete && step.id === firstIncomplete.id ? <SamsungBrandFill /> : null}{displayComplete ? "✓" : index + 1}</span>
-                <span className="dancer-onboarding-step-copy">
-                  <span className="dancer-onboarding-step-title">
-                    <strong>{step.label}</strong>
-                  </span>
-                  {step.id === "dancer-onboarding-age" && !displayComplete ? <small>Required</small> : !open && !step.locked ? <small>{step.detail}</small> : null}
-                </span>
-                <span className={`dancer-onboarding-step-control is-${controlTone}`} aria-hidden="true">
-                  {controlTone === "locked" ? (
-                    <svg className="dancer-onboarding-step-control-icon" viewBox="0 0 24 24">
-                      <rect x="5" y="10" width="14" height="10" rx="2" />
-                      <path d="M8 10V7a4 4 0 0 1 8 0v3" />
-                    </svg>
-                  ) : (
-                    <>
-                      {controlTone === "complete" ? <span className="dancer-onboarding-step-check">✓</span> : null}
-                      <span>{controlLabel}</span>
-                      <svg className={`dancer-onboarding-step-control-chevron ${open ? "is-open" : ""}`} viewBox="0 0 24 24">
-                        <path d="m9 6 6 6-6 6" />
-                      </svg>
-                    </>
-                  )}
-                </span>
-              </button>
-              <div
-                aria-labelledby={`${step.id}-button`}
-                className="dancer-onboarding-step-panel"
-                hidden={!open}
-                id={panelId}
-                role="region"
-              >
-                <DashboardHelpArea context={dancerSetupHelpContext(step.id, reviewAgreement)} active={open}>
-                {step.id === "dancer-profile-media" ? (
-                  <>
-                    <div hidden={profileEditorHidden}>{profileMediaContent({
-                      active: open && !profileEditorHidden,
-                      continueToAgreement: continueToProfileAgreement,
-                      continueLabel: submitted ? nextStepLabel : "Continue to agreement",
-                      profileReady,
-                      agreementComplete: previouslySubmitted && !agreementReviewRequired,
-                      onMediaSubmissionChange,
-                    })}</div>
-                    <div hidden={!reviewAgreement && !submitted} className="dancer-onboarding-agreement" id="dancer-onboarding-agreement" tabIndex={-1}>
-                      {!submitted && (profileReady || renewingAgreement) ? <header className="dancer-onboarding-agreement-heading">
-                        <h3>Dancer Agreement</h3>
-                        <p>{agreementNextStep}</p>
-                      </header> : null}
-                      {submitted ? (
-                        <div className="dancer-onboarding-complete-note" role="status">
-                          <strong>✓ Profile complete</strong>
-                          <span>{ageVerified ? "Your saved photos remain editable. Club and required media approval must finish before activation." : "Your saved photos remain editable. Complete verification, then club and required media approval."}</span>
-                        </div>
-                      ) : profileReady || renewingAgreement ? (
-                        <DancerProfileAgreementReview key={String(profile?.id)} profileId={String(profile?.id)} busy={isSubmitting} onSubmit={submitProfile} submitLabel={renewingAgreement ? "Save agreement" : "Continue to age verification"} />
-                      ) : null}
-                      {reviewAgreement && !submitted && !renewingAgreement ? <button className="dancer-onboarding-agreement-back" type="button" disabled={isSubmitting} onClick={() => setReviewAgreement(false)}>← Back to profile</button> : null}
-                      <p className="dancer-onboarding-announcement" id="dancer-onboarding-agreement-status" role="status" aria-live="polite">
-                        {status || (!profileReady && !submitted && !renewingAgreement ? setupDetail : "")}
-                      </p>
-                    </div>
-                  </>
-                ) : null}
-                {step.id === "dancer-onboarding-age" ? (
-                  <DancerAgeVerificationGate profileSubmitted={submitted} onVerificationChange={setAgeVerification} helpContext="setup-age">
-                    {submitted && ageVerified ? <div className="dancer-onboarding-complete-note" role="status">
-                      <strong>Your age is verified.</strong>
-                      <button className="dancer-onboarding-primary" type="button" onClick={() => openStep("dancer-onboarding-nfc")}>Continue to club &amp; media approval</button>
-                    </div> : null}
-                  </DancerAgeVerificationGate>
-                ) : null}
-                {step.id === "dancer-onboarding-nfc" && submitted && ageVerified ? venueVerificationContent : null}
-                </DashboardHelpArea>
-              </div>
-            </li>
-          );
-        })}
-      </ol>
+      <DashboardHelpArea context={helpContext} active>
+        {renewingAgreement ? <>
+          <p>Review the updated agreement. Your saved profile and verification stay in place.</p>
+          {agreementForm}
+        </> : <>
+          <div id="dancer-profile-media" hidden={!showProfile}>
+            <fieldset className="dancer-setup-fields" disabled={isSubmitting} id="dancer-profile-media-panel">
+              {profileMediaContent({ active: showProfile, submissionRevision, onMediaSubmissionChange })}
+            </fieldset>
+            {showProfile && agreementForm}
+          </div>
+          {submitted && !editing && <>
+            <div id="dancer-onboarding-age" hidden={showClub}>
+              <DancerAgeVerificationGate profileSubmitted={submitted} onVerificationChange={setAgeVerification} helpContext="setup-age">
+                {null}
+              </DancerAgeVerificationGate>
+            </div>
+            {showClub && <div id="dancer-onboarding-nfc">{venueVerificationContent}</div>}
+            <button type="button" className="dancer-setup-edit" onClick={() => { setEditing(true); setStatus(""); focusSetup(); }}>Edit profile</button>
+          </>}
+        </>}
+      </DashboardHelpArea>
     </section>
   );
-}
-
-
-function dancerProfileSetupBlocker({
-  persistedStageName,
-  persistedCity,
-  submissionMedia,
-}: {
-  persistedStageName: string;
-  persistedCity: string;
-  submissionMedia: ReturnType<typeof dancerSubmissionMedia>;
-}) {
-  if (!persistedStageName || !persistedCity) return "Save your stage name and city.";
-  return dancerMediaRequirementHint({ photoCount: submissionMedia.count, hasMain: submissionMedia.hasMain, videoCount: submissionMedia.videoCount, compact: true })
-    || "Save the remaining profile changes.";
 }
 
 

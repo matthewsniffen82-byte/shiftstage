@@ -12,6 +12,7 @@ export const HELP_SECTIONS = {
   "dancer-results": { label: "Dancer results", topics: ["dancer-results"] },
   "dancer-videos": { label: "Video uploads", topics: ["dancer-videos"] },
   "dancer-account": { label: "Dancer account", topics: ["account-credentials", "account-pause", "dancer-notifications", "guides"] },
+  "setup-profile": { label: "Build your profile", topics: ["setup-details", "setup-media", "setup-agreement"] },
   "setup-details": { label: "Name & city", topics: ["setup-details"] },
   "setup-media": { label: "Photos & videos", topics: ["setup-media"] },
   "setup-agreement": { label: "Dancer agreement", topics: ["setup-agreement"] },

@@ -42270,10 +42270,10 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
               <h2>Create dancer account</h2>
             </div>
           </div>
-          <div class="dancer-signup-progress" role="progressbar" aria-label="Dancer signup: create account, then confirm email and complete profile verification" aria-valuemin="1" aria-valuemax="3" aria-valuenow="1">
+          <div class="dancer-signup-progress" role="progressbar" aria-label="Dancer signup, step 1 of 3, create account" aria-valuemin="1" aria-valuemax="3" aria-valuenow="1">
             <div class="dancer-signup-progress-copy">
               <span>Step 1 of 3</span>
-              <strong>Account login</strong>
+              <strong>Create account</strong>
             </div>
             <div class="dancer-signup-progress-track" aria-hidden="true"><i class="active"></i><i></i><i></i></div>
           </div>
@@ -42300,17 +42300,8 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
                 <li>1 symbol (! @ # $)</li>
               </ul>
             </div>
-            <div class="field">
-              <label for="dancerConfirmPassword">Confirm password</label>
-              <div class="password-wrap">
-                <input id="dancerConfirmPassword" type="password" autocomplete="new-password" minlength="6" maxlength="1024" placeholder="Re-enter password" required>
-                <button class="password-toggle" type="button" data-password-toggle="dancerConfirmPassword" aria-label="Show confirm password" aria-pressed="false">
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"></path><circle cx="12" cy="12" r="3"></circle></svg>
-                </button>
-              </div>
-            </div>
             <div class="auth-signup-guidance">
-              <p>Free account. Your profile stays private until setup and verification are complete.</p>
+              <p>Confirm your email to build your profile. It stays private until approved.</p>
               <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a>
             </div>
             <button class="action-btn" type="submit">Create dancer account</button>
@@ -45914,7 +45905,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
           closeAuthPage();
           closeDashboard();
           closeVenueDashboard();
-          showToast("Email confirmed. Complete your 3-step dancer profile setup.");
+          showToast("Email confirmed. Build your profile.");
           openUnifiedDashboard("dancer", "dancer-profile-media");
           return;
         }
@@ -45927,7 +45918,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
           }
           return;
         }
-        showToast(dashboardRole === "dancer" ? "Email confirmed. Complete your 3-step dancer profile setup." : "Email confirmed. Welcome back to Mydancr.");
+        showToast(dashboardRole === "dancer" ? "Email confirmed. Build your profile." : "Email confirmed. Welcome back to Mydancr.");
         openUnifiedDashboard("customer");
       });
     }
@@ -57689,7 +57680,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
     }
 
     function clearDancerSignupFields() {
-      ["dancerLegalName", "dancerStageName", "dancerEmail", "dancerPassword", "dancerConfirmPassword"].forEach((id) => {
+      ["dancerLegalName", "dancerStageName", "dancerEmail", "dancerPassword"].forEach((id) => {
         const input = document.getElementById(id);
         if (input) input.value = "";
       });
@@ -68198,11 +68189,6 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       try {
         const email = document.getElementById("dancerEmail").value.trim();
         const password = document.getElementById("dancerPassword").value;
-        const confirmation = document.getElementById("dancerConfirmPassword");
-        if (password !== confirmation.value) {
-          confirmation.focus();
-          throw new Error("Passwords do not match.");
-        }
         const result = await requestAuth({
           mode: "signup",
           role: "dancer",

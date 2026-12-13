@@ -629,8 +629,9 @@ export async function PATCH(request: Request) {
     setSaveStage("insert_new_photos");
     setSaveStage("persist_photo_order");
     setSaveStage("submit_for_review");
+    let submissionAgreement;
     if (body.submitForReview === true && profile.status !== "approved") {
-      await submitProfileForReview(adminDb, user.id, profile.id, {
+      submissionAgreement = await submitProfileForReview(adminDb, user.id, profile.id, {
         stageName: String(cleanProfilePayload.stage_name || profile.stage_name || ""),
         city: String(cleanProfilePayload.city || profile.city || ""),
         identitySavedAt: String(cleanProfilePayload.identity_saved_at || profile.identity_saved_at || ""),
@@ -736,6 +737,7 @@ export async function PATCH(request: Request) {
     return withProfileSaveVersion(NextResponse.json({
       ok: true,
       deletedPhotoIds: confirmedIds,
+      ...(submissionAgreement && { agreement: submissionAgreement }),
       profile: refreshedProfileWithPhotos
         ? {
             ...refreshedProfileWithPhotos,
@@ -880,7 +882,7 @@ async function submitProfileForReview(
   if (!submission.submitted) {
     throw new ProfileInputError("Submit your required photos and video for approval before continuing to the Dancer Agreement.");
   }
-  await acceptDancerProfileSubmissionAgreement(client, input);
+  const agreement = await acceptDancerProfileSubmissionAgreement(client, input);
   const submittedProfile = await transitionDancerPublication(
     db,
     dancerId,
@@ -890,6 +892,7 @@ async function submitProfileForReview(
   if (submittedProfile.status !== "pending_review") {
     throw new Error("PROFILE_SUBMISSION_NOT_APPLIED");
   }
+  return agreement;
 }
 
 function photoSlotKey(photo: any) {

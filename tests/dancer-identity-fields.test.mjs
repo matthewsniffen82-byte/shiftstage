@@ -203,6 +203,18 @@ test("separate saves retain server validation for names and active cities", asyn
   await assert.rejects(identityUpdate({ city: "Unknown city" }), /Choose an available city/);
 });
 
+test("blocked browser storage does not interrupt identity saves", async () => {
+  const blocked = () => { throw new Error("Storage disabled"); };
+  const ui = editor({ autosave: true, storage: { get: blocked, set: blocked, delete: blocked } });
+  await ui.ready();
+  ui.change("input", "Kay Rose"); ui.change("select", "Miami");
+  ui.tick();
+  await ui.ready();
+  assert.equal(ui.requests.length, 1);
+  assert.equal(ui.profile.stage_name, "Kay Rose");
+  assert.equal(ui.message, "Saved");
+});
+
 test("autosave waits for valid name and city and combines rapid changes", async () => {
   const ui = editor({ autosave: true });
   await ui.ready();

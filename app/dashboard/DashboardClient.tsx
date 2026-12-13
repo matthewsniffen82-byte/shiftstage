@@ -405,9 +405,9 @@ export default function DashboardClient({
     return () => window.cancelAnimationFrame(frame);
   }, [initialSection, isLoading, role, state.error, supportReady]);
 
-  const updateProfile = useCallback((profile: Record<string, unknown> | null | undefined) => {
+  const updateProfile = useCallback((profile: Record<string, unknown> | null | undefined, agreement?: LoadState["agreement"]) => {
     if (!profile) return;
-    setState((current) => ({ ...current, profile }));
+    setState((current) => ({ ...current, profile, ...(agreement && { agreement }) }));
   }, []);
 
   const updateAccountDetails = useCallback((account: DashboardSessionAccount) => {

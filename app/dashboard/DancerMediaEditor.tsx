@@ -6,7 +6,8 @@ import type { MediaBatchDraftCounts } from "./DancerMediaBatchSubmission";
 import type { MediaRequirementProgress } from "./DancerMediaRequirements";
 import "./dancer-media-editor.css";
 
-export default function DancerMediaEditor({ open, kind, busy, onClose, onKindChange, clubContext, draftCounts, requirementProgress, footer, children }: {
+export default function DancerMediaEditor({ inline = false, open, kind, busy, onClose, onKindChange, clubContext, draftCounts, requirementProgress, footer, children }: {
+  inline?: boolean;
   open: boolean; kind: ProfileUploadKind; busy: boolean; onClose: () => void;
   onKindChange: (kind: ProfileUploadKind) => void; clubContext?: ReactNode; footer?: ReactNode;
   draftCounts?: MediaBatchDraftCounts | null;
@@ -27,6 +28,10 @@ export default function DancerMediaEditor({ open, kind, busy, onClose, onKindCha
     document.body.style.overflow = "hidden";
     return () => { element.close(); document.body.style.overflow = overflow; if (focus?.isConnected) focus.focus({ preventScroll: true }); };
   }, [open]);
+  if (inline) return <div className="dancer-media-library-dialog dancer-media-editor dancer-setup-media">
+    {children}
+    {footer}
+  </div>;
   return <dialog ref={dialog} className="dancer-media-library-dialog dancer-media-editor" aria-labelledby="dancer-media-editor-title"
     onKeyDown={event => event.stopPropagation()}
     onCancel={event => { if (event.target !== event.currentTarget) return; event.preventDefault(); if (!busy) onClose(); }}>

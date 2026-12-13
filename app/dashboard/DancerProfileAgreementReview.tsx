@@ -7,9 +7,10 @@ import { readSession, requestDashboardJson } from "./dashboard-session";
 
 export type DancerProfileAgreementInput = { agreementAccepted: boolean; agreementVersion: string };
 
-export default function DancerProfileAgreementReview({ profileId, busy, onSubmit, submitLabel = "Continue" }: {
+export default function DancerProfileAgreementReview({ profileId, busy, disabled = false, onSubmit, submitLabel = "Continue" }: {
   profileId: string;
   busy: boolean;
+  disabled?: boolean;
   onSubmit: (input: DancerProfileAgreementInput) => Promise<void>;
   submitLabel?: string;
 }) {
@@ -42,7 +43,7 @@ export default function DancerProfileAgreementReview({ profileId, busy, onSubmit
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (busy || !agreement || (!agreement.accepted && !checked)) return;
+    if (busy || disabled || !agreement || (!agreement.accepted && !checked)) return;
     await onSubmit({ agreementAccepted: checked, agreementVersion: DANCER_AGREEMENT_VERSION });
   }
 
@@ -57,7 +58,7 @@ export default function DancerProfileAgreementReview({ profileId, busy, onSubmit
       ) : null}
       {error && <p role="alert">{error}</p>}
       {error && <button type="button" disabled={busy} onClick={() => setAttempt(value => value + 1)}>Try again</button>}
-      <button className="dancer-onboarding-primary" id="dancer-onboarding-agreement-button" aria-describedby="dancer-onboarding-agreement-status" aria-busy={busy} type="submit" disabled={busy || !agreement || (!agreement.accepted && !checked)}>
+      <button className="dancer-onboarding-primary" id="dancer-onboarding-agreement-button" aria-describedby="dancer-onboarding-agreement-status" aria-busy={busy} type="submit" disabled={busy || disabled || !agreement || (!agreement.accepted && !checked)}>
         {busy ? "Saving…" : submitLabel}
       </button>
     </form>

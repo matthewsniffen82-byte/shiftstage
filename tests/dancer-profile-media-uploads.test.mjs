@@ -86,6 +86,19 @@ test('club rejection is visible on photo and video tiles, with exact club scope'
   }
 });
 
+test("signup shows only the required slots and offers extra uploads after filling them", () => {
+  for (const [mediaType, setupMinimum] of [["photos", 3], ["videos", 1]]) {
+    const props = { compact: true, expanded: true, slotEditor: true, mediaType, setupMinimum };
+    for (const count of [0, 1, 3, 6, 50]) {
+      const items = Array.from({ length: count }, (_, i) => ({ id: String(i), status: "approved", imageUrl: "/preview.jpg" }));
+      const html = render({ ...props, [mediaType]: items });
+      assert.equal((html.match(/class="dancer-media-empty-slot"/g) || []).length, Math.max(0, setupMinimum - count));
+      assert.equal(html.includes("+ Add more " + mediaType), count >= setupMinimum && count < 50);
+      assert.equal(html.includes("Add 9 more"), false);
+    }
+  }
+});
+
 test("slot editors show three rows initially and keep every saved item beyond nine", () => {
   for (const count of [0, 4, 9, 10, 49, 50]) {
     for (const mediaType of ["photos", "videos"]) {

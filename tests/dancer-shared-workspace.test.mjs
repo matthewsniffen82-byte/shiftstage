@@ -14,7 +14,7 @@ import { dancerMediaRequirementHint, dancerMissingMedia, dancerSubmissionMedia, 
 // Component event/effect tests; no browser, server, network, or production data.
 function harness(file, props, { valid = true, save = async () => true, hash = '', mediaSubmitted = true } = {}) {
   const slots = [], listeners = new Map(), writes = [], location = { hash };
-  let cursor = 0, dirty = true, effects = [], tree, saves = 0, continuing = 0, lastSubmissionKey;
+  let cursor = 0, dirty = true, effects = [], tree, saves = 0, lastSubmissionKey;
   const jsx = (type, props) => ({ type, props });
   const React = {
     useState(initial) {
@@ -63,7 +63,6 @@ function harness(file, props, { valid = true, save = async () => true, hash = ''
     window: { location, history: { replaceState: (_, __, value) => { writes.push(value); location.hash = value; } }, requestAnimationFrame: fn => { fn(); return 1; }, addEventListener: (name, fn) => listeners.set(name, fn), removeEventListener: name => listeners.delete(name) },
     URLSearchParams, document: { getElementById: () => null }, HTMLDetailsElement: class {},
   });
-  props = { onContinue: () => { continuing++; }, ...props };
   function render() {
     for (let count = 0; dirty && count < 30; count++) {
       dirty = false; cursor = 0; effects = [];
@@ -82,7 +81,7 @@ function harness(file, props, { valid = true, save = async () => true, hash = ''
   render();
   return { exports, nodes, button, listeners, writes,
     library: kind => nodes().find(node => node.type === 'UploadProvider').props.value.renderLibrary(kind, []),
-    get saves() { return saves; }, get continuing() { return continuing; },
+    get saves() { return saves; },
     render: () => { dirty = true; return render(); },
     update(next) { props = { ...props, ...next }; dirty = true; render(); },
     navigate(hash) { location.hash = hash; listeners.get('hashchange')?.(); dirty = true; render(); },
@@ -96,24 +95,19 @@ const props = { profile, draftIdentity: { stageName: 'Star', city: 'Las Vegas' }
 const editingProps = { ...props, draftIdentity: { stageName: 'Draft', city: 'Las Vegas' } };
 const readyProfile = { ...profile, photos: [...profile.photos, { id: 'extra-one', status: 'approved' }, { id: 'extra-two', status: 'approved' }] };
 
-test('onboarding saves before the agreement; returning editors save without advancing onboarding', async () => {
-  for (const onboarding of [true, false]) {
-    const ui = harness(editorFile, { ...editingProps, profile: readyProfile, onboarding });
-    await ui.click(onboarding ? 'Continue to agreement' : 'Save changes');
-    assert.equal(ui.saves, 1);
-    assert.equal(ui.continuing, onboarding ? 1 : 0);
-  }
-});
-
-test('invalid identity, failed saves, and thrown save errors never advance onboarding', async () => {
-  for (const options of [{ valid: false }, { save: async () => false }, { save: async () => { throw Error('offline'); } }]) {
-    const ui = harness(editorFile, { ...editingProps, profile: readyProfile, onboarding: true }, options);
-    await ui.click('Continue to agreement');
-    assert.equal(ui.continuing, 0);
-    assert.equal(ui.saves, options.valid === false ? 0 : 1);
-    assert.ok(ui.button('Continue') || ui.button('Continue to agreement'));
-    assert.equal((ui.button('Continue') || ui.button('Continue to agreement')).props.disabled, false);
-  }
+test('onboarding reports readiness to the single profile form while returning editors save directly', async () => {
+  const receipts = [];
+  const setup = harness(editorFile, { ...editingProps, profile: readyProfile, onboarding: true,
+    onMediaSubmissionChange: (submitted, ready) => receipts.push({ submitted, ready }) });
+  assert.equal(setup.button('Continue to agreement'), undefined);
+  assert.equal(setup.button('Save changes'), undefined);
+  assert.equal(receipts.at(-1).ready, true);
+  assert.equal(setup.saves, 0);
+  setup.update({ draftIdentity: { stageName: '', city: '' } });
+  assert.equal(receipts.at(-1).ready, false);
+  const returning = harness(editorFile, { ...editingProps, profile: readyProfile, onboarding: false });
+  await returning.click('Save changes');
+  assert.equal(returning.saves, 1);
 });
 
 test('duplicate save events are ignored until the first save settles', async () => {
@@ -215,18 +209,15 @@ test('the library combines approved and pending photos, with main photos first',
   assert.equal(emptyMain.library('photos').props.photos.length, 1);
 });
 
-test('incomplete media setup asks for more photos, while submitted media can continue before approval', async () => {
-  const ui = harness(editorFile, { ...props, onboarding: true, profile: { ...profile, avatarPhotoUrl: '', pending_avatar_review: { status: 'pending_review' } } });
-  await ui.click('Continue to agreement');
-  assert.equal(ui.continuing, 0);
-  assert.ok(ui.nodes().some(node => node.props?.role === 'status' && /Add .* more photos? to continue/.test(node.props.children)));
-  ui.update({ profile: readyProfile });
-  await ui.click('Continue to agreement'); assert.equal(ui.continuing, 1);
-});
-
-test('a pending main photo still requires enough profile photos to continue', async () => {
-  const ui = harness(editorFile, { ...props, onboarding: true, profile: { ...profile, photos: [{ id: 'main-review', isPrimary: true, status: 'pending', moderationStatus: 'pending_review' }] } });
-  await ui.click('Continue to agreement');
-  assert.equal(ui.saves, 0); assert.equal(ui.continuing, 0);
-  assert.ok(ui.nodes().some(node => node.props?.role === 'status' && /Add .* more photos? to continue/.test(node.props.children)));
+test('incomplete media blocks the single setup action until enough photos are saved', () => {
+  for (const photos of [profile.photos, [{ id: 'main-review', isPrimary: true, status: 'pending', moderationStatus: 'pending_review' }]]) {
+    let ready;
+    const ui = harness(editorFile, { ...props, onboarding: true, profile: { ...profile, photos, avatarPhotoUrl: '', pending_avatar_review: { status: 'pending_review' } },
+      onMediaSubmissionChange: (_, value) => { ready = value; } });
+    assert.equal(ready, false);
+    assert.match(ui.nodes().find(node => node.type === './DancerMediaEditor').props.footer.props.submissionHint, /Add .* more photos?/);
+    ui.update({ profile: readyProfile });
+    assert.equal(ready, true);
+    assert.equal(ui.saves, 0);
+  }
 });

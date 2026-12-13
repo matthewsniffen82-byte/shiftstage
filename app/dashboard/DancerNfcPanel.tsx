@@ -250,8 +250,9 @@ export default function DancerNfcPanel({
         {showFirstTapInstructions ? (
           <div className="dancer-nfc-next-step">
             <span className="dancer-nfc-next-step-icon"><NfcIcon /></span>
-            <h3>Tap the dancer check-in tag</h3>
-            <p>At any MyDancr-approved club where you work, hold your phone near the tag. Choose who can see you, then tap <strong>Request approval</strong> to send that club your profile and media for review.</p>
+            <h3>Ready for your first club check-in</h3>
+            <p>Tap the dancer check-in tag at your club. Choose who can see you, then tap <strong>Request approval</strong>.</p>
+            <p>Your profile stays private until your club and required media are approved.</p>
           </div>
         ) : !(awaitingClubApproval && clubRequests) && <p className="dancer-nfc-intro">{onboarding && checkIn.stage !== "no_tap" ? <><strong>{checkIn.title}</strong><br /></> : null}{checkIn.stage === "no_tap" ? "Tap the club’s tag, choose your visibility, and confirm." : checkIn.description}</p>}
 

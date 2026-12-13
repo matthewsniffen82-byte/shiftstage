@@ -29,14 +29,18 @@ function fixture(options = {}) {
     { ...copy(original), id: "other-dancer", user_id: "other-owner", stage_name: "Other dancer" },
   ];
   const before = copy(profiles);
-  const server = { from(table) {
+  const server = { async rpc(name, params) {
+    assert.equal(name, "dancer_submission_media");
+    assert.equal(params.p_dancer_id, original.id);
+    return { data: { videoCount: 1 }, error: null };
+  }, from(table) {
     assert.ok(["dancer_profiles", "dancer_photos", "image_moderation_records"].includes(table));
     const call = { table, filters: [] };
     calls.push(call);
     const query = {
       select(columns) { call.columns = columns; return query; },
       eq(field, value) { call.filters.push([field, value]); return query; },
-      neq() { return query; }, in() { return query; },
+      neq() { return query; }, in() { return query; }, like() { return query; }, range() { return query; },
       order() { return query; }, limit() { return query; },
       update(values) { call.update = copy(values); return query; },
       async maybeSingle() { return execute(true); },
@@ -127,6 +131,7 @@ for (const legacyVisibility of [false, true]) {
     assert.equal(body.ok, true);
     assert.equal(body.profile.id, "own-dancer");
     assert.equal(body.profile.stage_name, "KC");
+    assert.equal(body.profile.onboarding_video_count, 1);
     assert.ok(Number.isFinite(Date.parse(body.profile.identity_saved_at)));
     assert.equal(body.profile.city, "");
     assert.equal(f.writes.length, 1);

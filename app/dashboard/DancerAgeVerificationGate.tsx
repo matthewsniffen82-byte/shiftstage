@@ -142,11 +142,11 @@ export default function DancerAgeVerificationGate({ children, profileSubmitted =
   const pending = verification?.status === "pending";
   const canStart = profileSubmitted && verification?.configured && !reviewing;
   return <>
-    <section className="dancer-age-verification" aria-labelledby="dancer-age-heading" aria-busy={busy}>
-      <div className="dancer-age-heading">
+    <section className="dancer-age-verification" aria-labelledby={helpContext === "setup-age" ? "dancer-onboarding-heading" : "dancer-age-heading"} aria-busy={busy}>
+      {helpContext !== "setup-age" && <div className="dancer-age-heading">
         <span className="dancer-age-eyebrow">Dancer account</span>
         <h2 id="dancer-age-heading">Verify you’re 18+</h2>
-      </div>
+      </div>}
       <p className="dancer-age-intro">{!profileSubmitted ? "Finish and submit your dancer profile first, then verify you are 18 or older before your first club tap."
         : !verification.configured ? "Age verification is being connected. Please check back shortly. Account settings and support remain available."
         : reviewing ? "Your verification needs review. Check your status again later or contact MyDancr support."
@@ -169,7 +169,7 @@ export default function DancerAgeVerificationGate({ children, profileSubmitted =
       </>}
       <div className="dancer-age-actions">
         {canStart && <button type="button" className="button primary" disabled={busy || !consent} onClick={() => void act(true)}>
-          {busy ? "Please wait…" : pending ? "Continue verification" : "Verify age"}
+          {busy ? "Please wait…" : pending ? "Continue verification" : "Verify my age"}
         </button>}
         <button type="button" className="button secondary" disabled={busy} onClick={() => void act(false)}>Check verification status</button>
       </div>

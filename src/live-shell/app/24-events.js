@@ -339,11 +339,6 @@
       try {
         const email = document.getElementById("dancerEmail").value.trim();
         const password = document.getElementById("dancerPassword").value;
-        const confirmation = document.getElementById("dancerConfirmPassword");
-        if (password !== confirmation.value) {
-          confirmation.focus();
-          throw new Error("Passwords do not match.");
-        }
         const result = await requestAuth({
           mode: "signup",
           role: "dancer",
