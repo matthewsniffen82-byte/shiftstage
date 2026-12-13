@@ -7,17 +7,6 @@
       "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
     })[character]);
   }
-  function requestBadge(expiresAt) {
-    if (expiresAt && !(Date.parse(expiresAt) > Date.now())) return "";
-    return `<button type="button" class="in-club-request-badge" data-in-club-requests="${escape(expiresAt)}" aria-haspopup="dialog" aria-label="Request in Club. Learn how to send a table request">Request in Club</button>`;
-  }
-  function syncOpenRequestBadge(tonightDancers) {
-    const profile = root.document?.querySelector?.("#profileBackdrop.show #profileModal[data-public-dancer-id]");
-    const button = profile?.querySelector("[data-in-club-requests]");
-    if (!button) return;
-    const current = tonightDancers.find(dancer => dancer.id === profile.dataset.publicDancerId);
-    if (current?.inClubRequests !== true || current.locationVerificationExpiresAt !== button.dataset.inClubRequests) button.remove();
-  }
   function render(card) {
     const group = ["is-now", "is-upcoming"].includes(card.groupClass) ? card.groupClass : "is-open";
     const href = /^(\/dancers\/|#profile-)/.test(card.href)
@@ -32,20 +21,18 @@
       ? `${card.venueMarkup || card.cityMarkup || ""}${group === "is-now" && card.venueMarkup ? card.distanceMarkup || "" : ""}`
       : `${card.cityMarkup || ""}${card.venueMarkup || ""}${card.distanceMarkup || ""}<span class="home-dancer-grid-status ${group}">${escape(card.scheduleLabel)}</span>`;
     const badge = root.MydancrIdentityBadge?.markup(card.identityVerified) || "";
-    const requests = group === "is-now" && card.inClubRequests === true ? requestBadge(card.locationVerificationExpiresAt) : "";
-    const separateLinks = badge || requests;
     const linkAttributes = `href="${escape(href)}"${card.newTab ? ' target="_blank" rel="noopener noreferrer"' : ""} aria-label="Open ${escape(card.name)}'s full profile${card.newTab ? " (opens in a new tab)" : ""}"`;
-    // Keep interactive badges outside navigation links. The layout wrapper
+    // Keep the verification button outside navigation links. The layout wrapper
     // retains the same photo/copy grid, with separate photo and name links.
-    const linkedName = separateLinks ? `<a class="home-dancer-grid-name-link" ${linkAttributes}>${nameMarkup}</a>${badge}` : nameMarkup;
+    const linkedName = badge ? `<a class="home-dancer-grid-name-link" ${linkAttributes}>${nameMarkup}</a>${badge}` : nameMarkup;
     return `<article data-venue-brand="${escape(card.venueSlug || "")}" data-public-dancer-id="${escape(card.id)}"${card.discoveryAttributes || ""} class="dancer-card home-dancer-grid-card ${group}${card.compact ? " is-compact-directory" : ""}" data-profile="${escape(card.name)}" data-profile-reference="${escape(card.reference)}" data-grid-group="${group}" aria-label="${escape(card.name)}, ${escape(card.scheduleLabel)}">
-      ${separateLinks ? '<div class="home-dancer-grid-link">' : `<a class="home-dancer-grid-link" ${linkAttributes}>`}
-        ${separateLinks ? `<a class="home-dancer-grid-photo-link" ${linkAttributes}>${card.photoMarkup || ""}</a>` : card.photoMarkup || ""}
+      ${badge ? '<div class="home-dancer-grid-link">' : `<a class="home-dancer-grid-link" ${linkAttributes}>`}
+        ${badge ? `<a class="home-dancer-grid-photo-link" ${linkAttributes}>${card.photoMarkup || ""}</a>` : card.photoMarkup || ""}
         <span class="home-dancer-grid-copy">
           <h3 class="home-dancer-grid-name">${availabilityMarkup}${linkedName}</h3>
-          ${detailsMarkup}${requests}
+          ${detailsMarkup}
         </span>
-      ${separateLinks ? "</div>" : "</a>"}${card.compact ? card.quickFollowMarkup || "" : ""}${card.actionsMarkup || ""}
+      ${badge ? "</div>" : "</a>"}${card.compact ? card.quickFollowMarkup || "" : ""}${card.actionsMarkup || ""}
     </article>`;
   }
   // Patch cards in place so changing a count, placement or name does not
@@ -93,5 +80,5 @@
     template.innerHTML = markup;
     syncChildren(container, template.content);
   }
-  root.MydancrDancerGrid = Object.freeze({ render, escape, update, requestBadge, syncOpenRequestBadge });
+  root.MydancrDancerGrid = Object.freeze({ render, escape, update });
 })(window);

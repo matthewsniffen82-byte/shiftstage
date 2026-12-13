@@ -591,8 +591,6 @@
             <div class="schedule-stack">
               ${profileVenueDestinationMarkup(profile, { live: true, preview: isEditorPreview })}
             </div>
-            ${!isEditorPreview && !profile.internalRoster && !profile.vipProfile && profile.inClubRequests === true
-              ? window.MydancrDancerGrid.requestBadge(profile.locationVerificationExpiresAt) : ""}
             <p class="profile-schedule-explanation">This dancer is club-confirmed as working here now.</p>
           </div>
         `;

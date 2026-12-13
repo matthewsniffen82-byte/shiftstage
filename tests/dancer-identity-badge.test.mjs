@@ -130,60 +130,15 @@ test("tapping the badge opens one accessible explanation without navigation or a
   assert.equal(dialogs.length, 1);
 });
 
-test("Request in Club is a separate informational control, never a public request or profile link", () => {
-  const { window, handlers, dialogs } = badgeFixture();
+test("working cards ignore cached request eligibility and keep ID verification independent", () => {
+  const { window } = badgeFixture();
   const card = { id: "dancer", name: "Ty", href: "/dancers/ty", compact: true, groupClass: "is-now",
     inClubRequests: true, locationVerificationExpiresAt: new Date(Date.now() + 60000).toISOString() };
-  for (const change of [{ inClubRequests: false }, { inClubRequests: "true" }, { groupClass: "is-open" },
-    { locationVerificationExpiresAt: "2000-02-02" }, { locationVerificationExpiresAt: "invalid" }]) {
-    assert.doesNotMatch(window.MydancrDancerGrid.render({ ...card, ...change }), /data-in-club-requests/);
-  }
   for (const identityVerified of [false, true]) {
     const html = window.MydancrDancerGrid.render({ ...card, identityVerified });
-    assert.ok(html.lastIndexOf("</a>") < html.indexOf("data-in-club-requests"));
-    assert.match(html, /aria-haspopup="dialog"[^>]*>Request in Club<\/button>/);
+    assert.doesNotMatch(html, /data-in-club-requests|Request in Club/);
     assert.equal(html.includes("data-identity-verified-badge"), identityVerified);
   }
-  const events = [];
-  const button = { dataset: { inClubRequests: card.locationVerificationExpiresAt }, isConnected: true,
-    focus() { events.push("focus"); }, remove() { events.push("removed"); } };
-  const click = () => handlers.click.callback({ target: { closest: () => button },
-    preventDefault() { events.push("prevented"); }, stopImmediatePropagation() { events.push("stopped"); } });
-  click();
-  assert.deepEqual(events, ["prevented", "stopped"]);
-  assert.equal(dialogs[0].attributes["aria-describedby"], "in-club-request-description");
-  assert.match(dialogs[0].innerHTML, /tap the MyDancr sticker at your table[\s\S]*send a request to club staff/);
-  assert.doesNotMatch(dialogs[0].innerHTML, /href=|action=|\/api\//);
-  dialogs[0].close();
-  assert.equal(events.at(-1), "focus");
-  window.document.querySelector = () => ({ dataset: { publicDancerId: card.id }, querySelector: () => button });
-  window.MydancrDancerGrid.syncOpenRequestBadge([card]);
-  assert.equal(events.at(-1), "focus");
-  window.MydancrDancerGrid.syncOpenRequestBadge([{ ...card, inClubRequests: false }]);
-  assert.equal(events.at(-1), "removed");
-  button.dataset.inClubRequests = "2000-02-02";
-  click();
-  assert.equal(button.hidden, true);
-  assert.equal(dialogs[0].open, false);
-});
-
-test("live discovery passes the hint to public profiles only, including after a grid refresh", () => {
-  const { window } = badgeFixture();
-  const context = vm.createContext({ window, formatLiveDistance: () => "", selectedCity: () => "Las Vegas",
-    isWorkingTonight: item => item.tonight, profileVenueDestinationMarkup: () => "<button>Club</button>" });
-  for (const [file, name] of [["03-submit-password-recovery-form", "mapLiveDancer"], ["12-sync-profile-photo-viewer-window", "shiftsMarkup"]]) {
-    const source = read(`src/live-shell/app/${file}.js`);
-    const start = source.indexOf(`    function ${name}(`);
-    vm.runInContext(source.slice(start, source.indexOf("\n    }", start) + 6), context);
-  }
-  const row = { id: "dancer", shiftId: "current", inClubRequests: true, locationVerificationExpiresAt: new Date(Date.now() + 60000).toISOString() };
-  const live = context.mapLiveDancer(row, true, 0, {});
-  assert.match(context.shiftsMarkup(live, {}), /Working now[\s\S]*Request in Club/);
-  assert.doesNotMatch(context.shiftsMarkup(live, {}, { preview: true }), /Request in Club/);
-  for (const change of [{ internalRoster: true }, { vipProfile: true }, { inClubRequests: false }]) {
-    assert.doesNotMatch(context.shiftsMarkup({ ...live, ...change }, {}), /Request in Club/);
-  }
-  assert.equal(context.mapLiveDancer(row, false, 0, {}).inClubRequests, false);
 });
 
 test("profile badges show only an icon with an accessible label and require successful verification", () => {

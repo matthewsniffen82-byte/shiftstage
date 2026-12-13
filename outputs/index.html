@@ -47618,7 +47618,6 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         shiftId: item.shiftId || "",
         status: item.verified ? "Verified" : "Pending",
         identityVerified: item.identityVerified === true,
-        inClubRequests: isTonight && item.inClubRequests === true,
         venue: isTonight ? item.venueName || "" : "",
         time: item.shiftLabel || "Schedule pending",
         tonight: isTonight,
@@ -49537,11 +49536,6 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         delete market.directoryFilterPending;
         if (loading) liveMarketRefreshes.add(city);
         applyLiveMarket(city, dancers, tonightDancers, venues);
-        // The profile may stay open across a directory refresh. Update only
-        // the hint so an expired shift cannot keep it beside the gallery.
-        if (!loading && !error && citySelect.value === city) {
-          window.MydancrDancerGrid?.syncOpenRequestBadge?.(tonightDancers);
-        }
         // Initial club links may resolve only once venue metadata arrives.
         if (citySelect.value === city && requestedScope.key !== discoveryRequestScope(city).key) liveMarketPendingRefreshes.add(city);
         liveMarketState[city] = "ready";
@@ -56373,8 +56367,6 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
             <div class="schedule-stack">
               ${profileVenueDestinationMarkup(profile, { live: true, preview: isEditorPreview })}
             </div>
-            ${!isEditorPreview && !profile.internalRoster && !profile.vipProfile && profile.inClubRequests === true
-              ? window.MydancrDancerGrid.requestBadge(profile.locationVerificationExpiresAt) : ""}
             <p class="profile-schedule-explanation">This dancer is club-confirmed as working here now.</p>
           </div>
         `;
@@ -63021,8 +63013,6 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       return window.MydancrDancerGrid.render({
         id: profile.id, venueSlug: profile.venueSlug, name: profile.name, reference: profileReferenceValue(profile), href: profileHref,
         identityVerified: profile.identityVerified === true,
-        inClubRequests: hasPublishedVenue && profile.inClubRequests === true,
-        locationVerificationExpiresAt: profile.locationVerificationExpiresAt,
         discoveryAttributes: discoveryCardAttributes(profile), groupClass, compact: compactDirectory,
         scheduleLabel, photoMarkup, cityMarkup, venueMarkup, distanceMarkup,
         quickFollowMarkup: compactDirectory ? homeDancerGridQuickFollowMarkup(profile, city) : "",

@@ -717,11 +717,6 @@
         delete market.directoryFilterPending;
         if (loading) liveMarketRefreshes.add(city);
         applyLiveMarket(city, dancers, tonightDancers, venues);
-        // The profile may stay open across a directory refresh. Update only
-        // the hint so an expired shift cannot keep it beside the gallery.
-        if (!loading && !error && citySelect.value === city) {
-          window.MydancrDancerGrid?.syncOpenRequestBadge?.(tonightDancers);
-        }
         // Initial club links may resolve only once venue metadata arrives.
         if (citySelect.value === city && requestedScope.key !== discoveryRequestScope(city).key) liveMarketPendingRefreshes.add(city);
         liveMarketState[city] = "ready";

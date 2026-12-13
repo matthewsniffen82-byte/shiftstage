@@ -71,19 +71,14 @@ function selectRows(input, query, prefix = "") {
   });
   return rows.slice(0, Number(query.get(prefix + "limit") ?? Infinity));
 }
-function fixture(shifts, { profiles = [profile], queryError = null, elapsedDuringFetch = 0, clubs = [], roster = [] } = {}) {
+function fixture(shifts, { profiles = [profile], queryError = null, elapsedDuringFetch = 0 } = {}) {
   clock = instant;
-  const queries = [], queryParameters = [], transfers = [], requests = [], badgeQueries = [];
+  const queries = [], queryParameters = [], transfers = [], requests = [];
   const client = createClient("https://synthetic.invalid", "sb_publishable_synthetic_query_only", {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
     global: { async fetch(input, init) {
       const url = new URL(typeof input === "string" ? input : input.url);
       assert.equal(url.origin, "https://synthetic.invalid"); requests.push(url.pathname);
-      if (url.pathname.endsWith("/venues") || url.pathname.endsWith("/rpc/internal_roster_members")) {
-        badgeQueries.push({ ...Object.fromEntries(url.searchParams), ...JSON.parse(init.body || "{}") });
-        const data = url.pathname.endsWith("/venues") ? clubs : roster;
-        return data ? Response.json(data) : Response.json({ message: "Unavailable" }, { status: 503 });
-      }
       if (url.pathname.endsWith("/rpc/public_dancer_club_affiliations")) return Response.json([]);
       if (url.pathname.endsWith("/rpc/club_public_media")) {
         const {p_dancer_ids} = JSON.parse(init.body);
@@ -110,50 +105,21 @@ function fixture(shifts, { profiles = [profile], queryError = null, elapsedDurin
       return Response.json(rows);
     } },
   });
-  return { queries, queryParameters, transfers, requests, badgeQueries,
+  return { queries, queryParameters, transfers, requests,
     get: (city, options) => service.getLiveDancerDiscovery(client, city || "Las Vegas", null, undefined, options),
     tonight: () => service.getTonightShifts(client, "Las Vegas"),
   };
 }
 
-test("the request badge checks Both, active table stickers and guest membership once per club", async () => {
-  const clubs = [{ id: venue.id, tables: [{ tag: { status: "active" } }], channels: [{ shift_id: "current", dancer_id: profile.id }] }];
-  const f = fixture([live("current")], { clubs, roster: [{ id: profile.id, stage_name: "PRIVATE" }, { id: "other" }] });
-  const result = await f.get();
-  for (const cards of [result.dancers, result.tonightDancers]) {
-    assert.equal(cards[0].inClubRequests, true);
-    assert.doesNotMatch(JSON.stringify(cards), /PRIVATE|requestable_shift_id|channels|tables|internal_roster|other/);
-  }
-  assert.equal(f.badgeQueries.length, 2);
-  const [batch, members] = f.badgeQueries;
-  assert.equal(batch["channels.shift_id"], "in.(current)");
-  assert.equal(batch["channels.visibility"], "eq.both");
-  assert.equal(batch["tables.kind"], "eq.table");
-  assert.equal(batch["tables.active"], "eq.true");
-  assert.equal(batch["tables.tag.status"], "eq.active");
-  assert.match(batch.select, /internal_nfc_tags!internal_nfc_tags_link_id_fkey!inner\(status\)/);
-  assert.doesNotMatch(batch.select, /token|label|uid|generation|encrypted_keys/);
-  assert.deepEqual(members, { p_venue_id: venue.id, id: "in.(dancer)", select: "id" });
-});
-
-test("external visibility alone, another shift or club, missing stickers and lookup failures cannot grant a badge", async () => {
-  const club = { id: venue.id, tables: [{ tag: { status: "active" } }], channels: [{ shift_id: "current", dancer_id: profile.id }] };
-  const roster = [{ id: profile.id }];
-  for (const overrides of [
-    { clubs: [] }, { clubs: [{ ...club, tables: [] }] }, { clubs: [{ ...club, id: "different" }] },
-    { clubs: [{ ...club, channels: [{ shift_id: "previous", dancer_id: profile.id }] }] },
-    { clubs: [{ ...club, channels: [{ shift_id: "current", dancer_id: "other" }] }] },
-    { roster: [] }, { roster: [{ id: "other" }] }, { roster: null }, { clubs: null },
-  ]) {
-    const f = fixture([live("current")], { clubs: [club], roster, ...overrides });
-    const result = await f.get();
-    assert.equal(result.dancers[0].inClubRequests, false);
-    assert.equal(result.tonightDancers[0].inClubRequests, false);
-  }
-  for (const shift of [scheduled("current"), live("current", { checked_out_at: iso(-1) }), live("current", { location_verification_expires_at: iso(0) })]) {
-    const f = fixture([shift], { clubs: [club], roster });
-    assert.equal((await f.get()).dancers[0].inClubRequests, false);
-    assert.equal(f.badgeQueries.length, 0);
+test("public discovery and embeds omit in-club request eligibility and skip roster lookups", async () => {
+  for (const includeMetrics of [true, false]) {
+    const f = fixture([live("current")]);
+    const result = await f.get("Las Vegas", { includeMetrics });
+    for (const cards of [result.dancers, result.tonightDancers, await f.tonight()]) {
+      assert.equal(cards[0].shiftId, "current");
+      assert.equal("inClubRequests" in cards[0], false);
+    }
+    assert.equal(f.requests.some(path => /\/(internal_roster_members|internal_roster_links|dancer_shift_channels|venues)$/.test(path)), false);
   }
 });
 

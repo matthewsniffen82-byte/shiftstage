@@ -865,7 +865,6 @@
         shiftId: item.shiftId || "",
         status: item.verified ? "Verified" : "Pending",
         identityVerified: item.identityVerified === true,
-        inClubRequests: isTonight && item.inClubRequests === true,
         venue: isTonight ? item.venueName || "" : "",
         time: item.shiftLabel || "Schedule pending",
         tonight: isTonight,
