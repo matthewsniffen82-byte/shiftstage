@@ -7,13 +7,23 @@ export function guestAccentMatrix(accent: string) {
 
 type SurfacePainter = (canvas: HTMLCanvasElement, paint: CanvasRenderingContext2D, dimmed: boolean) => void;
 
-// Samsung Internet can darken images without reporting a dark color scheme.
-// Measure a local white swatch, never the club's or dancer's media.
 export function mountGuestDisplay(root: HTMLDivElement | null, paintSurfaces?: SurfacePainter) {
   if (!root) return;
   const doc = root.ownerDocument;
   const samsung = doc.documentElement.matches(".is-samsung-browser");
   if (!samsung && !(paintSurfaces && doc.documentElement.matches(".is-android"))) return;
+  return mountDisplay(root, "data-guest-dimmed", samsung, paintSurfaces);
+}
+
+export function mountDashboardDisplay(doc: Document) {
+  if (!doc.documentElement.matches(".is-android, .is-samsung-browser")) return;
+  return mountDisplay(doc.documentElement, "data-android-dimmed", true);
+}
+
+// Samsung Internet can darken images without reporting a dark color scheme.
+// Measure a local white swatch, never the club's or dancer's media.
+function mountDisplay(root: HTMLElement, attribute: string, checkDimming: boolean, paintSurfaces?: SurfacePainter) {
+  const doc = root.ownerDocument;
   const canvas = doc.createElement("canvas");
   canvas.width = canvas.height = 1;
   let paint: CanvasRenderingContext2D | null;
@@ -24,7 +34,7 @@ export function mountGuestDisplay(root: HTMLDivElement | null, paintSurfaces?: S
   }
   if (!paint) return;
   paintSurfaces?.(canvas, paint, false);
-  if (!samsung) return;
+  if (!checkDimming) return;
 
   const probe = doc.createElement("img");
   const measure = () => {
@@ -34,8 +44,8 @@ export function mountGuestDisplay(root: HTMLDivElement | null, paintSurfaces?: S
       paint.drawImage(probe, 0, 0, 1, 1);
       const [r, g, b, a] = paint.getImageData(0, 0, 1, 1).data;
       const dimmed = Math.max(r, g, b) < 235;
-      if (a !== 255 || dimmed === root.hasAttribute("data-guest-dimmed")) return;
-      root.toggleAttribute("data-guest-dimmed", dimmed);
+      if (a !== 255 || dimmed === root.hasAttribute(attribute)) return;
+      root.toggleAttribute(attribute, dimmed);
       paintSurfaces?.(canvas, paint, dimmed);
     } catch {
       // Keep normal exposure if canvas readback is blocked.
@@ -47,6 +57,6 @@ export function mountGuestDisplay(root: HTMLDivElement | null, paintSurfaces?: S
   return () => {
     probe.onload = null;
     doc.removeEventListener("visibilitychange", measure);
-    root.removeAttribute("data-guest-dimmed");
+    root.removeAttribute(attribute);
   };
 }

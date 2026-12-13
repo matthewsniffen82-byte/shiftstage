@@ -1,3 +1,5 @@
+@import "./dashboard-android.css";
+
 /* Only loaded by dashboard routes. The shared layer is declared in dashboard-tokens.
    Keep navigation placement, scroll offsets and media geometry with their owners. */
 @layer dancr-dashboard {
