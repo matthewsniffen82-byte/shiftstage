@@ -130,7 +130,7 @@ test('signup aligns the main photo status and actions and uses a secondary Repla
   assert.equal(rule(css, setup + '.dancer-setup-remove-photo').color, 'var(--dancr-color-danger)');
 });
 
-test('only the signup strip scrolls sideways and leaves space for open card options', () => {
+test('the signup strip scrolls sideways without reserving space for a menu', () => {
   const css = source('dancer-onboarding-compact.css');
   const strip = rule(css, '.dancer-setup-media .profile-upload-items[data-setup-strip]');
   assert.equal(strip['grid-template-columns'], 'none');
@@ -138,7 +138,7 @@ test('only the signup strip scrolls sideways and leaves space for open card opti
   assert.equal(strip['overflow-x'], 'auto');
   assert.equal(strip['scroll-snap-type'], 'x proximity');
   assert.equal(rule(css, '[data-setup-strip] > li')['scroll-snap-align'], 'start');
-  assert.ok(rule(css, '[data-setup-strip] > li:has(.dancer-thumbnail-menu[open])')['padding-bottom']);
+  assert.doesNotMatch(css, /dancer-thumbnail-menu/);
   assert.equal(rule(css, '.dancer-setup-media-actions > button')['min-height'], '44px');
 });
 
@@ -148,17 +148,17 @@ test('signup upload progress sits on the bottom edge and retry controls keep the
   assert.equal(progress.bottom, '0');
   assert.equal(progress['pointer-events'], 'none');
   assert.equal(rule(css, '.dancer-setup-media .dancer-media-slot-progress > .dancer-upload-progress').height, '4px');
-  assert.equal(rule(css, '.dancer-media-slot-progress').inset, 'auto 0 44px');
+  assert.equal(rule(css, '.dancer-setup-media .dancer-media-slot-progress').bottom, '0');
 });
 
-test('signup badges stay at the bottom left and clear the options tap target', () => {
+test('signup badges use the full width at the bottom of each card', () => {
   const css = source('dancer-media-library.css');
   const badge = '.dancer-media-status-badge[data-text]';
   const setup = '.dancer-setup-media ' + badge;
   const target = rule(css,'.dancer-setup-media .profile-upload-preview > ' + badge);
   const face = rule(css,setup + ' .dancer-media-status-face');
   assert.equal(target.bottom, '0');
-  assert.equal(target.right, '44px');
+  assert.equal(target.right, '0');
   assert.equal(face.bottom, '10px');
   assert.equal(rule(css,setup + ' > summary').width,'100%');
   assert.equal(face.left, '4px');

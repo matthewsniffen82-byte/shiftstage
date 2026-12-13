@@ -115,6 +115,15 @@ test('file selection dismisses the sheet before crop review, but cancellation an
   sheet.props.onCancel({stopPropagation(){stopped=true;}});assert.equal(stopped,true);
 });
 
+test('closing a signup replacement sheet clears the target for the next upload', () => {
+  let dismissed = 0;
+  const f = sheetFixture({ kind: 'videos', active: 'videos', requested: true, onDismiss: () => dismissed++ });
+  const sheet = f.draw().find(node => node.type === 'dialog');
+  assert.equal(walk(sheet).find(node => node.type === 'h3').props.children, 'Replace video');
+  sheet.props.onClose({ target: f.element, currentTarget: f.element, stopPropagation() {} });
+  assert.equal(dismissed, 1);
+});
+
 test('replacement sheets open after the editor, only once, and close when leaving the editor', () => {
   const f=sheetFixture({kind:'videos',active:null,requested:true});f.draw();
   assert.equal(f.element.open,false);

@@ -7,6 +7,7 @@ export type MediaLibraryItem = {
   isPinned?: boolean;
   imageUrl?: string | null;
   videoUrl?: string | null;
+  onReplaceVideo?: () => void;
   status: string;
   moderationStatus?: string;
   upload?: {

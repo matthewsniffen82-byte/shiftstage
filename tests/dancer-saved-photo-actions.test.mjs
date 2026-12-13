@@ -8,7 +8,7 @@ import { mediaReview } from './helpers/media-review-label.mjs';
 const code = ts.transpileModule(readFileSync('app/dashboard/DancerSavedPhotoCrop.tsx', 'utf8'), {
   compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022 },
 }).outputText;
-function fixture({ fails = false, pending = true } = {}) {
+function fixture({ fails = false, pending = true, allowReplace = false } = {}) {
   const slots = [], exports = {}, uploads = [];
   let cursor = 0, tree;
   const jsx = (type, props) => ({ type, props });
@@ -21,7 +21,7 @@ function fixture({ fails = false, pending = true } = {}) {
       uploadMainProfilePhoto: async (...args) => { uploads.push(args); if (fails) throw Error('Upload failed'); return { decision: 'review', profile: {} }; },
     },
   });
-  function render() { cursor = 0; tree = exports.default({ photo: { id: 'pending-gallery', status: pending ? 'pending' : 'approved', isPrimary: false, sortOrder: 2 }, pendingReviewId: 'pending-gallery', replacementPhotoId: 'approved-gallery' }); }
+  function render() { cursor = 0; tree = exports.default({ allowReplace, photo: { id: 'pending-gallery', status: pending ? 'pending' : 'approved', isPrimary: false, sortOrder: 2 }, pendingReviewId: 'pending-gallery', replacementPhotoId: 'approved-gallery' }); }
   const nodes = (node = tree) => !node || typeof node !== 'object' ? [] : [node, ...[node.props?.children].flat(Infinity).filter(Boolean).flatMap(child => nodes(child))];
   const settle = async () => { await new Promise(resolve => setImmediate(resolve)); render(); };
   render();
@@ -30,6 +30,17 @@ function fixture({ fails = false, pending = true } = {}) {
     async retry() { nodes().find(node => node.type === 'button' && node.props.children === 'Retry crop save').props.onClick(); await settle(); },
   };
 }
+test('approved signup photos offer crop and replacement without changing their gallery position', async () => {
+  const ui = fixture({ pending: false, allowReplace: true });
+  assert.deepEqual(ui.nodes().filter(n => n.type === 'button').map(n => n.props.children), ['Replace photo', 'Crop photo']);
+  await ui.select(new File(['photo'], 'new.jpg', { type: 'image/jpeg' }));
+  assert.equal(ui.uploads[0][1].replacementPhotoId, 'pending-gallery');
+  assert.equal(ui.uploads[0][1].photoSlot.isPrimary, false);
+  assert.equal(ui.uploads[0][1].photoSlot.sortOrder, 2);
+  assert.equal(ui.uploads[0][1].pendingReviewId, undefined);
+  assert.ok(!fixture({ pending: false }).nodes().some(n => n.type === 'input'));
+});
+
 test('pending gallery replacement selects a new file while retaining both review and approved identities', async () => {
   const ui = fixture();
   assert.equal(ui.nodes().find(node => node.type === 'button').props.children, 'Replace photo');

@@ -346,7 +346,7 @@ test("photo taps preview the selected image in the signup row, View all grid and
       }
       const tile = ui.controls.find(button => button.props["aria-label"]?.startsWith(`View photo ${number}:`));
       assert.equal(tile.props["aria-haspopup"], "dialog");
-      assert.ok(ui.html.includes(`aria-label="Options for photo ${number}"`));
+      assert.equal(ui.html.includes(`aria-label="Options for photo ${number}"`), !signup);
       tile.props.onClick();
       ui.rerender();
       assert.equal(ui.preview.props.kind, "photo");
@@ -357,6 +357,75 @@ test("photo taps preview the selected image in the signup row, View all grid and
       assert.equal(ui.html.includes("data-setup-strip"), signup && number === 2);
     }
     assert.equal(ui.requests.length, 0);
+    ui.unmount();
+  }
+});
+
+test("signup keeps edits in the preview and hides pinning while the regular editor keeps its menu", () => {
+  for (const section of ["photos", "videos"]) {
+    const isPhoto = section === "photos";
+    const kind = isPhoto ? "photo" : "video";
+    let replaced = 0;
+    const items = ["draft", "approved", "submitted"].map(id => ({
+      id, isPinned: id === "approved", status: id === "approved" ? "approved" : isPhoto ? "pending" : "submitted",
+      imageUrl: "/image.jpg", videoUrl: "/clip.mp4", onReplaceVideo: () => { replaced++; },
+    }));
+    const props = { compact: true, expanded: true, slotEditor: true, mediaType: section, onMediaPinned() {},
+      clubMedia: { statuses: [], submissionDrafts: [{ id: "draft", kind }] },
+      photoActions: id => React.createElement("button", { type: "button" }, "Replace " + id) };
+    const dashboard = render({ ...props, [section]: items });
+    assert.match(dashboard, /dancer-thumbnail-menu/);
+    assert.match(dashboard, />Pin</);
+    const ui = deletionHarness({ section, items, props: { ...props, setupMinimum: isPhoto ? 3 : 1 } });
+    assert.doesNotMatch(ui.html, /dancer-thumbnail-menu|dancer-photo-pin-indicator|>Pin<|>Unpin<|>Replace /);
+    for (const [index, item] of items.entries()) {
+      const prefix = (isPhoto ? "View photo " : "Play video ") + (index + 1) + ":";
+      ui.controls.find(b => b.props["aria-label"]?.startsWith(prefix)).props.onClick();
+      ui.rerender();
+      const actions = buttons(ui.preview.props.actions);
+      if (item.id === "submitted") assert.equal(actions.length, 0);
+      else if (isPhoto) assert.equal(actions[0].props.children, "Replace " + item.id);
+      else {
+        assert.equal(actions[0].props.children, "Replace video");
+        actions[0].props.onClick();
+        ui.rerender();
+        assert.equal(ui.preview, undefined);
+      }
+      ui.preview?.props.onClose();
+      ui.rerender();
+    }
+    assert.equal(replaced, isPhoto ? 0 : 2);
+    assert.equal(ui.requests.length, 0);
+    ui.unmount();
+  }
+});
+
+test("signup failures have direct retries and confirm removal without a menu", () => {
+  for (const kind of ["photo", "video"]) {
+    let confirmed = false, retries = 0, removals = 0;
+    const section = kind + "s";
+    const items = [
+      { id: "local", status: "uploading", upload: { label: "Upload failed", error: "Offline",
+        onRetry: () => { retries++; }, onRemove: () => { removals++; } } },
+      { id: "saved", status: kind === "photo" ? "pending" : "submitted", moderationStatus: "moderation_error" },
+    ];
+    const ui = deletionHarness({ section, items, confirm: () => confirmed, props: {
+      compact: true, expanded: true, slotEditor: true, mediaType: section, setupMinimum: kind === "photo" ? 3 : 1 } });
+    assert.doesNotMatch(ui.html, /dancer-thumbnail-menu/);
+    assert.ok(ui.html.includes(`aria-label="Retry ${kind} review"`));
+    ui.controls.find(b => b.props["aria-label"]?.endsWith("1: Upload failed")).props.onClick();
+    ui.rerender();
+    assert.equal(ui.preview.props.actions.props.children, "Offline");
+    ui.preview.props.onClose();
+    ui.rerender();
+    ui.controls.find(b => b.props.children === "Retry upload").props.onClick();
+    assert.equal(retries, 1);
+    const remove = ui.controls.find(b => b.props["aria-label"] === `Remove ${kind} 1`);
+    remove.props.onClick();
+    assert.equal(removals, 0);
+    confirmed = true;
+    remove.props.onClick();
+    assert.equal(removals, 1);
     ui.unmount();
   }
 });

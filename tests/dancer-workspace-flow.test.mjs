@@ -195,7 +195,7 @@ test('setup renders details, the checklist and both upload grids with one parent
  f.props.draftIdentity.city='Las Vegas';
  assert.equal(f.message(),null,'the empty form already shows each minimum beside its section');
  assert.ok(!nodes.some(n=>n.props.className==='dancer-media-identity-controls'));
- assert.deepEqual(nodes.filter(n=>n.type==='small'&&n.props.role==='status').map(textContent),['0/3 required','0/1 required']);
+ assert.deepEqual(nodes.filter(n=>n.type==='small'&&n.props.role==='status').map(textContent),['0/3 required · Extras optional','0/1 required · Extras optional']);
  assert.equal(f.calls.includes('save'),false);
  for(const kind of ['photos','videos'])assert.equal(nodes.find(n=>n.props.id==='media-panel-'+kind).props.hidden,false);
 });
@@ -227,15 +227,15 @@ test('the generated avatar stays editable in the same setup form',()=>{
 test('setup section counters track extras, missing main photos and the remaining video',()=>{
  const f=fixture({count:5,videos:[]});
  const counts=()=>f.draw().filter(n=>n.type==='small'&&n.props.role==='status').map(textContent);
- assert.deepEqual(counts(),['✓ 5 added','0/1 required']);
+ assert.deepEqual(counts(),['✓ 5 added','0/1 required · Extras optional']);
  assert.equal(f.grid('photos').props.setupMinimumMet,true);
  assert.equal(f.grid('videos').props.setupMinimumMet,false);
  f.grid('photos').props.onPhotoDeleted('p0');
- assert.deepEqual(counts(),['Main photo needed','0/1 required']);
+ assert.deepEqual(counts(),['Main photo needed','0/1 required · Extras optional']);
  assert.equal(f.grid('photos').props.setupMinimumMet,false);
  assert.ok(f.draw().some(n=>n.props.className==='dancer-media-identity-controls'));
  const partial=fixture({count:1,videos:[{id:'one',status:'approved'},{id:'two',status:'approved'},{id:'failed',status:'rejected'}]});
- assert.deepEqual(partial.draw().filter(n=>n.type==='small'&&n.props.role==='status').map(textContent),['1/3 required','✓ 2 added']);
+ assert.deepEqual(partial.draw().filter(n=>n.type==='small'&&n.props.role==='status').map(textContent),['1/3 required · Extras optional','✓ 2 added']);
  assert.equal(partial.grid('videos').props.setupMinimumMet,true);
 });
 

@@ -156,19 +156,13 @@
   #dancer-dashboard .dancer-setup-media [data-setup-strip] :is(.dancer-media-slot-add, .profile-upload-thumbnail) {
     box-sizing: border-box;
   }
-  /* Options normally open below the thumbnail. Reserve room inside the scrollport. */
-  #dancer-dashboard .dancer-setup-media [data-setup-strip] > li:has(.dancer-thumbnail-menu[open]) {
-    padding-bottom: calc(min(40dvh, 260px) + 4px);
-  }
-  #dancer-dashboard .dancer-setup-media [data-setup-strip] .dancer-thumbnail-menu > div {
-    max-height: min(40dvh, 260px); overflow-y: auto;
-  }
   html body.dancr-button-system #dancer-dashboard .dancer-setup-media [data-setup-strip] .dancer-media-status-badge > div {
     box-sizing: border-box; max-height: 100px;
   }
   #dancer-dashboard .dancer-setup-media-actions {
     display: flex; gap: 8px; align-items: stretch;
   }
+  html body.dancr-button-system #dancer-dashboard .dancer-setup-media .dancer-preview-actions button,
   html body.dancr-button-system #dancer-dashboard .dancer-setup-media-actions > button {
     display: flex !important; align-items: center; justify-content: center; gap: 6px !important;
     min-width: 0 !important; min-height: 44px !important; width: auto !important; flex: 1;

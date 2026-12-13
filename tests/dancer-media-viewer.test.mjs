@@ -47,6 +47,15 @@ test("one selected photo or video opens directly without another gallery or uplo
   }
 });
 
+test("preview actions stay mounted during a photo save and Escape cannot interrupt it", () => {
+  const ui = fixture({ busy: true, actions: "Replace photo" });
+  const tree = ui.render();
+  assert.equal(tree.props.children[2].props.children, "Replace photo");
+  assert.equal(tree.props.children[0].props.children[1].props.disabled, true);
+  tree.props.onCancel({ preventDefault() {} });
+  assert.deepEqual(ui.calls, []);
+});
+
 test("closing the preview preserves its parent editor and restores the thumbnail focus", () => {
   const ui = fixture(), tree = ui.render();
   const cleanup = ui.effects[0]();

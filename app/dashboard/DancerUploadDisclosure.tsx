@@ -10,11 +10,12 @@ function showMediaSourceSheet(element: HTMLDialogElement | null) {
 }
 
 // Keep file inputs mounted while the native dialog supplies focus trapping and Escape.
-export function DancerMediaSourceSheet({ kind, active, busy, requested, children }: {
+export function DancerMediaSourceSheet({ kind, active, busy, requested, onDismiss, children }: {
   kind: ProfileUploadKind; active: ProfileUploadKind | null; busy?: boolean; requested: boolean; children: ReactNode;
+  onDismiss?: () => void;
 }) {
   const sheet = useRef<HTMLDialogElement>(null);
-  const title = kind === "photos" ? "Add photos" : "Add videos";
+  const title = kind === "photos" ? "Add photos" : requested && onDismiss ? "Replace video" : "Add videos";
   useEffect(() => {
     if (active !== kind) { sheet.current?.close(); return; }
     if (!requested) return;
@@ -33,7 +34,10 @@ export function DancerMediaSourceSheet({ kind, active, busy, requested, children
     <dialog ref={sheet} className="dancer-media-source-sheet" aria-labelledby={`dancer-${kind}-source-title`}
       onKeyDown={event => event.stopPropagation()}
       onCancel={event => event.stopPropagation()}
-      onClose={event => event.stopPropagation()}
+      onClose={event => {
+        event.stopPropagation();
+        if (event.target === event.currentTarget && requested) onDismiss?.();
+      }}
       onClick={event => {
         if (event.target !== event.currentTarget) return;
         const rect = event.currentTarget.getBoundingClientRect();
@@ -55,8 +59,9 @@ export function DancerMediaSourceSheet({ kind, active, busy, requested, children
   </div>;
 }
 
-export default function DancerUploadDisclosure({ label, children, kind, openRequested = false }: {
+export default function DancerUploadDisclosure({ label, children, kind, openRequested = false, onDismiss }: {
   label: string; children: ReactNode; kind?: ProfileUploadKind; openRequested?: boolean;
+  onDismiss?: () => void;
 }) {
   const picker = useContext(DancerProfileUploadContext);
   const disclosure = useRef<HTMLDetailsElement>(null);
@@ -67,7 +72,7 @@ export default function DancerUploadDisclosure({ label, children, kind, openRequ
     {children}
   </div>;
   if (picker?.libraryEditor && kind) return <DancerMediaSourceSheet kind={kind} active={picker.active} busy={picker.busy}
-    requested={kind === "videos" && openRequested}>{children}</DancerMediaSourceSheet>;
+    requested={kind === "videos" && openRequested} onDismiss={onDismiss}>{children}</DancerMediaSourceSheet>;
   return <details className="dancer-upload-picker" data-profile-upload ref={disclosure}>
     <summary>{picker?.libraryEditor ? kind === "videos" ? "+ Add videos" : "+ Add photos" : label}</summary>
     {children}

@@ -94,6 +94,7 @@ function harness(initial = [], { maxVideos = 50, upload = async options => optio
     get sourceLabels() { return this.sourceButtons.map(button => nodes(button).find(node=>node.type==='strong').props.children); },
     get sourceRules() { return nodes().find(node => node.type === './DancerMediaUploadRules').props; },
     get reviewActions() { return this.reviews.flatMap(card => nodes(card).filter(node => node.type === 'button' || node.type === './DancerMediaRetryButton')); },
+    get messages() { return nodes().filter(node => node.props?.role === 'status').map(node => node.props.children); },
     get uploadMessages() { return nodes().filter(node => node.props?.className === 'tv-studio-status').map(node => node.props.children); },
     get uploadHint() { return Array.from(nodes().find(node => node.props?.className === 'tv-upload-requirements').props.children).join(''); },
     get progress() { return nodes().filter(node => node.props?.role === 'progressbar'); },
@@ -105,7 +106,9 @@ function harness(initial = [], { maxVideos = 50, upload = async options => optio
     },
     click(label) { const button = nodes().find(node => node.type === 'button' && node.props.children === label); assert.ok(button, label); assert.ok(!button.props.disabled); button.props.onClick(); render(); },
     permissions() { nodes().filter(node => node.type === 'input' && node.props.type === 'checkbox').forEach(node => node.props.onChange({ target: { checked: true } })); render(); },
-    select(files = [file()]) { nodes().find(node => node.type === 'input' && node.props.multiple).props.onChange({ target: { files, value: '' } }); render(); },
+    get source() { return nodes().find(node => node.type === './DancerUploadDisclosure').props; },
+    get libraryInput() { return nodes().find(node => node.type === 'input' && node.props.type === 'file').props; },
+    select(files = [file()]) { this.libraryInput.onChange({ target: { files, value: '' } }); render(); },
     rerender() { dirty = true; render(); },
     async refresh(next) { if (next) rows = next; for (const fn of [...intervals]) fn(); await this.settle(); },
     setReadError(value) { readError = value; }, setUploadError(value) { uploadError = value; }, setMetadataError(value) { metadataError = value; },
@@ -124,6 +127,58 @@ test('onboarding offers Gallery and Camera for extras while retaining both permi
   assert.ok(ui.calls.some(call=>call[0]==='picker'));
   ui.select([file(),file()]); await ui.settle();
   assert.equal(ui.calls.filter(call=>call[0]==='upload').length,2);
+});
+
+test('signup replacement goes through the permission picker and dismissing it restores normal Add', async () => {
+  const ui = harness([video('original')], { onboarding: true }); await ui.settle();
+  ui.gridItems[0].onReplaceVideo(); ui.rerender();
+  assert.equal(ui.source.openRequested, true);
+  assert.equal(ui.libraryInput.multiple, false);
+  ui.openSource(0);
+  assert.ok(!ui.calls.some(call => call[0] === 'picker'));
+  ui.source.onDismiss(); ui.rerender();
+  assert.equal(ui.source.openRequested, false);
+  assert.equal(ui.libraryInput.multiple, true);
+  ui.permissions(); ui.select(); await ui.settle();
+  assert.equal(ui.calls.some(call => call[1] === 'DELETE'), false);
+});
+
+test('signup removes only the selected original after a successful replacement upload', async () => {
+  const ui = harness([video('first'), video('second')], { onboarding: true }); await ui.settle();
+  ui.gridItems[1].onReplaceVideo(); ui.rerender();
+  ui.permissions(); ui.setUploadError(true); ui.select(); await ui.settle();
+  assert.equal(ui.calls.some(call => call[1] === 'DELETE'), false);
+  ui.setUploadError(false);
+  ui.gridItems.find(item => item.upload?.onRetry).upload.onRetry();
+  await ui.settle();
+  const submit = ui.calls.findIndex(call => call[1] === 'PATCH');
+  assert.ok(submit >= 0 && ui.calls.findIndex(call => call[1] === 'DELETE') > submit);
+  assert.deepEqual(ui.calls.filter(call => call[1] === 'DELETE'), [['second', 'DELETE']]);
+  assert.ok(ui.gridItems.some(item => item.id === 'first'));
+  assert.ok(!ui.gridItems.some(item => item.id === 'second'));
+});
+
+test('a full signup library keeps the original and offers no destructive replacement', async () => {
+  const ui = harness([video('original')], { onboarding: true, maxVideos: 1 }); await ui.settle();
+  assert.equal(ui.gridItems[0].onReplaceVideo, undefined);
+  assert.equal(ui.calls.some(call => call[1] === 'DELETE'), false);
+});
+
+test('signup warns when a replacement uploads but the original cannot be removed', async () => {
+  const ui = harness([video('original')], { onboarding: true }); await ui.settle();
+  ui.gridItems[0].onReplaceVideo(); ui.rerender();
+  ui.permissions(); ui.setDeleteError(true); ui.select(); await ui.settle();
+  assert.ok(ui.messages.some(message => /New video uploaded/.test(message)));
+  assert.ok(ui.gridItems.some(item => item.id === 'original'));
+  assert.ok(ui.gridItems.some(item => item.id !== 'original' && !item.upload?.onRetry));
+});
+
+test('canceling a signup video crop keeps the original', async () => {
+  const ui = harness([video('original')], { onboarding: true, crop: () => null }); await ui.settle();
+  ui.gridItems[0].onReplaceVideo(); ui.rerender();
+  ui.permissions(); ui.select(); await ui.settle();
+  assert.ok(ui.gridItems.some(item => item.id === 'original'));
+  assert.ok(!ui.calls.some(call => ['POST', 'DELETE'].includes(call[1])));
 });
 
 test('both video sources stay gated until both permissions are checked and re-lock when unchecked', async () => {

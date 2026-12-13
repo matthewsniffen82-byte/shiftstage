@@ -48,6 +48,7 @@ export default function DancerProfileMediaUploads({
   mediaType,
   disabled = false,
   photoActions,
+  photoActionBusy = false,
   photoAccessory,
   slotEditor = false,
   setupMinimum,
@@ -67,6 +68,7 @@ export default function DancerProfileMediaUploads({
   mediaType?: "photos" | "videos";
   disabled?: boolean;
   photoActions?: (id: string) => ReactNode;
+  photoActionBusy?: boolean;
   photoAccessory?: (id: string) => ReactNode;
   photos: UploadItem[];
   videos: UploadItem[];
@@ -169,6 +171,20 @@ export default function DancerProfileMediaUploads({
   const deleteRequestRef = useRef<AbortController | null>(null);
   const isDeleting = Boolean(deletingPhotoId || deletingVideoId || pinningId);
   const actionsDisabled = isDeleting || retrying || disabled;
+  const setupMedia = Boolean(slotEditor && setupMinimum);
+  function previewActions() {
+    if (!setupMedia || !previewItem || !activePreview) return null;
+    if (previewItem.upload?.error && previewItem.status !== "rejected") {
+      return <p role="status">{previewItem.upload.error}</p>;
+    }
+    if (isMediaProcessing(previewItem) || mediaLibraryStatus(previewItem, clubMedia, activePreview.kind) === "pending") return null;
+    if (activePreview.kind === "photo") return photoActions?.(previewItem.id);
+    const replaceVideo = previewItem.onReplaceVideo;
+    return replaceVideo ? <button type="button" disabled={actionsDisabled} onClick={() => {
+      setActivePreview(null);
+      replaceVideo();
+    }}>Replace video</button> : null;
+  }
 
   useEffect(() => {
     if (showAll && !setupList.current) setShowAll(false);
@@ -331,6 +347,18 @@ export default function DancerProfileMediaUploads({
         const emptySlots = slotEditor && mediaFilter === "all"
           ? Math.max(0, Math.min(remaining, gridSize - items.length)) : 0;
         const slotsToAdd = !setupMinimum && slotEditor && mediaFilter === "all" ? Math.max(0, Math.min(9, remaining - emptySlots)) : 0;
+        const previewButton = (item: UploadItem, index: number) => (
+          <button type="button" aria-haspopup="dialog" disabled={Boolean(deletingVideoId || pinningId) || disabled}
+            aria-label={`${isPhoto ? "View" : "Play"} ${label.toLowerCase()} ${index + 1}: ${item.upload?.label || itemStatus(item, isPhoto ? "photo" : "video")}`}
+            onClick={() => setActivePreview({ kind: isPhoto ? "photo" : "video", id: item.id, label: `${label} ${index + 1}` })}>
+            <span className="profile-upload-thumbnail dancer-photo-preview-surface">
+              {isPhoto
+                ? <DancerPhotoPreview alt="" loading="lazy" src={item.imageUrl} />
+                : <DancerVideoThumbnail posterUrl={item.imageUrl} videoUrl={item.videoUrl} />}
+              {!isPhoto ? <i aria-hidden="true">▶</i> : null}
+            </span>
+          </button>
+        );
         const Group = compact && !expanded ? "details" : "div";
         const Heading = compact && !expanded ? "summary" : "header";
         return (
@@ -358,21 +386,28 @@ export default function DancerProfileMediaUploads({
                 {items.map((item, index) => item.upload && slotEditor ? (
                   <li key={item.previewKey || item.id} data-review-status={item.status} data-rejected={Boolean(rejection(item, isPhoto ? "photo" : "video")) || undefined} data-needs-attention={needsAttention(item, isPhoto ? "photo" : "video") || undefined}>
                     <div className={`profile-upload-preview${rejection(item, isPhoto ? "photo" : "video") ? "" : " dancer-media-uploading-slot"}`} aria-busy={!item.upload.error && !rejection(item, isPhoto ? "photo" : "video")}>
-                      <span className="profile-upload-thumbnail dancer-photo-preview-surface">
-                        {isPhoto ? <DancerPhotoPreview src={item.imageUrl} alt="" /> : <DancerVideoThumbnail posterUrl={item.imageUrl} videoUrl={item.videoUrl} />}
-                      </span>
+                      {setupMedia && (item.upload.error || rejection(item, isPhoto ? "photo" : "video")) ? previewButton(item, index) : (
+                        <span className="profile-upload-thumbnail dancer-photo-preview-surface">
+                          {isPhoto ? <DancerPhotoPreview src={item.imageUrl} alt="" /> : <DancerVideoThumbnail posterUrl={item.imageUrl} videoUrl={item.videoUrl} />}
+                        </span>
+                      )}
                       {item.isPrimary ? <span className="dancer-main-photo-badge">Main photo</span> : null}
                       {rejectionIndicator(item, isPhoto ? "photo" : "video") || (item.upload.error ? <div className="dancer-media-slot-progress" title={item.upload.error}>
                         <span role="status">{item.upload.label}</span>
                         {item.upload.onRetry ? <button className="dancer-media-upload-retry" type="button" disabled={disabled || item.upload.removing} onClick={item.upload.onRetry}>Retry upload</button> : null}
                       </div> : <DancerMediaPreparationProgress label={`${label} ${index + 1}`} />)}
-                      {item.upload.error || rejection(item, isPhoto ? "photo" : "video") ? mediaOptions(label, index, <>
+                      {!setupMedia && (item.upload.error || rejection(item, isPhoto ? "photo" : "video")) ? mediaOptions(label, index, <>
                         <button type="button" disabled={item.upload.removing} onClick={item.upload.onRemove}>{item.upload.removing ? "Removing…" : "Remove"}</button>
                         {item.upload.error ? <p className="profile-upload-menu-caption">{item.upload.error}</p> : null}
                       </>) : null}
                       <button type="button" className="dancer-media-slot-remove" data-close-control=""
                         aria-label={`${item.upload.error || rejection(item, isPhoto ? "photo" : "video") ? "Remove" : "Cancel"} ${label.toLowerCase()} ${index + 1}`} disabled={item.upload.removing}
-                        onClick={item.upload.onRemove}>
+                        onClick={() => {
+                          // Saved rejections already confirm in the uploader's delete handler.
+                          if (setupMedia && item.status !== "rejected" && !window.confirm(item.upload?.error
+                            ? `Remove this ${label.toLowerCase()}?` : `Cancel this ${label.toLowerCase()} upload?`)) return;
+                          item.upload?.onRemove();
+                        }}>
                         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>
                       </button>
                     </div>
@@ -387,26 +422,18 @@ export default function DancerProfileMediaUploads({
                         <small className="dancer-media-club-label">{mediaLibraryStatusLabel(item, clubMedia, isPhoto ? "photo" : "video")}</small>
                       </div> : null}
                       {isPhoto && item.isPrimary ? <span className="dancer-main-photo-badge">Main photo</span> : null}
-                      <button type="button" aria-haspopup="dialog" disabled={Boolean(deletingVideoId || pinningId) || disabled}
-                        aria-label={`${isPhoto ? "View" : "Play"} ${label.toLowerCase()} ${index + 1}: ${itemStatus(item, isPhoto ? "photo" : "video")}`}
-                        onClick={() => setActivePreview({ kind: isPhoto ? "photo" : "video", id: item.id, label: `${label} ${index + 1}` })}>
-                        <span className="profile-upload-thumbnail dancer-photo-preview-surface">
-                          {isPhoto
-                            ? <DancerPhotoPreview alt="" loading="lazy" src={item.imageUrl} />
-                            : <DancerVideoThumbnail posterUrl={item.imageUrl} videoUrl={item.videoUrl} />}
-                          {!isPhoto ? <i aria-hidden="true">▶</i> : null}
-                        </span>
-                      </button>
-                      {isPhoto && item.isPinned ? <svg className="dancer-photo-pin-indicator" role="img" aria-label="Pinned photo" viewBox="0 0 24 24"><path d="m16 3 5 5-4 1-3 5-4-4 5-3 1-4Z" /><path d="m9 9 6 6M12 12l-7 7" /></svg> : null}
+                      {previewButton(item, index)}
+                      {!setupMedia && isPhoto && item.isPinned ? <svg className="dancer-photo-pin-indicator" role="img" aria-label="Pinned photo" viewBox="0 0 24 24"><path d="m16 3 5 5-4 1-3 5-4-4 5-3 1-4Z" /><path d="m9 9 6 6M12 12l-7 7" /></svg> : null}
                       {slotEditor ? <button type="button" className="dancer-media-slot-remove" data-close-control="" aria-label={`Remove ${label.toLowerCase()} ${index + 1}`} disabled={actionsDisabled}
                         onClick={() => void (isPhoto ? deletePreviewPhoto(item.id) : deletePreviewVideo(item.id))}>
                         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>
                       </button> : null}
-                      {slotEditor && !isPhoto && needsAttention(item, "video") && !rejection(item, "video") ? <div className="dancer-media-processing-retry">
-                        <DancerMediaRetryButton id={item.id} kind="video" status={item.status} moderationStatus={item.moderationStatus}
-                          disabled={actionsDisabled} onBusyChange={value => { setRetrying(value); onDeleteBusyChange?.(value); }} />
+                      {slotEditor && (!isPhoto || setupMedia) && needsAttention(item, isPhoto ? "photo" : "video") && !rejection(item, isPhoto ? "photo" : "video") ? <div className="dancer-media-processing-retry">
+                        <DancerMediaRetryButton id={item.id} kind={isPhoto ? "photo" : "video"} status={item.status} moderationStatus={item.moderationStatus}
+                          disabled={actionsDisabled} onBusyChange={value => { setRetrying(value); onDeleteBusyChange?.(value); }}
+                          onRetried={({ profile }) => { if (profile) onProfileChange?.(profile); }} />
                       </div> : null}
-                      {compact ? mediaOptions(label, index, <>
+                      {setupMedia ? null : compact ? mediaOptions(label, index, <>
                         <p className="profile-upload-menu-caption" data-needs-attention={needsAttention(item, isPhoto ? "photo" : "video") || undefined}>{label} {index + 1} · {itemStatus(item, isPhoto ? "photo" : "video")}</p>
                         {clubLabels(item, isPhoto ? "photo" : "video").map(club => <p key={club.venueId} data-club-status={club.status}>{club.venueName}: {club.status === "approved" ? "Approved here" : club.status === "rejected" ? "Not approved here" : "Pending here"}{club.status === "rejected" && club.reason ? <><br />{club.reason}</> : null}</p>)}
                         {clubError ? <p role="status">{clubError}</p> : null}
@@ -439,7 +466,7 @@ export default function DancerProfileMediaUploads({
                     {!slotEditor ? <DancerMediaRetryButton key={item.id} id={item.id} kind={isPhoto ? "photo" : "video"} status={item.status} moderationStatus={item.moderationStatus}
                       disabled={actionsDisabled} onBusyChange={busy => { setRetrying(busy); onDeleteBusyChange?.(busy); }}
                       onRetried={({ profile }) => { if (profile) onProfileChange?.(profile); }} /> : null}
-                    {["rejected", "denied", "failed", "uploading"].includes(item.status) ? <button className="dancer-upload-replace" type="button" disabled={actionsDisabled} onClick={() => onOpen(section)}>Upload replacement</button> : null}
+                    {!setupMedia && ["rejected", "denied", "failed", "uploading"].includes(item.status) ? <button className="dancer-upload-replace" type="button" disabled={actionsDisabled} onClick={() => onOpen(section)}>Upload replacement</button> : null}
                   </li>
                 ))}
                 {Array.from({ length: emptySlots }, (_, index) => {
@@ -488,7 +515,9 @@ export default function DancerProfileMediaUploads({
           <span aria-hidden={isPublic}>Uploads stay saved. Hidden while incognito.</span>
         </> : "Uploaded photos and videos will appear on your profile after club approval and completion of your profile setup."}
       </p> : null}
-      {activePreview && previewItem ? <DancerMediaViewer key={`${activePreview.kind}:${activePreview.id}`} kind={activePreview.kind} label={activePreview.label} imageUrl={previewItem.imageUrl} videoUrl={previewItem.videoUrl} onClose={() => setActivePreview(null)} /> : null}
+      {activePreview && previewItem ? <DancerMediaViewer key={`${activePreview.kind}:${activePreview.id}`} kind={activePreview.kind}
+        label={activePreview.label} imageUrl={previewItem.imageUrl} videoUrl={previewItem.videoUrl}
+        actions={previewActions()} busy={setupMedia && photoActionBusy} onClose={() => setActivePreview(null)} /> : null}
       <style>{`
         .dancer-profile-media-uploads { width:min(100%,760px); min-width:0; display:grid; gap:16px; margin:12px auto 0; }
         .profile-upload-group { min-width:0; display:grid; gap:9px; }

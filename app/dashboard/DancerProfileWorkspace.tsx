@@ -317,9 +317,13 @@ export default function DancerProfileWorkspace({
           }); }}
           onVideoDeleted={() => {}}
           onMediaPinned={(_kind, id, pinned) => { if (!clubScoped) onProfileChange?.({ ...profile, dancer_photos: (Array.isArray(profile?.dancer_photos) ? profile.dancer_photos : []).map((photo: Record<string, unknown>) => photo.id === id ? { ...photo, is_pinned: pinned } : photo) }); }}
+          photoActionBusy={cropBusy}
           photoActions={id => {
-            const photo = photos.find(item => item.id === id);
+            const photo = (onboarding ? libraryPhotos : photos).find(item => item.id === id);
             if (!photo) return null;
+            if (onboarding && photo.status === "rejected") {
+              return <DancerSavedPhotoCrop photo={photo} pendingReviewId={photo.id} disabled={busy} onProfileChange={onProfileChange} onBusyChange={reportCropBusy} />;
+            }
             if (photo.status === "pending") {
               const reviewId = pendingReviewIds.has(photo.id) ? photo.id : undefined;
               const replacementId = reviewId
@@ -328,7 +332,7 @@ export default function DancerProfileWorkspace({
               return <DancerSavedPhotoCrop photo={photo} pendingReviewId={reviewId} replacementPhotoId={replacementId} disabled={busy} onProfileChange={onProfileChange} onBusyChange={reportCropBusy} />;
             }
             return photo.status === "approved" ? <>
-              <DancerSavedPhotoCrop photo={clubScoped ? { ...photo, isPrimary: mainPhoto?.id === photo.id } : photo} disabled={busy} onProfileChange={onProfileChange} onBusyChange={reportCropBusy} />
+              <DancerSavedPhotoCrop photo={clubScoped ? { ...photo, isPrimary: mainPhoto?.id === photo.id } : photo} allowReplace={onboarding} disabled={busy} onProfileChange={onProfileChange} onBusyChange={reportCropBusy} />
               {photo.id !== mainPhoto?.id ? <DancerChooseMainPhoto photo={photo} mainPhotoId={mainPhoto?.id} disabled={busy} onProfileChange={onProfileChange} onBusyChange={reportCropBusy} /> : <span className="dancer-main-label">Main photo</span>}
             </> : null;
           }}
@@ -455,7 +459,7 @@ export default function DancerProfileWorkspace({
       <section className="dancer-workspace-card dancer-workspace-media" id="dancer-profile-media-library" aria-label="Photo uploads and library">
         {onboarding && <h4>Photos <small role="status" data-complete={photosReady || undefined}>
           {clubCountsUnknown ? "Checking…" : photosReady ? `✓ ${submittedMedia.count} added`
-            : galleryReady ? "Main photo needed" : `${submittedMedia.count}/${MIN_DANCER_ONBOARDING_PHOTOS} required`}
+            : galleryReady ? "Main photo needed" : `${submittedMedia.count}/${MIN_DANCER_ONBOARDING_PHOTOS} required · Extras optional`}
         </small></h4>}
         {!showIdentityControls && <small className="dancer-setup-photo-hint">Your first photo becomes your main photo and creates your avatar.</small>}
       {showIdentityControls && <details open={!onboarding || mainNeedsAttention} className="dancer-media-identity-controls" data-needs-attention={mainNeedsAttention || undefined}>
@@ -497,7 +501,7 @@ export default function DancerProfileWorkspace({
       <section className="dancer-workspace-card dancer-workspace-media" id="dancer-profile-video-library" aria-label="Video uploads and library">
         {onboarding && <h4>Videos <small>1–30 seconds</small> <small role="status" data-complete={videosReady || undefined}>
           {mediaError ? "Unavailable" : requirementProgress?.videos == null ? "Checking…" : videosReady
-            ? `✓ ${videoCount} added` : `${videoCount}/${MIN_DANCER_ONBOARDING_VIDEOS} required`}
+            ? `✓ ${videoCount} added` : `${videoCount}/${MIN_DANCER_ONBOARDING_VIDEOS} required · Extras optional`}
         </small></h4>}
       <div className="dancer-section-uploader dancer-builder-video-uploader" id="dancer-builder-video-upload">{videoContent}</div>
       </section>

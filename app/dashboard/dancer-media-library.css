@@ -210,19 +210,15 @@ body.dancr-button-system main#dancer-dashboard .dancer-profile-workspace .dancer
     box-shadow:0 1px 4px #0005; font-size:clamp(9px,9.5cqw,11px) !important; font-weight:600; line-height:1.2;
     white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-align:center;
   }
-  /* The label shares the bottom row with the menu. Measure compact labels
-     against the space left over after the menu's 44px tap target. */
+  /* Signup actions live in the preview, leaving the bottom row for status. */
   html body.dancr-button-system #dancer-dashboard .dancer-setup-media .profile-upload-preview > .dancer-media-status-badge[data-text] {
-    bottom:0; right:44px;
+    bottom:0; right:0;
   }
   html body.dancr-button-system #dancer-dashboard .dancer-setup-media .dancer-media-status-badge[data-text] > summary {
     position:static; width:100%; padding:0 !important;
   }
-  html body.dancr-button-system #dancer-dashboard .dancer-setup-media .dancer-media-status-badge[data-text] > div {
-    right:-38px;
-  }
   html body.dancr-button-system #dancer-dashboard .dancer-setup-media .dancer-media-status-badge[data-text] .dancer-media-status-face {
-    position:absolute; left:4px; bottom:10px; max-width:100%;
+    position:absolute; left:4px; bottom:10px; max-width:calc(100% - 8px);
     padding:2px 4px; border:0; border-radius:6px; background:rgba(0,0,0,.72); color:#fff; box-shadow:none;
     font-size:clamp(10px,9cqw,11px) !important; font-weight:500; letter-spacing:-.015em;
   }
@@ -297,14 +293,13 @@ body.dancr-button-system main#dancer-dashboard .dancer-profile-workspace .dancer
     box-sizing:border-box !important; border:2px solid var(--dancr-color-danger) !important;
   }
   .dancer-media-slot-progress .dancer-upload-progress { width:100%; height:4px; }
-  /* The progress track hugs the bottom edge. Keep errors and their retry
-     buttons in the larger area above the menu. */
+  .dancer-setup-media .dancer-media-slot-progress { bottom:0; }
   .dancer-setup-media .dancer-media-slot-progress:has(> .dancer-upload-progress) {
     bottom:0; gap:0; padding:12px 0 0; border-radius:0 0 8px 8px; overflow:hidden;
     pointer-events:none; text-align:left; font-size:10px; line-height:1.3;
   }
   .dancer-setup-media .dancer-media-slot-progress > [role="status"]:has(+ .dancer-upload-progress) {
-    margin:0 34px 8px 4px; white-space:nowrap; text-overflow:ellipsis; overflow:hidden;
+    margin:0 4px 8px; white-space:nowrap; text-overflow:ellipsis; overflow:hidden;
   }
   .dancer-setup-media .dancer-media-slot-progress > .dancer-upload-progress {
     height:4px !important; margin-top:0 !important; border-radius:0;
