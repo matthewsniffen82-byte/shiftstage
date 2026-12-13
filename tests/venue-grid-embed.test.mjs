@@ -76,7 +76,8 @@ test("the embed document starts with the saved club accent and ignores URL color
 test("embed API locks venue, city and Working Now even when query filters are tampered with", async () => {
   const other = { ...dancer, id: "other", venueId: "another-club" };
   const offline = { ...dancer, id: "offline" };
-  const fixture = apiFixture({ page: { dancers: [{ ...dancer, shiftEndsAt: "private deadline", socialLinks: ["private"] }, other, offline], tonightDancers: [dancer, other], nextCursor: "next" } });
+  const cached = { ...dancer, inClubRequests: true, shiftEndsAt: "private deadline", socialLinks: ["private"] };
+  const fixture = apiFixture({ page: { dancers: [cached, other, offline], tonightDancers: [cached, other], nextCursor: "next" } });
   const response = await fixture.get("?city=Miami&venue=another-club&filter=all&scope=all");
   assert.equal(JSON.stringify(fixture.calls), JSON.stringify([{ city: "Las Vegas", venueId: venue.id, filter: "now", cursor: "", venueEmbed: true }]));
   const body = await response.json();
@@ -452,6 +453,13 @@ test("embedded profile endpoint rechecks public visibility, venue and current wo
       assert.equal(contentReads, 0);
     }
   }
+});
+
+test("embed refreshes omit cached request eligibility from both media and its revision", () => {
+  const cached = { ...publicProfile, inClubRequests: true };
+  const media = embedMedia.venueEmbedMediaSnapshot(cached, []);
+  assert.equal("inClubRequests" in media.profile, false);
+  assert.equal(embedMedia.venueEmbedMediaRevision(cached, []), embedMedia.venueEmbedMediaRevision(publicProfile, []));
 });
 
 test("media checks detect photo and video withdrawal while the dancer remains present", async () => {
