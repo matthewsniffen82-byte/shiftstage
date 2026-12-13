@@ -17,6 +17,7 @@ import { deferMediaLoad } from "@/src/lib/defer-media-load";
 import { BROWSER_AUTH_SESSION_KEY, isCurrentBrowserSession, persistRefreshedBrowserAuthSession, readBrowserAuthSession } from "@/src/lib/dancr/browser-session";
 import { ACCESS_TERMS_HREF, TABLE_REQUEST_NOTICE } from "@/src/lib/dancr/access-terms";
 import { DEFAULT_GUEST_ACCENT, venueGuestTheme } from "@/src/lib/dancr/venue-guest-theme";
+import { guestAccentMatrix, mountGuestDisplay } from "@/src/lib/dancr/venue-guest-display";
 import TableRequestConsent from "./TableRequestConsent";
 
 type Dancer = { id: string; stageName: string; workingUntil: string; avatarRevision: string; mainPhotoId: string | null; mainPhotoRevision: string; avatarPhotoFocalX?: number; avatarPhotoFocalY?: number; requestStatus?: "pending" | "acknowledged" | null; requestId?: string | null };
@@ -180,31 +181,11 @@ function VenueBrandLogo({ url, name, embed = false }: { url: string; name: strin
   return <h1 className="ir-venue-identity">{failed ? name : <img className="ir-venue-logo" src={url} alt={name} width={208} height={76} decoding="async" referrerPolicy="no-referrer" onError={() => setFailed(true)} />}</h1>;
 }
 
-// Use the original alpha mask, but supply the club's validated RGB values at
-// compositing time. Samsung can halve the brightness of even a PNG background.
-function guestAccentMatrix(accent: string) {
-  const [r, g, b] = [1, 3, 5].map(offset => parseInt(accent.slice(offset, offset + 2), 16) / 255);
-  return `0 0 0 0 ${r}  0 0 0 0 ${g}  0 0 0 0 ${b}  0 0 0 1 0`;
-}
-
 function paintGuestRoster(root: HTMLDivElement | null) {
   if (!root) return;
-  const doc = root.ownerDocument;
-  if (!doc.documentElement.matches(".is-android, .is-samsung-browser")) return;
-  const canvas = doc.createElement("canvas");
-  canvas.width = canvas.height = 1;
-  let paint: CanvasRenderingContext2D | null;
-  try {
-    paint = canvas.getContext("2d");
-  } catch {
-    return;
-  }
-  if (!paint) return;
-
   // The neutral background tiles lose half their brightness in forced dark mode.
   const surfaces = { ground: [11, 11, 13], panel: [24, 24, 24], control: [44, 44, 44] };
-  const applySurfaces = (dimmed: boolean) => {
-    root.toggleAttribute("data-guest-dimmed", dimmed);
+  const stop = mountGuestDisplay(root, (canvas, paint, dimmed) => {
     try {
       const samples = Object.entries(surfaces).map(([name, channels]) => {
         paint.fillStyle = `rgb(${channels.map(value => dimmed ? value * 2 : value).join(",")})`;
@@ -217,33 +198,10 @@ function paintGuestRoster(root: HTMLDivElement | null) {
     } catch {
       // Keep the normal CSS surfaces when privacy settings block canvas export.
     }
-  };
-
-  // Samsung Internet can force dark rendering without reporting a dark scheme.
-  // Check a local white vector swatch, never a club logo or a guest's photos.
-  const probe = doc.createElement("img");
-  const measure = () => {
-    if (!probe.complete || !probe.naturalWidth || doc.hidden) return;
-    try {
-      paint.clearRect(0, 0, 1, 1);
-      paint.drawImage(probe, 0, 0, 1, 1);
-      const [r, g, b, a] = paint.getImageData(0, 0, 1, 1).data;
-      const dimmed = Math.max(r, g, b) < 235;
-      if (a === 255 && dimmed !== root.hasAttribute("data-guest-dimmed")) applySurfaces(dimmed);
-    } catch {
-      // Leave photos at their normal exposure if the probe cannot be read.
-    }
-  };
-  applySurfaces(false);
-  if (doc.documentElement.matches(".is-samsung-browser")) {
-    probe.onload = measure;
-    probe.src = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"><rect width="1" height="1" fill="white"/></svg>');
-    doc.addEventListener("visibilitychange", measure);
-  }
+  });
+  if (!stop && !root.hasAttribute("data-guest-paint")) return;
   return () => {
-    probe.onload = null;
-    doc.removeEventListener("visibilitychange", measure);
-    root.removeAttribute("data-guest-dimmed");
+    stop?.();
     root.removeAttribute("data-guest-paint");
     for (const name of Object.keys(surfaces)) root.style.removeProperty(`--ir-paint-${name}`);
   };

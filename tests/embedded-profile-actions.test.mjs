@@ -127,6 +127,39 @@ test("embed loads the shared portrait footer styles and only customizes its metr
   assert.equal(value(entry, 'box-shadow').important, true);
 });
 
+test("Android color fixes stay on branded profile photos, icons and available Free Entry actions", () => {
+  const css = postcss.parse(readFileSync(new URL('../app/embed/venues/[slug]/dancers/[dancerSlug]/embedded-profile.css', import.meta.url), 'utf8'));
+  const filters = new Map();
+  css.walkDecls('filter', decl => {
+    const rule = decl.parent;
+    assert.ok(decl.important);
+    assert.equal(rule.parent.params, 'dancr-palette.venue-profile');
+    assert.equal(rule.parent.parent.params, 'screen and (forced-colors: none)');
+    assert.match(rule.selector, /\.venue-embed-profile-page/);
+    filters.set(decl.value, rule.selector);
+  });
+  const face = filters.get('url("#venue-profile-accent")');
+  const label = filters.get('var(--venue-profile-label-filter, none)');
+  for (const selector of [face, label]) {
+    assert.match(selector, /:is\(\.free-entry-cta, \.profile-media-entry\):enabled:not\(\[aria-disabled="true"\], \.is-unavailable\)/);
+  }
+  assert.match(face, /::before$/);
+  assert.match(label, /> :is\(\.free-entry-label, \.free-entry-cue\)$/);
+  const photos = filters.get('brightness(1.76) contrast(1.03)');
+  const icons = filters.get('brightness(1.42)');
+  for (const selector of [photos, icons]) {
+    assert.match(selector, /^html\.is-samsung-browser \.venue-embed-profile-page\[data-guest-dimmed\]/);
+  }
+  assert.ok(photos.includes('img.profile-featured-photo[data-image-state="ready"]'));
+  assert.ok(photos.includes('.profile-titlebar-avatar img'));
+  assert.ok(photos.includes('.profile-media-grid-item.is-photo img'));
+  assert.ok(photos.includes('[data-profile-photo-card] > img'));
+  assert.doesNotMatch(photos, /video|poster/);
+  assert.ok(icons.includes('.public-profile-close > svg'));
+  assert.ok(icons.includes('[data-profile-action-icon="calendar"]'));
+  assert.ok(icons.includes('.profile-media-tab-icon'));
+});
+
 test("ordinary public profiles retain Follow, Share and their venue page link", () => {
   const html = renderToStaticMarkup(h(profileComponent, { profile, tvVideos: [] }));
   assert.match(html, /data-follow-control="text"/);

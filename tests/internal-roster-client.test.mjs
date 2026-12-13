@@ -8,6 +8,7 @@ import sharp from "sharp";
 import ts from "typescript";
 import * as accessTerms from "../src/lib/dancr/access-terms.ts";
 import * as guestTheme from "../src/lib/dancr/venue-guest-theme.ts";
+import * as guestDisplay from "../src/lib/dancr/venue-guest-display.ts";
 import * as venueBranding from "../src/lib/dancr/venue-branding.ts";
 import { newRequestTermsAcceptance } from "../src/lib/dancr/request-terms.ts";
 import { DEMO_TABLE_REQUEST_COUNT } from "../src/lib/dancr/venue-dashboard-demo.ts";
@@ -107,6 +108,7 @@ function harness(fetch, { token = "table-token", session = null, component = "In
       if (name === "./InternalFullProfile") return { InternalFullProfile: () => null };
       if (name === "@/src/lib/dancr/access-terms") return accessTerms;
       if (name === "@/src/lib/dancr/venue-guest-theme") return guestTheme;
+      if (name === "@/src/lib/dancr/venue-guest-display") return guestDisplay;
       if (name === "@/src/lib/dancr/venue-branding") return venueBranding;
       if (name === "@/src/lib/dancr/venue-dashboard-demo") return { DEMO_TABLE_REQUEST_COUNT };
       if (name === "@/src/lib/dancr/venue-operations") return { notifyVenueOperationsChanged() {} };
