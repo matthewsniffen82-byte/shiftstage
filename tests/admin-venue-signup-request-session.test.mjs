@@ -30,10 +30,10 @@ test("admin venue signup reviews retain validation, recovery, and duplicate-subm
   assert.match(venueSignupRequestQueue, /signal: review\.controller\.signal/);
   assert.match(venueSignupRequestQueue, /function isCurrentVenueSignupReview/);
   assert.match(venueSignupRequestQueue, /function finishVenueSignupReview/);
-  assert.match(venueSignupRequestQueue, /fallbackMessage: "Unable to review the venue request\."/);
-  assert.match(venueSignupRequestQueue, /decision === "rejected" && !notes/);
+  assert.match(venueSignupRequestQueue, /fallbackMessage: "Unable to review the club request\."/);
+  assert.match(venueSignupRequestQueue, /decision === "rejected" && !applicantFeedback/);
   assert.match(venueSignupRequestQueue, /catch \(error\)[\s\S]*?error instanceof Error \? error\.message/);
   assert.match(venueSignupRequestQueue, /finally \{[\s\S]*?finishVenueSignupReview\(review\)/);
-  assert.equal((venueSignupRequestQueue.match(/disabled=\{Boolean\(busyRequestId\) \|\| archiving\}/g) || []).length, 5);
+  assert.equal((venueSignupRequestQueue.match(/disabled=\{Boolean\(busyRequestId\) \|\| archiving\}/g) || []).length, 6);
   assert.match(venueSignupRequestQueue, /onContinueSetup\(approvedVenue\.id\)/);
 });

@@ -52,9 +52,10 @@ export async function removeUnsubmittedRequestManager(client: SupabaseClient, us
 
 export async function getVenueRequestForManager(client: SupabaseClient, userId: string) {
   const { data, error } = await client.from("venue_signup_requests")
-    .select("id, venue_name, status, matched_venue_id, submitted_at, reviewed_at")
+    .select("id, venue_name, status, matched_venue_id, submitted_at, reviewed_at, applicant_feedback")
     .eq("requester_user_id", userId).maybeSingle();
   if (error) throw error;
   return data ? { id: data.id, venueName: data.venue_name, status: data.status, venueId: data.matched_venue_id,
-    submittedAt: data.submitted_at, reviewedAt: data.reviewed_at } : null;
+    submittedAt: data.submitted_at, reviewedAt: data.reviewed_at,
+    applicantFeedback: data.status === "rejected" ? data.applicant_feedback || null : null } : null;
 }

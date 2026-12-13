@@ -20,7 +20,7 @@ function name(value: any) { const person = Array.isArray(value) ? value[0] : val
 
 export async function getClubApprovalHistory(admin: SupabaseClient, input: ReturnType<typeof clubApprovalHistoryQuery>) {
   let query = admin.from("venue_signup_requests")
-    .select("id,venue_name,city,state,status,contact_name,login_email,requester_user_id,matched_venue_id,submitted_at,reviewed_at,review_notes,reviewer:app_users!venue_signup_requests_reviewed_by_fkey(display_name,email)", { count: "exact" })
+    .select("id,venue_name,city,state,status,contact_name,login_email,requester_user_id,matched_venue_id,submitted_at,reviewed_at,review_notes,applicant_feedback,reviewer:app_users!venue_signup_requests_reviewed_by_fkey(display_name,email)", { count: "exact" })
     .in("status", input.status === "all" ? ["approved", "rejected"] : [input.status])
     .order("reviewed_at", { ascending: false }).order("id", { ascending: false });
   if (input.search) query = query.ilike("venue_name", `%${input.search.replace(/[\\%_]/g, char => `\\${char}`)}%`);
@@ -36,7 +36,7 @@ export async function getClubApprovalHistory(admin: SupabaseClient, input: Retur
   return { page: input.page, total: result.count || 0, hasMore: (input.page + 1) * PAGE_SIZE < (result.count || 0),
     requests: rows.map(row => ({ id: row.id, venueName: row.venue_name, city: row.city, state: row.state, status: row.status,
       contactName: row.contact_name, loginEmail: row.login_email, venueId: row.matched_venue_id,
-      submittedAt: row.submitted_at, reviewedAt: row.reviewed_at, reviewNotes: row.review_notes, reviewedBy: name(row.reviewer),
+      submittedAt: row.submitted_at, reviewedAt: row.reviewed_at, reviewNotes: row.review_notes, applicantFeedback: row.applicant_feedback, reviewedBy: name(row.reviewer),
       canResend: row.status === "approved" && Boolean(row.login_email && row.requester_user_id && row.matched_venue_id),
       resends: (activity.data || []).filter(event => event.target_id === row.id).slice(0, 5).map(event => ({
         id: event.id, at: event.created_at, by: name(event.actor),

@@ -7,11 +7,13 @@ import ts from 'typescript';
 const jsx = (type, props) => ({ type, props });
 const nodes = node => node && typeof node === 'object' ? [node, ...[node.props?.children].flat(Infinity).flatMap(nodes)] : [];
 const copy = node => typeof node === 'string' ? node : Array.isArray(node) ? node.map(copy).join(' ') : node && typeof node === 'object' ? copy(node.props?.children) : '';
-function panel(profile, deals = [], role = "owner", hash = "#venue-publication") {
+function panel(profile, deals = [], role = "owner", hash = "#venue-publication", welcome = false) {
   const exports = {};
+  let stateIndex = 0;
   const deps = {
     '../components/dashboard-help-scope': { useDashboardHelpArea() {}, DashboardHelpArea: 'HelpArea' },
     './VenueContactsSection': { default: 'VenueContactsSection' },
+    './useVenueAnalytics': { useVenueAnalytics: () => ({ analytics: null, status: '' }) },
     './useVenueOperations': { useVenueOperations: () => ({ operations: {}, error: null }) },
     './useVenueApprovalCompletion': { useVenueApprovalCompletion() {} },
     '@/src/lib/dancr/venue-dashboard-demo': { isVenueDashboardDemo: () => false },
@@ -22,12 +24,12 @@ function panel(profile, deals = [], role = "owner", hash = "#venue-publication")
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX },
   }).outputText, { exports, Date, window:{location:{hash}}, require(name) {
     if (name === 'react/jsx-runtime') return { jsx, jsxs: jsx };
-    if (name === 'react') return { useState: initial => [typeof initial === 'function' ? initial() : initial, () => {}], useEffect() {}, useRef: value => ({ current:value }) };
+    if (name === 'react') return { useState: initial => [stateIndex++ === 2 && welcome ? profile.id : typeof initial === 'function' ? initial() : initial, () => {}], useEffect() {}, useRef: value => ({ current:value }) };
     if (name === 'next/dynamic') return { default: loader => loader.toString().match(/\.\/(\w+)/)[1] };
     return deps[name] || new Proxy({}, { get: () => 'Stub' });
   }});
   const tree = exports.VenuePanel({ profile, venueDeals: deals, dealRequests: [], initialAffiliations: [], workingNow: [],
-    venueAccess: { role, permissions: ['view_team','view_roster','request_nfc_support'] }, supportThreads: [],
+    venueAccess: { role, permissions: ['view_team','view_roster','request_nfc_support',...(role === 'staff' ? [] : ['manage_profile','manage_roster','view_nfc',...(role==='owner'?['manage_team']:[])])] }, supportThreads: [],
     analyticsPeriod:'tonight', isRefreshing:false, refreshedAt:'2026-10-30' });
   return { tree, nodes:nodes(tree), text:copy(tree) };
 }
@@ -73,6 +75,22 @@ function visibilityAction(confirm, receipt) {
   });
   return {run:visible=>exports.changeVenueVisibility({id:'club',name:'Test Club'},visible),calls,states};
 }
+test('the final action requires loaded deal terms and the right permissions', () => {
+  const ready = {...club,pageReviewStatus:'venue_review'};
+  const button=p=>p.nodes.find(n=>n.type==='button' && copy(n)==='Approve & make live');
+  assert.equal(button(panel(ready)).props.disabled,true);
+  assert.equal(button(panel(ready,[{isActive:true}])).props.disabled,false);
+  assert.equal(button(panel(ready,[{isActive:true}],'staff')),undefined);
+});
+test('the welcome shortcuts follow club permissions and only show after publication', () => {
+  const published={...club,isActive:true,pageReviewStatus:'published'};
+  const deals=[{isActive:true}];
+  const section=role=>panel(published,deals,role,'#venue-publication',true).nodes.find(n=>n.props?.className==='club-welcome');
+  const links=nodes(section('owner')).map(node=>node.props?.href);
+  for (const link of ['/venues/test-club','#venue-team','#venue-approvals','#venue-nfc-tags','#venue-website-grid','/guides']) assert.ok(links.includes(link),link);
+  assert.doesNotMatch(copy(section('manager')),/Invite your management team/);
+  assert.doesNotMatch(panel(published,deals).text,/Your club is live!/);
+});
 test('canceling Hide club leaves the listing untouched', async () => {
   const f=visibilityAction(false); await f.run(false); assert.deepEqual(f.calls,[]);
 });

@@ -16,7 +16,7 @@ function compile(source, dependencies = {}) {
   return exports;
 }
 const policy = compile(read('src/lib/dancr/password-policy.ts'));
-const input = { loginEmail: ' Manager@Example.com ', password: ' Exact1! ', confirmPassword: ' Exact1! ', venueName: 'Test Club', streetAddress: '123 Test Street', city: 'Las Vegas', state: 'NV', postalCode: '89101', contactName: 'Test Manager', contactTitle: 'Owner', contactPhone: '702-555-0123', authorizedToRepresentVenue: true };
+const input = { loginEmail: ' Manager@Example.com ', password: ' Exact1! ', confirmPassword: ' Exact1! ', venueName: 'Test Club', streetAddress: '123 Test Street', city: 'Las Vegas', state: 'NV', postalCode: '89101', contactName: 'Test Manager', contactTitle: 'Owner', contactPhone: '702-555-0123', publicPhone: '702-555-0140', authorizedToRepresentVenue: true };
 function managerModule(provision = async () => {}) {
   return compile(read('src/lib/dancr/venue-request-account.ts'), {
     './password-policy': policy, './account-provisioning': { provisionAppAccount: provision },
@@ -49,6 +49,7 @@ function requestFixture({ insertError = null, duplicate = false, committed = fal
   const calls = [], removed = [], rows = [];
   const helpers = managerModule();
   const service = compile(read('src/lib/dancr/venue-signup-requests.ts'), {
+    './markets': compile(read('src/lib/dancr/markets.ts')),
     './public-request-rate-limit': { enforcePublicRequestRateLimit: async () => {} },
     './venue-request-account': { ...helpers, createRequestManager: async (_c, value) => { calls.push(value); return 'new-manager'; }, removeUnsubmittedRequestManager: async (_c, id) => { removed.push(id); } },
     './venue-claims': { hashVenueClaimRequestIp: () => 'a'.repeat(64) },
@@ -62,13 +63,16 @@ function requestFixture({ insertError = null, duplicate = false, committed = fal
       single: async () => ({ data: { id: 'request', ...inserted }, error: insertError }),
     }; return q;
   } };
-  return { calls, removed, rows, submit: () => service.createVenueSignupRequest(client, input, '127.0.0.1', new Request('https://www.mydancr.com/api/venue/signup-requests')) };
+  return { calls, removed, rows, submit: (patch = {}) => service.createVenueSignupRequest(client, { ...input, ...patch }, '127.0.0.1', new Request('https://www.mydancr.com/api/venue/signup-requests')) };
 }
 test('saved requests bind the manager without storing password fields', async () => {
   const f = requestFixture(); const result = await f.submit();
   assert.equal(result.requesterUserId, 'new-manager');
   assert.equal(result.loginEmail, 'manager@example.com');
   assert.equal(f.rows[0].contact_email, result.loginEmail);
+  assert.equal(f.rows[0].contact_phone, input.contactPhone);
+  assert.equal(f.rows[0].public_phone, input.publicPhone);
+  assert.notEqual(result.publicPhone, result.contactPhone);
   assert.equal('password' in f.rows[0], false);
   assert.equal('confirmPassword' in f.rows[0], false);
   assert.equal(f.removed.length, 0);
@@ -80,6 +84,46 @@ test('failed request persistence removes its new login, and duplicates never cre
   const d = requestFixture({ duplicate: true });
   await assert.rejects(d.submit(), /already waiting/);
   assert.equal(d.calls.length, 0);
+});
+test('unsupported markets, mismatched states and invalid listing fields fail before creating a login', async () => {
+  for (const patch of [{city:'Portland'}, {state:'FL'}, {publicPhone:''}, {publicPhone:'call manager'}, {postalCode:'abcde'}]) {
+    const f = requestFixture();
+    await assert.rejects(f.submit(patch), /city|phone|ZIP/);
+    assert.equal(f.calls.length,0);
+    assert.equal(f.rows.length,0);
+  }
+  const f = requestFixture();
+  await f.submit({city:' miAMI ',state:'fl',postalCode:'33132'});
+  assert.equal(f.rows[0].city,'Miami');
+  assert.equal(f.rows[0].state,'FL');
+});
+test('rejection sends only the explicit feedback through the manager status query', async () => {
+  let selected;
+  const client={from() {const q={
+    select(fields){ selected=fields;return q; },eq(){return q;},
+    maybeSingle:async()=>({data:{id:'request',status:'rejected',applicant_feedback:'Please verify the street address.',review_notes:'Internal only'}}),
+  };return q;}};
+  const result=await managerModule().getVenueRequestForManager(client,'manager');
+  assert.equal(result.applicantFeedback,'Please verify the street address.');
+  assert.doesNotMatch(selected,/review_notes/);
+  assert.doesNotMatch(JSON.stringify(result),/Internal only/);
+});
+test('declining an application keeps the applicant explanation independent of admin notes', async () => {
+  const rpc=[];
+  const client = {
+    from(){const q={select(){return q;},eq(){return q;},maybeSingle:async()=>({data:{id:'request'}})};return q;},
+    async rpc(name,params){rpc.push({name,params});return {data:{request:{id:'request',status:'rejected'}}};},
+  };
+  const service = compile(read('src/lib/dancr/venue-signup-requests.ts'), {
+    './admin-venue-registration':compile(read('src/lib/dancr/admin-venue-registration.ts')),
+  });
+  const decision={requestId:'request',adminId:'admin',decision:'rejected',notes:'Internal case note'};
+  await assert.rejects(service.reviewVenueSignupRequest(client,decision),/what the club needs to correct/);
+  assert.equal(rpc.length,0);
+  await service.reviewVenueSignupRequest(client,{...decision,applicantFeedback:'Confirm your address.'});
+  assert.equal(rpc[0].name,'reject_club_application');
+  assert.equal(rpc[0].params.p_notes,decision.notes);
+  assert.equal(rpc[0].params.p_feedback,'Confirm your address.');
 });
 test('pending managers can sign in but cannot manage any venue', async () => {
   const auth = compile(read('app/api/auth/route.ts') + '\nexport { authResponse };', {
@@ -96,7 +140,7 @@ test('pending managers can sign in but cannot manage any venue', async () => {
       maybeSingle: async () => ({ data: table === 'app_users' ? { id: 'pending', role: 'venue', account_state: 'active' } : null }) };
     return q;
   } };
-  await assert.rejects(access.requireVenueAccess(client, 'pending', 'manage_profile'), /active venue account is required/);
+  await assert.rejects(access.requireVenueAccess(client, 'pending', 'manage_profile'), /active club account is required/);
 });
 test('approval emails the existing login and never exposes a reusable access code', async () => {
   const messages = [];
@@ -203,5 +247,5 @@ test('venue validation errors reach the applicant without exposing internal erro
   const send = () => route.POST(new Request('https://mydancr.com/api/venue/signup-requests', { method: 'POST', body: JSON.stringify(input) }));
   let response = await send(); assert.equal(response.status, 400); assert.equal((await response.json()).error, failure.message);
   failure = new Error('Private database information');
-  response = await send(); assert.equal(response.status, 500); assert.equal((await response.json()).error, 'Unable to submit the venue request.');
+  response = await send(); assert.equal(response.status, 500); assert.equal((await response.json()).error, 'Unable to submit the club request.');
 });

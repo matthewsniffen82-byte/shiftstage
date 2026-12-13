@@ -298,6 +298,10 @@
       else market.venues.push(venue);
       market.stats.venues = market.venues.filter((item) => !item.hidden).length;
       citySelect.value = previewCity;
+      const version = params.get("preview_version");
+      if (isAdminSession() && profile.id === venueId && data.publication?.isReady && /^[a-z0-9]{1,8}$/.test(version || "")) {
+        try { localStorage.setItem("club-preview:" + venueId, version); } catch {}
+      }
       return venue;
     }
 

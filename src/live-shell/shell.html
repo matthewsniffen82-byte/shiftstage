@@ -517,27 +517,38 @@
             <div class="rule-note auth-status" id="venueAuthStatus" role="status" aria-live="polite" aria-atomic="true" hidden></div>
           </form>
           <form class="auth-form venue-request-form" id="venueRequestForm" data-auth-view="venue-request" novalidate hidden>
-            <div class="auth-signup-guidance">
-              <p>Submit your club details and create your manager login. Confirm your email, then wait for club approval.</p>
-              <p>Your club stays private until an approved manager finishes the page and chooses to publish it.</p>
+            <div class="club-steps" tabindex="-1" id="clubStepHeader">
+              <strong id="clubStepLabel" aria-live="polite">Step 1 of 3 · Club details</strong>
+              <progress id="clubStepProgress" aria-labelledby="clubStepLabel" value="1" max="3"></progress>
             </div>
-            <section class="venue-request-section" aria-labelledby="venueRequestVenueHeading">
+            <section class="venue-request-section" data-club-step="1" aria-labelledby="venueRequestVenueHeading">
               <div class="venue-request-section-head">
-                <span>Club</span>
-                <strong id="venueRequestVenueHeading">Public business details</strong>
+                <strong id="venueRequestVenueHeading">Get your club on MyDancr</strong>
               </div>
+              <p>We’ll verify your business, prepare your page, add your logo and set up your Club Deal. You review everything before it goes live.</p>
               <div class="venue-request-grid">
+                <div class="field wide">
+                  <label for="venueRequestCity">Club city</label>
+                  <select id="venueRequestCity" name="city" autocomplete="address-level2" required>
+                    <option value="" disabled selected>Choose a supported city</option>
+                    <option data-state="NV">Las Vegas</option>
+                    <option data-state="FL">Miami</option>
+                    <option data-state="GA">Atlanta</option>
+                    <option data-state="NY">New York</option>
+                  </select>
+                  <small>Applications are open in these four cities. <a href="mailto:support@mydancr.com?subject=New%20club%20city">Request another city</a></small>
+                </div>
                 <div class="field wide">
                   <label for="venueRequestName">Club name</label>
                   <input id="venueRequestName" name="venueName" type="text" autocomplete="organization" minlength="2" maxlength="160" required>
                 </div>
                 <div class="field wide">
                   <label for="venueRequestAddress">Public street address</label>
-                  <input id="venueRequestAddress" name="streetAddress" type="text" autocomplete="street-address" minlength="5" maxlength="240" required>
-                </div>
-                <div class="field">
-                  <label for="venueRequestCity">City</label>
-                  <input id="venueRequestCity" name="city" type="text" autocomplete="address-level2" minlength="2" maxlength="120" required>
+                  <input id="venueRequestAddress" name="streetAddress" type="text" autocomplete="street-address" minlength="5" maxlength="240" placeholder="Street address or paste a full address" required>
+                  <button type="button" class="club-step-secondary" id="clubFindAddress">Suggest address &amp; ZIP</button>
+                  <small>Lookup sends only the public street, city and state to the U.S. Census Bureau.</small>
+                  <label class="club-auto-address"><input id="clubSuggestAutomatically" type="checkbox"> Suggest automatically as I type</label>
+                  <div id="clubAddressResults" role="status"></div>
                 </div>
                 <div class="field" id="venueRequestStateField">
                   <label id="venueRequestStateLabel" for="venueRequestState">State</label>
@@ -603,7 +614,12 @@
                 </div>
                 <div class="field">
                   <label for="venueRequestPostalCode">ZIP code</label>
-                  <input id="venueRequestPostalCode" name="postalCode" type="text" inputmode="numeric" autocomplete="postal-code" minlength="3" maxlength="16" required>
+                  <input id="venueRequestPostalCode" name="postalCode" type="text" inputmode="numeric" autocomplete="postal-code" pattern="[0-9]{5}(-[0-9]{4})?" minlength="5" maxlength="10" required>
+                </div>
+                <div class="field wide">
+                  <label for="venueRequestPublicPhone">Public club phone</label>
+                  <input id="venueRequestPublicPhone" name="publicPhone" type="tel" inputmode="tel" autocomplete="work tel" minlength="7" maxlength="40" required>
+                  <small>Shown to customers on the club page.</small>
                 </div>
                 <div class="field">
                   <label for="venueRequestWebsite">Club website <span aria-hidden="true">·</span> optional</label>
@@ -611,10 +627,10 @@
                 </div>
               </div>
             </section>
-            <section class="venue-request-section" aria-labelledby="venueRequestContactHeading">
+            <section class="venue-request-section" data-club-step="2" aria-labelledby="venueRequestContactHeading" hidden>
               <div class="venue-request-section-head">
                 <span>Authorized contact</span>
-                <strong id="venueRequestContactHeading">Who MyDancr should verify</strong>
+                <strong id="venueRequestContactHeading">Who should we contact?</strong>
               </div>
               <div class="venue-request-grid">
                 <div class="field">
@@ -626,8 +642,9 @@
                   <input id="venueRequestContactTitle" name="contactTitle" type="text" autocomplete="organization-title" minlength="2" maxlength="120" placeholder="Owner, general manager…" required>
                 </div>
                 <div class="field">
-                  <label for="venueRequestContactPhone">Business phone</label>
+                  <label for="venueRequestContactPhone">Private verification phone</label>
                   <input id="venueRequestContactPhone" name="contactPhone" type="tel" inputmode="tel" autocomplete="off" minlength="7" maxlength="40" required>
+                  <small>Only for MyDancr to verify your request. This field stays private.</small>
                 </div>
                 <div class="field wide">
                   <label for="venueRequestMessage">Anything the review team should know <span aria-hidden="true">·</span> optional</label>
@@ -635,11 +652,11 @@
                 </div>
               </div>
             </section>
-            <section class="venue-request-section" aria-labelledby="venueRequestLoginHeading">
+            <section class="venue-request-section" data-club-step="3" aria-labelledby="venueRequestLoginHeading" hidden>
               <div class="venue-request-section-head">
                 <strong id="venueRequestLoginHeading">Manager login</strong>
               </div>
-              <p>Confirm your email to submit your club for approval.</p>
+              <p>Confirm your email, then wait for club approval. You’ll use this same login to review your page.</p>
               <div class="venue-request-grid">
                 <div class="field wide">
                   <label for="venueRequestLoginEmail">Email</label>
@@ -675,12 +692,15 @@
               Company fax
               <input id="venueRequestCompanyFax" name="companyFax" type="text" tabindex="-1" autocomplete="off">
             </label>
-            <label class="venue-request-consent">
+            <label class="venue-request-consent" data-club-step="3" hidden>
               <input id="venueRequestAuthorization" name="authorizedToRepresentVenue" type="checkbox" required>
               <span>I’m authorized to represent this club, and the details above are accurate.</span>
             </label>
-            <button class="action-btn venue-request-submit" id="venueRequestSubmit" type="submit">Send club request</button>
-            <div class="venue-request-privacy">MyDancr uses these details only to verify the business and contact you about club access. <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a></div>
+            <div class="club-step-actions">
+              <button type="button" id="clubStepBack" class="club-step-secondary" hidden>Back</button>
+              <button class="action-btn venue-request-submit" id="venueRequestSubmit" type="submit">Continue</button>
+            </div>
+            <div class="venue-request-privacy">Only approved public club details appear on your listing. <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a></div>
             <a class="venue-request-back" href="/venue/confirm-email">Need another confirmation email?</a>
             <button class="venue-request-back" id="venueRequestBackBtn" type="button">Have an access code? Continue</button>
             <button class="auth-back-to-types" id="venueRequestBackToTypes" type="button">← Back to account types</button>

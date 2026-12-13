@@ -1,4 +1,21 @@
 @layer dancr-dashboard {
+  .dashboard-shell-venue .club-feedback {
+    border-left: 3px solid var(--dash-waiting); padding: 8px 12px; overflow-wrap: anywhere; white-space: pre-wrap;
+  }
+  .dashboard-shell-venue .club-welcome {
+    padding: var(--dash-pad); border: 1px solid var(--dash-edge); border-radius: var(--dash-radius);
+    background: var(--dash-card); display: grid; gap: 10px; scroll-margin-top: 100px;
+  }
+  .dashboard-shell-venue .club-welcome h2 { color: var(--dash-live) !important; margin: 0; }
+  .dashboard-shell-venue .club-welcome :is(p, .club-progress) { margin: 0; }
+  .dashboard-shell-venue .club-welcome nav { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr)); gap: 6px; }
+  .dashboard-shell-venue .club-welcome :is(a, button) {
+    display: flex; align-items: center; justify-content: space-between; min-height: 46px; padding: 10px 12px !important;
+    background: var(--dash-raised) !important; color: var(--dash-main) !important; border-radius: var(--dash-inset) !important;
+    font-size: 14px !important; line-height: 1.4; text-decoration: none; gap: 10px;
+  }
+  .dashboard-shell-venue .club-welcome nav a::after { content: "›"; font-size: 20px; }
+  .dashboard-shell-venue .club-welcome button { background: var(--dash-violet) !important; justify-content: center; color: #fff !important; }
   .venue-workspace-toolbar { background: var(--dancr-color-background) !important; }
   .venue-workspace-tabs > button .venue-workspace-tab-heading { flex: 0 0 auto; }
   .venue-workspace-tabs .venue-tab-count { top: 4px !important; right: 3px !important; }

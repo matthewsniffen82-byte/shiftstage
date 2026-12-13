@@ -31,7 +31,7 @@ import { isContentReviewVersion, type ContentReviewVersion } from "@/src/lib/dan
 import { isProfileReviewVersion } from "@/src/lib/dancr/profile-review-version";
 import { phoneTapCopy } from "@/src/lib/dancr/phone-tap-copy";
 import { payoutCopy } from "@/src/lib/dancr/payout-copy";
-import { findAvailableMyDancrCity, MYDANCR_AVAILABLE_CITIES } from "@/src/lib/dancr/markets";
+import { CLUB_MARKET_STATES, findAvailableMyDancrCity, MYDANCR_AVAILABLE_CITIES } from "@/src/lib/dancr/markets";
 import {
   CLUB_DEAL_OFFER_PRESETS,
   defaultClubDealOfferPreset,
@@ -46,7 +46,7 @@ const AdminVenueSubscriptions = dynamic(() => import("./AdminVenueSubscriptions"
 const AdminGuestOperations = dynamic(() => import("./AdminGuestOperations"));
 const AdminVenueColors = dynamic(() => import("./AdminVenueColors"));
 import AdminInternalNfcTables from "./AdminInternalNfcTables";
-import AdminClubSetupChecklist from "./AdminClubSetupChecklist";
+import AdminClubSetupChecklist, { clubPreviewVersion } from "./AdminClubSetupChecklist";
 import AdminClubApprovalHistory from "./AdminClubApprovalHistory";
 import AdminClubHoursFields from "./AdminClubHoursFields";
 import { clearAdminFormDrafts, loadAdminFormDraft, saveAdminFormDraft, type ClubPageDraft } from "./admin-form-drafts";
@@ -2799,6 +2799,7 @@ function VenueSignupRequestQueue({
   onActionConfirmed: (message: string) => void;
   onContinueSetup?: (venueId: string) => void;
 }) {
+  const [feedbackByRequest, setFeedbackByRequest] = useState<Record<string, string>>({});
   const [notesByRequest, setNotesByRequest] = useState<Record<string, string>>({});
   const [statusByRequest, setStatusByRequest] = useState<Record<string, string>>({});
   const [archiving, setArchiving] = useState(false);
@@ -2849,8 +2850,9 @@ function VenueSignupRequestQueue({
   async function reviewRequest(request: Record<string, unknown>, decision: "approved" | "rejected") {
     const requestId = asText(request.id);
     const notes = notesByRequest[requestId]?.trim() || "";
-    if (decision === "rejected" && !notes) {
-      setStatusByRequest((current) => ({ ...current, [requestId]: "Add a reason before rejecting this request." }));
+    const applicantFeedback = feedbackByRequest[requestId]?.trim() || "";
+    if (decision === "rejected" && !applicantFeedback) {
+      setStatusByRequest((current) => ({ ...current, [requestId]: "Enter a message for the club explaining what to correct." }));
       return;
     }
     if (decision === "rejected" && !window.confirm(`Reject ${asText(request.venueName) || "this club"}'s access request?`)) return;
@@ -2872,6 +2874,7 @@ function VenueSignupRequestQueue({
           requestId,
           decision,
           notes: notes || null,
+          applicantFeedback: decision === "rejected" ? applicantFeedback : null,
           confirmAgentReferral: decision === "approved" && Boolean(asText(request.referringAgentId)),
         }),
         fallbackMessage: "Unable to review the club request.",
@@ -2980,7 +2983,8 @@ function VenueSignupRequestQueue({
                   <div><dt>Contact</dt><dd>{asText(request.contactName)} · {asText(request.contactTitle)}</dd></div>
                   <div><dt>Business email</dt><dd><a href={`mailto:${asText(request.contactEmail)}`}>{asText(request.contactEmail)}</a></dd></div>
                   {request.loginEmail ? <div><dt>Manager login</dt><dd>{asText(request.loginEmail)} · Login already created</dd></div> : null}
-                  <div><dt>Business phone</dt><dd><a href={`tel:${asText(request.contactPhone)}`}>{asText(request.contactPhone)}</a></dd></div>
+                  <div><dt>Public club phone</dt><dd>{asText(request.publicPhone) || "Confirm with the club before listing"}</dd></div>
+                  <div><dt>Private verification phone</dt><dd><a href={`tel:${asText(request.contactPhone)}`}>{asText(request.contactPhone)}</a></dd></div>
                   {request.website ? <div><dt>Website</dt><dd><a href={asText(request.website)} target="_blank" rel="noopener noreferrer">Open website</a></dd></div> : null}
                   {request.message ? <div><dt>Request note</dt><dd>{asText(request.message)}</dd></div> : null}
                   {request.referringAgentId ? <div><dt>Agent referral</dt><dd>{asText(request.referringAgentName) || "Active sales agent"} · confirm this relationship before approval</dd></div> : null}
@@ -2990,18 +2994,26 @@ function VenueSignupRequestQueue({
                   <strong>{request.referringAgentId ? "Approval confirms the agent referral" : "Approval creates a private club workspace"}</strong>
                   <small>{request.referringAgentId
                     ? `Confirm that ${asText(request.referringAgentName) || "the listed sales agent"} introduced this club. Approval records the agent attribution and creates the private club workspace.`
-                    : "The club manager receives a one-time signup code and completes the club page. MyDancr reviews and publishes Club Deals included with the club subscription."}</small>
+                    : request.loginEmail ? "Approval unlocks the manager’s existing login and emails a dashboard link. Prepare the page and Club Deal, then send both to the club for final approval."
+                    : "This older application needs a one-time signup code. Once connected, the manager reviews the page and deal prepared by MyDancr."}</small>
                 </div>
                 <label>
-                  Review notes
+                  Internal review notes
                   <textarea
                     rows={3}
                     maxLength={2000}
                     value={notesByRequest[requestId] || ""}
                     onChange={(event) => setNotesByRequest((current) => ({ ...current, [requestId]: event.target.value }))}
-                    placeholder="Required when rejecting; optional internal note when approving"
+                    placeholder="Optional, visible only to MyDancr"
                     disabled={Boolean(busyRequestId) || archiving}
                   />
+                </label>
+                <label>
+                  Message to the club if rejected
+                  <textarea rows={2} maxLength={2000} disabled={Boolean(busyRequestId) || archiving}
+                    placeholder="Explain what needs correcting. Required for rejection."
+                    value={feedbackByRequest[requestId] || ""}
+                    onChange={event => setFeedbackByRequest(current => ({ ...current, [requestId]: event.target.value }))} />
                 </label>
                 <div className="venue-request-actions">
                   <button type="button" disabled={Boolean(busyRequestId) || archiving} onClick={() => reviewRequest(request, "approved")}>
@@ -3291,21 +3303,24 @@ function VenueManager({
       venue_id: asText(venue.id),
       venue_preview: "1",
       preview_source: "admin",
+      preview_version: clubPreviewVersion(venue, clubDeals),
     });
     return `/?${params.toString()}`;
   }
 
   function openSetupStep(venueId: string, step: string) {
     const row = document.getElementById(`admin-club-${venueId}`);
-    const target = row?.querySelector<HTMLElement>(`[data-setup-step="${step}"]`);
+    const target = row?.querySelector<HTMLElement>(`[data-setup-step="${step}"]`)
+      || (step === "application" ? row?.querySelector<HTMLElement>('[data-setup-step="page"]') : null);
     if (!target) return;
-    const disclosure = target.querySelector("details");
+    const disclosure = target.matches("details") ? null : target.querySelector("details");
     if (disclosure) disclosure.open = true;
     for (let parent: HTMLElement | null = target; parent && parent !== row; parent = parent.parentElement) {
       if (parent instanceof HTMLDetailsElement) parent.open = true;
     }
-    target.scrollIntoView({ block: "start", behavior: "smooth" });
-    target.querySelector<HTMLElement>("summary, input, button, a")?.focus({ preventScroll: true });
+    target.scrollIntoView({ block: "start", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    const control = target.matches("summary, input, button, a") ? target : target.querySelector<HTMLElement>(step === "publish" ? "button[data-send-review]" : "summary, input, button, a");
+    control?.focus({ preventScroll: true });
   }
 
   async function changeVenueVisibility(venue: Record<string, unknown>, visible: boolean) {
@@ -3438,7 +3453,7 @@ function VenueManager({
           const requirements = [
             { label: "Club details", complete: Boolean(asText(venue.name) && asText(venue.address) && availableCity && asText(venue.state)) },
             { label: "Public phone", complete: Boolean(asText(venue.phone)) },
-            { label: "Club hours", complete: Boolean(asText(venue.opens_at) && asText(venue.closes_at)) },
+            { label: "Club hours", complete: Boolean(asText(venue.opens_at) && asText(venue.closes_at) && asText(venue.timezone)) },
             { label: "Club logo", complete: Boolean(asText(venue.logo_image_url)) },
             { label: "Active Club Deal", complete: clubDeals.some(deal => asText(deal.venueId) === venueId && deal.isActive === true) },
           ];
@@ -3469,7 +3484,7 @@ function VenueManager({
               {reviewStatus === "changes_requested" && asText(venue.page_review_notes) ? (
                 <div className="venue-page-change-request"><strong>Club requested changes</strong><p>{asText(venue.page_review_notes)}</p>{venue.page_reviewed_at ? <small>{formatDate(venue.page_reviewed_at)}</small> : null}</div>
               ) : null}
-              {openedVenues[venueId] ? <AdminClubSetupChecklist venue={venue} pageReady={requirements.slice(0, 3).every(item => item.complete)} hasDeal={requirements[4].complete} onOpen={step => openSetupStep(venueId, step)} /> : null}
+              {openedVenues[venueId] ? <AdminClubSetupChecklist venue={venue} pageReady={requirements.slice(0, 2).every(item => item.complete)} hasDeal={requirements[4].complete} previewVersion={clubPreviewVersion(venue, clubDeals)} onOpen={step => openSetupStep(venueId, step)} /> : null}
               <nav className="admin-club-shortcuts" aria-label={`${asText(venue.name)} operations`}>
                 {([["visits", "VIP visits"], ["guests", "Guest list"], ["rides", "Ride requests"], ["results", "Results"]] as const).map(([section, label]) => <button key={section} type="button" disabled={controlsBusy} onClick={() => onOpenOperations(venueId, section)}>{label}</button>)}
               </nav>
@@ -3493,7 +3508,8 @@ function VenueManager({
                   <SubmissionValue label="Contact name" value={registration.contactName} />
                   <SubmissionValue label="Contact title" value={registration.contactTitle} />
                   <SubmissionValue label="Business email" value={registration.contactEmail} />
-                  <SubmissionValue label="Business phone" value={registration.contactPhone} />
+                  <SubmissionValue label="Private verification phone" value={registration.contactPhone} />
+                  <SubmissionValue label="Public club phone" value={registration.publicPhone} />
                   <SubmissionValue label="Manager login email" value={registration.loginEmail} />
                   <SubmissionValue label="Website" value={registration.website} />
                   {registration.message ? <SubmissionValue label="Signup note" value={registration.message} wide /> : null}
@@ -3547,7 +3563,14 @@ function VenueManager({
                   <label>Club name<input name="name" defaultValue={pageDraft?.name ?? asText(venue.name)} required readOnly={controlsBusy} /></label>
                   <label>Public address<input name="address" defaultValue={pageDraft?.address ?? asText(venue.address)} readOnly={controlsBusy} />{!asText(venue.address) && <small>Needed before approval</small>}</label>
                   <label>City
-                    <select name="city" defaultValue={pageDraft?.city ?? availableCity ?? ""} required disabled={controlsBusy}>
+                    <select name="city" defaultValue={pageDraft?.city ?? availableCity ?? ""} required disabled={controlsBusy} onChange={event => {
+                      const city = findAvailableMyDancrCity(event.currentTarget.value);
+                      const form = event.currentTarget.form;
+                      if (city && form) {
+                        (form.elements.namedItem("state") as HTMLInputElement).value = CLUB_MARKET_STATES[city];
+                        (form.elements.namedItem("timezone") as HTMLInputElement).value = city === "Las Vegas" ? "America/Los_Angeles" : "America/New_York";
+                      }
+                    }}>
                       <option value="" disabled>Select an available city</option>
                       {MYDANCR_AVAILABLE_CITIES.map(city => <option key={city} value={city}>{city}</option>)}
                     </select>
@@ -3562,7 +3585,7 @@ function VenueManager({
                     </select>
                     <small>Enables guest ride requests and the club’s transport inbox.</small>
                   </label>
-                  <label>Time zone<input name="timezone" defaultValue={pageDraft?.timezone ?? (asText(venue.timezone) || "America/Los_Angeles")} required readOnly={controlsBusy} /></label>
+                  <label data-setup-step="hours">Time zone<input name="timezone" defaultValue={pageDraft?.timezone ?? (asText(venue.timezone) || (availableCity && availableCity !== "Las Vegas" ? "America/New_York" : "America/Los_Angeles"))} required readOnly={controlsBusy} /></label>
                   <AdminClubHoursFields key={JSON.stringify([venue.opens_at, venue.closes_at, venue.open_days, venue.weekly_hours, hoursResetByVenue[venueId]])}
                     opensAt={pageDraft?.opensAt ?? asText(venue.opens_at)} closesAt={pageDraft?.closesAt ?? asText(venue.closes_at)} busy={controlsBusy}
                     openDays={pageDraft?.openDays !== undefined ? pageDraft.openDays.split(",").filter(Boolean).map(Number) : Array.isArray(venue.open_days) ? venue.open_days as number[] : undefined}
@@ -3607,13 +3630,13 @@ function VenueManager({
                     (document.getElementById(`venue-page-editor-${venueId}`) as HTMLFormElement | null)?.reset();
                     setUnsavedByVenue(current => ({ ...current, [venueId]: false }));
                   }}>Cancel changes</button></>}
-                  {!setupComplete ? <small>Save progress at any time. Send for approval when the page and deal are ready.</small> : null}
+                  {!setupComplete ? <small>Save changes before previewing. The preview shows the saved page and deal.</small> : null}
                   {statusByVenue[venueId] ? <p className="venue-status" role="status" aria-live="polite">{statusByVenue[venueId]}</p> : null}
-                  <a className="venue-page-preview-action" href={venuePagePreviewHref(venue)} rel="noopener noreferrer" target="_blank">Preview full customer page</a>
+                  <a data-setup-step="preview" className="venue-page-preview-action" href={venuePagePreviewHref(venue)} rel="noopener noreferrer" target="_blank">Preview full customer page</a>
                   {!setupComplete && reviewStatus !== "venue_approved" ? (
-                    <button type="button" disabled={controlsBusy || Boolean(commercialBusy || commercialDirty || unsavedByVenue[venueId]) || !isReady || !connectedManager} onClick={() => void sendVenuePageForReview(venue)}>{reviewStatus === "venue_review" ? "Resend club review" : "Send for approval"}</button>
+                    <button type="button" disabled={controlsBusy || Boolean(commercialBusy || commercialDirty || unsavedByVenue[venueId]) || !isReady || !connectedManager} data-send-review onClick={() => void sendVenuePageForReview(venue)}>{reviewStatus === "venue_review" ? "Resend club review" : "Send for approval"}</button>
                   ) : null}
-                  {commercialDirty ? <small>{setupComplete ? "Save the Club Deal and agreement edits in their sections." : "Save the Club Deal and agreement edits in their sections before sending for approval."}</small> : unsavedByVenue[venueId] ? <small>{setupComplete ? "Save your page changes." : "Save your changes before sending this page for approval."}</small> : !isReady && !setupComplete ? <small>Complete every requirement before sending this page to the club.</small> : !connectedManager && !setupComplete ? <small>The manager must redeem the approved access code before review can be sent.</small> : null}
+                  {commercialDirty ? <small>{setupComplete ? "Save the Club Deal and agreement edits in their sections." : "Save the Club Deal and agreement edits in their sections before sending for approval."}</small> : unsavedByVenue[venueId] ? <small>{setupComplete ? "Save your page changes." : "Save your changes before sending this page for approval."}</small> : !isReady && !setupComplete ? <small>Complete every requirement before sending this page to the club.</small> : !connectedManager && !setupComplete ? <small>Connect the manager account before sending the page for review.</small> : null}
                 </div>
               </section>
               </details>

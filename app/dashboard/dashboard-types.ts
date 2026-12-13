@@ -127,7 +127,7 @@ export type CustomerVenueFollow = NonNullable<CustomerSavedState["venueFollows"]
 
 export type LoadState = {
   agreement?: DancerAgreementAccess;
-  venueRequest?: { id: string; venueName: string; status: string } | null;
+  venueRequest?: { id: string; venueName: string; status: string; applicantFeedback?: string | null } | null;
   account?: DashboardSessionAccount | null;
   profile?: Record<string, unknown> | null;
   saved?: CustomerSavedState | null;

@@ -33,6 +33,7 @@ function fixture({ savedEmail = 'manager@example.com', storageBlocked = false, d
     },
   };
   const Component = compile('app/venue/confirm-email/VenueEmailConfirmation.tsx', {
+    '../../components/ClubProgress': { default: 'progress' },
     react: hooks, 'next/link': { __esModule: true, default: 'a' },
   }, {
     window: { location: { search: deliveryFailed ? '?delivery=failed' : '' }, setTimeout: fn => { timers.set(1, fn); return 1; }, clearTimeout: id => timers.delete(id) },

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "./helpers/dashboard-test-fs-promises.mjs";
 import test from "node:test";
 
+const dashboardStyles = await readFile(new URL("../public/dashboard-base.css", import.meta.url), "utf8");
 const [
   signupMigration,
   reviewMigration,
@@ -78,7 +79,7 @@ test("private venue owners keep read-only access and approval publishes the comp
   assert.match(venueService, /Describe the requested changes in at least 10 characters/);
   assert.doesNotMatch(venueService, /export async function publishVenueForAccount/);
   assert.match(publicationRoute, /decision === "approved" \|\| body\?\.decision === "changes_requested"/);
-  assert.match(publicationRoute, /Page approved and published\. Your venue is now live on MyDancr\./);
+  assert.match(publicationRoute, /Page approved and published\. Your club is now live on MyDancr\./);
 });
 
 test("first publication notifies every active venue account that its card is live", () => {
@@ -91,7 +92,7 @@ test("first publication notifies every active venue account that its card is liv
   assert.match(venueLiveNotificationMigration, /after update of is_active, published_at, page_review_status on public\.venues/);
   assert.match(dancrTypes, /\| "venue_publication_status"/);
   assert.match(dashboard, /const \[notificationRevision, setNotificationRevision\] = useState\(0\)/);
-  assert.match(dashboard, /decision === "approved"\) \{\s*notifyPublicVenuePublication\(\);\s*setNotificationRevision\(\(current\) => current \+ 1\)/);
+  assert.match(dashboard, /decision === "approved"\) \{\s*setWelcomeVenueId\(String\(data\.profile\.id\)\);\s*notifyPublicVenuePublication\(\);\s*setNotificationRevision\(\(current\) => current \+ 1\)/);
   assert.match(dashboard, /<NotificationPanel refreshKey=\{`\$\{refreshedAt\}:\$\{notificationRevision\}`\} preferencesHref="#venue-notification-settings" onVenueReview=/);
 });
 
@@ -100,10 +101,10 @@ test("only MyDancr can prepare and send a page before venue-controlled publicati
   assert.match(adminVenueRoute, /transitionAdminManagedVenuePage/);
   assert.match(adminService, /profile\.pageReviewStatus !== "venue_approved"/);
   assert.match(adminService, /changeVenuePublication\(client, adminId, venueId, "admin_publish", \{\}/);
-  assert.match(adminService, /Complete the MyDancr venue page first/);
-  assert.match(adminService, /The connected venue manager must approve this exact page/);
+  assert.match(adminService, /Complete the MyDancr club page first/);
+  assert.match(adminService, /The connected club manager must approve this exact page/);
   assert.match(adminService, /approve it to make it live/);
-  assert.match(adminService, /\$\{deals\[0\]\?\.dealTitle[\s\S]*?is included with the venue subscription/);
+  assert.match(adminService, /\$\{deals\[0\]\?\.dealTitle[\s\S]*?is included with the club subscription/);
   assert.match(adminService, /billingModel: "subscription"/);
   assert.doesNotMatch(adminService, /a MyDancr fee of .* per confirmed customer/);
 });
@@ -121,7 +122,7 @@ test("admins can prepare all page fields and official venue images", () => {
   assert.doesNotMatch(adminClient, /Publish approved page/);
   assert.match(adminMediaRoute, /uploadVenueLogoImageByAdmin/);
   assert.match(adminMediaRoute, /uploadVenueCoverImageByAdmin/);
-  assert.match(venueService, /MyDancr manages venue page images/);
+  assert.match(venueService, /MyDancr manages club page images/);
   const publicationRequirements = venueService.match(/export function getVenuePublicationState[\s\S]*?(?=export async function reviewVenuePageForAccount)/)?.[0] || "";
   assert.doesNotMatch(adminClient.match(/<input name="latitude"[^>]*>/)?.[0] || "", /\brequired\b/);
   assert.doesNotMatch(adminClient.match(/<input name="longitude"[^>]*>/)?.[0] || "", /\brequired\b/);
@@ -151,33 +152,33 @@ test("published venues accept an address without mandatory coordinates", () => {
 
 test("the venue dashboard presents a read-only review and approval experience", () => {
   assert.match(dashboard, /MyDancr is preparing your club/);
-  assert.match(dashboard, /READY TO REVIEW/);
-  assert.match(dashboard, /MyDancr is updating your requested changes/);
+  assert.match(dashboard, /Review your club page & deal/);
+  assert.match(dashboard, /MyDancr is working on your changes/);
   assert.match(dashboard, /venueCustomerPreviewHref[\s\S]*?venue_preview=1/);
   assert.match(dashboard, /Preview customer experience/);
-  assert.match(dashboard, /Venue page review/);
+  assert.match(dashboard, /Club page review/);
   assert.match(dashboard, /Check your information and agreed offer/);
   assert.doesNotMatch(dashboard, /MyDancr-managed setup/);
   assert.match(dashboard, /className="venue-preview-action"/);
-  assert.match(dashboard, /\.venue-preview-action \{[\s\S]*?var\(--dancr-color-border\)[\s\S]*?background:/);
+  assert.match(dashboardStyles, /\.venue-preview-action \{[\s\S]*?var\(--dancr-color-border\)[\s\S]*?background:/);
   assert.match(dashboard, /Approve & make live/);
-  assert.match(dashboard, /Approve this venue information and commercial package and make the venue live on MyDancr/);
+  assert.match(dashboard, /Approve this club information and commercial package and make the club live on MyDancr/);
   assert.match(dashboard, /Request changes/);
-  assert.match(dashboard, /Making venue live/);
+  assert.match(dashboard, /Making club live/);
   assert.match(dashboard, /className="venue-review-completion"/);
-  assert.match(dashboard, /\.venue-review-completion \.venue-publication-actions > \* \{[^}]*min-height: 52px;[^}]*white-space: nowrap;/);
-  assert.match(dashboard, /\.venue-review-completion \.venue-publication-actions > \.venue-preview-action \{[^}]*background: rgba\(8,8,13,\.9\) !important;[^}]*box-shadow: inset/);
-  assert.match(dashboard, /\.venue-review-completion \.venue-publication-actions > \.primary \{[^}]*background: linear-gradient\(var\(--dancr-color-brand-primary\), var\(--dancr-color-brand-primary\)\) !important;/);
-  assert.match(dashboard, /@media \(max-width: 620px\)[\s\S]*?\.venue-review-completion \.venue-publication-actions \{ grid-template-columns: 1fr; gap: 10px; \}/);
+  assert.match(dashboardStyles, /\.venue-review-completion \.venue-publication-actions > \* \{[^}]*min-height: 52px;[^}]*white-space: nowrap;/);
+  assert.match(dashboardStyles, /\.venue-review-completion \.venue-publication-actions > \.venue-preview-action \{[^}]*background: rgba\(8,8,13,\.9\) !important;[^}]*box-shadow: inset/);
+  assert.match(dashboardStyles, /\.venue-review-completion \.venue-publication-actions > \.primary \{[^}]*background: linear-gradient\(var\(--dancr-color-brand-primary\), var\(--dancr-color-brand-primary\)\) !important;/);
+  assert.match(dashboardStyles, /@media \(max-width: 620px\)[\s\S]*?\.venue-review-completion \.venue-publication-actions \{ grid-template-columns: 1fr; gap: 10px; \}/);
   assert.ok(dashboard.indexOf('className="venue-review-package"') < dashboard.indexOf('className="venue-review-completion"'));
   assert.ok(dashboard.indexOf('className="venue-review-request"') < dashboard.indexOf('className="venue-review-completion"'));
   assert.ok(dashboard.indexOf("Preview customer experience") < dashboard.indexOf("Approve & make live"));
   assert.match(dashboard, /Club approval/);
-  assert.match(dashboard, /Official venue information/);
+  assert.match(dashboard, /Official club information/);
   assert.match(dashboard, /Review your information and agreed terms/);
   assert.match(dashboard, /<strong>Subscription<\/strong>/);
   assert.match(dashboard, /id="venue-club-deals"/);
-  assert.match(dashboard, /Venue subscription · no per-customer charge/);
+  assert.match(dashboard, /Club subscription · no per-customer charge/);
   assert.match(dashboard, /Managed by MyDancr\. Request changes below/);
   assert.match(dashboard, /profile\?\.logoImageUrl/);
   assert.match(dashboard, /venue-review-logo-image/);
@@ -191,7 +192,7 @@ test("the venue dashboard presents a read-only review and approval experience", 
 });
 
 test("manager access email and documentation describe the managed workflow", () => {
-  assert.match(signupService, /MyDancr will prepare the private venue page/);
+  assert.match(signupService, /MyDancr will prepare the private club page/);
   assert.match(notificationDelivery, /payload\.event === "venue_page_review"\) return `\$\{baseUrl\}\/dashboard\/venue#venue-publication`/);
   assert.match(notificationDelivery, /payload\.event === "venue_page_published"\) return `\$\{baseUrl\}\/dashboard\/venue`/);
   assert.match(notificationDelivery, /return `\$\{baseUrl\}\/dashboard\/venue`/);

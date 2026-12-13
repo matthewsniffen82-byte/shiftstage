@@ -244,6 +244,8 @@
 
     document.getElementById("venueRequestContactPhone").addEventListener("input", formatBusinessPhoneInput);
     document.getElementById("venueRequestContactPhone").addEventListener("change", formatBusinessPhoneInput);
+    document.getElementById("venueRequestPublicPhone").addEventListener("input", formatBusinessPhoneInput);
+    document.getElementById("venueRequestPublicPhone").addEventListener("change", formatBusinessPhoneInput);
 
     ["venueRequestPassword", "venueRequestConfirmPassword"].forEach((id) => {
       document.getElementById(id).addEventListener("input", () => {
@@ -255,6 +257,7 @@
     document.getElementById("venueRequestForm").addEventListener("submit", async (event) => {
       event.preventDefault();
       const form = event.currentTarget;
+      if (!advanceClubSignup(form)) return;
       const password = document.getElementById("venueRequestPassword");
       const confirmation = document.getElementById("venueRequestConfirmPassword");
       password.setCustomValidity(passwordValidationMessage(password.value));
@@ -287,6 +290,7 @@
             contactName: document.getElementById("venueRequestContactName").value.trim(),
             contactTitle: document.getElementById("venueRequestContactTitle").value.trim(),
             contactPhone: document.getElementById("venueRequestContactPhone").value.trim(),
+            publicPhone: document.getElementById("venueRequestPublicPhone").value.trim(),
             message: document.getElementById("venueRequestMessage").value.trim(),
             companyFax: document.getElementById("venueRequestCompanyFax").value,
             authorizedToRepresentVenue: document.getElementById("venueRequestAuthorization").checked,

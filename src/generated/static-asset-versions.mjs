@@ -38,7 +38,7 @@ export const staticAssetVersions = {
   "/mydancr-icon-maskable-512.png": "8899df965c1c921a",
   "/outputs/dancr-hero.png": "d16974879eb78003",
   "/outputs/dancr-hero.webp": "04a290c3af4ad444",
-  "/outputs/live-shell.css": "c6723614b88b19ab",
+  "/outputs/live-shell.css": "6df1e5a3e5ae248b",
   "/outputs/dancr-aesthetic.css": "4a194d2d4d1f2271",
   "/outputs/live-shell-overrides.css": "80d6db4fbdb22fad",
   "/outputs/saved-venue-cards.css": "58aaae21c24e2f1b",

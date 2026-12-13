@@ -36,6 +36,7 @@
       "app/22-create-home-tv-landing-preloader.js",
       "app/23-events.js",
       "app/venue-state-picker.js",
+      "app/club-signup.js",
       "app/24-events.js",
       "app/25-events.js",
       "app/26-sync-discovery-city-scope.js"
@@ -45,6 +46,7 @@
       "styles/base-styles-02-venue-address-directions-action-icon.css",
       "styles/base-styles-03-approved-profile-video-slot.css",
       "styles/base-styles-04-auth-role-grid.css",
+      "styles/club-signup.css",
       "styles/base-styles-05-approved-tool-dropdown-head-span.css",
       "styles/base-styles-06-media.css",
       "styles/base-styles-07-root.css",

@@ -5,7 +5,7 @@ import { ADMIN_DATA_CHANGED } from "./admin-data-events";
 import styles from "./club-approval-history.module.css";
 
 type Approval = { id: string; venueName: string; city: string; state: string; status: string; contactName: string;
-  loginEmail: string | null; submittedAt: string; reviewedAt: string; reviewNotes: string | null; reviewedBy: string; canResend: boolean;
+  loginEmail: string | null; submittedAt: string; reviewedAt: string; reviewNotes: string | null; applicantFeedback?: string | null; reviewedBy: string; canResend: boolean;
   resends: Array<{ id: string; at: string; by: string; status: string }> };
 function date(value: string) { const parsed = new Date(value); return Number.isNaN(parsed.getTime()) ? "Not recorded" : parsed.toLocaleString(); }
 
@@ -81,7 +81,8 @@ export default function AdminClubApprovalHistory({ onActionConfirmed }: { onActi
         <div className={styles.details}>
           <dl><div><dt>Reviewed by</dt><dd>{row.reviewedBy}</dd></div><div><dt>Submitted</dt><dd>{date(row.submittedAt)}</dd></div>
             <div><dt>Contact</dt><dd>{row.contactName}</dd></div><div><dt>Manager email</dt><dd>{row.loginEmail || "Legacy access-code approval"}</dd></div>
-            <div><dt>Review notes</dt><dd>{row.reviewNotes || "No notes recorded."}</dd></div></dl>
+            <div><dt>Internal review notes</dt><dd>{row.reviewNotes || "No notes recorded."}</dd></div>
+            {row.applicantFeedback && <div><dt>Message to the club</dt><dd>{row.applicantFeedback}</dd></div>}</dl>
           {row.canResend ? <div className={styles.resend}>
             <p>Send to {row.loginEmail}. The link stays usable until successful dashboard entry. If the previous link was used, a new link is issued.</p>
             <button type="button" disabled={Boolean(sending)} onClick={() => void resend(row)}>{sending === row.id ? "Sending…" : "Resend dashboard link"}</button>

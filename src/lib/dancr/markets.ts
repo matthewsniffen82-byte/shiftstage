@@ -5,6 +5,10 @@ export const MYDANCR_AVAILABLE_CITIES = [
   "New York",
 ] as const;
 
+export const CLUB_MARKET_STATES = {
+  "Las Vegas": "NV", Miami: "FL", Atlanta: "GA", "New York": "NY",
+} as const satisfies Record<typeof MYDANCR_AVAILABLE_CITIES[number], string>;
+
 export function findAvailableMyDancrCity(value: unknown) {
   if (typeof value !== "string") return null;
   const requestedCity = value.trim().toLocaleLowerCase("en-US");

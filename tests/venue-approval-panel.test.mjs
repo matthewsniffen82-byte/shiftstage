@@ -18,20 +18,22 @@ const find = (node, predicate) => {
 
 function fixture(status = 'pending') {
   const slots = [], requests = [], cleanups = [], exports = {};
-  let index = 0, approved = 0, changes = 0;
-  vm.runInNewContext(code, { exports, AbortController, require(name) {
+  let index = 0, approved = 0, changes = 0, auto;
+  vm.runInNewContext(code, { exports, AbortController, AbortSignal, require(name) {
     if (name === 'react/jsx-runtime') return require(name);
     if (name === 'react') return {
       useState(initial) { const slot = index++; if (!(slot in slots)) slots[slot] = initial; return [slots[slot], value => { changes++; slots[slot] = value; }]; },
       useRef(initial) { const slot = index++; return slots[slot] ||= { current: initial }; },
       useEffect(callback) { const slot = index++; if (!(slot in slots)) { slots[slot] = true; cleanups.push(callback()); } },
     };
+    if (name === '../components/ClubProgress') return { default: 'progress' };
+    if (name === '../components/useVisibleAutoRefresh') return { useVisibleAutoRefresh(options) { auto = options; } };
     if (name === './dashboard-session') return { requestDashboardJson: (path, options) => new Promise((resolve, reject) => requests.push({ path, options, resolve, reject })) };
     throw new Error(`Unexpected import: ${name}`);
   } });
   const render = () => { index = 0; return exports.default({ request: { id: 'request-one', venueName: 'Test club', status }, onApproved: () => { approved++; } }); };
   return {
-    requests, render, text: () => text(render()),
+    requests, render, auto: () => { render(); return auto; }, text: () => text(render()),
     button: () => find(render(), node => node.type === 'button'),
     check: () => find(render(), node => node.type === 'button').props.onClick(),
     result: () => text(find(render(), node => node.props?.role === 'status')),
@@ -66,9 +68,10 @@ test('pending approval checks stay in the panel and give a visible result', asyn
 test('a rejected request updates the heading and result in place', async () => {
   const f = fixture();
   const checking = f.check();
-  f.requests[0].resolve({ request: { status: 'rejected' } });
+  f.requests[0].resolve({ request: { status: 'rejected', applicantFeedback: 'Please confirm the club address.' } });
   await checking;
   assert.match(f.text(), /Request not approved/);
+  assert.match(f.text(), /Please confirm the club address/);
   assert.match(f.result(), /Checked—your club request was not approved/);
   assert.equal(f.approved(), 0);
 });
@@ -81,6 +84,18 @@ for (const request of [{ status: 'approved' }, null]) test(`a ${request ? 'newly
   assert.equal(f.approved(), 1);
 });
 
+test('automatic approval checks ignore stale sessions and unlock the current one', async () => {
+  const f = fixture(), options = f.auto();
+  assert.equal(options.active, true);
+  const signal = new AbortController().signal;
+  for (const current of [false, true]) {
+    const pending = options.refresh(signal, () => current);
+    f.requests.at(-1).resolve({ request: { status: 'approved' } });
+    await pending;
+    assert.equal(f.approved(), current ? 1 : 0);
+  }
+  assert.equal(fixture('rejected').auto().active, false);
+});
 test('a failed check stays on the approval panel and can be retried', async () => {
   const f = fixture();
   const checking = f.check();

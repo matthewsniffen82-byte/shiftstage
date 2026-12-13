@@ -10,6 +10,7 @@ import {
 import { createRequestManager, removeUnsubmittedRequestManager, VenueRequestAccountUserError, venueRequestCredentials } from "./venue-request-account";
 import { safeErrorMetadata } from "../security/safe-error-metadata";
 import { enforcePublicRequestRateLimit } from "./public-request-rate-limit";
+import { CLUB_MARKET_STATES, findAvailableMyDancrCity } from "./markets";
 
 type DancrClient = SupabaseClient;
 
@@ -30,6 +31,7 @@ const REQUEST_COLUMNS = `
   requester_user_id,
   login_email,
   contact_phone,
+  public_phone,
   message,
   status,
   matched_venue_id,
@@ -63,6 +65,7 @@ export type VenueSignupRequestInput = {
   contactTitle?: unknown;
   contactEmail?: unknown;
   contactPhone?: unknown;
+  publicPhone?: unknown;
   message?: unknown;
   authorizedToRepresentVenue?: unknown;
   agentReferralCode?: unknown;
@@ -147,6 +150,7 @@ export async function createVenueSignupRequest(
         contact_title: normalized.contactTitle,
         contact_email: normalized.contactEmail,
         contact_phone: normalized.contactPhone,
+        public_phone: normalized.publicPhone,
         message: normalized.message,
         request_ip_hash: requestIpHash,
         referring_agent_id: referringAgentId,
@@ -201,6 +205,7 @@ export async function reviewVenueSignupRequest(
     adminId: string;
     decision: "approved" | "rejected";
     notes?: string | null;
+    applicantFeedback?: string | null;
     confirmAgentReferral?: boolean;
   },
 ) {
@@ -208,8 +213,9 @@ export async function reviewVenueSignupRequest(
   const adminId = requiredText(input.adminId, "Admin account is required.", 1, 80);
   const notes = optionalText(input.notes, 2000);
 
-  if (input.decision === "rejected" && !notes) {
-    throw new VenueSignupRequestUserError("Add a reason before rejecting this club request.");
+  const feedback = optionalText(input.applicantFeedback, 2000);
+  if (input.decision === "rejected" && !feedback) {
+    throw new VenueSignupRequestUserError("Explain what the club needs to correct before rejecting this request.");
   }
 
   const { data: pendingRequest, error: pendingRequestError } = await (client as any)
@@ -227,15 +233,19 @@ export async function reviewVenueSignupRequest(
   const expiresAt = credential
     ? new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString()
     : null;
-  const { data, error } = await (client as any).rpc("review_venue_signup_request", {
-    p_request_id: requestId,
-    p_admin_id: adminId,
-    p_decision: input.decision,
-    p_existing_venue_id: null,
-    p_review_notes: notes,
-    p_code_digest: credential?.digest || null,
-    p_code_expires_at: expiresAt,
-  });
+  const { data, error } = input.decision === "rejected"
+    ? await client.rpc("reject_club_application", {
+      p_request_id: requestId, p_admin_id: adminId, p_notes: notes, p_feedback: feedback,
+    })
+    : await client.rpc("review_venue_signup_request", {
+      p_request_id: requestId,
+      p_admin_id: adminId,
+      p_decision: input.decision,
+      p_existing_venue_id: null,
+      p_review_notes: notes,
+      p_code_digest: credential?.digest || null,
+      p_code_expires_at: expiresAt,
+    });
 
   if (error) {
     const message = String(error.message || "");
@@ -295,24 +305,36 @@ function normalizeVenueSignupRequest(input: VenueSignupRequestInput) {
     throw new VenueSignupRequestUserError("Enter a valid manager login email.");
   }
 
-  const contactPhone = requiredText(input.contactPhone, "Enter a reachable business phone number.", 7, 40);
-  if ((contactPhone.match(/\d/g) || []).length < 7) {
-    throw new VenueSignupRequestUserError("Enter a reachable business phone number.");
+  const contactPhone = requiredText(input.contactPhone, "Enter a phone number for verification.", 7, 40);
+  const publicPhone = requiredText(input.publicPhone, "Enter the club’s public phone number.", 7, 40);
+  if ([contactPhone, publicPhone].some(phone => !/^[-+().\s\d]+$/.test(phone) || phone.replace(/\D/g, "").length < 7)) {
+    throw new VenueSignupRequestUserError("Enter valid phone numbers for the club and its contact.");
+  }
+  const city = findAvailableMyDancrCity(input.city);
+  if (!city || CLUB_MARKET_STATES[city] !== String(input.state || "").trim().toUpperCase()) {
+    throw new VenueSignupRequestUserError("Choose an available club city and its matching state.");
   }
 
   return {
     venueName: requiredText(input.venueName, "Club name is required.", 2, 160),
     streetAddress: requiredText(input.streetAddress, "Public street address is required.", 5, 240),
-    city: requiredText(input.city, "City is required.", 2, 120),
-    state: requiredText(input.state, "State is required.", 2, 40),
-    postalCode: requiredText(input.postalCode, "ZIP or postal code is required.", 3, 16),
+    city,
+    state: CLUB_MARKET_STATES[city],
+    postalCode: validClubZip(input.postalCode),
     website: normalizeWebsite(input.website),
     contactName: requiredText(input.contactName, "Your full name is required.", 2, 160),
     contactTitle: requiredText(input.contactTitle, "Your position at the club is required.", 2, 120),
     contactEmail,
     contactPhone,
+    publicPhone,
     message: optionalText(input.message, 1500),
   };
+}
+
+function validClubZip(input: unknown) {
+  const zip = requiredText(input, "Enter the club’s ZIP code.", 5, 10);
+  if (!/^\d{5}(-\d{4})?$/.test(zip)) throw new VenueSignupRequestUserError("Enter the club’s ZIP code.");
+  return zip;
 }
 
 function normalizeWebsite(value: unknown) {
@@ -415,6 +437,7 @@ function mapVenueSignupRequest(row: any) {
     loginEmail: row.login_email ? String(row.login_email) : null,
     requesterUserId: row.requester_user_id ? String(row.requester_user_id) : null,
     contactPhone: String(row.contact_phone || ""),
+    publicPhone: row.public_phone ? String(row.public_phone) : null,
     message: row.message ? String(row.message) : null,
     status: String(row.status || "pending"),
     matchedVenueId: row.matched_venue_id ? String(row.matched_venue_id) : null,

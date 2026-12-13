@@ -5,6 +5,7 @@ import VenueNotificationSettings from "./VenueNotificationSettings";
 import { InternalRoster, VenueProfileProvider } from "../internal/InternalRoster";
 import VenueWebsiteGrid from "./VenueWebsiteGrid";
 import VenueReviewHours from "./VenueReviewHours";
+import ClubProgress from "../components/ClubProgress";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
@@ -122,6 +123,8 @@ export function VenuePanel({
   useVenueApprovalCompletion(account?.id || undefined, typeof profile?.id === "string" ? profile.id : undefined);
   const [publicationStatus, setPublicationStatus] = useState("");
   const [isPublishingVenue, setIsPublishingVenue] = useState(false);
+  const [welcomeVenueId, setWelcomeVenueId] = useState("");
+  const welcomeRef = useRef<HTMLElement>(null);
   const [reviewNotes, setReviewNotes] = useState("");
   const [notificationRevision, setNotificationRevision] = useState(0);
   const connectedVenueId = profile?.id;
@@ -228,6 +231,7 @@ export function VenuePanel({
       onProfileChange(data.profile);
       onPublicationChange(data.publication);
       if (decision === "approved") {
+        setWelcomeVenueId(String(data.profile.id));
         notifyPublicVenuePublication();
         setNotificationRevision((current) => current + 1);
       }
@@ -337,6 +341,10 @@ export function VenuePanel({
   useDashboardHelpArea(activeWorkspace === "tonight" ? "venue-tonight" : activeWorkspace === "business" ? "venue-results" : activeWorkspace === "roster" ? selectedRosterSection === "tables" ? "venue-tables" : selectedRosterSection === "approvals" ? "venue-new-dancers" : "venue-roster" : pageHelp);
   const isHidden = setupComplete && !isPublished;
   const isAwaitingVenueReview = !isPublished && pageReviewStatus === "venue_review";
+  const showWelcome = isPublished && Boolean(welcomeVenueId) && welcomeVenueId === connectedVenueId;
+  useEffect(() => {
+    if (showWelcome) welcomeRef.current?.focus();
+  }, [showWelcome]);
   const venueCustomerPreviewHref = isAwaitingVenueReview && venueSlug
     ? `/?city=${encodeURIComponent(venueCity)}&venue=${encodeURIComponent(venueSlug)}&venue_preview=1`
     : "";
@@ -390,7 +398,25 @@ export function VenuePanel({
           </div>
         </div>
       </section>
-      {isAwaitingVenueReview && canReviewPage && <section className="venue-review-notice" id="venue-review-notice" aria-labelledby="venue-review-notice-heading">
+      {showWelcome && <section ref={welcomeRef} tabIndex={-1} className="club-welcome" aria-labelledby="club-welcome-title">
+        <h2 id="club-welcome-title">Your club is live!</h2>
+        <p>Customers can now find {venueName} and see your Club Deal.</p>
+        <ClubProgress stage="live" />
+        <nav aria-label="Get started with your live club">
+          {venueSlug && <Link href={`/venues/${encodeURIComponent(venueSlug)}`}>View your live club page</Link>}
+          {canViewTeam && permissions.includes("manage_team") && <a href="#venue-team" onClick={event => openVenueSection(event, "venue-team")}>Invite your management team</a>}
+          {canManageRoster && <a href="#venue-approvals" onClick={event => openVenueSection(event, "venue-approvals")}>Review dancers and their media</a>}
+          {permissions.includes("view_nfc") && <a href="#venue-nfc-tags" onClick={event => openVenueSection(event, "venue-nfc-tags")}>Set up dancer check-ins</a>}
+          {venueSlug && <a href="#venue-website-grid" onClick={event => openVenueSection(event, "venue-website-grid")}>Add your roster to your website</a>}
+          <Link href="/guides">Learn how approvals and check-ins work</Link>
+        </nav>
+        <button type="button" onClick={() => {
+          setWelcomeVenueId("");
+          selectVenueWorkspace("tonight");
+          window.requestAnimationFrame(() => document.getElementById("venue-workspace-tonight-tab")?.focus());
+        }}>Explore your dashboard</button>
+      </section>}
+      {isAwaitingVenueReview && canReviewPage && activeWorkspace !== "venue" && <section className="venue-review-notice" id="venue-review-notice" aria-labelledby="venue-review-notice-heading">
         <div role="status">
           <h2 id="venue-review-notice-heading">Your club page is ready to review</h2>
           <p>Review your club details and agreed offer, then approve the page or request changes.</p>
@@ -478,21 +504,6 @@ export function VenuePanel({
       <section className="venue-manage-panel venue-dashboard-section" hidden={activeWorkspace !== "venue"} id="venue-workspace-venue" role="tabpanel" aria-labelledby="venue-workspace-venue-tab">
         <DashboardHelpArea active={activeWorkspace === "venue"}>
         {(activeWorkspace === "venue" || openedWorkspaces.includes("venue")) && <>
-        {(permissions.includes("view_roster") || (isPublished && venueSlug)) && <section className="venue-publication-panel venue-page-previews" id="venue-page-previews" tabIndex={-1} aria-labelledby="venue-page-previews-heading">
-          <h2 id="venue-page-previews-heading">Page previews</h2>
-          <div className="venue-page-preview-grid">
-            {permissions.includes("view_roster") && <section className="venue-page-preview" id="venue-internal-preview" tabIndex={-1} aria-labelledby="venue-internal-preview-heading">
-              <div>
-                <h3 id="venue-internal-preview-heading">Internal dancer roster</h3>
-                <p>Customers tap the NFC sticker at their table to see who’s working and send table requests. MyDancr sets up the stickers for your club.</p>
-              </div>
-              <div className="venue-publication-actions">
-                <Link href="/internal" prefetch={false}>Preview internal roster <span aria-hidden="true">→</span></Link>
-              </div>
-            </section>}
-            {isPublished && venueSlug ? <VenueWebsiteGrid slug={venueSlug} /> : null}
-          </div>
-        </section>}
         <section
           id="venue-publication" tabIndex={-1}
           aria-labelledby="venue-publication-heading"
@@ -516,7 +527,7 @@ export function VenuePanel({
             {!isPublished && <p>
               {isHidden ? isPausedForDeals ? "Your setup is complete. MyDancr needs to activate a Club Deal to make your club visible again." : "Your setup is complete and approval is saved. Contact MyDancr to restore visibility."
                 : pageReviewStatus === "venue_review"
-                  ? "Check your information and agreed offer, preview the page, then approve it to go live."
+                  ? canReviewPage ? "Check your information and agreed offer, preview the page, then approve it to go live." : "Your club owner or manager can approve this page or request changes."
                   : pageReviewStatus === "changes_requested"
                     ? "Your requested changes were sent. MyDancr will update the page and return it for another review."
                     : pageReviewStatus === "venue_approved"
@@ -524,6 +535,7 @@ export function VenuePanel({
                       : "MyDancr is completing your private club page. You will be notified when it is ready to review."}
             </p>}
           </div>
+          {!setupComplete && <ClubProgress stage={isAwaitingVenueReview ? "review" : pageReviewStatus === "changes_requested" ? "changes" : "preparing"} />}
           {venueCustomerPreviewHref ? <div className="venue-publication-actions venue-review-preview">
             <a className="venue-preview-action" href={venueCustomerPreviewHref} rel="noopener noreferrer" target="_blank">
               <svg aria-hidden="true" viewBox="0 0 24 24">
@@ -596,10 +608,10 @@ export function VenuePanel({
               onDealRequestsChange={onDealRequestsChange}
             /> : <p role="status">{refreshStatus || "Loading Club Deal requests…"}</p>}
           </details>
-          {isAwaitingVenueReview ? (
+          {isAwaitingVenueReview && canReviewPage ? (
             <details className="venue-review-request">
               <summary>Request changes</summary>
-              <label htmlFor="venue-page-review-notes">What needs correcting?</label>
+              <label htmlFor="venue-page-review-notes">What needs correcting? Use at least 10 characters.</label>
               <textarea
                 id="venue-page-review-notes"
                 maxLength={1000}
@@ -610,11 +622,14 @@ export function VenuePanel({
               <button className="secondary" type="button" disabled={isPublishingVenue || reviewNotes.trim().length < 10} onClick={() => void submitVenueReview("changes_requested")}>Request changes</button>
             </details>
           ) : null}
-          {isAwaitingVenueReview ? (
+          {isAwaitingVenueReview && canReviewPage ? (
             <section className="venue-review-completion" aria-labelledby="venue-review-completion-heading">
               <h3 id="venue-review-completion-heading">Ready to go live?</h3>
+              {!liveDataReady ? <p role="status">Wait for your active Club Deal to load before approving.</p>
+                : !activeDealCount ? <p role="status">The active Club Deal is missing. Contact MyDancr through Help &amp; Messages.</p> : null}
+              {reviewNotes.trim() && <p>Send your requested changes or clear the note before approving.</p>}
               <div className="venue-publication-actions">
-                <button className="primary" type="button" disabled={isPublishingVenue} onClick={() => void submitVenueReview("approved")}>
+                <button className="primary" type="button" disabled={isPublishingVenue || !liveDataReady || !activeDealCount || Boolean(reviewNotes.trim())} onClick={() => void submitVenueReview("approved")}>
                   {isPublishingVenue ? "Making club live..." : "Approve & make live"}
                 </button>
               </div>
@@ -623,6 +638,21 @@ export function VenuePanel({
           {publicationStatus ? <p role="status">{publicationStatus}</p> : null}
         </section>
 
+        {(permissions.includes("view_roster") || (isPublished && venueSlug)) && <section className="venue-publication-panel venue-page-previews" id="venue-page-previews" tabIndex={-1} aria-labelledby="venue-page-previews-heading">
+          <h2 id="venue-page-previews-heading">Page previews</h2>
+          <div className="venue-page-preview-grid">
+            {permissions.includes("view_roster") && <section className="venue-page-preview" id="venue-internal-preview" tabIndex={-1} aria-labelledby="venue-internal-preview-heading">
+              <div>
+                <h3 id="venue-internal-preview-heading">Internal dancer roster</h3>
+                <p>Customers tap the NFC sticker at their table to see who’s working and send table requests. MyDancr sets up the stickers for your club.</p>
+              </div>
+              <div className="venue-publication-actions">
+                <Link href="/internal" prefetch={false}>Preview internal roster <span aria-hidden="true">→</span></Link>
+              </div>
+            </section>}
+            {isPublished && venueSlug ? <VenueWebsiteGrid slug={venueSlug} /> : null}
+          </div>
+        </section>}
         {(venueRole === "owner" || venueRole === "manager") && <VenueContactsSection
           key={`${account?.id}:${connectedVenueId}`} venueId={String(connectedVenueId || "")} refreshKey={refreshedAt}
           active={activeWorkspace === "venue"} timezone={String(profile?.timezone || "America/Los_Angeles")} />}

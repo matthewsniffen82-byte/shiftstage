@@ -200,13 +200,14 @@
       document.getElementById("authSignInTab").setAttribute("aria-selected", "false");
       document.getElementById("authCreateTab").setAttribute("aria-selected", "true");
       document.getElementById("authPageTitle").textContent = "List your club";
+      showClubStep(1, false);
       document.querySelector(".auth-selected-role").hidden = true;
       document.getElementById("authOverview").hidden = true;
       document.getElementById("authForm").hidden = true;
       document.getElementById("venueLoginForm").hidden = true;
       document.getElementById("venueRequestForm").hidden = false;
       syncOverlayScrollLock();
-      focusAuthFieldWhenKeyboardSafe("venueRequestName");
+      focusAuthFieldWhenKeyboardSafe("venueRequestCity");
     }
 
     function openAuthRole(role = "customer") {

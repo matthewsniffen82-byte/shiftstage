@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
+import ClubProgress from "../../components/ClubProgress";
 import "./venue-email-confirmation.css";
 
 export default function VenueEmailConfirmation() {
@@ -69,6 +70,7 @@ export default function VenueEmailConfirmation() {
     <section className="venue-confirm-card account-form-surface" aria-labelledby="venue-confirm-title" data-state={hasError ? "error" : "ready"}>
       <p className="venue-confirm-brand">MyDancr · Club signup</p>
       <h1 id="venue-confirm-title">Check your email</h1>
+      <ClubProgress stage="email" />
       <p className="venue-confirm-copy">{savedEmail ? <>{deliveryFailed ? "Confirm your club account email:" : "We sent a confirmation link to"}{" "}<strong>{savedEmail}</strong></> : "Confirm the email used for your club account."}</p>
       <form onSubmit={resend} aria-busy={sending}>
         {ready && !savedEmail ? <div className="field">

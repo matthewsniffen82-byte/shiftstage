@@ -30,7 +30,7 @@ export async function getAdminVenueRegistrations(client: SupabaseClient, venueId
   const ids = [...new Set(venueIds.filter(Boolean))];
   for (let offset = 0; offset < ids.length; offset += 200) {
     const { data, error } = await client.from("venue_signup_requests")
-      .select("id, matched_venue_id, venue_name, street_address, city, state, postal_code, website, contact_name, contact_title, contact_email, contact_phone, login_email, message, submitted_at")
+      .select("id, matched_venue_id, venue_name, street_address, city, state, postal_code, website, contact_name, contact_title, contact_email, contact_phone, public_phone, login_email, message, submitted_at")
       .eq("status", "approved")
       .in("matched_venue_id", ids.slice(offset, offset + 200))
       .order("submitted_at", { ascending: false });
@@ -42,7 +42,7 @@ export async function getAdminVenueRegistrations(client: SupabaseClient, venueId
         id: row.id, venueName: row.venue_name, streetAddress: row.street_address,
         city: row.city, state: row.state, postalCode: row.postal_code, website: row.website,
         contactName: row.contact_name, contactTitle: row.contact_title,
-        contactEmail: row.contact_email, contactPhone: row.contact_phone,
+        contactEmail: row.contact_email, contactPhone: row.contact_phone, publicPhone: row.public_phone,
         loginEmail: row.login_email, message: row.message, submittedAt: row.submitted_at,
       });
     }

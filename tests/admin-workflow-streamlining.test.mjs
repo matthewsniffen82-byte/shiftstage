@@ -16,23 +16,36 @@ function extract(path, name, globals) {
     { exports, Error, AbortController, RefreshButton: refreshButtonModule.default, ...globals, require: () => ({ jsx: (type, props) => ({ type, props }), jsxs: (type, props) => ({ type, props }) }) });
   return exports[name];
 }
-test('club setup has three stages based on saved access, preparation and approval', () => {
+test('club setup tracks eight saved milestones with separate preview and final approval', () => {
   const steps = extract('app/admin/AdminClubSetupChecklist.tsx', 'clubSetupSteps', {});
-  const venue = { id: 'club', is_active: false, page_review_status: 'venue_review', logo_image_url: 'logo', owner_user_id: 'manager' };
-  const incomplete = steps(venue, true, true);
-  assert.deepEqual(Array.from(incomplete, step => step.label), ['Access', 'Prepare', 'Club approval']);
+  const venue = { id: 'club', is_active: false, page_review_status: 'venue_review', logo_image_url: 'logo', owner_user_id: 'manager', signup_request: { id:'verified' }, opens_at:'18:00', closes_at:'02:00', timezone:'America/New_York' };
+  const incomplete = steps(venue, true, true, false);
+  assert.equal(incomplete.filter(step=>step.complete).length, 6);
+  assert.equal(steps(venue,true,true,true).filter(step=>step.complete).length,7);
+  assert.deepEqual(Array.from(incomplete, step => step.label), ['Business verification', 'Manager account', 'Address & contact', 'Hours & time zone', 'Official logo', 'Club Deal', 'Customer page preview', 'Club approval']);
   assert.equal(incomplete.find(step => step.id === 'publish').detail, 'Waiting for the club’s approval');
   assert.ok(steps({ ...venue, is_active: true }, true, true).every(step => step.complete));
   assert.equal(steps(venue, false, true).find(step => !step.complete).id, 'page');
   assert.equal(steps({ ...venue, owner_user_id: null }, true, true).find(step => !step.complete).id, 'access');
 });
 
+test('a preview belongs to the saved club and its active offer', () => {
+  const version = extract('app/admin/AdminClubSetupChecklist.tsx', 'clubPreviewVersion', {});
+  const club = {id:'club',name:'Club',phone:'702-555-0101'};
+  const deal = {venueId:'club',isActive:true,dealTitle:'Offer',dealTerms:'Friday'};
+  const saved = version(club,[deal]);
+  assert.equal(version(club,[deal,{...deal,venueId:'other'}]),saved);
+  assert.notEqual(version(club,[{...deal,dealTerms:'Saturday'}]),saved);
+  assert.notEqual(version({...club,phone:'702-555-0102'},[deal]),saved);
+});
+
 test('hiding an approved club keeps setup complete, and incomplete drafts still need a logo and deal', () => {
   const steps = extract('app/admin/AdminClubSetupChecklist.tsx', 'clubSetupSteps', {});
   assert.equal(steps({ is_active: false, published_at: '2026-10-26' }, false, false).find(step => step.id === 'publish').complete, true);
-  const prepare = steps({}, true, false).find(step => step.id === 'page');
-  assert.equal(prepare.complete, false);
-  assert.match(prepare.detail, /logo, Club Deal/);
+  const prepare = steps({}, true, false, false);
+  for (const id of ['application', 'hours', 'branding', 'deal', 'preview']) {
+    assert.equal(prepare.find(step => step.id === id).complete, false);
+  }
 });
 
 test('print all fetches each active saved code in numeric order and rejects mismatched clubs or unsafe images', async () => {

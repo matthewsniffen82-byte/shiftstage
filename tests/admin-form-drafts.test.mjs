@@ -78,7 +78,7 @@ function fixture(name, s, { fail = false, accountId = 'admin-a', club = venue, d
     defaultClubDealOfferPreset: () => preset, CLUB_DEAL_OFFER_PRESETS: [preset],
     asText: value => String(value ?? ''), asRecordObject: value => value || {},
     findAvailableMyDancrCity: value => value === 'Las Vegas' ? value : null,
-    MYDANCR_AVAILABLE_CITIES: ['Las Vegas'], venuePagePreviewHref: () => '/preview', formatDate: String,
+    clubPreviewVersion: () => 'saved', MYDANCR_AVAILABLE_CITIES: ['Las Vegas'], venuePagePreviewHref: () => '/preview', formatDate: String,
     FormData: class { constructor(values) { return new Map(Object.entries(values)); } },
     window: { confirm: () => true, requestAnimationFrame: () => 1, cancelAnimationFrame() {} },
     document: { getElementById: () => ({ reset() { form().props.onReset(); } }) },

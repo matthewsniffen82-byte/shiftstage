@@ -112,7 +112,7 @@ export const DANCER_ONBOARDING_HELP_TOPICS: readonly Topic[] = [
 
 export const CLUB_APPROVAL_HELP_TOPICS: readonly Topic[] = [
   { id: "club-application-status", roles: ["venue"], title: "How do I check my club approval?", phrases: ["approval", "application status", "waiting", "pending", "review", "dashboard locked", "not approved", "rejected"],
-    answer: "Select Check approval status on your club request screen. Your dashboard unlocks when the application is approved. If the request was not approved, message the MyDancr Team for help with the decision. Quick Help cannot approve your application or predict review timing.", sources: ["app/dashboard/VenueApprovalPanel.tsx"] },
+    answer: "Your club request updates while the screen is open. Select Check approval status to check immediately. Approval unlocks your dashboard. If your application was declined, review the feedback and send corrections through Help & Messages. Quick Help cannot approve your application or predict review timing.", sources: ["app/dashboard/VenueApprovalPanel.tsx"] },
   { id: "club-application-login", roles: ["venue"], title: "Which login should I use?", phrases: ["login", "sign in", "password", "access code", "same account", "new account", "use my saved manager login"],
     answer: "Your manager login is saved. After approval, use the same email and password to open your club dashboard. You do not need a new account, password or access code. Never send your password or sign-in links in a help message.", sources: ["app/dashboard/VenueApprovalPanel.tsx"] },
   { id: "club-application-email", roles: ["venue"], title: "Where’s my approval email?", phrases: ["approval email", "email", "notification", "alerts", "inbox", "spam", "missing email", "find my approval email"],

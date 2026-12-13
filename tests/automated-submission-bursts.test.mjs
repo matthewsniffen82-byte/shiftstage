@@ -9,7 +9,7 @@ import { PublicApiError, resolveApiError } from "../src/lib/api-error-policy.ts"
 import { readBoundedJsonObject } from "../src/lib/bounded-json-body.ts";
 
 const require = createRequire(import.meta.url);
-const venue = { loginEmail: "manager@example.test", password: "Synthetic1!", confirmPassword: "Synthetic1!", venueName: "Synthetic Club", streetAddress: "123 Test Street", city: "Las Vegas", state: "NV", postalCode: "89101", contactName: "Test Manager", contactTitle: "Owner", contactPhone: "702-555-0123", authorizedToRepresentVenue: true };
+const venue = { loginEmail: "manager@example.test", password: "Synthetic1!", confirmPassword: "Synthetic1!", venueName: "Synthetic Club", streetAddress: "123 Test Street", city: "Las Vegas", state: "NV", postalCode: "89101", contactName: "Test Manager", contactTitle: "Owner", contactPhone: "702-555-0123", publicPhone: "702-555-0140", authorizedToRepresentVenue: true };
 const notice = { claimantName: "Synthetic Claimant", claimantEmail: "claimant@example.test", claimantPhone: "702-555-0123", claimantAddress: "123 Synthetic Test Street", copyrightedWorkDescription: "Synthetic copyright test description", infringingUrl: "https://www.mydancr.com/?profile=synthetic", signature: "Synthetic Claimant", goodFaithConfirmed: true, accuracyConfirmed: true, authorityConfirmed: true };
 function fixture({ legacyCount = 0, atomicError = null } = {}) {
   const counters = new Map(), cache = new Map(), events = [];
@@ -57,7 +57,7 @@ function fixture({ legacyCount = 0, atomicError = null } = {}) {
         async createRequestManager() { managers++; events.push("manager"); return "synthetic-manager"; },
         async removeUnsubmittedRequestManager() { throw new Error("Unexpected cleanup"); },
       };
-      if (/\/(public-request-rate-limit|request-client-address)$/.test(name)) return load(resolve(dirname(file), name + ".ts"));
+      if (/\/(public-request-rate-limit|request-client-address|markets)$/.test(name)) return load(resolve(dirname(file), name + ".ts"));
       return {};
     } });
     return exports;

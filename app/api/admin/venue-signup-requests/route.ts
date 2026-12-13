@@ -55,6 +55,7 @@ export async function POST(request: Request) {
       adminId: user.id,
       decision,
       notes: typeof body?.notes === "string" ? body.notes : null,
+      applicantFeedback: typeof body?.applicantFeedback === "string" ? body.applicantFeedback : null,
       confirmAgentReferral: body?.confirmAgentReferral === true,
     });
 
