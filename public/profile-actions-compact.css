@@ -235,7 +235,7 @@ body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profile-she
 
 body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profile-shell, .dancer-profile-preview-overlay, #results.venue-profile-overlay .venue-detail) :is(.modal-actions, .live-actions, .venue-secondary-actions).profile-actions-compact .profile-action-main > span:last-child {
   font-size: 12px !important;
-  font-weight: 650 !important;
+  font-weight: 600 !important;
   letter-spacing: 0 !important;
   line-height: 1.2 !important;
   white-space: nowrap !important;

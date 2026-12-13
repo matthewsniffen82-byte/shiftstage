@@ -38,7 +38,7 @@ body.dancr-button-system .email-notification-guidance h2 {
   color: #f6f1fc;
   /* Keep this shared notice compact beneath dashboard-wide heading styles. */
   font-size: 14px !important;
-  font-weight: 650;
+  font-weight: 600;
   line-height: 1.4 !important;
 }
 body.dancr-button-system .email-notification-guidance p {
@@ -60,7 +60,7 @@ body.dancr-button-system .email-notification-guidance .email-guidance-acknowledg
   color: #f6f1fc;
   font: inherit;
   font-size: 13px;
-  font-weight: 650;
+  font-weight: 600;
   cursor: pointer;
 }
 body.dancr-button-system .email-notification-guidance .email-guidance-acknowledge:focus-visible {

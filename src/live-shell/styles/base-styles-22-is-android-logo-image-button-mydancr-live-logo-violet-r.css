@@ -351,7 +351,7 @@
       border-radius: 16px;
       color: #ffffff;
       font-size: 17px;
-      font-weight: 950;
+      font-weight: 700;
       letter-spacing: 0;
       transform: translateZ(0);
     }
@@ -416,7 +416,7 @@
       color: #fff;
       font: inherit;
       font-size: 13px;
-      font-weight: 900;
+      font-weight: 700;
       box-shadow: 0 0 18px rgba(53, 216, 255, .16);
       cursor: pointer;
       -webkit-tap-highlight-color: transparent;
@@ -463,7 +463,7 @@
     .customer-benefit-tile span {
       color: #bfb6cf;
       font-size: 11.5px;
-      font-weight: 760;
+      font-weight: 700;
       line-height: 1.35;
     }
 
@@ -531,7 +531,7 @@
       justify-content: center;
       color: #fff;
       font-size: 12px;
-      font-weight: 950;
+      font-weight: 700;
       background: linear-gradient(135deg, #5b21b6, #b74dff);
       box-shadow: 0 0 18px rgba(183, 77, 255, .28);
     }
@@ -549,7 +549,7 @@
       color: #cfc5de;
       font-size: 11.5px;
       line-height: 1.35;
-      font-weight: 760;
+      font-weight: 700;
     }
 
     .dancer-step-body {
@@ -566,7 +566,7 @@
       color: #cfc5de;
       font-size: 11.5px;
       line-height: 1.35;
-      font-weight: 760;
+      font-weight: 700;
     }
 
     .step-action {
@@ -574,7 +574,7 @@
       border: 1px solid rgba(214, 174, 255, .72);
       border-radius: 12px;
       color: #fff;
-      font-weight: 950;
+      font-weight: 700;
       background: linear-gradient(135deg, #5b21b6, #b74dff);
       box-shadow: 0 0 20px rgba(183, 77, 255, .24);
       cursor: pointer;
@@ -781,7 +781,7 @@
     .venue-detail-club-deal-qr-copy small {
       color: rgba(226, 255, 238, .7);
       font-size: .72rem;
-      font-weight: 780;
+      font-weight: 700;
       line-height: 1.25;
     }
 
@@ -919,7 +919,7 @@
       border: 1px solid rgba(53, 216, 255, .42);
       background: rgba(53, 216, 255, .1);
       color: #ffffff;
-      font-weight: 950;
+      font-weight: 700;
     }
 
     .venue-offer-lock,
@@ -1130,7 +1130,7 @@
       margin: 0 0 8px;
       color: #35D8FF;
       font-size: .74rem;
-      font-weight: 950;
+      font-weight: 700;
       letter-spacing: .18em;
       text-transform: uppercase;
     }
@@ -1165,7 +1165,7 @@
       color: #d9f9ff;
       background: rgba(53, 216, 255, .07);
       font-size: .68rem;
-      font-weight: 950;
+      font-weight: 700;
       letter-spacing: .02em;
     }
 
@@ -1190,6 +1190,6 @@
       margin: 0;
       color: rgba(255, 255, 255, .90);
       font-size: .9rem;
-      font-weight: 850;
+      font-weight: 700;
       line-height: 1.4;
     }

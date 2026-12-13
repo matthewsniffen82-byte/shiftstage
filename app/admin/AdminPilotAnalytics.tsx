@@ -432,10 +432,10 @@ const pilotStyles = `
   .pilot-lead h2 { font-size: clamp(25px,5vw,40px); }
   .pilot-export { flex: 0 0 auto; min-height: 42px; padding: 0 14px; color: var(--dancr-color-text-primary); border: 1px solid rgba(148,229,255,.3); background: rgba(148,229,255,.08); }
   .pilot-filters { display: grid; grid-template-columns: minmax(230px,1.6fr) repeat(2,minmax(150px,.7fr)) auto; align-items: end; gap: 10px; padding: 14px; border: 1px solid rgba(255,255,255,.11); border-radius: 16px; background: #0b0b10; }
-  .pilot-filters label, .pilot-report-form label { display: grid; gap: 7px; color: var(--dancr-color-text-primary); font-size: 12px; font-weight: 850; }
+  .pilot-filters label, .pilot-report-form label { display: grid; gap: 7px; color: var(--dancr-color-text-primary); font-size: 12px; font-weight: 700; }
   .pilot-filters input, .pilot-filters select, .pilot-report-form input, .pilot-report-form textarea { width: 100%; min-height: 46px; border-radius: 11px; background: var(--dancr-color-control-secondary); }
   .pilot-filters button { min-height: 46px; padding: 0 17px; }
-  .pilot-error { padding: 12px 14px; border: 1px solid rgba(255,120,145,.38); border-radius: 12px; color: #ffd9e0; background: rgba(120,18,43,.3); font-weight: 800; }
+  .pilot-error { padding: 12px 14px; border: 1px solid rgba(255,120,145,.38); border-radius: 12px; color: #ffd9e0; background: rgba(120,18,43,.3); font-weight: 700; }
   .pilot-empty { display: grid; gap: 6px; min-height: 150px; place-content: center; padding: 24px; text-align: center; border: 1px solid rgba(255,255,255,.11); border-radius: 16px; background: #0b0b10; }
   .pilot-empty strong { font-size: 20px; }
   .pilot-context { display: flex; align-items: end; justify-content: space-between; gap: 12px; padding: 2px 2px 0; }
@@ -445,14 +445,14 @@ const pilotStyles = `
   .pilot-kpis { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 10px; }
   .pilot-kpi { min-height: 168px; display: grid; align-content: center; gap: 8px; padding: 18px; border: 1px solid rgba(255,255,255,.11); border-radius: 16px; background: #0b0b10; }
   .pilot-kpi.primary { border-color: rgba(50,255,164,.38); background: linear-gradient(145deg,rgba(50,255,164,.1),#0b0b10 60%); box-shadow: inset 4px 0 0 #32ffa4; }
-  .pilot-kpi > span { color: var(--dancr-color-text-muted); font-size: 12px; font-weight: 900; text-transform: uppercase; letter-spacing: .08em; }
+  .pilot-kpi > span { color: var(--dancr-color-text-muted); font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; }
   .pilot-kpi > strong { color: #fff; font-size: clamp(30px,5vw,46px); line-height: 1; }
   .pilot-kpi.primary > strong { color: #8dffc4; }
   .pilot-kpi > small { color: var(--dancr-color-text-muted); line-height: 1.35; }
   .pilot-secondary-kpis { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); border: 1px solid rgba(255,255,255,.11); border-radius: 14px; overflow: hidden; background: #0b0b10; }
   .pilot-secondary-kpis article { min-height: 82px; display: grid; align-content: center; gap: 5px; padding: 13px 15px; border-left: 1px solid rgba(255,255,255,.08); }
   .pilot-secondary-kpis article:first-child { border-left: 0; }
-  .pilot-secondary-kpis span { color: var(--dancr-color-text-muted); font-size: 11px; font-weight: 850; }
+  .pilot-secondary-kpis span { color: var(--dancr-color-text-muted); font-size: 11px; font-weight: 700; }
   .pilot-secondary-kpis strong { font-size: 21px; }
   .pilot-layout { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; }
   .pilot-card { display: grid; gap: 15px; padding: 18px; border: 1px solid rgba(255,255,255,.11); border-radius: 16px; background: #0b0b10; }
@@ -473,7 +473,7 @@ const pilotStyles = `
   .pilot-breakdown > div, .pilot-deals > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 12px; border: 1px solid rgba(255,255,255,.07); border-radius: 10px; background: rgba(255,255,255,.025); }
   .pilot-breakdown span { display: grid; gap: 3px; }
   .pilot-breakdown small { color: var(--dancr-color-text-muted); }
-  .pilot-breakdown em { flex: 0 0 auto; color: #8dffc4; font-size: 20px; font-style: normal; font-weight: 950; }
+  .pilot-breakdown em { flex: 0 0 auto; color: #8dffc4; font-size: 20px; font-style: normal; font-weight: 700; }
   .pilot-deals > strong { margin-top: 3px; color: var(--dancr-color-text-primary); font-size: 12px; text-transform: uppercase; letter-spacing: .08em; }
   .pilot-deals span { color: var(--dancr-color-text-primary); }
   .pilot-deals b { color: #94e5ff; }
@@ -483,7 +483,7 @@ const pilotStyles = `
   .pilot-nightly-card > header > small { max-width: 300px; color: var(--dancr-color-text-muted); text-align: right; }
   .pilot-nightly-table { display: grid; }
   .pilot-nightly-head, .pilot-nightly-row { display: grid; grid-template-columns: 1.4fr repeat(6,minmax(72px,.7fr)); align-items: center; gap: 9px; padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,.07); }
-  .pilot-nightly-head { color: var(--dancr-color-text-muted); font-size: 10px; font-weight: 900; text-transform: uppercase; letter-spacing: .05em; }
+  .pilot-nightly-head { color: var(--dancr-color-text-muted); font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; }
   .pilot-nightly-row:last-child { border-bottom: 0; }
   .pilot-nightly-row > span { color: var(--dancr-color-text-primary); font-size: 12px; }
   .pilot-nightly-row > span:first-child { display: grid; gap: 3px; }
@@ -512,7 +512,7 @@ const pilotStyles = `
     .pilot-nightly-table { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
     .pilot-nightly-row { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px; padding: 12px; border: 1px solid rgba(255,255,255,.08); border-radius: 11px; }
     .pilot-nightly-row > span { display: grid; gap: 3px; }
-    .pilot-nightly-row > span::before { content: attr(data-label); color: var(--dancr-color-text-muted); font-size: 9px; font-weight: 900; text-transform: uppercase; letter-spacing: .06em; }
+    .pilot-nightly-row > span::before { content: attr(data-label); color: var(--dancr-color-text-muted); font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
     .pilot-nightly-row > span:first-child { grid-column: 1 / -1; }
   }
   @media (max-width: 680px) {

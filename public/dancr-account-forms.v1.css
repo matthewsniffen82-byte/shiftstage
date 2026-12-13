@@ -33,15 +33,11 @@ body.dancr-button-system :is(.recovery-popover-surface, .reset-card, .customer-a
 body.dancr-button-system .account-form-surface :is(h1, h2, h3) {
   margin: 0;
   color: var(--dancr-color-text-primary) !important;
-  font-size: 22px !important;
-  font-weight: 650 !important;
-  line-height: 1.25 !important;
-  letter-spacing: -.025em !important;
 }
 body.dancr-button-system .account-form-surface :is(.eyebrow, .reset-brand) {
   color: var(--dancr-color-text-secondary) !important;
   font-size: 10px;
-  font-weight: 650;
+  font-weight: 600;
   letter-spacing: .14em;
 }
 body.dancr-button-system .account-form-surface .login-recovery-head h3 { margin-top: 6px; }
@@ -61,10 +57,7 @@ body.dancr-button-system .account-form-fields { margin: 0; padding: 0; border: 0
 body.dancr-button-system .account-form-surface :is(label, .field) { display: grid; gap: 8px; min-width: 0; }
 body.dancr-button-system .account-form-surface label {
   color: var(--dancr-color-text-secondary) !important;
-  font-size: 12px !important;
-  font-weight: 600 !important;
   text-transform: none !important;
-  letter-spacing: .015em !important;
 }
 body.dancr-button-system .account-form-surface :is(input:not([type="checkbox"]), select, textarea) {
   box-sizing: border-box;

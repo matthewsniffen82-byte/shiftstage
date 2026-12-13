@@ -362,7 +362,7 @@ html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profil
   box-shadow: none !important;
   color: var(--dancr-color-avatar-ring-live, #34e3a4) !important;
   font-size: 10px !important;
-  font-weight: 800 !important;
+  font-weight: 700 !important;
   letter-spacing: .04em !important;
   line-height: 1.4 !important;
   text-transform: uppercase !important;
@@ -434,7 +434,7 @@ html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profil
 html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profile-shell).profile-split-layout:not(.dancer-profile-preview-shell) :is(#modalName, .profile-titlebar h1) {
   width: 100% !important;
   font-size: clamp(30px, 3.4vw, 44px) !important;
-  font-weight: 750 !important;
+  font-weight: 700 !important;
   line-height: 1.12 !important;
   padding-top: 0 !important;
   text-align: center !important;
@@ -512,7 +512,7 @@ html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profil
 }
 html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profile-shell).profile-split-layout:not(.dancer-profile-preview-shell) .profile-actions-compact :is(#followBtn, #goingBtn, .profile-action-icon-control) .profile-action-main > span:last-child {
   font-size: clamp(13px, 1.4vw, 16px) !important;
-  font-weight: 550 !important;
+  font-weight: 500 !important;
 }
 html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profile-shell).profile-split-layout:not(.dancer-profile-preview-shell) .profile-actions-compact :is(#goingBtn, .profile-action-going)::before {
   inset: 4px 0 !important;
@@ -1073,7 +1073,7 @@ html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profil
   gap: 5px !important;
   font-size: 13px !important;
   line-height: 1.2 !important;
-  font-weight: 650 !important;
+  font-weight: 600 !important;
   font-variant-numeric: tabular-nums;
   text-align: center !important;
 }
@@ -1283,7 +1283,7 @@ html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profil
 
 html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profile-shell).profile-split-layout.profile-split-layout:not(.dancer-profile-preview-shell) :is(.profile-venue-name, .profile-working-copy strong) {
   font-size: 13px !important;
-  font-weight: 650 !important;
+  font-weight: 600 !important;
   line-height: 1.25 !important;
   white-space: normal !important;
   overflow-wrap: anywhere !important;
@@ -1502,7 +1502,7 @@ html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profil
   gap:6px !important;
   border-radius:var(--dancr-media-entry-radius) !important;
   font-size:var(--dancr-media-entry-font-size) !important;
-  font-weight:650 !important;
+  font-weight:600 !important;
   line-height:1.1 !important;
   white-space:nowrap !important;
 }
@@ -1513,7 +1513,7 @@ html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profil
 
 html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profile-shell).profile-split-layout.profile-split-layout:not(.dancer-profile-preview-shell) .profile-tonight-card :is(.free-entry-cta, .profile-club-deal-qr-button) > .free-entry-cue {
   font-size:20px !important;
-  font-weight:800 !important;
+  font-weight:700 !important;
   line-height:.8 !important;
 }
 

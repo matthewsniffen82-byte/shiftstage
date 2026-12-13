@@ -12,7 +12,7 @@ body.dancr-button-system .vip-shell.vip-auth-shell {
 }
 .vip-dashboard-shell .vip-container { max-width: 1100px; }
 .vip-dashboard-shell [hidden] { display: none !important; }
-.vip-dashboard-shell h1, .vip-dashboard-shell h2, .vip-dashboard-shell h3 { color: #f5f2fa; font-weight: 650; letter-spacing: -.025em; }
+.vip-dashboard-shell h1, .vip-dashboard-shell h2, .vip-dashboard-shell h3 { color: #f5f2fa; font-weight: 600; letter-spacing: -.025em; }
 .vip-dashboard-shell h2 { font-size: 23px; margin: 0; }
 .vip-dashboard-shell h3 { font-size: 17px; margin: 0; }
 .vip-dashboard-shell p { color: var(--vip-muted); font-size: 14px; margin: 6px 0 0; }
@@ -36,7 +36,7 @@ body.dancr-button-system .vip-shell.vip-auth-shell {
 .vip-venue-context { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 17px 0; border-top: 1px solid var(--dancr-color-border); }
 .vip-venue-context > div { min-width: 0; }
 .vip-venue-context strong { display: block; color: #f0e9f5; font-size: 17px; margin-top: 4px; overflow-wrap: anywhere; }
-.vip-dashboard-shell .vip-venue-select select { margin-top: 5px; padding: 8px 30px 8px 10px; font-weight: 650; }
+.vip-dashboard-shell .vip-venue-select select { margin-top: 5px; padding: 8px 30px 8px 10px; font-weight: 600; }
 .vip-dashboard-shell .vip-refresh { display: flex; align-items: center; gap: 7px; padding: 8px 11px; background: var(--dancr-color-surface-card) !important; flex: none; }
 .vip-refresh svg { width: 15px; height: 15px; color: var(--dancr-color-icon-accent); }
 .vip-dashboard-nav { position: sticky; top: 0; z-index: 5; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; padding: 6px; border: 1px solid var(--dancr-color-border); border-radius: 15px; background: var(--dancr-color-surface-card); margin-bottom: 24px; box-shadow: 0 5px 14px #0003; }

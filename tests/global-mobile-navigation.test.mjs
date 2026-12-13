@@ -112,7 +112,7 @@ test("iPhone uses direct touch navigation without extending the dock", () => {
 test("mobile destinations use prominent, consistent controls on every app surface", () => {
   assert.match(
     navigationSource,
-    /\.global-mobile-bottom-nav a \{[\s\S]*?height: 65px;[\s\S]*?grid-template-rows: 36px 16px;[\s\S]*?font-size: 11px;[\s\S]*?line-height: 16px;/,
+    /\.global-mobile-bottom-nav a \{[\s\S]*?height: 65px;[\s\S]*?grid-template-rows: 36px 16px;[\s\S]*?font-size: var\(--dancr-text-navigation\);[\s\S]*?line-height: 16px;/,
   );
   assert.match(
     navigationSource,
@@ -124,7 +124,7 @@ test("mobile destinations use prominent, consistent controls on every app surfac
   );
   assert.match(
     homeSource,
-    /#discoveryTabs \.tab,[\s\S]*?#discoveryTabs \.home-bottom-tv \{[\s\S]*?height: 65px !important;[\s\S]*?grid-template-rows: 36px 16px !important;[\s\S]*?font-size: 11px !important;/,
+    /#discoveryTabs \.tab,[\s\S]*?#discoveryTabs \.home-bottom-tv \{[\s\S]*?height: 65px !important;[\s\S]*?grid-template-rows: 36px 16px !important;[\s\S]*?font-size: var\(--dancr-text-navigation\) !important;/,
   );
   assert.match(
     homeSource,

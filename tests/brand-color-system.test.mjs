@@ -29,11 +29,14 @@ const [
 
 const requiredTokens = new Map([
   ["--dancr-color-brand-primary", "#6d28ff"],
-  ["--dancr-color-text-primary", "#f5f3f7"],
+  ["--dancr-color-text-primary", "#fafafc"],
+  ["--dancr-color-text-body", "#e8e8ed"],
   ["--dancr-color-background", "#0b0b0b"],
   ["--dancr-color-surface", "#191820"],
-  ["--dancr-color-text-secondary", "#aaa6b5"],
-  ["--dancr-color-text-muted", "#aaa6b5"],
+  ["--dancr-color-text-secondary", "#c4c4ce"],
+  ["--dancr-color-text-muted", "#a1a1ad"],
+  ["--dancr-color-text-disabled", "#777783"],
+  ["--dancr-color-text-on-photo", "#ffffff"],
   ["--dancr-color-border", "#35313f"],
   ["--dancr-color-info", "#aaa6b5"],
   ["--dancr-color-verification", "#2563eb"],
@@ -99,11 +102,13 @@ test("location pins use the brand violet without lavender icons, indigo glows or
 
 test("brand text and status combinations meet normal-text contrast", () => {
   const combinations = [
-    ["#f5f3f7", "#6d28ff"],
-    ["#f5f3f7", "#0b0b0b"],
-    ["#aaa6b5", "#191820"],
-    ["#aaa6b5", "#0b0b0b"],
-    ["#f5f3f7", "#246b3e"],
+    ["#fafafc", "#6d28ff"],
+    ["#fafafc", "#0b0b0b"],
+    ["#e8e8ed", "#191820"],
+    ["#c4c4ce", "#191820"],
+    ["#a1a1ad", "#191820"],
+    ["#a1a1ad", "#0b0b0b"],
+    ["#fafafc", "#246b3e"],
     ["#ffffff", "#2563eb"],
     ["#22c55e", "#191820"],
     ["#fbbf24", "#191820"],

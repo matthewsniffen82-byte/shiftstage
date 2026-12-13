@@ -12,15 +12,15 @@ test("mobile dancer, TV, and venue cards share one typography hierarchy", () => 
 
   assert.match(
     typographyBlock,
-    /\.home-dancer-grid-name,[\s\S]*?\.home-tv-feed-dancer,[\s\S]*?\.home-venue-discovery-name \{[\s\S]*?font-family: var\(--font-display\);[\s\S]*?font-size: 23px;[\s\S]*?font-weight: 950;[\s\S]*?line-height: 1\.05;/,
+    /\.home-dancer-grid-name,[\s\S]*?\.home-tv-feed-dancer,[\s\S]*?\.home-venue-discovery-name \{[^}]*font-family: var\(--font-display\);[^}]*font-size: var\(--dancr-text-title\);[^}]*font-weight: 700;[^}]*line-height: var\(--dancr-leading-compact\);/,
   );
   assert.match(
     typographyBlock,
-    /\.home-dancer-grid-venue,[\s\S]*?\.home-tv-feed-meta,[\s\S]*?\.home-tv-feed-venue,[\s\S]*?\.home-venue-discovery-location \{[\s\S]*?font-size: 14px;[\s\S]*?font-weight: 850;[\s\S]*?line-height: 1\.25;/,
+    /\.home-dancer-grid-venue,[\s\S]*?\.home-tv-feed-meta,[\s\S]*?\.home-tv-feed-venue,[\s\S]*?\.home-venue-discovery-location \{[^}]*font-size: var\(--dancr-text-support\);[^}]*font-weight: 400;[^}]*line-height: var\(--dancr-leading-caption\);/,
   );
   assert.match(
     typographyBlock,
-    /\.home-dancer-grid-status,[\s\S]*?\.home-tv-feed-schedule,[\s\S]*?\.home-discovery-feed-status,[\s\S]*?\.home-venue-discovery-hours,[\s\S]*?\.home-venue-discovery-next \{[\s\S]*?font-size: 12px;[\s\S]*?font-weight: 900;[\s\S]*?line-height: 1;/,
+    /\.home-dancer-grid-status,[\s\S]*?\.home-tv-feed-schedule,[\s\S]*?\.home-discovery-feed-status,[\s\S]*?\.home-venue-discovery-hours,[\s\S]*?\.home-venue-discovery-next \{[^}]*font-size: var\(--dancr-text-caption\);[^}]*font-weight: 600;[^}]*line-height: var\(--dancr-leading-caption\);/,
   );
   const venueSlide = homeSource.match(
     /function homeVenueDiscoveryFeedSlide\(venue, index, total, city\) \{[\s\S]*?(?=\n    function homeDancerGridActionsMarkup)/,
@@ -28,7 +28,7 @@ test("mobile dancer, TV, and venue cards share one typography hierarchy", () => 
   assert.doesNotMatch(venueSlide, /home-venue-discovery-kicker|Mydancr venue/);
   assert.match(
     typographyBlock,
-    /\.home-dancer-grid-action-rail[\s\S]*?\.home-venue-discovery-context-actions[\s\S]*?\.home-tv-feed-sound \{[\s\S]*?font-size: 9px;[\s\S]*?font-weight: 950;/,
+    /\.home-dancer-grid-action-rail[\s\S]*?\.home-venue-discovery-context-actions[\s\S]*?\.home-tv-feed-sound \{[^}]*font-size: var\(--dancr-text-stat-label\);[^}]*font-weight: 600;/,
   );
 });
 

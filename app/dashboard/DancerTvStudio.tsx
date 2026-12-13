@@ -921,13 +921,13 @@ function DancerTvStudioStyles() {
       .tv-studio-embedded { grid-column: 1 / -1; width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; overflow: hidden; }
       .tv-studio-head { display: flex; align-items: end; justify-content: space-between; gap: 18px; margin-bottom: 18px; }
       .tv-studio-head > div { display: grid; gap: 7px; }
-      .tv-studio-head span { color: #7eeaff; font-size: 11px; font-weight: 950; letter-spacing: .16em; text-transform: uppercase; }
+      .tv-studio-head span { color: #7eeaff; font-size: 11px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
       .tv-studio-head h2 { margin: 0; font-size: clamp(30px, 5vw, 50px); line-height: 1; }
       .tv-studio-head h2 a { color: #7eeaff; text-decoration-thickness: 2px; text-underline-offset: .12em; }
       .tv-studio-head h2 a:focus-visible { outline: 2px solid #7eeaff; outline-offset: 4px; border-radius: 4px; }
       .tv-studio-head p { margin: 0; max-width: 58ch; color: #b9accd; line-height: 1.5; }
-      .tv-studio-head .tv-profile-connection { color: #e2d9ef; font-weight: 800; }
-      .tv-studio-head > a, .tv-managed-video a { min-height: 42px; display: inline-flex; align-items: center; justify-content: center; padding: 0 15px; border: 1px solid rgba(34,199,255,.38); border-radius: 999px; color: #fff; background: rgba(34,199,255,.08); font-weight: 900; text-decoration: none; white-space: nowrap; }
+      .tv-studio-head .tv-profile-connection { color: #e2d9ef; font-weight: 700; }
+      .tv-studio-head > a, .tv-managed-video a { min-height: 42px; display: inline-flex; align-items: center; justify-content: center; padding: 0 15px; border: 1px solid rgba(34,199,255,.38); border-radius: 999px; color: #fff; background: rgba(34,199,255,.08); font-weight: 700; text-decoration: none; white-space: nowrap; }
       .tv-upload-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 14px; border: 1px solid var(--dancr-color-border); border-radius: 8px; background: #0b0b10; }
       .tv-upload-form > label { min-width: 0; display: grid; align-content: start; gap: 9px; color: #e8e5ef; font-size: 13px; font-weight: 400; line-height: 1.45; }
       .tv-upload-permissions, .tv-video-source-grid, .tv-upload-requirements, .tv-upload-queue { min-width: 0; max-width: 100%; grid-column: 1 / -1; }
@@ -956,7 +956,7 @@ function DancerTvStudioStyles() {
       .tv-upload-preview { position:relative; width: 96px; aspect-ratio: 9 / 16; max-height: 170px; overflow:hidden; object-fit: contain; border: 1px solid rgba(255,255,255,.1); border-radius: 8px; background: #000; }
       .tv-upload-queue-item > div { min-width: 0; display: grid; align-content: start; gap: 6px; }
       .tv-upload-queue-item p { margin: 0; color: #fca5a5; font-size: 12px; line-height: 1.4; overflow-wrap: anywhere; }
-      .tv-upload-queue-item button { width: fit-content; min-height: 36px; padding: 0 12px; border: 1px solid rgba(239,68,68,.36); border-radius: 8px; color: #fecaca; background: rgba(239,68,68,.12); font-weight: 850; cursor: pointer; }
+      .tv-upload-queue-item button { width: fit-content; min-height: 36px; padding: 0 12px; border: 1px solid rgba(239,68,68,.36); border-radius: 8px; color: #fecaca; background: rgba(239,68,68,.12); font-weight: 700; cursor: pointer; }
       .tv-queue-actions { display: flex; flex-wrap: wrap; gap: 7px; }
       .tv-queue-actions button:first-child:not(:last-child) { border-color: rgba(34,211,238,.36); color: #b5f1ff; background: rgba(34,211,238,.1); }
       .tv-check { grid-column: 1 / -1; grid-template-columns: 20px minmax(0, 1fr) !important; align-items: start; min-height: 44px; padding: 2px 0; border: 0; border-radius: 0; background: transparent; box-sizing: border-box; cursor: pointer; }
@@ -970,7 +970,7 @@ function DancerTvStudioStyles() {
       .tv-video-manager { width: 100%; max-width: 100%; min-width: 0; margin-top: 22px; display: grid; gap: 12px; box-sizing: border-box; }
       .tv-manager-title { display: flex; align-items: center; justify-content: space-between; }
       .tv-manager-title h3 { margin: 0; font-size: 23px; }
-      .tv-manager-title span { min-width: 34px; min-height: 28px; display: grid; place-items: center; border-radius: 999px; color: #7eeaff; background: rgba(34,199,255,.09); font-weight: 900; }
+      .tv-manager-title span { min-width: 34px; min-height: 28px; display: grid; place-items: center; border-radius: 999px; color: #7eeaff; background: rgba(34,199,255,.09); font-weight: 700; }
       .tv-managed-grid { width: 100%; max-width: 100%; min-width: 0; display: grid; gap: 12px; box-sizing: border-box; }
       .tv-managed-video { width: 100%; max-width: 100%; min-width: 0; display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 13px; padding: 12px; border: 1px solid rgba(255,255,255,.09); border-radius: 10px; background: rgba(11,11,16,.82); box-sizing: border-box; overflow: hidden; }
       .tv-managed-video > video, .tv-video-unavailable { width: 180px; aspect-ratio: 9 / 16; max-height: 310px; object-fit: contain; border-radius: 8px; background: #000; }
@@ -978,7 +978,7 @@ function DancerTvStudioStyles() {
       .tv-managed-video > div { width: 100%; max-width: 100%; min-width: 0; display: grid; align-content: start; gap: 8px; box-sizing: border-box; }
       .tv-managed-video small { max-width: 100%; color: #a99ebc; overflow-wrap: anywhere; }
       .tv-managed-video p { max-width: 100%; margin: 0; padding: 9px; border: 1px solid rgba(255,91,116,.22); border-radius: 8px; color: #ffc2cc; background: rgba(255,91,116,.06); box-sizing: border-box; overflow-wrap: anywhere; }
-      .tv-video-status { width: fit-content; padding: 5px 8px; border: 1px solid rgba(255,255,255,.14); border-radius: 999px; color: #d8d0e8; font-size: 10px; font-weight: 950; letter-spacing: .08em; text-transform: uppercase; }
+      .tv-video-status { width: fit-content; padding: 5px 8px; border: 1px solid rgba(255,255,255,.14); border-radius: 999px; color: #d8d0e8; font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
       .tv-video-status.status-approved { color: var(--dancr-color-success); border-color: var(--dancr-color-success-medium); background: var(--dancr-color-success-soft); }
       .tv-video-status.status-moderating { color: #94e5ff; border-color: rgba(34,199,255,.34); background: rgba(34,199,255,.08); }
       .tv-video-status.status-submitted { color: #ffe19d; border-color: rgba(255,200,90,.3); background: rgba(255,200,90,.07); }
@@ -987,8 +987,8 @@ function DancerTvStudioStyles() {
       .tv-managed-video dl { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 0; }
       .tv-managed-video dl div { display: grid; gap: 3px; padding: 8px; border-radius: 7px; background: rgba(255,255,255,.04); }
       .tv-managed-video dt { color: #9f94b3; font-size: 10px; }
-      .tv-managed-video dd { margin: 0; font-weight: 950; }
-      .tv-managed-video button { min-height: 38px; justify-self: start; padding: 0 12px; border: 1px solid rgba(255,91,116,.22); border-radius: 8px; color: #ffb5c1; background: rgba(255,91,116,.06); font-weight: 850; cursor: pointer; }
+      .tv-managed-video dd { margin: 0; font-weight: 700; }
+      .tv-managed-video button { min-height: 38px; justify-self: start; padding: 0 12px; border: 1px solid rgba(255,91,116,.22); border-radius: 8px; color: #ffb5c1; background: rgba(255,91,116,.06); font-weight: 700; cursor: pointer; }
       .tv-no-videos { color: #9f94b3; }
       @media (max-width: 680px) {
         .tv-studio-page { padding: 18px 10px 50px; }

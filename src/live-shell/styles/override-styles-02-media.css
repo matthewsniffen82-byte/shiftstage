@@ -45,7 +45,7 @@
             radial-gradient(circle at 50% 34%, rgba(126,234,255,.2), transparent 26%),
             linear-gradient(145deg, #21133b, #07070b 58%, #160b24) !important;
           font-size: clamp(92px, 30vw, 190px);
-          font-weight: 950;
+          font-weight: 700;
           text-transform: uppercase;
         }
         .home-discovery-feed-shade {
@@ -89,7 +89,7 @@
           overflow: hidden;
           color: #fff;
           font-size: clamp(25px, 6vw, 36px);
-          font-weight: 950;
+          font-weight: 700;
           line-height: 1.03;
           text-overflow: ellipsis;
           text-shadow: 0 3px 18px rgba(0,0,0,.92);
@@ -113,7 +113,7 @@
           color: #ddd7e7;
           background: rgba(0,0,0,.66);
           font-size: 11px;
-          font-weight: 900;
+          font-weight: 700;
           backdrop-filter: blur(12px);
           text-decoration: none;
           touch-action: manipulation;
@@ -141,7 +141,7 @@
           background: transparent;
           font: inherit;
           font-size: 14px;
-          font-weight: 900;
+          font-weight: 700;
           text-shadow: 0 2px 12px rgba(0,0,0,.94);
           cursor: pointer;
         }
@@ -158,7 +158,7 @@
         .home-discovery-feed-going-count {
           color: #e9e6ef;
           font-size: 12px;
-          font-weight: 850;
+          font-weight: 700;
           text-shadow: 0 2px 10px rgba(0,0,0,.92);
         }
         .home-discovery-feed-qr-prompt {
@@ -219,7 +219,7 @@
         .home-discovery-feed-qr-prompt-copy small {
           color: #91f7c0;
           font-size: 9px;
-          font-weight: 950;
+          font-weight: 700;
           letter-spacing: .09em;
           line-height: 1;
           text-transform: uppercase;
@@ -228,7 +228,7 @@
           overflow: hidden;
           color: #fff;
           font-size: 12px;
-          font-weight: 950;
+          font-weight: 700;
           line-height: 1.15;
           text-overflow: ellipsis;
           white-space: nowrap;
@@ -236,7 +236,7 @@
         .home-discovery-feed-qr-prompt-action {
           color: #fff;
           font-size: 10px;
-          font-weight: 950;
+          font-weight: 700;
           white-space: nowrap;
         }
         .home-discovery-feed-qr-prompt:hover,
@@ -273,7 +273,7 @@
             radial-gradient(circle at 68% 20%, rgba(255,255,255,.11), transparent 31%),
             linear-gradient(145deg, #1d1e22 0%, #090a0c 48%, #131418 100%);
           font-size: clamp(118px, 43vw, 250px);
-          font-weight: 950;
+          font-weight: 700;
           letter-spacing: -.08em;
           line-height: 1;
           text-transform: uppercase;
@@ -345,7 +345,7 @@
           overflow: hidden;
           color: #fff;
           font-size: 13px;
-          font-weight: 850;
+          font-weight: 700;
           line-height: 1.25;
           text-shadow: 0 2px 12px rgba(0,0,0,.94);
         }
@@ -395,7 +395,7 @@
           box-shadow: 0 8px 24px rgba(0,0,0,.36);
           font: inherit;
           font-size: 8px;
-          font-weight: 950;
+          font-weight: 700;
           line-height: 1;
           text-align: center;
           text-decoration: none;
@@ -490,7 +490,7 @@
           left: 16px;
           color: rgba(255,255,255,.8);
           font-size: 8px;
-          font-weight: 950;
+          font-weight: 700;
           letter-spacing: .18em;
           text-transform: uppercase;
           text-shadow: 0 2px 12px rgba(0,0,0,.9);
@@ -510,7 +510,7 @@
           background: rgba(6,6,11,.55);
           box-shadow: 0 12px 28px rgba(0,0,0,.34);
           font-size: 13px;
-          font-weight: 950;
+          font-weight: 700;
           backdrop-filter: blur(14px);
         }
         .venue-card-live {
@@ -524,7 +524,7 @@
           color: #9af7c4;
           background: rgba(11,93,57,.68);
           font-size: 9px;
-          font-weight: 950;
+          font-weight: 700;
           backdrop-filter: blur(12px);
         }
         #results.venue-card-grid .venue-card .profile-body {
@@ -549,7 +549,7 @@
           overflow: hidden;
           color: #d5cedf;
           font-size: 11px;
-          font-weight: 750;
+          font-weight: 700;
           text-overflow: ellipsis;
           white-space: nowrap;
         }
@@ -570,7 +570,7 @@
           color: #baf4ff;
           background: rgba(14,79,96,.4);
           font-size: 9px;
-          font-weight: 900;
+          font-weight: 700;
           white-space: nowrap;
         }
         .venue-card-offer {
@@ -583,7 +583,7 @@
         .venue-card-offer small {
           color: #82f2b6;
           font-size: 7px;
-          font-weight: 950;
+          font-weight: 700;
           letter-spacing: .1em;
           text-transform: uppercase;
         }
@@ -627,7 +627,7 @@
           color: #fff;
           background: #18191d;
           font-size: 9px;
-          font-weight: 950;
+          font-weight: 700;
         }
         .venue-card-follow {
           position: absolute;
@@ -679,7 +679,7 @@
           background: rgba(126,234,255,.07);
           font: inherit;
           font-size: 9px;
-          font-weight: 950;
+          font-weight: 700;
           text-decoration: none;
           cursor: pointer;
         }
@@ -723,7 +723,7 @@
             0 24px 54px rgba(0,0,0,.48),
             0 0 0 10px rgba(5,6,8,.28);
           font-size: 31px;
-          font-weight: 950;
+          font-weight: 700;
           letter-spacing: .035em;
           text-shadow: 0 1px 0 rgba(255,255,255,.16), 0 -1px 0 rgba(0,0,0,.92);
           backdrop-filter: blur(18px);
@@ -796,7 +796,7 @@
           background: #18191d;
           box-shadow: 0 7px 18px rgba(0,0,0,.32);
           font-size: 9px;
-          font-weight: 950;
+          font-weight: 700;
         }
         .home-venue-discovery-meta {
           width: fit-content;
@@ -915,7 +915,7 @@
           color: #fff;
           background: rgba(0,0,0,.68);
           font-size: 10px;
-          font-weight: 900;
+          font-weight: 700;
           backdrop-filter: blur(12px);
         }
         .home-venue-discovery-slide .home-discovery-feed-position {
@@ -988,9 +988,9 @@
         .profile-tv-viewer-footer { position: absolute; z-index: 2; inset: 0; min-width: 0; display: block; padding: 0; border: 0; background: linear-gradient(0deg, rgba(0,0,0,.88) 0, rgba(0,0,0,.34) 17%, transparent 42%); pointer-events: none; }
         .profile-tv-viewer-copy { position: absolute; right: 82px; bottom: max(22px, calc(env(safe-area-inset-bottom) + 14px)); left: max(16px, env(safe-area-inset-left)); min-width: 0; display: grid; gap: 3px; text-shadow: 0 2px 8px rgba(0,0,0,.92); }
         .profile-tv-viewer-copy strong { overflow: hidden; color: #fff; font-size: 16px; text-overflow: ellipsis; white-space: nowrap; }
-        .profile-tv-viewer-copy span { color: #9fefff; font-size: 11px; font-weight: 850; }
+        .profile-tv-viewer-copy span { color: #9fefff; font-size: 11px; font-weight: 700; }
         .profile-tv-viewer-actions { position: absolute; right: max(12px, env(safe-area-inset-right)); bottom: max(76px, calc(env(safe-area-inset-bottom) + 68px)); display: grid; grid-template-columns: 52px; gap: 8px; pointer-events: auto; }
-        .profile-tv-viewer-actions button { width: 52px !important; min-width: 52px !important; max-width: 52px !important; height: 52px !important; min-height: 52px !important; max-height: 52px !important; aspect-ratio: 1; display: grid; place-items: center; padding: 0 !important; border: 1px solid rgba(255,255,255,.24); border-radius: 50% !important; color: #fff; background-color: rgba(5,5,10,.5); background-image: linear-gradient(155deg, rgba(255,255,255,.13), rgba(255,255,255,.035)); box-shadow: inset 0 1px 0 rgba(255,255,255,.16), inset 0 -1px 0 rgba(255,255,255,.035), 0 10px 26px rgba(0,0,0,.32); font-size: 9px; font-weight: 900; cursor: pointer; -webkit-backdrop-filter: blur(14px) saturate(1.12); backdrop-filter: blur(14px) saturate(1.12); }
+        .profile-tv-viewer-actions button { width: 52px !important; min-width: 52px !important; max-width: 52px !important; height: 52px !important; min-height: 52px !important; max-height: 52px !important; aspect-ratio: 1; display: grid; place-items: center; padding: 0 !important; border: 1px solid rgba(255,255,255,.24); border-radius: 50% !important; color: #fff; background-color: rgba(5,5,10,.5); background-image: linear-gradient(155deg, rgba(255,255,255,.13), rgba(255,255,255,.035)); box-shadow: inset 0 1px 0 rgba(255,255,255,.16), inset 0 -1px 0 rgba(255,255,255,.035), 0 10px 26px rgba(0,0,0,.32); font-size: 9px; font-weight: 700; cursor: pointer; -webkit-backdrop-filter: blur(14px) saturate(1.12); backdrop-filter: blur(14px) saturate(1.12); }
         .profile-tv-viewer-close:hover,
         .profile-tv-viewer-close:focus-visible,
         .profile-tv-viewer-actions button:hover,
@@ -1002,7 +1002,7 @@
         .profile-tv-playback-feedback { position: absolute; z-index: 4; top: 50%; left: 50%; width: 64px; height: 64px; display: grid; place-items: center; border: 1px solid rgba(255,255,255,.28); border-radius: 50%; color: #fff; background: rgba(0,0,0,.58); box-shadow: 0 10px 30px rgba(0,0,0,.42); opacity: 0; pointer-events: none; transform: translate(-50%, -50%) scale(.86); transition: opacity .18s ease, transform .18s ease; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
         .profile-tv-playback-feedback.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
         .profile-tv-playback-feedback svg { width: 29px; height: 29px; fill: currentColor; stroke: none; }
-        .profile-tv-viewer-status { position: absolute; right: 78px; bottom: max(6px, env(safe-area-inset-bottom)); left: max(16px, env(safe-area-inset-left)); min-height: 14px; margin: 0; color: #a7f3d0; font-size: 10px; font-weight: 800; text-shadow: 0 1px 5px #000; }
+        .profile-tv-viewer-status { position: absolute; right: 78px; bottom: max(6px, env(safe-area-inset-bottom)); left: max(16px, env(safe-area-inset-left)); min-height: 14px; margin: 0; color: #a7f3d0; font-size: 10px; font-weight: 700; text-shadow: 0 1px 5px #000; }
         .profile-modal .modal-image { touch-action: pan-y; overscroll-behavior-x: contain; user-select: none; -webkit-user-select: none; }
         .profile-photo-viewer-image { touch-action: pan-y; overscroll-behavior-y: contain; user-select: none; -webkit-user-select: none; }
         .profile-modal .modal-image { cursor: grab; }
@@ -1090,7 +1090,7 @@
           max-width: 100%;
           color: #fff;
           font-size: 17px;
-          font-weight: 950;
+          font-weight: 700;
           line-height: 1.15;
           overflow-wrap: anywhere;
           white-space: normal;
@@ -1102,7 +1102,7 @@
           margin: 0;
           color: #b8b4c7;
           font-size: 12px;
-          font-weight: 750;
+          font-weight: 700;
           line-height: 1.45;
           overflow-wrap: anywhere;
           white-space: normal;
@@ -1122,7 +1122,7 @@
           box-shadow: 0 8px 20px rgba(72,78,224,.2);
           font: inherit;
           font-size: 12px;
-          font-weight: 950;
+          font-weight: 700;
           cursor: pointer;
         }
         .home-discovery-empty-action:hover,

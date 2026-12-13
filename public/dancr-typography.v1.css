@@ -116,22 +116,43 @@
   src: url(/fonts/manrope-b5ec27ebf811.woff2) format('woff2');
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
+/* cyrillic-ext */
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/plus-jakarta-sans-c46a510ab439.woff2) format('woff2');
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+
+/* vietnamese */
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/plus-jakarta-sans-b275d1258601.woff2) format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+
 /* latin-ext */
 @font-face {
-  font-family: 'Outfit';
+  font-family: 'Plus Jakarta Sans';
   font-style: normal;
-  font-weight: 400 700;
   font-display: swap;
-  src: url(/fonts/outfit-0f53d1c03b39.woff2) format('woff2');
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+  font-weight: 400 700;
+  src: url(/fonts/plus-jakarta-sans-38e3b8fd8045.woff2) format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
+
 /* latin */
 @font-face {
-  font-family: 'Outfit';
+  font-family: 'Plus Jakarta Sans';
   font-style: normal;
-  font-weight: 400 700;
   font-display: swap;
-  src: url(/fonts/outfit-6c18d579fd87.woff2) format('woff2');
+  font-weight: 400 700;
+  src: url(/fonts/plus-jakarta-sans-153fc85b7029.woff2) format('woff2');
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
@@ -143,7 +164,7 @@
 @layer dancr-typography {
   :root {
     --font-ui: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
-    --font-display: Outfit, Inter, ui-sans-serif, system-ui, sans-serif !important;
+    --font-display: "Plus Jakarta Sans", var(--font-ui) !important;
     --font-name: var(--font-display) !important;
     --font-body: var(--font-ui) !important;
     --font-mydancr-wordmark: Manrope, Inter, sans-serif !important;
@@ -151,35 +172,47 @@
     --pickup-font-display: var(--font-display) !important;
     --dancr-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     --dancr-weight-regular: 400;
+    --dancr-weight-medium: 500;
     --dancr-weight-semibold: 600;
     --dancr-weight-bold: 700;
+    --dancr-text-stat-label: 11px;
     --dancr-text-caption: 12px;
+    --dancr-text-support: 13px;
     --dancr-text-body: 14px;
-    --dancr-text-control: 14px;
-    --dancr-text-compact-control: 12px;
-    --dancr-text-media-control: 13px;
-    --dancr-text-navigation: 11px;
+    --dancr-text-reading: 15px;
+    --dancr-text-control: var(--dancr-text-body);
+    --dancr-text-compact-control: var(--dancr-text-support);
+    --dancr-text-media-control: var(--dancr-text-support);
+    --dancr-text-navigation: 12px;
     --dancr-text-input: 16px;
     --dancr-text-title: 18px;
-    --dancr-text-section: 22px;
-    --dancr-text-page: clamp(24px, 5vw, 28px);
-    --dancr-text-grid-name: clamp(12.5px, calc(3vw + 1.5px), 16.5px);
-    --dancr-text-grid-caption: clamp(9px, 2.15vw, 10px);
+    --dancr-text-section: 20px;
+    --dancr-text-page: 24px;
+    --dancr-text-grid-name: clamp(13px, calc(3vw + 1.5px), 16px);
+    --dancr-text-grid-caption: clamp(10px, 2.4vw, 11px);
     --dancr-leading-body: 1.5;
-    --dancr-leading-heading: 1.2;
-    --dancr-leading-caption: 1.3;
+    --dancr-leading-display: 1.15;
+    --dancr-leading-heading: 1.25;
+    --dancr-leading-compact: 1.3;
+    --dancr-leading-caption: 1.35;
     --dancr-grid-copy-gap: 0px;
     --dancr-profile-copy-font: var(--font-ui) !important;
     --dancr-profile-name-font: var(--font-display) !important;
     --dancr-profile-name-size: 28px !important;
     --dancr-profile-name-weight: var(--dancr-weight-bold) !important;
-    --dancr-profile-name-line-height: 1.15 !important;
+    --dancr-profile-name-line-height: var(--dancr-leading-display) !important;
     --dancr-profile-city-size: var(--dancr-text-body) !important;
     --dancr-profile-city-weight: var(--dancr-weight-regular) !important;
     --dancr-profile-city-line-height: 1.4 !important;
+    --dancr-profile-status-size: var(--dancr-text-caption) !important;
     --dancr-profile-status-weight: var(--dancr-weight-semibold) !important;
-    --dancr-profile-venue-weight: var(--dancr-weight-regular) !important;
+    --dancr-profile-status-line-height: var(--dancr-leading-caption) !important;
+    --dancr-profile-venue-size: var(--dancr-text-reading) !important;
+    --dancr-profile-venue-weight: var(--dancr-weight-medium) !important;
+    --dancr-profile-venue-line-height: 1.4 !important;
+    --dancr-media-entry-font-size: var(--dancr-text-media-control) !important;
     --dancr-media-entry-font-weight: var(--dancr-weight-semibold) !important;
+    --dancr-media-entry-line-height: var(--dancr-leading-compact) !important;
   }
 
   body {
@@ -192,17 +225,27 @@
    * Deliberately excludes pseudo-elements (the social icon font lives there). */
   :where(body *) { font-family: inherit !important; }
 
-  :is(h1, h2, h3, h4, h5, h6, .section-title) {
+  :where(h1, h2, h3, h4, h5, h6, .section-title, .venue-dashboard-section-copy > strong) {
     font-family: var(--font-display) !important;
-    font-weight: var(--dancr-weight-bold) !important;
+    font-weight: var(--dancr-weight-semibold) !important;
     line-height: var(--dancr-leading-heading) !important;
+    letter-spacing: -.015em !important;
+    overflow-wrap: anywhere;
+  }
+  h1 {
+    font-size: var(--dancr-text-page) !important;
+    font-weight: var(--dancr-weight-bold) !important;
+    line-height: var(--dancr-leading-display) !important;
     letter-spacing: -.02em !important;
   }
-  h1 { font-size: var(--dancr-text-page) !important; }
   :is(h2, .section-title) { font-size: var(--dancr-text-section) !important; }
+  :is(h3, h4, h5, h6, .venue-dashboard-section-copy > strong) {
+    line-height: var(--dancr-leading-compact) !important;
+    letter-spacing: -.01em !important;
+  }
   h3 { font-size: var(--dancr-text-title) !important; }
-  :is(h4, h5, h6) { font-size: var(--dancr-text-input) !important; }
-  :is(b, strong) { font-weight: var(--dancr-weight-bold) !important; }
+  :is(h4, h5, h6, .venue-dashboard-section-copy > strong) { font-size: var(--dancr-text-input) !important; }
+  :is(b, strong) { font-weight: var(--dancr-weight-semibold) !important; }
   p {
     font-size: var(--dancr-text-body) !important;
     font-weight: var(--dancr-weight-regular) !important;
@@ -213,7 +256,7 @@
     .dashboard-identity-subtitle, .venue-embed-credit, .ir-brand-caption) {
     font-size: var(--dancr-text-caption) !important;
     font-weight: var(--dancr-weight-regular) !important;
-    line-height: var(--dancr-leading-body) !important;
+    line-height: var(--dancr-leading-caption) !important;
   }
   :is(.eyebrow, .auth-kicker, .reset-brand, .dashboard-identity-label) {
     font-weight: var(--dancr-weight-semibold) !important;
@@ -225,7 +268,7 @@
     font-family: var(--font-ui) !important;
     letter-spacing: normal !important;
   }
-  :is(button, [role="button"], summary, label, legend, nav a,
+  :is(button, [role="button"], summary, nav a,
     a[class*="button"], a[class*="-btn"], a[class$="-action"],
     .dancr-home-back, .free-entry-cta, .profile-media-entry,
     .global-mobile-bottom-nav a, .nav-links a) {
@@ -234,44 +277,120 @@
   :where(button:not([aria-label]), input[type="button"], input[type="submit"],
     a[class*="button"], a[class*="-btn"], a[class$="-action"]) {
     font-size: var(--dancr-text-control) !important;
-    line-height: 1.4 !important;
+    line-height: var(--dancr-leading-compact) !important;
   }
-  .dancr-home-back {
+  :is(.dancr-home-back, button.secondary, button.is-secondary, .secondary-button, .secondary-action, .ir-secondary,
+    .account-form-surface .customer-credential-form-actions > button[type="button"],
+    .utility-menu-item, [role="menuitem"], .home-filter-reset, .home-filter-toggle-label) {
     font-size: var(--dancr-text-compact-control) !important;
+    font-weight: var(--dancr-weight-medium) !important;
   }
-  :is(.free-entry-cta, .profile-media-entry, .home-tv-feed-deal-action) {
+  :is(.free-entry-cta, .profile-media-entry, .home-tv-feed-deal-action,
+    .profile-club-deal-qr-button, .vip-profile-request-action, [data-internal-table-request]) {
     font-size: var(--dancr-text-media-control) !important;
-    line-height: 1.4 !important;
+    font-weight: var(--dancr-weight-semibold) !important;
+    line-height: var(--dancr-leading-compact) !important;
   }
   .free-entry-label {
     font-size: inherit !important;
     font-weight: inherit !important;
     letter-spacing: normal !important;
   }
+  :is([role="tab"], .profile-media-tab-label,
+    .auth-entry-tab, .auth-tab, .venue-workspace-tab-heading > strong) {
+    font-size: var(--dancr-text-control) !important;
+    font-weight: var(--dancr-weight-semibold) !important;
+    line-height: var(--dancr-leading-compact) !important;
+    letter-spacing: normal !important;
+  }
   :is(.global-mobile-bottom-nav, .nav-links) a {
     font-size: var(--dancr-text-navigation) !important;
+    font-weight: var(--dancr-weight-medium) !important;
     line-height: 16px !important;
+  }
+  :is(.global-mobile-bottom-nav, .nav-links) a:is(.active, [aria-current="page"]) {
+    font-weight: var(--dancr-weight-semibold) !important;
+  }
+  @media (max-width: 720px) {
+    #discoveryTabs :where(.home-nav-label, .home-bottom-tv > span:last-child, .home-tv-mobile-label) {
+      font-size: var(--dancr-text-navigation) !important;
+      font-weight: var(--dancr-weight-medium) !important;
+      line-height: 16px !important;
+    }
+    #discoveryTabs > :is(.active, [aria-current="true"], [aria-current="page"])
+      :where(.home-nav-label, .home-tv-mobile-label) {
+      font-weight: var(--dancr-weight-semibold) !important;
+    }
   }
   :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="button"]):not([type="submit"]):not([type="reset"]), select, textarea) {
     font-size: var(--dancr-text-input) !important;
     font-weight: var(--dancr-weight-regular) !important;
     line-height: var(--dancr-leading-body) !important;
   }
-  :is(.account-form-surface, .auth-card) :is(label, legend) {
-    font-size: var(--dancr-text-caption) !important;
+  :is(label, legend) {
+    font-size: var(--dancr-text-support) !important;
+    font-weight: var(--dancr-weight-medium) !important;
     line-height: var(--dancr-leading-body) !important;
   }
-  :is(.account-form-surface, .auth-card) button:not([aria-label]) {
-    font-size: var(--dancr-text-body) !important;
+  :is(.dancer-profile-identity-form, .auth-form, .account-form-surface) label:has(> :is(input:not([type="checkbox"], [type="radio"]), select, textarea)) {
+    row-gap: 6px !important;
+  }
+  :is(.dashboard-identity-copy, .venue-dashboard-section-copy) {
+    row-gap: 4px !important;
+  }
+  :is(form, .account-form-surface, .auth-card, .dancer-profile-identity-form) :is(label > small, p > small, .field-help),
+  :is(.auth-signup-guidance, .auth-status, .auth-help-row, .reset-error, .club-field-error,
+    .dashboard-identity-subtitle, .dashboard-identity-error, .dancer-results-note, .ir-notice,
+    .vip-feedback, .venue-dashboard-section-copy > span:last-child, .customer-alert-preferences-copy,
+    .email-notification-guidance p, .dancer-rejected-upload-notice, p[role="alert"], p[role="status"]) {
+    font-size: var(--dancr-text-support) !important;
+    font-weight: var(--dancr-weight-regular) !important;
     line-height: var(--dancr-leading-body) !important;
   }
   :is(.account-form-surface, .auth-card) :is(h1, h2),
-  :is([role="dialog"], dialog) > :is(h1, h2),
+  :is([role="dialog"], dialog) :is(h1, h2),
   :is(.dancr-status-card, .reset-card, .venue-team-invite-card) > h1 {
     font-size: var(--dancr-text-section) !important;
+    font-weight: var(--dancr-weight-semibold) !important;
+    line-height: var(--dancr-leading-heading) !important;
+    letter-spacing: -.015em !important;
   }
   /* Keep the small verification explanation compact. */
   dialog.dancer-identity-explanation h2 { font-size: var(--dancr-text-title) !important; }
+
+  /* Club card titles are compact. The full club profile has room for a page title. */
+  :is(.club-brand-name, .home-venue-discovery-name) {
+    font-family: var(--font-display) !important;
+    font-size: var(--dancr-text-title) !important;
+    font-weight: var(--dancr-weight-bold) !important;
+    line-height: var(--dancr-leading-compact) !important;
+    letter-spacing: -.01em !important;
+  }
+  :is(.club-brand-hero .club-brand-name, #venueDetailName) {
+    font-size: clamp(24px, 5vw, 28px) !important;
+    line-height: var(--dancr-leading-display) !important;
+    letter-spacing: -.02em !important;
+  }
+  :is(.club-brand-location, .club-brand-address, .club-operating-status, .club-operating-status strong,
+    .home-venue-discovery-location, .home-venue-discovery-hours, .venue-profile-hours, .venue-profile-hours strong) {
+    font-family: var(--font-ui) !important;
+    font-size: var(--dancr-text-support) !important;
+    font-weight: var(--dancr-weight-regular) !important;
+    line-height: var(--dancr-leading-caption) !important;
+  }
+  :is(.club-card-lineup, .club-card-lineup strong, .profile-live-state, .profile-media-schedule,
+    .profile-shift-card .profile-schedule-primary, .profile-empty-state, .profile-titlebar-status,
+    .home-dancer-grid-status, .home-discovery-feed-status, .home-venue-discovery-next,
+    .home-tv-feed-schedule, .tv-card-schedule-text, .dashboard-identity-status) {
+    font-size: var(--dancr-profile-status-size) !important;
+    font-weight: var(--dancr-profile-status-weight) !important;
+    line-height: var(--dancr-leading-caption) !important;
+  }
+  :is(.venue-card-secondary-action, .venue-action-stack .profile-action-main) > span:not(.action-icon) {
+    font-size: var(--dancr-text-caption) !important;
+    font-weight: var(--dancr-weight-medium) !important;
+    line-height: var(--dancr-leading-compact) !important;
+  }
 
   /* The same dancer identity at grid and portrait sizes, across every audience. */
   :is(.home-dancer-grid-name, .venue-card-caption > strong, .ir-dancer-copy > strong,
@@ -281,10 +400,10 @@
     font-family: var(--font-name) !important;
     font-size: var(--dancr-text-grid-name) !important;
     font-weight: var(--dancr-weight-bold) !important;
-    line-height: var(--dancr-leading-heading) !important;
-    letter-spacing: normal !important;
+    line-height: var(--dancr-leading-compact) !important;
+    letter-spacing: -.01em !important;
   }
-  :is(.home-dancer-grid-venue, .home-dancer-grid-distance,
+  :is(.home-dancer-grid-city, .home-dancer-grid-venue, .home-dancer-grid-distance,
     .venue-card-caption > small, .venue-card-caption > .venue-card-status,
     .ir-dancer-copy > span, .vip-dancer-copy > small,
     .customer-followed-dancer-copy > small,
@@ -295,20 +414,18 @@
     line-height: var(--dancr-leading-caption) !important;
     letter-spacing: normal !important;
   }
-  /* Keep the club name just above the distance caption on public dancer cards. */
-  :root .home-dancer-grid-venue {
-    font-size: calc(var(--dancr-text-grid-caption) + .5px) !important;
+  :root :is(.home-dancer-grid-venue, .customer-followed-dancer-copy > small:not(.customer-followed-dancer-time)) {
+    font-size: min(11px, calc(var(--dancr-text-grid-caption) + .5px)) !important;
   }
-  :root .customer-followed-dancer-copy > small:not(.customer-followed-dancer-time) {
-    font-size: calc(var(--dancr-text-grid-caption) + 1px) !important;
-  }
+  .home-dancer-grid-venue > span:not(.venue-dot) { line-height: inherit !important; }
   :is(.home-dancer-grid-card.is-compact-directory .home-dancer-grid-copy,
     .venue-card-caption, .ir-dancer-copy, .vip-dancer-copy,
     .customer-followed-dancer-copy, .venue-media-dancer-identity, .admin-media-identity) {
     gap: var(--dancr-grid-copy-gap) !important;
   }
   :is(#modalName, .profile-titlebar-identity h1,
-    .profile-media-card-feed .profile-media-identity strong, .home-tv-feed-dancer-name) {
+    .profile-media-card-feed .profile-media-identity strong, .home-tv-feed-dancer-name,
+    .tv-card-stage-name, .tv-video-viewer-footer > div:first-child > strong) {
     font-family: var(--font-name) !important;
     font-size: var(--dancr-profile-name-size) !important;
     font-weight: var(--dancr-profile-name-weight) !important;
@@ -322,18 +439,57 @@
     line-height: var(--dancr-profile-city-line-height) !important;
     letter-spacing: normal !important;
   }
-  [data-profile-metric] dd {
+  :is(.profile-working-copy strong, .profile-venue-name, .profile-media-venue, .home-tv-feed-venue-name, .tv-card-venue-name) {
+    font-family: var(--font-ui) !important;
+    font-size: var(--dancr-profile-venue-size) !important;
+    font-weight: var(--dancr-profile-venue-weight) !important;
+    line-height: var(--dancr-profile-venue-line-height) !important;
+    letter-spacing: normal !important;
+  }
+  :is([data-media-like-count], .profile-media-tab-count, .profile-media-viewer-like > span, .tv-video-viewer-like > span, .tv-like > span) {
+    font-size: var(--dancr-text-stat-label) !important;
+    font-weight: var(--dancr-weight-medium) !important;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Metrics use equal-width digits in both profile strips and reporting tables. */
+  :is([data-profile-metric] dd, .dancer-activity-counts dd, .dancer-audience-counts dd,
+    .metric > strong, .dancer-analytics-metric > strong, .dancer-request-count > strong) {
     font-family: var(--font-ui) !important;
     font-size: var(--dancr-text-input) !important;
     font-weight: var(--dancr-weight-bold) !important;
-    line-height: 1.15 !important;
-    font-variant-numeric: tabular-nums;
+    line-height: var(--dancr-leading-display) !important;
+    font-variant-numeric: tabular-nums !important;
   }
-  [data-profile-metric] dt {
+  :is(.metric > strong, .dancer-analytics-metric > strong, .dancer-request-count > strong) {
+    font-size: var(--dancr-text-title) !important;
+  }
+  :is([data-profile-metric] dt, .dancer-activity-counts dt, .dancer-audience-counts dt,
+    .metric > span:first-child, .dancer-analytics-metric > span:first-child, .dancer-request-count > span:first-child) {
     font-family: var(--font-ui) !important;
-    font-size: 10px !important;
+    font-size: var(--dancr-text-stat-label) !important;
     font-weight: var(--dancr-weight-regular) !important;
     line-height: var(--dancr-leading-caption) !important;
+  }
+  [data-profile-metric] dt {
+    white-space: normal !important;
+    overflow-wrap: anywhere;
+  }
+  :is(table, .venue-dashboard-section-badge, .venue-tab-count, .dancer-results-range) {
+    font-variant-numeric: tabular-nums !important;
+  }
+  :is(th, td) {
+    font-size: var(--dancr-text-support) !important;
+    font-weight: var(--dancr-weight-regular) !important;
+    line-height: var(--dancr-leading-body) !important;
+  }
+  th {
+    font-weight: var(--dancr-weight-semibold) !important;
+    text-transform: none !important;
+    letter-spacing: normal !important;
+  }
+  :is(.legal-document-shell, .operations-guides) p {
+    font-size: var(--dancr-text-reading) !important;
   }
   .venue-embed-name {
     font-family: var(--font-display) !important;
@@ -343,7 +499,9 @@
   }
 
   /* Text wordmarks only. Club logos and icon glyphs keep their artwork. */
-  :is(.mydancr-live-logo, .mydancr-live-logo *) {
+  :is(.mydancr-live-logo, .mydancr-live-logo *, .dancr-wordmark, .dancr-wordmark *,
+    .tv-global-logo > span, .tv-global-logo em, .tv-studio-page-nav > a,
+    .legal-document-brand, .account-shell .brand, .counter-shell .brand, .reset-brand) {
     font-family: var(--font-mydancr-wordmark) !important;
     font-weight: 800 !important;
   }

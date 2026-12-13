@@ -435,7 +435,7 @@ export function GlobalMobileBottomNav() {
           }
 
           .global-mobile-swipe-indicator strong {
-            font-weight: 900;
+            font-weight: 700;
           }
 
           .global-mobile-bottom-nav {
@@ -564,10 +564,9 @@ export function GlobalMobileBottomNav() {
             gap: 2px;
             padding: 3px 1px 2px;
             color: var(--mobile-nav-accent-soft);
-            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
-              sans-serif;
-            font-size: 11px;
-            font-weight: 850;
+            font-family: var(--font-ui);
+            font-size: var(--dancr-text-navigation);
+            font-weight: var(--dancr-weight-medium);
             line-height: 16px;
             text-align: center;
             text-decoration: none;

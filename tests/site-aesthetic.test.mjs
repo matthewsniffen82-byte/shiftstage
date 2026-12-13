@@ -807,7 +807,7 @@ test("verified check marks use a flat sapphire and white treatment without decor
   );
   assert.match(
     aesthetic,
-    /border: 1px solid var\(--mydancr-verified-outline\) !important;[\s\S]*?color: var\(--mydancr-verified-foreground\) !important;[\s\S]*?background: var\(--mydancr-verified-surface\) !important;[\s\S]*?background-image: none !important;[\s\S]*?box-shadow: none !important;[\s\S]*?font-weight: 800 !important;/,
+    /border: 1px solid var\(--mydancr-verified-outline\) !important;[\s\S]*?color: var\(--mydancr-verified-foreground\) !important;[\s\S]*?background: var\(--mydancr-verified-surface\) !important;[\s\S]*?background-image: none !important;[\s\S]*?box-shadow: none !important;[\s\S]*?font-weight: 700 !important;/,
   );
   assert.doesNotMatch(aesthetic, /mydancr-verified[\s\S]{0,1100}(?:box-shadow|text-shadow):\s*0 0/);
   assert.doesNotMatch(aesthetic, /--mydancr-verified-(?:surface|outline):[^;]*(?:beam|brand|gradient|color-mix)/);

@@ -374,16 +374,16 @@ function AdminTvPanelStyles() {
       .admin-tv-head { display: flex; align-items: end; justify-content: space-between; gap: 12px; }
       .admin-tv-head > div { display: grid; gap: 3px; }
       .admin-tv-head > div span { color: #94e5ff; font-size: 12px; }
-      .admin-tv-head label, .admin-tv-copy label { display: grid; gap: 5px; color: var(--dancr-color-text-muted); font-size: 11px; font-weight: 850; }
+      .admin-tv-head label, .admin-tv-copy label { display: grid; gap: 5px; color: var(--dancr-color-text-muted); font-size: 11px; font-weight: 700; }
       .admin-tv-head select, .admin-tv-copy textarea { min-height: 38px; border: 1px solid rgba(255,255,255,.13); border-radius: 8px; color: #fff; background: rgba(255,255,255,.05); padding: 8px 10px; font: inherit; }
       .admin-tv-video { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 12px; padding: 10px; border: 1px solid rgba(255,255,255,.09); border-radius: 8px; background: rgba(255,255,255,.035); }
       .admin-tv-video > video, .admin-tv-missing { width: 150px; aspect-ratio: 9 / 16; max-height: 270px; object-fit: contain; border-radius: 7px; background: #000; }
       .admin-tv-missing { display: grid; place-items: center; color: var(--dancr-color-text-muted); font-size: 11px; }
-      .admin-tv-copy > span { width: fit-content; color: #ffe19d; font-size: 10px; font-weight: 950; letter-spacing: .1em; text-transform: uppercase; }
+      .admin-tv-copy > span { width: fit-content; color: #ffe19d; font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
       .admin-tv-copy h3, .admin-tv-copy p { margin: 0; }
       .admin-tv-copy p { color: var(--dancr-color-text-primary); line-height: 1.4; }
       .admin-tv-copy small { color: var(--dancr-color-text-muted); line-height: 1.4; }
-      .admin-tv-copy > a { width: fit-content; color: #94e5ff; font-size: 12px; font-weight: 850; }
+      .admin-tv-copy > a { width: fit-content; color: #94e5ff; font-size: 12px; font-weight: 700; }
       .admin-tv-ai-decision { display: grid; gap: 5px; padding: 9px; border: 1px solid rgba(255,200,90,.24); border-radius: 8px; background: rgba(255,200,90,.05); }
       .admin-tv-ai-decision.decision-approved { border-color: var(--dancr-color-success-medium); background: var(--dancr-color-success-soft); }
       .admin-tv-ai-decision.decision-rejected { border-color: rgba(255,91,116,.32); background: rgba(255,91,116,.06); }
@@ -391,16 +391,16 @@ function AdminTvPanelStyles() {
       .admin-tv-ai-decision ul { display: flex; flex-wrap: wrap; gap: 5px; margin: 0; padding: 0; list-style: none; }
       .admin-tv-ai-decision li { padding: 3px 6px; border-radius: 999px; color: var(--dancr-color-text-primary); background: rgba(255,255,255,.07); font-size: 10px; text-transform: capitalize; }
       .admin-tv-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
-      .admin-tv-actions button { min-height: 40px; border: 1px solid rgba(58,255,164,.34); border-radius: 8px; color: #0a1b12; background: #85ffc1; font-weight: 950; cursor: pointer; }
+      .admin-tv-actions button { min-height: 40px; border: 1px solid rgba(58,255,164,.34); border-radius: 8px; color: #0a1b12; background: #85ffc1; font-weight: 700; cursor: pointer; }
       .admin-tv-actions button.reject { color: #fff; border-color: rgba(255,91,116,.4); background: #bc3048; }
       .admin-tv-actions button.retry { grid-column: 1 / -1; color: #dff9ff; border-color: rgba(34,199,255,.34); background: rgba(34,199,255,.1); }
       .admin-tv-actions button:disabled { opacity: .65; cursor: wait; }
-      .admin-tv-status { padding: 9px 10px; border: 1px solid rgba(34,199,255,.24); border-radius: 8px; color: #a9efff; background: rgba(34,199,255,.07); font-size: 12px; font-weight: 800; }
+      .admin-tv-status { padding: 9px 10px; border: 1px solid rgba(34,199,255,.24); border-radius: 8px; color: #a9efff; background: rgba(34,199,255,.07); font-size: 12px; font-weight: 700; }
       .admin-tv-result { display: grid; grid-template-columns: 28px minmax(0, 1fr); align-items: center; gap: 9px; padding: 10px; border: 1px solid rgba(255,255,255,.13); border-radius: 8px; background: rgba(255,255,255,.045); }
       .admin-tv-result > div { display: grid; gap: 3px; min-width: 0; }
       .admin-tv-result strong { color: #fff; font-size: 12px; line-height: 1.35; }
-      .admin-tv-result a { width: fit-content; color: #a9efff; font-size: 11px; font-weight: 900; text-decoration: underline; }
-      .admin-tv-result-icon { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; color: #fff; background: rgba(255,255,255,.1); font-size: 16px; font-weight: 950; }
+      .admin-tv-result a { width: fit-content; color: #a9efff; font-size: 11px; font-weight: 700; text-decoration: underline; }
+      .admin-tv-result-icon { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; color: #fff; background: rgba(255,255,255,.1); font-size: 16px; font-weight: 700; }
       .admin-tv-result.is-success { border-color: var(--dancr-color-success-medium); background: var(--dancr-color-success-soft); }
       .admin-tv-result.is-success .admin-tv-result-icon { color: var(--dancr-color-background); background: var(--dancr-color-success); }
       .admin-tv-result.is-working { border-color: rgba(34,199,255,.3); background: rgba(34,199,255,.07); }

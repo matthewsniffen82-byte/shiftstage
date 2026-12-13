@@ -2,7 +2,7 @@
     .approved-tool-dropdown-head span {
       color: rgba(218, 214, 230, 0.82);
       font-size: 12px;
-      font-weight: 800;
+      font-weight: 700;
       line-height: 1.35;
     }
 
@@ -19,7 +19,7 @@
       border: 1px solid rgba(139,92,246,.3);
       color: #f5f0ff;
       background: rgba(8,8,12,.78);
-      font-weight: 900;
+      font-weight: 700;
     }
 
     .approved-tool-dropdown-actions button[data-dancer-control-action="collapse-approved-tool"] {
@@ -108,7 +108,7 @@
       border: 1px solid rgba(255, 79, 195, 0.48);
       color: #ffd7ef;
       background: rgba(22, 8, 18, 0.84);
-      font-weight: 900;
+      font-weight: 700;
       cursor: pointer;
     }
 
@@ -165,7 +165,7 @@
     .dancer-photo-review-card span {
       color: rgba(218, 214, 230, 0.84);
       font-size: 12px;
-      font-weight: 800;
+      font-weight: 700;
       line-height: 1.3;
     }
 
@@ -201,7 +201,7 @@
     .approval-progress span {
       color: var(--muted);
       font-size: 12px;
-      font-weight: 800;
+      font-weight: 700;
       text-align: right;
     }
 
@@ -277,7 +277,7 @@
 
     .customer-summary-actions .ghost {
       min-height: 42px;
-      font-weight: 900;
+      font-weight: 700;
     }
 
     .section-title-row {
@@ -295,7 +295,7 @@
     .section-context {
       color: var(--muted);
       font-size: 12px;
-      font-weight: 850;
+      font-weight: 700;
       white-space: nowrap;
     }
 
@@ -346,7 +346,7 @@
     .status-chip span {
       color: var(--muted);
       font-size: 11px;
-      font-weight: 900;
+      font-weight: 700;
       letter-spacing: .09em;
       text-transform: uppercase;
     }
@@ -361,7 +361,7 @@
       margin: 8px 0 0;
       color: var(--muted);
       font-size: 12px;
-      font-weight: 800;
+      font-weight: 700;
       line-height: 1.45;
     }
 
@@ -407,7 +407,7 @@
       color: var(--text);
       background: #181821;
       text-align: left;
-      font-weight: 900;
+      font-weight: 700;
       cursor: pointer;
     }
 
@@ -422,7 +422,7 @@
     .step-number {
       color: #c084fc;
       font-size: 11px;
-      font-weight: 950;
+      font-weight: 700;
       letter-spacing: .1em;
       line-height: 1;
       text-transform: uppercase;
@@ -470,7 +470,7 @@
       color: #d8b4fe;
       background: #301b46;
       font-size: 20px;
-      font-weight: 800;
+      font-weight: 700;
       line-height: 1;
     }
 
@@ -560,7 +560,7 @@
       box-shadow: inset 0 0 18px rgba(53,216,255,.04);
       font-size: 12px;
       text-align: center;
-      font-weight: 900;
+      font-weight: 700;
       line-height: 1.15;
     }
 
@@ -587,7 +587,7 @@
       display: block;
       color: var(--muted);
       font-size: 11px;
-      font-weight: 800;
+      font-weight: 700;
       line-height: 1.25;
     }
 
@@ -629,7 +629,7 @@
       color: #ffe29a;
       background: rgba(255,194,71,.08);
       font-size: 11px;
-      font-weight: 900;
+      font-weight: 700;
       line-height: 1.2;
       text-transform: uppercase;
       letter-spacing: .04em;
@@ -693,7 +693,7 @@
     .verification-submission-status span {
       color: #86efac;
       font-size: 12px;
-      font-weight: 800;
+      font-weight: 700;
     }
 
     .verification-submission-list ul {
@@ -869,7 +869,7 @@
       gap: 7px;
       color: #d8cfeb;
       font-size: 12px;
-      font-weight: 850;
+      font-weight: 700;
     }
 
     #adminDashboard .admin-search-field input {
@@ -917,12 +917,12 @@
 
     #adminDashboard .admin-review-status.is-approved {
       color: #8dffc4;
-      font-weight: 900;
+      font-weight: 700;
     }
 
     #adminDashboard .admin-review-status.is-rejected {
       color: #ffb3bf;
-      font-weight: 900;
+      font-weight: 700;
     }
 
     #adminDashboard .admin-submission-review textarea {
@@ -1163,7 +1163,7 @@
       color: #c8fbff;
       box-shadow: 0 0 26px rgba(53,216,255,.2), 0 18px 40px rgba(0,0,0,.42);
       backdrop-filter: blur(14px);
-      font-weight: 850;
+      font-weight: 700;
       z-index: 30;
     }
 

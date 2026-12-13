@@ -34,7 +34,7 @@
       color: rgba(255, 255, 255, 0.58);
       font-family: var(--font-ui);
       font-size: 0.62em;
-      font-weight: 850;
+      font-weight: 700;
       letter-spacing: 0.09em;
       line-height: 1;
       text-transform: uppercase;
@@ -44,7 +44,7 @@
     .dancer-card .card-stage-name {
       color: #FFFFFF !important;
       font-size: 1.12em !important;
-      font-weight: 820 !important;
+      font-weight: 700 !important;
       letter-spacing: -0.03em;
       line-height: 1;
     }
@@ -61,13 +61,13 @@
 
     .dancer-card .card-venue-name {
       color: rgba(255, 255, 255, 0.84) !important;
-      font-weight: 780 !important;
+      font-weight: 700 !important;
     }
 
     .dancer-card .card-distance,
     .dancer-card .card-venue-prefix {
       color: rgba(184, 184, 197, 0.68) !important;
-      font-weight: 680 !important;
+      font-weight: 700 !important;
     }
 
     .dancer-card .profile-body > .schedule-row {
@@ -77,14 +77,14 @@
 
     .card-schedule-text {
       font-size: clamp(10.8px, 2.75vw, 12.4px) !important;
-      font-weight: 780 !important;
+      font-weight: 700 !important;
       gap: 3px !important;
       line-height: 1.16 !important;
       text-shadow: 0 0 10px currentColor !important;
     }
 
     .card-schedule-text .schedule-label {
-      font-weight: 950 !important;
+      font-weight: 700 !important;
     }
 
     .card-schedule-text .schedule-time,
@@ -409,17 +409,17 @@
     }
 
     .card-schedule-text .schedule-label {
-      font-weight: 950 !important;
+      font-weight: 700 !important;
       letter-spacing: -0.01em !important;
     }
 
     .card-schedule-text .schedule-separator {
       opacity: .68 !important;
-      font-weight: 680 !important;
+      font-weight: 700 !important;
     }
 
     .card-schedule-text .schedule-time {
-      font-weight: 720 !important;
+      font-weight: 700 !important;
       opacity: .86 !important;
       letter-spacing: -0.015em !important;
     }
@@ -446,7 +446,7 @@
     }
 
     .profile-modal .modal-schedule-text {
-      font-weight: 820 !important;
+      font-weight: 700 !important;
       line-height: 1.22 !important;
     }
 

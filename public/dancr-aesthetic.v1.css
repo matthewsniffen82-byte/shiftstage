@@ -76,7 +76,7 @@ body.dancr-button-system {
   background: var(--mydancr-verified-surface) !important;
   background-image: none !important;
   box-shadow: none !important;
-  font-weight: 800 !important;
+  font-weight: 700 !important;
   text-shadow: none !important;
 }
 
@@ -422,7 +422,7 @@ body.dancr-button-system .page-panel :is(
   .tv-studio-page
 ) :is(h1, h2, h3) {
   color: var(--mydancr-text);
-  font-weight: 950;
+  font-weight: 700;
   letter-spacing: -0.035em;
   text-wrap: balance;
 }
@@ -438,7 +438,7 @@ body.dancr-button-system .page-panel :is(
   .tv-studio-page
 ) :is(.eyebrow, label, legend) {
   color: var(--dancr-color-text-secondary);
-  font-weight: 900;
+  font-weight: 700;
   letter-spacing: 0.12em;
 }
 
@@ -997,7 +997,7 @@ body > .app main.stack > .home-discovery-controls {
 body > .app main.stack > .home-discovery-controls label {
   color: var(--dancr-color-text-secondary) !important;
   font-size: 10px !important;
-  font-weight: 900 !important;
+  font-weight: 700 !important;
   letter-spacing: 0.16em !important;
 }
 
@@ -1039,7 +1039,7 @@ body > .app main.stack > .home-discovery-controls :is(select, button) {
 
 body > .app main.stack > .home-discovery-controls #citySelect {
   padding-left: 44px !important;
-  font-weight: 850 !important;
+  font-weight: 700 !important;
 }
 
 body > .app main.stack > .home-discovery-controls .home-filter-toggle {
@@ -1074,7 +1074,7 @@ body > .app main.stack > .home-discovery-controls .home-filter-toggle-count {
   color: var(--dancr-color-brand-core);
   background: color-mix(in srgb, var(--dancr-color-brand-primary) 13%, transparent);
   font-size: 10px;
-  font-weight: 950;
+  font-weight: 700;
   line-height: 1;
 }
 
@@ -1124,7 +1124,7 @@ body > .app main.stack > .home-live-summary {
   background: transparent !important;
   box-shadow: none !important;
   font-size: 11px !important;
-  font-weight: 800 !important;
+  font-weight: 700 !important;
   line-height: 1.2 !important;
 }
 
@@ -1193,7 +1193,7 @@ body > .app main.stack > .home-live-summary #homeLiveRadius {
 body > .app main.stack > .home-live-summary #homeLiveWorking {
   flex: 0 1 auto;
   color: var(--dancr-color-text-primary) !important;
-  font-weight: 900 !important;
+  font-weight: 700 !important;
 }
 
 body > .app main.stack > .home-tv-launch {
@@ -1213,7 +1213,7 @@ body > .app main.stack > .home-tv-launch .home-tv-launch-icon {
 body > .app main.stack > :is(.home-results-header, .section-title) h2,
 body > .app main.stack > #results :is(h2, h3) {
   color: var(--dancr-color-text-primary) !important;
-  font-weight: 950 !important;
+  font-weight: 700 !important;
   letter-spacing: -0.035em !important;
 }
 
@@ -1716,7 +1716,7 @@ body.dancr-button-system #results.venue-profile-overlay :is(
 
   .dashboard-shell .dashboard-head h1 {
     font-size: clamp(20px, 5.5vw, 26px) !important;
-    font-weight: 850 !important;
+    font-weight: 700 !important;
     line-height: 0.98 !important;
   }
 
@@ -2877,7 +2877,7 @@ body.dancr-button-system > .app main.stack > section.stack
   color: var(--dancr-color-text-muted);
   background: var(--dancr-color-surface-glass);
   font-size: 10px;
-  font-weight: 950;
+  font-weight: 700;
   line-height: 1;
   white-space: nowrap;
 }
@@ -3081,7 +3081,7 @@ body.dancr-button-system #results.venue-profile-overlay .venue-detail .venue-ope
   color: var(--dancr-color-text-muted);
   background: var(--dancr-color-surface-glass);
   font-size: 11px;
-  font-weight: 950;
+  font-weight: 700;
   white-space: nowrap;
 }
 
@@ -4187,7 +4187,7 @@ body.dancr-button-system .public-profile-shell .profile-metrics > div {
 
 body.dancr-button-system #profileBackdrop .profile-activity-metrics dd {
   font-size: clamp(19px, 4.5vw, 23px) !important;
-  font-weight: 900 !important;
+  font-weight: 700 !important;
   letter-spacing: .01em !important;
   line-height: 1.08 !important;
 }
@@ -4781,7 +4781,7 @@ body.dancr-button-system #profileBackdrop #profileModal .profile-club-deal-tile.
 body.dancr-button-system .public-profile-shell .profile-deal-availability-line {
   color: #8f8798 !important;
   font-size: 10px !important;
-  font-weight: 800 !important;
+  font-weight: 700 !important;
 }
 
 body.dancr-button-system #profileBackdrop #profileModal .profile-club-deal-qr-button,
@@ -4910,7 +4910,7 @@ body.dancr-button-system .public-profile-shell .profile-tonight-travel-actions >
     inset 0 1px 0 var(--dancr-color-white-medium) !important;
   text-shadow: none !important;
   font-size: 9px !important;
-  font-weight: 900 !important;
+  font-weight: 700 !important;
   text-decoration: none !important;
 }
 
@@ -4932,7 +4932,7 @@ body.dancr-button-system .public-profile-shell .profile-tonight-card.is-no-sched
   color: #8e8795 !important;
   font-size: 10px !important;
   font-style: normal !important;
-  font-weight: 750 !important;
+  font-weight: 700 !important;
   line-height: 1.2 !important;
   text-overflow: ellipsis !important;
   white-space: nowrap !important;
@@ -5238,7 +5238,7 @@ body.dancr-button-system .public-profile-shell .live-actions .profile-report-act
   color: var(--dancr-color-text-muted) !important;
   background: transparent !important;
   font-size: 10px !important;
-  font-weight: 750 !important;
+  font-weight: 700 !important;
   line-height: 1 !important;
   opacity: .82 !important;
   text-decoration: underline !important;
@@ -5770,7 +5770,7 @@ body.dancr-button-system [data-dancer-avatar-border] > .venue-lineup-avatar-phot
   background: var(--dancr-color-surface-card);
   border-radius: 50%;
   font-size: 13px;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1;
   pointer-events: none;
 }
@@ -5801,7 +5801,7 @@ body.dancr-button-system [data-dancer-avatar][data-working-now="true"] > [data-w
   background: var(--dancr-color-avatar-ring-live) !important;
   box-shadow: 0 0 9px rgba(52, 227, 164, 0.58) !important;
   font-size: 7px !important;
-  font-weight: 950 !important;
+  font-weight: 700 !important;
   letter-spacing: 0.06em !important;
   line-height: 1 !important;
   text-shadow: none !important;
@@ -6944,7 +6944,7 @@ body.dancr-button-system #results.venue-profile-overlay .venue-detail .venue-pro
 
 body.dancr-button-system #results.venue-profile-overlay .venue-detail .venue-profile-hours strong {
   color: var(--dancr-color-text-primary);
-  font-weight: 650;
+  font-weight: 600;
 }
 
 body.dancr-button-system #results.venue-profile-overlay .venue-detail
@@ -6962,7 +6962,7 @@ body.dancr-button-system #results.venue-profile-overlay .venue-detail .venue-ide
 body.dancr-button-system #results.venue-profile-overlay .venue-detail .venue-identity-distance {
   color: var(--dancr-color-text-secondary) !important;
   font-size: 12px;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 body.dancr-button-system #results.venue-profile-overlay .venue-detail .venue-identity-distance::before {
@@ -7025,7 +7025,7 @@ body.dancr-button-system #results.venue-profile-overlay .venue-detail .venue-qui
   margin: 0 !important;
   color: var(--dancr-color-text-muted) !important;
   font-size: clamp(8.5px, 2.5vw, 9.5px);
-  font-weight: 850;
+  font-weight: 700;
   line-height: 1.15;
   text-transform: uppercase;
   letter-spacing: 0.07em;
@@ -7650,7 +7650,7 @@ body.dancr-button-system #results.venue-profile-overlay .venue-detail
   .venue-detail-club-deal-status {
   color: var(--dancr-color-success) !important;
   font-size: 9px !important;
-  font-weight: 900 !important;
+  font-weight: 700 !important;
   line-height: 1.1 !important;
   text-transform: uppercase;
   letter-spacing: 0.08em;
@@ -7773,7 +7773,7 @@ body.dancr-button-system #results.venue-profile-overlay .venue-detail
 body.dancr-button-system #results.venue-profile-overlay .venue-detail
   .venue-detail-club-deal-cta > span {
   font-size: 20px;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 0.8;
 }
 
@@ -7910,7 +7910,7 @@ body.dancr-button-system #results.venue-profile-overlay .venue-detail .venue-act
   color: var(--dancr-color-text-muted);
   background: var(--dancr-color-surface-subtle);
   font-size: 11px;
-  font-weight: 900;
+  font-weight: 700;
   line-height: 1;
 }
 
@@ -8049,7 +8049,7 @@ body.dancr-button-system #results.venue-profile-overlay .venue-detail
   margin: 0 !important;
   color: var(--dancr-color-text-primary) !important;
   font-size: 15px !important;
-  font-weight: 900 !important;
+  font-weight: 700 !important;
   line-height: 1.2 !important;
   letter-spacing: 0 !important;
   text-transform: none !important;
@@ -8389,7 +8389,7 @@ body.dancr-button-system #dancerDashboard #setupChecklist .setup-step.open .step
   border: 1px solid rgba(139, 92, 246, .42);
   border-radius: 14px;
   color: #fff;
-  font-weight: 800;
+  font-weight: 700;
   text-decoration: none;
   background: linear-gradient(135deg, rgba(88, 28, 224, .94), rgba(52, 22, 150, .94));
 }
@@ -8757,7 +8757,7 @@ body.dancr-button-system > .app main.stack > .home-discovery-controls
     color: var(--dancr-color-text-secondary) !important;
     background: transparent !important;
     font-size: 12px !important;
-    font-weight: 850 !important;
+    font-weight: 700 !important;
   }
 }
 
@@ -9127,7 +9127,7 @@ body.dancr-button-system > .app main.stack > section.stack
     overflow: hidden !important;
     font-family: var(--font-ui) !important;
     font-size: clamp(18px, 5vw, 21px) !important;
-    font-weight: 900 !important;
+    font-weight: 700 !important;
     letter-spacing: -0.02em !important;
     line-height: 1.05 !important;
     text-overflow: ellipsis !important;
@@ -9147,7 +9147,7 @@ body.dancr-button-system > .app main.stack > section.stack
     background: color-mix(in srgb, var(--dancr-color-success) 24%, rgba(5, 15, 11, 0.9));
     box-shadow: 0 0 12px var(--dancr-color-success-medium);
     font-size: 8px;
-    font-weight: 950;
+    font-weight: 700;
     letter-spacing: 0.07em;
     line-height: 1;
     text-transform: uppercase;
@@ -9163,7 +9163,7 @@ body.dancr-button-system > .app main.stack > section.stack
     gap: 5px !important;
     color: rgba(248, 250, 252, 0.86) !important;
     font-size: 11px !important;
-    font-weight: 800 !important;
+    font-weight: 700 !important;
     text-shadow: none !important;
   }
 
@@ -9197,7 +9197,7 @@ body.dancr-button-system > .app main.stack > section.stack
     color: rgba(225, 221, 232, 0.68) !important;
     background: transparent !important;
     font-size: 9px !important;
-    font-weight: 800 !important;
+    font-weight: 700 !important;
     letter-spacing: 0 !important;
     line-height: 17px !important;
     text-overflow: ellipsis !important;
@@ -9318,7 +9318,7 @@ body.dancr-button-system > .app main.stack > section.stack
     color: currentColor !important;
     background: transparent !important;
     font-size: 8px !important;
-    font-weight: 900 !important;
+    font-weight: 700 !important;
     line-height: 1 !important;
     text-overflow: ellipsis !important;
     white-space: nowrap !important;
@@ -9555,7 +9555,7 @@ body.dancr-button-system > .app main.stack > section.stack
   color: currentColor !important;
   background: transparent !important;
   font-size: 8px !important;
-  font-weight: 950 !important;
+  font-weight: 700 !important;
   line-height: 1 !important;
   white-space: nowrap !important;
 }
@@ -10048,7 +10048,7 @@ body.dancr-button-system > .app main.stack > .home-discovery-controls .city-pick
   box-shadow: none !important;
   font: inherit;
   font-size: 16px;
-  font-weight: 850;
+  font-weight: 700;
   line-height: 1;
   text-align: left;
   cursor: pointer;
@@ -10144,7 +10144,7 @@ body.dancr-button-system > .app main.stack > .home-discovery-controls .city-pick
 .city-picker-stats {
   color: var(--dancr-color-text-muted);
   font-size: 10px;
-  font-weight: 750;
+  font-weight: 700;
   letter-spacing: 0.01em;
   text-align: right;
   white-space: nowrap;
@@ -10432,7 +10432,7 @@ body.dancr-button-system > .app main.stack > section.stack
     color: currentColor !important;
     background: transparent !important;
     font-size: 8px !important;
-    font-weight: 900 !important;
+    font-weight: 700 !important;
     line-height: 1 !important;
     text-overflow: ellipsis !important;
     white-space: nowrap !important;
@@ -10758,7 +10758,7 @@ body.dancr-button-system > .app main.stack > section.stack
     display: block !important;
     color: currentColor !important;
     font-size: 9px !important;
-    font-weight: 850 !important;
+    font-weight: 700 !important;
     line-height: 1 !important;
   }
 
@@ -11019,7 +11019,7 @@ body.dancr-button-system > .app main.stack > section.stack
     background: linear-gradient(180deg, rgba(8, 38, 24, 0.8), rgba(4, 18, 12, 0.9)) !important;
     box-shadow: inset 0 1px 0 rgba(167, 243, 208, 0.08) !important;
     font-size: 9px !important;
-    font-weight: 850 !important;
+    font-weight: 700 !important;
     line-height: 1 !important;
     letter-spacing: 0.08em !important;
   }
@@ -11029,7 +11029,7 @@ body.dancr-button-system > .app main.stack > section.stack
     .home-venue-discovery-lineup-label > strong {
     color: inherit !important;
     font-size: 10px !important;
-    font-weight: 900 !important;
+    font-weight: 700 !important;
   }
 
   body.dancr-button-system > .app main.stack > section.stack
@@ -11093,7 +11093,7 @@ body.dancr-button-system > .app main.stack > section.stack
       inset 0 1px 0 rgba(255, 255, 255, 0.075),
       0 8px 18px rgba(0, 0, 0, 0.18) !important;
     font-size: 14.5px !important;
-    font-weight: 750 !important;
+    font-weight: 700 !important;
     line-height: 1 !important;
     -webkit-backdrop-filter: blur(14px) saturate(1.06) !important;
     backdrop-filter: blur(14px) saturate(1.06) !important;
@@ -11237,7 +11237,7 @@ body.dancr-button-system > .app main.stack > section.stack
     color: currentColor !important;
     background: transparent !important;
     font-size: 11px !important;
-    font-weight: 750 !important;
+    font-weight: 700 !important;
     line-height: 1 !important;
     text-align: center !important;
     text-overflow: ellipsis !important;
@@ -12180,7 +12180,7 @@ html body.dancr-button-system > .app main.stack > section.stack
     > #results.home-venue-discovery-feed > .home-venue-discovery-slide
     .venue-card-secondary-actions.home-venue-discovery-action-rail > .venue-card-secondary-action > span:not(.action-icon) {
     font-size: 9px !important;
-    font-weight: 900 !important;
+    font-weight: 700 !important;
     line-height: 1 !important;
   }
 
@@ -12301,7 +12301,7 @@ html body.dancr-button-system .guest-account-prompt .guest-account-actions a {
   background: var(--dancr-color-brand-primary) linear-gradient(var(--dancr-color-brand-primary), var(--dancr-color-brand-primary)) !important;
   box-shadow: none !important;
   font-size: 14px !important;
-  font-weight: 650 !important;
+  font-weight: 600 !important;
   line-height: 1.4;
   letter-spacing: 0;
   text-align: center;
@@ -12324,7 +12324,7 @@ html body.dancr-button-system .guest-account-prompt .guest-account-actions .gues
 
 html body.dancr-button-system .guest-account-prompt .guest-account-signin span {
   color: var(--dancr-color-text-primary) !important;
-  font-weight: 650;
+  font-weight: 600;
   text-decoration: underline;
   text-decoration-color: var(--dancr-color-text-muted);
   text-underline-offset: 3px;
@@ -13027,7 +13027,7 @@ body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profile-she
   -webkit-backdrop-filter: blur(16px) saturate(1.1) !important;
   backdrop-filter: blur(16px) saturate(1.1) !important;
   font-size: 12.5px !important;
-  font-weight: 900 !important;
+  font-weight: 700 !important;
   line-height: 1 !important;
   letter-spacing: normal !important;
   text-decoration: none !important;
@@ -13038,7 +13038,7 @@ body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profile-she
 
 body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profile-shell, #results.home-venue-discovery-feed)
   :is(.profile-tonight-travel-actions > :is(.profile-uber-ride, a[href^="https://m.uber.com/"]), .venue-card-primary-actions > .venue-card-ride-action) {
-  font-weight: 950 !important;
+  font-weight: 700 !important;
 }
 
 body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profile-shell, #results.home-venue-discovery-feed)
@@ -13353,7 +13353,7 @@ body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profile-she
     gap: 4px !important;
     padding-inline: 4px !important;
     font-size: 11px !important;
-    font-weight: 650 !important;
+    font-weight: 600 !important;
   }
 
   body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profile-shell)
@@ -13528,7 +13528,7 @@ body.dancr-button-system .public-profile-shell .profile-working-card .profile-li
   background: var(--dancr-color-success-soft) !important;
   box-shadow: none !important;
   font-size: 9px !important;
-  font-weight: 900 !important;
+  font-weight: 700 !important;
   line-height: 1.1 !important;
   letter-spacing: .08em !important;
   text-transform: uppercase !important;
@@ -13552,7 +13552,7 @@ body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profile-she
   color: inherit !important;
   opacity: 1 !important;
   font-size: 20px !important;
-  font-weight: 800 !important;
+  font-weight: 700 !important;
   line-height: .8 !important;
 }
 
@@ -13572,7 +13572,7 @@ body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profile-she
 body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profile-shell)
   .profile-tonight-card .profile-club-deal-action-copy strong {
   font-size: 12px !important;
-  font-weight: 650 !important;
+  font-weight: 600 !important;
   line-height: 1.3 !important;
   letter-spacing: normal !important;
   text-transform: none !important;
@@ -13745,7 +13745,7 @@ html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profil
   border-radius: 13px !important;
   font-family: inherit !important;
   font-size: 12px !important;
-  font-weight: 650 !important;
+  font-weight: 600 !important;
   line-height: 1.3 !important;
   letter-spacing: normal !important;
   text-transform: none !important;
@@ -13791,7 +13791,7 @@ html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profil
   .free-entry-cta > .free-entry-cue,
 html body.dancr-button-system #results.home-tv-feed .home-tv-feed-deal-action > .free-entry-cue {
   font-size: 20px !important;
-  font-weight: 800 !important;
+  font-weight: 700 !important;
   line-height: .8 !important;
 }
 
@@ -14068,7 +14068,7 @@ html body.dancr-button-system > .app main.stack > .home-discovery-controls
   padding: 0 8px !important;
   color: var(--dancr-color-text-primary) !important;
   font-size: 13px !important;
-  font-weight: 650 !important;
+  font-weight: 600 !important;
   text-decoration: underline !important;
   text-decoration-thickness: 1px;
   text-underline-offset: 3px;
@@ -14142,7 +14142,7 @@ html body.dancr-button-system :is(#venueSelectDialog, #distanceSelectDialog)
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
   font-size: 14px !important;
-  font-weight: 650 !important;
+  font-weight: 600 !important;
   line-height: 1.3 !important;
   letter-spacing: normal !important;
   text-transform: none !important;
@@ -14333,7 +14333,7 @@ html body.dancr-button-system #customerNotificationsQuickPanel .customer-notific
   gap: 8px;
   min-width: 0;
   color: #f5f3f8 !important;
-  font: 750 14px/1.35 var(--font-ui) !important;
+  font: 700 14px/1.35 var(--font-ui) !important;
 }
 html body.dancr-button-system #customerNotificationsQuickPanel .customer-notification-label {
   flex: 1 1 auto;
@@ -14569,7 +14569,7 @@ html body.dancr-button-system #results.home-tv-feed :is(.home-tv-feed-dancer-nam
 }
 html body.dancr-button-system #results.home-tv-feed .home-tv-feed-meta {
   font-size: 12px !important;
-  font-weight: 450 !important;
+  font-weight: 400 !important;
   color: #e4e4e7 !important;
   -webkit-text-fill-color: currentColor !important;
   letter-spacing: 0;
@@ -14591,7 +14591,7 @@ html body.dancr-button-system #results.home-tv-feed .home-tv-feed-schedule.is-no
 }
 html body.dancr-button-system #results.home-tv-feed .home-tv-feed-schedule.is-now::before { content: ""; flex: 0 0 6px; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 html body.dancr-button-system #results.home-tv-feed .home-tv-feed-club-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; width: 100%; }
-html body.dancr-button-system #results.home-tv-feed .home-tv-feed-club-row .home-tv-feed-venue { min-width: 0; align-items: center; font-weight: 650; }
+html body.dancr-button-system #results.home-tv-feed .home-tv-feed-club-row .home-tv-feed-venue { min-width: 0; align-items: center; font-weight: 600; }
 html body.dancr-button-system #results.home-tv-feed .home-tv-feed-venue-copy {
   display: grid;
   gap: 2px;
@@ -14608,7 +14608,7 @@ html body.dancr-button-system #results.home-tv-feed .home-tv-feed-venue-name {
 html body.dancr-button-system #results.home-tv-feed .home-tv-feed-venue-distance {
   display: block;
   font-size: 11px !important;
-  font-weight: 450 !important;
+  font-weight: 400 !important;
   line-height: 1.3;
   color: #e4e4e7 !important;
   -webkit-text-fill-color: currentColor !important;
@@ -14632,7 +14632,7 @@ html body.dancr-button-system #results.home-tv-feed .home-tv-feed-club-row .home
   color: #fff !important;
   box-shadow: var(--dancr-shadow-brand-control) !important;
 }
-html body.dancr-button-system #results.home-tv-feed .home-tv-feed-club-row .home-tv-feed-deal-action > .free-entry-label { width: auto; height: auto; font-size: 11px !important; font-weight: 650 !important; line-height: 1.1; white-space: nowrap; }
+html body.dancr-button-system #results.home-tv-feed .home-tv-feed-club-row .home-tv-feed-deal-action > .free-entry-label { width: auto; height: auto; font-size: 11px !important; font-weight: 600 !important; line-height: 1.1; white-space: nowrap; }
 html body.dancr-button-system #results.home-tv-feed .home-tv-feed-club-row .home-tv-feed-deal-action :is(.action-icon, svg) { width: 16px !important; height: 16px !important; flex-basis: 16px !important; }
 
 /* Android discovery: improve supporting copy contrast independently of the

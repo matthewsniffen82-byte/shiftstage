@@ -26,7 +26,7 @@
 .card h1 {
   margin: 0;
   font-size: clamp(28px, 6.8vw, 34px);
-  font-weight: 650;
+  font-weight: 700;
   line-height: 1.15;
   letter-spacing: -.035em;
 }
@@ -38,11 +38,14 @@
   line-height: 1.65;
 }
 
-.card .brand {
-  color: var(--dancr-color-text-muted, #aaa6b5);
-  font-size: 12px;
-  font-weight: 650;
-  letter-spacing: .12em;
+@layer dancr-typography {
+  .card .brand {
+    color: var(--dancr-color-text-muted, #a1a1ad);
+    font-family: var(--font-mydancr-wordmark) !important;
+    font-size: var(--dancr-text-caption) !important;
+    font-weight: 800 !important;
+    letter-spacing: -.04em !important;
+  }
 }
 
 .card button, .card a {

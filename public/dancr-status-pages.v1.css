@@ -51,7 +51,7 @@ body :is(.dancr-status-card, .reset-card, .venue-team-invite-card, .nfc-card, .s
   margin: 0;
   color: var(--dancr-color-text-primary, #f5f3f7);
   font-size: clamp(28px, 6.8vw, 34px);
-  font-weight: 650;
+  font-weight: 600;
   line-height: 1.15;
   letter-spacing: -.035em;
   text-wrap: balance;
@@ -70,7 +70,7 @@ body :is(.dancr-status-card .eyebrow, .reset-card .reset-brand, .venue-team-invi
   margin: 0;
   color: var(--dancr-color-text-muted, #aaa6b5) !important;
   font-size: 10px;
-  font-weight: 650;
+  font-weight: 600;
   line-height: 1.5;
   letter-spacing: .16em;
   text-transform: uppercase;
@@ -243,7 +243,7 @@ body .dancer-activation-actions a:first-child {
 }
 
 body .dancer-activation-copy h2 {
-  font-weight: 650;
+  font-weight: 600;
 }
 
 /* Email-link results share the email confirmation dialog's type scale. */

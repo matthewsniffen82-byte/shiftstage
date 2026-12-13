@@ -2,7 +2,7 @@
     .account-center-section label {
       color: var(--text-main);
       font-size: 0.78rem;
-      font-weight: 900;
+      font-weight: 700;
       letter-spacing: 0.08em;
       text-transform: uppercase;
     }
@@ -16,7 +16,7 @@
       background: rgba(255, 255, 255, 0.055);
       color: var(--text-main);
       font: inherit;
-      font-weight: 800;
+      font-weight: 700;
       outline: none;
     }
 
@@ -40,7 +40,7 @@
     .account-email-current span {
       color: #a9a0b8;
       font-size: 0.72rem;
-      font-weight: 900;
+      font-weight: 700;
       letter-spacing: 0.08em;
       text-transform: uppercase;
     }
@@ -49,7 +49,7 @@
       min-width: 0;
       color: var(--text-main);
       font-size: 0.88rem;
-      font-weight: 900;
+      font-weight: 700;
       overflow-wrap: anywhere;
       text-align: right;
     }
@@ -65,7 +65,7 @@
       margin: 0;
       color: #8ee7ff;
       font-size: 0.84rem;
-      font-weight: 900;
+      font-weight: 700;
       line-height: 1.35;
     }
 
@@ -151,7 +151,7 @@
       color: #fff;
       font-family: var(--font-display);
       font-size: clamp(32px, 7vw, 48px);
-      font-weight: 900;
+      font-weight: 700;
       line-height: 1;
       letter-spacing: -0.035em;
     }
@@ -165,7 +165,7 @@
     .dancer-impact-subcopy {
       margin: 0;
       color: #b8b8c5;
-      font-weight: 750;
+      font-weight: 700;
       line-height: 1.35;
     }
 
@@ -186,7 +186,7 @@
       justify-content: space-between;
       gap: 12px;
       color: #fff;
-      font-weight: 900;
+      font-weight: 700;
       list-style: none;
     }
 
@@ -197,7 +197,7 @@
     .advanced-analytics-card summary small {
       color: #b8b8c5;
       font-size: 12px;
-      font-weight: 750;
+      font-weight: 700;
       text-align: right;
     }
 
@@ -238,7 +238,7 @@
     .dancer-analytics-section > summary small {
       color: #b8b8c5;
       font-size: 12px;
-      font-weight: 750;
+      font-weight: 700;
       line-height: 1.3;
     }
 
@@ -254,7 +254,7 @@
       color: #d8c8ff;
       background: rgba(8, 8, 14, .82);
       font-size: 20px;
-      font-weight: 900;
+      font-weight: 700;
       line-height: 1;
     }
 
@@ -380,7 +380,7 @@
       color: #fff;
       font-family: var(--font-ui);
       font-size: 0.88rem;
-      font-weight: 900;
+      font-weight: 700;
       letter-spacing: -0.02em;
       line-height: 1;
       text-shadow:
@@ -763,7 +763,7 @@
       display: inline-block !important;
       font-family: var(--font-ui) !important;
       font-size: 0.86rem !important;
-      font-weight: 950 !important;
+      font-weight: 700 !important;
       letter-spacing: -0.015em !important;
       line-height: 1 !important;
       text-shadow: 0 0 8px rgba(255, 255, 255, 0.16) !important;
@@ -912,9 +912,9 @@
     }
 
     .trend-flame-icon text {
-      font-family: "Outfit", var(--font-ui);
+      font-family: var(--font-display);
       font-size: 23px;
-      font-weight: 900;
+      font-weight: 700;
       fill: #fff;
       paint-order: stroke;
       stroke: rgba(5,5,7,.52);

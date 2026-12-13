@@ -1,5 +1,5 @@
 .mydancr-push-invitation{position:fixed;z-index:2147483000;right:16px;bottom:calc(86px + env(safe-area-inset-bottom,0px));box-sizing:border-box;width:min(360px,calc(100vw - 24px));max-height:calc(100dvh - 140px);overflow:auto;padding:12px 14px;border:1px solid #574370;border-radius:14px;background:#17121f;color:#fff;box-shadow:0 8px 28px #0008;font:400 13px/1.4 Arial,sans-serif;text-align:left;overflow-wrap:anywhere}
-.mydancr-push-invitation h2{margin:0 0 5px;color:#fff;font-size:16px;font-weight:650;line-height:1.25}
+.mydancr-push-invitation h2{margin:0 0 5px;color:#fff;font-size:16px;font-weight:600;line-height:1.25}
 .mydancr-push-invitation p{margin:0 0 10px;color:#ded6e8;font-size:13px;font-weight:400;line-height:1.4}
 .mydancr-push-invitation-actions{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:stretch}
 .mydancr-push-invitation button{min-width:0;min-height:44px;padding:8px 10px;border:1px solid #655777;border-radius:10px;background:transparent;color:#fff;font:inherit;white-space:normal;cursor:pointer}

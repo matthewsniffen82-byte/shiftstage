@@ -71,7 +71,7 @@ body.dancr-button-system main.dashboard-shell:is(.dashboard-shell-venue, .dashbo
   box-sizing: border-box; min-height: 48px; width: 100%; padding: 12px 16px;
   border: 1px solid var(--dancr-color-brand-primary); border-radius: 12px; color: #fff;
   background: linear-gradient(var(--dancr-color-brand-primary), var(--dancr-color-brand-primary)) !important; box-shadow: none !important;
-  font-size: 15px; font-weight: 650; text-align: center;
+  font-size: 15px; font-weight: 600; text-align: center;
 }
 body .dashboard-shell .dashboard-group-heading {
   margin: 16px 2px 0; color: #c3c1cc; font-size: 14px; font-weight: 600; line-height: 1.4;
@@ -209,13 +209,13 @@ body.dancr-button-system main.dashboard-shell.dashboard-shell-dancer #dancer-acc
   border: 1px solid var(--dashboard-neutral-border); border-radius: 14px; background: #0b0b0f;
 }
 body.dancr-button-system main.dashboard-shell.dashboard-shell-dancer #dancer-account .dancer-preference-row > span { display: grid; gap: 5px; min-width: 0; }
-body.dancr-button-system main.dashboard-shell.dashboard-shell-dancer #dancer-account .dancer-preference-row strong { color: #f4f3f7; font-size: 14px; font-weight: 650; line-height: 1.35; }
+body.dancr-button-system main.dashboard-shell.dashboard-shell-dancer #dancer-account .dancer-preference-row strong { color: #f4f3f7; font-size: 14px; font-weight: 600; line-height: 1.35; }
 body.dancr-button-system main.dashboard-shell.dashboard-shell-dancer #dancer-account .dancer-preference-row small { color: #b8b6c2; font-size: 12px; line-height: 1.5; }
 body.dancr-button-system main.dashboard-shell.dashboard-shell-dancer #dancer-account .dancer-notification-switch {
   display: inline-flex !important; flex: 0 0 86px; align-items: center; justify-content: flex-start; gap: 7px; width: 86px; min-width: 0 !important;
   min-height: 44px; margin: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 8px !important;
   color: #f4f3f7 !important; background: transparent !important; background-image: none !important; box-shadow: none !important;
-  font-size: 11px; font-weight: 650 !important; cursor: pointer; transform: none !important;
+  font-size: 11px; font-weight: 600 !important; cursor: pointer; transform: none !important;
 }
 body.dancr-button-system main.dashboard-shell.dashboard-shell-dancer #dancer-account .dancer-switch-track {
   box-sizing: border-box; display: block; flex: 0 0 42px; width: 42px; height: 26px; padding: 3px;

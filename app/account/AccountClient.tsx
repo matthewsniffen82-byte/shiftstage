@@ -764,20 +764,20 @@ function AccountStyles() {
       body { margin: 0; background: #050507; color: #f7f2ff; font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
       .account-shell { min-height: 100vh; padding: 22px clamp(16px, 4vw, 56px) 56px; background: radial-gradient(circle at 82% 2%, rgba(34,199,255,.18), transparent 24rem), radial-gradient(circle at 12% 12%, rgba(139,92,246,.26), transparent 25rem), linear-gradient(180deg, #090911, #050507 66%); }
       .top-nav { max-width: 1080px; margin: 0 auto 42px; display: flex; align-items: center; justify-content: space-between; gap: 18px; color: #cfc5de; }
-      .brand { color: #fff; text-decoration: none; font-weight: 950; letter-spacing: .08em; text-transform: uppercase; }
+      .brand { color: #fff; text-decoration: none; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
       .nav-links { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
-      .nav-links a { min-height: 38px; display: inline-flex; align-items: center; justify-content: center; padding: 0 14px; border-radius: 999px; color: #fff; text-decoration: none; border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.05); font-weight: 850; }
+      .nav-links a { min-height: 38px; display: inline-flex; align-items: center; justify-content: center; padding: 0 14px; border-radius: 999px; color: #fff; text-decoration: none; border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.05); font-weight: 700; }
       .account-grid { max-width: 1080px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 430px); gap: clamp(22px, 5vw, 62px); align-items: center; }
       .account-copy { display: grid; gap: 18px; }
-      .eyebrow { color: #94e5ff; text-transform: uppercase; letter-spacing: .18em; font-size: 12px; font-weight: 900; }
+      .eyebrow { color: #94e5ff; text-transform: uppercase; letter-spacing: .18em; font-size: 12px; font-weight: 700; }
       h1 { margin: 0; max-width: 720px; font-size: clamp(42px, 7vw, 82px); line-height: .94; letter-spacing: 0; }
       p { margin: 0; color: #cfc5de; font-size: 18px; line-height: 1.6; max-width: 58ch; }
       .account-panel { border: 1px solid rgba(139,92,246,.24); background: rgba(12,12,18,.86); border-radius: 8px; padding: 18px; display: grid; gap: 14px; box-shadow: 0 28px 80px rgba(0,0,0,.38); }
       .segmented { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 5px; border-radius: 8px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); }
-      .segmented button, .submit { min-height: 42px; border: 0; border-radius: 8px; color: #fff; font-weight: 900; cursor: pointer; }
+      .segmented button, .submit { min-height: 42px; border: 0; border-radius: 8px; color: #fff; font-weight: 700; cursor: pointer; }
       .segmented button { background: transparent; }
       .segmented button.active { background: linear-gradient(135deg, rgba(139,92,246,.62), rgba(34,199,255,.22)); }
-      label { display: grid; gap: 7px; color: #d8cfeb; font-size: 13px; font-weight: 850; }
+      label { display: grid; gap: 7px; color: #d8cfeb; font-size: 13px; font-weight: 700; }
       input, select { min-height: 42px; border-radius: 8px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.06); color: #fff; padding: 0 12px; font: inherit; }
       select option { color: #fff; background: #111118; }
       input[type="file"] { min-height: auto; padding: 10px 12px; color: #cfc5de; }
@@ -794,7 +794,7 @@ function AccountStyles() {
       .account-panel-dancer .segmented button.active { background: linear-gradient(135deg, rgba(139,92,246,.62), rgba(34,199,255,.22)); }
       .account-panel-customer .continue-signup span { color: #8ff2ff; }
       .auth-help-row { width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; gap: 10px; }
-      .forgot-password { width: 100% !important; min-width: 0 !important; min-height: 44px !important; justify-self: stretch; padding: 0 9px !important; border: 1px solid rgba(248,250,252,.12) !important; border-radius: 12px !important; background: rgba(24,24,29,.94) !important; color: rgba(255,255,255,.88) !important; box-shadow: none !important; font-size: clamp(11.5px, 3.2vw, 13px) !important; font-weight: 900; line-height: 1.15 !important; text-align: center; white-space: nowrap; cursor: pointer; }
+      .forgot-password { width: 100% !important; min-width: 0 !important; min-height: 44px !important; justify-self: stretch; padding: 0 9px !important; border: 1px solid rgba(248,250,252,.12) !important; border-radius: 12px !important; background: rgba(24,24,29,.94) !important; color: rgba(255,255,255,.88) !important; box-shadow: none !important; font-size: clamp(11.5px, 3.2vw, 13px) !important; font-weight: 700; line-height: 1.15 !important; text-align: center; white-space: nowrap; cursor: pointer; }
       .forgot-password:hover, .forgot-password:focus-visible { border-color: var(--dancr-color-brand-primary-medium) !important; color: #fff !important; outline: 0 !important; box-shadow: var(--dancr-focus-ring) !important; }
       .forgot-password:disabled { opacity: .62; cursor: wait; }
       .recovery-popover { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: max(18px, env(safe-area-inset-top)) 18px max(18px, env(safe-area-inset-bottom)); background: rgba(2,2,5,.74); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
@@ -808,24 +808,24 @@ function AccountStyles() {
       .recovery-popover textarea { width: 100%; resize: vertical; border-radius: 8px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.06); color: #fff; padding: 10px 12px; font: inherit; box-sizing: border-box; }
       .recovery-close { width: 34px; height: 34px; flex: 0 0 34px; border: 1px solid rgba(255,255,255,.14); border-radius: 999px; color: #fff; background: rgba(255,255,255,.06); font-size: 22px; cursor: pointer; }
       .login-recovery-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-      .recovery-submit, .recovery-cancel { min-height: 44px; border-radius: 10px; padding: 0 14px; font-weight: 900; cursor: pointer; }
+      .recovery-submit, .recovery-cancel { min-height: 44px; border-radius: 10px; padding: 0 14px; font-weight: 700; cursor: pointer; }
       .recovery-submit { border: 1px solid rgba(53,216,255,.55); color: #fff; background: linear-gradient(135deg, #061b31, #0a4f88 55%, #1ecfff); }
       .recovery-cancel { border: 1px solid rgba(255,255,255,.12); color: #fff; background: rgba(255,255,255,.05); }
       .recovery-submit:disabled { opacity: .62; cursor: wait; }
       .recovery-security { padding: 10px 11px; border-left: 3px solid #94e5ff; background: rgba(148,229,255,.06); }
-      .recovery-status { color: #94e5ff !important; font-weight: 800; }
+      .recovery-status { color: #94e5ff !important; font-weight: 700; }
       .status { color: #94e5ff; font-size: 14px; }
       .session-notice { padding: 11px 12px; border: 1px solid rgba(148,229,255,.22); border-radius: 8px; color: #dff8ff; background: rgba(34,199,255,.07); font-size: 13px; line-height: 1.45; }
       .signup-benefits { scroll-margin-top: 12px; display: grid; gap: 10px; padding: 14px; border: 1px solid rgba(34,199,255,.28); border-radius: 8px; background: linear-gradient(135deg, rgba(34,199,255,.08), rgba(139,92,246,.14)); }
       .signup-benefits h2 { margin: 0; font-size: 20px; }
       .signup-benefits p { font-size: 14px; line-height: 1.45; }
-      .continue-signup { justify-self: start; min-height: 38px; display: inline-flex; align-items: center; gap: 8px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(139,92,246,.52); color: #fff; background: rgba(5,5,9,.62); font-weight: 900; box-shadow: 0 0 18px rgba(139,92,246,.16); cursor: pointer; }
+      .continue-signup { justify-self: start; min-height: 38px; display: inline-flex; align-items: center; gap: 8px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(139,92,246,.52); color: #fff; background: rgba(5,5,9,.62); font-weight: 700; box-shadow: 0 0 18px rgba(139,92,246,.16); cursor: pointer; }
       .continue-signup span { color: #94e5ff; font-size: 15px; transform: translateY(-1px); }
       .continue-signup:hover, .continue-signup:focus-visible { border-color: rgba(34,199,255,.64); box-shadow: 0 0 24px rgba(34,199,255,.16), 0 0 20px rgba(139,92,246,.18); outline: none; }
       .customer-benefit-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
       .customer-benefit-tile { display: grid; gap: 5px; min-width: 0; padding: 12px; border: 1px solid rgba(255,255,255,.1); border-radius: 8px; background: rgba(255,255,255,.045); box-shadow: inset 0 0 16px rgba(255,255,255,.025); }
       .customer-benefit-tile strong { color: #fff; font-size: 13px; line-height: 1.2; }
-      .customer-benefit-tile span { color: #d8cfeb; font-size: 12px; font-weight: 750; line-height: 1.35; }
+      .customer-benefit-tile span { color: #d8cfeb; font-size: 12px; font-weight: 700; line-height: 1.35; }
       .dancer-signup-note { display: grid; gap: 10px; padding: 14px; border: 1px solid rgba(139,92,246,.34); border-radius: 8px; background: linear-gradient(135deg, rgba(139,92,246,.14), rgba(5,5,9,.72)); box-shadow: 0 0 24px rgba(139,92,246,.12); }
       .signup-track { display: flex; gap: 6px; }
       .signup-track i { flex: 1; height: 4px; border-radius: 999px; background: #958fa833; }
@@ -835,7 +835,7 @@ function AccountStyles() {
       .nfc-account-header { width: min(100%, 920px); min-height: 60px; margin: 0 auto clamp(24px,5vw,52px); display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 0 2px 14px; border-bottom: 1px solid rgba(248,250,252,.1); }
       .nfc-brand { position: relative; color: #f8fafc; font-size: 25px; letter-spacing: -.055em; text-transform: lowercase; text-shadow: 0 0 20px rgba(109,40,255,.4); }
       .nfc-brand::after { content: ""; position: absolute; right: -3px; bottom: 3px; width: 19px; height: 2px; border-radius: 999px; background: #6d28ff; box-shadow: 0 0 12px rgba(109,40,255,.68); }
-      .nfc-back-link { min-height: 40px; display: inline-flex; align-items: center; padding: 0 13px; border: 1px solid rgba(248,250,252,.14); border-radius: 999px; color: #f8fafc; background: rgba(17,17,24,.78); text-decoration: none; font-size: 12px; font-weight: 900; }
+      .nfc-back-link { min-height: 40px; display: inline-flex; align-items: center; padding: 0 13px; border: 1px solid rgba(248,250,252,.14); border-radius: 999px; color: #f8fafc; background: rgba(17,17,24,.78); text-decoration: none; font-size: 12px; font-weight: 700; }
       .nfc-account-grid { width: min(100%, 920px); grid-template-columns: minmax(0,1fr) minmax(320px,420px); align-items: start; }
       .nfc-account-grid .account-copy { gap: 14px; }
       .nfc-account-grid h1 { max-width: 620px; font-size: clamp(38px,6vw,68px); line-height: .98; }
@@ -853,7 +853,7 @@ function AccountStyles() {
       .nfc-account-steps li { display: flex; align-items: center; gap: 10px; color: #cbd5e1; font-size: 13px; }
       .nfc-account-steps li span { width: 25px; height: 25px; display: grid; place-items: center; flex: 0 0 25px; border: 1px solid rgba(109,40,255,.48); border-radius: 50%; color: #f8fafc; background: rgba(109,40,255,.16); font-size: 11px; }
       .account-panel-nfc { border-color: rgba(248,250,252,.16); border-radius: 20px; background: linear-gradient(155deg,rgba(17,17,24,.97),rgba(5,5,7,.96)); box-shadow: 0 26px 72px rgba(0,0,0,.48),inset 0 1px 0 rgba(248,250,252,.04); }
-      .nfc-dancer-lock { min-height: 42px; display: flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid rgba(34,211,238,.24); border-radius: 12px; color: #f8fafc; background: rgba(34,211,238,.055); font-size: 13px; font-weight: 900; }
+      .nfc-dancer-lock { min-height: 42px; display: flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid rgba(34,211,238,.24); border-radius: 12px; color: #f8fafc; background: rgba(34,211,238,.055); font-size: 13px; font-weight: 700; }
       .nfc-dancer-lock span { width: 19px; height: 19px; display: grid; place-items: center; border-radius: 50%; color: #050507; background: #22d3ee; font-size: 12px; }
       .account-panel-nfc .segmented { border-radius: 12px; background: rgba(248,250,252,.035); }
       .account-panel-nfc .segmented button { border-radius: 9px; }

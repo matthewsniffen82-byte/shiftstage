@@ -721,15 +721,15 @@ function ClubDealInteractionStyles() {
     <style>{`
       .club-deal-launcher { width: fit-content; max-width: 100%; min-height: 52px; display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 8px; justify-items: stretch; padding: 7px 8px 7px 11px; border: 1px solid var(--dancr-color-success-medium); border-radius: 13px; color: #fff; background: color-mix(in srgb, var(--dancr-color-success) 14%, var(--dancr-color-surface)); box-shadow: 0 8px 18px var(--dancr-color-black-soft); font: inherit; text-align: left; cursor: pointer; }
       .club-deal-launcher-copy { min-width: 0; display: grid; gap: 3px; color: inherit; text-transform: none; }
-      .club-deal-launcher-copy small { overflow: hidden; color: #b7ffd8; font-size: 9px; font-weight: 900; line-height: 1.15; text-overflow: ellipsis; white-space: nowrap; }
+      .club-deal-launcher-copy small { overflow: hidden; color: #b7ffd8; font-size: 9px; font-weight: 700; line-height: 1.15; text-overflow: ellipsis; white-space: nowrap; }
       .club-deal-launcher-copy strong { max-width: 100%; overflow: hidden; color: #fff; font-size: 14px; line-height: 1.15; text-overflow: ellipsis; white-space: nowrap; }
-      .club-deal-launcher-copy em { color: #d8f7ff; font-size: 9px; font-style: normal; font-weight: 800; line-height: 1.15; }
+      .club-deal-launcher-copy em { color: #d8f7ff; font-size: 9px; font-style: normal; font-weight: 700; line-height: 1.15; }
       .club-deal-launcher-action { max-width: 116px; min-height: 34px; display: inline-flex; align-items: center; justify-content: center; padding: 0 10px; overflow: hidden; border-radius: 9px; color: #062015; background: #b7ffd8; font-size: 11px; line-height: 1.1; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
       .club-deal-profile-compact { min-width: 0; display: grid; grid-template-columns: minmax(0,1fr) minmax(92px,auto); align-items: center; gap: 8px; }
       .club-deal-profile-copy { min-width: 0; display: flex; align-items: baseline; gap: 7px; overflow: hidden; }
       .club-deal-profile-copy strong { overflow: hidden; color: #fff; font-size: 14px; line-height: 1.1; text-overflow: ellipsis; white-space: nowrap; }
-      .club-deal-profile-copy small { flex: 0 0 auto; color: #4dec9d; font-size: 8px; font-weight: 900; letter-spacing: .08em; line-height: 1; text-transform: uppercase; white-space: nowrap; }
-      .club-deal-profile-action { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; padding: 0 8px; border: 1px solid rgba(77,236,157,.28); border-radius: 10px; color: #eafff4; background: rgba(77,236,157,.07); font: inherit; font-size: 10px; font-weight: 900; cursor: pointer; }
+      .club-deal-profile-copy small { flex: 0 0 auto; color: #4dec9d; font-size: 8px; font-weight: 700; letter-spacing: .08em; line-height: 1; text-transform: uppercase; white-space: nowrap; }
+      .club-deal-profile-action { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; padding: 0 8px; border: 1px solid rgba(77,236,157,.28); border-radius: 10px; color: #eafff4; background: rgba(77,236,157,.07); font: inherit; font-size: 10px; font-weight: 700; cursor: pointer; }
       .club-deal-dialog-backdrop { position: fixed; z-index: 1700; inset: 0; display: grid; place-items: center; padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); background: rgba(2,3,6,.86); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
       .club-deal-dialog { position: relative; width: min(400px, 100%); height:300px; min-height:0; max-height: calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 12px; overflow-x:hidden; overflow-y:auto; overscroll-behavior:contain; box-sizing:border-box; padding:22px; border:1px solid rgba(199,181,244,.18); border-radius:24px; color:#f5f2fa; background:radial-gradient(ellipse at 0 0,rgba(123,91,178,.1),transparent 65%),linear-gradient(155deg,#15141b,#0c0c11 75%); box-shadow:0 24px 72px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.045); font-family:var(--font-ui); }
       .club-deal-dialog>* { flex:0 0 auto; }
@@ -738,13 +738,13 @@ function ClubDealInteractionStyles() {
       .club-deal-dialog-close:hover { color:#fff; background:rgba(255,255,255,.05); }
       .club-deal-dialog button:focus-visible { outline:2px solid #c4b5fd !important; outline-offset:3px !important; }
       .club-deal-dialog-header,.club-deal-ready-header { min-width:0; display:grid; justify-items:start; gap:6px; text-align:left; }
-      .club-deal-dialog-header h2,.club-deal-ready-header h2 { max-width:100%; margin:0; padding-right:34px; color:#f7f4fc; font-family:var(--font-ui); font-size:clamp(23px,6vw,26px); font-weight:650; letter-spacing:-.035em; line-height:1.16; overflow-wrap:anywhere; text-wrap:balance; }
-      .club-deal-dialog-header p,.club-deal-ready-header p { max-width:100%; margin:0; color:#a9a3b6; font-size:13px; font-weight:450; line-height:1.4; overflow-wrap:anywhere; }
+      .club-deal-dialog-header h2,.club-deal-ready-header h2 { max-width:100%; margin:0; padding-right:34px; color:#f7f4fc; font-family:var(--font-ui); font-size:clamp(23px,6vw,26px); font-weight:600; letter-spacing:-.035em; line-height:1.16; overflow-wrap:anywhere; text-wrap:balance; }
+      .club-deal-dialog-header p,.club-deal-ready-header p { max-width:100%; margin:0; color:#a9a3b6; font-size:13px; font-weight:400; line-height:1.4; overflow-wrap:anywhere; }
       .club-deal-preview-content { flex:1 1 auto; min-height:0; overflow-y:auto; display:flex; flex-direction:column; gap:10px; }
       .club-deal-preview-content>* { flex:0 0 auto; }
       .club-deal-preview-panel { flex:1 0 auto; display:grid; grid-template-columns:40px minmax(0,1fr) auto; align-items:center; gap:10px; padding:8px 10px; border:1px solid rgba(183,155,225,.16); border-radius:18px; background:linear-gradient(130deg,rgba(143,107,199,.1),rgba(143,107,199,.025)); }
       .club-deal-details { display:contents; }
-      .club-deal-validity { margin:0; color:#aaa3b9; font-size:12px; font-weight:450; line-height:1.4; }
+      .club-deal-validity { margin:0; color:#aaa3b9; font-size:12px; font-weight:400; line-height:1.4; }
       .club-deal-preview-instruction { margin:0; color:#e5deef; font-size:14px; font-weight:500; line-height:1.45; }
       .club-deal-preview-panel:has(.deal-nfc-status) .club-deal-preview-instruction { display:none; }
       .club-deal-dialog .club-deal-preview-panel .deal-nfc-status { grid-column:2; grid-row:1; margin:0; padding:0; border:0; color:#e5deef; background:none; font-size:14px; font-weight:500; line-height:1.45; }
@@ -758,7 +758,7 @@ function ClubDealInteractionStyles() {
       .club-deal-ready-instructions { flex:1 0 auto; display:grid; grid-template-columns:64px minmax(0,1fr); align-items:center; gap:14px; padding:14px; border:1px solid rgba(183,155,225,.16); border-radius:18px; background:linear-gradient(130deg,rgba(143,107,199,.1),rgba(143,107,199,.025)); }
       .club-deal-ready-instructions p { margin:0; color:#e5deef; font-size:14px; font-weight:500; line-height:1.45; }
       .club-deal-ready-footer { display:grid; gap:4px; }
-      .club-deal-ready-close-note { margin:0; color:#c5bbd5; font-size:12px; font-weight:450; line-height:1.5; }
+      .club-deal-ready-close-note { margin:0; color:#c5bbd5; font-size:12px; font-weight:400; line-height:1.5; }
       .club-deal-ready-until { margin:0; color:#aaa2b8; font-size:12px; font-weight:400; line-height:1.4; text-align:left; }
       .club-deal-nfc-symbol { width:64px; height:64px; display:grid; place-items:center; box-sizing:border-box; border:1px solid rgba(183,155,225,.28); border-radius:20px; color:#d6bdfb; background:radial-gradient(circle at 35% 25%,rgba(172,126,240,.2),rgba(143,107,199,.035)); box-shadow:inset 0 1px 0 rgba(255,255,255,.045); }
       .club-deal-nfc-symbol svg { width:36px; height:36px; display:block; place-self:center; }
@@ -770,10 +770,10 @@ function ClubDealInteractionStyles() {
         .club-deal-dialog .club-deal-checkout-action:hover:not(:disabled) { filter:brightness(1.08); }
       }
       .club-deal-dialog .club-deal-checkout-action:active:not(:disabled) { transform:translateY(1px); filter:brightness(.96); }
-      .club-deal-dialog .deal-nfc-status { margin:0; padding:8px 10px; border:1px solid rgba(255,255,255,.08); border-radius:10px; color:#c7c0d3; background:rgba(0,0,0,.22); font-size:12px; font-weight:450; font-style:normal; line-height:1.4; text-align:left; }
+      .club-deal-dialog .deal-nfc-status { margin:0; padding:8px 10px; border:1px solid rgba(255,255,255,.08); border-radius:10px; color:#c7c0d3; background:rgba(0,0,0,.22); font-size:12px; font-weight:400; font-style:normal; line-height:1.4; text-align:left; }
       .club-deal-dialog .deal-nfc-status.error,.club-deal-dialog .deal-nfc-status.expired { border-color:rgba(255,157,174,.28); color:#ffd5dd; background:rgba(255,99,132,.07); }
       .club-deal-share-actions { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
-      .club-deal-share-actions button { min-height:44px; padding:0 12px; border:1px solid rgba(211,198,237,.14); border-radius:12px; color:#dcd5e8; background:rgba(255,255,255,.025); font:inherit; font-size:13px; font-weight:550; cursor:pointer; }
+      .club-deal-share-actions button { min-height:44px; padding:0 12px; border:1px solid rgba(211,198,237,.14); border-radius:12px; color:#dcd5e8; background:rgba(255,255,255,.025); font:inherit; font-size:13px; font-weight:500; cursor:pointer; }
       .club-deal-share-actions button.saved { color:#ddd0fa; border-color:rgba(172,138,226,.28); background:rgba(129,85,192,.12); }
       .club-deal-share-actions button:disabled { cursor:default; opacity:.82; }
       .club-deal-offer-picker { display: grid; gap: 10px; }
@@ -781,7 +781,7 @@ function ClubDealInteractionStyles() {
       .club-deal-offer-picker > div { display: grid; gap: 8px; }
       .club-deal-offer-picker button { display: grid; justify-items: start; gap: 4px; padding: 12px; border: 1px solid rgba(255,255,255,.1); border-radius: 12px; color: #fff; background: rgba(255,255,255,.04); font: inherit; text-align: left; cursor: pointer; }
       .club-deal-offer-picker button.active { border-color: var(--dancr-color-success-medium); background: color-mix(in srgb, var(--dancr-color-success) 12%, var(--dancr-color-surface)); }
-      .club-deal-offer-picker button span { color: #78ffc0; font-size: 9px; font-weight: 950; letter-spacing: .12em; text-transform: uppercase; }
+      .club-deal-offer-picker button span { color: #78ffc0; font-size: 9px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
       .club-deal-offer-picker button strong { font-size: 15px; }
       .club-deal-offer-picker button small { color: #b9accd; font-size: 12px; line-height: 1.35; }
       .club-deal-sticky { display: none; }
@@ -794,8 +794,8 @@ function ClubDealInteractionStyles() {
         .club-deal-share-actions button { min-height:44px; font-size:13px; }
         .club-deal-dialog .club-deal-checkout-action { min-height:48px !important; }
         .club-deal-sticky { position: fixed; z-index: 95; left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom)); min-height: 58px; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 8px 10px 8px 16px; border: 1px solid var(--dancr-color-success-medium); border-radius: 16px; color: #fff; background: var(--dancr-color-surface-translucent); box-shadow: 0 18px 50px rgba(0,0,0,.68); font: inherit; text-align: left; cursor: pointer; }
-        .club-deal-sticky span { min-width: 0; overflow: hidden; font-size: 12px; font-weight: 850; text-overflow: ellipsis; white-space: nowrap; }
-        .club-deal-sticky strong { min-height: 40px; display: inline-flex; align-items: center; padding: 0 14px; border-radius: 12px; color: #061015; background: #7eeaff; font-size: 13px; font-weight: 950; white-space: nowrap; }
+        .club-deal-sticky span { min-width: 0; overflow: hidden; font-size: 12px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+        .club-deal-sticky strong { min-height: 40px; display: inline-flex; align-items: center; padding: 0 14px; border-radius: 12px; color: #061015; background: #7eeaff; font-size: 13px; font-weight: 700; white-space: nowrap; }
       }
       @media (max-width: 330px) {
         .club-deal-dialog { width:100%; }

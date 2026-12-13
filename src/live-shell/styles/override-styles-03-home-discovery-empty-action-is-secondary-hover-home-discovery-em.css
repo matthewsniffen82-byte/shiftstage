@@ -571,8 +571,8 @@
             color: var(--home-nav-accent-soft) !important;
             background: transparent !important;
             box-shadow: none !important;
-            font-size: 11px !important;
-            font-weight: 850;
+            font-size: var(--dancr-text-navigation) !important;
+            font-weight: var(--dancr-weight-medium);
             line-height: 1;
             text-decoration: none;
             touch-action: manipulation;
@@ -719,7 +719,7 @@
             background: transparent !important;
             box-shadow: none !important;
             font-size: 11px !important;
-            font-weight: 800;
+            font-weight: 700;
             font-variant-numeric: tabular-nums;
             letter-spacing: normal;
             line-height: 14px !important;
@@ -737,7 +737,7 @@
             min-width: 0;
             display: block;
             overflow: hidden;
-            font-size: 11px !important;
+            font-size: var(--dancr-text-navigation) !important;
             line-height: 16px !important;
             text-align: center;
             text-overflow: ellipsis;
@@ -906,7 +906,7 @@
             box-shadow: inset 0 1px 0 rgba(255,255,255,.04);
             font: inherit;
             font-size: 11px;
-            font-weight: 900;
+            font-weight: 700;
             line-height: 1.05;
             transition: border-color .16s ease, background .16s ease, box-shadow .16s ease, transform .16s ease;
           }
@@ -955,7 +955,7 @@
             color: #fff;
             background: rgba(5,5,10,.24);
             font-size: 9px;
-            font-weight: 950;
+            font-weight: 700;
             line-height: 1;
           }
           .feed-card-action:disabled {
@@ -997,7 +997,7 @@
           overflow: hidden;
           font-family: var(--font-ui);
           font-size: clamp(17px, 4.6vw, 20px);
-          font-weight: 900;
+          font-weight: 700;
           letter-spacing: -.01em;
           line-height: 1.05;
           text-overflow: ellipsis;
@@ -1016,7 +1016,7 @@
           color: rgba(248,250,252,.76);
           background: rgba(12,12,17,.74);
           font-size: 10px;
-          font-weight: 900;
+          font-weight: 700;
         }
         .home-dancer-grid-heading.is-now strong {
           color: #4dec9d;
@@ -1083,7 +1083,7 @@
           background-size: cover;
           background-position: center top;
           font-size: clamp(42px, 15vw, 84px);
-          font-weight: 950;
+          font-weight: 700;
           text-transform: uppercase;
         }
         @media (max-width: 679px) {
@@ -1118,7 +1118,7 @@
           overflow: hidden;
           color: #fff;
           font-size: clamp(15px, 4.4vw, 20px);
-          font-weight: 950;
+          font-weight: 700;
           line-height: 1.05;
           text-overflow: ellipsis;
           white-space: nowrap;
@@ -1137,7 +1137,7 @@
           gap: 5px;
           color: rgba(248,250,252,.86);
           font-size: 10px;
-          font-weight: 800;
+          font-weight: 700;
           line-height: 1.2;
         }
         .home-dancer-grid-venue svg {
@@ -1166,7 +1166,7 @@
           color: #cfc6dc;
           background: rgba(42,30,61,.5);
           font-size: 9px;
-          font-weight: 950;
+          font-weight: 700;
           line-height: 1;
           text-overflow: ellipsis;
           white-space: nowrap;
@@ -1229,7 +1229,7 @@
           box-shadow: inset 0 1px 0 rgba(255,255,255,.04);
           font: inherit;
           font-size: 9px;
-          font-weight: 950;
+          font-weight: 700;
           line-height: 1.05;
           text-align: center;
           text-decoration: none;

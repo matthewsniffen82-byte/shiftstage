@@ -45,7 +45,7 @@ body.dancr-button-system #authPage #venueRequestStateOptions [role="option"]:is(
   background: var(--dancr-color-control-secondary); outline: 1px solid var(--dancr-color-brand-primary); outline-offset: -1px;
 }
 body.dancr-button-system #authPage #venueRequestStateOptions [aria-selected="true"] {
-  color: var(--dancr-color-text-primary); font-weight: 650;
+  color: var(--dancr-color-text-primary); font-weight: 600;
 }
 body.dancr-button-system #authPage #venueRequestStateError { color: #fca5a5; font-size: 13px; }
 body.dancr-button-system #authPage #venueRequestStateButton[aria-invalid="true"] { border-color: #fca5a5 !important; }
@@ -115,7 +115,7 @@ body.dancr-button-system :is(#authPage, #dancerSignupPage, .account-shell, .vip-
   box-shadow: var(--dancr-shadow-brand-control) !important;
   font-size: 14px !important; font-weight: 700 !important;
 }
-body.dancr-button-system :is(#authPage, #dancerSignupPage) .page-head h2 { font-size: 22px !important; font-weight: 650 !important; letter-spacing: -.025em; }
+body.dancr-button-system :is(#authPage, #dancerSignupPage) .page-head h2 { font-size: 22px !important; font-weight: 600 !important; letter-spacing: -.025em; }
 body.dancr-button-system :is(#authPage, #dancerSignupPage) :is(.field-note, .rule-note, .venue-request-privacy, .venue-request-section > p) {
   color: #b8bac6; font-size: 13px !important; font-weight: 400 !important; line-height: 1.5 !important; margin-block: 0;
 }
@@ -123,7 +123,7 @@ body.dancr-button-system #authPage :is(.venue-request-intro, .venue-request-sect
   padding: 12px !important; border: 1px solid var(--dancr-form-border) !important;
   border-radius: 16px !important; background: linear-gradient(#08080c, #08080c) !important; box-shadow: none !important;
 }
-body.dancr-button-system #authPage :is(.venue-request-section-head strong, .venue-auth-mode-copy strong, .venue-request-intro strong) { font-size: 16px !important; font-weight: 650 !important; line-height: 1.4 !important; }
+body.dancr-button-system #authPage :is(.venue-request-section-head strong, .venue-auth-mode-copy strong, .venue-request-intro strong) { font-size: 16px !important; font-weight: 600 !important; line-height: 1.4 !important; }
 body.dancr-button-system #authPage :is(.venue-request-section-head > span, .venue-request-intro > span, .venue-auth-mode-copy > span) { color: #b8bac6 !important; font-size: 13px !important; font-weight: 400 !important; line-height: 1.5 !important; margin-block: 0; }
 body.dancr-button-system #authPage .venue-request-consent { align-items: start; }
 body.dancr-button-system #authPage .venue-request-consent input { accent-color: #8b5cf6; }
@@ -246,7 +246,7 @@ body.dancr-button-system :is(#authPage, .venue-team-invite-shell) {
   padding: 0;
   justify-content: center;
   font-family: var(--font-ui, Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif) !important;
-  font-weight: 650;
+  font-weight: 600;
 }
 body.dancr-button-system .venue-team-invite-shell { display: flex; min-height: 100dvh; }
 body.dancr-button-system :is(#authPage, .venue-team-invite-shell) * { box-sizing: border-box; }
@@ -275,7 +275,7 @@ body.dancr-button-system :is(#authPage, .venue-team-invite-shell) .page-head {
 }
 body.dancr-button-system :is(#authPage, .venue-team-invite-shell) .page-head :is(h1, h2) {
   margin: 4px 0 0;
-  font-family: var(--font-display, Outfit, Inter, ui-sans-serif, system-ui, sans-serif);
+  font-family: var(--font-display);
 }
 body.dancr-button-system :is(#authPage, .venue-team-invite-shell) .auth-selected-role {
   display: grid;
@@ -341,14 +341,14 @@ body.dancr-button-system #authPage .auth-vip-entry:focus-visible { outline: 2px 
 body.dancr-button-system .vip-auth-shell .vip-container { max-width: 500px; }
 body.dancr-button-system .vip-auth-shell .vip-header { padding: 0 0 4px; border: 0; }
 body.dancr-button-system .vip-auth-shell .vip-hero { text-align: left; padding: 0; }
-body.dancr-button-system .vip-auth-shell .vip-hero h1 { font-size: 22px; line-height: 1.2; font-weight: 650; letter-spacing: -.025em; margin: 4px 0 0; overflow-wrap: anywhere; }
+body.dancr-button-system .vip-auth-shell .vip-hero h1 { font-size: 22px; line-height: 1.2; font-weight: 600; letter-spacing: -.025em; margin: 4px 0 0; overflow-wrap: anywhere; }
 body.dancr-button-system .vip-auth-shell .vip-hero p { margin: 6px 0 0; }
-body.dancr-button-system .vip-auth-shell .vip-eyebrow { color: #ddc396; font-size: 10px; font-weight: 650; letter-spacing: .14em; text-transform: uppercase; }
+body.dancr-button-system .vip-auth-shell .vip-eyebrow { color: #ddc396; font-size: 10px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; }
 body.dancr-button-system .vip-auth-shell .vip-panel { padding: 20px; margin-bottom: 12px; }
 body.dancr-button-system .vip-auth-shell .vip-entry-content { margin: 0; min-width: 0; }
 body.dancr-button-system .vip-auth-shell .vip-entry-content > h2 { margin-top: 12px; }
 body.dancr-button-system .vip-auth-shell .vip-entry-content > p { color: #c3c6d2; font-size: 13px; line-height: 1.6; margin: 8px 0 14px; }
-body.dancr-button-system .vip-auth-shell h2 { margin: 0; font-size: 22px; font-weight: 650; line-height: 1.3; letter-spacing: -.025em; }
+body.dancr-button-system .vip-auth-shell h2 { margin: 0; font-size: 22px; font-weight: 600; line-height: 1.3; letter-spacing: -.025em; }
 body.dancr-button-system .vip-auth-shell :is(.vip-hero p, .vip-panel > p) { color: #c3c6d2; font-size: 13px; line-height: 1.6; }
 body.dancr-button-system .vip-auth-shell .vip-panel > p { margin: 10px 0 20px; }
 body.dancr-button-system .vip-auth-shell form { gap: 12px; }
@@ -367,7 +367,7 @@ body.dancr-button-system .vip-auth-shell .vip-primary {
   color: #fff !important; font-size: 14px !important; font-weight: 700 !important; box-shadow: var(--dancr-shadow-brand-control) !important;
 }
 body.dancr-button-system .vip-auth-shell .vip-auth-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; padding: 0; margin-bottom: 14px; border-radius: 12px; background: #08080c; }
-body.dancr-button-system .vip-auth-shell .vip-auth-tabs button { min-height: 44px !important; padding: 8px; border: 1px solid transparent !important; border-radius: 11px !important; color: #d0d2dc !important; background: transparent !important; box-shadow: none !important; font-size: 14px; font-weight: 650; }
+body.dancr-button-system .vip-auth-shell .vip-auth-tabs button { min-height: 44px !important; padding: 8px; border: 1px solid transparent !important; border-radius: 11px !important; color: #d0d2dc !important; background: transparent !important; box-shadow: none !important; font-size: 14px; font-weight: 600; }
 body.dancr-button-system .vip-auth-shell .vip-auth-tabs button[aria-pressed=true] { border-color: #745696 !important; background: #160e24 !important; color: #fff !important; }
 body.dancr-button-system .vip-auth-shell .vip-text-button { min-height: 44px !important; padding: 4px 0 !important; margin-top: 4px; border: 0 !important; background: transparent !important; color: #b8bac6 !important; font-size: 12px !important; font-weight: 500 !important; box-shadow: none !important; }
 body.dancr-button-system .vip-auth-shell .vip-footer { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 0; padding: 0 4px; border: 0; }
@@ -379,11 +379,11 @@ body.dancr-button-system :is(#authPage, #dancerSignupPage, .account-shell, .vip-
 }
 body.dancr-button-system :is(#authPage, #dancerSignupPage, .account-shell, .vip-auth-shell, .reset-page) [hidden] { display: none !important; }
 body.dancr-button-system :is(#authPage, #dancerSignupPage, .account-shell, .vip-auth-shell, .reset-page) :is(h1, h2, h3) {
-  color: #f8fafc !important; font-size: 22px !important; font-weight: 650 !important;
+  color: #f8fafc !important; font-size: 22px !important; font-weight: 600 !important;
   line-height: 1.25 !important; letter-spacing: -.025em !important; overflow-wrap: anywhere;
 }
 body.dancr-button-system :is(#authPage, #dancerSignupPage, .account-shell, .vip-auth-shell, .reset-page) :is(.eyebrow, .reset-brand) {
-  color: var(--dancr-color-text-secondary) !important; font-size: 10px !important; font-weight: 650 !important;
+  color: var(--dancr-color-text-secondary) !important; font-size: 10px !important; font-weight: 600 !important;
   letter-spacing: .14em !important; text-transform: uppercase;
 }
 body.dancr-button-system :is(#authPage, #dancerSignupPage, .account-shell, .vip-auth-shell, .reset-page) :is(p, .field-note, .login-recovery-copy, .venue-request-privacy) {
@@ -409,7 +409,7 @@ body.dancr-button-system .account-shell :is(.top-nav, .nfc-account-header) {
   display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 12px;
 }
 body.dancr-button-system .account-shell .brand {
-  font-size: 28px; font-weight: 900; letter-spacing: -1.8px; text-transform: none; text-shadow: none; text-decoration: none;
+  font-size: 28px; font-weight: 800; letter-spacing: -1.8px; text-transform: none; text-shadow: none; text-decoration: none;
 }
 body.dancr-button-system .account-shell .nfc-brand::after { display: none; }
 body.dancr-button-system .account-shell .nfc-dancer-lock { border-color: #57436a; background: #201628; font-weight: 600; }
@@ -435,7 +435,7 @@ body.dancr-button-system .account-shell .account-panel { gap: 12px; }
 body.dancr-button-system .account-shell .segmented { padding: 0; border: 0; background: #08080c; border-radius: 12px; }
 body.dancr-button-system .account-shell .account-panel .segmented button {
   padding: 8px; border: 1px solid transparent !important; background: transparent !important;
-  color: #d0d2dc !important; box-shadow: none !important; font-size: 14px !important; font-weight: 650 !important;
+  color: #d0d2dc !important; box-shadow: none !important; font-size: 14px !important; font-weight: 600 !important;
 }
 body.dancr-button-system .account-shell .account-panel .segmented button.active {
   border-color: #745696 !important; background: #160e24 !important; color: #fff !important;
@@ -474,7 +474,7 @@ body.dancr-button-system .account-shell .account-panel .account-auth-tabs button
   box-shadow: none !important;
   text-shadow: none !important;
   font-size: 14px !important;
-  font-weight: 650 !important;
+  font-weight: 600 !important;
   line-height: 1.4;
   letter-spacing: 0 !important;
   white-space: normal;

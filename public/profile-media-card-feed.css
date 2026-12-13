@@ -1,21 +1,7 @@
 /* One height for profile media, upload cropping, and the regular MyDancr TV feed.
  * Leave a small neighboring-card peek without resizing as browser bars collapse. */
 :root {
-  /* Profile portraits and media cards share one typography scale. */
-  --dancr-profile-copy-font: var(--font-ui, Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif);
-  --dancr-profile-name-font: var(--font-name, Outfit, Inter, ui-sans-serif, system-ui, sans-serif);
-  --dancr-profile-name-size: 28px;
-  --dancr-profile-name-weight: 750;
-  --dancr-profile-name-line-height: 1.15;
-  --dancr-profile-city-size: 14px;
-  --dancr-profile-city-weight: 450;
-  --dancr-profile-city-line-height: 1.4;
-  --dancr-profile-status-size: 12px;
-  --dancr-profile-status-weight: 600;
-  --dancr-profile-status-line-height: 1.4;
-  --dancr-profile-venue-size: 15px;
-  --dancr-profile-venue-weight: 500;
-  --dancr-profile-venue-line-height: 1.4;
+  /* Portraits and media cards use the shared scale in dancr-typography. */
   --dancr-profile-copy-inset: 16px;
   --dancr-profile-copy-gap: 12px;
   --dancr-profile-name-city-gap: 4px;
@@ -29,9 +15,6 @@
   --dancr-media-entry-height: 44px;
   --dancr-media-entry-min-width: 98px;
   --dancr-media-entry-padding: 10px;
-  --dancr-media-entry-font-size: 13px;
-  --dancr-media-entry-font-weight: 650;
-  --dancr-media-entry-line-height: 1.4;
   --dancr-media-entry-radius: 10px;
   --dancr-scroll-card-height: clamp(560px, calc(100vh - 80px), 920px);
   --dancr-scroll-card-height: clamp(560px, calc(100svh - 80px), 920px);
@@ -74,7 +57,7 @@ body.dancr-button-system :is(#profilePhotoViewer, #profileTvViewer, .public-prof
   overflow: hidden;
   color: #fff;
   font-size: 16px;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 22px;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -692,7 +675,7 @@ html body.dancr-button-system .profile-media-card-feed .profile-media-identity {
   place-items: center;
   border-radius: 50%;
   font-size: 17px;
-  font-weight: 950;
+  font-weight: 700;
   text-shadow: none;
 }
 .profile-media-card-feed .profile-media-avatar img { object-fit: cover; }
@@ -857,7 +840,7 @@ html body.dancr-button-system #results.home-tv-feed .home-tv-feed-club-row .home
 .profile-media-card-feed .profile-media-entry :is(svg, .action-icon) { width: 16px !important; height: 16px !important; flex: 0 0 16px; }
 html body.dancr-button-system .profile-media-card-feed .profile-media-entry > span.free-entry-cue {
   font-size: 20px !important;
-  font-weight: 800 !important;
+  font-weight: 700 !important;
   line-height: .8 !important;
 }
 .profile-media-card-feed :is(.profile-media-identity, .profile-media-venue, .profile-media-entry):focus-visible { outline: 2px solid var(--venue-brand-light, #c4b5fd) !important; outline-offset: 3px; }

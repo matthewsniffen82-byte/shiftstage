@@ -1,12 +1,12 @@
 # MyDancr text fonts
 
-Self-hosted WOFF2 files from Google Fonts, downloaded 2026-11-01.
+Self-hosted WOFF2 files. Inter and Manrope are from Google Fonts. Plus Jakarta Sans is from Fontsource 5.3.1.
 Each family is distributed under its accompanying SIL Open Font License.
 
-Inter: interface text (400–700). Outfit: headings and names (400–700).
+Inter: interface text (400–700). Plus Jakarta Sans: headings and names (400–700).
 Manrope: wordmark (800). Fonts load on demand by Unicode range, with swap.
 
-CSS source: https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=Manrope:wght@800&family=Outfit:wght@400..700&display=swap
+CSS source: https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=Manrope:wght@800&display=swap
 
 - inter-ca157063339a.woff2: https://fonts.gstatic.com/s/inter/v20/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa2JL7SUc.woff2
 - inter-71d5ee93cc1e.woff2: https://fonts.gstatic.com/s/inter/v20/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa0ZL7SUc.woff2
@@ -21,5 +21,7 @@ CSS source: https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=
 - manrope-08050a4fa357.woff2: https://fonts.gstatic.com/s/manrope/v23/xn7_YHE41ni1AdIRqAuZuw1Bx9mbZk59E9_N-bnBeA.woff2
 - manrope-b39095f79fe5.woff2: https://fonts.gstatic.com/s/manrope/v23/xn7_YHE41ni1AdIRqAuZuw1Bx9mbZk59E9_M-bnBeA.woff2
 - manrope-b5ec27ebf811.woff2: https://fonts.gstatic.com/s/manrope/v23/xn7_YHE41ni1AdIRqAuZuw1Bx9mbZk59E9_C-bk.woff2
-- outfit-0f53d1c03b39.woff2: https://fonts.gstatic.com/s/outfit/v15/QGYvz_MVcBeNP4NJuktqQ4E.woff2
-- outfit-6c18d579fd87.woff2: https://fonts.gstatic.com/s/outfit/v15/QGYvz_MVcBeNP4NJtEtq.woff2
+- plus-jakarta-sans-c46a510ab439.woff2: https://cdn.jsdelivr.net/npm/@fontsource-variable/plus-jakarta-sans@5.3.1/files/plus-jakarta-sans-cyrillic-ext-wght-normal.woff2
+- plus-jakarta-sans-b275d1258601.woff2: https://cdn.jsdelivr.net/npm/@fontsource-variable/plus-jakarta-sans@5.3.1/files/plus-jakarta-sans-vietnamese-wght-normal.woff2
+- plus-jakarta-sans-38e3b8fd8045.woff2: https://cdn.jsdelivr.net/npm/@fontsource-variable/plus-jakarta-sans@5.3.1/files/plus-jakarta-sans-latin-ext-wght-normal.woff2
+- plus-jakarta-sans-153fc85b7029.woff2: https://cdn.jsdelivr.net/npm/@fontsource-variable/plus-jakarta-sans@5.3.1/files/plus-jakarta-sans-latin-wght-normal.woff2

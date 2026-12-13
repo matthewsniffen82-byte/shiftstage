@@ -22,7 +22,7 @@
   }
   :root {
     background-color: var(--dancr-color-background, #0b0b0b);
-    color: var(--dancr-color-text-primary, #f5f3f7);
+    color: var(--dancr-color-text-body, #e8e8ed);
   }
 }
 
@@ -83,9 +83,12 @@
   --dancr-color-beam-blue: var(--dancr-color-beam-glow);
   --dancr-color-beam-blue-soft: var(--dancr-color-beam-glow-soft);
 
-  --dancr-color-text-primary: #f5f3f7;
-  --dancr-color-text-secondary: #aaa6b5;
-  --dancr-color-text-muted: #aaa6b5;
+  --dancr-color-text-primary: #fafafc;
+  --dancr-color-text-body: #e8e8ed;
+  --dancr-color-text-secondary: #c4c4ce;
+  --dancr-color-text-muted: #a1a1ad;
+  --dancr-color-text-disabled: #777783;
+  --dancr-color-text-on-photo: #ffffff;
   --dancr-color-text-on-bright: #0b0b0b;
 
   --dancr-color-background: #0b0b0b;

@@ -24,7 +24,7 @@
 .admin-table-qr-identity > span { flex-shrink: 0; color: var(--dancr-color-text-muted); font-size: 12px; }
 .admin-table-qr-identity > span.active { color: var(--dancr-color-success); }
 .admin-table-qr-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.venue-manager .admin-table-qr button, .admin-table-qr-actions a { display: inline-flex; align-items: center; justify-content: center; min-height: 42px; width: auto; padding: 8px 12px; border: 1px solid var(--dancr-color-border); border-radius: 8px; color: var(--dancr-color-text-primary); background: var(--dancr-color-control-secondary); font: inherit; font-size: 13px; font-weight: 650; text-decoration: none; box-sizing: border-box; cursor: pointer; }
+.venue-manager .admin-table-qr button, .admin-table-qr-actions a { display: inline-flex; align-items: center; justify-content: center; min-height: 42px; width: auto; padding: 8px 12px; border: 1px solid var(--dancr-color-border); border-radius: 8px; color: var(--dancr-color-text-primary); background: var(--dancr-color-control-secondary); font: inherit; font-size: 13px; font-weight: 600; text-decoration: none; box-sizing: border-box; cursor: pointer; }
 .venue-manager .admin-table-qr button[type="submit"] { background: var(--dancr-color-brand-primary); border-color: var(--dancr-color-brand-primary); }
 .venue-manager .admin-table-qr button.admin-table-qr-disable { color: #f2b3bb; }
 .admin-table-qr button:hover:not(:disabled), .admin-table-qr a:hover { filter: brightness(1.16); }
@@ -35,7 +35,7 @@
 .admin-table-qr-preview, .admin-table-qr-feedback { scroll-margin-block: 100px 20px; }
 .admin-table-qr-preview-images { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 16px; }
 .admin-table-qr-preview figure { display: grid; gap: 8px; min-width: 0; margin: 0; }
-.admin-table-qr-preview figcaption { font-weight: 650; }
+.admin-table-qr-preview figcaption { font-weight: 600; }
 .admin-table-qr-preview img { display: block; width: 100%; max-width: 360px; height: auto; aspect-ratio: 1; object-fit: contain; background: #fff; border-radius: 4px; }
 .admin-table-qr-preview > button { justify-self: start; }
 .admin-table-qr-print-frame { position: absolute; width: 1px; height: 1px; border: 0; opacity: 0; pointer-events: none; }

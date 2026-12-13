@@ -71,7 +71,7 @@ function VenueTvPanelStyles() {
     <style>{`
       .venue-tv-launcher { grid-column: 1 / -1; min-width: 0; }
       .venue-tv-launcher[hidden] { display: none; }
-      .venue-tv-launch-button { box-sizing: border-box; display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px; width: 100%; min-height: 56px; padding: 12px 16px; border: 1px solid var(--dancr-color-border); border-radius: 8px; background: var(--dancr-control-secondary-background); color: var(--dancr-color-text-primary); font-size: 16px; font-weight: 650; line-height: 1.5; text-decoration: none; }
+      .venue-tv-launch-button { box-sizing: border-box; display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px; width: 100%; min-height: 56px; padding: 12px 16px; border: 1px solid var(--dancr-color-border); border-radius: 8px; background: var(--dancr-control-secondary-background); color: var(--dancr-color-text-primary); font-size: 16px; font-weight: 600; line-height: 1.5; text-decoration: none; }
       .venue-tv-launch-button > svg { width: 24px; height: 24px; flex: 0 0 24px; }
       .venue-tv-launch-label { min-width: 0; }
       .venue-tv-launch-count { margin-left: auto; color: var(--dancr-color-text-secondary); font-size: 13px; font-weight: 400; white-space: nowrap; }

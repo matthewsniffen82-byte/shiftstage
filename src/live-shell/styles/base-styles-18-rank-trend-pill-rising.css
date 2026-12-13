@@ -43,7 +43,7 @@
       display: block;
       color: #b8b8c5;
       font-size: 12px;
-      font-weight: 900;
+      font-weight: 700;
       letter-spacing: .1em;
       text-transform: uppercase;
     }
@@ -67,7 +67,7 @@
     .ranking-hero p {
       margin: 10px 0 0;
       color: #d8ccff;
-      font-weight: 850;
+      font-weight: 700;
       line-height: 1.35;
     }
 
@@ -109,7 +109,7 @@
       background: rgba(34,199,255,.08);
       color: #8feaff;
       font-size: 12px;
-      font-weight: 900;
+      font-weight: 700;
     }
 
     .rank-notification-list {
@@ -149,7 +149,7 @@
     .rank-event p {
       margin: 3px 0 0;
       color: #b8b8c5;
-      font-weight: 750;
+      font-weight: 700;
       line-height: 1.35;
     }
 
@@ -582,9 +582,9 @@
         linear-gradient(145deg, rgba(255, 138, 0, 0.94), rgba(255, 88, 0, 0.7)) !important;
       clip-path: path("M24 2 C32 13 45 21 43 36 C42 49 33 57 24 58 C14 57 5 49 5 37 C5 27 13 20 16 12 C16 19 24 20 24 2 Z") !important;
       color: #ffffff !important;
-      font-family: "Outfit", sans-serif !important;
+      font-family: var(--font-display) !important;
       font-size: 0.96rem !important;
-      font-weight: 800 !important;
+      font-weight: 700 !important;
       letter-spacing: -0.02em !important;
       line-height: 1 !important;
       text-shadow:
@@ -783,7 +783,7 @@
       display: block;
       color: #B8B8C5;
       font-size: 0.76rem;
-      font-weight: 750;
+      font-weight: 700;
       line-height: 1.22;
     }
 
@@ -798,7 +798,7 @@
       color: #ffffff;
       background: rgba(8, 8, 14, 0.82);
       font-size: 0.78rem;
-      font-weight: 900;
+      font-weight: 700;
       text-decoration: none;
       box-shadow: 0 0 14px rgba(34, 199, 255, 0.10);
       transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease;
@@ -892,7 +892,7 @@
       margin: 0 0 8px;
       color: #22C7FF;
       font-size: 0.74rem;
-      font-weight: 900;
+      font-weight: 700;
       letter-spacing: 0.18em;
       text-transform: uppercase;
     }
@@ -964,7 +964,7 @@
       background: rgba(5, 5, 7, 0.72);
       color: #fff;
       font: inherit;
-      font-weight: 900;
+      font-weight: 700;
       text-decoration: none;
       display: inline-flex;
       align-items: center;
@@ -1038,7 +1038,7 @@
       display: block;
       color: rgba(245, 245, 255, 0.62);
       font-size: 0.70rem;
-      font-weight: 800;
+      font-weight: 700;
       line-height: 1.25;
     }
 
@@ -1066,7 +1066,7 @@
       max-width: 82px;
       color: rgba(245, 245, 255, 0.70);
       font-size: 0.67rem;
-      font-weight: 900;
+      font-weight: 700;
       line-height: 1.12;
       text-align: center;
     }
@@ -1119,7 +1119,7 @@
       box-shadow: 0 0 16px rgba(34, 199, 255, 0.14);
       color: #8ee7ff;
       font-size: 0.78rem;
-      font-weight: 900;
+      font-weight: 700;
       line-height: 1;
       white-space: nowrap;
     }
@@ -1173,13 +1173,13 @@
     .account-center-head strong {
       color: var(--text-main);
       font-size: 1rem;
-      font-weight: 900;
+      font-weight: 700;
     }
 
     .account-center-head span {
       color: var(--text-secondary);
       font-size: 0.86rem;
-      font-weight: 800;
+      font-weight: 700;
       line-height: 1.4;
     }
 

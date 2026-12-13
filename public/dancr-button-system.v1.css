@@ -54,7 +54,7 @@
     BlinkMacSystemFont,
     "Segoe UI",
     sans-serif !important;
-  font-weight: 850 !important;
+  font-weight: 700 !important;
   letter-spacing: 0.005em !important;
   text-decoration: none !important;
   text-shadow: none !important;
@@ -522,7 +522,7 @@
   box-shadow:
     0 8px 20px var(--dancr-color-black-medium);
   font: inherit;
-  font-weight: 850;
+  font-weight: 700;
   cursor: pointer;
 }
 
@@ -606,7 +606,7 @@
 .dancr-button-system #moreMenuPanel .utility-menu-section-label {
   padding: 4px 12px !important;
   font-size: 10px !important;
-  font-weight: 650 !important;
+  font-weight: 600 !important;
   line-height: 12px !important;
   letter-spacing: .08em !important;
 }
@@ -646,7 +646,7 @@
   background: var(--dancr-color-surface) !important;
   box-shadow: none !important;
   font-size: 15px !important;
-  font-weight: 650 !important;
+  font-weight: 600 !important;
 }
 
 .dancr-button-system .utility-menu-panel .utility-menu-dashboard::after {

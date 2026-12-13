@@ -39,7 +39,7 @@
     .dancer-card .card-venue-prefix {
       color: #c7a8ff;
       font-size: .82em;
-      font-weight: 900;
+      font-weight: 700;
       letter-spacing: .02em;
       text-transform: uppercase;
     }
@@ -215,7 +215,7 @@
       color: #fff;
       background: #3a3a48;
       font-size: 12px;
-      font-weight: 950;
+      font-weight: 700;
     }
 
     #setupChecklist .step-status-dot {
@@ -240,7 +240,7 @@
       color: #f1d7ff;
       background: #301b46;
       font-size: 18px;
-      font-weight: 850;
+      font-weight: 700;
       line-height: 1;
     }
 
@@ -404,7 +404,7 @@
       transform: translateY(-52%);
       color: #b985ff;
       font-size: 24px;
-      font-weight: 800;
+      font-weight: 700;
       opacity: .72;
       text-shadow: 0 0 14px rgba(168,85,247,.36);
     }
@@ -428,7 +428,7 @@
     #customerDashboard .stat span {
       color: #b9b0c7;
       font-size: 11px;
-      font-weight: 850;
+      font-weight: 700;
     }
 
     #customerDashboard .section-title-row {
@@ -540,7 +540,7 @@
       background: rgba(168,85,247,.14);
       font-size: 12px;
       font-style: normal;
-      font-weight: 900;
+      font-weight: 700;
     }
 
     #customerDashboard .customer-follow-alert-summary span {
@@ -898,7 +898,7 @@
     .review-feedback-item .review-status {
       color: inherit;
       font-size: 12px;
-      font-weight: 900;
+      font-weight: 700;
       letter-spacing: .08em;
       text-transform: uppercase;
     }
@@ -934,7 +934,7 @@
     .support-thread summary {
       cursor: pointer;
       color: #fff;
-      font-weight: 900;
+      font-weight: 700;
     }
 
     .support-message.from-admin {
@@ -946,7 +946,7 @@
     .support-thread small {
       color: #b9accd;
       font-size: 12px;
-      font-weight: 800;
+      font-weight: 700;
     }
 
     .support-contact-form .support-send-button.is-sent {
@@ -1161,7 +1161,7 @@
       min-width: 58px;
       padding-inline: 12px;
       gap: 6px;
-      font-weight: 900;
+      font-weight: 700;
     }
 
     .dancer-card .badge.trend.full-trend,
@@ -1169,7 +1169,7 @@
     .profile-modal .badge.trend {
       padding-inline: 16px;
       gap: 7px;
-      font-weight: 900;
+      font-weight: 700;
     }
 
     .badge.trend .badge-icon,

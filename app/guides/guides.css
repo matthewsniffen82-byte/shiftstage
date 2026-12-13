@@ -11,7 +11,7 @@ body:has(.operations-guides) { margin: 0; background: #0b0710; color: #f6f2fa; }
 .guides-access > p { margin: 0 0 8px; }
 .guides-signin { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; }
 .operations-guides a { color: var(--dancr-color-icon-location); text-underline-offset: 3px; }
-body.dancr-button-system .operations-guides button { appearance: none; min-height: 44px; border: 1px solid #786080; border-radius: 10px; padding: 10px 15px; background: #6d35ad; color: #fff; font: inherit; font-size: 14px; font-weight: 650; cursor: pointer; box-shadow: none; line-height: 1.4; }
+body.dancr-button-system .operations-guides button { appearance: none; min-height: 44px; border: 1px solid #786080; border-radius: 10px; padding: 10px 15px; background: #6d35ad; color: #fff; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; box-shadow: none; line-height: 1.4; }
 body.dancr-button-system .operations-guides button:hover:enabled { background: #8147bf; }
 body.dancr-button-system .operations-guides button:disabled { background: #28222e; color: #a69aac; border-color: #44384a; cursor: not-allowed; opacity: 1; }
 .operations-guides :is(button,a):focus-visible { outline: 3px solid #d6b1ff; outline-offset: 4px; }
@@ -32,7 +32,7 @@ body.dancr-button-system .guide-actions .guide-cheat { background: #302936; bord
 .guides-help { margin-top: 38px; }
 .guides-help dl { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px 28px; }
 .guides-help dl > div { border-top: 1px solid var(--dancr-color-border); padding-top: 14px; }
-.guides-help dt { color: var(--dancr-color-text-primary); font-weight: 650; }
+.guides-help dt { color: var(--dancr-color-text-primary); font-weight: 600; }
 .guides-help dd { color: var(--dancr-color-text-muted); margin: 4px 0 0; font-size: 14px; overflow-wrap: anywhere; }
 .guides-help dd span { display: block; margin-top: 6px; }
 .guides-small, .guides-footer { color: var(--dancr-color-text-muted); font-size: 12px; }

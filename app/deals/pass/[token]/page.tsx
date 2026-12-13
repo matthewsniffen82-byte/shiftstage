@@ -48,9 +48,9 @@ function DealPassStyles() {
       body .deal-pass-page .deal-pass-card.unavailable { border-color: #403b48 !important; }
       .admission-header { display: grid; gap: 6px; }
       .deal-pass-page .eyebrow { color: #b99aea; font-size: 10px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; }
-      .deal-pass-page .deal-pass-card h1 { margin: 0; color: #f8fafc; font-size: 30px; font-weight: 650; line-height: 1.15; letter-spacing: -.5px; }
+      .deal-pass-page .deal-pass-card h1 { margin: 0; color: #f8fafc; font-size: 30px; font-weight: 600; line-height: 1.15; letter-spacing: -.5px; }
       .deal-pass-page .admission-header .admission-venue { margin: 4px 0 0; color: #e0d9e9; font-size: 17px; font-weight: 500; }
-      .deal-pass-page .admission-status { display: flex; align-items: center; gap: 6px; color: #7fdbac; font-size: 12px; font-weight: 550; }
+      .deal-pass-page .admission-status { display: flex; align-items: center; gap: 6px; color: #7fdbac; font-size: 12px; font-weight: 500; }
       .admission-status::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
       .deal-pass-page .unavailable .admission-status { color: #e7c291; }
       .deal-pass-page .admission-qr { display: block; width: 280px; max-width: 100%; height: auto; border-radius: 8px; background: #fff; }

@@ -69,7 +69,7 @@
     .dancer-live-heading > div > span {
       color: rgba(218,214,230,.82);
       font-size: 12px;
-      font-weight: 760;
+      font-weight: 700;
       line-height: 1.35;
     }
 
@@ -82,7 +82,7 @@
       background: rgba(10,92,115,.32);
       box-shadow: 0 0 18px rgba(53,216,255,.12);
       font-size: 11px;
-      font-weight: 950;
+      font-weight: 700;
       letter-spacing: .08em;
       text-transform: uppercase;
     }
@@ -124,7 +124,7 @@
       margin: 6px 0 0;
       color: rgba(226,221,239,.8);
       font-size: 12px;
-      font-weight: 760;
+      font-weight: 700;
       line-height: 1.4;
     }
 
@@ -141,7 +141,7 @@
       background: linear-gradient(135deg, #5223d6, #6d28ff 58%, #4a19c8);
       box-shadow: 0 0 24px rgba(104,44,255,.38), inset 0 0 14px rgba(255,255,255,.12);
       font-size: 13px;
-      font-weight: 950;
+      font-weight: 700;
       cursor: pointer;
     }
 
@@ -229,7 +229,7 @@
     .dancer-quick-actions small {
       color: rgba(201,194,216,.72);
       font-size: 10px;
-      font-weight: 760;
+      font-weight: 700;
       line-height: 1.2;
     }
 
@@ -259,7 +259,7 @@
     .dancer-glance-metrics span {
       color: rgba(190,184,204,.78);
       font-size: 10px;
-      font-weight: 850;
+      font-weight: 700;
       line-height: 1.25;
     }
 
@@ -275,7 +275,7 @@
       color: #fff;
       background: rgba(63,28,136,.34);
       font-size: 11px;
-      font-weight: 950;
+      font-weight: 700;
       font-variant-numeric: tabular-nums;
     }
 
@@ -349,7 +349,7 @@
     #dancerIncognitoToggle span {
       color: rgba(225,211,218,.76);
       font-size: 10px;
-      font-weight: 760;
+      font-weight: 700;
     }
 
     #dancerIncognitoToggle.is-incognito {
@@ -517,7 +517,7 @@
       background-repeat: no-repeat;
       background-size: cover;
       font-size: 20px;
-      font-weight: 950;
+      font-weight: 700;
     }
 
     #dancerDashboard .dancer-dashboard-avatar-preview.has-custom-photo {
@@ -538,7 +538,7 @@
     #dancerDashboard .dancer-dashboard-avatar-copy strong {
       color: #fff;
       font-size: 16px;
-      font-weight: 900;
+      font-weight: 700;
       line-height: 1.15;
     }
 
@@ -547,7 +547,7 @@
       margin: 0;
       color: var(--mydancr-dashboard-muted);
       font-size: 11px;
-      font-weight: 720;
+      font-weight: 700;
       line-height: 1.35;
     }
 
@@ -570,7 +570,7 @@
       color: #fff;
       background: #16161e;
       font-size: 12px;
-      font-weight: 900;
+      font-weight: 700;
       cursor: pointer;
     }
 
@@ -989,7 +989,7 @@
       color: #fff8dc !important;
       background: rgba(24, 16, 3, .94) !important;
       box-shadow: 0 6px 18px rgba(0, 0, 0, .5) !important;
-      font-weight: 900 !important;
+      font-weight: 700 !important;
       letter-spacing: .02em !important;
       pointer-events: none !important;
     }

@@ -1,5 +1,5 @@
 .dancer-venue-picker { position:relative; min-width:0; display:grid; gap:7px; }
-.dancer-venue-picker-label { color:#d8cfeb; font-size:13px; font-weight:850; font-style:normal; letter-spacing:normal; }
+.dancer-venue-picker-label { color:#d8cfeb; font-size:13px; font-weight:700; font-style:normal; letter-spacing:normal; }
 html body.dancr-button-system .dancer-venue-picker > button.dancer-schedule-control { display:flex !important; align-items:center; justify-content:space-between; gap:10px; width:100% !important; height:44px !important; min-height:44px !important; max-height:44px !important; margin:0 !important; padding:10px 12px !important; border:1px solid #ffffff24 !important; border-radius:12px !important; background:var(--dancr-color-control-secondary) !important; color:#fff !important; box-shadow:none !important; font:600 14px/1.3 system-ui,sans-serif !important; text-align:left !important; letter-spacing:normal !important; text-transform:none !important; }
 .dancer-venue-picker > button > span { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .dancer-venue-picker svg { flex-shrink:0; width:18px; height:18px; }

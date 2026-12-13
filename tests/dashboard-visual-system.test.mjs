@@ -131,7 +131,7 @@ test("venue dashboard uses one state-aware four-destination workspace", () => {
   );
   assert.match(
     aesthetic,
-    /\.dashboard-shell \.dashboard-head h1 \{[\s\S]*?font-size: clamp\(20px, 5\.5vw, 26px\) !important;[\s\S]*?font-weight: 850 !important;[\s\S]*?line-height: 0\.98 !important;/,
+    /\.dashboard-shell \.dashboard-head h1 \{[\s\S]*?font-size: clamp\(20px, 5\.5vw, 26px\) !important;[\s\S]*?font-weight: 700 !important;[\s\S]*?line-height: 0\.98 !important;/,
   );
   assert.match(
     aesthetic,

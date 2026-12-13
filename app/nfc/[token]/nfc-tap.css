@@ -16,7 +16,7 @@ body.dancr-button-system .nfc-card {
 .nfc-heading { display:flex; align-items:flex-start; gap:10px; min-width:0; padding-right:24px; }
 .nfc-venue { display:grid; gap:4px; min-width:0; }
 body.dancr-button-system .nfc-venue h1 {
-  font-size:24px; font-weight:650; line-height:1.2; letter-spacing:-.025em; overflow-wrap:anywhere;
+  font-size:24px; font-weight:600; line-height:1.2; letter-spacing:-.025em; overflow-wrap:anywhere;
 }
 body.dancr-button-system .nfc-venue p { color:var(--dancr-color-text-muted); font-size:12px; line-height:1.4; }
 body.dancr-button-system .nfc-card .eyebrow { font-size:10px; line-height:1.4; letter-spacing:.1em; }

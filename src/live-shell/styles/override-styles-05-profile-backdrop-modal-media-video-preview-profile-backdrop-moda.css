@@ -146,7 +146,7 @@
           min-width: 64px;
           color: #f0edf5;
           font-size: 10px;
-          font-weight: 800;
+          font-weight: 700;
           font-variant-numeric: tabular-nums;
           line-height: 1;
           text-align: center;
@@ -238,7 +238,7 @@
           min-width: 0;
           overflow: hidden;
           font-size: 12px;
-          font-weight: 900;
+          font-weight: 700;
           text-overflow: ellipsis;
           white-space: nowrap;
         }
@@ -256,7 +256,7 @@
           background: rgba(0,0,0,.24);
           box-shadow: none;
           font-size: 10px;
-          font-weight: 950;
+          font-weight: 700;
           line-height: 1;
         }
         #profileBackdrop .profile-media-tab-count[hidden] { display: none; }
@@ -425,7 +425,7 @@
         }
         #profileBackdrop .profile-schedule-card .profile-schedule-primary {
           font-size: clamp(16px, 4.5vw, 20px);
-          font-weight: 950;
+          font-weight: 700;
           letter-spacing: -.02em;
           line-height: 1.12;
         }
@@ -465,7 +465,7 @@
           background: rgba(77,236,157,.1) !important;
           box-shadow: 0 0 14px rgba(77,236,157,.1) !important;
           font-size: 11px !important;
-          font-weight: 950 !important;
+          font-weight: 700 !important;
           line-height: 1 !important;
           text-shadow: 0 0 10px rgba(77,236,157,.24) !important;
           text-transform: uppercase !important;
@@ -494,7 +494,7 @@
           background: rgba(34,199,255,.09);
           font: inherit;
           font-size: 11px;
-          font-weight: 900;
+          font-weight: 700;
           cursor: pointer;
           white-space: nowrap;
         }
@@ -549,7 +549,7 @@
           color: var(--dancr-color-live);
           background: var(--dancr-color-success-soft);
           font-size: .67rem;
-          font-weight: 900;
+          font-weight: 700;
           line-height: 1;
           letter-spacing: .09em;
           text-transform: uppercase;
@@ -652,7 +652,7 @@
           width: fit-content;
           color: #9fefff;
           font-size: 10px;
-          font-weight: 850;
+          font-weight: 700;
           cursor: pointer;
           list-style-position: inside;
         }
@@ -725,7 +725,7 @@
           background: rgba(255,255,255,.04);
           font: inherit;
           font-size: 12px;
-          font-weight: 900;
+          font-weight: 700;
           cursor: pointer;
         }
         #profileBackdrop .profile-action-overflow-toggle > span:first-child {
@@ -755,7 +755,7 @@
           background: rgba(255,255,255,.035);
           font: inherit;
           font-size: 12px;
-          font-weight: 850;
+          font-weight: 700;
           text-align: left;
           cursor: pointer;
         }
@@ -1126,7 +1126,7 @@
         #approvedEditProfileDropdown.show #approvedVisualProfileEditor .modal-grid.is-editor-preview .profile-deal-copy > strong {
           color: #f7f3ff !important;
           font-size: 10px !important;
-          font-weight: 950 !important;
+          font-weight: 700 !important;
           letter-spacing: .16em !important;
           text-transform: uppercase !important;
         }
@@ -1141,7 +1141,7 @@
           color: rgba(245,242,251,.78) !important;
           background: rgba(255,255,255,.045) !important;
           font-size: 10px !important;
-          font-weight: 900 !important;
+          font-weight: 700 !important;
           line-height: 1 !important;
           white-space: nowrap !important;
         }
@@ -1164,13 +1164,13 @@
 
         #approvedEditProfileDropdown.show #approvedVisualProfileEditor .modal-grid.is-editor-preview .venue-inline-link {
           color: #fff !important;
-          font-weight: 900 !important;
+          font-weight: 700 !important;
           line-height: 1.2 !important;
         }
 
         #approvedEditProfileDropdown.show #approvedVisualProfileEditor .modal-grid.is-editor-preview .modal-schedule-text {
           color: #bda4ff !important;
-          font-weight: 950 !important;
+          font-weight: 700 !important;
         }
 
         #approvedEditProfileDropdown.show #approvedVisualProfileEditor .modal-grid.is-editor-preview .profile-schedule-explanation {
@@ -1178,7 +1178,7 @@
           margin: 0 !important;
           color: rgba(232,226,241,.72) !important;
           font-size: 11px !important;
-          font-weight: 720 !important;
+          font-weight: 700 !important;
           line-height: 1.4 !important;
         }
 

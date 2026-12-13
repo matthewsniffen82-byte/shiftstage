@@ -74,7 +74,7 @@ body.dancr-button-system main.dashboard-shell.dashboard-shell-venue .venue-actio
 .venue-dancer-activity dt { color: #b3b5c2; font-size: 11px; }
 .venue-dancer-activity dd { margin: 2px 0 0; font-size: 15px; }
 .venue-value-methodology dl { padding: 0 12px 12px; margin: 0; font-size: 12px; line-height: 1.5; }
-.venue-value-methodology dt { margin-top: 10px; color: #e7e7ef; font-weight: 650; }
+.venue-value-methodology dt { margin-top: 10px; color: #e7e7ef; font-weight: 600; }
 .venue-value-methodology dd { margin: 3px 0 0; color: #b3b5c2; }
 /* The borderless workspace must not clip the final accordion's rounded corners. */
 body.dancr-button-system main.dashboard-shell.dashboard-shell-venue .venue-manage-panel.venue-dashboard-section { overflow: visible; }

@@ -405,7 +405,7 @@ html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profil
 
 html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profile-shell).profile-split-layout.profile-split-layout.profile-split-layout[data-profile-layout="portrait-details"] [data-profile-metric] dd {
   font-size: 16px !important;
-  font-weight: 750 !important;
+  font-weight: 700 !important;
   line-height: 1.15 !important;
   color: #fff !important;
 }

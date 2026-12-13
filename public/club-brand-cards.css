@@ -170,7 +170,7 @@ html body.dancr-button-system :is(#results, #customer-dashboard, #adminDashboard
   align-self: center;
   color: var(--dancr-color-text-primary);
   font-size: clamp(32px, 12vw, 72px);
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: .04em;
 }
 .club-brand-visual:has(img:not([data-image-state="error"])) > .club-logo-fallback { display: none; }
@@ -215,7 +215,7 @@ html body.dancr-button-system :is(#results, #customer-dashboard, #adminDashboard
   color: var(--dancr-color-text-primary) !important;
   -webkit-text-fill-color: currentColor !important;
   font-size: clamp(1.125rem, 4.7vw, 1.75rem) !important;
-  font-weight: 800 !important;
+  font-weight: 700 !important;
   line-height: 1.15 !important;
   letter-spacing: -.015em !important;
   text-transform: none !important;
@@ -431,7 +431,7 @@ html body.dancr-button-system :is(#results, #customer-dashboard, #adminDashboard
   border: 1px solid transparent !important;
   border-radius: 10px !important;
   font-size: .75rem !important;
-  font-weight: 650 !important;
+  font-weight: 600 !important;
   line-height: 1.25 !important;
   white-space: normal !important;
   overflow: hidden !important;

@@ -182,7 +182,7 @@ export default function ResetPasswordClient() {
       <style>{`
         .reset-page{min-height:100dvh;box-sizing:border-box;display:grid;place-items:center;padding:24px 16px;background:radial-gradient(circle at 50% 10%,#221143,transparent 60%),#050507;color:#f7f2ff;font-family:Arial,sans-serif}
         .reset-card{box-sizing:border-box;width:min(100%,440px);padding:28px;display:grid;gap:18px;border:1px solid #514263;border-radius:24px;background:#100c19}
-        .reset-card h1,.reset-card p{margin:0}.reset-card h1{font-size:30px}.reset-card p{line-height:1.5}.reset-brand{color:#94e5ff;font-weight:900;letter-spacing:.12em}
+        .reset-card h1,.reset-card p{margin:0}.reset-card h1{font-size:30px}.reset-card p{line-height:1.5}.reset-brand{color:#94e5ff;font-weight:700;letter-spacing:.12em}
         .reset-card form,.reset-card label{display:grid;gap:10px}.reset-card form{gap:18px}.reset-card input{box-sizing:border-box;width:100%;min-height:48px;border:1px solid #6b5b7f;border-radius:10px;padding:12px;background:#1c1529;color:#fff;font:inherit}
         .reset-card button,.reset-card a{box-sizing:border-box;min-height:48px;padding:14px;border:1px solid #a47bff;border-radius:12px;background:#6b2fd3;color:white;font:inherit;font-weight:700;text-align:center;text-decoration:none;cursor:pointer}.reset-card button:disabled{opacity:.65;cursor:wait}
         .reset-card small{color:#c5bfd3}.reset-error{color:#ffbac7}.reset-card :focus-visible{outline:3px solid #94e5ff;outline-offset:3px}

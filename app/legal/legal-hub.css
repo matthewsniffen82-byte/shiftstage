@@ -24,7 +24,7 @@
   color: var(--dancr-color-text-primary, #f8fafc);
   background: var(--dancr-color-surface-subtle, rgba(248, 250, 252, .045));
   font-size: 14px;
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .legal-hub svg {
@@ -104,7 +104,7 @@
 
 .legal-hub-copy strong {
   font-size: 15px;
-  font-weight: 750;
+  font-weight: 700;
   line-height: 1.3;
 }
 

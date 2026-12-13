@@ -146,10 +146,10 @@ function callbackHtml(
       * { box-sizing: border-box; }
       body { margin: 0; min-height: 100svh; display: grid; place-items: center; padding: 24px; background: radial-gradient(circle at 50% 15%, rgba(105, 42, 255, .2), transparent 34%), #050507; color: #f7f2ff; font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
       main { width: min(100%, 460px); padding: 36px 28px; display: grid; gap: 16px; text-align: center; border: 1px solid rgba(148, 117, 255, .28); border-radius: 28px; background: rgba(10, 8, 17, .96); box-shadow: 0 24px 80px rgba(0, 0, 0, .48), 0 0 42px rgba(107, 51, 255, .12); }
-      .eyebrow { margin: 0; color: #9be7f5; font-size: 12px; font-weight: 900; letter-spacing: .2em; text-transform: uppercase; }
+      .eyebrow { margin: 0; color: #9be7f5; font-size: 12px; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; }
       h1 { margin: 0; font-size: clamp(32px, 9vw, 46px); line-height: 1; letter-spacing: -.04em; }
       p { margin: 0; color: #c5bfd3; font-size: 16px; line-height: 1.55; }
-      a { min-height: 48px; display: inline-flex; align-items: center; justify-content: center; margin-top: 8px; padding: 13px 20px; border: 1px solid rgba(180, 151, 255, .72); border-radius: 16px; background: linear-gradient(135deg, #7c35ff, #5720d5); color: #fff; font-size: 16px; font-weight: 900; text-decoration: none; box-shadow: 0 12px 30px rgba(103, 42, 231, .34); }
+      a { min-height: 48px; display: inline-flex; align-items: center; justify-content: center; margin-top: 8px; padding: 13px 20px; border: 1px solid rgba(180, 151, 255, .72); border-radius: 16px; background: linear-gradient(135deg, #7c35ff, #5720d5); color: #fff; font-size: 16px; font-weight: 700; text-decoration: none; box-shadow: 0 12px 30px rgba(103, 42, 231, .34); }
       a:hover { filter: brightness(1.08); }
       a:active { transform: translateY(1px); }
       a:focus-visible { outline: 3px solid #91e7f5; outline-offset: 3px; }

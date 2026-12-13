@@ -32,7 +32,7 @@
     --panel: var(--dancr-palette-surface, var(--dancr-color-surface)) !important;
     --panel-2: var(--dancr-palette-surface, var(--dancr-color-surface)) !important;
     --line: var(--dancr-color-border) !important;
-    --text: var(--dancr-color-text-primary) !important;
+    --text: var(--dancr-color-text-body) !important;
     --muted: var(--dancr-color-text-muted) !important;
     --cyan: var(--dancr-color-info) !important;
     --magenta: var(--dancr-color-brand-primary) !important;
@@ -40,7 +40,34 @@
     --discovery-backdrop: var(--dancr-color-background) !important;
     --discovery-header-backdrop: var(--dancr-color-background) !important;
     background: var(--dancr-color-background) !important;
+    color: var(--dancr-color-text-body) !important;
+  }
+  html body.dancr-button-system :where(h1, h2, h3, h4, h5, h6, .section-title,
+    .venue-dashboard-section-copy > strong, .metric > strong) {
     color: var(--dancr-color-text-primary) !important;
+  }
+  html body.dancr-button-system :where(.club-brand-address, .club-brand-location,
+    .venue-dashboard-section-copy > span:last-child, .metric > span:first-child,
+    .dashboard-identity-subtitle, .dancer-results-note, .venue-results-summary) {
+    color: var(--dancr-color-text-secondary) !important;
+  }
+  html body.dancr-button-system :is(input, textarea)::placeholder {
+    color: var(--dancr-color-text-muted) !important;
+  }
+  html body.dancr-button-system :is(input, select, textarea):disabled {
+    color: var(--dancr-color-text-disabled) !important;
+    -webkit-text-fill-color: currentColor !important;
+  }
+  /* A short shadow keeps names legible above the existing photo fade. */
+  html body.dancr-button-system :is(.profile-media-card-feed .profile-media-identity strong,
+    #results.home-tv-feed .home-tv-feed-dancer-name, .tv-card-stage-name,
+    #profileModal #modalName, .public-profile-shell .profile-titlebar-identity h1,
+    .home-dancer-grid-name, .venue-card-caption > strong, .ir-dancer-copy > strong,
+    .vip-dancer-copy > strong, .customer-followed-dancer-copy > strong,
+    .venue-media-dancer-identity > strong, .admin-media-identity > strong) {
+    color: var(--dancr-color-text-on-photo) !important;
+    -webkit-text-fill-color: currentColor !important;
+    text-shadow: 0 1px 4px rgb(0 0 0 / 55%) !important;
   }
   /* Match the visible dashboard controls with a solid gray surface. Keep the
      color in background-color rather than a generated background image. */

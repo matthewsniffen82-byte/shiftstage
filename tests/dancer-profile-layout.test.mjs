@@ -84,7 +84,7 @@ test("full dancer profiles use a compact identity and honest public activity hea
   assert.match(profilePage, /className="profile-header-metrics" aria-label="Profile activity"/);
   assert.match(profilePage, /\.profile-header-metrics \{[^}]*grid-template-columns: repeat\(3, minmax\(0, 1fr\)\)/);
   assert.match(profilePage, /\.profile-header-metrics > div \{[^}]*grid-template-rows: 22px 14px;[^}]*gap: 1px;[^}]*padding: 2px 1px;/);
-  assert.match(profilePage, /\.profile-header-metrics dd \{[^}]*font-weight: 900;[^}]*line-height: 1\.05;/);
+  assert.match(profilePage, /\.profile-header-metrics dd \{[^}]*font-weight: 700;[^}]*line-height: 1\.05;/);
   assert.match(profilePage, /<DancerFollowerMetric \/>/);
   assert.match(profilePage, /<DancerGoingCount \/>/);
   assert.match(profilePage, /profile\.profileViewsToday \|\| 0/);
@@ -106,7 +106,7 @@ test("full dancer profiles use a compact identity and honest public activity hea
   assert.match(liveApp, /class="profile-activity-metrics"/);
   assert.match(liveApp, /\.profile-modal-header-metrics \.profile-activity-metrics \{[\s\S]*?grid-template-columns: repeat\(3, minmax\(0, 1fr\)\) !important;[\s\S]*?margin: 0 !important;/);
   assert.match(liveApp, /\.profile-modal-header-metrics \.profile-activity-metrics > div \{[\s\S]*?grid-template: 17px 11px \/ minmax\(0, 1fr\) !important;[\s\S]*?grid-auto-flow: row !important;[\s\S]*?gap: 1px !important;[\s\S]*?padding: 0 3px !important;/);
-  assert.match(liveApp, /#profileBackdrop \.profile-activity-metrics dd \{[\s\S]*?font-weight: 900;/);
+  assert.match(liveApp, /#profileBackdrop \.profile-activity-metrics dd \{[\s\S]*?font-weight: 700;/);
   assert.match(liveApp, /\.profile-modal-header-metrics \.profile-activity-metrics dd \{[\s\S]*?font-size: clamp\(17px, 4vw, 20px\) !important;[\s\S]*?line-height: 1\.05 !important;/);
   assert.match(liveApp, /id="modalFollowerCount"/);
   assert.match(liveApp, /id="tonightInterestCount"/);
@@ -435,7 +435,7 @@ test("active full-profile Club Deals render a compact cashier-tap action and use
   );
   assert.match(
     liveApp,
-    /#profileBackdrop \.profile-club-deal-action-copy strong \{[\s\S]*?font-size: 12px;[\s\S]*?font-weight: 950;/,
+    /#profileBackdrop \.profile-club-deal-action-copy strong \{[\s\S]*?font-size: 12px;[\s\S]*?font-weight: 700;/,
   );
   assert.match(
     liveApp,
@@ -474,7 +474,7 @@ test("live dancer essentials stay compact above media and clear the mobile dock"
   );
   assert.match(
     liveApp,
-    /#profileBackdrop \.profile-club-deal-copy small \{[\s\S]*?color: rgba\(248, 250, 252, \.82\);[\s\S]*?font-weight: 800;/,
+    /#profileBackdrop \.profile-club-deal-copy small \{[\s\S]*?color: rgba\(248, 250, 252, \.82\);[\s\S]*?font-weight: 700;/,
   );
   assert.match(
     liveApp,
@@ -514,7 +514,7 @@ test("Current Shift uses a quieter club row and secondary ride action", () => {
   );
   assert.match(
     liveApp,
-    /#profileBackdrop \.working-now-tile > \.profile-schedule-primary \{[\s\S]*?font-size: 10px !important;[\s\S]*?font-weight: 900 !important;[\s\S]*?letter-spacing: \.065em !important;/,
+    /#profileBackdrop \.working-now-tile > \.profile-schedule-primary \{[\s\S]*?font-size: 10px !important;[\s\S]*?font-weight: 700 !important;[\s\S]*?letter-spacing: \.065em !important;/,
   );
   assert.match(
     liveApp,
@@ -565,7 +565,7 @@ test("Upcoming Shift mirrors the compact current-shift row with cyan status cues
   );
   assert.match(
     liveApp,
-    /#profileBackdrop \.schedule-upcoming > \.profile-schedule-primary \{[\s\S]*?color: #7eeaff !important;[\s\S]*?font-size: 10px !important;[\s\S]*?font-weight: 900 !important;[\s\S]*?letter-spacing: \.065em !important;/,
+    /#profileBackdrop \.schedule-upcoming > \.profile-schedule-primary \{[\s\S]*?color: #7eeaff !important;[\s\S]*?font-size: 10px !important;[\s\S]*?font-weight: 700 !important;[\s\S]*?letter-spacing: \.065em !important;/,
   );
   assert.match(
     liveApp,

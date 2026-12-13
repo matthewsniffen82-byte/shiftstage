@@ -107,5 +107,5 @@ html body dialog.dancer-identity-explanation > svg [stroke] { stroke: var(--danc
 html body dialog.dancer-identity-explanation h2 { display: inline-block; vertical-align: middle; margin: 0 0 0 8px; color: var(--dancr-color-text-primary); font-size: 18px; line-height: 1.3; }
 html body dialog.dancer-identity-explanation p { margin: 10px 0 14px; color: var(--dancr-color-text-secondary); }
 html body dialog.dancer-identity-explanation form { margin: 0; }
-html body dialog.dancer-identity-explanation button { width: 100%; min-height: 44px; padding: 10px 16px; border: 0 !important; border-radius: 12px !important; background: var(--dancr-color-brand-primary) !important; color: var(--dancr-color-text-primary) !important; font: inherit; font-weight: 650; cursor: pointer; }
+html body dialog.dancer-identity-explanation button { width: 100%; min-height: 44px; padding: 10px 16px; border: 0 !important; border-radius: 12px !important; background: var(--dancr-color-brand-primary) !important; color: var(--dancr-color-text-primary) !important; font: inherit; font-weight: 600; cursor: pointer; }
 html body dialog.dancer-identity-explanation button:focus-visible { outline: 2px solid var(--dancr-color-brand-primary); outline-offset: 3px; }

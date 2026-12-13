@@ -56,7 +56,7 @@
 
     .dancr-home-logo strong {
       color: #FFFFFF;
-      font-weight: 900;
+      font-weight: 700;
       text-shadow: 0 0 12px rgba(255, 255, 255, .18);
     }
 
@@ -72,7 +72,7 @@
       min-height: 46px;
       padding-inline: 22px;
       border-radius: 999px;
-      font-weight: 900;
+      font-weight: 700;
       background:
         linear-gradient(135deg, rgba(109, 40, 255, .22), rgba(255, 47, 174, .10)),
         rgba(14, 14, 20, .94);
@@ -255,7 +255,7 @@
       gap: 0;
       font-family: var(--font-display);
       font-size: clamp(36px, 5.4vw, 46px);
-      font-weight: 950;
+      font-weight: 800;
       line-height: .88;
       letter-spacing: -.075em;
       transform: translateY(-1px);
@@ -435,13 +435,13 @@
     }
 
     .card-schedule-text .schedule-label {
-      font-weight: 1000;
+      font-weight: 700;
       letter-spacing: 0.01em;
     }
 
     .card-schedule-text .schedule-time {
       opacity: 0.82;
-      font-weight: 850;
+      font-weight: 700;
     }
 
     .card-schedule-text.tonight .schedule-label {
@@ -507,20 +507,13 @@
       }
     }
 
-    /* Final premium typography system */
-    :root {
-      --font-ui: Inter, Manrope, Satoshi, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      --font-display: Outfit, Sora, Manrope, ui-sans-serif, system-ui, sans-serif;
-      --font-name: Outfit, Sora, Manrope, ui-sans-serif, system-ui, sans-serif;
-    }
-
     body,
     button,
     input,
     select,
     textarea {
       font-family: var(--font-ui);
-      font-weight: 650;
+      font-weight: 600;
       letter-spacing: 0;
       text-rendering: geometricPrecision;
       -webkit-font-smoothing: antialiased;
@@ -533,7 +526,7 @@
     .modal-title,
     .dashboard-title {
       font-family: var(--font-display);
-      font-weight: 800;
+      font-weight: 700;
       letter-spacing: -0.01em;
     }
 
@@ -562,7 +555,7 @@
       max-width: 100%;
       white-space: nowrap;
       color: #a66bff;
-      font-weight: 800;
+      font-weight: 700;
       letter-spacing: -0.03em;
       text-shadow:
         0 0 14px rgba(166, 107, 255, 0.66),
@@ -574,7 +567,7 @@
       max-width: 560px;
       font-family: var(--font-ui);
       font-size: clamp(14px, 1.8vw, 16px);
-      font-weight: 750;
+      font-weight: 700;
       line-height: 1.32;
       letter-spacing: -0.006em;
       color: rgba(232, 229, 240, 0.82);
@@ -592,20 +585,20 @@
     .location-btn,
     .badge,
     .pill {
-      font-family: var(--font-name);
-      font-weight: 800;
-      letter-spacing: -0.006em;
+      font-family: var(--font-ui);
+      font-weight: var(--dancr-weight-semibold);
+      letter-spacing: normal;
     }
 
     .tabs .tab,
     .tab,
     .auth-tab {
-      font-weight: 800;
+      font-weight: 700;
     }
 
     .tabs .tab-count {
       font-family: var(--font-ui);
-      font-weight: 850;
+      font-weight: 700;
       letter-spacing: -0.01em;
     }
 
@@ -614,7 +607,7 @@
     .venue-shift-copy strong,
     .admin-item h3 {
       font-family: var(--font-name);
-      font-weight: 800;
+      font-weight: 700;
       letter-spacing: -0.025em;
     }
 
@@ -627,14 +620,14 @@
     .dancer-card .card-venue-line {
       font-family: var(--font-ui);
       font-size: clamp(12px, 3.1vw, 14px);
-      font-weight: 780;
+      font-weight: 700;
       line-height: 1.22;
       color: rgba(232, 229, 240, 0.82);
       letter-spacing: -0.01em;
     }
 
     .dancer-card .card-venue-name {
-      font-weight: 850;
+      font-weight: 700;
       color: rgba(255, 255, 255, 0.9);
     }
 
@@ -647,18 +640,18 @@
     .card-schedule-text {
       font-family: var(--font-name);
       font-size: clamp(11px, 3vw, 13px);
-      font-weight: 800;
+      font-weight: 700;
       letter-spacing: -0.01em;
     }
 
     .card-schedule-text .schedule-label {
-      font-weight: 900;
+      font-weight: 700;
       letter-spacing: -0.015em;
     }
 
     .card-schedule-text .schedule-time {
       font-family: var(--font-ui);
-      font-weight: 780;
+      font-weight: 700;
       letter-spacing: -0.01em;
     }
 
@@ -681,7 +674,7 @@
     .count,
     .venue-quick-stat strong {
       font-family: var(--font-display);
-      font-weight: 800;
+      font-weight: 700;
       letter-spacing: -0.035em;
     }
 
@@ -705,13 +698,6 @@
         font-size: clamp(18px, 5.2vw, 22px);
       }
     }
-    /* Final font system: premium display, readable UI, and memorable dancer names. */
-    :root {
-      --font-ui: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      --font-display: Outfit, Inter, ui-sans-serif, system-ui, sans-serif;
-      --font-name: Outfit, Inter, ui-sans-serif, system-ui, sans-serif;
-    }
-
     body,
     button,
     input,
@@ -737,14 +723,14 @@
     .customer-summary h2,
     .reference-hero h2 {
       font-family: var(--font-display);
-      font-weight: 800;
+      font-weight: 700;
     }
 
     .reference-hero h2,
     .reference-hero h2 span,
     .reference-hero h2 strong {
       font-family: var(--font-display);
-      font-weight: 800;
+      font-weight: 700;
       letter-spacing: -0.015em;
     }
 
@@ -801,9 +787,9 @@
 
     .dancer-card .ask-for-label {
       color: rgba(255, 255, 255, 0.68);
-      font-family: Inter, Manrope, sans-serif;
+      font-family: var(--font-ui);
       font-size: 10px;
-      font-weight: 800;
+      font-weight: 700;
       letter-spacing: 0.12em;
       line-height: 1;
       text-transform: uppercase;
@@ -1067,7 +1053,7 @@
       color: rgba(255, 255, 255, 0.72);
       font-family: var(--font-name);
       font-size: 0.82em;
-      font-weight: 650;
+      font-weight: 600;
       letter-spacing: 0;
       white-space: nowrap;
       text-shadow: 0 2px 12px rgba(0, 0, 0, 0.72);
@@ -1093,12 +1079,12 @@
     }
 
     .card-schedule-text .schedule-label {
-      font-weight: 900;
+      font-weight: 700;
     }
 
     .card-schedule-text .schedule-time,
     .card-schedule-text .schedule-separator {
-      font-weight: 760;
+      font-weight: 700;
       opacity: 0.84;
     }
 

@@ -927,7 +927,7 @@ test("dancer grid hierarchy stays readable without changing the production card 
   );
   assert.match(homeSource, /#homeLiveWorking\.is-empty \{[\s\S]*?rgba\(248, 250, 252, 0\.58\)/);
   assert.match(homeSource, /\.home-dancer-grid-venue span \{[\s\S]*?-webkit-line-clamp: 2;/);
-  assert.match(homeSource, /\.home-dancer-grid-name \{[\s\S]*?font-family: var\(--font-ui\);[\s\S]*?font-size: 25px;[\s\S]*?font-weight: 900;/);
+  assert.match(homeSource, /\.home-dancer-grid-name \{\s*font-size: var\(--dancr-text-grid-name\);/);
   assert.match(homeSource, /height: clamp\(420px, calc\(100svh - 230px\), 540px\) !important;/);
 });
 
@@ -1101,7 +1101,7 @@ test("mobile dancer headings keep the selected city on one clean line", () => {
 test("the consolidated discovery titles use one typography system and consistent city wording", () => {
   assert.match(
     homeSource,
-    /\.content-head h2,[\s\S]*?#tabTitle \{[\s\S]*?font-family: var\(--font-display\) !important;[\s\S]*?font-size: clamp\(24px, 6\.4vw, 30px\) !important;[\s\S]*?font-weight: 800 !important;[\s\S]*?line-height: 1\.02 !important;[\s\S]*?letter-spacing: -0\.01em !important;/,
+    /\.content-head h2,[\s\S]*?#tabTitle \{[\s\S]*?font-family: var\(--font-display\) !important;[\s\S]*?font-size: clamp\(24px, 6\.4vw, 30px\) !important;[\s\S]*?font-weight: 700 !important;[\s\S]*?line-height: 1\.02 !important;[\s\S]*?letter-spacing: -0\.01em !important;/,
   );
   assert.match(
     homeSource,

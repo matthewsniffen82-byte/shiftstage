@@ -604,7 +604,7 @@ test("profile identity and media controls form a compact balanced top section", 
     liveApp,
     /action-first media library[\s\S]*?body\.dancr-button-system #profileBackdrop \.profile-modal-media-tabs button \{[\s\S]*?min-height: 40px !important;[\s\S]*?border-radius: 0 !important;/,
   );
-  assert.match(profilePolishBlock, /#profileBackdrop \.profile-media-tab-label \{[\s\S]*?font-weight: 900;/);
+  assert.match(profilePolishBlock, /#profileBackdrop \.profile-media-tab-label \{[\s\S]*?font-weight: 700;/);
   assert.match(aesthetic, /\.profile-media-tab-icon \{[\s\S]*?width: 20px !important;[\s\S]*?height: 20px !important;[\s\S]*?flex-basis: 20px !important;/);
   assert.match(
     aesthetic,

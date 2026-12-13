@@ -19,7 +19,7 @@
         .home-discovery-controls > *,
         .home-advanced-filters > * { min-width: 0; max-width: 100%; }
         .home-advanced-filters { width: 100%; max-width: 100%; display: grid; grid-template-columns: minmax(120px, .75fr) minmax(170px, 1fr) minmax(190px, .9fr); align-items: end; gap: 10px; min-width: 0; overflow: hidden; }
-        .home-filter-toggle { display: none; min-height: 46px; align-items: center; justify-content: center; gap: 9px; padding: 0 14px; border: 1px solid rgba(126,234,255,.28); border-radius: 12px; color: #fff; background: linear-gradient(135deg, rgba(88,48,173,.36), rgba(17,94,117,.3)); font: inherit; font-weight: 950; cursor: pointer; }
+        .home-filter-toggle { display: none; min-height: 46px; align-items: center; justify-content: center; gap: 9px; padding: 0 14px; border: 1px solid rgba(126,234,255,.28); border-radius: 12px; color: #fff; background: linear-gradient(135deg, rgba(88,48,173,.36), rgba(17,94,117,.3)); font: inherit; font-weight: 700; cursor: pointer; }
         .home-discovery-controls select,
         .home-discovery-controls .location-btn { width: 100% !important; min-width: 0 !important; max-width: 100% !important; min-height: 46px !important; font-size: clamp(14px, 1.8vw, 17px) !important; }
         .venue-picker-field { position: relative; }
@@ -38,18 +38,18 @@
         #distanceSelectDialog legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
         #distanceSelectDialog .distance-picker-options label { position: relative; display: block; margin: 0; cursor: pointer; }
         #distanceSelectDialog .distance-picker-options input { position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0; }
-        #distanceSelectDialog .distance-picker-options span { box-sizing: border-box; min-height: 48px; display: grid; place-items: center; padding: 8px 4px; border: 1px solid #34343c; border-radius: 10px; color: #f1f1f5; background: #050507; font-size: 15px; font-weight: 650; line-height: 1.25; letter-spacing: 0; text-transform: none; }
-        #distanceSelectDialog .distance-picker-options input:checked + span { border-color: #fafafa; color: #151519; background: #fafafa; font-weight: 800; }
+        #distanceSelectDialog .distance-picker-options span { box-sizing: border-box; min-height: 48px; display: grid; place-items: center; padding: 8px 4px; border: 1px solid #34343c; border-radius: 10px; color: #f1f1f5; background: #050507; font-size: 15px; font-weight: 600; line-height: 1.25; letter-spacing: 0; text-transform: none; }
+        #distanceSelectDialog .distance-picker-options input:checked + span { border-color: #fafafa; color: #151519; background: #fafafa; font-weight: 700; }
         #distanceSelectDialog .distance-picker-options input:focus-visible + span,
         #distanceSelectDialog button:focus-visible { outline: 2px solid #fafafa; outline-offset: 3px; }
-        #distanceSelectApply { width: 100%; min-height: 48px; padding: 12px 16px; border: 1px solid #fafafa !important; border-radius: 14px; color: #151519 !important; background: #fafafa !important; box-shadow: none; font: inherit; font-weight: 750; line-height: 1.25; text-transform: none; cursor: pointer; }
+        #distanceSelectApply { width: 100%; min-height: 48px; padding: 12px 16px; border: 1px solid #fafafa !important; border-radius: 14px; color: #151519 !important; background: #fafafa !important; box-shadow: none; font: inherit; font-weight: 700; line-height: 1.25; text-transform: none; cursor: pointer; }
         .venue-picker-field.is-enhanced #venueSelect { position: absolute !important; width: 1px !important; height: 1px !important; min-height: 1px !important; padding: 0 !important; overflow: hidden !important; clip-path: inset(50%) !important; opacity: 0 !important; pointer-events: none !important; }
-        #venueSelect option[data-working-now="true"] { color: #10b981; font-weight: 900; }
-        .venue-picker-trigger { width: 100%; min-width: 0; min-height: 46px; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 9px; padding: 0 13px; border: 1px solid #334155; border-radius: 12px; color: #f8fafc; background: #050507; font: inherit; font-size: clamp(14px, 1.8vw, 17px); font-weight: 850; text-align: left; cursor: pointer; }
+        #venueSelect option[data-working-now="true"] { color: #10b981; font-weight: 700; }
+        .venue-picker-trigger { width: 100%; min-width: 0; min-height: 46px; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 9px; padding: 0 13px; border: 1px solid #334155; border-radius: 12px; color: #f8fafc; background: #050507; font: inherit; font-size: clamp(14px, 1.8vw, 17px); font-weight: 700; text-align: left; cursor: pointer; }
         .venue-picker-trigger:hover { border-color: #64748b; }
         .venue-picker-trigger:focus-visible { outline: 2px solid #6d28ff; outline-offset: 2px; border-color: #6d28ff; }
         .venue-picker-trigger-value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-        .venue-picker-trigger-live, .venue-picker-now { display: inline-flex; align-items: center; justify-content: center; min-height: 22px; padding: 0 8px; border: 1px solid rgba(16,185,129,.55); border-radius: 999px; color: #10b981; background: rgba(16,185,129,.12); font-size: 10px; font-weight: 950; letter-spacing: .08em; line-height: 1; }
+        .venue-picker-trigger-live, .venue-picker-now { display: inline-flex; align-items: center; justify-content: center; min-height: 22px; padding: 0 8px; border: 1px solid rgba(16,185,129,.55); border-radius: 999px; color: #10b981; background: rgba(16,185,129,.12); font-size: 10px; font-weight: 700; letter-spacing: .08em; line-height: 1; }
         .venue-picker-chevron { width: 18px; height: 18px; fill: none; stroke: #94a3b8; stroke-width: 1.8; }
         .venue-picker-dialog { position: fixed; box-sizing: border-box; width: min(440px, calc(100% - 24px)); max-width: none; max-height: min(640px, calc(100dvh - 24px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px))); inset: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px); height: fit-content; margin: auto; padding: 0; overflow: hidden; border: 1px solid #34343c; border-radius: 18px; color: #f8fafc; background: #08080c; box-shadow: 0 28px 80px rgba(0,0,0,.62); }
         .venue-picker-dialog::backdrop { background: rgba(5,5,7,.82); backdrop-filter: blur(8px); }
@@ -59,14 +59,14 @@
         .venue-picker-close { width: 42px; height: 42px; display: grid; place-items: center; padding: 0; border: 1px solid #334155; border-radius: 999px; color: #cbd5e1; background: #050507; font-size: 28px; line-height: 1; cursor: pointer; }
         .venue-picker-close:focus-visible, .venue-picker-option:focus-visible, .venue-picker-done:focus-visible { outline: 2px solid #6d28ff; outline-offset: 2px; }
         .venue-picker-options { min-height: 0; flex: 1 1 auto; display: grid; gap: 4px; padding: 10px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #55515f transparent; }
-        .venue-picker-option { flex-shrink: 0; width: 100%; min-height: 46px; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid #34343c; border-radius: 10px; color: #f8fafc; background: #050507; font: inherit; font-size: 14px; font-weight: 650; text-align: left; cursor: pointer; }
+        .venue-picker-option { flex-shrink: 0; width: 100%; min-height: 46px; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid #34343c; border-radius: 10px; color: #f8fafc; background: #050507; font: inherit; font-size: 14px; font-weight: 600; text-align: left; cursor: pointer; }
         .venue-picker-option:hover { background: rgba(248,250,252,.055); }
         .venue-picker-option[aria-selected="true"] { border-color: rgba(109,40,255,.55); background: rgba(109,40,255,.13); }
         .venue-picker-radio { width: 24px; height: 24px; display: grid; place-items: center; border: 2px solid #64748b; border-radius: 999px; }
         .venue-picker-option[aria-selected="true"] .venue-picker-radio { border-color: #6d28ff; }
         .venue-picker-option[aria-selected="true"] .venue-picker-radio::after { content: ""; width: 12px; height: 12px; border-radius: 999px; background: #6d28ff; }
         .venue-picker-option-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-        .venue-picker-done { flex: 0 0 auto; min-height: 44px; margin: 4px 14px 14px; border: 1px solid #6d28ff; border-radius: 10px; color: #f8fafc; background: #6d28ff; font: inherit; font-weight: 650; cursor: pointer; }
+        .venue-picker-done { flex: 0 0 auto; min-height: 44px; margin: 4px 14px 14px; border: 1px solid #6d28ff; border-radius: 10px; color: #f8fafc; background: #6d28ff; font: inherit; font-weight: 600; cursor: pointer; }
         .venue-picker-done:hover { background: #6d28d9; }
         .home-live-summary { width: 100%; min-width: 0; max-width: 100%; display: grid; grid-template-columns: max-content minmax(0, 1fr) max-content; overflow: hidden; }
         .home-live-summary span,
@@ -83,9 +83,9 @@
         .home-tv-launch:focus-visible { outline: 2px solid #7eeaff; outline-offset: 3px; }
         .home-tv-launch-icon { width: 46px; height: 46px; display: inline-grid; place-items: center; border: 1px solid rgba(255,255,255,.22); border-radius: 999px; color: #fff; background: #160638; font-size: 16px; line-height: 1; box-shadow: 0 0 18px rgba(126,234,255,.18); }
         .home-tv-launch-copy { min-width: 0; display: grid; gap: 4px; }
-        .home-tv-launch-copy strong { overflow: hidden; color: #fff; font-size: clamp(15px, 2.1vw, 18px); font-weight: 950; letter-spacing: .06em; text-overflow: ellipsis; text-transform: uppercase; white-space: nowrap; }
-        .home-tv-launch-copy small { overflow: hidden; color: #c9c2dc; font-size: 11px; font-weight: 800; text-overflow: ellipsis; white-space: nowrap; }
-        .home-tv-launch-count { min-width: 58px; min-height: 32px; display: inline-flex; align-items: center; justify-content: center; padding: 0 10px; overflow: hidden; border: 1px solid rgba(126,234,255,.3); border-radius: 999px; color: #baf5ff; background: #12062f; font-size: 11px; font-weight: 950; text-overflow: ellipsis; white-space: nowrap; }
+        .home-tv-launch-copy strong { overflow: hidden; color: #fff; font-size: clamp(15px, 2.1vw, 18px); font-weight: 700; letter-spacing: .06em; text-overflow: ellipsis; text-transform: uppercase; white-space: nowrap; }
+        .home-tv-launch-copy small { overflow: hidden; color: #c9c2dc; font-size: 11px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+        .home-tv-launch-count { min-width: 58px; min-height: 32px; display: inline-flex; align-items: center; justify-content: center; padding: 0 10px; overflow: hidden; border: 1px solid rgba(126,234,255,.3); border-radius: 999px; color: #baf5ff; background: #12062f; font-size: 11px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
         .home-tv-launch-arrow { color: #fff; font-size: 31px; font-weight: 500; line-height: 1; transform: translateY(-1px); }
         #discoveryTabs { width: 100%; min-width: 0; max-width: 100%; scroll-margin-top: 86px; }
         /* Desktop shares one discovery row; the mobile dock keeps its compact TV label. */
@@ -525,7 +525,7 @@
           color: rgba(255,255,255,.9);
           background: rgba(3,3,7,.72);
           font-size: 11px;
-          font-weight: 900;
+          font-weight: 700;
           backdrop-filter: blur(12px);
         }
         .home-tv-feed-slide:not(.is-media-loading):not(.is-media-unavailable) .home-tv-feed-media-status {
@@ -559,7 +559,7 @@
           gap: 9px;
           color: #fff;
           font-size: clamp(20px, 5vw, 26px);
-          font-weight: 950;
+          font-weight: 700;
           line-height: 1.05;
           text-decoration: none;
           text-shadow: 0 3px 16px rgba(0,0,0,.88);
@@ -577,7 +577,7 @@
           background: var(--dancr-color-surface-card);
           box-shadow: 0 5px 18px rgba(0,0,0,.45), 0 0 14px rgba(109,40,255,.3);
           font-size: 17px;
-          font-weight: 950;
+          font-weight: 700;
           line-height: 1;
           text-shadow: none;
         }
@@ -629,7 +629,7 @@
           overflow-wrap: anywhere;
           color: rgba(247,244,255,.86);
           font-size: 11px;
-          font-weight: 850;
+          font-weight: 700;
           letter-spacing: .025em;
           line-height: 1.25;
           text-overflow: clip;
@@ -645,7 +645,7 @@
           overflow: visible;
           color: #fff;
           font-size: 13px;
-          font-weight: 900;
+          font-weight: 700;
           line-height: 1.25;
           text-shadow: 0 2px 12px rgba(0,0,0,.9);
         }
@@ -685,7 +685,7 @@
           color: #d7d3df;
           background: rgba(0,0,0,.62);
           font-size: 11px;
-          font-weight: 900;
+          font-weight: 700;
           line-height: 1.15;
           overflow-wrap: anywhere;
           text-align: left;
@@ -773,7 +773,7 @@
           color: #e7ddff;
           background: rgba(31,15,52,.56);
           font-size: 9px;
-          font-weight: 900;
+          font-weight: 700;
           backdrop-filter: blur(10px);
         }
         .home-tv-feed-actions {
@@ -844,7 +844,7 @@
           border-radius: 50% !important;
           color: #fff;
           font-size: 8px;
-          font-weight: 950;
+          font-weight: 700;
           line-height: 1;
         }
         .home-tv-feed-like-action[aria-pressed="true"],
@@ -933,7 +933,7 @@
           background: transparent;
           box-sizing: border-box;
           font-size: 7px;
-          font-weight: 950;
+          font-weight: 700;
           line-height: 1;
           white-space: nowrap;
           transform: none;
@@ -1077,7 +1077,7 @@
           background: rgba(6,6,10,.78);
           box-shadow: 0 12px 34px rgba(0,0,0,.46), 0 0 24px rgba(109,40,255,.2);
           font-size: 12px;
-          font-weight: 950;
+          font-weight: 700;
           opacity: 0;
           pointer-events: none;
           transform: translate(-50%,-50%) scale(.9);

@@ -22,7 +22,7 @@ body .dashboard-shell.dashboard-shell-customer .dashboard-head-row { grid-templa
 .customer-dashboard-avatar { display: grid; place-items: center; width: 56px; height: 56px; border: 1px solid var(--dancr-color-border); border-radius: 50%; color: #e3d7f3; background: linear-gradient(150deg, var(--dancr-color-surface-card), var(--dancr-color-surface-card)); box-shadow: none; font: 500 21px/1 system-ui, sans-serif; letter-spacing: -.04em; }
 body .dashboard-shell.dashboard-shell-customer .dashboard-head-copy { gap: 6px; }
 body .dashboard-shell.dashboard-shell-customer .dashboard-head .eyebrow { color: #b4a6c8; font-size: 10px; font-weight: 600; letter-spacing: .14em; }
-body .dashboard-shell.dashboard-shell-customer .dashboard-head h1 { margin: 0; color: var(--customer-workspace-text); font-family: inherit; font-size: clamp(23px, 4vw, 32px) !important; font-weight: 650 !important; line-height: 1.15 !important; letter-spacing: -.04em; }
+body .dashboard-shell.dashboard-shell-customer .dashboard-head h1 { margin: 0; color: var(--customer-workspace-text); font-family: inherit; font-size: clamp(23px, 4vw, 32px) !important; font-weight: 600 !important; line-height: 1.15 !important; letter-spacing: -.04em; }
 body .dashboard-shell.dashboard-shell-customer .dashboard-head .customer-dashboard-intro { margin: 0; color: #b8b0c4; font-size: 12px; font-weight: 400; line-height: 1.5; }
 body .dashboard-shell.dashboard-shell-customer .dashboard-close { width: 44px !important; min-width: 44px !important; max-width: 44px !important; height: 44px !important; min-height: 44px !important; max-height: 44px !important; padding: 0 !important; border: 1px solid #ffffff20 !important; border-radius: 50% !important; color: #d3ccdf !important; background: #ffffff07 !important; box-shadow: none !important; }
 body .dashboard-shell.dashboard-shell-customer .dashboard-close svg { width: 18px !important; height: 18px !important; }
@@ -35,10 +35,10 @@ body .dashboard-shell.dashboard-shell-customer .venue-dashboard-section > summar
 body.dancr-button-system .dashboard-shell.dashboard-shell-customer .customer-dashboard-primary-links a { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: 24px auto; gap: 8px; min-height: 84px; padding: 12px 14px; border: 1px solid var(--dancr-color-border); border-radius: 12px; background: linear-gradient(135deg, var(--dancr-color-control-secondary), var(--dancr-color-control-secondary)) !important; box-shadow: inset 0 1px 0 #ffffff06 !important; text-align: left; text-decoration: none; }
 body .dashboard-shell.dashboard-shell-customer .customer-shortcut-icon { grid-column: 1; grid-row: 1; display: flex; align-items: center; color: var(--dancr-color-icon-accent); }
 body .dashboard-shell.dashboard-shell-customer .customer-shortcut-icon svg { width: 21px; height: 21px; }
-body .dashboard-shell.dashboard-shell-customer .customer-dashboard-primary-links a > span:not(.customer-shortcut-icon) { grid-column: 1 / -1; grid-row: 2; color: #f0eaf7; font-size: 12px; font-weight: 550; line-height: 1.4; }
+body .dashboard-shell.dashboard-shell-customer .customer-dashboard-primary-links a > span:not(.customer-shortcut-icon) { grid-column: 1 / -1; grid-row: 2; color: #f0eaf7; font-size: 12px; font-weight: 500; line-height: 1.4; }
 body .dashboard-shell.dashboard-shell-customer .customer-dashboard-primary-links a > strong { grid-column: 2; grid-row: 1; min-width: 25px; height: 24px; padding: 0 6px; border: 1px solid var(--dancr-color-border); border-radius: 8px; color: #e5d5fc; background: var(--dancr-color-surface-card); box-shadow: none; font-size: 12px; font-weight: 600; }
 body .dashboard-shell.dashboard-shell-customer .customer-dashboard-utility-links { padding-top: 0; gap: 8px; }
-body.dancr-button-system .dashboard-shell.dashboard-shell-customer .customer-dashboard-utility-links a { display: flex; flex: 1; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 8px 12px; border: 1px solid #ffffff0e; border-radius: 10px; color: #c8c0d4 !important; background: #ffffff03 !important; box-shadow: none !important; font-size: 12px; font-weight: 550; }
+body.dancr-button-system .dashboard-shell.dashboard-shell-customer .customer-dashboard-utility-links a { display: flex; flex: 1; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 8px 12px; border: 1px solid #ffffff0e; border-radius: 10px; color: #c8c0d4 !important; background: #ffffff03 !important; box-shadow: none !important; font-size: 12px; font-weight: 500; }
 body .dashboard-shell.dashboard-shell-customer .customer-dashboard-utility-links svg { width: 16px; height: 16px; color: var(--dancr-color-icon-accent); }
 body.dancr-button-system .dashboard-shell.dashboard-shell-customer .customer-dashboard-nav a:is(:hover, :focus-visible) { border-color: var(--dancr-color-brand-primary); background: var(--dancr-color-control-secondary) !important; }
 
@@ -74,9 +74,9 @@ body .dashboard-shell.dashboard-shell-customer .saved-deal-bookmark > span > sma
 body .dashboard-shell.dashboard-shell-customer .notification-row { padding: 13px 14px; border-radius: 12px; }
 body .dashboard-shell.dashboard-shell-customer .notification-row-meta { font-size: 10px; font-weight: 500; }
 body .dashboard-shell.dashboard-shell-customer .customer-empty-state { border: 1px dashed var(--dancr-color-border); border-radius: 12px; background: rgba(20, 20, 27, 0.0314); }
-body.dancr-button-system .dashboard-shell.dashboard-shell-customer :is(.customer-card-actions a, .customer-card-actions button, .customer-dancer-unfollow, .account-action-button, .support-panel button, .customer-credential-option, .customer-empty-state a) { font-family: inherit !important; font-weight: 550 !important; }
+body.dancr-button-system .dashboard-shell.dashboard-shell-customer :is(.customer-card-actions a, .customer-card-actions button, .customer-dancer-unfollow, .account-action-button, .support-panel button, .customer-credential-option, .customer-empty-state a) { font-family: inherit !important; font-weight: 500 !important; }
 body.dancr-button-system .dashboard-shell.dashboard-shell-customer :is(.customer-card-actions a, .customer-card-actions button, .customer-dancer-unfollow) { border-color: var(--customer-line) !important; color: #f1f5f9 !important; background: linear-gradient(var(--customer-control), var(--customer-control)) !important; box-shadow: none !important; }
-body .dashboard-shell.dashboard-shell-customer :is(.customer-account-email > strong, .support-thread strong) { font-weight: 550; }
+body .dashboard-shell.dashboard-shell-customer :is(.customer-account-email > strong, .support-thread strong) { font-weight: 500; }
 body .dashboard-shell.dashboard-shell-customer .support-panel :is(input, textarea) { border-color: var(--dancr-color-border); background: var(--dancr-color-control-secondary); }
 body .dashboard-shell.dashboard-shell-customer .support-panel label { color: #d0c7dd; font-weight: 500; }
 
@@ -112,7 +112,7 @@ body .dashboard-shell.dashboard-shell-customer .support-panel label { color: #d0
   background: var(--dancr-color-surface-card); color: #ddc396; text-decoration: none;
 }
 .customer-vip-shortcut small { display: block; margin-bottom: 1px; font-size: 10px; line-height: 1.3; letter-spacing: .1em; text-transform: uppercase; color: #ddc396; }
-.customer-vip-shortcut strong { display: block; color: #f5f2fa; font-size: 15px; font-weight: 650; line-height: 1.3; }
+.customer-vip-shortcut strong { display: block; color: #f5f2fa; font-size: 15px; font-weight: 600; line-height: 1.3; }
 .customer-vip-shortcut:focus-visible { outline: 2px solid var(--dancr-color-brand-primary); outline-offset: 3px; }
 
 /* Compact guest controls use a subtle violet tint only for selected states. */

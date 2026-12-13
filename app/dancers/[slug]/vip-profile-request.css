@@ -12,7 +12,7 @@ html body.dancr-button-system .vip-profile-request .vip-profile-request-action {
   background: #34008e;
   color: #fff;
   font: inherit;
-  font-weight: 800;
+  font-weight: 700;
   cursor: pointer;
 }
 .vip-profile-request button:disabled { opacity: .6; cursor: default; }

@@ -25,7 +25,7 @@ body.dancr-button-system main#venue-dashboard.dashboard-shell.dashboard-shell-ve
 }
 body.dancr-button-system main#venue-dashboard.dashboard-shell.dashboard-shell-venue .dashboard-head h1 {
   font-size: clamp(22px, 4vw, 30px) !important;
-  font-weight: 650 !important;
+  font-weight: 600 !important;
   line-height: 1.15 !important;
   letter-spacing: -.035em;
   overflow-wrap: anywhere;
@@ -89,7 +89,7 @@ body.dancr-button-system main#venue-dashboard.dashboard-shell.dashboard-shell-ve
   display: inline-grid; place-items: center; box-sizing: border-box; flex-shrink: 0;
   min-width: 24px; min-height: 24px; padding: 3px 6px; border: 1px solid var(--dancr-color-border); border-radius: 7px;
   background: linear-gradient(var(--dancr-color-surface-card), var(--dancr-color-surface-card)) !important; color: #fff !important;
-  -webkit-text-fill-color: currentColor !important; font-size: 13px !important; font-weight: 800; line-height: 1;
+  -webkit-text-fill-color: currentColor !important; font-size: 13px !important; font-weight: 700; line-height: 1;
   font-variant-numeric: tabular-nums; letter-spacing: 0; white-space: nowrap; text-shadow: none;
 }
 body.dancr-button-system main#venue-dashboard.dashboard-shell.dashboard-shell-venue :is(.venue-workspace-tabs svg, .venue-icon-heading > svg, .ir-panel h2 > svg, .venue-nfc-roster-head > svg, .venue-roster-stickers > summary > svg) { flex: 0 0 21px; width: 21px; height: 21px; color: var(--venue-accent); }
@@ -140,7 +140,7 @@ body.dancr-button-system main#venue-dashboard.dashboard-shell.dashboard-shell-ve
 body.dancr-button-system main#venue-dashboard.dashboard-shell.dashboard-shell-venue .venue-nfc-panel { display: grid; gap: 16px !important; }
 body.dancr-button-system main#venue-dashboard.dashboard-shell.dashboard-shell-venue .ir-embedded { padding: 0 !important; margin: 0 !important; background: transparent !important; }
 body.dancr-button-system main#venue-dashboard.dashboard-shell.dashboard-shell-venue .ir-operations { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px !important; margin: 0 !important; }
-body.dancr-button-system main#venue-dashboard.dashboard-shell.dashboard-shell-venue :is(h2, h3) { margin: 0 0 10px; font-family: inherit; font-weight: 650 !important; letter-spacing: -.02em; color: var(--dancr-color-text-primary); }
+body.dancr-button-system main#venue-dashboard.dashboard-shell.dashboard-shell-venue :is(h2, h3) { margin: 0 0 10px; font-family: inherit; font-weight: 600 !important; letter-spacing: -.02em; color: var(--dancr-color-text-primary); }
 body.dancr-button-system main#venue-dashboard.dashboard-shell.dashboard-shell-venue h2 { font-size: 20px !important; }
 body.dancr-button-system main#venue-dashboard.dashboard-shell.dashboard-shell-venue h3 { font-size: 16px !important; }
 body.dancr-button-system main#venue-dashboard.dashboard-shell.dashboard-shell-venue :is(.info-panel p, .ir-panel p, .venue-value-empty, .venue-dashboard-section-copy > span:last-child) { font-size: 13px !important; line-height: 1.55; color: var(--dancr-color-text-muted) !important; font-weight: 400; }
@@ -192,7 +192,7 @@ body.dancr-button-system main#venue-dashboard.dashboard-shell.dashboard-shell-ve
 body.dancr-button-system main#venue-dashboard.dashboard-shell.dashboard-shell-venue .venue-dashboard-section[data-section-icon][open] { border-color: var(--dancr-color-border) !important; }
 body.dancr-button-system main#venue-dashboard.dashboard-shell.dashboard-shell-venue .venue-dashboard-section[data-section-icon] > summary { min-height: 72px !important; padding: 16px !important; gap: 10px; }
 body.dancr-button-system main#venue-dashboard.dashboard-shell.dashboard-shell-venue .venue-dashboard-section[data-section-icon][open] > summary { background: var(--dancr-color-surface-card) !important; border-bottom: 1px solid var(--dancr-color-border); }
-body.dancr-button-system main#venue-dashboard.dashboard-shell.dashboard-shell-venue .venue-dashboard-section-copy > strong { font-size: 17px !important; font-weight: 650 !important; }
+body.dancr-button-system main#venue-dashboard.dashboard-shell.dashboard-shell-venue .venue-dashboard-section-copy > strong { font-size: 17px !important; font-weight: 600 !important; }
 body.dancr-button-system main#venue-dashboard.dashboard-shell.dashboard-shell-venue .venue-dashboard-section-body { padding: 16px !important; gap: 16px !important; }
 body.dancr-button-system main#venue-dashboard.dashboard-shell.dashboard-shell-venue .dancer-dashboard-section-icon { color: var(--venue-accent) !important; }
 body.dancr-button-system main#venue-dashboard.dashboard-shell.dashboard-shell-venue :is(.venue-nfc-roster, .venue-roster-stickers, .venue-supporting-disclosure, .venue-value-methodology) > summary { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0; cursor: pointer; list-style: none; color: var(--dancr-color-text-primary); font-size: 15px; font-weight: 600; }
@@ -201,7 +201,7 @@ body.dancr-button-system main#venue-dashboard.dashboard-shell.dashboard-shell-ve
 body.dancr-button-system main#venue-dashboard.dashboard-shell.dashboard-shell-venue :is(.venue-nfc-roster, .venue-roster-stickers, .venue-supporting-disclosure, .venue-value-methodology)[open] > summary { margin-bottom: 14px; }
 body.dancr-button-system main#venue-dashboard.dashboard-shell.dashboard-shell-venue :is(.venue-nfc-roster, .venue-roster-stickers, .venue-supporting-disclosure, .venue-value-methodology)[open] > summary::after { transform: rotate(225deg); }
 body.dancr-button-system main#venue-dashboard.dashboard-shell.dashboard-shell-venue .venue-nfc-roster-head > span { flex: 1; min-width: 0; }
-body.dancr-button-system main#venue-dashboard.dashboard-shell.dashboard-shell-venue .venue-nfc-roster-head strong { font-size: 18px; font-weight: 650; color: var(--dancr-color-text-primary); }
+body.dancr-button-system main#venue-dashboard.dashboard-shell.dashboard-shell-venue .venue-nfc-roster-head strong { font-size: 18px; font-weight: 600; color: var(--dancr-color-text-primary); }
 body.dancr-button-system main#venue-dashboard.dashboard-shell.dashboard-shell-venue .venue-nfc-roster-head small { display: block; margin-top: 4px; font-size: 12px; font-weight: 400; }
 body.dancr-button-system main#venue-dashboard.dashboard-shell.dashboard-shell-venue :is(.venue-nfc-roster-head > b, .venue-roster-stickers > summary > span, .venue-supporting-disclosure > summary > span) { margin-left: auto; font-size: 11px; font-weight: 500; color: var(--dancr-color-text-muted); }
 /* Match the navigation counts with a compact, readable face. A flat gradient
