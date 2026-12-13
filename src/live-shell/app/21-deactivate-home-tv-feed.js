@@ -216,33 +216,14 @@
       video.setAttribute("role", "button");
       video.setAttribute(
         "aria-label",
-        `${dancerName} MyDancr TV video. Tap to play or pause, double tap to applaud${
+        `${dancerName} MyDancr TV video. Tap to play or pause, double tap to like${
           totalVideos > 1 ? ", or scroll up or down for another video" : ""
         }.`
       );
-      let lastTapAt = 0;
-      let singleTapTimer = 0;
       video.addEventListener("click", () => {
-        const tapAt = Date.now();
-        if (tapAt - lastTapAt <= 320) {
-          window.clearTimeout(singleTapTimer);
-          lastTapAt = 0;
-          applaudHomeTvFeedVideo(item, slide);
-          return;
-        }
-        lastTapAt = tapAt;
-        if (video.paused) {
-          // Keep play() inside the tap gesture; iPhone can reject timer-delayed
-          // playback even when the visitor explicitly pressed the video.
-          window.clearTimeout(singleTapTimer);
-          toggleHomeTvFeedPlayback(video);
-          return;
-        }
-        singleTapTimer = window.setTimeout(() => {
-          if (lastTapAt !== tapAt) return;
-          lastTapAt = 0;
-          toggleHomeTvFeedPlayback(video);
-        }, 260);
+        const gesture = window.MyDancrActionFeedback?.videoTap;
+        if (!gesture) return toggleHomeTvFeedPlayback(video);
+        gesture(video, () => toggleHomeTvFeedPlayback(video), () => applaudHomeTvFeedVideo(item, slide));
       });
       video.addEventListener("dblclick", (event) => event.preventDefault());
       video.addEventListener("contextmenu", (event) => event.preventDefault());
@@ -752,7 +733,7 @@
       slide.dataset.venueBrand = item.shift?.isActive ? String(item.venue?.slug || "") : "";
       slide.classList.toggle("has-media-poster", Boolean(item?.posterUrl || item?.poster_url));
       delete slide.dataset.userPaused;
-      slide.classList.remove("is-media-unavailable", "is-applauding", "is-autoplay-blocked");
+      slide.classList.remove("is-media-unavailable", "is-autoplay-blocked");
       slide.classList.add("is-media-loading", "is-paused");
       slide.setAttribute(
         "aria-label",
@@ -775,10 +756,10 @@
       playback.className = "home-tv-feed-playback";
       playback.innerHTML = modalVideoPlaybackIcon(true);
       playback.setAttribute("aria-hidden", "true");
-      const applause = document.createElement("span");
-      applause.className = "home-tv-feed-applause";
-      applause.textContent = "★";
-      applause.setAttribute("aria-hidden", "true");
+      const heart = document.createElement("span");
+      heart.className = "tv-like-heart";
+      heart.innerHTML = actionIconMarkup("heart");
+      heart.setAttribute("aria-hidden", "true");
       const feedback = document.createElement("span");
       feedback.className = "home-tv-feed-feedback";
       feedback.setAttribute("role", "status");
@@ -793,7 +774,7 @@
         createHomeTvFeedTools(item),
         createHomeTvFeedCopy(item, scheduleContext),
         createHomeTvFeedProgress(slide, video),
-        applause,
+        heart,
         feedback
       ];
       slide.replaceChildren(...children);

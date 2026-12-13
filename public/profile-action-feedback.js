@@ -5,12 +5,94 @@
 
   function dismiss() { dismissCurrent(); }
 
+  const likes = new WeakMap();
+  const videoTaps = new WeakMap();
+
+  function motionAllowed(element) {
+    const doc = element?.ownerDocument;
+    return Boolean(element?.animate && doc?.defaultView && !doc.hidden
+      && !doc.defaultView.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
+  }
+
+  function mediaLike(button, liked, count, pending) {
+    const previous = likes.get(button);
+    if (previous?.liked === liked) {
+      previous.count = count;
+      return;
+    }
+    // A rollback or a fresh selection supersedes any unfinished feedback.
+    previous?.animations.forEach(animation => animation.cancel());
+    const animations = [];
+    likes.set(button, { liked, count, animations });
+    if (!previous || !pending || !motionAllowed(button)) return;
+
+    const icon = button.querySelector("svg");
+    const path = icon?.querySelector("path");
+    if (!path) return;
+    const pink = "#ff304f";
+    const empty = { fill: pink, fillOpacity: 0, stroke: "#fff", filter: "none" };
+    const full = { fill: pink, fillOpacity: 1, stroke: pink, filter: "none" };
+    if (!liked) {
+      animations.push(path.animate([full, empty], { duration: 180, easing: "ease-out" }));
+      return;
+    }
+    animations.push(icon.animate([{ scale: "1" }, { scale: "1.22", offset: .4 }, { scale: "1" }],
+      { duration: 230, easing: "ease-out" }));
+    animations.push(path.animate([
+      empty, { ...full, filter: "drop-shadow(0 0 3px #ff4982)", offset: .45 }, full
+    ], { duration: 250, easing: "ease-out" }));
+    const counter = button.querySelector("[data-media-like-count]");
+    if (counter && count > previous.count) {
+      animations.push(counter.animate([
+        { translate: "0 2px", opacity: .65 }, { translate: "0 -1px", opacity: 1 }, { translate: "0 0", opacity: 1 }
+      ], { duration: 200, easing: "ease-out" }));
+    }
+  }
+
+  function videoHeart(player) {
+    const heart = player?.querySelector(".tv-like-heart");
+    if (!motionAllowed(heart)) return;
+    heart.getAnimations().forEach(animation => animation.cancel());
+    heart.animate([
+      { scale: ".45", opacity: 0 },
+      { scale: "1.14", opacity: 1, offset: .25 },
+      { scale: "1", opacity: 1, offset: .5 },
+      { scale: ".92", opacity: 0 }
+    ], { duration: 600, easing: "ease-out" });
+  }
+
+  // Resume synchronously for iOS playback permission. Only a pause waits
+  // for the second tap, and only on the same video.
+  function videoTap(video, playback, like) {
+    const win = video.ownerDocument.defaultView;
+    const tapAt = win.performance.now();
+    const previous = videoTaps.get(video);
+    if (previous) {
+      win.clearTimeout(previous.timer);
+      videoTaps.delete(video);
+      if (tapAt - previous.at <= 320) {
+        like();
+        return;
+      }
+    }
+    const tap = { at: tapAt, timer: 0 };
+    videoTaps.set(video, tap);
+    if (video.paused) {
+      playback();
+      return;
+    }
+    tap.timer = win.setTimeout(() => {
+      videoTaps.delete(video);
+      if (video.isConnected && !video.paused) playback();
+    }, 320);
+  }
+
   // Both the React profile and the discovery shell replace the icon on tap.
   // Resolve it after the render, and ignore a closed profile or a newer tap.
   function withGoingButton(button, selected, play) {
     const doc = button?.ownerDocument;
     const win = doc?.defaultView;
-    if (!button?.animate || !win || doc.hidden || win.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    if (!motionAllowed(button)) return;
     win.requestAnimationFrame(() => {
       if (!button.isConnected || button.getAttribute("aria-pressed") !== String(selected)) return;
       const check = button.querySelector('[data-action-icon="check"] path, [data-profile-action-icon="check"] path');
@@ -82,7 +164,7 @@
     dismissCurrent = remove;
   }
 
-  const api = { show, dismiss, goingTap, goingConfirmed };
+  const api = { show, dismiss, goingTap, goingConfirmed, mediaLike, videoHeart, videoTap };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (typeof window !== "undefined") window.MyDancrActionFeedback = api;
 })();

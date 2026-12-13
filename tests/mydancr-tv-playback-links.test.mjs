@@ -11,8 +11,9 @@ test("MyDancr TV separates video playback from profile navigation", () => {
   );
   assert.match(
     feedClient,
-    /<div className="tv-profile-card">[\s\S]*?<video[\s\S]*?role="button"[\s\S]*?tabIndex=\{0\}[\s\S]*?onClick=\{\(event\) => toggleVideoPlayback\(video\.id, event\.currentTarget\)\}/,
+    /<div className="tv-profile-card">[\s\S]*?<video[\s\S]*?role="button"[\s\S]*?tabIndex=\{0\}[\s\S]*?onClick=\{\(event\) => handleVideoTap\(video\.id, event\.currentTarget\)\}/,
   );
+  assert.match(feedClient, /profileActionFeedback\.videoTap\(element,[\s\S]*?toggleVideoPlayback\(videoId, element\)[\s\S]*?toggleMediaLike\("video", videoId, "like"\)/);
   assert.match(
     feedClient,
     /function toggleVideoPlayback\(videoId: string, element: HTMLVideoElement\) \{[\s\S]*?element\.paused[\s\S]*?attemptVideoPlayback\(videoId, element\)[\s\S]*?element\.pause\(\)/,

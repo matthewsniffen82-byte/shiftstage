@@ -19,10 +19,14 @@ export function useAnonymousMediaLikes(seeds: MediaLikeSeed[]) {
     .join("|");
   const [states, setStates] = useState<Record<string, MediaLikeState>>(() => initialStates(normalizedSeeds));
   const statesRef = useRef(states);
+  const changedDuringLoad = useRef(new Set<string>());
   statesRef.current = states;
 
   useEffect(() => {
     const controller = new AbortController();
+    // A slow batch must not undo a tap or overwrite its confirmed count.
+    const changed = new Set(Object.keys(statesRef.current).filter(key => statesRef.current[key].pending));
+    changedDuringLoad.current = changed;
     setStates((current) => ({ ...initialStates(normalizedSeeds), ...current }));
     void Promise.all(chunk(normalizedSeeds, MAX_QUERY_ITEMS).map(async (items) => {
       if (!items.length) return [];
@@ -43,7 +47,9 @@ export function useAnonymousMediaLikes(seeds: MediaLikeSeed[]) {
       setStates((current) => {
         const next = { ...current };
         groups.flat().forEach((item) => {
-          next[mediaLikeKey(item.mediaType, item.mediaId)] = {
+          const key = mediaLikeKey(item.mediaType, item.mediaId);
+          if (changed.has(key)) return;
+          next[key] = {
             liked: item.liked === true,
             likeCount: safeCount(item.likeCount),
             pending: false,
@@ -59,16 +65,18 @@ export function useAnonymousMediaLikes(seeds: MediaLikeSeed[]) {
     states[mediaLikeKey(mediaType, mediaId)] || { liked: false, likeCount: 0, pending: false }
   ), [states]);
 
-  const toggle = useCallback(async (mediaType: MediaLikeType, mediaId: string) => {
+  const toggle = useCallback(async (mediaType: MediaLikeType, mediaId: string, mode: "toggle" | "like" = "toggle") => {
     const key = mediaLikeKey(mediaType, mediaId);
     const previous = statesRef.current[key] || { liked: false, likeCount: 0, pending: false };
-    if (previous.pending) return previous;
+    if (previous.pending || (mode === "like" && previous.liked)) return previous;
+    changedDuringLoad.current.add(key);
     const liked = !previous.liked;
     const optimistic = {
       liked,
       likeCount: Math.max(0, previous.likeCount + (liked ? 1 : -1)),
       pending: true,
     };
+    statesRef.current = { ...statesRef.current, [key]: optimistic };
     setStates((current) => ({ ...current, [key]: optimistic }));
     try {
       const response = await fetch("/api/public/media-likes", {

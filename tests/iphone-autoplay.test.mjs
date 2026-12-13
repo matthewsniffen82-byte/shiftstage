@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import vm from 'node:vm';
+import feedback from '../public/profile-action-feedback.js';
 
 const soundSource = readFileSync('public/video-sound-preference.js', 'utf8');
 const recoverySource = readFileSync('public/video-autoplay-recovery.js', 'utf8');
@@ -131,12 +132,14 @@ test('a stopped TV video starts within its click event while double-tap applause
   const context = vm.createContext({
     homeTvLandingPreload: { takeVideo: () => video }, homeTvPlaybackVideoUrl: item => item.videoUrl,
     homeTvFeedCoveredByProfile: () => false, homeTvFeedMuted: true,
-    Date: { now: () => now }, HTMLMediaElement: { HAVE_CURRENT_DATA: 2 },
-    window: { clearTimeout() {}, setTimeout(fn) { timers.push(fn); return timers.length; } },
+    HTMLMediaElement: { HAVE_CURRENT_DATA: 2 },
+    window: { MyDancrActionFeedback: feedback, performance: { now: () => now },
+      clearTimeout() {}, setTimeout(fn) { timers.push(fn); return timers.length; } },
     watchVideoPosterPresentation() {}, trackDiscoveryVideo() {}, attachDeferredVideoSource() {}, syncHomeTvFeedSoundButtons() {},
     toggleHomeTvFeedPlayback(target) { calls.push({ insideClick }); target.paused = !target.paused; },
     applaudHomeTvFeedVideo() { calls.push('applaud'); },
   });
+  video.ownerDocument = { defaultView: context.window };
   vm.runInContext(source('createHomeTvFeedVideo'), context);
   context.createHomeTvFeedVideo({ id: 'clip', videoUrl: '/clip.mp4' }, 0, slide, 1);
   insideClick = true; listeners.click(); insideClick = false;

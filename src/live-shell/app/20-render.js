@@ -288,9 +288,9 @@
         : Promise.resolve(false);
     }
 
-    function syncPublicMediaLikeButtons(mediaType, mediaId) {
+    function syncPublicMediaLikeButtons(mediaType, mediaId, buttons = document.querySelectorAll("[data-media-like-type][data-media-like-id]")) {
       const state = publicMediaLikeState(mediaType, mediaId);
-      document.querySelectorAll("[data-media-like-type][data-media-like-id]").forEach((button) => {
+      buttons.forEach((button) => {
         if (button.dataset.mediaLikeType !== mediaType || button.dataset.mediaLikeId !== mediaId) return;
         const mediaLabel = mediaType === "photo" ? "photo" : "video";
         button.classList.toggle("is-liked", state.liked);
@@ -299,6 +299,7 @@
         button.disabled = state.pending;
         const count = button.querySelector("[data-media-like-count]");
         if (count) count.textContent = compactPublicMediaLikeCount(state.likeCount);
+        window.MyDancrActionFeedback?.mediaLike?.(button, state.liked, state.likeCount, state.pending);
       });
     }
 
@@ -312,7 +313,8 @@
       button.dataset.mediaLikeType = mediaType;
       button.dataset.mediaLikeId = mediaId;
       publicMediaLikeState(mediaType, mediaId, initialCount);
-      syncPublicMediaLikeButtons(mediaType, mediaId);
+      // TV cards are prepared before their buttons are attached to the page.
+      syncPublicMediaLikeButtons(mediaType, mediaId, [button]);
       return true;
     }
 
@@ -340,6 +342,9 @@
           }
           payload.likes.forEach((item) => {
             const key = publicMediaLikeKey(item.mediaType, item.mediaId);
+            // A tap can finish before the initial batch read comes back.
+            const current = publicMediaLikeStates.get(key);
+            if (current?.pending || current?.loaded) return;
             publicMediaLikeStates.set(key, {
               liked: item.liked === true,
               likeCount: safePublicMediaLikeCount(item.likeCount),
@@ -554,14 +559,9 @@
       const videoId = String(item?.id || "");
       if (!videoId || !slide) return;
       const state = publicMediaLikeState("video", videoId, item.likeCount);
-      const alreadyLiked = state.liked;
-      slide.classList.remove("is-applauding");
-      void slide.offsetWidth;
-      slide.classList.add("is-applauding");
-      window.setTimeout(() => slide.classList.remove("is-applauding"), 720);
-      if (alreadyLiked) {
-        return;
-      }
+      slide.querySelector(".home-tv-feed-playback")?.classList.remove("show");
+      window.MyDancrActionFeedback?.videoHeart?.(slide);
+      if (state.liked || state.pending) return;
       const result = await togglePublicMediaLike("video", videoId);
       if (!result.liked) showHomeTvFeedFeedback(slide, "Unable to like");
       if (result.liked) void trackHomeTvFeedEvent(videoId, "applause");

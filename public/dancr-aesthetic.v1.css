@@ -14635,6 +14635,27 @@ html body.dancr-button-system #results.home-tv-feed .home-tv-feed-club-row .home
 html body.dancr-button-system #results.home-tv-feed .home-tv-feed-club-row .home-tv-feed-deal-action > .free-entry-label { width: auto; height: auto; font-size: 11px !important; font-weight: 600 !important; line-height: 1.1; white-space: nowrap; }
 html body.dancr-button-system #results.home-tv-feed .home-tv-feed-club-row .home-tv-feed-deal-action :is(.action-icon, svg) { width: 16px !important; height: 16px !important; flex-basis: 16px !important; }
 
+/* Double-tap feedback sits above the video without taking pointer events. */
+.tv-like-heart {
+  position: absolute;
+  z-index: 8;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  width: clamp(84px, 28vw, 120px);
+  aspect-ratio: 1;
+  opacity: 0;
+  pointer-events: none;
+  filter: drop-shadow(0 3px 12px rgba(255, 48, 104, .5));
+}
+body.dancr-button-system .tv-like-heart :is(.action-icon-heart, svg) {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+  fill: #ff304f !important;
+  stroke: none !important;
+}
+
 /* Android discovery: improve supporting copy contrast independently of the
  * page background, photo exposure, and availability colors. */
 html:is(.is-android, .android-rendering, .is-samsung-browser, .samsung-rendering)

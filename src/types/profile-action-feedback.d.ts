@@ -4,6 +4,9 @@ declare module "@/public/profile-action-feedback" {
     dismiss(): void;
     goingTap(button: HTMLButtonElement | undefined, selected: boolean): void;
     goingConfirmed(button: HTMLButtonElement | undefined, increased: boolean): void;
+    mediaLike(button: HTMLButtonElement, liked: boolean, count: number, pending: boolean): void;
+    videoHeart(player: Element | null): void;
+    videoTap(video: HTMLVideoElement, playback: () => void, like: () => void): void;
   };
   export default profileActionFeedback;
 }

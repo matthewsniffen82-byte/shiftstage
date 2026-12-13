@@ -329,7 +329,7 @@ test("every uploaded video gets a vertically scrollable card with profile access
   assert.doesNotMatch(homeSource, /groupHomeTvFeedVideos|setupHomeTvFeedMediaGestures|showHomeTvFeedMedia/);
   assert.match(
     homeSource,
-    /tapAt - lastTapAt <= 320[\s\S]*?applaudHomeTvFeedVideo\(item, slide\)/,
+    /const gesture = window\.MyDancrActionFeedback\?\.videoTap;[\s\S]*?gesture\(video, \(\) => toggleHomeTvFeedPlayback\(video\), \(\) => applaudHomeTvFeedVideo\(item, slide\)\)/,
   );
   assert.match(
     homeSource,
@@ -377,7 +377,7 @@ test("card controls expose accessible labels, keyboard alternatives, and feedbac
   assert.match(homeSource, /function syncHomeTvFeedFullscreenState\(\)[\s\S]*?alignHomeTvFeedFullscreenSlide\(activeSlide\)/);
   assert.match(
     homeSource,
-    /Tap to play or pause, double tap to applaud[\s\S]*?scroll up or down for another video[\s\S]*?event\.key === "ArrowUp" \|\| event\.key === "ArrowDown"[\s\S]*?event\.key === "a" \|\| event\.key === "A"[\s\S]*?toggleHomeTvFeedPlayback\(video\)/,
+    /Tap to play or pause, double tap to like[\s\S]*?scroll up or down for another video[\s\S]*?event\.key === "ArrowUp" \|\| event\.key === "ArrowDown"[\s\S]*?event\.key === "a" \|\| event\.key === "A"[\s\S]*?toggleHomeTvFeedPlayback\(video\)/,
   );
   assert.match(
     homeSource,

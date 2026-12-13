@@ -447,6 +447,7 @@ export function TvVideoStrip({
                   const like = mediaLikeStateFor("video", activeVideo.id);
                   return (
                     <MediaLikeButton
+                      key={activeVideo.id}
                       className="tv-video-viewer-like"
                       liked={like.liked}
                       likeCount={like.likeCount}

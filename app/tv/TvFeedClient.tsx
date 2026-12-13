@@ -1,6 +1,7 @@
 "use client";
 
 import videoAutoplay from "@/public/video-autoplay-lifecycle";
+import profileActionFeedback from "@/public/profile-action-feedback";
 
 import { isAllMyDancrCities } from "@/src/lib/dancr/markets";
 
@@ -14,7 +15,7 @@ import {
 } from "react";
 import { ClubDealCard } from "@/app/components/ClubDealCard";
 import NotificationIcon from "@/app/components/NotificationIcon";
-import { MediaLikeButton } from "@/app/components/MediaLikeButton";
+import { HeartIcon, MediaLikeButton } from "@/app/components/MediaLikeButton";
 import {
   readBrowserAccessToken,
   readBrowserAuthSession,
@@ -459,6 +460,21 @@ export default function TvFeedClient({
     showPlaybackFeedback(videoId, true);
   }
 
+  function handleVideoTap(videoId: string, element: HTMLVideoElement) {
+    profileActionFeedback.videoTap(element, () => {
+      if (activeVideoIdRef.current === videoId) toggleVideoPlayback(videoId, element);
+    }, () => {
+      setPlaybackFeedback(null);
+      profileActionFeedback.videoHeart(element.parentElement);
+      const like = mediaLikeStateFor("video", videoId);
+      if (like.liked || like.pending) return;
+      setStatus("");
+      void toggleMediaLike("video", videoId, "like").then(result => {
+        if (result.liked && !result.pending) void trackEvent(videoId, "applause");
+      }).catch(() => setStatus("Unable to update this like."));
+    });
+  }
+
   function toggleVideoSound() {
     const element = videoElements.current[activeVideoIdRef.current];
     const nextMuted = element ? !element.muted : !muted;
@@ -732,7 +748,7 @@ export default function TvFeedClient({
                   ref={(element) => {
                     videoElements.current[video.id] = element;
                   }}
-                  aria-label={`${video.dancer.stageName} MyDancr TV video. Play or pause.`}
+                  aria-label={`${video.dancer.stageName} MyDancr TV video. Tap to play or pause, double tap to like.`}
                   role="button"
                   tabIndex={0}
                   autoPlay={video.id === activeVideoId}
@@ -771,7 +787,8 @@ export default function TvFeedClient({
                       void attemptVideoPlayback(video.id, event.currentTarget);
                     }
                   }}
-                  onClick={(event) => toggleVideoPlayback(video.id, event.currentTarget)}
+                  onClick={(event) => handleVideoTap(video.id, event.currentTarget)}
+                  onDoubleClick={(event) => event.preventDefault()}
                   onKeyDown={(event) => {
                     if (event.key !== "Enter" && event.key !== " ") return;
                     event.preventDefault();
@@ -805,6 +822,7 @@ export default function TvFeedClient({
                     onLoad={(event) => { event.currentTarget.hidden = false; }}
                   />
                 ) : null}
+                <span className="tv-like-heart" aria-hidden="true"><HeartIcon /></span>
                 {playbackFeedback?.videoId === video.id ? (
                   <span className="tv-playback-feedback" key={playbackFeedback.key} aria-hidden="true">
                     <PlaybackFeedbackIcon paused={playbackFeedback.paused} />
