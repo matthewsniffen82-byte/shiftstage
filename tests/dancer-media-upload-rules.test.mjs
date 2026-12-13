@@ -147,6 +147,13 @@ test('compact status labels depend on the card width and stay hidden on larger c
   ]);
 });
 
+test('media pickers dim the page, soften permission text and keep the amber rules prompt', () => {
+  const css = source('dancer-media-library.css');
+  assert.equal(rule(css, 'dialog.dancer-media-source-sheet::backdrop').background, 'rgba(0,0,0,.6)');
+  assert.equal(rule(css, '.dancer-media-source-sheet .tv-check > span')['font-weight'], '500');
+  assert.equal(rule(source('dancer-media-upload-rules.css'), '.dancer-media-rules-prompt').color, 'var(--dancr-color-warning)');
+});
+
 test('video upload styling keeps unboxed permission rows and shared button fills in both editors', () => {
   for (const file of ['dancer-profile-workspace.css', 'dancer-profile-builder-polish.css']) {
     const css = source(file);

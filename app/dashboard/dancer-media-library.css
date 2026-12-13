@@ -137,7 +137,7 @@ body.dancr-button-system main#dancer-dashboard .dancer-profile-workspace .dancer
     overflow-y:auto; overscroll-behavior:contain;
   }
   html body.dancr-button-system #dancer-dashboard dialog.dancer-media-source-sheet::backdrop {
-    background:transparent !important; backdrop-filter:none !important; -webkit-backdrop-filter:none !important;
+    background:rgba(0,0,0,.6) !important; backdrop-filter:none !important; -webkit-backdrop-filter:none !important;
   }
   .dancer-media-source-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0 0 12px; }
   html body.dancr-button-system #dancer-dashboard .dancer-media-source-heading h3 { margin:0 !important; font-size:18px !important; outline:none !important; }
@@ -149,6 +149,9 @@ body.dancr-button-system main#dancer-dashboard .dancer-profile-workspace .dancer
   }
   html body.dancr-button-system #dancer-dashboard .dancer-media-source-sheet .dancer-media-upload-rules > summary > span {
     display:block !important; margin-top:3px; color:var(--dancr-color-text-muted) !important; font-size:12px !important; line-height:1.4;
+  }
+  html body.dancr-button-system #dancer-dashboard .dancer-media-source-sheet .tv-check > span {
+    font-weight:500;
   }
   html body.dancr-button-system #dancer-dashboard .dancer-media-source-sheet :is(.photo-source-grid,.tv-video-source-grid) {
     display:grid !important; grid-template-columns:minmax(0,1fr) !important; gap:8px !important;
