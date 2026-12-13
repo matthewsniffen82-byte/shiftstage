@@ -10,7 +10,7 @@ const [liveShell, aesthetic, profilePage, profileCarousel, dashboard] = await Pr
     new URL("../app/dancers/[slug]/DancerPhotoCarousel.tsx", import.meta.url),
     "utf8",
   ),
-  readFile(new URL("../app/dashboard/DashboardClient.tsx", import.meta.url), "utf8"),
+  readFile(new URL("../public/dashboard-base.css", import.meta.url), "utf8"),
 ]);
 
 test("the critical hero reserves its final box and paints without waiting for application JavaScript", () => {

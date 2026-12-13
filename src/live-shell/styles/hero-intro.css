@@ -1,0 +1,55 @@
+
+    /* Match the artwork itself, including when the hero reserves extra height.
+       The original image, silhouette and typography stay in place. */
+    @media (prefers-reduced-motion: no-preference) {
+      .reference-hero > .hero-intro {
+        --beam-x: 85.11%;
+        position: absolute;
+        /* Keep the blend layers in the same stacking context as the art. */
+        z-index: auto;
+        top: 0;
+        left: 0;
+        width: 100%;
+        aspect-ratio: 1590 / 889;
+        overflow: hidden;
+        pointer-events: none;
+      }
+
+      /* Lift the shade from the foot of the beam. Color dodge brightens
+         existing highlights without drawing a stripe through the dancer. */
+      .hero-intro::before,
+      .hero-intro::after {
+        content: "";
+        position: absolute;
+        inset: 0 0 auto;
+        height: 105%;
+        animation: hero-ignite 620ms cubic-bezier(.36, .06, .49, .94) both;
+      }
+      .hero-intro::before {
+        background: linear-gradient(to right, transparent 77%, rgba(4, 0, 16, .52) 82%,
+          rgba(8, 2, 28, .88) 84.5% 85.7%, rgba(4, 0, 16, .52) 88%, transparent 93%);
+        -webkit-mask-image: linear-gradient(#000 80%, transparent 94%);
+        mask-image: linear-gradient(#000 80%, transparent 94%);
+      }
+      .hero-intro::after {
+        background: radial-gradient(ellipse 5% 9% at var(--beam-x) 87%, #dfedff, #aab4f6 28%, transparent);
+        mix-blend-mode: color-dodge;
+      }
+      .hero-intro > span {
+        position: absolute;
+        inset: 0;
+        background:
+          radial-gradient(ellipse 4.9% 8.8% at 46.37% 57.97%, #efeeff 10%, #b39beb 30%, transparent),
+          radial-gradient(ellipse 19% 59% at 81.5% 49%, #998bcc, rgba(155, 100, 202, .5) 43%, transparent);
+        mix-blend-mode: color-dodge;
+        animation: hero-glow 1200ms ease-in-out both;
+      }
+    }
+    @keyframes hero-ignite {
+      from { transform: translateY(0); }
+      to { transform: translateY(-100%); }
+    }
+    @keyframes hero-glow {
+      0%, 32%, 100% { opacity: 0; }
+      55% { opacity: 1; }
+    }
