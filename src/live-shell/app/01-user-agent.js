@@ -980,6 +980,7 @@
     }
 
     let accountRequiredReturnTarget = null;
+    let restoreAccountMediaPosition;
 
     function profileActionAccountMessage(actionButton) {
       if (actionButton?.dataset?.accountAction === "venue-follow") {
@@ -991,6 +992,7 @@
     function openAccountRequiredPrompt(actionButton) {
       if (!accountRequiredPopover) return;
       accountRequiredReturnTarget = actionButton || null;
+      restoreAccountMediaPosition = window.MyDancrActionFeedback?.captureMediaPosition?.(actionButton);
       if (accountRequiredTitle) {
         accountRequiredTitle.textContent = actionButton?.dataset?.accountAction === "venue-follow"
           ? "Follow clubs"
@@ -1001,7 +1003,7 @@
       }
       accountRequiredPopover.hidden = false;
       syncOverlayScrollLock();
-      setTimeout(() => accountRequiredClose?.focus({ preventScroll: true }), 40);
+      accountRequiredClose?.focus({ preventScroll: true });
     }
 
     function closeAccountRequiredPrompt({ restoreFocus = true } = {}) {
@@ -1009,9 +1011,12 @@
       accountRequiredPopover.hidden = true;
       syncOverlayScrollLock();
       const returnTarget = accountRequiredReturnTarget;
+      const restorePosition = restoreAccountMediaPosition;
+      restoreAccountMediaPosition = undefined;
       accountRequiredReturnTarget = null;
-      if (restoreFocus && returnTarget?.isConnected) {
-        setTimeout(() => returnTarget.focus({ preventScroll: true }), 40);
+      if (restoreFocus) {
+        if (returnTarget?.isConnected) returnTarget.focus({ preventScroll: true });
+        restorePosition?.();
       }
     }
 

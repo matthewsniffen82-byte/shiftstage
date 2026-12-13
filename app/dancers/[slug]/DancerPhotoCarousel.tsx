@@ -184,6 +184,7 @@ export function DancerPhotoCarousel({
   const [shareStatus, setShareStatus] = useState("");
   const [shareStatusIndex, setShareStatusIndex] = useState(0);
   const [reportTarget, setReportTarget] = useState<MediaReportTarget | null>(null);
+  const reportReturn = useRef<(() => void) | undefined>(undefined);
   const [reportReceipt, setReportReceipt] = useState<{ id: string; createdAt: string } | null>(null);
   const [reportError, setReportError] = useState("");
   const [reportSaving, setReportSaving] = useState(false);
@@ -297,8 +298,8 @@ export function DancerPhotoCarousel({
     const surface = viewerSurface.current;
     if (!viewerKind || !surface) return;
     const controller = mediaFullscreen.createController(surface, {
-      onChange(active) {
-        const index = pendingViewerIndex.current;
+      onChange(active, index = pendingViewerIndex.current) {
+        pendingViewerIndex.current = index;
         flushSync(() => {
           setViewerFullscreen(active);
           setViewer(current => current ? { ...current, index } : current);
@@ -516,7 +517,10 @@ export function DancerPhotoCarousel({
     if (!viewerKind) return;
     const itemCount = viewerKind === "photo" ? photoMedia.length : videoMedia.length;
     const onKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented) return;
       if (document.querySelector(".club-deal-dialog-backdrop")) return;
+      if (document.querySelector(".profile-account-gate")) return;
+      if (reportTarget && (reportSaving || event.key !== "Escape")) return;
       if (event.key === "Escape") {
         event.preventDefault();
         if (reportTarget && !reportSaving) {
@@ -683,6 +687,7 @@ export function DancerPhotoCarousel({
     if (preview || !item) return;
     const url = viewerShareUrl(item, index);
     const isVideo = item.kind === "video";
+    const restore = typeof navigator.share === "function" ? captureViewerPosition(index) : undefined;
     setShareStatusIndex(index);
     setShareStatus("");
     try {
@@ -702,7 +707,14 @@ export function DancerPhotoCarousel({
     } catch (error) {
       if (error instanceof DOMException && error.name === "AbortError") return;
       setShareStatus(isVideo ? "Unable to share this video." : "Unable to share this photo.");
+    } finally {
+      restore?.();
     }
+  }
+
+  function captureViewerPosition(index: number) {
+    const slide = viewerFeed.current?.querySelector(`[data-profile-media-viewer-index="${index}"]`);
+    return profileActionFeedback.captureMediaPosition(slide);
   }
 
   function activeMediaReportTarget(item = activeViewerItem, index = viewerIndex): MediaReportTarget | null {
@@ -734,9 +746,17 @@ export function DancerPhotoCarousel({
     };
   }
 
+  useLayoutEffect(() => {
+    if (!reportTarget) {
+      reportReturn.current?.();
+      reportReturn.current = undefined;
+    }
+  }, [reportTarget]);
+
   function openMediaReport(item = activeViewerItem, index = viewerIndex) {
     const target = activeMediaReportTarget(item, index);
     if (preview || !target || reportSaving || reportedTargets.includes(target.key)) return;
+    reportReturn.current = captureViewerPosition(index);
     setShareStatusIndex(index);
     setReportError("");
     setReportReceipt(null);

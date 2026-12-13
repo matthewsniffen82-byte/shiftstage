@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import profileActionFeedback from "@/public/profile-action-feedback";
 import type { PublicClubDeal, DealSourceType } from "@/src/lib/dancr/types";
 import { customerFacingDealDescription, customerFacingDealTerms, customerFacingDealTitle } from "@/src/lib/dancr/deal-copy";
 import { clubDealTransportationTerms, isAdmissionMethod, type AdmissionMethod } from "@/src/lib/dancr/club-deal-transportation";
@@ -68,6 +69,7 @@ export function ClubDealCard({
     windowScrollY: number;
     scrollContainer: HTMLElement | null;
     scrollTop: number;
+    restoreMediaPosition?: () => void;
     focusTarget: HTMLElement | null;
   } | null>(null);
   const offerDeals = deals?.length ? deals : [deal];
@@ -155,7 +157,9 @@ export function ClubDealCard({
     dialogReturnContext.current = null;
     let secondFrame = 0;
     const restorePosition = () => {
-      if (returnContext.scrollContainer?.isConnected) {
+      if (returnContext.restoreMediaPosition) {
+        returnContext.restoreMediaPosition();
+      } else if (returnContext.scrollContainer?.isConnected) {
         returnContext.scrollContainer.scrollTop = returnContext.scrollTop;
       }
       window.scrollTo({ top: returnContext.windowScrollY, left: 0, behavior: "auto" });
@@ -186,6 +190,7 @@ export function ClubDealCard({
         windowScrollY: window.scrollY,
         scrollContainer,
         scrollTop: scrollContainer?.scrollTop || 0,
+        restoreMediaPosition: triggerButton ? profileActionFeedback.captureMediaPosition(triggerButton) : undefined,
         focusTarget: triggerButton,
       };
     }

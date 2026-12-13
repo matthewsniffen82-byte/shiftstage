@@ -6,7 +6,7 @@ declare module "@/public/profile-media-fullscreen" {
 
   const mediaFullscreen: {
     createController(surface: HTMLElement, callbacks: {
-      onChange(active: boolean): void;
+      onChange(active: boolean, actionIndex?: number): void;
       onLayout(): void;
     }): MediaFullscreenController;
   };

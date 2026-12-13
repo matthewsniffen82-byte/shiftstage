@@ -571,6 +571,7 @@
       const videoId = String(item?.id || "");
       const dancerName = String(item?.dancer?.stageName || "MyDancr TV").trim() || "MyDancr TV";
       if (!videoId) return;
+      const restore = navigator.share ? window.MyDancrActionFeedback?.captureMediaPosition?.(slide) : null;
       const url = new URL(`/tv/${encodeURIComponent(videoId)}`, window.location.origin).toString();
       button.disabled = true;
       try {
@@ -592,6 +593,7 @@
         if (error?.name !== "AbortError") showHomeTvFeedFeedback(slide, "Sharing unavailable");
       } finally {
         button.disabled = false;
+        restore?.();
       }
     }
 

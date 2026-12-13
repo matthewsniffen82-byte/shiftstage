@@ -283,6 +283,17 @@
       min-height: 100vh;
     }
 
+    /* The TV feed scrolls with the document. Lock it without shrinking the
+       page to one screen when a Follow prompt covers a later video. */
+    html:has(#accountRequiredPopover:not([hidden])) {
+      overflow: hidden;
+      overscroll-behavior: none;
+    }
+    body.overlay-open:has(#accountRequiredPopover:not([hidden])) {
+      height: auto;
+      min-height: 100vh;
+    }
+
     body.account-surface-open .app > header,
     body.account-surface-open .app > main,
     body.account-surface-open #discoveryTabs {
@@ -45256,6 +45267,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
     }
 
     let accountRequiredReturnTarget = null;
+    let restoreAccountMediaPosition;
 
     function profileActionAccountMessage(actionButton) {
       if (actionButton?.dataset?.accountAction === "venue-follow") {
@@ -45267,6 +45279,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
     function openAccountRequiredPrompt(actionButton) {
       if (!accountRequiredPopover) return;
       accountRequiredReturnTarget = actionButton || null;
+      restoreAccountMediaPosition = window.MyDancrActionFeedback?.captureMediaPosition?.(actionButton);
       if (accountRequiredTitle) {
         accountRequiredTitle.textContent = actionButton?.dataset?.accountAction === "venue-follow"
           ? "Follow clubs"
@@ -45277,7 +45290,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       }
       accountRequiredPopover.hidden = false;
       syncOverlayScrollLock();
-      setTimeout(() => accountRequiredClose?.focus({ preventScroll: true }), 40);
+      accountRequiredClose?.focus({ preventScroll: true });
     }
 
     function closeAccountRequiredPrompt({ restoreFocus = true } = {}) {
@@ -45285,9 +45298,12 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       accountRequiredPopover.hidden = true;
       syncOverlayScrollLock();
       const returnTarget = accountRequiredReturnTarget;
+      const restorePosition = restoreAccountMediaPosition;
+      restoreAccountMediaPosition = undefined;
       accountRequiredReturnTarget = null;
-      if (restoreFocus && returnTarget?.isConnected) {
-        setTimeout(() => returnTarget.focus({ preventScroll: true }), 40);
+      if (restoreFocus) {
+        if (returnTarget?.isConnected) returnTarget.focus({ preventScroll: true });
+        restorePosition?.();
       }
     }
 
@@ -52152,6 +52168,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
 
     function captureClubDealOverlayReturnContext(triggerButton = null) {
       clubDealOverlayReturnContext = {
+        restoreMediaPosition: window.MyDancrActionFeedback?.captureMediaPosition?.(triggerButton),
         windowScrollY: window.scrollY || 0,
         resultsScrollTop: results?.scrollTop || 0,
         focusTarget: triggerButton instanceof HTMLElement
@@ -52169,6 +52186,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       const restorePosition = () => {
         if (results) results.scrollTop = returnContext.resultsScrollTop || 0;
         window.scrollTo({ top: returnContext.windowScrollY || 0, left: 0, behavior: "auto" });
+        returnContext.restoreMediaPosition?.();
       };
       requestAnimationFrame(() => {
         restorePosition();
@@ -55749,7 +55767,8 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
     function profileMediaFullscreenController(overlay, align) {
       if (overlay.profileFullscreenController) return overlay.profileFullscreenController;
       overlay.profileFullscreenController = window.MyDancrMediaFullscreen.createController(overlay, {
-        onChange(active) {
+        onChange(active, actionIndex) {
+          if (overlay === profilePhotoViewer && actionIndex !== undefined) syncProfilePhotoViewerPosition(actionIndex);
           overlay.classList.toggle("is-media-fullscreen", active);
           overlay.querySelectorAll("[data-profile-media-fullscreen], [data-profile-tv-fullscreen]").forEach((button) => {
             button.setAttribute("aria-pressed", String(active));
@@ -55929,6 +55948,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       const profileName = modalName.textContent.trim() || "Dancer";
       const activeItem = modalGallery.profilePhotoItems?.[activePhotoIndex];
       const url = profilePhotoShareUrl(profileName, citySelect.value || selectedCity(), activePhotoIndex);
+      const restore = navigator.share ? window.MyDancrActionFeedback?.captureMediaPosition?.(statusTarget) : null;
       if (statusTarget) statusTarget.textContent = "";
       try {
         if (navigator.share) {
@@ -55948,6 +55968,8 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       } catch (error) {
         if (error?.name === "AbortError") return;
         if (statusTarget) statusTarget.textContent = "Unable to share this photo.";
+      } finally {
+        restore?.();
       }
     }
 
@@ -57434,6 +57456,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       const profileName = overlay?.dataset.profileName || "Dancer";
       const status = document.getElementById("profileTvViewerStatus");
       if (!videoId) return;
+      const restore = navigator.share ? window.MyDancrActionFeedback?.captureMediaPosition?.(status) : null;
       const url = new URL(`/tv/${encodeURIComponent(videoId)}`, window.location.origin).toString();
       try {
         if (navigator.share) {
@@ -57453,6 +57476,8 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       } catch (error) {
         if (error?.name === "AbortError") return;
         if (status) status.textContent = "Unable to share this video.";
+      } finally {
+        restore?.();
       }
     }
 
@@ -64124,6 +64149,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       const videoId = String(item?.id || "");
       const dancerName = String(item?.dancer?.stageName || "MyDancr TV").trim() || "MyDancr TV";
       if (!videoId) return;
+      const restore = navigator.share ? window.MyDancrActionFeedback?.captureMediaPosition?.(slide) : null;
       const url = new URL(`/tv/${encodeURIComponent(videoId)}`, window.location.origin).toString();
       button.disabled = true;
       try {
@@ -64145,6 +64171,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         if (error?.name !== "AbortError") showHomeTvFeedFeedback(slide, "Sharing unavailable");
       } finally {
         button.disabled = false;
+        restore?.();
       }
     }
 
@@ -69439,21 +69466,31 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       handleDealPassClick(event);
     });
 
+    // Route dismissal to the top layer before the viewer or fullscreen feed
+    // can handle the same key. Keep arrows available to controls in the popup.
+    function handleMediaPopupKey(event) {
+      if (!["Escape", "ArrowUp", "ArrowDown"].includes(event.key)) return;
+      const popup = document.querySelector("#accountRequiredPopover:not([hidden]), #contentReportPopover:not([hidden]), #clubDealHubOverlay.show, #dealPassOverlay.show, #profileShareChoiceOverlay.show, #profileQrOverlay.show");
+      if (!popup) return;
+      if (event.key !== "Escape") {
+        if (!popup.contains(event.target)) event.preventDefault();
+        event.stopPropagation();
+        return;
+      }
+      event.preventDefault();
+      event.stopPropagation();
+      if (accountRequiredPopover && !accountRequiredPopover.hidden) {
+        closeAccountRequiredPrompt();
+      } else if (popup === contentReportPopover) closeContentReportDialog();
+      else if (popup.id === "clubDealHubOverlay") closeClubDealHub();
+      else if (popup.id === "dealPassOverlay") closeDealPassOverlay();
+      else if (popup.id === "profileShareChoiceOverlay") closeProfileShareChoice();
+      else if (popup.id === "profileQrOverlay") closeQrPopovers();
+    }
+    document.addEventListener("keydown", handleMediaPopupKey, true);
+
     document.addEventListener("keydown", (event) => {
       const openTvViewer = document.getElementById("profileTvViewer");
-      const openClubDeals = document.getElementById("clubDealHubOverlay");
-      if (openClubDeals && !openClubDeals.hidden) {
-        if (event.key === "Escape") {
-          event.preventDefault();
-          closeClubDealHub();
-        }
-        return;
-      }
-      if (event.key === "Escape" && contentReportPopover && !contentReportPopover.hidden) {
-        event.preventDefault();
-        closeContentReportDialog();
-        return;
-      }
       if (openTvViewer && !openTvViewer.hidden && event.key === "ArrowUp") {
         event.preventDefault();
         showRelativeProfileTvVideo(-1);
@@ -69470,7 +69507,6 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
           return;
         }
       }
-      if (event.key === "Escape") closeDealPassOverlay();
       const cardVenueLink = event.target.closest?.("[data-card-venue]");
       if (cardVenueLink && (event.key === "Enter" || event.key === " ")) {
         event.preventDefault();
@@ -69482,37 +69518,12 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         return;
       }
       if (event.key === "Escape") {
-        if (accountRequiredPopover && !accountRequiredPopover.hidden) {
-          closeAccountRequiredPrompt();
-          return;
-        }
         if (adminPreviewPopover && !adminPreviewPopover.hidden) {
           closeAdminPreview();
           return;
         }
         if (publicContactPopover && !publicContactPopover.hidden) {
           closePublicContactForm();
-          return;
-        }
-      }
-      if (event.key === "Escape") {
-        const dealOverlay = document.getElementById("dealPassOverlay");
-        if (dealOverlay?.classList.contains("show")) {
-          closeDealPassOverlay();
-          return;
-        }
-      }
-      if (event.key === "Escape") {
-        const profileShareOverlay = document.getElementById("profileShareChoiceOverlay");
-        if (profileShareOverlay?.classList.contains("show")) {
-          closeProfileShareChoice();
-          return;
-        }
-      }
-      if (event.key === "Escape") {
-        const qrOverlay = document.getElementById("profileQrOverlay");
-        if (qrOverlay?.classList.contains("show")) {
-          closeQrPopovers();
           return;
         }
       }

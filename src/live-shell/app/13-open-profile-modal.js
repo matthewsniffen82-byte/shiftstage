@@ -749,6 +749,7 @@
       const profileName = overlay?.dataset.profileName || "Dancer";
       const status = document.getElementById("profileTvViewerStatus");
       if (!videoId) return;
+      const restore = navigator.share ? window.MyDancrActionFeedback?.captureMediaPosition?.(status) : null;
       const url = new URL(`/tv/${encodeURIComponent(videoId)}`, window.location.origin).toString();
       try {
         if (navigator.share) {
@@ -768,6 +769,8 @@
       } catch (error) {
         if (error?.name === "AbortError") return;
         if (status) status.textContent = "Unable to share this video.";
+      } finally {
+        restore?.();
       }
     }
 

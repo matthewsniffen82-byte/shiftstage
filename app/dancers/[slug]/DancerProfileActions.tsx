@@ -423,6 +423,8 @@ export function DancerProfileActions({
   const [followSaving, setFollowSaving] = useState(false);
   const [goingSaving, setGoingSaving] = useState(false);
   const [accountRequiredAction, setAccountRequiredAction] = useState<AccountAction | null>(null);
+  const accountTrigger = useRef<HTMLButtonElement | null>(null);
+  const accountClose = useRef<HTMLButtonElement | null>(null);
   const [status, setStatus] = useState("");
   const mountedRef = useRef(false);
   const followAbortRef = useRef<AbortController | null>(null);
@@ -441,6 +443,7 @@ export function DancerProfileActions({
   // Both profile follow buttons use the existing account gate and save handler.
   useEffect(() => {
     mediaFollowAction.current = (button) => {
+      accountTrigger.current = token ? null : button;
       if (!preview && requireCustomerAccount("follow")) void updateFollow(button);
     };
     return () => { mediaFollowAction.current = null; };
@@ -535,16 +538,23 @@ export function DancerProfileActions({
 
   useEffect(() => {
     if (!accountRequiredAction) return;
+    const trigger = accountTrigger.current;
+    const restorePosition = profileActionFeedback.captureMediaPosition(trigger);
     const previousOverflow = document.body.style.overflow;
     const closeOnEscape = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
+      event.preventDefault();
       setAccountRequiredAction(null);
     };
     document.body.style.overflow = "hidden";
+    accountClose.current?.focus({ preventScroll: true });
     document.addEventListener("keydown", closeOnEscape);
     return () => {
       document.body.style.overflow = previousOverflow;
       document.removeEventListener("keydown", closeOnEscape);
+      if (trigger?.isConnected) trigger.focus({ preventScroll: true });
+      restorePosition?.();
+      accountTrigger.current = null;
     };
   }, [accountRequiredAction]);
 
@@ -573,7 +583,7 @@ export function DancerProfileActions({
         dancerId,
         following: requestedFollowing,
         notificationsEnabled: requestedFollowing,
-      }, "follow", controller.signal);
+      }, "follow", controller.signal, actionButton);
       if (!mountedRef.current || controller.signal.aborted) return;
       if (typeof data.following !== "boolean") throw new Error("Could not confirm follow status.");
       const following = data.following;
@@ -676,6 +686,7 @@ export function DancerProfileActions({
     body: Record<string, unknown>,
     action: AccountAction,
     signal: AbortSignal,
+    trigger?: HTMLButtonElement,
   ) {
     setStatus("");
     const requestHeaders = currentDashboardAuthHeaders("customer");
@@ -689,6 +700,7 @@ export function DancerProfileActions({
     if (!mountedRef.current || signal.aborted) throw new DOMException("Aborted", "AbortError");
     if (!response.ok || !data.ok) {
       if (response.status === 401) {
+        accountTrigger.current = trigger || null;
         setToken("");
         setAccountRequiredAction(action);
       }
@@ -710,6 +722,7 @@ export function DancerProfileActions({
           className={`profile-action-secondary profile-action-icon-control${saved.following ? " is-selected" : ""}`}
           type="button"
           onClick={(event) => {
+            accountTrigger.current = token ? null : event.currentTarget;
             if (!preview && requireCustomerAccount("follow")) updateFollow(event.currentTarget);
           }}
           disabled={!savedLoaded || followSaving}
@@ -772,7 +785,7 @@ export function DancerProfileActions({
               className="profile-account-gate-close guest-account-close"
               type="button"
               data-close-control="" aria-label="Close account prompt"
-              autoFocus
+              ref={accountClose}
               onClick={() => setAccountRequiredAction(null)}
             >
               <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 6 12 12M18 6 6 18" /></svg>

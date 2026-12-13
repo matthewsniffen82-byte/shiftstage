@@ -116,6 +116,17 @@
       min-height: 100vh;
     }
 
+    /* The TV feed scrolls with the document. Lock it without shrinking the
+       page to one screen when a Follow prompt covers a later video. */
+    html:has(#accountRequiredPopover:not([hidden])) {
+      overflow: hidden;
+      overscroll-behavior: none;
+    }
+    body.overlay-open:has(#accountRequiredPopover:not([hidden])) {
+      height: auto;
+      min-height: 100vh;
+    }
+
     body.account-surface-open .app > header,
     body.account-surface-open .app > main,
     body.account-surface-open #discoveryTabs {

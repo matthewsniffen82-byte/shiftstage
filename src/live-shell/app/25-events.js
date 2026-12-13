@@ -469,21 +469,31 @@
       handleDealPassClick(event);
     });
 
+    // Route dismissal to the top layer before the viewer or fullscreen feed
+    // can handle the same key. Keep arrows available to controls in the popup.
+    function handleMediaPopupKey(event) {
+      if (!["Escape", "ArrowUp", "ArrowDown"].includes(event.key)) return;
+      const popup = document.querySelector("#accountRequiredPopover:not([hidden]), #contentReportPopover:not([hidden]), #clubDealHubOverlay.show, #dealPassOverlay.show, #profileShareChoiceOverlay.show, #profileQrOverlay.show");
+      if (!popup) return;
+      if (event.key !== "Escape") {
+        if (!popup.contains(event.target)) event.preventDefault();
+        event.stopPropagation();
+        return;
+      }
+      event.preventDefault();
+      event.stopPropagation();
+      if (accountRequiredPopover && !accountRequiredPopover.hidden) {
+        closeAccountRequiredPrompt();
+      } else if (popup === contentReportPopover) closeContentReportDialog();
+      else if (popup.id === "clubDealHubOverlay") closeClubDealHub();
+      else if (popup.id === "dealPassOverlay") closeDealPassOverlay();
+      else if (popup.id === "profileShareChoiceOverlay") closeProfileShareChoice();
+      else if (popup.id === "profileQrOverlay") closeQrPopovers();
+    }
+    document.addEventListener("keydown", handleMediaPopupKey, true);
+
     document.addEventListener("keydown", (event) => {
       const openTvViewer = document.getElementById("profileTvViewer");
-      const openClubDeals = document.getElementById("clubDealHubOverlay");
-      if (openClubDeals && !openClubDeals.hidden) {
-        if (event.key === "Escape") {
-          event.preventDefault();
-          closeClubDealHub();
-        }
-        return;
-      }
-      if (event.key === "Escape" && contentReportPopover && !contentReportPopover.hidden) {
-        event.preventDefault();
-        closeContentReportDialog();
-        return;
-      }
       if (openTvViewer && !openTvViewer.hidden && event.key === "ArrowUp") {
         event.preventDefault();
         showRelativeProfileTvVideo(-1);
@@ -500,7 +510,6 @@
           return;
         }
       }
-      if (event.key === "Escape") closeDealPassOverlay();
       const cardVenueLink = event.target.closest?.("[data-card-venue]");
       if (cardVenueLink && (event.key === "Enter" || event.key === " ")) {
         event.preventDefault();
@@ -512,37 +521,12 @@
         return;
       }
       if (event.key === "Escape") {
-        if (accountRequiredPopover && !accountRequiredPopover.hidden) {
-          closeAccountRequiredPrompt();
-          return;
-        }
         if (adminPreviewPopover && !adminPreviewPopover.hidden) {
           closeAdminPreview();
           return;
         }
         if (publicContactPopover && !publicContactPopover.hidden) {
           closePublicContactForm();
-          return;
-        }
-      }
-      if (event.key === "Escape") {
-        const dealOverlay = document.getElementById("dealPassOverlay");
-        if (dealOverlay?.classList.contains("show")) {
-          closeDealPassOverlay();
-          return;
-        }
-      }
-      if (event.key === "Escape") {
-        const profileShareOverlay = document.getElementById("profileShareChoiceOverlay");
-        if (profileShareOverlay?.classList.contains("show")) {
-          closeProfileShareChoice();
-          return;
-        }
-      }
-      if (event.key === "Escape") {
-        const qrOverlay = document.getElementById("profileQrOverlay");
-        if (qrOverlay?.classList.contains("show")) {
-          closeQrPopovers();
           return;
         }
       }

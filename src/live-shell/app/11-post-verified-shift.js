@@ -1015,7 +1015,8 @@
     function profileMediaFullscreenController(overlay, align) {
       if (overlay.profileFullscreenController) return overlay.profileFullscreenController;
       overlay.profileFullscreenController = window.MyDancrMediaFullscreen.createController(overlay, {
-        onChange(active) {
+        onChange(active, actionIndex) {
+          if (overlay === profilePhotoViewer && actionIndex !== undefined) syncProfilePhotoViewerPosition(actionIndex);
           overlay.classList.toggle("is-media-fullscreen", active);
           overlay.querySelectorAll("[data-profile-media-fullscreen], [data-profile-tv-fullscreen]").forEach((button) => {
             button.setAttribute("aria-pressed", String(active));

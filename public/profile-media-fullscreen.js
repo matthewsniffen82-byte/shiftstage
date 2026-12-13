@@ -34,13 +34,13 @@
       }
     };
 
-    function set(next) {
+    function set(next, actionIndex) {
       if (disposed || !surface.isConnected || active === next) return Promise.resolve();
       active = next;
       const attempt = ++revision;
       // Apply the in-page fallback immediately. The native request must stay
       // inside the tap's user activation, before any asynchronous work.
-      onChange(active);
+      onChange(active, actionIndex);
       if (!active) return exitOwned().then(() => layout(attempt));
       let request;
       try {
@@ -64,9 +64,15 @@
     const releaseForDialog = (event) => {
       // Account, offer and report dialogs live outside the native fullscreen
       // surface. Leave fullscreen before their existing handlers open them.
-      if (active && event.target?.closest?.(
+      if (!active) return;
+      const action = event.target?.closest?.(
         ".profile-media-entry, .profile-media-control-follow, [data-profile-photo-follow], [data-profile-tv-follow], .profile-photo-viewer-report, .profile-tv-viewer-report, .profile-media-viewer-report"
-      )) void set(false);
+      );
+      if (action) {
+        const slide = action.closest?.("[data-profile-media-viewer-index], [data-profile-photo-viewer-index], [data-profile-tv-viewer-index]");
+        const index = Number(slide?.dataset?.profileMediaViewerIndex ?? slide?.dataset?.profilePhotoViewerIndex ?? slide?.dataset?.profileTvViewerIndex);
+        void set(false, Number.isInteger(index) ? index : undefined);
+      }
     };
     doc.addEventListener("fullscreenchange", fullscreenChanged);
     doc.addEventListener("webkitfullscreenchange", fullscreenChanged);

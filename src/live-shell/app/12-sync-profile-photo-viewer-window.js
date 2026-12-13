@@ -153,6 +153,7 @@
       const profileName = modalName.textContent.trim() || "Dancer";
       const activeItem = modalGallery.profilePhotoItems?.[activePhotoIndex];
       const url = profilePhotoShareUrl(profileName, citySelect.value || selectedCity(), activePhotoIndex);
+      const restore = navigator.share ? window.MyDancrActionFeedback?.captureMediaPosition?.(statusTarget) : null;
       if (statusTarget) statusTarget.textContent = "";
       try {
         if (navigator.share) {
@@ -172,6 +173,8 @@
       } catch (error) {
         if (error?.name === "AbortError") return;
         if (statusTarget) statusTarget.textContent = "Unable to share this photo.";
+      } finally {
+        restore?.();
       }
     }
 

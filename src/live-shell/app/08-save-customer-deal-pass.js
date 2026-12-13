@@ -136,6 +136,7 @@
 
     function captureClubDealOverlayReturnContext(triggerButton = null) {
       clubDealOverlayReturnContext = {
+        restoreMediaPosition: window.MyDancrActionFeedback?.captureMediaPosition?.(triggerButton),
         windowScrollY: window.scrollY || 0,
         resultsScrollTop: results?.scrollTop || 0,
         focusTarget: triggerButton instanceof HTMLElement
@@ -153,6 +154,7 @@
       const restorePosition = () => {
         if (results) results.scrollTop = returnContext.resultsScrollTop || 0;
         window.scrollTo({ top: returnContext.windowScrollY || 0, left: 0, behavior: "auto" });
+        returnContext.restoreMediaPosition?.();
       };
       requestAnimationFrame(() => {
         restorePosition();

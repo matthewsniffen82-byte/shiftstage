@@ -173,7 +173,28 @@
     dismissCurrent = remove;
   }
 
-  const api = { show, dismiss, goingTap, goingConfirmed, mediaLike, videoHeart, videoTap: mediaTap, profileMediaTap };
+  // Several photos can be visible at once. Anchor to the card that owns the
+  // action, including its partial offset, rather than the feed's active index.
+  function captureMediaPosition(target) {
+    const card = target?.closest?.("[data-profile-photo-viewer-index], [data-profile-tv-viewer-index], [data-profile-media-viewer-index], .home-tv-feed-slide");
+    if (!card?.isConnected || !card.parentElement) return;
+    const feed = card.parentElement;
+    const win = card.ownerDocument.defaultView;
+    const playbackId = card.dataset.playbackId;
+    const pageFeed = () => card.classList.contains("home-tv-feed-slide") &&
+      !feed.classList.contains("is-fullscreen-feed") &&
+      (card.ownerDocument.fullscreenElement || card.ownerDocument.webkitFullscreenElement) !== feed;
+    const top = () => card.getBoundingClientRect().top - (pageFeed() ? 0 : feed.getBoundingClientRect().top);
+    const savedTop = top();
+    return () => {
+      // A closed viewer or a recycled TV slide must never pull the user back.
+      if (!card.isConnected || card.parentElement !== feed || card.dataset.playbackId !== playbackId || !card.getClientRects().length) return;
+      const delta = top() - savedTop;
+      if (Math.abs(delta) > .5) (pageFeed() ? win : feed).scrollBy({ top: delta, behavior: "instant" });
+    };
+  }
+
+  const api = { show, dismiss, goingTap, goingConfirmed, mediaLike, videoHeart, videoTap: mediaTap, profileMediaTap, captureMediaPosition };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (typeof window !== "undefined") window.MyDancrActionFeedback = api;
 })();
