@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import vm from "node:vm";
 import postcss from "postcss";
+import sharp from "sharp";
 
 const read = path => readFileSync(new URL("../" + path, import.meta.url), "utf8");
 const css = postcss.parse(read("public/dancer-profile-details.css"));
@@ -20,6 +21,22 @@ function value(rule, property) {
   assert.ok(declaration, "Missing " + property + " on " + rule.selector);
   return declaration.value;
 }
+
+test("dimmed Android restores the Working now fill without filtering the text or dot", async () => {
+  const badge = findRule(/\.schedule-live > \.profile-schedule-primary, \.profile-working-destination > \.profile-live-state\)$/);
+  assert.match(value(badge, "background"), /var\(--dancr-color-background\) linear-gradient/);
+  const media = badge.nodes.find(node => node.params === "screen and (forced-colors: none)");
+  const correction = media.nodes.find(node => node.selector === "&:where(html[data-android-dimmed] *)");
+  assert.deepEqual(correction.nodes.map(node => node.prop), ["background-image"]);
+  const png = value(correction, "background-image").match(/base64,([^"]+)/)[1];
+  const pixel = await sharp(Buffer.from(png, "base64")).raw().toBuffer();
+  const tokens = read("public/dancr-brand-tokens.v1.css");
+  const rgb = name => Buffer.from(tokens.match(new RegExp("--dancr-color-" + name + ": #([a-f0-9]{6});"))[1], "hex");
+  const live = rgb("live");
+  const tint = Number(value(badge, "--profile-working-pill-tint").match(/(\d+)%/)[1]) / 100;
+  const face = rgb("background").map((channel, i) => Math.round(channel * (1 - tint) + live[i] * tint));
+  assert.deepEqual(pixel.map(channel => channel / 2), face);
+});
 
 test("Going keeps both the calendar and saved check icon-only between confirmations", () => {
   const shell = read("src/live-shell/app/07-shift-window-for-date.js") +

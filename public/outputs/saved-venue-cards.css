@@ -166,7 +166,7 @@
     .home-tv-feed-venue svg, .profile-media-venue svg, .ir-dancer-venue svg,
     .city-picker-trigger-icon, .home-city-select-icon, #locationBtn svg, .tv-card-venue-line svg,
     .profile-directions-button svg, [data-action-icon="pin"], [data-action-icon="pin"] *
-  ))){color-scheme:only dark !important;color:var(--dancr-color-brand-primary) !important;stroke:currentColor !important;-webkit-text-fill-color:currentColor !important;filter:none !important}#customer-dashboard :is(html body.dancr-button-system :where(
+  ))){color-scheme:only dark !important;color:var(--dancr-color-brand-primary) !important;stroke:currentColor !important;-webkit-text-fill-color:currentColor !important;filter:var(--profile-pin-filter, none) !important}#customer-dashboard :is(html body.dancr-button-system :where(
     .home-venue-discovery-operating-status.is-open,
     .venue-profile-hours[data-operating-state="open"] > strong
   ), :where(html body.dancr-button-system :where(

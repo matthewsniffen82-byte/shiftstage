@@ -90,6 +90,14 @@ test('Android profile pins retain their SVG outlines and the exact brand color o
   assert.deepEqual(positions, { '.profile-venue-destination': 'center', ':is(.profile-primary-directions, .profile-media-venue)': 'right' });
   const background = rule.nodes.find(decl => decl.prop === 'background').value;
   assert.match(background, /var\(--profile-pin-position, left\) center \/ 300% 100% no-repeat/);
+  const correction = rule.nodes.find(node => node.selector === '&:where(html[data-android-dimmed] *)');
+  assert.ok(correction.nodes.some(node => node.prop === '--profile-pin-filter' && node.value === 'brightness(2)'));
+  const shared = postcss.parse(readFileSync('public/dancr-palette.v1.css', 'utf8'));
+  const filters = [];
+  shared.walkDecls('filter', decl => {
+    if (decl.parent.selector.includes('.profile-venue-destination svg')) filters.push(decl.value);
+  });
+  assert.deepEqual(filters, ['var(--profile-pin-filter, none)']);
   const png = Buffer.from(background.match(/base64,([^"]+)/)[1], 'base64');
   const { data, info } = await sharp(png).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
   assert.deepEqual([info.width, info.height], [216, 72]);

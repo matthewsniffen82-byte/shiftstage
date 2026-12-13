@@ -305,6 +305,14 @@ html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profil
   font-weight: 700 !important;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06) !important;
   text-shadow: none !important;
+
+  /* Samsung darkens the gradient and halves background images. Encode the
+     blended green face (#0f2918) at double intensity, leaving the dot and text alone. */
+  @media screen and (forced-colors: none) {
+    &:where(html[data-android-dimmed] *) {
+      background-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADElEQVQImWOQCzIAAAEyAKFCu8+lAAAAAElFTkSuQmCC") !important;
+    }
+  }
 }
 
 html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profile-shell).profile-split-layout.profile-split-layout.profile-split-layout[data-profile-layout="portrait-details"] :is(.schedule-live > .profile-schedule-primary, .profile-working-destination > .profile-live-state)::before {

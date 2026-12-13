@@ -1016,7 +1016,7 @@
     color: var(--dancr-color-brand-primary) !important;
     stroke: currentColor !important;
     -webkit-text-fill-color: currentColor !important;
-    filter: none !important;
+    filter: var(--profile-pin-filter, none) !important;
   }
   html body.dancr-button-system :where(
     .venue-embed-working h1, .venue-embed-location-count, #venue-count,
