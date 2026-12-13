@@ -1496,9 +1496,6 @@ html body.dancr-button-system > .app main.stack > .hero.reference-hero.uploaded-
   border-radius: 0 !important;
   margin-block: 0 10px !important;
 }
-html body.discovery-hero-collapsed.dancr-button-system > .app main.stack > .hero.reference-hero.uploaded-hero-ready {
-  display: none !important;
-}
 
 /* City stays visible; the existing filter toggle reveals the advanced controls. */
 html body.dancr-button-system > .app main.stack > .home-discovery-controls {

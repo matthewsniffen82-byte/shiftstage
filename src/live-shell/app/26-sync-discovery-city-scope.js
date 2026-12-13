@@ -78,7 +78,6 @@
       syncCityPickerSelection(citySelect.value);
       closeCityPicker(true);
       if (changed) citySelect.dispatchEvent(new Event("change", { bubbles: true }));
-      else document.body.classList.add("discovery-hero-collapsed");
     }
 
     if (cityPickerField && citySelectButton && citySelectPanel) {
@@ -148,7 +147,6 @@
     });
 
     citySelect.addEventListener("change", () => {
-      document.body.classList.add("discovery-hero-collapsed");
       userLocationOutsideMarkets = false;
       userLocation = null;
       syncCityPickerSelection(citySelect.value);
@@ -394,7 +392,6 @@
         userLocation = requestedLocation;
         userLocationOutsideMarkets = false;
         citySelect.value = nearestMarket.city;
-        document.body.classList.add("discovery-hero-collapsed");
         closeCityPicker(true);
         tonightExpanded = false;
         dancersExpanded = false;

@@ -63,19 +63,24 @@ test("landing clamps at the page start, skips detached controls, and falls back 
   assert.equal(fallback.calls[0].top, 702);
 });
 
-test("switching destinations or choosing the current city hides the hero until Home is requested", async () => {
+test("the hero stays in the page across city selections and tab switches, and Home scrolls back to it", async () => {
   const shell = await readFile(new URL("../outputs/index.html", import.meta.url), "utf8");
   const css = await readFile(new URL("../public/dancr-ui-consistency.v1.css", import.meta.url), "utf8");
-  assert.match(css, /body\.discovery-hero-collapsed[^{}]*> \.hero\.reference-hero\.uploaded-hero-ready \{\s*display: none !important;\s*\}/);
+  assert.match(shell, /<section class="hero reference-hero uploaded-hero-ready">/);
+  assert.doesNotMatch(css, /discovery-hero-collapsed/);
+  assert.doesNotMatch(shell, /classList\.(?:add|toggle)\(["']discovery-hero-collapsed["']/);
   const classes = new Set();
+  const changes = [], scrolls = [];
   const noop = () => {};
   const context = vm.createContext({
     activeTab: "dancers", homeDestinationOrder: ["dancers", "tv", "venues"],
     dancerDirectoryFilters: ["now", "not_now"], dancerDirectoryFilter: "now",
     profileBackdrop: { classList: { contains: () => false } }, homeBottomTv: null,
-    citySelect: { value: "Vegas", options: [{ value: "Vegas" }] }, userLocationOutsideMarkets: false,
+    Event, citySelect: { value: "Vegas", options: [{ value: "Vegas" }, { value: "Boise" }],
+      dispatchEvent: event => changes.push(event.type) }, userLocationOutsideMarkets: false,
     document: { body: { classList: { add: name => classes.add(name), remove: name => classes.delete(name) } }, querySelectorAll: () => [] },
-    window: { requestAnimationFrame: noop }, selectedCity: () => "Vegas", homeDiscoveryFeedUsesInlineLayout: () => true,
+    window: { requestAnimationFrame: fn => fn(), scrollTo: value => scrolls.push(value.top) },
+    selectedCity: () => context.citySelect.value, homeDiscoveryFeedUsesInlineLayout: () => true,
     loadLiveDiscovery: noop, deactivateHomeTvFeed: noop, deactivateHomeDiscoveryFeed: noop,
     syncHomeDestinationLocation: noop, render: noop, closeCityPicker: noop, syncCityPickerSelection: noop,
   });
@@ -83,21 +88,17 @@ test("switching destinations or choosing the current city hides the hero until H
     const start = shell.indexOf(`    function ${name}(`);
     vm.runInContext(shell.slice(start, shell.indexOf("\n    }", start) + 6), context);
   }
-  const collapsed = () => classes.has("discovery-hero-collapsed");
-  context.activateHomeDestination("dancers", { scroll: false });
-  assert.equal(collapsed(), false);
   context.applyCityPickerSelection("Missing");
-  assert.equal(collapsed(), false);
   context.applyCityPickerSelection("Vegas");
-  assert.equal(collapsed(), true);
-  context.returnToHomeDiscoveryMain();
-  assert.equal(collapsed(), false);
-  for (const next of ["tv", "venues"]) {
+  assert.deepEqual(changes, []);
+  context.applyCityPickerSelection("Boise");
+  assert.deepEqual(changes, ["change"]);
+  assert.equal(context.citySelect.value, "Boise");
+  for (const next of ["tv", "venues", "dancers"]) {
     context.activateHomeDestination(next, { scroll: false });
-    assert.equal(collapsed(), true);
-    context.returnToHomeDiscoveryMain();
-    assert.equal(collapsed(), false);
+    assert.equal(context.activeTab, next);
+    assert.equal(classes.has("discovery-hero-collapsed"), false);
   }
-  assert.match(shell, /citySelect\.addEventListener\("change", \(\) => \{\s*document\.body\.classList\.add\("discovery-hero-collapsed"\)/);
-  assert.match(shell, /citySelect\.value = nearestMarket\.city;\s*document\.body\.classList\.add\("discovery-hero-collapsed"\)/);
+  context.returnToHomeDiscoveryMain();
+  assert.deepEqual(scrolls, [0]);
 });

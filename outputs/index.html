@@ -64620,7 +64620,6 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
     function returnToHomeDiscoveryMain() {
       if (profileBackdrop.classList.contains("show")) return false;
       activateHomeDestination("dancers", { dancerFilter: "now", scroll: false });
-      document.body.classList.remove("discovery-hero-collapsed");
       window.requestAnimationFrame(() => {
         window.scrollTo({ top: 0, left: 0, behavior: "smooth" });
       });
@@ -69514,7 +69513,6 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
 
     function activateHomeDestination(nextTab, options = {}) {
       if (!homeDestinationOrder.includes(nextTab)) return false;
-      if (nextTab !== activeTab) document.body.classList.add("discovery-hero-collapsed");
       const previousDestinationIndex = homeDestinationOrder.indexOf(activeTab);
       const nextDestinationIndex = homeDestinationOrder.indexOf(nextTab);
       const transitionDirection = Math.sign(nextDestinationIndex - previousDestinationIndex);
@@ -69866,7 +69864,6 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       syncCityPickerSelection(citySelect.value);
       closeCityPicker(true);
       if (changed) citySelect.dispatchEvent(new Event("change", { bubbles: true }));
-      else document.body.classList.add("discovery-hero-collapsed");
     }
 
     if (cityPickerField && citySelectButton && citySelectPanel) {
@@ -69936,7 +69933,6 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
     });
 
     citySelect.addEventListener("change", () => {
-      document.body.classList.add("discovery-hero-collapsed");
       userLocationOutsideMarkets = false;
       userLocation = null;
       syncCityPickerSelection(citySelect.value);
@@ -70182,7 +70178,6 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         userLocation = requestedLocation;
         userLocationOutsideMarkets = false;
         citySelect.value = nearestMarket.city;
-        document.body.classList.add("discovery-hero-collapsed");
         closeCityPicker(true);
         tonightExpanded = false;
         dancersExpanded = false;
