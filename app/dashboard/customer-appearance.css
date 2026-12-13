@@ -112,6 +112,17 @@
     padding-bottom: 10px !important;
     border-color: var(--dash-divider) !important;
   }
+  #customer-saved-deals .customer-empty-state {
+    padding: 8px 0 !important;
+    text-wrap: balance;
+  }
+  #customer-saved-deals .customer-empty-state > svg { width: 28px; height: 28px; }
+  #customer-saved-deals :is(.customer-empty-state strong, .saved-deal-view) { color: #fff !important; }
+  #customer-saved-deals :is(.customer-empty-state > svg, .customer-empty-state p, .saved-deal-privacy-note,
+    .saved-deal-icon, .saved-deal-venue, .saved-deal-bookmark:not(.unavailable) .saved-deal-availability) {
+    color: #c4c4c4 !important;
+  }
+  #customer-saved-deals .customer-empty-state > a { margin-top: 4px; }
   .customer-followed-dancer-tile, .customer-saved-card-grid .club-brand-card {
     border-radius: var(--dash-inset) !important;
     box-shadow: none !important;

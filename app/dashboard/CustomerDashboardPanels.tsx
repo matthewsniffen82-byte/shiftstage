@@ -923,7 +923,7 @@ function CustomerDealPassPanel({
         </div>
         <strong>{savedDeals.length}</strong>
       </div>
-      <p className="saved-deal-privacy-note">Saved deals are private bookmarks. Saving does not reserve, select, or redeem an offer.</p>
+      {savedDeals.length > 0 ? <p className="saved-deal-privacy-note">Saved deals are private bookmarks. Saving does not reserve, select, or redeem an offer.</p> : null}
       <div className="saved-deal-list saved-deal-bookmarks">
         {savedDeals.map((item) => (
           <article className={`saved-deal-item saved-deal-bookmark${item.deviceOnly || item.deal.isActive ? "" : " unavailable"}`} key={item.dealId}>
@@ -952,9 +952,10 @@ function CustomerDealPassPanel({
         ))}
         {accountSavedUnavailable ? <p role="status">Account saves could not be loaded. Any deals saved on this device are shown here. Try loading your saved activity again above.</p> : null}
         {!savedDeals.length && !accountSavedUnavailable ? (
-          <div className="customer-empty-state">
+          <div className="customer-empty-state compact">
+            <CustomerDashboardIcon section="customer-saved-deals" />
             <strong>No saved Club Deals yet</strong>
-            <p>Save an offer from a club or dancer profile and it will appear here without redeeming it.</p>
+            <p>Save offers from club or dancer profiles for later.</p>
             <Link href={homeDiscoveryHref("venues")}>Browse Club Deals</Link>
           </div>
         ) : null}
