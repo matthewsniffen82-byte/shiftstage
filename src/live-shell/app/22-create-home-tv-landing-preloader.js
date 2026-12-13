@@ -803,7 +803,7 @@
           const venue = venueReference ? resolveVenueByName(venueReference, city) : null;
           if (venueReference && !venue) { showToast("Club profile unavailable"); return; }
           const analyticsContext = venue ? venueInteractionContext(shareTrigger) : null;
-          const label = venue ? "Copy club link" : "Copy profile link";
+          const label = venue ? "Copy link" : "Copy profile link";
           copyButton.disabled = true;
           copyButton.setAttribute("aria-busy", "true");
           setShareButtonState(shareTrigger, "copying");
@@ -850,11 +850,11 @@
       overlay.copyOperation = null;
       copyButton.disabled = false;
       copyButton.setAttribute("aria-busy", "false");
-      copyButton.innerHTML = actionButtonLabel("copy", isVenue ? "Copy club link" : "Copy profile link");
+      copyButton.innerHTML = actionButtonLabel("copy", isVenue ? "Copy link" : "Copy profile link");
       overlay.querySelector("[data-close-profile-share-choice]").setAttribute("aria-label", isVenue ? "Close club sharing" : "Close profile sharing");
       document.getElementById("profileShareChoiceTitle").textContent = `${safeProfileName} on MyDancr`;
       document.getElementById("profileShareChoiceSubtitle").textContent = isVenue
-        ? "Share this club page, copy its link, or show a QR code. Show your Club Deal admission pass to club staff for scanning."
+        ? "Share this club’s page with friends using a link or QR code."
         : "Share this public profile, copy its link, or show a QR code. Show your Club Deal admission pass to club staff for scanning.";
       overlay.hidden = false;
       overlay.classList.add("show");
@@ -926,7 +926,13 @@
       status.hidden = false;
       status.textContent = "Loading QR code…";
       retry.hidden = true;
-      image.onload = () => { image.style.visibility = "visible"; status.hidden = true; };
+      image.onload = () => {
+        image.style.visibility = "visible";
+        status.textContent = overlay.dataset.qrKind === "venue"
+          ? "This QR code opens the club page. For admission, use your Club Deal pass."
+          : "";
+        status.hidden = !status.textContent;
+      };
       image.onerror = () => {
         image.style.visibility = "hidden";
         status.textContent = "QR code unavailable. Try again or copy your link.";
@@ -1031,7 +1037,7 @@
         url: venueShareUrl(venue, city),
         kicker: "Club QR",
         title: venue.name,
-        subtitle: `No account needed. Scan to open ${venue.name}'s verified MyDancr club page.`,
+        subtitle: "No account needed.",
         imageAlt: `QR code for ${venue.name} club page`,
         openLabel: "Open club",
         kind: "venue",
