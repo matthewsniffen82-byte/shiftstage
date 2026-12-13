@@ -9,6 +9,7 @@ import * as clubMedia from '../src/lib/dancr/club-media-status.ts';
 import { dancerAvatarPreview } from '../app/dashboard/dancer-avatar-preview.ts';
 import { dancerMainPhotoSelection } from '../app/dashboard/dancer-main-photo-selection.ts';
 import { mergeMediaLibraryItems } from '../app/dashboard/media-library-items.ts';
+import { isMediaProcessing } from '../app/dashboard/media-preparation-progress.ts';
 import { dancerMediaRequirementHint, dancerMissingMedia, dancerSubmissionMedia, dancerSubmissionVideoCount } from '../src/lib/dancr/dancer-submission-media.ts';
 
 // Component event/effect tests; no browser, server, network, or production data.
@@ -41,6 +42,7 @@ function harness(file, props, { valid = true, save = async () => true, hash = ''
     './dancer-avatar-preview': { dancerAvatarPreview },
     './dancer-main-photo-selection': { dancerMainPhotoSelection },
     './media-library-items': { mergeMediaLibraryItems },
+    './media-preparation-progress': { isMediaProcessing },
     '@/src/lib/dancr/media-limits': mediaLimits,
     '@/src/lib/dancr/media-review-label': mediaReview,
     '@/src/lib/dancr/dancer-submission-media': { dancerMediaRequirementHint, dancerMissingMedia, dancerSubmissionVideoCount, dancerSubmissionMedia: (profile,ids) => dancerSubmissionMedia({ ...profile,

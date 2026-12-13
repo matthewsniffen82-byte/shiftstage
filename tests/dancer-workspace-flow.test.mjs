@@ -220,6 +220,7 @@ test('the generated avatar stays editable in the same setup form',()=>{
  assert.equal(control.props.open,false);
  assert.equal(walk(control).find(n=>n.type==='img').props.src,'/face.jpg');
  assert.match(textContent(control),/Edit main photo & avatar/);
+ assert.equal(textContent(walk(control).find(n=>n.props.className==='dancer-photo-guidance')), 'Shown on your dancer card and public profile.');
  assert.equal(f.setup().ready,true);
 });
 

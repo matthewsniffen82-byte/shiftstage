@@ -112,6 +112,7 @@ test('pending avatar stays a preview and cannot expose the crop action in the ph
 test('setup avatar waits for submission before announcing approval is pending',()=>{
   const selectedClubMedia={statuses:[],error:''};
   const ui=fixture({onboarding:true,empty:true,selectedClubMedia,pending:[{id:'main',is_primary:true,status:'pending_review',avatarPreviewUrl:'/preview.jpg'}]});
+  assert.ok(ui.nodes().some(n=>n.props.children==='Automatically created from your main photo. Doesn’t count toward your 3 required photos.'));
   const awaiting=()=>ui.nodes().some(n=>n.props.children==='Awaiting approval.');
   assert.equal(awaiting(),false);
   selectedClubMedia.submissionDrafts=[{id:'main',kind:'photo'}];ui.update({});

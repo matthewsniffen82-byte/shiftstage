@@ -110,7 +110,9 @@ export function DancerAvatarPanel({ compact = false, menuOnly = false, onboardin
       </button>
     </div>
     <div className="dancer-avatar-upload-controls">
-      <p>{`Automatically created from your main photo. Doesn’t count toward the ${MIN_DANCER_ONBOARDING_PHOTOS} photos.`}</p>
+      <p>{onboarding
+        ? `Automatically created from your main photo. Doesn’t count toward your ${MIN_DANCER_ONBOARDING_PHOTOS} required photos.`
+        : `Automatically created from your main photo. Doesn’t count toward the ${MIN_DANCER_ONBOARDING_PHOTOS} photos.`}</p>
       {clubRejection ? <p className="dancer-media-rejection-help">Update your main photo for club approval.</p>
         : checkingSubmission || clubAvatarState === "draft" ? null
         : pendingMain && preview.needsAvatarRefresh ? <p>Preparing your avatar…</p>

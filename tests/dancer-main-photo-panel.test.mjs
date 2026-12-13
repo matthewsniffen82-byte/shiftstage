@@ -71,6 +71,7 @@ function fixture(profile = {}, result, { confirm = true, removeFails = false, cl
     get button() { return nodes().find(node => node.type === "button" && !node.props.className?.includes('dancer-photo-edit-target')); },
     get target() { return nodes().find(node => node.props.className?.includes('dancer-photo-edit-target')); },
     get controls() { return nodes().find(node => node.type === 'PhotoControls'); },
+    get actions() { return nodes().filter(node => node.type === 'button' && !node.props.className?.includes('dancer-photo-edit-target')); },
     get choices() { return nodes().filter(node => node.type === 'ChooseMain'); },
     tapPhoto() { this.target.props.onClick(); render(); },
     connectInput(click) { nodes().find(node => node.type === 'input').props.ref.current = { click }; },
@@ -315,6 +316,39 @@ test('a draft main photo stays editable until the shared batch is submitted', as
   assert.equal(ui.target.props.disabled, true);
 });
 
+test('signup offers direct replacement and a single confirmed removal for a draft main photo', async () => {
+  const selectedClubMedia = { statuses: [], submissionDrafts: [{ id: pending.id, kind: 'photo' }] };
+  for (const confirm of [false, true]) {
+    const ui = fixture({ pending_photo_reviews: [pending] }, undefined, { onboarding: true, selectedClubMedia, confirm });
+    assert.equal(ui.controls, undefined);
+    assert.deepEqual(ui.actions.map(button => button.props.children), ['Replace photo', 'Remove photo']);
+    let pickerOpens = 0;
+    ui.connectInput(() => { pickerOpens++; });
+    ui.button.props.onClick();
+    ui.tapPhoto();
+    assert.equal(pickerOpens, 2);
+    await ui.remove();
+    assert.deepEqual(ui.deletes, confirm ? [{ photoId: pending.id }] : []);
+    assert.equal(ui.image?.props.src, confirm ? undefined : pending.previewUrl);
+  }
+});
+
+test('signup keeps approved photo tools and offers Cancel during replacement', async () => {
+  let finish;
+  const ui = fixture({ dancer_photos: [main, { ...main, id: 'other', is_primary: false }] },
+    new Promise(resolve => { finish = resolve; }), { onboarding: true });
+  assert.ok(ui.crop);
+  assert.equal(ui.choices.length, 1);
+  await ui.upload();
+  assert.deepEqual(ui.actions.map(button => button.props.children), ['Cancel']);
+  assert.equal(ui.uploads[0][1].replacementPhotoId, main.id);
+  ui.cancel();
+  finish(null);
+  await ui.settle();
+  assert.equal(ui.image.props.src, main.imageUrl);
+  assert.ok(ui.crop);
+});
+
 test('setup main photo follows the current batch without a conflicting saved hint',()=>{
  const selectedClubMedia={error:'',statuses:[],filterToClub:false};
  const ui=fixture({pending_photo_reviews:[pending]},undefined,{selectedClubMedia,onboarding:true});
@@ -323,8 +357,12 @@ test('setup main photo follows the current batch without a conflicting saved hin
  assert.equal(ui.badge,'Ready for review');assert.equal(ui.draftHint,undefined);
  selectedClubMedia.submissionDrafts=[];ui.update({pending_photo_reviews:[pending]});
  assert.equal(ui.badge,'Awaiting approval');
+ assert.equal(ui.target.props.disabled,true);
+ assert.deepEqual(ui.actions.map(button=>button.props.children),['Remove photo']);
  ui.update({pending_photo_reviews:[{...pending,status:'moderation_error'}]});
  assert.equal(ui.badge,'Review delayed');
+ assert.ok(ui.reviewRetry);
+ assert.equal(ui.button.props.children,'Replace photo');
 });
 
 test('the full editor retains its draft and pending labels',()=>{
