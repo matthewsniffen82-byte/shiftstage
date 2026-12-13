@@ -2,6 +2,11 @@ import assert from "node:assert/strict";
 import { readFile } from "./helpers/dashboard-test-fs-promises.mjs";
 import test from "node:test";
 
+const [nightStyles, savedStyles, surfaces, tokens, backButton] = await Promise.all([
+  "dashboard/customer-night.css", "dashboard/customer-appearance.css", "components/dashboard-surfaces.css",
+  "components/dashboard-tokens.css", "components/DashboardCloseButton.tsx",
+].map(path => readFile(new URL("../app/" + path, import.meta.url), "utf8")));
+
 const [dashboard, customerService, favoritesRoute, venueFollowsRoute, directionsRoute, customerPage, savedRoute, dealSavesRoute, dealSaveClient, clubDealCard, dealSaveMigration] = await Promise.all([
   readFile(new URL("../app/dashboard/DashboardClient.tsx", import.meta.url), "utf8"),
   readFile(new URL("../src/lib/dancr/customer.ts", import.meta.url), "utf8"),
@@ -63,25 +68,27 @@ test("followed dancers and clubs are grouped by city without location-based dist
   assert.match(dashboard, /function groupFollowedVenuesByCity[\s\S]*?left\.venue\?\.name[\s\S]*?right\.venue\?\.name[\s\S]*?customerDashboardCollator\.compare\(left\.city, right\.city\)/);
   assert.match(dashboard, /customer-followed-city-list[\s\S]*?customer-followed-city-heading[\s\S]*?customer-saved-card-grid customer-followed-dancer-grid/);
   assert.match(dashboard, /followedVenueCityGroups\.map[\s\S]*?customer-followed-city-heading[\s\S]*?group\.follows\.length === 1 \? "club" : "clubs"/);
-  assert.match(dashboard, /\.customer-followed-dancer-grid \{ grid-template-columns: repeat\(3, minmax\(0, 1fr\)\)/);
-  assert.match(dashboard, /\.customer-followed-dancer-tile \{[^}]*aspect-ratio: 1 \/ 1\.68;[^}]*border: 1px solid rgba\(192,132,255,\.34\)/);
-  assert.match(dashboard, /\.customer-followed-dancer-tile > \.customer-saved-card-image \{[^}]*position: absolute;[^}]*height: 100%;[^}]*object-fit: cover;/);
+  assert.match(nightStyles, /\.customer-followed-dancer-grid \{[^}]*grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
+  assert.match(nightStyles, /\.customer-followed-dancer-tile \{[^}]*aspect-ratio:9\/16;[^}]*overflow:hidden;[^}]*outline:1px solid/);
+  assert.match(nightStyles, /\.customer-followed-dancer-tile>\.customer-saved-card-image \{[^}]*position:absolute;[^}]*height:100%;[^}]*object-fit:cover;/);
   assert.doesNotMatch(dashboard, /navigator\.geolocation\.getCurrentPosition|customerVenueDistance|Refresh distance|Show distance|Distances updated from your current location/);
 });
 
-test("customer dashboard uses compact electric-violet hierarchy without duplicate saved-section headers", () => {
+test("guest Saved panels share the VIP Alerts card treatment without duplicate section headers", () => {
   assert.match(dashboard, /id="customer-followed-dancers" hidden=\{savedFilter !== "dancers"\}/);
   assert.match(dashboard, /id="customer-followed-clubs" hidden=\{savedFilter !== "clubs"\}/);
   assert.doesNotMatch(dashboard, /<span>Your people<\/span>|<span>Your clubs<\/span>|className="customer-section-count"/);
   assert.match(dashboard, /function CustomerFollowedDancersPanel[\s\S]*?<div className="customer-saved-panel"/);
   assert.match(dashboard, /function CustomerFollowedClubsPanel[\s\S]*?<div className="customer-saved-panel"/);
-  assert.match(dashboard, /\.dashboard-shell-customer \{ --mydancr-customer-accent: #a970ff;/);
-  assert.match(dashboard, /\.customer-dashboard-primary-links a > strong \{[^}]*height: 24px;[^}]*border-radius: 999px;[^}]*background: #6d28d9/);
-  assert.match(dashboard, /\.customer-followed-dancer-status\.is-working \{ color: #6ee7a6;/);
-  assert.match(dashboard, /\.customer-followed-dancer-status\.is-upcoming \{ color: var\(--mydancr-customer-accent\)/);
-  assert.match(dashboard, /\.dashboard-shell-customer \.venue-dashboard-section-badge \{[^}]*min-width: 28px;[^}]*background: rgba\(109,40,255,\.3\)/);
-  assert.match(dashboard, /\.customer-saved-card \.customer-card-actions \{ display: grid !important; grid-template-columns: repeat\(2, minmax\(0, 1fr\)\); \}/);
-  assert.match(dashboard, /@media \(max-width: 620px\) \{[\s\S]*?\.dashboard-shell-customer \.venue-dashboard-section > summary \{ min-height: 78px; grid-template-columns: minmax\(0,1fr\) auto auto;/);
+  const panel = surfaces.match(/\.vip-updates \.notification-panel,\s*#customer-view-saved :is\(\.customer-saved-panel, \.saved-deal-panel\) \{([^}]*)\}/)?.[1] || "";
+  assert.match(panel, /padding: 16px/);
+  assert.match(panel, /border: 1px solid var\(--dash-divider\)/);
+  assert.match(panel, /border-radius: var\(--dash-radius\)/);
+  assert.match(panel, /background: var\(--dash-card\)/);
+  assert.match(tokens, /--dash-radius: 16px/);
+  assert.match(savedStyles, /\.customer-followed-city-heading span[^{}]*\{[^}]*white-space: nowrap/);
+  assert.match(nightStyles, /\.customer-followed-dancer-status\.is-working \{ color:var\(--dancr-color-success\)/);
+  assert.match(nightStyles, /\.customer-followed-dancer-status:is\(\.is-upcoming,\.is-quiet\) \{ color:/);
 });
 
 test("followed dancer tiles keep the profile link separate from their unfollow button", () => {
@@ -202,14 +209,17 @@ test("customer action endpoints reject malformed identifiers and oversized attri
 });
 
 test("customer dashboard remains touch-friendly and responsive without owning the global bottom navigation", () => {
-  assert.match(dashboard, /@media \(max-width: 620px\)[\s\S]*?\.customer-dashboard-primary-links \{ grid-template-columns: repeat\(2/);
-  assert.match(dashboard, /\.customer-card-actions a, \.customer-card-actions button, \.customer-empty-state a \{ min-height: 42px;/);
-  assert.match(dashboard, /@media \(max-width: 520px\)[\s\S]*?\.dashboard-head-row \{ gap: 10px; \}/);
+  assert.match(nightStyles, /\.customer-workspace-nav \{[^}]*grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);
+  assert.match(nightStyles, /\.customer-card-actions a,\.customer-card-actions button,\.customer-empty-state a[^}]*min-height:44px/);
+  assert.match(tokens, /@media \(max-width: 720px\)[\s\S]*?--dash-nav-height: 68px/);
+  assert.match(savedStyles, /--saved-toolbar-top: calc\([^;]+var\(--dash-nav-height\)/);
+  assert.match(savedStyles, /@media \(min-height: 501px\)[\s\S]*?\.customer-saved-toolbar \{[^}]*position: sticky;[^}]*var\(--saved-toolbar-top\)[^}]*padding-block: 8px/);
   assert.doesNotMatch(dashboard, /GlobalMobileBottomNav|home-mobile-bottom-nav/);
 });
 
-test("customer dashboard close control matches the compact dancer-profile close style", () => {
-  assert.match(dashboard, /\.dashboard-shell-customer \.dashboard-head-row \{ grid-template-columns: minmax\(0, 1fr\) 36px; \}/);
-  assert.match(dashboard, /\.dashboard-shell-customer \.dashboard-close \{[^}]*width: 36px !important;[^}]*height: 36px !important;[^}]*border: 1px solid rgba\(226,232,240,\.22\) !important;[^}]*linear-gradient\(145deg,rgba\(49,47,59,\.96\),rgba\(19,19,25,\.94\)\) !important;/);
-  assert.match(dashboard, /\.dashboard-shell-customer \.dashboard-close svg \{ width: 15px !important; height: 15px !important; stroke-width: 1\.85; \}/);
+test("the guest dashboard keeps a labeled, round mobile back control", () => {
+  assert.match(backButton, /aria-label=\{label\}\s+className="dancr-home-back"/);
+  assert.match(surfaces, /\.dashboard-identity-back-row :is\(\.dancr-home-back[^}]*min-height: 44px[^}]*background: var\(--dash-raised\)/);
+  assert.match(surfaces, /@media \(max-width: 480px\)[\s\S]*?\.dancr-home-back\[aria-label\] \{[^}]*width: 44px[^}]*border-radius: 50%/);
+  assert.match(surfaces, /\.dancr-home-back > span\[aria-hidden\] \{[^}]*width: 20px[^}]*height: 20px/);
 });

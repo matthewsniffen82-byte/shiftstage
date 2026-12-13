@@ -77,6 +77,41 @@
     font-variant-numeric: tabular-nums;
   }
   .customer-saved-filters { padding: 4px; border-radius: 14px; background: var(--dash-card) !important; }
+  /* Keep a solid 8px gutter between the pinned rows, including under a preview banner. */
+  @media (min-height: 501px) {
+    #customer-view-saved {
+      --saved-toolbar-top: calc(max(var(--mydancr-preview-banner-offset, 0px), var(--mydancr-demo-banner-height, 0px), env(safe-area-inset-top, 0px)) + var(--dash-nav-height));
+      --saved-toolbar-space: 76px; /* 8px above the 52px filters and 16px below. */
+    }
+    #customer-view-saved .customer-saved-toolbar {
+      position: sticky;
+      top: var(--saved-toolbar-top);
+      z-index: 20;
+      margin-block: -8px;
+      padding-block: 8px;
+      background: var(--dancr-color-background);
+    }
+    #customer-view-saved:has(.customer-city-filter) { --saved-toolbar-space: 96px; }
+    @media (max-width: 700px) {
+      #customer-view-saved:has(.customer-city-filter) { --saved-toolbar-space: 160px; }
+    }
+    #customer-view-saved > [tabindex="-1"],
+    #customer-view-saved > [tabindex="-1"] :is(a, button, input, summary) {
+      scroll-margin-top: calc(var(--saved-toolbar-top) + var(--saved-toolbar-space)) !important;
+    }
+  }
+  #customer-view-saved :is(.customer-followed-city-heading span, .customer-saved-filters button span) {
+    color: #c4c4c4 !important;
+    white-space: nowrap;
+  }
+  .customer-followed-city-group { gap: 14px !important; }
+  /* The public feed reserves space for a bottom dock that is outside this card. */
+  #customer-followed-clubs .home-venue-discovery-feed { padding-bottom: 0 !important; }
+  .customer-followed-city-heading {
+    margin: 0 !important;
+    padding-bottom: 10px !important;
+    border-color: var(--dash-divider) !important;
+  }
   .customer-followed-dancer-tile, .customer-saved-card-grid .club-brand-card {
     border-radius: var(--dash-inset) !important;
     box-shadow: none !important;

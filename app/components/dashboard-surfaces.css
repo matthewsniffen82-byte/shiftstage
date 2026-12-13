@@ -109,7 +109,7 @@
   }
   :is(.customer-workspace-nav, .dancer-dashboard-nav, .venue-workspace-tabs, .vip-dashboard-nav, .admin-workspace-nav) > button {
     min-width: 0 !important;
-    min-height: 52px !important;
+    min-height: var(--dash-nav-height) !important;
     padding: 8px 4px !important;
     gap: 6px !important;
     border: 0 !important;
@@ -174,7 +174,6 @@
   }
   @media (max-width: 720px) {
     :is(.customer-workspace-nav, .dancer-dashboard-nav, .venue-workspace-tabs, .vip-dashboard-nav, .admin-workspace-nav) > button {
-      min-height: 68px !important;
       padding: 5px 2px !important;
       font-size: 13px !important;
       gap: 4px !important;
@@ -202,6 +201,15 @@
     font-weight: 600 !important;
   }
 
+  .vip-dashboard-shell .vip-updates .notification-panel,
+  #customer-view-saved :is(.customer-saved-panel, .saved-deal-panel) {
+    min-width: 0;
+    padding: 16px !important;
+    border: 1px solid var(--dash-divider) !important;
+    border-radius: var(--dash-radius) !important;
+    background: var(--dash-card) !important;
+    box-shadow: none !important;
+  }
   :is(.customer-surface, .customer-explore, .customer-night-disclosure, .customer-account-disclosure,
     .dancer-daily-card, .dancer-workspace-card, .venue-dashboard-section, .venue-auto-category,
     .venue-guest-list, .vip-dashboard-shell .vip-panel, .admin-shell .admin-panel,
