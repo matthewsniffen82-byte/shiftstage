@@ -109,7 +109,13 @@ for (const scenario of ['active', 'cancelled', 'empty']) test('guest dashboard p
 });
 for (const role of ['dancer', 'venue']) test(role + ' panels render after their dynamic modules resolve', async () => {
   const html = await renderDashboard(role, { account: { role, displayName: 'Module test' }, profile: { stageName: 'Module test', city: 'Las Vegas' } }, false);
-  assert.ok(html.includes(role === 'dancer' ? 'Profile setup' : 'Club Deals'));
+  if (role === 'dancer') {
+    assert.match(html, /id="dancer-onboarding-heading"[^>]*>Build your profile<\/h2>/);
+    assert.match(html, /role="progressbar" aria-label="Dancer signup"[^>]*aria-valuenow="2"/);
+    assert.doesNotMatch(html, /id="dancer-onboarding-nfc"/);
+  } else {
+    assert.ok(html.includes('Club Deals'));
+  }
   assert.ok(html.includes(role + '-dashboard'));
   assert.doesNotMatch(html, /Loading your dashboard/);
 });
