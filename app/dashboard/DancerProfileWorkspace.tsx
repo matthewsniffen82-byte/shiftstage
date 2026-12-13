@@ -457,6 +457,7 @@ export default function DancerProfileWorkspace({
           {clubCountsUnknown ? "Checking…" : photosReady ? `✓ ${submittedMedia.count} added`
             : galleryReady ? "Main photo needed" : `${submittedMedia.count}/${MIN_DANCER_ONBOARDING_PHOTOS} required`}
         </small></h4>}
+        {!showIdentityControls && !savedPhotoUploads.length && <small>Your first photo becomes your main photo and creates your avatar.</small>}
       {showIdentityControls && <details open={!onboarding || mainNeedsAttention} className="dancer-media-identity-controls" data-needs-attention={mainNeedsAttention || undefined}>
           <summary>
             {onboarding && avatarPreview.avatarUrl ? <span className="dancer-setup-avatar"><DancerPhotoPreview src={avatarPreview.avatarUrl} alt="Automatic avatar" style={{ objectPosition: avatarPreview.objectPosition }} /></span> : null}
@@ -488,7 +489,6 @@ export default function DancerProfileWorkspace({
         </fieldset>
         </details>}
         <div className="dancer-section-uploader">{photoContent}</div>
-        {!showIdentityControls && !savedPhotoUploads.length && <small>Your first photo becomes your main photo and creates your avatar.</small>}
       </section>
         </div>
         </DancerMediaPreviewContext.Provider>

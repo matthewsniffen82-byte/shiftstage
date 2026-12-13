@@ -195,10 +195,23 @@ test('setup renders details, the checklist and both upload grids with one parent
  f.props.draftIdentity.city='Las Vegas';
  assert.equal(f.message(),null,'the empty form already shows each minimum beside its section');
  assert.ok(!nodes.some(n=>n.props.className==='dancer-media-identity-controls'));
- assert.ok(nodes.some(n=>n.type==='small'&&/first photo becomes your main photo/.test(textContent(n))));
  assert.deepEqual(nodes.filter(n=>n.type==='small'&&n.props.role==='status').map(textContent),['0/3 required','0/1 required']);
  assert.equal(f.calls.includes('save'),false);
  for(const kind of ['photos','videos'])assert.equal(nodes.find(n=>n.props.id==='media-panel-'+kind).props.hidden,false);
+});
+
+test('first photo guidance sits between the Photos heading and grid until the main photo is uploaded',()=>{
+ const f=fixture({count:0,face:false});
+ const guidance='Your first photo becomes your main photo and creates your avatar.';
+ const section=()=>f.draw().find(n=>n.props.id==='dancer-profile-media-library');
+ const [heading,hint,uploader]=React.Children.toArray(section().props.children);
+ assert.equal(heading.type,'h4');
+ assert.match(textContent(heading),/^Photos/);
+ assert.equal(hint.type,'small');
+ assert.equal(textContent(hint),guidance);
+ assert.equal(uploader.props.className,'dancer-section-uploader');
+ f.props.profile.dancer_photos.push({id:'main',isPrimary:true,status:'pending',imageUrl:'/main.jpg'});
+ assert.equal(textContent(section()).includes(guidance),false);
 });
 
 test('the generated avatar stays editable in the same setup form',()=>{
