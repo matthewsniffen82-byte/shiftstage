@@ -78,12 +78,30 @@
 
   /* Main destinations share one visual scale, including the six admin tabs. */
   :is(.customer-workspace-nav, .dancer-dashboard-nav, .venue-workspace-tabs, .vip-dashboard-nav, .admin-workspace-nav) {
-    gap: 4px !important;
-    padding: 4px !important;
+    gap: 6px !important;
+    padding: 0 !important;
     border: 0 !important;
-    border-radius: var(--dash-radius) !important;
-    background: var(--dash-card) !important;
-    box-shadow: 0 4px 12px rgb(0 0 0 / 12%) !important;
+    border-radius: 0 !important;
+    background: var(--dancr-color-background) !important;
+    box-shadow: none !important;
+  }
+  /* Keep scrolling content out of the gutters while the navigation is pinned.
+     Older browsers use the page color at both positions. */
+  @supports (container-type: scroll-state) {
+    :is(.customer-workspace-nav, .dancer-dashboard-nav, .venue-workspace-tabs, .vip-dashboard-nav, .admin-workspace-nav) {
+      container-type: scroll-state;
+      background: transparent !important;
+    }
+    @container scroll-state(stuck: top) {
+      :is(.customer-workspace-nav, .dancer-dashboard-nav, .venue-workspace-tabs, .vip-dashboard-nav, .admin-workspace-nav)::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        background: var(--dancr-color-background);
+        pointer-events: none;
+      }
+    }
   }
   :is(.customer-workspace-nav, .dancer-dashboard-nav, .venue-workspace-tabs, .vip-dashboard-nav, .admin-workspace-nav) > button {
     min-width: 0 !important;
