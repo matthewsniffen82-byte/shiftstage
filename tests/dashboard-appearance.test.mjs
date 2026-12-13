@@ -38,6 +38,21 @@ test("dashboard paint wins over legacy important layers and stays out of the pub
   });
 });
 
+test("Help and Messages shares the dashboard refresh circle without an inset button", () => {
+  assert.match(read("components/DashboardHelp.tsx"), /<section[^>]+data-dashboard-messages/);
+  assert.match(tokens.toString(), /\[data-dashboard-messages\] \.mydancr-refresh-button/);
+  const rules = [];
+  shared.walkRules(/\.mydancr-refresh-button/, rule => {
+    if (rule.selector.includes(".dashboard-identity-back-row") && rule.selector.includes("[data-dashboard-messages]")) {
+      rules.push(rule.toString());
+    }
+  });
+  const css = rules.join("\n");
+  assert.match(css, /\.mydancr-refresh-button:not\(\.has-label\)\s*\{[^}]*border-radius: 50% !important/);
+  assert.match(css, /\.mydancr-refresh-button::before\s*\{[^}]*content: none !important/);
+  assert.match(css, /\.mydancr-refresh-button svg\s*\{[^}]*width: 21px[^}]*color: inherit !important/);
+});
+
 test("the VIP opening indicator is available before the lazy lounge component loads", () => {
   const entry = read("vip/VipClient.tsx");
   assert.match(entry, /dynamic\(\(\) => import\("\.\/VipDashboard"\)/);

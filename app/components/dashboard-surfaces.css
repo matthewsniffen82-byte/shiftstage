@@ -48,7 +48,8 @@
     color: var(--dash-main) !important;
   }
   .dashboard-identity-avatar .venue-dashboard-logo img { object-fit: contain !important; }
-  .dashboard-identity-back-row :is(.dancr-home-back, .mydancr-refresh-button, button[aria-haspopup="dialog"]) {
+  .dashboard-identity-back-row :is(.dancr-home-back, .mydancr-refresh-button, button[aria-haspopup="dialog"]),
+  [data-dashboard-messages] .mydancr-refresh-button {
     min-height: 44px !important;
     border-radius: var(--dash-inset) !important;
     color: var(--dash-copy) !important;
@@ -56,12 +57,15 @@
     border-color: transparent !important;
     box-shadow: none !important;
   }
-  .dashboard-identity-back-row .mydancr-refresh-button:not(.has-label) {
+  :is(.dashboard-identity-back-row, [data-dashboard-messages]) .mydancr-refresh-button:not(.has-label) {
     width: 44px !important;
     height: 44px !important;
+    padding: 0 !important;
+    border: 0 !important;
     border-radius: 50% !important;
+    color: #e8e8e8 !important;
   }
-  .dashboard-identity-back-row .mydancr-refresh-button::before { content: none !important; }
+  :is(.dashboard-identity-back-row, [data-dashboard-messages]) .mydancr-refresh-button::before { content: none !important; }
   @media (max-width: 480px) {
     /* Preserve the link's aria-label and the vector arrow at narrow widths. */
     .dashboard-identity-back-row .dancr-home-back[aria-label] {
@@ -130,7 +134,8 @@
     text-wrap: balance;
   }
   :is(.customer-workspace-nav, .dancer-dashboard-nav, .venue-workspace-tabs, .vip-dashboard-nav, .admin-workspace-nav) > button svg,
-  .dashboard-identity-back-row :is(.dancr-home-back, .mydancr-refresh-button) svg {
+  .dashboard-identity-back-row :is(.dancr-home-back, .mydancr-refresh-button) svg,
+  [data-dashboard-messages] .mydancr-refresh-button svg {
     width: 21px !important;
     height: 21px !important;
     flex: 0 0 21px !important;
