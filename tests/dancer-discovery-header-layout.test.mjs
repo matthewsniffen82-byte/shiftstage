@@ -198,11 +198,17 @@ test("the one-sentence discovery note keeps 8px separation independently of the 
   assert.ok(filterMargin.important);
 });
 
-test("discovery removes repeated totals and trims the visible filter faces without shrinking tap targets", () => {
+test("bottom navigation keeps the working dancer and club counts visible", () => {
+  assert.match(liveShell, /#discoveryTabs \.tab-count \{[^}]*display: block;/);
+  consistency.walkRules(rule => {
+    if (!rule.selector.includes(".tab-count")) return;
+    rule.walkDecls("display", decl => assert.notEqual(decl.value, "none", rule.selector));
+  });
+});
+
+test("discovery removes repeated heading totals and trims the visible filter faces without shrinking tap targets", () => {
   const find = suffix => consistency.nodes.find(rule => rule.selector?.endsWith(suffix));
   const values = rule => Object.fromEntries(rule.nodes.map(node => [node.prop, node.value]));
-  const badges = values(find("main.stack > #discoveryTabs :is(.tab-count, .home-tv-desktop-count)"));
-  assert.deepEqual(badges, { display: "none" });
   const repeated = find(") > .discovery-section-head > #tabCount");
   assert.match(repeated.selector, /is-club-specific/);
   assert.match(repeated.selector, /dancer-directory-filter\.is-empty/);

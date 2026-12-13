@@ -2241,10 +2241,6 @@ html body.dancr-button-system > .app > main.stack:has(> section.stack > .discove
   > :is(.home-discovery-controls, #homeLiveSummary) {
   margin-block: 0 !important;
 }
-/* Counts already appear with the results. Keep the navigation geometry intact. */
-html body.dancr-button-system > .app main.stack > #discoveryTabs :is(.tab-count, .home-tv-desktop-count) {
-  display: none !important;
-}
 html body.dancer-directory-active.dancr-button-system > .app main.stack > .home-discovery-controls
   :is(#citySelectButton, #homeFilterToggle) {
   --discovery-control-edge: #32283f;
