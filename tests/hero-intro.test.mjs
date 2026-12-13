@@ -8,7 +8,8 @@ const read = name => readFileSync("src/live-shell/" + name, "utf8");
 const intro = read("hero-intro.js");
 const css = postcss.parse(read("styles/hero-intro.css"));
 
-function landing({ session = new Map(), hidden = false, reduced = false, profile = false } = {}) {
+function landing({ session = new Map(), hidden = false, reduced = false, profile = false,
+  navigationType, referrer = "", from } = {}) {
   const motion = { matches: !reduced };
   const layers = [];
   const art = {
@@ -18,13 +19,13 @@ function landing({ session = new Map(), hidden = false, reduced = false, profile
   };
   const listeners = new Map();
   const document = {
-    hidden, documentElement: { matches: () => profile },
+    hidden, referrer, documentElement: { matches: () => profile },
     addEventListener(type, callback, options) {
       if (type === "load" || type === "error") assert.equal(options, true, "image events require capture");
-      listeners.set(type, callback);
+      listeners.set(type, { callback, once: options?.once });
     },
     removeEventListener(type, callback) {
-      if (listeners.get(type) === callback) listeners.delete(type);
+      if (listeners.get(type)?.callback === callback) listeners.delete(type);
     },
     createElement(tag) {
       assert.equal(tag, "span");
@@ -36,15 +37,76 @@ function landing({ session = new Map(), hidden = false, reduced = false, profile
     },
   };
   const window = {
+    location: { origin: "https://www.mydancr.com" },
+    addEventListener: document.addEventListener,
+    removeEventListener: document.removeEventListener,
+    performance: { getEntriesByType(name) {
+      assert.equal(name, "navigation");
+      return navigationType ? [{ type: navigationType }] : [];
+    } },
+    navigation: from ? { activation: { from: { url: from } } } : undefined,
     matchMedia(query) { assert.equal(query, "(prefers-reduced-motion: no-preference)"); return motion; },
     sessionStorage: { getItem: key => session.get(key), setItem: (key, value) => session.set(key, value) },
   };
   vm.runInNewContext(intro, { document, window });
-  const fire = (type, target = art) => listeners.get(type)?.({ type, target });
+  const fire = (type, target = art) => {
+    const listener = listeners.get(type);
+    if (listener?.once) listeners.delete(type);
+    listener?.callback({ type, target });
+  };
   return { fire, document, motion, layers, session, art };
 }
 
-test("only the first loaded hero in a tab plays, then all lighting is removed", () => {
+test("fresh direct and external visits play once each, even in a previously used tab", () => {
+  const session = new Map([["mydancrHeroSeen", "1"]]);
+  for (const referrer of ["", "https://example.test/guide", ""]) {
+    const f = landing({ session, navigationType: "navigate", referrer });
+    f.fire("load");
+    f.fire("load");
+    assert.equal(f.layers.length, 1);
+    assert.ok(!f.layers[0].removed);
+  }
+});
+
+test("reloads, history traversal and internal returns do not play, even without storage", () => {
+  for (const options of [
+    { navigationType: "reload" },
+    { navigationType: "back_forward" },
+    { navigationType: "navigate", referrer: "https://www.mydancr.com/dancers/luna" },
+    { navigationType: "navigate", referrer: "https://www.mydancr.com/?view=tv" },
+    { navigationType: "navigate", from: "https://www.mydancr.com/dashboard/customer" },
+  ]) {
+    const f = landing({ session: null, ...options });
+    f.fire("load");
+    assert.equal(f.layers.length, 0, JSON.stringify(options));
+  }
+});
+
+test("switching tabs during the intro leaves the hero still when the visitor returns", () => {
+  const f = landing({ navigationType: "navigate" });
+  f.fire("load");
+  f.document.hidden = true;
+  f.fire("visibilitychange");
+  assert.ok(f.layers[0].removed);
+  f.document.hidden = false;
+  f.fire("visibilitychange");
+  assert.equal(f.layers.length, 1);
+});
+
+test("leaving a page cancels a pending or active entrance before a history restore", () => {
+  for (const phase of ["loading", "hidden", "playing"]) {
+    const f = landing({ hidden: phase === "hidden", navigationType: "navigate" });
+    if (phase !== "loading") f.fire("load");
+    f.fire("pagehide");
+    f.document.hidden = false;
+    f.fire("visibilitychange");
+    f.fire("load");
+    assert.equal(f.layers.length, phase === "playing" ? 1 : 0);
+    if (phase === "playing") assert.ok(f.layers[0].removed);
+  }
+});
+
+test("without navigation timing only the first loaded hero in a tab plays, then all lighting is removed", () => {
   const f = landing();
   f.fire("load", { matches: () => false });
   assert.equal(f.layers.length, 0);
