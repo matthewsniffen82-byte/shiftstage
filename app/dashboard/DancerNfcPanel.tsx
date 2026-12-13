@@ -103,6 +103,7 @@ export default function DancerNfcPanel({
       await onAuthorizationChange?.();
       if (!mountedRef.current || requestId !== actionSequenceRef.current) return;
       const refreshedCheckIn = dancerCheckInState({ ...refreshedNfcState, affiliations: refreshedAffiliations });
+      if (onboarding && refreshedCheckIn.stage === "no_tap") return;
       setStatus(onboarding && refreshedCheckIn.stage === "club_pending"
         ? "Checked just now"
         : `${refreshedCheckIn.title}. ${refreshedCheckIn.description}`);
@@ -249,7 +250,16 @@ export default function DancerNfcPanel({
         </div>}
         {showFirstTapInstructions ? (
           <div className="dancer-nfc-next-step">
-            <span className="dancer-nfc-next-step-icon"><NfcIcon /></span>
+            <svg className="dancer-nfc-next-step-icon" aria-hidden="true" focusable="false" viewBox="0 0 48 44"
+              fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              <rect x="25" y="9" width="21" height="26" rx="4" />
+              <path className="dancer-nfc-wave" d="M31 18a5 5 0 0 1 0 8" />
+              <path className="dancer-nfc-wave dancer-nfc-wave-outer" d="M35 15a9 9 0 0 1 0 14" />
+              <g className="dancer-nfc-phone">
+                <rect x="2" y="5" width="19" height="34" rx="3.5" fill="var(--dancr-color-surface-raised)" />
+                <path d="M9 34.5h5" />
+              </g>
+            </svg>
             <h3>Ready for your first check-in</h3>
             <p>Tap your phone against the dancer check-in tag at your club. Choose who can see your profile, then tap <strong>Request approval</strong>.</p>
             <p>Your profile stays private until club and media approval are complete.</p>
@@ -265,10 +275,12 @@ export default function DancerNfcPanel({
         {affiliationRoster}
         {clubRequests}
         {checkInDetails}
-        <RefreshButton label="Check status" busy={pendingId === "refresh"} className="dancer-nfc-refresh" type="button" disabled={Boolean(pendingId)} onClick={refresh}>
-          {pendingId === "refresh" ? "Checking…" : "Check status"}
-        </RefreshButton>
-        {status ? <p className="dancer-nfc-status" role="status">{status}</p> : null}
+        {!showFirstTapInstructions && <>
+          <RefreshButton label="Check status" busy={pendingId === "refresh"} className="dancer-nfc-refresh" type="button" disabled={Boolean(pendingId)} onClick={refresh}>
+            {pendingId === "refresh" ? "Checking…" : "Check status"}
+          </RefreshButton>
+          {status ? <p className="dancer-nfc-status" role="status">{status}</p> : null}
+        </>}
       </div>
       <style>{DANCER_NFC_STYLE}</style>
     </article>
@@ -284,8 +296,40 @@ const DANCER_NFC_STYLE = [
   ".is-authorized .dancer-nfc-icon{color:var(--dancr-color-success);background:var(--dancr-color-success-soft);box-shadow:0 0 28px var(--dancr-color-success-medium)}",
   ".dancer-nfc-icon svg{width:28px;height:28px;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}",
   ".dancer-nfc-content{min-width:0}.dancer-nfc-heading{display:flex;align-items:center;gap:12px}.dashboard-shell .dancer-nfc-heading h2{margin:3px 0 0;font-size:21px;line-height:1.2}.dashboard-shell .dancer-nfc-heading .eyebrow{font-size:10px;letter-spacing:.12em;color:var(--dancr-color-text-muted)}.dashboard-shell .dancer-nfc-panel p.dancer-nfc-intro{margin:16px 0;font-size:14px;line-height:1.5;color:var(--dancr-color-text-muted)}",
-  "@layer dancr-palette{html body.dancr-button-system #dancer-venue-verification .dancer-nfc-next-step{display:grid;grid-template-columns:36px minmax(0,1fr);align-items:center;gap:10px;margin:0 0 14px;padding:14px;border-left:3px solid var(--dancr-color-brand-primary);border-radius:0 12px 12px 0;background:var(--dancr-color-surface-raised)}html body.dancr-button-system #dancer-venue-verification .dancer-nfc-next-step-icon{display:grid;place-items:center;width:36px;height:36px;color:var(--dancr-color-brand-primary)!important}html body.dancr-button-system #dancer-venue-verification .dancer-nfc-next-step-icon svg{width:32px;height:32px}html body.dancr-button-system #dancer-venue-verification .dancer-nfc-next-step h3{margin:0;font-size:18px!important;line-height:1.25;font-weight:700;color:var(--dancr-color-text-primary)!important}html body.dancr-button-system #dancer-venue-verification .dancer-nfc-next-step p{grid-column:1/-1;margin:0;font-size:14px!important;line-height:1.5;color:var(--dancr-color-text-primary)!important}}",
-  "@layer dancr-follow-controls{html body.dancr-button-system #dancer-venue-verification[data-first-tap] .dancer-nfc-refresh{width:auto!important;max-width:100%!important;min-height:44px!important;padding:8px 4px!important}html body.dancr-button-system #dancer-venue-verification[data-first-tap] .dancer-nfc-refresh::before{content:none!important}html body.dancr-button-system #dancer-venue-verification[data-first-tap] .dancer-nfc-refresh:enabled:hover{text-decoration:underline!important}}",
+  `@layer dancr-palette {
+    html body.dancr-button-system #dancer-venue-verification .dancer-nfc-next-step {
+      display:grid; grid-template-columns:44px minmax(0,1fr); align-items:center; gap:10px; margin:0 0 14px;
+      padding:14px; border-left:3px solid var(--dancr-color-brand-primary); border-radius:0 12px 12px 0;
+      background:var(--dancr-color-surface-raised);
+    }
+    html body.dancr-button-system #dancer-venue-verification .dancer-nfc-next-step-icon {
+      display:block; width:44px; height:44px; color:var(--dancr-color-brand-primary)!important;
+    }
+    html body.dancr-button-system #dancer-venue-verification .dancer-nfc-next-step h3 {
+      margin:0; font-size:18px!important; line-height:1.25; font-weight:700; color:var(--dancr-color-text-primary)!important;
+    }
+    html body.dancr-button-system #dancer-venue-verification .dancer-nfc-next-step p {
+      grid-column:1/-1; margin:0; font-size:14px!important; line-height:1.5; color:var(--dancr-color-text-primary)!important;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .dancer-nfc-next-step-icon .dancer-nfc-phone {
+      transform-origin:11.5px 22px; animation:dancer-nfc-tap 4.8s ease-in-out infinite;
+    }
+    .dancer-nfc-next-step-icon .dancer-nfc-wave {
+      transform-origin:30px 22px; animation:dancer-nfc-signal 4.8s ease-out infinite both;
+    }
+    .dancer-nfc-next-step-icon .dancer-nfc-wave-outer { animation-delay:160ms; }
+    /* Rest for three seconds after the 1.8-second tap. */
+    @keyframes dancer-nfc-tap {
+      0%, 37.5%, 100% { transform:none; }
+      13%, 22% { transform:translateX(4px) rotate(6deg); }
+    }
+    @keyframes dancer-nfc-signal {
+      0%, 12%, 32%, 100% { opacity:.55; transform:scale(.85); }
+      19%, 23% { opacity:1; transform:scale(1); }
+    }
+  }`,
   ".dashboard-shell .dancer-nfc-guide{display:grid;gap:15px;margin:18px 0;padding:0;list-style:none;counter-reset:tap-step}.dashboard-shell .dancer-nfc-guide>li{position:relative;display:grid;gap:3px;padding:0 0 0 34px;border:0;background:none;box-shadow:none;counter-increment:tap-step}.dancer-nfc-guide>li:before{content:counter(tap-step);position:absolute;left:0;top:0;width:23px;height:23px;display:grid;place-items:center;border:1px solid var(--dancr-color-border);border-radius:50%;color:var(--dancr-color-text-primary);font-size:11px;font-weight:700}.dancer-nfc-guide strong{font-size:14px;line-height:1.4;color:#fff}.dancer-nfc-guide span{font-size:13px;line-height:1.5;color:var(--dancr-color-text-muted)}",
   ".dashboard-shell details.dancer-nfc-details{margin:16px 0;padding:0;border:0;border-top:1px solid #ffffff14;border-radius:0;background:none;box-shadow:none}.dancer-nfc-details>summary{display:flex;align-items:center;gap:8px;min-height:44px;padding:8px 0;color:var(--dancr-color-text-primary);font-size:12px;font-weight:600;cursor:pointer;list-style:none}.dancer-nfc-details>summary::-webkit-details-marker{display:none}.dancer-nfc-details>summary:after{content:'+';margin-left:auto;font-size:18px}.dancer-nfc-details[open]>summary:after{content:'−'}.dancer-nfc-details>summary:focus-visible{outline:2px solid var(--dancr-color-brand-primary);outline-offset:2px}.dashboard-shell .dancer-nfc-details ul{margin:0;padding-left:18px}.dashboard-shell .dancer-nfc-details li,.dashboard-shell .dancer-nfc-details p{margin:0 0 10px;font-size:12px;line-height:1.5;color:var(--dancr-color-text-muted)}",
   ".dancer-nfc-panel p,.dancer-nfc-panel small,.dancer-nfc-notes{color:var(--dancr-color-text-muted);line-height:1.45}.dancer-nfc-roster{display:grid;gap:7px;margin:14px 0}.dancer-nfc-roster section{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 12px;border:1px solid rgba(69,255,165,.18);border-radius:11px;background:rgba(34,201,129,.06)}",

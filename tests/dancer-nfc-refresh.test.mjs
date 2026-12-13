@@ -4,6 +4,7 @@ import { createRequire } from "node:module";
 import test from "node:test";
 import vm from "node:vm";
 import ts from "typescript";
+import postcss from "postcss";
 import { dancerCheckInState } from "../src/lib/dancr/dancer-check-in-state.ts";
 
 const require = createRequire(import.meta.url);
@@ -47,19 +48,50 @@ function fixture(respond, props = {}) {
     } };
     throw new Error(`Unexpected dependency: ${name}`);
   } });
-  const tree = () => { stateIndex = refIndex = 0; return exports.default({ onboarding: true, ...props }); };
+  const pending = { clubApprovals: [{ status: "pending", venue: { id: "club" } }] };
+  const tree = () => {
+    stateIndex = refIndex = 0;
+    return exports.default({ onboarding: true, initialNfcState: pending, ...props });
+  };
+  const refreshButton = () => find(tree(), node => node.props?.className === "dancer-nfc-refresh");
   tree();
   const unmount = mount();
   return {
-    requests, unmount,
-    refresh: () => find(tree(), node => node.props?.className === "dancer-nfc-refresh").props.onClick(),
+    requests, unmount, refreshButton,
+    tapIcon: () => find(tree(), node => node.props?.className === "dancer-nfc-next-step-icon"),
+    styles: () => find(tree(), node => node.type === "style").props.children,
+    refresh: () => refreshButton().props.onClick(),
     status: () => find(tree(), node => node.props?.role === "status")?.props.children || "",
-    busy: () => find(tree(), node => node.props?.className === "dancer-nfc-refresh").props.busy,
+    busy: () => refreshButton().props.busy,
   };
 }
 
-test("checking status without a tap reports no tap and only reads the API", async () => {
-  const f = fixture(async () => ({ affiliations: [], enrollment: null, clubApprovals: [], profileAuthorization: { authorized: false } }));
+test("first check-in shows the phone and two waves without a status action or redundant message", () => {
+  const f = fixture(() => assert.fail("No refresh before the first tap"), { initialNfcState: null });
+  const icon = f.tapIcon();
+  assert.equal(icon.type, "svg");
+  assert.equal(icon.props["aria-hidden"], "true");
+  assert.ok(find(icon, node => node.props?.className === "dancer-nfc-phone"));
+  assert.equal(icon.props.children.filter(node => node.props.className?.includes("dancer-nfc-wave")).length, 2);
+  assert.equal(f.refreshButton(), null);
+  assert.equal(f.status(), "");
+  assert.equal(f.requests.length, 0);
+});
+
+test("the first tap illustration stays still unless motion is allowed", () => {
+  const css = postcss.parse(fixture(() => {}, { initialNfcState: null }).styles());
+  const animations = [];
+  css.walkDecls("animation", declaration => {
+    assert.equal(declaration.parent.parent.params, "(prefers-reduced-motion: no-preference)");
+    animations.push(declaration.value.split(" ")[0]);
+  });
+  assert.deepEqual(animations, ["dancer-nfc-tap", "dancer-nfc-signal"]);
+});
+
+test("outside onboarding, checking status without a tap reports no tap and only reads the API", async () => {
+  const f = fixture(async () => ({ affiliations: [], enrollment: null, clubApprovals: [], profileAuthorization: { authorized: false } }),
+    { onboarding: false, initialNfcState: null });
+  assert.equal(f.tapIcon(), null);
   assert.equal(f.status(), "");
   const refreshing = f.refresh();
   assert.equal(f.busy(), true);
@@ -98,18 +130,22 @@ test("revoked access is not mistaken for an account that never tapped", async ()
   assert.match(f.status(), /No completed check-in found/);
 });
 
-test("the refresh message uses fresh state instead of previously active access", async () => {
+test("returning to the first tap after refresh hides the status and its button", async () => {
   const f = fixture(async () => ({ affiliations: [], profileAuthorization: { authorized: false } }), {
     initialAffiliations: [{ status: "active" }], initialNfcState: { profileAuthorization: { authorized: true } },
   });
   await f.refresh();
-  assert.match(f.status(), /No club tap found\./);
+  assert.ok(f.tapIcon());
+  assert.equal(f.refreshButton(), null);
+  assert.equal(f.status(), "");
 });
 
 test("checking a still-pending club shows a short confirmation and reports a later decision", async () => {
   const venue = { id: "club", name: "Club" };
   let data = { clubApprovals: [{ status: "pending", venue }] };
   const f = fixture(async () => data, { initialNfcState: data });
+  assert.equal(f.tapIcon(), null);
+  assert.equal(f.refreshButton().props.label, "Check status");
   await f.refresh();
   assert.equal(f.status(), "Checked just now");
   data = { clubApprovals: [{ status: "rejected", venue }] };
@@ -129,9 +165,9 @@ test("a stale refresh cannot overwrite the latest activation status", async () =
   const f = fixture(() => new Promise(resolve => responses.push(resolve)));
   const first = f.refresh(), second = f.refresh();
   assert.equal(f.requests[0].signal.aborted, true);
-  responses[1]({ affiliations: [], enrollment: null });
+  responses[1]({ clubApprovals: [{ status: "pending", venue: { id: "club" } }] });
   await second;
   responses[0]({ profileAuthorization: { authorized: true } });
   await first;
-  assert.match(f.status(), /No club tap found\./);
+  assert.equal(f.status(), "Checked just now");
 });
