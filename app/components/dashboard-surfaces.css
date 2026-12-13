@@ -28,6 +28,10 @@
     gap: 8px !important;
     justify-content: space-between !important;
   }
+  /* Add to the 8px grid gap only above the avatar, preserving spacing for extra rows. */
+  .dashboard-identity-back-row:has(+ .dashboard-identity-row) {
+    margin-block-end: 8px;
+  }
   .dashboard-identity-back-row button[aria-haspopup="dialog"] {
     font: 500 13px/1.3 var(--font-ui) !important;
     gap: 6px !important;
