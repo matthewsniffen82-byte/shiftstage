@@ -1,0 +1,104 @@
+
+        /* A returning profile is visual only. Navigation and scroll restoration
+           use the normal synchronous close path. */
+        #profileBackdrop.modal-backdrop.is-returning {
+          display: flex;
+          align-items: flex-start !important;
+          padding: 0 !important;
+          overflow: hidden !important;
+          z-index: 140 !important;
+          pointer-events: none;
+        }
+
+        @property --working-filter-color {
+          syntax: "<color>";
+          inherits: false;
+          initial-value: transparent;
+        }
+
+        @media (prefers-reduced-motion: no-preference) {
+          #results .dancer-directory-filter,
+          #results .dancer-directory-filter > span {
+            transition: color 180ms ease, border-color 180ms ease;
+          }
+          #results .dancer-directory-filter::before {
+            transition: --working-filter-color 180ms ease, background-color 180ms ease, border-color 180ms ease;
+          }
+          /* Interpolate the color used by both gradient stops. Samsung keeps
+             its existing raster overlay in the Android palette layer. */
+          @layer dancr-palette {
+            html body.dancr-button-system #results .dancer-directory-filter[data-dancer-directory-filter="now"]::before {
+              --working-filter-color: var(--discovery-control-face);
+              background: linear-gradient(var(--working-filter-color), var(--working-filter-color)) !important;
+            }
+          }
+
+          /* Fade only the image that crossed from loading to ready. Keep touch
+             scrolling free of transforms and permanent compositing layers. */
+          html body.dancr-button-system #results.home-dancer-grid.home-dancer-three-column
+            .home-dancer-grid-card .home-dancer-grid-link .photo-thumbnail > img.home-dancer-grid-photo[data-image-state="ready"] {
+            transition: opacity 180ms ease-out !important;
+          }
+
+          #discoveryTabs :is(.home-nav-icon, .home-bottom-tv-icon) .mobile-nav-selection-halo {
+            transition: opacity 210ms ease, transform 210ms ease;
+          }
+          #discoveryTabs :is(.home-nav-icon, .home-bottom-tv-icon) svg {
+            transition: filter 210ms ease, color 210ms ease;
+          }
+
+          body.dancr-button-system .free-entry-cta:enabled:not(.is-unavailable):not([aria-disabled="true"]),
+          body.dancr-button-system .home-tv-feed-deal-action.is-available:enabled:not([aria-disabled="true"]) {
+            transition: scale 150ms ease-out;
+          }
+          body.dancr-button-system .free-entry-cta:enabled:not(.is-unavailable):not([aria-disabled="true"]):active,
+          body.dancr-button-system .home-tv-feed-deal-action.is-available:enabled:not([aria-disabled="true"]):active {
+            scale: .96;
+            transition-duration: 70ms;
+          }
+
+          /* Keep the existing hidden, open, and modal semantics. Browsers
+             without discrete display transitions retain instant controls. */
+          @supports (transition-behavior: allow-discrete) {
+            :is(#citySelectPanel, #homeAdvancedFilters) {
+              transform-origin: top;
+              interpolate-size: allow-keywords;
+              overflow: clip;
+              transition: height 200ms ease, opacity 160ms ease, scale 200ms ease, display 200ms allow-discrete;
+            }
+            :is(#citySelectPanel, #homeAdvancedFilters):not(.is-open) {
+              opacity: 0;
+              scale: 1 .94;
+              pointer-events: none;
+            }
+            @supports (interpolate-size: allow-keywords) {
+              :is(#citySelectPanel, #homeAdvancedFilters):not(.is-open) { height: 0; }
+            }
+            :is(#distanceSelectDialog, #venueSelectDialog) {
+              transition: opacity 160ms ease, scale 180ms ease, display 180ms allow-discrete, overlay 180ms allow-discrete;
+            }
+            :is(#distanceSelectDialog, #venueSelectDialog):not([open]) {
+              opacity: 0;
+              scale: .96;
+              pointer-events: none;
+            }
+            @starting-style {
+              :is(#citySelectPanel, #homeAdvancedFilters).is-open {
+                height: 0;
+                opacity: 0;
+                scale: 1 .94;
+              }
+              :is(#distanceSelectDialog, #venueSelectDialog)[open] {
+                opacity: 0;
+                scale: .96;
+              }
+            }
+          }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+          #discoveryTabs :is(.home-nav-icon, .home-bottom-tv-icon),
+          #discoveryTabs :is(.home-nav-icon, .home-bottom-tv-icon) :is(svg, .mobile-nav-selection-halo) {
+            transition: none !important;
+          }
+        }

@@ -955,7 +955,13 @@
         const liveTab = ["tonight", "dancers", "venues"].includes(tabName);
         const partial = ["tonight", "dancers"].includes(tabName) && workingNow.partial;
         const count = liveTab && (loading || unavailable || counts[tabName] === null) ? "..." : `${counts[tabName] ?? 0}${partial ? "+" : ""}`;
-        tab.innerHTML = `${homeNavigationIconMarkup(tabName)}<span class="home-nav-label">${label}</span><span class="tab-count">${count}</span>`;
+        // Retain both icon layers so a count refresh cannot interrupt the glow.
+        const badge = tab.querySelector?.(".tab-count");
+        if (badge) {
+          if (badge.textContent !== count) badge.textContent = count;
+        } else {
+          tab.innerHTML = `${homeNavigationIconMarkup(tabName)}<span class="home-nav-label">${label}</span><span class="tab-count">${count}</span>`;
+        }
       });
     }
 
@@ -979,6 +985,9 @@
       summary.toggleAttribute("aria-busy", loading);
       workingSummary.classList.toggle("is-empty", !loading && !unavailable && workingNow.count === 0);
       workingSummary.classList.toggle("is-active", !loading && !unavailable && workingNow.count > 0);
+      if (liveMarketState[city] === "ready" && !workingNow.partial && workingNow.count !== null) {
+        globalThis.MyDancrDiscoveryMotion?.working(JSON.stringify([city, radiusLabel, venueName, userLocationOutsideMarkets]), workingNow.count);
+      }
       syncHomeFilterToggleState();
     }
 

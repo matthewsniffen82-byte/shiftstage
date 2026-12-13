@@ -9,6 +9,7 @@
     "application": [
       "app/internal-profile-bridge.js",
       "app/01-user-agent.js",
+      "app/discovery-motion.js",
       "app/02-record-live-event.js",
       "app/02-discovery-ranking.js",
       "app/02-venue-interactions.js",
@@ -82,7 +83,8 @@
       "styles/utility-menu.css",
       "styles/public-contact.css",
       "styles/signup-email-confirmation.css",
-      "styles/internal-profile-embed.css"
+      "styles/internal-profile-embed.css",
+      "styles/discovery-motion.css"
     ]
   }
 }

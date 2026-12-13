@@ -162,6 +162,7 @@
         return;
       }
       renderStableMediaMarkup(results, items.map((item) => venueCard(item)).join(""));
+      globalThis.MyDancrDiscoveryMotion?.clubs(results);
     }
 
     async function renderHomeTvLaunch(city, venueFilter = null) {

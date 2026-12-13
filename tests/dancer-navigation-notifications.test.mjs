@@ -16,7 +16,7 @@ function element() {
 function fixture(role, notifications) {
   const list = element(), badge = element(), button = element();
   const context = vm.createContext({
-    liveNotifications: notifications, liveNotificationsState: "ready",
+    liveNotifications: notifications, liveNotificationsState: "ready", liveNotificationClearPending: null,
     isDancerSession: () => role === "dancer", isVenueSession: () => role === "venue",
     visibleLiveNotifications: () => notifications,
     customerNotificationsQuickList: list, customerNotificationQuickCount: badge,

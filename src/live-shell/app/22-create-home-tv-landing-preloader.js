@@ -507,7 +507,9 @@
       if (gridProfileButton) {
         event.preventDefault();
         event.stopPropagation();
-        openProfileModal(gridProfileButton.dataset.gridProfileAction);
+        openProfileModal(gridProfileButton.dataset.gridProfileAction, {
+          sourceCard: gridProfileButton.closest(".dancer-card") || gridProfileButton
+        });
         return;
       }
       const showDancersButton = event.target.closest("[data-show-dancers]");
@@ -599,6 +601,7 @@
         followVenueButton.disabled = true;
         followVenueButton.setAttribute("aria-busy", "true");
         showFollowFeedback(willFollow);
+        globalThis.MyDancrDiscoveryMotion?.follow(followVenueButton);
         customerSavedStateVersion += 1;
         try {
           // Refresh an expired access token before committing the follow.
@@ -656,7 +659,7 @@
       const card = event.target.closest(".dancer-card");
       if (!card) return;
       event.preventDefault();
-      openProfileModal(card.dataset.profileReference || card.dataset.profile);
+      openProfileModal(card.dataset.profileReference || card.dataset.profile, { sourceCard: card });
     });
 
     async function runShareAction(profileName, city, assignedSlug = "", trigger = null) {

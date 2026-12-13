@@ -464,7 +464,11 @@
         return;
       }
       const items = customerQuickNotificationItems();
-      const unreadCount = visibleNavigationNotifications().filter((notification) => !notification.readAt).length;
+      const visible = visibleNavigationNotifications();
+      if (liveNotificationsState === "ready" && !liveNotificationClearPending) {
+        globalThis.MyDancrDiscoveryMotion?.notifications(customerNotificationQuickBtn, notificationClearStorageKey(), visible);
+      }
+      const unreadCount = visible.filter((notification) => !notification.readAt).length;
       const count = unreadCount;
       customerNotificationQuickCount.hidden = count <= 0;
       customerNotificationQuickCount.textContent = String(Math.min(count, 9));

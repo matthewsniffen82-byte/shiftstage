@@ -224,6 +224,7 @@
       customerSavedStateVersion += 1;
       syncOpenProfileFollowButton({ profile, following: requestedFollowing });
       syncHomeFeedActionButtons(profile, city, { following: requestedFollowing, notificationsEnabled: requestedFollowing });
+      globalThis.MyDancrDiscoveryMotion?.follow(actionButton);
       // Saved follows may still be loading, so this may already be followed.
       // Only the successful write can confirm a change to the public count.
       try {

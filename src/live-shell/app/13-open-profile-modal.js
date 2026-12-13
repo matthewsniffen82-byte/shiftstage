@@ -144,6 +144,7 @@
       profileBackdrop.setAttribute("aria-hidden", "false");
       focusProfileModalStart();
       syncOverlayScrollLock();
+      globalThis.MyDancrDiscoveryMotion?.profile(profileBackdrop, options.sourceCard || null);
       if (!isPending && !isPrivatePreview && !internal && profile.shiftId) {
         void refreshProfileGoingState(profile);
       }
@@ -942,6 +943,7 @@
       const returnContext = profileModalReturnContext || captureProfileReturnContext(profileModalReturnTarget);
       profileModalReturnTarget = "";
       profileModalReturnContext = null;
+      globalThis.MyDancrDiscoveryMotion?.profile(profileBackdrop);
       profileBackdrop.classList.remove("show");
       profileBackdrop.setAttribute("aria-hidden", "true");
       clearProfileDeepLink();

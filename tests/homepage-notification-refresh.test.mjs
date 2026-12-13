@@ -16,7 +16,7 @@ function fixture() {
   const requests = [], toasts = [], session = { accessToken: "synthetic-venue-token", account: { id: "venue-a", role: "venue" } };
   let respond = () => Response.json({ ok: true, notifications: [] });
   const context = vm.createContext({
-    authSession: session, liveNotifications: [], liveNotificationsState: "loading",
+    internalProfileFrameId: "", authSession: session, liveNotifications: [], liveNotificationsState: "loading",
     liveNotificationsRequestVersion: 0, liveNotificationClearPending: null,
     customerNotificationsQuickPanel: element(), customerDealsQuickPanel: element(),
     customerNotificationQuickBtn: element(), customerDealQuickBtn: element(),
@@ -45,7 +45,7 @@ for (const status of [401, 403, 503, "network"]) {
       return Response.json({ ok: false, error: "This account cannot access this feature." }, { status });
     });
     // Run the homepage's actual automatic notification request, without a user click.
-    const startup = home.match(/    if \(authSession\?\.accessToken\) loadLiveNotifications\(\);/);
+    const startup = home.match(/    if \(!internalProfileFrameId && authSession\?\.accessToken\) loadLiveNotifications\(\);/);
     assert.ok(startup);
     await vm.runInContext(startup[0], f.context);
     assert.deepEqual(f.requests.map(request => request.url), ["/api/notifications"]);

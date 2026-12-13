@@ -40,9 +40,11 @@
       homeFilterToggle?.setAttribute("aria-expanded", "false");
       homeFilterToggle?.classList.remove("is-open");
       homeAdvancedFilters?.classList.remove("is-open");
+      if (homeAdvancedFilters) homeAdvancedFilters.inert = true;
       citySelectButton.setAttribute("aria-expanded", "true");
       citySelectButton.classList.add("is-open");
       citySelectPanel.hidden = false;
+      citySelectPanel.inert = false;
       citySelectPanel.classList.add("is-open");
       window.requestAnimationFrame(() => citySelectOptions?.querySelector('[aria-selected="true"]')?.focus());
     }
@@ -51,6 +53,7 @@
       syncCityPickerSelection(citySelect?.value || "Las Vegas");
       if (citySelectPanel) {
         citySelectPanel.classList.remove("is-open");
+        citySelectPanel.inert = true;
         citySelectPanel.hidden = true;
       }
       citySelectButton?.setAttribute("aria-expanded", "false");
@@ -118,6 +121,7 @@
       homeFilterToggle.setAttribute("aria-expanded", String(!expanded));
       homeFilterToggle.classList.toggle("is-open", !expanded);
       homeAdvancedFilters?.classList.toggle("is-open", !expanded);
+      if (homeAdvancedFilters) homeAdvancedFilters.inert = expanded;
     });
 
     homeFilterReset?.addEventListener("click", () => {
@@ -139,6 +143,7 @@
       homeFilterToggle.setAttribute("aria-expanded", "false");
       homeFilterToggle.classList.remove("is-open");
       homeAdvancedFilters.classList.remove("is-open");
+      homeAdvancedFilters.inert = true;
       homeFilterToggle.focus();
     });
 

@@ -23,13 +23,15 @@ function deferred() {
 }
 
 function homeFixture() {
-  const notices = [], requests = [];
+  const notices = [], requests = [], animated = [];
   const button = {
-    dataset: { venueFollow: "Test Club" }, disabled: false, innerHTML: "Favorite", attributes: {},
+    dataset: { venueFollow: "Test Club" }, disabled: false, innerHTML: "Follow", attributes: {},
+    classList: { contains: () => false, toggle() {} },
     setAttribute(key, value) { this.attributes[key] = value; },
     removeAttribute(key) { delete this.attributes[key]; },
   };
   const context = createDiscoveryContext({
+    MyDancrDiscoveryMotion: { follow: target => animated.push(target) },
     customerSavedStateVersion: 0,
     followedVenuesByCity: { "Test City": [] },
     markets: { "Test City": { venues: [{ id: "club-id", name: "Test Club" }] } },
@@ -56,7 +58,7 @@ function homeFixture() {
   vm.runInContext("async function saveVenue() {" + between(home,
     '      const followVenueButton = event.target.closest("[data-venue-follow]");',
     '      const venueJump = event.target.closest("[data-venue-jump]");') + "}", context);
-  return { context, button, notices, requests };
+  return { context, button, notices, requests, animated };
 }
 
 test("a venue save survives a saved-items refresh replacing the list during the request", async () => {
@@ -64,7 +66,8 @@ test("a venue save survives a saved-items refresh replacing the list during the 
   const pending = deferred();
   context.getAuthenticatedJson = () => pending.promise;
   const save = context.saveVenue();
-  assert.equal(button.innerHTML, "Favorite");
+  assert.equal(button.innerHTML, "Following");
+  assert.equal(button.attributes["aria-pressed"], "true");
   assert.equal(button.attributes["aria-busy"], "true");
   context.followedVenuesByCity["Test City"] = ["Another Club"];
   pending.resolve({ ok: true });
@@ -139,7 +142,7 @@ for (const following of [true, false]) {
 }
 
 test("a delayed saved-items response cannot erase multiple dancer follows", async () => {
-  const { context } = homeFixture();
+  const { context, animated } = homeFixture();
   const pending = deferred();
   context.followedDancers = [];
   context.getAuthenticatedJson = () => pending.promise;
@@ -154,7 +157,7 @@ test("a delayed saved-items response cannot erase multiple dancer follows", asyn
   context.recordLiveEvent = () => {};
   context.syncOpenProfileFollowButton = () => {};
   context.syncHomeFeedActionButtons = () => {};
-  vm.runInContext(between(home, "    async function saveProfileFollow(", "    async function saveProfileNotifications("), context);
+  vm.runInContext(between(home, "    const pendingProfileFollows =", "    async function saveProfileNotifications("), context);
   const loading = context.loadLiveCustomerSaved();
   for (const name of ["dancer-1", "dancer-2", "dancer-3"]) {
     await context.saveProfileFollow({ disabled: false, dataset: { profile: name }, setAttribute() {}, removeAttribute() {} });
@@ -162,10 +165,11 @@ test("a delayed saved-items response cannot erase multiple dancer follows", asyn
   pending.resolve({ ok: true, saved: { follows: [] } });
   assert.equal(await loading, false);
   assert.deepEqual(Array.from(context.followedDancers), ["dancer-1", "dancer-2", "dancer-3"]);
+  assert.deepEqual(animated.map(target => target.dataset.profile), ["dancer-1", "dancer-2", "dancer-3"]);
 });
 
 test("repeated venue clicks submit once while saving and a failed save restores the button", async () => {
-  const { context, button, notices } = homeFixture();
+  const { context, button, notices, animated } = homeFixture();
   const pending = deferred();
   let calls = 0;
   context.getAuthenticatedJson = async () => { calls += 1; await pending.promise; throw new Error("Service unavailable. Try again."); };
@@ -174,7 +178,9 @@ test("repeated venue clicks submit once while saving and a failed save restores 
   assert.equal(calls, 1);
   pending.resolve();
   await save;
-  assert.equal(button.innerHTML, "Favorite");
+  assert.deepEqual(animated, [button]);
+  assert.equal(button.innerHTML, "Follow");
+  assert.equal(button.attributes["aria-pressed"], "false");
   assert.equal(button.disabled, false);
   assert.deepEqual(Array.from(context.followedVenuesByCity["Test City"]), []);
   assert.match(notices[0], /Try again/);

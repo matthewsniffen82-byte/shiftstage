@@ -41799,6 +41799,110 @@ html.internal-profile-embed body.dancr-button-system #profileBackdrop #profileMo
 }
 html.internal-profile-embed #profileModal .vip-profile-queue-action:disabled { opacity: .8; cursor: default; }
 html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visible { outline: 2px solid #cba0ff; outline-offset: 3px; }
+
+        /* A returning profile is visual only. Navigation and scroll restoration
+           use the normal synchronous close path. */
+        #profileBackdrop.modal-backdrop.is-returning {
+          display: flex;
+          align-items: flex-start !important;
+          padding: 0 !important;
+          overflow: hidden !important;
+          z-index: 140 !important;
+          pointer-events: none;
+        }
+
+        @property --working-filter-color {
+          syntax: "<color>";
+          inherits: false;
+          initial-value: transparent;
+        }
+
+        @media (prefers-reduced-motion: no-preference) {
+          #results .dancer-directory-filter,
+          #results .dancer-directory-filter > span {
+            transition: color 180ms ease, border-color 180ms ease;
+          }
+          #results .dancer-directory-filter::before {
+            transition: --working-filter-color 180ms ease, background-color 180ms ease, border-color 180ms ease;
+          }
+          /* Interpolate the color used by both gradient stops. Samsung keeps
+             its existing raster overlay in the Android palette layer. */
+          @layer dancr-palette {
+            html body.dancr-button-system #results .dancer-directory-filter[data-dancer-directory-filter="now"]::before {
+              --working-filter-color: var(--discovery-control-face);
+              background: linear-gradient(var(--working-filter-color), var(--working-filter-color)) !important;
+            }
+          }
+
+          /* Fade only the image that crossed from loading to ready. Keep touch
+             scrolling free of transforms and permanent compositing layers. */
+          html body.dancr-button-system #results.home-dancer-grid.home-dancer-three-column
+            .home-dancer-grid-card .home-dancer-grid-link .photo-thumbnail > img.home-dancer-grid-photo[data-image-state="ready"] {
+            transition: opacity 180ms ease-out !important;
+          }
+
+          #discoveryTabs :is(.home-nav-icon, .home-bottom-tv-icon) .mobile-nav-selection-halo {
+            transition: opacity 210ms ease, transform 210ms ease;
+          }
+          #discoveryTabs :is(.home-nav-icon, .home-bottom-tv-icon) svg {
+            transition: filter 210ms ease, color 210ms ease;
+          }
+
+          body.dancr-button-system .free-entry-cta:enabled:not(.is-unavailable):not([aria-disabled="true"]),
+          body.dancr-button-system .home-tv-feed-deal-action.is-available:enabled:not([aria-disabled="true"]) {
+            transition: scale 150ms ease-out;
+          }
+          body.dancr-button-system .free-entry-cta:enabled:not(.is-unavailable):not([aria-disabled="true"]):active,
+          body.dancr-button-system .home-tv-feed-deal-action.is-available:enabled:not([aria-disabled="true"]):active {
+            scale: .96;
+            transition-duration: 70ms;
+          }
+
+          /* Keep the existing hidden, open, and modal semantics. Browsers
+             without discrete display transitions retain instant controls. */
+          @supports (transition-behavior: allow-discrete) {
+            :is(#citySelectPanel, #homeAdvancedFilters) {
+              transform-origin: top;
+              interpolate-size: allow-keywords;
+              overflow: clip;
+              transition: height 200ms ease, opacity 160ms ease, scale 200ms ease, display 200ms allow-discrete;
+            }
+            :is(#citySelectPanel, #homeAdvancedFilters):not(.is-open) {
+              opacity: 0;
+              scale: 1 .94;
+              pointer-events: none;
+            }
+            @supports (interpolate-size: allow-keywords) {
+              :is(#citySelectPanel, #homeAdvancedFilters):not(.is-open) { height: 0; }
+            }
+            :is(#distanceSelectDialog, #venueSelectDialog) {
+              transition: opacity 160ms ease, scale 180ms ease, display 180ms allow-discrete, overlay 180ms allow-discrete;
+            }
+            :is(#distanceSelectDialog, #venueSelectDialog):not([open]) {
+              opacity: 0;
+              scale: .96;
+              pointer-events: none;
+            }
+            @starting-style {
+              :is(#citySelectPanel, #homeAdvancedFilters).is-open {
+                height: 0;
+                opacity: 0;
+                scale: 1 .94;
+              }
+              :is(#distanceSelectDialog, #venueSelectDialog)[open] {
+                opacity: 0;
+                scale: .96;
+              }
+            }
+          }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+          #discoveryTabs :is(.home-nav-icon, .home-bottom-tv-icon),
+          #discoveryTabs :is(.home-nav-icon, .home-bottom-tv-icon) :is(svg, .mobile-nav-selection-halo) {
+            transition: none !important;
+          }
+        }
       </style>
 
       <section class="stack" aria-live="polite">
@@ -45187,6 +45291,111 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       return id;
     }
 
+    // The shell and its deferred profile actions share the same motion settings.
+    globalThis.MyDancrDiscoveryMotion = (() => {
+      const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)");
+      const running = new WeakMap();
+      const lineups = new WeakMap();
+      let previousWorking;
+      let inbox;
+      let profileCard;
+
+      function play(element, frames, duration) {
+        if (!element?.animate || reduced?.matches || document.hidden) return;
+        running.get(element)?.cancel();
+        const animation = element.animate(frames, { duration, easing: "ease-out" });
+        running.set(element, animation);
+        return animation;
+      }
+
+      function follow(button) {
+        play(button, [{ scale: "1" }, { scale: "1.08", offset: .4 }, { scale: "1" }], 190);
+      }
+
+      function working(scope, count) {
+        const previous = previousWorking;
+        previousWorking = { scope, count };
+        if (previous?.scope !== scope || count <= previous.count || reduced?.matches) return;
+        // The status filters are reconciled later in this same render.
+        window.requestAnimationFrame(() => {
+          if (previousWorking.scope !== scope || previousWorking.count !== count) return;
+          const targets = '#homeLiveWorking, #results [data-dancer-directory-filter="now"] .dancer-directory-filter-count, #discoveryTabs [data-tab="dancers"] .tab-count';
+          document.querySelectorAll(targets).forEach(node => {
+            play(node, [{}, { textShadow: "0 0 4px #22c55e, 0 0 10px #22c55e", offset: .3 }, {}], 250);
+          });
+        });
+      }
+
+      function clubs(container) {
+        // Stable media reconciliation retains the club node on refresh, even
+        // when an empty lineup becomes populated or its top five reorder.
+        container.querySelectorAll(".club-brand-card").forEach(card => {
+          const previous = lineups.get(card);
+          const current = new Set();
+          card.querySelectorAll(".venue-lineup-profile[data-dancer-id]").forEach(avatar => {
+            const id = avatar.dataset.dancerId;
+            current.add(id);
+            if (id && previous && !previous.has(id)) play(avatar, [{ opacity: 0 }, { opacity: 1 }], 200);
+          });
+          lineups.set(card, current);
+        });
+      }
+
+      function notifications(button, account, items) {
+        const previous = inbox;
+        inbox = { account, ids: new Set(items.map(item => item.id)) };
+        if (previous?.account !== account || button.hidden) return;
+        if (!items.some(item => item.id && !item.readAt && !previous.ids.has(item.id))) return;
+        play(button.querySelector("svg"), [
+          { rotate: "0deg" }, { rotate: "-10deg" }, { rotate: "7deg" }, { rotate: "-3deg" }, { rotate: "0deg" }
+        ], 240);
+      }
+
+      function profile(backdrop, card) {
+        const closing = card === undefined;
+        const origin = closing ? profileCard : card;
+        profileCard = closing ? null : card;
+        running.get(backdrop)?.cancel();
+        backdrop.classList.remove("is-returning");
+        backdrop.inert = false;
+        if (!origin?.isConnected || reduced?.matches || !backdrop.animate || document.hidden) return;
+        const from = origin.getBoundingClientRect();
+        const to = backdrop.getBoundingClientRect();
+        if (!from.width || !from.height || !to.width || !to.height ||
+            from.bottom <= to.top || from.top >= to.bottom || from.right <= to.left || from.left >= to.right) return;
+
+        // Scale uniformly and crop to the tapped rectangle to avoid stretching
+        // the portrait on wide screens. The card itself never moves.
+        const scale = Math.max(from.width / to.width, from.height / to.height);
+        const dx = from.left - to.left + (from.width - to.width) / 2;
+        const dy = from.top - to.top + (from.height - to.height) / 2;
+        const x = Math.max(0, (to.width - from.width / scale) / 2);
+        const y = Math.max(0, (to.height - from.height / scale) / 2);
+        const compact = {
+          translate: `${dx}px ${dy}px`, scale: String(scale),
+          clipPath: `inset(${y}px ${x}px round 24px)`, opacity: .25
+        };
+        const full = { translate: "0px 0px", scale: "1", clipPath: "inset(0px 0px round 0px)", opacity: 1 };
+        if (!closing) {
+          play(backdrop, [compact, full], 240);
+          return;
+        }
+
+        // Release focus, media, and scroll lock synchronously. Only the visual
+        // exit survives removal of .show and a quick reopen cancels it.
+        backdrop.inert = true;
+        backdrop.classList.add("is-returning");
+        const exit = play(backdrop, [full, compact], 180);
+        exit.onfinish = exit.oncancel = () => {
+          if (running.get(backdrop) !== exit) return;
+          backdrop.classList.remove("is-returning");
+          backdrop.inert = false;
+        };
+      }
+
+      return { follow, working, clubs, notifications, profile };
+    })();
+
 
     function recordLiveEvent(type, details = {}) {
       if (window.location.protocol === "file:") return;
@@ -47976,7 +48185,11 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         return;
       }
       const items = customerQuickNotificationItems();
-      const unreadCount = visibleNavigationNotifications().filter((notification) => !notification.readAt).length;
+      const visible = visibleNavigationNotifications();
+      if (liveNotificationsState === "ready" && !liveNotificationClearPending) {
+        globalThis.MyDancrDiscoveryMotion?.notifications(customerNotificationQuickBtn, notificationClearStorageKey(), visible);
+      }
+      const unreadCount = visible.filter((notification) => !notification.readAt).length;
       const count = unreadCount;
       customerNotificationQuickCount.hidden = count <= 0;
       customerNotificationQuickCount.textContent = String(Math.min(count, 9));
@@ -56518,6 +56731,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       profileBackdrop.setAttribute("aria-hidden", "false");
       focusProfileModalStart();
       syncOverlayScrollLock();
+      globalThis.MyDancrDiscoveryMotion?.profile(profileBackdrop, options.sourceCard || null);
       if (!isPending && !isPrivatePreview && !internal && profile.shiftId) {
         void refreshProfileGoingState(profile);
       }
@@ -57316,6 +57530,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       const returnContext = profileModalReturnContext || captureProfileReturnContext(profileModalReturnTarget);
       profileModalReturnTarget = "";
       profileModalReturnContext = null;
+      globalThis.MyDancrDiscoveryMotion?.profile(profileBackdrop);
       profileBackdrop.classList.remove("show");
       profileBackdrop.setAttribute("aria-hidden", "true");
       clearProfileDeepLink();
@@ -62273,7 +62488,13 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         const liveTab = ["tonight", "dancers", "venues"].includes(tabName);
         const partial = ["tonight", "dancers"].includes(tabName) && workingNow.partial;
         const count = liveTab && (loading || unavailable || counts[tabName] === null) ? "..." : `${counts[tabName] ?? 0}${partial ? "+" : ""}`;
-        tab.innerHTML = `${homeNavigationIconMarkup(tabName)}<span class="home-nav-label">${label}</span><span class="tab-count">${count}</span>`;
+        // Retain both icon layers so a count refresh cannot interrupt the glow.
+        const badge = tab.querySelector?.(".tab-count");
+        if (badge) {
+          if (badge.textContent !== count) badge.textContent = count;
+        } else {
+          tab.innerHTML = `${homeNavigationIconMarkup(tabName)}<span class="home-nav-label">${label}</span><span class="tab-count">${count}</span>`;
+        }
       });
     }
 
@@ -62297,6 +62518,9 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       summary.toggleAttribute("aria-busy", loading);
       workingSummary.classList.toggle("is-empty", !loading && !unavailable && workingNow.count === 0);
       workingSummary.classList.toggle("is-active", !loading && !unavailable && workingNow.count > 0);
+      if (liveMarketState[city] === "ready" && !workingNow.partial && workingNow.count !== null) {
+        globalThis.MyDancrDiscoveryMotion?.working(JSON.stringify([city, radiusLabel, venueName, userLocationOutsideMarkets]), workingNow.count);
+      }
       syncHomeFilterToggleState();
     }
 
@@ -63081,6 +63305,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       homeDiscoveryFeedRenderKey = nextRenderKey;
       if (isVenueFeed) {
         renderStableMediaMarkup(results, markup);
+        globalThis.MyDancrDiscoveryMotion?.clubs(results);
       } else {
         results.innerHTML = markup;
       }
@@ -63392,6 +63617,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         return;
       }
       renderStableMediaMarkup(results, items.map((item) => venueCard(item)).join(""));
+      globalThis.MyDancrDiscoveryMotion?.clubs(results);
     }
 
     async function renderHomeTvLaunch(city, venueFilter = null) {
@@ -66058,7 +66284,9 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       if (gridProfileButton) {
         event.preventDefault();
         event.stopPropagation();
-        openProfileModal(gridProfileButton.dataset.gridProfileAction);
+        openProfileModal(gridProfileButton.dataset.gridProfileAction, {
+          sourceCard: gridProfileButton.closest(".dancer-card") || gridProfileButton
+        });
         return;
       }
       const showDancersButton = event.target.closest("[data-show-dancers]");
@@ -66150,6 +66378,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         followVenueButton.disabled = true;
         followVenueButton.setAttribute("aria-busy", "true");
         showFollowFeedback(willFollow);
+        globalThis.MyDancrDiscoveryMotion?.follow(followVenueButton);
         customerSavedStateVersion += 1;
         try {
           // Refresh an expired access token before committing the follow.
@@ -66207,7 +66436,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       const card = event.target.closest(".dancer-card");
       if (!card) return;
       event.preventDefault();
-      openProfileModal(card.dataset.profileReference || card.dataset.profile);
+      openProfileModal(card.dataset.profileReference || card.dataset.profile, { sourceCard: card });
     });
 
     async function runShareAction(profileName, city, assignedSlug = "", trigger = null) {
@@ -66906,6 +67135,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       customerSavedStateVersion += 1;
       syncOpenProfileFollowButton({ profile, following: requestedFollowing });
       syncHomeFeedActionButtons(profile, city, { following: requestedFollowing, notificationsEnabled: requestedFollowing });
+      globalThis.MyDancrDiscoveryMotion?.follow(actionButton);
       // Saved follows may still be loading, so this may already be followed.
       // Only the successful write can confirm a change to the public count.
       try {
@@ -69600,9 +69830,11 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       homeFilterToggle?.setAttribute("aria-expanded", "false");
       homeFilterToggle?.classList.remove("is-open");
       homeAdvancedFilters?.classList.remove("is-open");
+      if (homeAdvancedFilters) homeAdvancedFilters.inert = true;
       citySelectButton.setAttribute("aria-expanded", "true");
       citySelectButton.classList.add("is-open");
       citySelectPanel.hidden = false;
+      citySelectPanel.inert = false;
       citySelectPanel.classList.add("is-open");
       window.requestAnimationFrame(() => citySelectOptions?.querySelector('[aria-selected="true"]')?.focus());
     }
@@ -69611,6 +69843,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       syncCityPickerSelection(citySelect?.value || "Las Vegas");
       if (citySelectPanel) {
         citySelectPanel.classList.remove("is-open");
+        citySelectPanel.inert = true;
         citySelectPanel.hidden = true;
       }
       citySelectButton?.setAttribute("aria-expanded", "false");
@@ -69678,6 +69911,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       homeFilterToggle.setAttribute("aria-expanded", String(!expanded));
       homeFilterToggle.classList.toggle("is-open", !expanded);
       homeAdvancedFilters?.classList.toggle("is-open", !expanded);
+      if (homeAdvancedFilters) homeAdvancedFilters.inert = expanded;
     });
 
     homeFilterReset?.addEventListener("click", () => {
@@ -69699,6 +69933,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       homeFilterToggle.setAttribute("aria-expanded", "false");
       homeFilterToggle.classList.remove("is-open");
       homeAdvancedFilters.classList.remove("is-open");
+      homeAdvancedFilters.inert = true;
       homeFilterToggle.focus();
     });
 

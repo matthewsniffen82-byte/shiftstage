@@ -744,6 +744,7 @@
       homeDiscoveryFeedRenderKey = nextRenderKey;
       if (isVenueFeed) {
         renderStableMediaMarkup(results, markup);
+        globalThis.MyDancrDiscoveryMotion?.clubs(results);
       } else {
         results.innerHTML = markup;
       }
