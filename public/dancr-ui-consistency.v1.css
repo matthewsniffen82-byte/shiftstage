@@ -3539,6 +3539,15 @@ html body.dancr-button-system #results.venue-profile-overlay .venue-detail .venu
     --dancr-circle-background: rgba(0, 0, 0, .45);
     --dancr-circle-shadow: 0 2px 8px rgba(0, 0, 0, .24);
   }
+  /* Give icons over dancer photos and videos a little more contrast. */
+  :where(
+    .profile-split-layout, .home-dancer-grid-quick-follow,
+    .profile-media-card-feed, .profile-modal-video-controls, .profile-media-socials,
+    .home-tv-feed, .tv-media-actions, .tv-video-viewer, .public-profile-play,
+    .profile-media-delete, .profile-media-viewer-delete, .photo-card-actions
+  ) {
+    --dancr-circle-background: rgba(0, 0, 0, .52);
+  }
   /* The progress ring occupies the action icon's existing space. */
   html body.dancr-button-system :is(.profile-actions-compact, .club-secondary-actions, .profile-share-dialog-actions) button[aria-busy="true"] {
     cursor: progress !important;

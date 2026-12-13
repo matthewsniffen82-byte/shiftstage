@@ -142,6 +142,19 @@ test("profile rails retain TV dimensions, spacing and glass material", () => {
   assert.match(css, /backdrop-filter: blur\(16px\) saturate\(1\.18\)/);
 });
 
+test("dancer profiles and media share a darker circle tint without changing club controls", () => {
+  const shared = postcss.parse(fs.readFileSync("public/dancr-ui-consistency.v1.css", "utf8"));
+  const tints = new Map();
+  shared.walkDecls("--dancr-circle-background", (decl) => tints.set(decl.parent.selector, decl.value));
+  assert.equal(tints.get(":root"), "rgba(0, 0, 0, .45)");
+  const dancerScope = [...tints.keys()].find((selector) => selector.includes(".profile-split-layout"));
+  assert.equal(tints.get(dancerScope), "rgba(0, 0, 0, .52)");
+  for (const target of [".home-dancer-grid-quick-follow", ".profile-media-card-feed", ".home-tv-feed", ".tv-media-actions", ".tv-video-viewer"]) {
+    assert.ok(dancerScope.includes(target), target);
+  }
+  assert.doesNotMatch(dancerScope, /\.club-|\.venue-/);
+});
+
 test("public media action icons stay neutral while preserving text and reaction colors", () => {
   const root = postcss.parse(css);
   const rules = [];
@@ -153,7 +166,7 @@ test("public media action icons stay neutral while preserving text and reaction 
   assert.ok(normal);
   assert.equal(values(normal)["--public-media-icon-color"], "var(--dancr-color-text-primary)");
   assert.equal(values(normal).color, "#f5f2fa", "labels and counts keep their neutral text color");
-  assert.equal(values(normal).background, "rgba(0, 0, 0, .45)");
+  assert.equal(values(normal).background, "var(--dancr-circle-background)");
   assert.equal(values(normal)["box-shadow"], "0 2px 8px rgba(0, 0, 0, .24)");
   for (const target of ["#results.home-tv-feed", "#profilePhotoViewer.profile-media-card-feed",
     "#profileTvViewer.profile-media-card-feed", ".public-profile-shell[data-public-profile-page] .profile-media-viewer.profile-media-card-feed",
@@ -166,7 +179,7 @@ test("public media action icons stay neutral while preserving text and reaction 
   const follow = rules.find((rule) => rule.selector.includes('.profile-media-control-follow)[aria-pressed="true"]'));
   const like = rules.find((rule) => rule.selector.includes('.profile-media-viewer-like)[aria-pressed="true"]'));
   assert.equal(values(follow)["--public-media-icon-color"], "#fff");
-  assert.equal(values(follow).background, "rgba(0, 0, 0, .45)");
+  assert.equal(values(follow).background, values(normal).background);
   assert.equal(values(like)["--public-media-icon-color"], "#ff304f");
   assert.doesNotMatch(like.selector, /:not\(:disabled\)|:not\(\[aria-disabled/, "the optimistic liked heart keeps its color while saving");
   const overflow = rules.find((rule) => rule.selector.includes(".profile-media-control-overflow"));

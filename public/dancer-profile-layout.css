@@ -1459,7 +1459,7 @@ html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profil
 }
 @layer dancr-palette {
 html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profile-shell).profile-split-layout.profile-split-layout:not(.dancer-profile-preview-shell) .profile-actions-compact .profile-action-icon-control:not([data-internal-table-request]) {
-  --follow-control-face:rgba(0,0,0,.45) !important;
+  --follow-control-face:var(--dancr-circle-background) !important;
   --follow-control-edge:transparent !important;
   background:none !important;
   box-shadow:none !important;
@@ -1474,7 +1474,7 @@ html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profil
   height:44px !important;
   border:0 !important;
   border-radius:50% !important;
-  background:rgba(0,0,0,.45) !important;
+  background:var(--dancr-circle-background) !important;
   box-shadow:0 2px 8px #0003 !important;
   backdrop-filter:blur(12px) !important;
 }
@@ -1616,7 +1616,7 @@ html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profil
       box-shadow: none !important;
     }
     html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profile-shell).profile-split-layout:not(.dancer-profile-preview-shell) :is(.profile-modal-header-controls, .profile-titlebar-controls) :is(#modalClose, .public-profile-close) {
-      background: rgba(0, 0, 0, .45) !important;
+      background: var(--dancr-circle-background) !important;
       color: #f5f2fa !important;
       box-shadow: 0 2px 8px rgba(0, 0, 0, .24) !important;
       -webkit-backdrop-filter: blur(16px) saturate(1.18) !important;
