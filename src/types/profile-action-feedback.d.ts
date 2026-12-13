@@ -7,6 +7,7 @@ declare module "@/public/profile-action-feedback" {
     mediaLike(button: HTMLButtonElement, liked: boolean, count: number, pending: boolean): void;
     videoHeart(player: Element | null): void;
     videoTap(video: HTMLVideoElement, playback: () => void, like: () => void): void;
+    profileMediaTap(media: HTMLImageElement | HTMLVideoElement, like: () => void, playback?: () => void): void;
   };
   export default profileActionFeedback;
 }

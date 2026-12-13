@@ -55510,6 +55510,28 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       if (profilePhotoViewerStatus) profilePhotoViewerStatus.textContent = "";
     }
 
+    function bindProfileMediaCardTap(slide, media, mediaType, item, playback) {
+      const mediaId = String(item.id || "");
+      const gesture = window.MyDancrActionFeedback?.profileMediaTap;
+      if (!mediaId || !gesture) {
+        if (playback) media.addEventListener("click", playback);
+        return;
+      }
+      const heart = document.createElement("span");
+      heart.className = "tv-like-heart";
+      heart.innerHTML = actionIconMarkup("heart");
+      heart.setAttribute("aria-hidden", "true");
+      slide.appendChild(heart);
+      media.addEventListener("dblclick", (event) => event.preventDefault());
+      media.addEventListener("click", () => gesture(media, () => {
+        if (mediaType === "video") clearProfileTvPlaybackFeedback();
+        const state = publicMediaLikeState(mediaType, mediaId, item.likeCount);
+        if (state.liked || state.pending) return;
+        const status = slide.querySelector(".profile-photo-viewer-status, .profile-tv-viewer-status");
+        void togglePublicMediaLike(mediaType, mediaId, status);
+      }, playback));
+    }
+
     function renderProfilePhotoViewerSlides() {
       if (!profilePhotoViewerImage) return 0;
       const items = Array.isArray(modalGallery.profilePhotoItems) ? modalGallery.profilePhotoItems : [];
@@ -55529,6 +55551,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         image.setAttribute("role", "img");
         image.setAttribute("aria-label", `${profileName} photo ${index + 1} of ${items.length}`);
         slide.appendChild(image);
+        bindProfileMediaCardTap(slide, image, "photo", item);
         appendProfileMediaBackButton(slide, closeProfilePhotoViewer);
         profilePhotoViewerImage.appendChild(slide);
         mountProfilePhotoCardControls(slide, item, index, profileName);
@@ -56890,10 +56913,6 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
           renderProfileTvViewerItem(target.index, { scroll: false });
         });
       }, { passive: true });
-      stage.addEventListener("click", (event) => {
-        if (event.target instanceof HTMLVideoElement) toggleProfileTvPlayback();
-      });
-      stage.addEventListener("dblclick", (event) => event.preventDefault());
       stage.addEventListener("volumechange", syncProfileTvSoundControl, true);
       return overlay;
     }
@@ -56970,6 +56989,10 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         });
         if (video.poster) poster.src = video.poster;
         slide.appendChild(poster);
+        bindProfileMediaCardTap(slide, video, "video", item, () => {
+          if (video === activeProfileTvViewerVideo()) toggleProfileTvPlayback();
+          else renderProfileTvViewerItem(index, { scroll: false });
+        });
         appendProfileMediaBackButton(slide, closeProfileTvViewer);
         const progress = document.createElement("div");
         progress.className = "profile-media-video-progress";

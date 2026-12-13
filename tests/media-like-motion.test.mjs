@@ -111,6 +111,118 @@ function discovery() {
   return { ...f, ...network, context, events, errors };
 }
 
+function cardFeed() {
+  const feed = { scrollTop: 0 }, timers = new Set();
+  let now = 0;
+  const ownerDocument = { defaultView: {
+    performance: { now: () => now },
+    setTimeout(callback, delay) { assert.equal(delay, 320); timers.add(callback); return callback; },
+    clearTimeout: callback => timers.delete(callback),
+  } };
+  class Video {}
+  function card(player, video = false) {
+    player.parentElement = feed;
+    const listeners = {};
+    return Object.assign(video ? new Video() : {}, {
+      ownerDocument, parentElement: player, isConnected: true, paused: false, listeners,
+      addEventListener: (name, fn) => { listeners[name] = fn; },
+    });
+  }
+  function expire() {
+    now += 321;
+    timers.forEach(callback => callback());
+    timers.clear();
+  }
+  return { feed, Video, card, expire };
+}
+
+test("scrolling, switching cards and slow taps break a pair without pausing video or liking a photo", () => {
+  const { feed, card, expire } = cardFeed();
+  const first = card(surface().player), other = card(surface().player);
+  const video = card(surface().player, true);
+  const likes = [], pauses = [];
+  const tap = media => feedback.profileMediaTap(media, () => likes.push(media), media === video ? () => pauses.push(media) : undefined);
+  tap(first);
+  feed.scrollTop = 120;
+  tap(first);
+  tap(other);
+  tap(first);
+  expire();
+  tap(first);
+  tap(video);
+  feed.scrollTop = 350;
+  expire();
+  assert.deepEqual(likes, []);
+  assert.deepEqual(pauses, []);
+  tap(video);
+  expire();
+  assert.deepEqual(pauses, [video]);
+});
+
+for (const kind of ["photo", "video"]) {
+  test("discovery profile " + kind + " double taps replay the heart but save only once", async () => {
+    const f = discovery(), { card, expire } = cardFeed();
+    const source = readFileSync("src/live-shell/app/11-post-verified-shift.js", "utf8");
+    const media = card(f.player, kind === "video");
+    const item = { id: "item-2", likeCount: 3 };
+    let plays = 0;
+    f.context.document.createElement = () => ({ setAttribute() {} });
+    f.context.actionIconMarkup = name => name;
+    f.context.clearProfileTvPlaybackFeedback = () => {};
+    f.player.appendChild = heart => assert.equal(heart.className, "tv-like-heart");
+    vm.runInContext(source.match(/    function bindProfileMediaCardTap\([^]*?\n    \}/)[0], f.context);
+    f.context.preparePublicMediaLikeButton(f.button, kind, item.id, item.likeCount);
+    f.context.bindProfileMediaCardTap(f.player, media, kind, item, kind === "video" ? () => plays++ : undefined);
+    const tap = media.listeners.click;
+    tap();
+    assert.equal(f.posts.length, 0);
+    tap();
+    tap();
+    tap();
+    assert.equal(f.count.textContent, "4");
+    f.write.resolve({ ok: true, liked: true, likeCount: 4 });
+    await new Promise(resolve => setImmediate(resolve));
+    tap();
+    tap();
+    expire();
+    assert.equal(plays, 0);
+    assert.equal(f.button.disabled, false);
+    assert.equal(f.button["aria-pressed"], "true");
+    assert.deepEqual(f.posts, [{ mediaType: kind, mediaId: item.id, liked: true }]);
+    assert.equal(f.effects.filter(effect => effect.name === "heart").length, 3);
+  });
+}
+
+test("direct profiles like the tapped item, resume paused videos immediately and leave previews read-only", () => {
+  const source = readFileSync("app/dancers/[slug]/DancerPhotoCarousel.tsx", "utf8");
+  const handler = source.slice(source.indexOf("  function handleViewerTap("), source.indexOf("  function toggleViewerPlayback("));
+  const { card, Video, expire } = cardFeed();
+  const photo = card(surface().player), video = card(surface().player, true);
+  const likes = [], plays = [];
+  const context = vm.createContext({
+    HTMLVideoElement: Video, profileActionFeedback: feedback, preview: false,
+    playbackTapIndex: { current: null }, setPlaybackFeedback() {}, setShareStatusIndex() {}, setShareStatus() {},
+    mediaLikeStateFor: () => ({ liked: false, pending: false }),
+    toggleMediaLike: async (...args) => { likes.push(args); },
+    toggleViewerPlayback: (target, index) => { target.paused = !target.paused; plays.push(index); },
+  });
+  vm.runInContext(ts.transpileModule(handler, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText, context);
+  const tapPhoto = () => context.handleViewerTap(photo, { kind: "photo", id: "photo-8" }, 8);
+  const tapVideo = () => context.handleViewerTap(video, { kind: "video", id: "video-7" }, 7);
+  tapPhoto();
+  tapPhoto();
+  video.paused = true;
+  tapVideo();
+  assert.deepEqual(plays, [7]);
+  tapVideo();
+  expire();
+  assert.deepEqual(plays, [7]);
+  context.preview = true;
+  tapPhoto();
+  tapPhoto();
+  assert.deepEqual(likes, [["photo", "photo-8", "like"], ["video", "video-7", "like"]]);
+});
+
 test("TV double taps replay a 600ms heart without adding a second like or letting an older read undo it", async () => {
   const f = discovery();
   const clip = { id: "clip", likeCount: 4 };

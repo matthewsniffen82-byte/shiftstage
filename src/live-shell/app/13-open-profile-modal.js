@@ -326,10 +326,6 @@
           renderProfileTvViewerItem(target.index, { scroll: false });
         });
       }, { passive: true });
-      stage.addEventListener("click", (event) => {
-        if (event.target instanceof HTMLVideoElement) toggleProfileTvPlayback();
-      });
-      stage.addEventListener("dblclick", (event) => event.preventDefault());
       stage.addEventListener("volumechange", syncProfileTvSoundControl, true);
       return overlay;
     }
@@ -406,6 +402,10 @@
         });
         if (video.poster) poster.src = video.poster;
         slide.appendChild(poster);
+        bindProfileMediaCardTap(slide, video, "video", item, () => {
+          if (video === activeProfileTvViewerVideo()) toggleProfileTvPlayback();
+          else renderProfileTvViewerItem(index, { scroll: false });
+        });
         appendProfileMediaBackButton(slide, closeProfileTvViewer);
         const progress = document.createElement("div");
         progress.className = "profile-media-video-progress";

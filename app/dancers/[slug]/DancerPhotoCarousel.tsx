@@ -14,7 +14,7 @@ import {
   useState,
 } from "react";
 import { flushSync, preload } from "react-dom";
-import { MediaLikeButton } from "@/app/components/MediaLikeButton";
+import { HeartIcon, MediaLikeButton } from "@/app/components/MediaLikeButton";
 import { ClubDealCard } from "@/app/components/ClubDealCard";
 import { DancerMediaFollowButton } from "./DancerProfileActions";
 import { PublicReportReasonDialog, type PublicReportReason } from "@/app/components/PublicReportReasonDialog";
@@ -29,6 +29,7 @@ import { useAnonymousMediaLikes } from "@/src/lib/dancr/use-anonymous-media-like
 import { DANCER_PROFILE_MEDIA_PAGE_SIZE } from "@/src/lib/dancr/media-limits";
 import { imageFocalPointCss } from "@/src/lib/dancr/image-focal-point";
 import { refreshedMediaIndex } from "@/src/lib/dancr/profile-media-refresh";
+import profileActionFeedback from "@/public/profile-action-feedback";
 import mediaFullscreen, { type MediaFullscreenController } from "@/public/profile-media-fullscreen";
 import mediaProgress from "@/public/profile-media-progress";
 import profileVideoViews from "@/public/profile-video-views";
@@ -602,6 +603,25 @@ export function DancerPhotoCarousel({
     showPlaybackFeedback(index, paused);
   }
 
+  function handleViewerTap(media: HTMLImageElement | HTMLVideoElement, item: ProfileMedia, index: number) {
+    const playback = media instanceof HTMLVideoElement ? () => toggleViewerPlayback(media, index) : undefined;
+    if (preview || !item.id) {
+      playback?.();
+      return;
+    }
+    profileActionFeedback.profileMediaTap(media, () => {
+      playbackTapIndex.current = null;
+      setPlaybackFeedback(null);
+      const like = mediaLikeStateFor(item.kind, item.id);
+      if (like.liked || like.pending) return;
+      setShareStatusIndex(index);
+      setShareStatus("");
+      void toggleMediaLike(item.kind, item.id, "like").catch(() => {
+        setShareStatus("Unable to update this like.");
+      });
+    }, playback);
+  }
+
   function toggleViewerPlayback(video: HTMLVideoElement, index: number) {
     playbackTapIndex.current = index;
     viewerFeed.current?.querySelectorAll<HTMLVideoElement>("video").forEach((other) => {
@@ -1132,6 +1152,8 @@ export function DancerPhotoCarousel({
                     draggable={false}
                     height={item.imageHeight || undefined}
                     loading={Math.abs(index - viewerIndex) <= 2 ? "eager" : "lazy"}
+                    onClick={(event) => handleViewerTap(event.currentTarget, item, index)}
+                    onDoubleClick={(event) => event.preventDefault()}
                     onError={markImageUnavailable}
                     onLoad={markImageReady}
                     ref={settleImageElement}
@@ -1151,7 +1173,8 @@ export function DancerPhotoCarousel({
                     disablePictureInPicture
                     loop
                     muted={inlineMuted}
-                    onClick={(event) => toggleViewerPlayback(event.currentTarget, index)}
+                    onClick={(event) => handleViewerTap(event.currentTarget, item, index)}
+                    onDoubleClick={(event) => event.preventDefault()}
                     onKeyDown={(event) => {
                       if (event.key !== "Enter" && event.key !== " ") return;
                       event.preventDefault();
@@ -1215,6 +1238,7 @@ export function DancerPhotoCarousel({
                   ) : null}
                   </>
                 )}
+                {!preview && item.id ? <span className="tv-like-heart" aria-hidden="true"><HeartIcon /></span> : null}
                 {item.kind === "video" && playbackFeedback?.index === index ? (
                   <span
                     aria-hidden="true"

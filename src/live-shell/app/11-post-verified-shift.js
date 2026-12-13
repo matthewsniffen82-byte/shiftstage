@@ -874,6 +874,28 @@
       if (profilePhotoViewerStatus) profilePhotoViewerStatus.textContent = "";
     }
 
+    function bindProfileMediaCardTap(slide, media, mediaType, item, playback) {
+      const mediaId = String(item.id || "");
+      const gesture = window.MyDancrActionFeedback?.profileMediaTap;
+      if (!mediaId || !gesture) {
+        if (playback) media.addEventListener("click", playback);
+        return;
+      }
+      const heart = document.createElement("span");
+      heart.className = "tv-like-heart";
+      heart.innerHTML = actionIconMarkup("heart");
+      heart.setAttribute("aria-hidden", "true");
+      slide.appendChild(heart);
+      media.addEventListener("dblclick", (event) => event.preventDefault());
+      media.addEventListener("click", () => gesture(media, () => {
+        if (mediaType === "video") clearProfileTvPlaybackFeedback();
+        const state = publicMediaLikeState(mediaType, mediaId, item.likeCount);
+        if (state.liked || state.pending) return;
+        const status = slide.querySelector(".profile-photo-viewer-status, .profile-tv-viewer-status");
+        void togglePublicMediaLike(mediaType, mediaId, status);
+      }, playback));
+    }
+
     function renderProfilePhotoViewerSlides() {
       if (!profilePhotoViewerImage) return 0;
       const items = Array.isArray(modalGallery.profilePhotoItems) ? modalGallery.profilePhotoItems : [];
@@ -893,6 +915,7 @@
         image.setAttribute("role", "img");
         image.setAttribute("aria-label", `${profileName} photo ${index + 1} of ${items.length}`);
         slide.appendChild(image);
+        bindProfileMediaCardTap(slide, image, "photo", item);
         appendProfileMediaBackButton(slide, closeProfilePhotoViewer);
         profilePhotoViewerImage.appendChild(slide);
         mountProfilePhotoCardControls(slide, item, index, profileName);

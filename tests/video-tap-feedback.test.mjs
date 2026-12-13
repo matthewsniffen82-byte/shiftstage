@@ -30,7 +30,8 @@ test("profile TV viewers show tap feedback without restoring a permanent playbac
   assert.doesNotMatch(profileTvStrip, /PlaybackStateIcon|data-toggle-profile-tv-playback/);
 
   assert.match(liveApp, /function toggleModalVideoPlayback\(\)[\s\S]*?showModalVideoPlaybackFeedback\(false\)[\s\S]*?video\.pause\(\);[\s\S]*?showModalVideoPlaybackFeedback\(true\)/);
-  assert.match(liveApp, /modalImage\?\.addEventListener\("click"[\s\S]*?toggleModalVideoPlayback\(\)/);
+  assert.match(liveApp, /modalVideoPlayback\?\.addEventListener\("click"[^}]*toggleModalVideoPlayback\(\)/);
+  assert.match(liveApp, /bindProfileMediaCardTap\(slide, video, "video", item, [^}]*toggleProfileTvPlayback\(\)/);
   assert.match(liveApp, /function toggleProfileTvPlayback\(\)[\s\S]*?showProfileTvPlaybackFeedback\(false\)[\s\S]*?video\.pause\(\);[\s\S]*?showProfileTvPlaybackFeedback\(true\)/);
   assert.match(liveApp, /class="profile-tv-playback-feedback" id="profileTvPlaybackFeedback"/);
   assert.doesNotMatch(liveApp, /data-toggle-profile-tv-playback/);

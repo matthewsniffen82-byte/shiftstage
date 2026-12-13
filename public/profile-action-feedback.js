@@ -6,7 +6,7 @@
   function dismiss() { dismissCurrent(); }
 
   const likes = new WeakMap();
-  const videoTaps = new WeakMap();
+  const mediaTaps = new WeakMap();
 
   function motionAllowed(element) {
     const doc = element?.ownerDocument;
@@ -61,30 +61,39 @@
     ], { duration: 600, easing: "ease-out" });
   }
 
-  // Resume synchronously for iOS playback permission. Only a pause waits
-  // for the second tap, and only on the same video.
-  function videoTap(video, playback, like) {
-    const win = video.ownerDocument.defaultView;
+  // A profile feed can show several cards at once. A tap on another card
+  // or a change in scroll position breaks the pair.
+  function mediaTap(media, playback, like, scope = media) {
+    const win = media.ownerDocument.defaultView;
     const tapAt = win.performance.now();
-    const previous = videoTaps.get(video);
+    const previous = mediaTaps.get(scope);
     if (previous) {
       win.clearTimeout(previous.timer);
-      videoTaps.delete(video);
-      if (tapAt - previous.at <= 320) {
+      mediaTaps.delete(scope);
+      if (previous.media === media && previous.top === scope.scrollTop && tapAt - previous.at <= 320) {
         like();
         return;
       }
     }
-    const tap = { at: tapAt, timer: 0 };
-    videoTaps.set(video, tap);
-    if (video.paused) {
-      playback();
-      return;
-    }
+    const tap = { at: tapAt, media, top: scope.scrollTop, timer: 0 };
+    mediaTaps.set(scope, tap);
+    // Keep play() inside the iOS gesture. Only a pause waits for a second tap.
+    const pause = playback && !media.paused;
+    if (playback && !pause) playback();
+    // An inline profile can reuse its scroller after removing all its cards.
+    if (!pause && scope === media) return;
     tap.timer = win.setTimeout(() => {
-      videoTaps.delete(video);
-      if (video.isConnected && !video.paused) playback();
+      mediaTaps.delete(scope);
+      if (pause && media.isConnected && !media.paused && tap.top === scope.scrollTop) playback();
     }, 320);
+  }
+
+  function profileMediaTap(media, like, playback) {
+    const card = media.parentElement;
+    mediaTap(media, playback, () => {
+      videoHeart(card);
+      like();
+    }, card.parentElement);
   }
 
   // Both the React profile and the discovery shell replace the icon on tap.
@@ -164,7 +173,7 @@
     dismissCurrent = remove;
   }
 
-  const api = { show, dismiss, goingTap, goingConfirmed, mediaLike, videoHeart, videoTap };
+  const api = { show, dismiss, goingTap, goingConfirmed, mediaLike, videoHeart, videoTap: mediaTap, profileMediaTap };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (typeof window !== "undefined") window.MyDancrActionFeedback = api;
 })();
