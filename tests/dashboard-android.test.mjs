@@ -71,6 +71,19 @@ test("compensated tiles reproduce the standard dashboard colors after background
   assert.match(sheet.toString(), /background: var\(--android-brand\)[^}]*brightness\(2\)/);
 });
 
+test("Help & Messages restores the secondary fill on dimmed dashboards without filtering the label or badge", () => {
+  const help = read("app/components/DashboardHelp.tsx");
+  assert.match(help, /<button[^>]*data-dancr-action="secondary"[^>]*styles\.compactLauncher[^>]*aria-label=\{unreadCount/);
+  const css = postcss.parse(read("app/components/dashboard-help.module.css"));
+  const media = css.nodes.find(node => node.name === "media" && node.params === "screen and (forced-colors: none)");
+  const layer = media.nodes.find(node => node.name === "layer" && node.params === "dancr-actions");
+  const selector = ":global(html[data-android-dimmed] body.dancr-button-system) .compactLauncher";
+  const overrides = suffix => Object.fromEntries(layer.nodes.find(rule => rule.selector === selector + suffix)
+    .nodes.filter(decl => decl.important).map(decl => [decl.prop, decl.value]));
+  assert.deepEqual(overrides(""), { "background-image": "var(--android-control)", "border-color": "transparent" });
+  assert.equal(overrides("::before").content, "none");
+});
+
 test("Tonight restores all three guest panels, active controls and contrasting counts", () => {
   const faces = new Map();
   sheet.walkDecls("background-image", decl => {

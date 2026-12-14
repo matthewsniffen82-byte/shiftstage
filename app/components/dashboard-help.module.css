@@ -130,6 +130,20 @@
   }
 }
 
+/* Override the shared action gradient only when Android dims the dashboard.
+   The compensated tile restores the charcoal fill without brightening the badge. */
+@media screen and (forced-colors: none) {
+  @layer dancr-actions {
+    :global(html[data-android-dimmed] body.dancr-button-system) .compactLauncher {
+      background-image: var(--android-control) !important;
+      border-color: transparent !important;
+    }
+    :global(html[data-android-dimmed] body.dancr-button-system) .compactLauncher::before {
+      content: none !important;
+    }
+  }
+}
+
 /* Portaled panels share the dashboard type and flat controls. This layer
    takes precedence over legacy button shapes, fonts and device paint rules. */
 @layer dancr-palette {
