@@ -353,6 +353,9 @@ test("signup restores account choices, form fields and current steps without col
   assert.equal(important(rules.get("& #vipInviteOnly .auth-account-choice-icon"), "filter"), 'url("#auth-vip-gold")');
   const dancerFields = rules.get('& .dancer-signup-card input:is([type="email"], [type="text"], [type="password"])');
   assert.equal(important(dancerFields, "background"), "transparent var(--android-glass)");
+  assert.equal(rules.get('& :is(.vip-credentials, .vip-entry-card[data-invitation]) input:is([type="email"], [type="text"], [type="password"])'), dancerFields);
+  const signupCards = rules.get("& :is(.dancer-signup-card, .signup-benefits, .vip-setup-card, .vip-entry-card[data-invitation])");
+  assert.equal(important(signupCards, "background-image"), "var(--android-dialog)");
   assert.equal(important(rules.get("& .dancer-signup-progress-track > i.active"), "filter"), 'url("#auth-brand-violet")');
   assert.equal(important(rules.get("& .dancer-signup-progress-track > i:not(.active)"), "background"), "var(--android-control)");
   const clubSelects = rules.get("& #venueRequestForm :is(#venueRequestCity, #venueRequestStateButton)");

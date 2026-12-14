@@ -68,11 +68,15 @@ test('VIP entry uses its own sign-in; account creation is available only from an
   assert.match(entry.html(), /invited VIP account/);
   assert.doesNotMatch(entry.html(), /Create account|Set up your VIP account/); entry.close();
   const invite = entryFixture({ token: 'private-invitation' }); await invite.settle();
-  assert.match(invite.html(), /You’re invited to Velvet Room/); assert.match(invite.html(), /Sign in/);
+  assert.match(invite.html(), /You’re invited to <span class="vip-invited-club">Velvet Room<\/span>/);
+  assert.match(invite.html(), /Already a member\? Use your MyDancr password\./);
+  assert.match(invite.html(), /Sign in/);
   assert.match(invite.html(), /Create VIP account/); assert.equal(invite.nodes().some(n => n.type === "form"), false);
   invite.nodes().find(n => n.props.children === "Create VIP account").props.onClick(); invite.render();
   assert.doesNotMatch(invite.html(), /vip-auth-tabs/);
   assert.match(invite.html(), /Invited email/);
+  assert.equal(invite.nodes().find(n => n.props.type === 'email').props.placeholder, 'you@example.com');
+  assert.match(invite.html(), /We’ll send you a link to finish creating your account\./);
   invite.nodes().find(n => n.props.children === 'Back to VIP options').props.onClick(); invite.render();
   assert.match(invite.html(), /Create VIP account/);
   invite.close();
@@ -165,7 +169,7 @@ test('a fresh invitation uses email verification instead of repeating password s
   assert.equal(ui.calls.filter(c => c.url === '/api/auth').length, 0);
   assert.equal(ui.calls.filter(c => c.url === '/api/vip/confirmation').length, 1);
   assert.equal(ui.navigations.length, 0);
-  assert.match(ui.html(), /You’re invited to Velvet Room/);
+  assert.match(ui.html(), /You’re invited to <span class="vip-invited-club">Velvet Room<\/span>/);
   ui.close();
 });
 
@@ -236,6 +240,8 @@ test('a failed account check can retry without asking for another email', async 
 
 test('an existing signed-in guest activates an invitation without another account or password', async () => {
   const ui = entryFixture({ token: 'private-invitation', session: { accessToken: 'session-token', account: guest } }); await ui.settle();
+  assert.match(ui.html(), /Name for the guest list/);
+  for (const paragraph of accessTerms.VIP_ACCESS_PARAGRAPHS) assert.ok(ui.html().includes('<p>' + paragraph + '</p>'));
   assert.equal(ui.nodes().some(n => n.type === 'password-field'), false);
   ui.nodes().find(n => n.type === 'input').props.onChange({ target: { value: 'Jordan' } }); ui.render();
   assert.equal(ui.nodes().find(n => n.props.type === 'checkbox').props.checked, false);

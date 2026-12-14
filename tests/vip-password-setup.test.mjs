@@ -59,11 +59,34 @@ function fixture(options = {}) {
   };
 }
 
+test('account details and the full VIP consent notice appear in separate sections', () => {
+  const f = fixture();
+  const sections = f.nodes().filter(node => node.type === 'section');
+  assert.equal(sections.length, 2);
+  const fields = f.nodes(sections[0]);
+  assert.match(fields.find(node => node.type === 'p').props.children, /sign you in automatically/);
+  assert.ok(fields.some(node => node.type === 'label' && node.props.children[0] === 'Name for the guest list'));
+  assert.ok(fields.some(node => node.props.children === '✓' && node.props['aria-hidden'] === 'true'));
+  const terms = f.nodes(sections[1]);
+  assert.equal(terms.find(node => node.type === 'h2').props.children, 'Privacy & terms');
+  const notice = terms.find(node => node.props.id === 'vip-setup-notice');
+  const paragraphs = f.nodes(notice).filter(node => node.type === 'p');
+  assert.equal(paragraphs.length, 3);
+  assert.equal(paragraphs.map(node => node.props.children).join(' '), accessTerms.VIP_ACCESS_NOTICE);
+  assert.deepEqual(terms.filter(node => node.type === 'a').map(node => node.props.href),
+    ['/privacy', userTerms.USER_TERMS_HREF, accessTerms.ACCESS_TERMS_HREF]);
+  const checkbox = terms.find(node => node.props.type === 'checkbox');
+  assert.equal(checkbox.props['aria-describedby'], notice.props.id);
+  assert.equal(checkbox.props.required, true);
+  assert.equal(checkbox.props.checked, false);
+  f.close();
+});
+
 test('confirmed email is populated and read-only; one submission saves, signs in and opens the correct VIP lounge', async () => {
   const f = fixture();
   const email = f.nodes().find(n => n.props.type === 'email');
   assert.equal(email.props.value, account.email); assert.equal(email.props.readOnly, true); assert.equal(email.props.onChange, undefined);
-  assert.equal(f.nodes().find(n => n.props.type === 'submit').props.children, 'Create account');
+  assert.equal(f.nodes().find(n => n.props.type === 'submit').props.children, 'Create VIP account');
   assert.equal(f.calls.length, 0); f.fill(); await f.submit();
   assert.deepEqual(f.calls.map(c => [c.url, c.method]), [['/api/account', 'PATCH'], ['/api/auth', 'POST'], ['/api/vip/invitation', 'PATCH']]);
   assert.deepEqual(JSON.parse(f.calls[0].body), { password });
@@ -113,6 +136,7 @@ test('a failed password save cannot sign in or activate VIP; a retry can finish'
 test('failed automatic login retries the saved password without another save or email confirmation', async () => {
   const f = fixture({ failures: { '/api/auth': 'Sign-in temporarily unavailable' } }); f.fill(); await f.submit();
   assert.equal(f.calls.length, 2); assert.equal(f.navigations.length, 0);
+  assert.match(f.nodes().find(node => node.type === 'p').props.children, /Use your saved password/);
   delete f.failures['/api/auth']; await f.submit();
   assert.deepEqual(f.calls.map(c => c.url), ['/api/account', '/api/auth', '/api/auth', '/api/vip/invitation']);
   assert.equal(f.navigations.length, 1); f.close();
@@ -121,6 +145,7 @@ test('failed automatic login retries the saved password without another save or 
 test('revoked or unavailable invitations keep the successful sign-in and retry only activation', async () => {
   const f = fixture({ failures: { '/api/vip/invitation': 'Invitation unavailable' } }); f.fill(); await f.submit();
   assert.equal(f.stored().accessToken, 'password-session'); assert.equal(f.navigations.length, 0);
+  assert.match(f.nodes().find(node => node.type === 'p').props.children, /You’re signed in/);
   assert.deepEqual(JSON.parse(JSON.stringify(f.stored().vipNavigation)), { accountId: account.id, returnTo: invitationPath });
   assert.equal(f.nodes().filter(n => n.type === 'password-field').length, 0);
   delete f.failures['/api/vip/invitation']; await f.submit();

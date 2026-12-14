@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { PasswordField } from "@/app/components/PasswordField";
 import { PasswordRequirements } from "@/app/components/PasswordRequirements";
 import { passwordValidationMessage } from "@/src/lib/dancr/password-policy";
-import { ACCESS_TERMS_HREF, ACCESS_TERMS_VERSION, VIP_ACCESS_NOTICE } from "@/src/lib/dancr/access-terms";
+import { ACCESS_TERMS_HREF, ACCESS_TERMS_VERSION, VIP_ACCESS_PARAGRAPHS } from "@/src/lib/dancr/access-terms";
 import { USER_TERMS_HREF, USER_TERMS_VERSION } from "@/src/lib/dancr/user-terms-version";
 import { vipPlannerPath, vipReturnPath } from "@/src/lib/dancr/vip-entry";
 import { captureBrowserAuthSessionGuard, isCurrentBrowserSession, persistBrowserAuthSession, persistRefreshedBrowserAuthSession, readBrowserAuthSession, rememberVipDashboard } from "@/src/lib/dancr/browser-session";
@@ -94,21 +94,32 @@ export default function VipPasswordSetup({ account, invitationPath }: { account:
     }
   }
 
-  return <form onSubmit={submit}>
-    <p>Your email is confirmed. {signedIn ? "Finish below to open your VIP lounge." : passwordSaved ? "Enter your password to finish opening your VIP lounge." : "Create your password and we’ll sign you in automatically."}</p>
-    <label>Email · confirmed<input type="email" name="email" autoComplete="username" value={account.email} readOnly /></label>
-    <label>Your name<input autoComplete="name" value={name} maxLength={80} required disabled={busy} onChange={event => setName(event.target.value)} /></label>
-    {!signedIn && <>
-      <PasswordField label={passwordSaved ? "Password" : "Create password"} autoComplete={passwordSaved ? "current-password" : "new-password"} minLength={passwordSaved ? 1 : 6} maxLength={1024} required value={password} disabled={busy} onChange={event => setPassword(event.target.value)} />
-      {!passwordSaved && <>
-        <PasswordRequirements password={password} />
-        <PasswordField label="Confirm password" matchPassword={password} autoComplete="new-password" minLength={6} maxLength={1024} required value={confirm} disabled={busy} onChange={event => setConfirm(event.target.value)} />
+  return <form className="vip-setup-form" onSubmit={submit}>
+    <section className="vip-setup-card vip-credentials" aria-label="VIP account details">
+      <p>{signedIn ? "You’re signed in. Finish below to open your VIP lounge." : passwordSaved ? "Use your saved password to finish signing in." : "We’ll sign you in automatically when you create your account."}</p>
+      <label>
+        <span className="vip-email-label">Email <span><span aria-hidden="true">✓</span> Confirmed</span></span>
+        <input type="email" name="email" autoComplete="username" value={account.email} readOnly />
+      </label>
+      <label>Name for the guest list<input type="text" autoComplete="name" value={name} maxLength={80} required disabled={busy} onChange={event => setName(event.target.value)} /></label>
+      {!signedIn && <>
+        <div className="vip-password-group">
+          <PasswordField label={passwordSaved ? "Password" : "Create password"} autoComplete={passwordSaved ? "current-password" : "new-password"} minLength={passwordSaved ? 1 : 6} maxLength={1024} required value={password} disabled={busy} onChange={event => setPassword(event.target.value)} />
+          {!passwordSaved && <PasswordRequirements password={password} />}
+        </div>
+        {!passwordSaved && <PasswordField label="Confirm password" matchPassword={password} autoComplete="new-password" minLength={6} maxLength={1024} required value={confirm} disabled={busy} onChange={event => setConfirm(event.target.value)} />}
       </>}
-    </>}
-    <small className="vip-setup-notice" id="vip-setup-notice">{VIP_ACCESS_NOTICE} <a href="/privacy" target="_blank" rel="noreferrer">Privacy Policy</a></small>
-    <label className="vip-setup-consent"><input type="checkbox" checked={consent} required disabled={busy} aria-describedby="vip-setup-notice" onChange={event => setConsent(event.target.checked)} /><span>I’m 18 or older and agree to the <a href={USER_TERMS_HREF} target="_blank" rel="noreferrer">User Terms</a> and <a href={ACCESS_TERMS_HREF} target="_blank" rel="noreferrer">VIP &amp; Table Access Terms</a>.</span></label>
+    </section>
+    <section className="vip-setup-card" aria-labelledby="vip-privacy-title">
+      <h2 id="vip-privacy-title">Privacy &amp; terms</h2>
+      <div className="vip-privacy-copy" id="vip-setup-notice">
+        {VIP_ACCESS_PARAGRAPHS.map(paragraph => <p key={paragraph}>{paragraph}</p>)}
+        <a href="/privacy" target="_blank" rel="noreferrer">Privacy Policy</a>
+      </div>
+      <label className="vip-terms-consent"><input type="checkbox" checked={consent} required disabled={busy} aria-describedby="vip-setup-notice" onChange={event => setConsent(event.target.checked)} /><span>I’m 18 or older and agree to the <a href={USER_TERMS_HREF} target="_blank" rel="noreferrer">User Terms</a> and <a href={ACCESS_TERMS_HREF} target="_blank" rel="noreferrer">VIP &amp; Table Access Terms</a>.</span></label>
+    </section>
     {error && <p className="reset-error" role="alert">{error}</p>}
     {progress && <p role="status">{progress}</p>}
-    <button type="submit" className="account-form-primary" data-sign-in-action aria-busy={busy} disabled={busy}>{busy ? "Please wait…" : signedIn ? "Enter VIP" : passwordSaved ? "Sign in & enter VIP" : "Create account"}</button>
+    <button type="submit" className="vip-primary" data-sign-in-action aria-busy={busy} disabled={busy}>{busy ? "Please wait…" : signedIn ? "Enter VIP" : passwordSaved ? "Sign in & enter VIP" : "Create VIP account"}</button>
   </form>;
 }

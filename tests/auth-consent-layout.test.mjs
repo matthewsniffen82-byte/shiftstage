@@ -188,6 +188,16 @@ test('the club address card pairs State and ZIP only when both fit', () => {
   assert.equal(declarations('#venueRequestForm .club-step-actions #venueRequestSubmit', clubStyles).width.value, '100%');
 });
 
+test('VIP invitation and setup use signup spacing, the section label color and a distinct confirmation', () => {
+  const vip = 'body.dancr-button-system .vip-auth-shell';
+  assert.equal(authRule(vip + ' .vip-invited-club').display.value, 'block');
+  assert.equal(authRule(vip + ' .vip-entry-content > h2 + form')['margin-top'].value, 'var(--dancr-content-gap)');
+  assert.equal(authRule('& .vip-auth-shell .vip-eyebrow').color.value, 'var(--dancr-color-section-label)');
+  assert.equal(authRule('.vip-setup-page .vip-setup-form').gap.value, 'var(--dancr-content-gap)');
+  assert.equal(authRule('& .vip-setup-back')['place-items'].value, 'center');
+  assert.equal(authRule('& .vip-email-label > span').color.value, 'var(--dancr-color-success)');
+});
+
 test('the password checklist gives long rules more room and stacks in narrow cards', () => {
   let checklist;
   authStyles.walkRules(rule => {
@@ -195,6 +205,8 @@ test('the password checklist gives long rules more room and stacks in narrow car
   });
   assert.ok(checklist.selectors.includes('& #dancerPasswordRequirements'));
   assert.ok(checklist.selectors.includes('& #venueRequestPasswordHelp'));
+  assert.ok(checklist.selectors.includes('& > [aria-label="Password requirements"]'));
+  assert.equal(authRule('.vip-password-group')['container-type'].value, 'inline-size');
   assert.equal(authRule('.dancer-signup-card')['container-type'].value, 'inline-size');
   const columns = [];
   checklist.walkDecls('grid-template-columns', decl => columns.push([decl.parent.params, decl.value]));

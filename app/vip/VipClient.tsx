@@ -8,7 +8,7 @@ import { PasswordField } from "@/app/components/PasswordField";
 import { BROWSER_AUTH_SESSION_KEY, captureBrowserAuthSessionGuard, persistBrowserAuthSession, rememberVipDashboard } from "@/src/lib/dancr/browser-session";
 import { readSession, requestDashboardJson, revokeDashboardSession, type StoredDashboardSession } from "@/app/dashboard/dashboard-session";
 import type { VipInvitation } from "@/src/lib/dancr/vip-types";
-import { ACCESS_TERMS_HREF, ACCESS_TERMS_VERSION, VIP_ACCESS_NOTICE } from "@/src/lib/dancr/access-terms";
+import { ACCESS_TERMS_HREF, ACCESS_TERMS_VERSION, VIP_ACCESS_PARAGRAPHS } from "@/src/lib/dancr/access-terms";
 import dynamic from "next/dynamic";
 import { USER_TERMS_HREF, USER_TERMS_VERSION } from "@/src/lib/dancr/user-terms-version";
 import { vipPlannerPath, vipPasswordSetupPath } from "@/src/lib/dancr/vip-entry";
@@ -159,10 +159,10 @@ export default function VipClient({ token = "", initialVenueId = "" }: { token?:
     <header className="vip-header"><DashboardCloseButton />{session?.accessToken && <div className="vip-actions"><button type="button" disabled={busy} onClick={() => void signOut()}>Sign out</button></div>}</header>
     <div className="vip-hero">
       <span className="vip-eyebrow">{token ? "Private invitation" : "Private access"}</span>
-      <h1>{invitation ? `You’re invited to ${invitation.venueName}` : token ? "VIP invitation" : mode === "reset_password" ? "Reset your password" : "VIP sign in"}</h1>
+      <h1>{invitation ? <>You’re invited to <span className="vip-invited-club">{invitation.venueName}</span></> : token ? "VIP invitation" : mode === "reset_password" ? "Reset your password" : "VIP sign in"}</h1>
       {invitation && <p>Invited email · <strong>{invitation.maskedEmail}</strong></p>}
     </div>
-    <section className="vip-panel vip-entry-card">
+    <section className="vip-panel vip-entry-card" data-invitation={invitation ? true : undefined}>
     {status && <p className="vip-feedback" role="status">{status}</p>}{error && <p className="vip-feedback vip-error" role="alert">{error}</p>}
     {!ready ? <p role="status">Opening your lounge…</p> : token && !invitation ? <section className="vip-entry-content"><p role={inviteError ? "alert" : "status"}>{inviteError || "Checking your private invitation…"}</p>
       {inviteError && <p>Open the latest link from your club. If it has expired, ask the club for a new invitation.</p>}
@@ -180,14 +180,14 @@ export default function VipClient({ token = "", initialVenueId = "" }: { token?:
       <p>Plan a visit and request dancers at this club.</p>
       <button type="button" className="vip-primary" onClick={() => chooseMode("signup")}>Create VIP account</button>
       <button type="button" onClick={() => chooseMode("login")}>Sign in</button>
-      <small>Already have a MyDancr account with the invited email? Use your existing password.</small>
+      <small>Already a member? Use your MyDancr password.</small>
     </section>
     : !session?.accessToken ? <section className="vip-entry-content vip-auth">{invitation && <h2>{mode === "signup" ? "Confirm your email" : mode === "reset_password" ? "Reset your password" : "Sign in to continue"}</h2>}
       {mode === "reset_password" ? <p>Enter your VIP email. We’ll send you a link to choose a new password.</p>
         : !invitation && <p>Use your invited VIP account.</p>}
-      <form onSubmit={authenticate}><label>Email<input type="email" autoComplete="email" value={email} onChange={event => setEmail(event.target.value)} required maxLength={254} disabled={busy} /></label>
+      <form onSubmit={authenticate}><label>Email<input type="email" autoComplete="email" placeholder={mode === "signup" ? "you@example.com" : undefined} value={email} onChange={event => setEmail(event.target.value)} required maxLength={254} disabled={busy} /></label>
         {mode === "login" && <PasswordField label="Password" value={password} onChange={event => setPassword(event.target.value)} autoComplete="current-password" required disabled={busy} />}
-        {mode === "signup" && <small>Verify your email, then set your password. If you already have a VIP account, we’ll use it.</small>}
+        {mode === "signup" && <small>We’ll send you a link to finish creating your account.</small>}
         {mode === "signup" && <label className="vip-terms-consent"><input type="checkbox" checked={signupTermsAccepted} onChange={event => setSignupTermsAccepted(event.target.checked)} required disabled={busy} /><span>I agree to the <Link href={USER_TERMS_HREF} target="_blank" rel="noreferrer">User Terms</Link>. <Link href="/privacy" target="_blank" rel="noreferrer">Privacy Policy</Link></span></label>}
         <button className="vip-primary" data-sign-in-action={mode === "login" || undefined} aria-busy={busy || undefined} disabled={busy} type="submit">{busy ? "Please wait…" : mode === "signup" ? "Send confirmation link" : mode === "reset_password" ? "Send reset link" : "Sign in"}</button>
       </form>
@@ -202,8 +202,11 @@ export default function VipClient({ token = "", initialVenueId = "" }: { token?:
     : token && invitation && setupCheck !== "ready" ? <section className="vip-entry-content vip-auth vip-password-setup">
       {setupCheck === "error" ? <><p role="alert">We couldn’t check your account setup. Please try again.</p><button className="vip-primary" onClick={() => setSetupAttempt(value => value + 1)}>Try again</button></> : <p role="status">{setupCheck === "opening" ? "Opening your password form…" : "Checking your account setup…"}</p>}
     </section>
-    : token && invitation ? <section className="vip-entry-content vip-auth"><h2>Activate your VIP access</h2><p>Signed in as {session.account?.email}.</p><form onSubmit={accept}><label>Your name<input value={name} onChange={event => setName(event.target.value)} maxLength={80} autoComplete="name" required disabled={busy} /></label>
-      <small id="vip-access-notice">{VIP_ACCESS_NOTICE} <Link href="/privacy" target="_blank" rel="noreferrer">Privacy Policy</Link></small>
+    : token && invitation ? <section className="vip-entry-content vip-auth"><h2>Activate your VIP access</h2><p>Signed in as {session.account?.email}.</p><form onSubmit={accept}><label>Name for the guest list<input type="text" value={name} onChange={event => setName(event.target.value)} maxLength={80} autoComplete="name" required disabled={busy} /></label>
+      <div className="vip-privacy-copy" id="vip-access-notice">
+        {VIP_ACCESS_PARAGRAPHS.map(paragraph => <p key={paragraph}>{paragraph}</p>)}
+        <Link href="/privacy" target="_blank" rel="noreferrer">Privacy Policy</Link>
+      </div>
       <label className="vip-terms-consent"><input type="checkbox" checked={termsAccepted} onChange={event => setTermsAccepted(event.target.checked)} required disabled={busy} aria-describedby="vip-access-notice" /><span>I’m 18 or older and agree to the <Link href={USER_TERMS_HREF} target="_blank" rel="noreferrer">User Terms</Link> and <Link href={ACCESS_TERMS_HREF} target="_blank" rel="noreferrer">VIP &amp; Table Access Terms</Link>.</span></label>
       <button type="submit" className="vip-primary" disabled={busy || !termsAccepted}>{busy ? "Activating…" : "Activate VIP access"}</button></form><small>{invitation.expiresAt ? `Link expires ${new Date(invitation.expiresAt).toLocaleDateString()}.` : "Available until VIP access is activated, unless revoked or replaced."}</small></section>
     : null}

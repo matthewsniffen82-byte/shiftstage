@@ -4239,8 +4239,9 @@ body.dancr-button-system :is(
   }
   @media (forced-colors: active) {
     [aria-selected="true"] > .discovery-option-check {
-      background: CanvasText;
-      forced-color-adjust: none;
+      /* Fill the 18px mask with a system-colored border when backgrounds are suppressed. */
+      box-sizing: border-box;
+      border: 9px solid CanvasText;
     }
   }
 }
