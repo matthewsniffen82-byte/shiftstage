@@ -159,9 +159,11 @@
       profileBackdrop.classList.add("show");
       void refreshOpenProfileWorkingAlert();
       profileBackdrop.setAttribute("aria-hidden", "false");
+      // Measure the visible card while the grid still has its scroll position.
+      // Locking the page to one viewport can push lower rows off screen.
+      globalThis.MyDancrDiscoveryMotion?.profile(profileBackdrop, options.sourceCard || null);
       focusProfileModalStart();
       syncOverlayScrollLock();
-      globalThis.MyDancrDiscoveryMotion?.profile(profileBackdrop, options.sourceCard || null);
       if (lastDancer && profileModal.dataset.publicDancerId && lastDancer !== profileModal.dataset.publicDancerId) {
         window.MyDancrActionFeedback?.switchDancer?.(profileModal);
       }

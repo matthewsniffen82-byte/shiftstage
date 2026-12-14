@@ -109,6 +109,35 @@ test("every grid in the discovery shell opens its dancer from the selected eleme
   assert.match(results, /\[customerDashboard, venueDashboard\][\s\S]*dashboard\.addEventListener\("touchstart", handleProfileNavigationIntent/);
 });
 
+test("opening a scrolled grid row expands from the tapped position before scroll lock moves the page", () => {
+  const source = read("app/13-open-profile-modal.js");
+  const start = source.indexOf("      syncProfilePortraitDetails();");
+  const end = source.indexOf("      if (lastDancer &&", start);
+  assert.ok(start > 0 && end > start);
+  for (const top of [20, 320, 675]) {
+    const { context } = fixture();
+    const card = element(130, top, 120, 220);
+    const backdrop = element();
+    backdrop.setAttribute = () => {};
+    const expected = feedback.profileTransition(element(), card.getBoundingClientRect());
+    let locked = false;
+    Object.assign(context, {
+      profileBackdrop: backdrop, options: { sourceCard: card },
+      syncProfilePortraitDetails() {}, resetProfileModalScroll() {},
+      refreshOpenProfileWorkingAlert() {}, focusProfileModalStart() {},
+      syncOverlayScrollLock() {
+        locked = true;
+        // The overlay can clamp scrollY to zero and move a lower card below the viewport.
+        card.getBoundingClientRect = element(130, top + 1600, 120, 220).getBoundingClientRect;
+      },
+    });
+    vm.runInContext(source.slice(start, end), context);
+    assert.equal(locked, true);
+    assert.equal(backdrop.animations.length, 1, `missing expansion at y=${top}`);
+    assert.deepEqual(backdrop.animations[0].frames, expected.frames);
+  }
+});
+
 test("deep links, removed dancers and off-screen origins never leave an exit overlay", () => {
   const { motion } = fixture();
   const backdrop = element(), card = element();
