@@ -230,9 +230,10 @@
       return "";
     }
 
-    function rememberStableMediaNode(node) {
-      stableMediaSnapshots.set(node, node.cloneNode(true));
-      node.childNodes.forEach(rememberStableMediaNode);
+    function rememberStableMediaNode(node, snapshot = node.cloneNode(true)) {
+      // A single inert copy already includes every descendant of this card.
+      stableMediaSnapshots.set(node, snapshot);
+      node.childNodes.forEach((child, index) => rememberStableMediaNode(child, snapshot.childNodes[index]));
     }
 
     function syncStableMediaChildren(current, next) {
@@ -261,10 +262,15 @@
       });
     }
 
+    function stableMediaSource(node, name) {
+      return node.getAttribute(name) ?? node.getAttribute("data-grid-" + name);
+    }
+
     function syncStableMediaNode(current, next) {
       const previous = current && stableMediaSnapshots.get(current);
-      const changedImage = previous?.nodeName === "IMG" && next.nodeName === "IMG" && ["src", "srcset", "sizes"].some((name) => (
-        previous.getAttribute(name) !== next.getAttribute(name)
+      const picturePart = next.nodeName === "IMG" || next.nodeName === "SOURCE";
+      const changedImage = picturePart && previous?.nodeName === next.nodeName && ["src", "srcset", "sizes"].some((name) => (
+        stableMediaSource(previous, name) !== stableMediaSource(next, name)
       ));
       if (!previous || previous.nodeName !== next.nodeName || changedImage) {
         rememberStableMediaNode(next);
@@ -273,11 +279,19 @@
       if (previous.isEqualNode(next)) return current;
       const snapshot = next.cloneNode(true);
       if (next.nodeType === 1) {
+        // Ranking changes can move a portrait across the eager/lazy boundary.
+        // Keep active mobile sources and images mounted when only priority changed.
+        const retainSource = (name) => {
+          if (!picturePart) return false;
+          const attr = name.replace(/^data-grid-/, "");
+          return (attr === "src" || attr === "srcset") && current.hasAttribute(attr)
+            && current.getAttribute(attr) === stableMediaSource(next, attr);
+        };
         [...previous.attributes].forEach(({ name }) => {
-          if (!next.hasAttribute(name)) current.removeAttribute(name);
+          if (!next.hasAttribute(name) && !retainSource(name)) current.removeAttribute(name);
         });
         [...next.attributes].forEach(({ name, value }) => {
-          if (previous.getAttribute(name) !== value) current.setAttribute(name, value);
+          if (previous.getAttribute(name) !== value && !retainSource(name)) current.setAttribute(name, value);
         });
         syncStableMediaChildren(current, next);
       } else {

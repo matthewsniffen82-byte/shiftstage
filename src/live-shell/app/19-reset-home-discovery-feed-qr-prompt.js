@@ -315,8 +315,8 @@
       const profileHref = profile.slug ? `/dancers/${encodeURIComponent(profile.slug)}` : `#profile-${slugify(profile.name)}`;
       const photoUrl = publicProfilePhotoUrl(profile);
       const photoSrcSet = publicProfilePhotoSrcSet(profile);
-      const photoAttrs = customPhotoAttrs(photoUrl, photoSrcSet);
-      const nativePhotoAttrs = nativeResponsivePhotoAttrs(photoUrl, photoSrcSet);
+      const nativePhotoAttrs = compactDirectory && photoUrl ? nativeResponsivePhotoAttrs(photoUrl, photoSrcSet) : "";
+      const photoAttrs = photoUrl && !nativePhotoAttrs ? customPhotoAttrs(photoUrl, photoSrcSet) : null;
       // Prioritize the first row, with three more rows ready to load. Distant
       // portraits must not compete with these photos or start retry timers.
       const imageLoading = imageIndex < 12 ? "eager" : "lazy";
@@ -442,13 +442,19 @@
       const observer = new MutationObserver(check);
       grid.dancerGridRevealObserver = observer;
 
-      function check() {
+      function check(records) {
         if (grid.dancerGridRevealObserver !== observer) {
           observer.disconnect();
           return;
         }
+        // A photo finishing affects only its own card. Reconcile the full
+        // pending set on initial paint or when cards have been removed.
+        const changed = records?.length && records.every(record => record.type === "attributes")
+          ? new Set(records.map(record => record.target.closest(".home-dancer-grid-card")))
+          : pending;
         let settled = false;
-        for (const card of pending) {
+        for (const card of changed) {
+          if (!pending.has(card)) continue;
           if (card.parentNode !== grid) {
             pending.delete(card);
             continue;

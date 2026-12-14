@@ -69,6 +69,35 @@ function database({ failure, denied = false, large = false, roster = cards.filte
   } };
 }
 
+test('VIP portrait checks start with the eligible roster while profile and history reads are pending', async () => {
+  const db = database();
+  const gate = Promise.withResolvers();
+  const from = db.client.from;
+  db.client.from = table => {
+    const query = from(table);
+    const call = db.calls.at(-1);
+    const read = query.then;
+    query.then = (resolve, reject) => {
+      const blocked = table === 'venue_vip_requests' || table === 'dancer_profiles' &&
+        call.steps.some(([op, columns]) => op === 'select' && columns.includes('is_public'));
+      return blocked ? gate.promise.then(() => read(resolve, reject)) : read(resolve, reject);
+    };
+    return query;
+  };
+  const pending = service.getVipState(db.client, guest.id, new URLSearchParams({ view: 'dancers' }));
+  try {
+    await new Promise(resolve => setImmediate(resolve));
+    assert.ok(db.calls.some(call => call.rpc === 'vip_eligible_dancers'));
+    assert.ok(db.calls.some(call => call.table === 'dancer_profiles' && call.steps.some(([op, cols]) =>
+      op === 'select' && cols === 'id,avatar_storage_path')), 'the club portrait lookup is already in flight');
+    assert.ok(!db.calls.some(call => call.rpc === 'get_public_dancer_metric_counts'));
+  } finally {
+    gate.resolve();
+  }
+  const result = await pending;
+  assert.equal(result.dancers.find(dancer => dancer.id === 'aria').previouslyRequested, true);
+});
+
 test('VIP opening summaries use one bulk public count read and keep private metrics out of the roster', async () => {
   for (const failure of [undefined, 'metrics']) {
     const db = database({ failure });

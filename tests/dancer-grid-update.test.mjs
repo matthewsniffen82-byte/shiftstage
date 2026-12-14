@@ -49,6 +49,18 @@ function fixture() {
   return { container, render(...cards) { next = new Node("DIV", {}, cards); window.MydancrDancerGrid.update(container, "fixture"); } };
 }
 
+test("new embed cards snapshot each node only once, including nested content", () => {
+  const f = fixture();
+  const first = card("one");
+  let copies = 0;
+  const caption = first.childNodes[1].childNodes[0];
+  caption.cloneNode = function (deep) { copies++; return Node.prototype.cloneNode.call(this, deep); };
+  f.render(first);
+  assert.equal(copies, 1);
+  f.render(card("one"));
+  assert.equal(copies, 1);
+});
+
 test("refresh updates metadata and rank order without remounting visible cards or photos", () => {
   const f = fixture();
   f.render(card("one"), card("two"));

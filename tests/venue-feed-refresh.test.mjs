@@ -61,6 +61,46 @@ function fixture() {
   return { results, render: (...cards) => context.syncStableMediaChildren(results, new DomNode("DIV", {}, cards)) };
 }
 
+test("ranking moves keep an activated mobile picture across the eager cutoff and replace genuine changes", () => {
+  const { results, render } = fixture();
+  function portrait(deferred, name = "one") {
+    const prefix = deferred ? "data-grid-" : "";
+    return new DomNode("ARTICLE", { "data-public-dancer-id": "dancer" }, [
+      new DomNode("PICTURE", {}, [
+        new DomNode("SOURCE", { [prefix + "srcset"]: name + "-mobile.jpg 320w" }),
+        new DomNode("IMG", { [prefix + "src"]: name + ".jpg", [prefix + "srcset"]: name + ".jpg 640w",
+          loading: deferred ? "lazy" : "eager", "data-image-state": "loading" }),
+      ]),
+    ]);
+  }
+  const parts = () => results.childNodes[0].childNodes[0].childNodes;
+  const first = portrait(false);
+  const original = first.childNodes[0].childNodes[1];
+  let copies = 0;
+  original.cloneNode = function (deep) { copies++; return DomNode.prototype.cloneNode.call(this, deep); };
+  render(first);
+  assert.equal(copies, 1);
+  const [source, image] = parts();
+  image.setAttribute("data-image-state", "ready");
+  for (const deferred of [true, false, true]) {
+    render(portrait(deferred));
+    assert.equal(parts()[0], source);
+    assert.equal(parts()[1], image);
+    assert.equal(image.getAttribute("data-image-state"), "ready");
+    assert.equal(image.getAttribute("src"), "one.jpg");
+    assert.equal(image.hasAttribute("data-grid-src"), false);
+    assert.equal(source.getAttribute("srcset"), "one-mobile.jpg 320w");
+  }
+  render(portrait(true, "two"));
+  assert.notEqual(parts()[1], image);
+  assert.equal(parts()[0].getAttribute("data-grid-srcset"), "two-mobile.jpg 320w");
+  assert.equal(parts()[1].getAttribute("data-grid-src"), "two.jpg");
+  render(portrait(false, "two"));
+  assert.equal(parts()[0].getAttribute("srcset"), "two-mobile.jpg 320w");
+  assert.equal(parts()[1].getAttribute("src"), "two.jpg");
+  assert.equal(parts()[1].hasAttribute("data-grid-src"), false);
+});
+
 test("saved Follow updates preserve the card, focused button, loaded logo and loading portraits", () => {
   const { results, render } = fixture();
   render(card("club"), card("other"));

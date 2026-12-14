@@ -483,9 +483,10 @@ function savedDancerImageSummary(client: DancrClient, dancer: any) {
       if (Boolean(left.is_primary) !== Boolean(right.is_primary)) return left.is_primary ? -1 : 1;
       return Number(left.sort_order || 0) - Number(right.sort_order || 0);
     })[0];
-  const primaryImage = responsivePublicImage(client, "dancer-photos", primaryPhoto?.storage_path);
-  const avatarImage = responsivePublicImage(client, "dancer-photos", dancer.avatar_storage_path);
-  const image = primaryImage || avatarImage;
+  // Older saved portraits may not have stored variants. Offer the same
+  // thumbnail widths as the club lineup, using the original approved path.
+  const image = responsivePublicImage(client, "dancer-photos", primaryPhoto?.storage_path, { avatar: true })
+    || responsivePublicImage(client, "dancer-photos", dancer.avatar_storage_path, { avatar: true });
 
   return {
     imageFocalX: image?.imageFocalX ?? 50,

@@ -131,7 +131,7 @@ function selectedCardPhoto(button?: HTMLButtonElement) {
 
 function ProtectedMedia({ id, kind, token, alt, className, revision, priority = false, lazy = false, grid = false }: { id: string; kind: "avatar" | "photo" | "video"; token?: string; alt: string; className?: string; revision?: string; priority?: boolean; lazy?: boolean; grid?: boolean }) {
   const mediaElement = useRef<HTMLSpanElement>(null);
-  const lazyLoad = useRef(lazy);
+  const initialLoad = useRef({ lazy, priority });
   const [url, setUrl] = useState("");
   const [failed, setFailed] = useState(false);
   useEffect(() => {
@@ -148,12 +148,14 @@ function ProtectedMedia({ id, kind, token, alt, className, revision, priority = 
     const stopWaiting = deferMediaLoad(mediaElement.current, () => {
       if (session && !isCurrentBrowserSession(session)) return;
       timer = setTimeout(() => { setFailed(true); controller.abort(); }, 15000);
-      void fetch(`/api/internal/${kind}/${id}${kind === "video" ? "" : "?width=320"}`, { headers, cache: "no-store", signal: controller.signal })
+      void fetch(`/api/internal/${kind}/${id}${kind === "video" ? "" : "?width=320"}`, {
+        headers, cache: "no-store", priority: initialLoad.current.priority ? "high" : "auto", signal: controller.signal,
+      })
       .then(async response => { if (!response.ok) throw new Error(); return response.blob(); })
       .then(blob => { if (controller.signal.aborted || (session && !isCurrentBrowserSession(session))) return; objectUrl = URL.createObjectURL(blob); setUrl(objectUrl); })
       .catch(() => { if (!controller.signal.aborted) { setUrl(""); setFailed(true); } })
       .finally(() => clearTimeout(timer));
-    }, { eager: !lazyLoad.current || kind === "video" });
+    }, { eager: !initialLoad.current.lazy || kind === "video" });
     return () => { stopWaiting(); clearTimeout(timer); controller.abort(); if (objectUrl) URL.revokeObjectURL(objectUrl); };
   }, [id, kind, token, revision]);
   const mediaUrl = token ? `/api/internal/${kind}/${id}?token=${encodeURIComponent(token)}&revision=${encodeURIComponent(revision || "")}${kind === "video" ? "" : "&width=320"}` : url;

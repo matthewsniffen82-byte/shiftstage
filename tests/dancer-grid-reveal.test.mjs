@@ -43,7 +43,7 @@ function harness(children) {
   return {
     grid, observers, timers,
     start() { ctx.revealDancerGridRows(grid); },
-    update() { observers.filter((observer) => observer.connected).forEach((observer) => observer.callback()); },
+    update(records) { observers.filter((observer) => observer.connected).forEach((observer) => observer.callback(records)); },
     replace(next) {
       grid.children.forEach((child) => { child.parentNode = null; });
       grid.children = next;
@@ -51,6 +51,29 @@ function harness(children) {
     },
   };
 }
+
+test("a batch of load events checks each affected portrait once, even in a large grid", () => {
+  const images = Array.from({ length: 500 }, () => photo("loading"));
+  const cards = images.map(image => card(image));
+  const h = harness(cards);
+  let checks = 0;
+  cards.forEach((item, index) => {
+    item.querySelectorAll = () => { checks++; return [images[index]]; };
+    images[index].closest = () => item;
+  });
+  h.start();
+  assert.equal(checks, 500);
+  checks = 0;
+  images[1].dataset.imageState = "ready";
+  images[16].dataset.imageState = "error";
+  h.update([1, 1, 16].map(index => ({ type: "attributes", target: images[index] })));
+  assert.equal(checks, 2);
+  assert.equal(loading(cards[1]), false);
+  assert.equal(loading(cards[16]), false);
+  assert.equal(loading(cards[17]), true);
+  h.update([{ type: "attributes", target: images[1] }]);
+  assert.equal(checks, 2);
+});
 
 test("opening photos appear immediately without waiting for a slow neighbor", async () => {
   const delayed = photo("loading", () => assert.fail("The grid must not decode a loaded photo again"));

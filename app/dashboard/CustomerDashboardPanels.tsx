@@ -458,7 +458,7 @@ export function CustomerPanel({
         </details> : null}
         <CustomerExplore />
         {workingFollows.length ? <CustomerSurface id="customer-working-now" title="Working Now" description="Dancers you follow, checked in now." count={workingFollows.length}>
-          <div className="customer-saved-card-grid customer-followed-dancer-grid">{workingFollows.map(item => <FollowedDancerGridCard key={item.dancerId || item.dancer!.id} dancer={item.dancer!} onUnfollow={() => void unfollowDancer(String(item.dancerId || item.dancer!.id))} pending={Boolean(pendingAction)} unfollowing={pendingAction === `dancer-${item.dancerId || item.dancer!.id}`} />)}</div>
+          <div className="customer-saved-card-grid customer-followed-dancer-grid">{workingFollows.map((item, index) => <FollowedDancerGridCard key={item.dancerId || item.dancer!.id} dancer={item.dancer!} priority={index < 3} onUnfollow={() => void unfollowDancer(String(item.dancerId || item.dancer!.id))} pending={Boolean(pendingAction)} unfollowing={pendingAction === `dancer-${item.dancerId || item.dancer!.id}`} />)}</div>
         </CustomerSurface> : null}
       </> : <p className="customer-loading-state">Your night is unavailable. Use Try again above to reload your saved activity.</p>}
     </section>
@@ -575,14 +575,14 @@ function CustomerFollowedDancersPanel({
   return (
     <div className="customer-saved-panel" tabIndex={-1}>
       <div className="customer-followed-city-list">
-        {followedDancerCityGroups.map((group) => (
+        {followedDancerCityGroups.map((group, groupIndex) => (
           <section className="customer-followed-city-group" key={group.city}>
             <div className="customer-followed-city-heading">
               <h3>{group.city}</h3>
               <span>{group.follows.length} {group.follows.length === 1 ? "dancer" : "dancers"}</span>
             </div>
             <div className="customer-saved-card-grid customer-followed-dancer-grid">
-              {group.follows.map((item) => {
+              {group.follows.map((item, index) => {
                 const dancer = item.dancer;
                 const dancerId = String(item.dancerId || dancer?.id || "");
                 if (!dancerId) return null;
@@ -598,6 +598,7 @@ function CustomerFollowedDancersPanel({
                   <FollowedDancerGridCard
                     dancer={dancer}
                     key={dancerId}
+                    priority={groupIndex === 0 && index < 3}
                     onUnfollow={() => void onUnfollowDancer(dancerId)}
                     pending={Boolean(pendingAction)}
                     unfollowing={pendingAction === `dancer-${dancerId}`}
@@ -672,11 +673,13 @@ function CustomerFollowedClubsPanel({
 
 function FollowedDancerGridCard({
   dancer,
+  priority,
   onUnfollow,
   pending,
   unfollowing,
 }: {
   dancer: SavedDancerSummary;
+  priority: boolean;
   onUnfollow: () => void;
   pending: boolean;
   unfollowing: boolean;
@@ -699,6 +702,7 @@ function FollowedDancerGridCard({
       <SavedCardImage
         image={dancer}
         name={dancerName}
+        priority={priority}
         sizes="(max-width: 620px) 29vw, (max-width: 1100px) 30vw, 300px"
       />
       <span className="customer-followed-dancer-copy">
@@ -875,10 +879,12 @@ function CustomerDirectionsButton({
 function SavedCardImage({
   image,
   name,
+  priority = false,
   sizes = "(max-width: 860px) calc(100vw - 72px), (max-width: 1200px) 30vw, 340px",
 }: {
   image: SavedImageSummary;
   name: string;
+  priority?: boolean;
   sizes?: string;
 }) {
   if (image.imageUrl) {
@@ -886,7 +892,8 @@ function SavedCardImage({
       <img
         className="customer-saved-card-image"
         decoding="async"
-        loading="lazy"
+        loading={priority ? "eager" : "lazy"}
+        fetchPriority={priority ? "high" : "auto"}
         src={image.imageUrl}
         srcSet={image.imageSrcSet || undefined}
         sizes={sizes}

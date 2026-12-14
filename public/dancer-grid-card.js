@@ -39,9 +39,11 @@
   // unmount every portrait and restart the grid's image loading state.
   const snapshots = new WeakMap();
   function key(node) { return node.getAttribute?.("data-public-dancer-id") || ""; }
-  function remember(node) {
-    snapshots.set(node, node.cloneNode(true));
-    node.childNodes.forEach(remember);
+  // One inert copy of a new card contains all its descendants. Cloning every
+  // nested subtree again used to copy the same photo and icons at each depth.
+  function remember(node, snapshot = node.cloneNode(true)) {
+    snapshots.set(node, snapshot);
+    node.childNodes.forEach((child, index) => remember(child, snapshot.childNodes[index]));
   }
   function syncNode(current, next) {
     const previous = current && snapshots.get(current);

@@ -45201,9 +45201,10 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       return "";
     }
 
-    function rememberStableMediaNode(node) {
-      stableMediaSnapshots.set(node, node.cloneNode(true));
-      node.childNodes.forEach(rememberStableMediaNode);
+    function rememberStableMediaNode(node, snapshot = node.cloneNode(true)) {
+      // A single inert copy already includes every descendant of this card.
+      stableMediaSnapshots.set(node, snapshot);
+      node.childNodes.forEach((child, index) => rememberStableMediaNode(child, snapshot.childNodes[index]));
     }
 
     function syncStableMediaChildren(current, next) {
@@ -45232,10 +45233,15 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       });
     }
 
+    function stableMediaSource(node, name) {
+      return node.getAttribute(name) ?? node.getAttribute("data-grid-" + name);
+    }
+
     function syncStableMediaNode(current, next) {
       const previous = current && stableMediaSnapshots.get(current);
-      const changedImage = previous?.nodeName === "IMG" && next.nodeName === "IMG" && ["src", "srcset", "sizes"].some((name) => (
-        previous.getAttribute(name) !== next.getAttribute(name)
+      const picturePart = next.nodeName === "IMG" || next.nodeName === "SOURCE";
+      const changedImage = picturePart && previous?.nodeName === next.nodeName && ["src", "srcset", "sizes"].some((name) => (
+        stableMediaSource(previous, name) !== stableMediaSource(next, name)
       ));
       if (!previous || previous.nodeName !== next.nodeName || changedImage) {
         rememberStableMediaNode(next);
@@ -45244,11 +45250,19 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       if (previous.isEqualNode(next)) return current;
       const snapshot = next.cloneNode(true);
       if (next.nodeType === 1) {
+        // Ranking changes can move a portrait across the eager/lazy boundary.
+        // Keep active mobile sources and images mounted when only priority changed.
+        const retainSource = (name) => {
+          if (!picturePart) return false;
+          const attr = name.replace(/^data-grid-/, "");
+          return (attr === "src" || attr === "srcset") && current.hasAttribute(attr)
+            && current.getAttribute(attr) === stableMediaSource(next, attr);
+        };
         [...previous.attributes].forEach(({ name }) => {
-          if (!next.hasAttribute(name)) current.removeAttribute(name);
+          if (!next.hasAttribute(name) && !retainSource(name)) current.removeAttribute(name);
         });
         [...next.attributes].forEach(({ name, value }) => {
-          if (previous.getAttribute(name) !== value) current.setAttribute(name, value);
+          if (previous.getAttribute(name) !== value && !retainSource(name)) current.setAttribute(name, value);
         });
         syncStableMediaChildren(current, next);
       } else {
@@ -63938,8 +63952,8 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       const profileHref = profile.slug ? `/dancers/${encodeURIComponent(profile.slug)}` : `#profile-${slugify(profile.name)}`;
       const photoUrl = publicProfilePhotoUrl(profile);
       const photoSrcSet = publicProfilePhotoSrcSet(profile);
-      const photoAttrs = customPhotoAttrs(photoUrl, photoSrcSet);
-      const nativePhotoAttrs = nativeResponsivePhotoAttrs(photoUrl, photoSrcSet);
+      const nativePhotoAttrs = compactDirectory && photoUrl ? nativeResponsivePhotoAttrs(photoUrl, photoSrcSet) : "";
+      const photoAttrs = photoUrl && !nativePhotoAttrs ? customPhotoAttrs(photoUrl, photoSrcSet) : null;
       // Prioritize the first row, with three more rows ready to load. Distant
       // portraits must not compete with these photos or start retry timers.
       const imageLoading = imageIndex < 12 ? "eager" : "lazy";
@@ -64065,13 +64079,19 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       const observer = new MutationObserver(check);
       grid.dancerGridRevealObserver = observer;
 
-      function check() {
+      function check(records) {
         if (grid.dancerGridRevealObserver !== observer) {
           observer.disconnect();
           return;
         }
+        // A photo finishing affects only its own card. Reconcile the full
+        // pending set on initial paint or when cards have been removed.
+        const changed = records?.length && records.every(record => record.type === "attributes")
+          ? new Set(records.map(record => record.target.closest(".home-dancer-grid-card")))
+          : pending;
         let settled = false;
-        for (const card of pending) {
+        for (const card of changed) {
+          if (!pending.has(card)) continue;
           if (card.parentNode !== grid) {
             pending.delete(card);
             continue;

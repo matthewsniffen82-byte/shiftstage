@@ -46,9 +46,9 @@ export default function VipPlan({ venue, dancers, draft, onChange, onSubmit, sub
   const visitTime = detailsOpen && draft.date && draft.time && Number.isFinite(Date.parse(localStart + "Z"))
     ? formatVipDate(localStart + "Z", "UTC") : null;
   const remove = (id: string) => onChange({ ...draft, selected: draft.selected.filter(item => item !== id) });
-  function profileLink(dancer: VipDancer) {
+  function profileLink(dancer: VipDancer, eager: boolean) {
     const slug = vipProfileSlug(dancer);
-    const profile = <><DancerPhoto key={`${dancer.id}:${dancer.photoUrl || ""}`} dancer={dancer} /><span className="vip-dancer-copy"><strong>{dancer.stage_name}</strong><small className="vip-working">● Working now</small><span className="vip-open-profile">{slug ? "Open profile" : "Profile unavailable"}</span></span></>;
+    const profile = <><DancerPhoto key={`${dancer.id}:${dancer.photoUrl || ""}`} dancer={dancer} eager={eager} /><span className="vip-dancer-copy"><strong>{dancer.stage_name}</strong><small className="vip-working">● Working now</small><span className="vip-open-profile">{slug ? "Open profile" : "Profile unavailable"}</span></span></>;
     return slug ? <a className="vip-profile-link" href={dancer.profileHref?.includes("?venue=") ? dancer.profileHref : `/?profile=${encodeURIComponent(slug)}`} aria-label={`Open ${dancer.stage_name} profile`} onPointerEnter={() => onPrepareProfile?.(dancer)} onPointerDown={() => onPrepareProfile?.(dancer)} onFocus={() => onPrepareProfile?.(dancer)} onClick={event => {
       if (!event.defaultPrevented && event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey
         && onOpenProfile?.(dancer, event.currentTarget?.querySelector("img")?.currentSrc, event.currentTarget)) event.preventDefault();
@@ -73,12 +73,12 @@ export default function VipPlan({ venue, dancers, draft, onChange, onSubmit, sub
         </div>
         {filter === "previous" && onRequests && <div className="vip-actions"><button type="button" disabled={busy} onClick={onRequests}>View request status →</button></div>}
         <p className="vip-library-count" role="status">{visible.length} {visible.length === 1 ? "dancer" : "dancers"}</p>
-        <div className="vip-roster-scroll"><fieldset className="vip-dancers" disabled={busy}><legend className="vip-sr-only">Dancers to request</legend>{visible.map(dancer => {
+        <div className="vip-roster-scroll"><fieldset className="vip-dancers" disabled={busy}><legend className="vip-sr-only">Dancers to request</legend>{visible.map((dancer, index) => {
           const checked = draft.selected.includes(dancer.id);
           const following = isVipFollowing(dancer);
           const unavailable = !isVipRequestable(dancer);
           return <article className={`vip-dancer ${checked ? "is-selected" : ""}`} key={dancer.id}>
-            {profileLink(dancer)}
+            {profileLink(dancer, !detailsOpen && index < 3)}
             <label className="vip-dancer-select" title={unavailable ? "Unavailable to request at this club" : checked ? `Remove ${dancer.stage_name} from your visit` : `Add ${dancer.stage_name} to your visit`}><span className="vip-sr-only">Select {dancer.stage_name} for your visit</span><input type="checkbox" checked={checked} disabled={!checked && (unavailable || draft.selected.length >= 10)} onChange={event => {
               if (busy) return;
               if (!event.target.checked) { remove(dancer.id); onFeedback?.(`${dancer.stage_name} removed from your visit`); }
@@ -117,8 +117,8 @@ export default function VipPlan({ venue, dancers, draft, onChange, onSubmit, sub
       <section className="vip-panel vip-visit-panel" ref={details} id="vip-visit-details" tabIndex={-1} hidden={!detailsOpen} aria-label="Your visit details"><div className="vip-actions vip-back-to-dancers"><button type="button" disabled={busy} aria-controls="vip-choose-dancers" onClick={() => setDetailsOpen(false)}>← Back to dancers</button></div><div className="vip-step-heading"><span>2</span><div><h3>Your visit details</h3><small>{venue.timezone.replaceAll("_", " ")} time</small></div></div>
         <form onSubmit={event => { event.preventDefault(); void onSubmit(); }}>
           <div className="vip-date-grid"><label>Date<input type="date" required min={vipLocalDate(venue.timezone)} value={draft.date} onChange={event => onChange({ ...draft, date: event.target.value })} disabled={busy} /></label><label>Time<input type="time" required value={draft.time} onChange={event => onChange({ ...draft, time: event.target.value })} disabled={busy} /></label></div>
-          <div className="vip-selected-summary"><div className="vip-row"><strong>Selected dancers</strong><small aria-live="polite">{selected.length} / 10</small></div>{selected.length ? <div className="vip-roster-scroll vip-selected-roster"><ul className="vip-dancers vip-selected-cards" aria-label="Selected dancers">{selected.map(dancer => <li className="vip-dancer" key={dancer.id}>
-            {profileLink(dancer)}
+          <div className="vip-selected-summary"><div className="vip-row"><strong>Selected dancers</strong><small aria-live="polite">{selected.length} / 10</small></div>{selected.length ? <div className="vip-roster-scroll vip-selected-roster"><ul className="vip-dancers vip-selected-cards" aria-label="Selected dancers">{selected.map((dancer, index) => <li className="vip-dancer" key={dancer.id}>
+            {profileLink(dancer, detailsOpen && index < 3)}
             <button type="button" className="vip-dancer-remove" disabled={busy} aria-label={`Remove ${dancer.stage_name} from request`} title={`Remove ${dancer.stage_name} from request`} onClick={() => {
               if (busy) return;
               remove(dancer.id); onFeedback?.(`${dancer.stage_name} removed from your visit`);
@@ -146,6 +146,6 @@ export default function VipPlan({ venue, dancers, draft, onChange, onSubmit, sub
   </>;
 }
 
-function DancerPhoto({ dancer }: { dancer: VipDancer }) {
-  return <span className="vip-avatar" aria-hidden="true"><VipDancerPhoto dancer={dancer} width={56} height={68} /></span>;
+function DancerPhoto({ dancer, eager }: { dancer: VipDancer; eager: boolean }) {
+  return <span className="vip-avatar" aria-hidden="true"><VipDancerPhoto dancer={dancer} width={56} height={68} eager={eager} /></span>;
 }

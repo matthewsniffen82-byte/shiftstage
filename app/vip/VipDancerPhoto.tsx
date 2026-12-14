@@ -7,6 +7,9 @@ import type { VipDancer } from "@/src/lib/dancr/vip-types";
 
 export default function VipDancerPhoto({ dancer, width, height, eager = false }: { dancer: Pick<VipDancer, "stage_name" | "photoUrl">; width: number; height: number; eager?: boolean }) {
   const placeholder = useRef<HTMLSpanElement>(null);
+  // A filter or reorder can change priority without changing the portrait.
+  // Keep an authorized download or its existing blob alive through that move.
+  const initialEager = useRef(eager);
   const [photo, setPhoto] = useState<{ source: string; blobUrl: string } | null>(null);
   const [failed, setFailed] = useState(false);
   const protectedPhoto = dancer.photoUrl?.startsWith("/api/internal/avatar/") === true;
@@ -14,6 +17,7 @@ export default function VipDancerPhoto({ dancer, width, height, eager = false }:
     setPhoto(null); setFailed(false);
     if (!protectedPhoto || !dancer.photoUrl) return;
     const photoUrl = dancer.photoUrl;
+    const eager = initialEager.current;
     const session = readBrowserAuthSession();
     if (!session?.accessToken) return;
     const controller = new AbortController();
@@ -32,7 +36,7 @@ export default function VipDancerPhoto({ dancer, width, height, eager = false }:
       }).catch(() => { if (!controller.signal.aborted) setFailed(true); }).finally(() => clearTimeout(timer));
     }, { eager });
     return () => { stopWaiting(); controller.abort(); clearTimeout(timer); if (objectUrl) URL.revokeObjectURL(objectUrl); };
-  }, [dancer.photoUrl, protectedPhoto, eager]);
+  }, [dancer.photoUrl, protectedPhoto]);
   const src = protectedPhoto ? photo && photo.source === dancer.photoUrl && photo.blobUrl : dancer.photoUrl;
   if (!src || failed) return <span ref={placeholder} style={{ display: "block", width, height }} aria-hidden="true" />;
   return <img key={src} src={src} alt="" width={width} height={height}

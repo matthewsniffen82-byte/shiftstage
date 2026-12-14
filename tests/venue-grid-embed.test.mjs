@@ -208,8 +208,10 @@ test("embed cards use the shared homepage renderer, escape content and open full
   const noPhoto = window.MydancrVenueEmbed.cardMarkup({ ...dancer, primaryPhotoUrl: null }, venue, 0);
   assert.doesNotMatch(noPhoto, /<img/);
   const first = window.MydancrVenueEmbed.cardMarkup(dancer, venue, 0);
+  const secondRow = window.MydancrVenueEmbed.cardMarkup(dancer, venue, 3);
   const later = window.MydancrVenueEmbed.cardMarkup(dancer, venue, 12);
   assert.match(first, /loading="eager" fetchpriority="high"/);
+  assert.match(secondRow, /loading="eager" fetchpriority="auto"/);
   assert.match(later, /loading="lazy" fetchpriority="auto"/);
   assert.match(read("src/live-shell/app/19-reset-home-discovery-feed-qr-prompt.js"), /window\.MydancrDancerGrid\.render/);
 });

@@ -305,7 +305,11 @@ test('planner labels current availability honestly, shows venue-local time, and 
   assert.equal((html.match(/type="checkbox" disabled=""/g) || []).length, 1);
   assert.match(html, /aria-label="Remove Dancer 0 from request"/);
   assert.match(html, /src="\/api\/media\/dancer-photo\?path=approved.jpg"/);
-  assert.match(html, /loading="lazy"/); assert.equal((html.match(/class="vip-avatar"[^>]*><img /g) || []).length, 2, 'the roster and selected summary both render the saved photo');
+  const photos = html.match(/class="vip-avatar"[^>]*><img [^>]*>/g);
+  assert.equal(photos.length, 2, 'the roster and selected summary both render the saved photo');
+  assert.match(photos[0], /loading="eager"/);
+  assert.match(photos[0], /fetchPriority="high"/i);
+  assert.match(photos[1], /loading="lazy"/, 'the hidden selection stays off the opening queue');
 });
 
 test('VIP follows save, survive section reloads, and remove without changing the visit draft', async () => {

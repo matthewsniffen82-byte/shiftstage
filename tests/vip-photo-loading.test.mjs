@@ -7,7 +7,7 @@ test('VIP photos defer private requests, preserve authorization, and clean up lo
   let effect, notify, current = true; const element = {}, calls = [], revoked = [], states = [];
   class Observer { constructor(callback) { notify = callback; } observe(target) { assert.equal(target, element); } disconnect() {} }
   const Photo = compileVip('app/vip/VipDancerPhoto.tsx', {
-    react: { useRef: () => ({ current: element }), useEffect: callback => { effect = callback; }, useState: initial => { const index = states.length; states.push(initial); return [initial, value => { states[index] = value; }]; } },
+    react: { useRef: initial => ({ current: initial ?? element }), useEffect: callback => { effect = callback; }, useState: initial => { const index = states.length; states.push(initial); return [initial, value => { states[index] = value; }]; } },
     '@/src/lib/defer-media-load': { deferMediaLoad: (node, load, options) => deferMediaLoad(node, load, { ...options, Observer }) },
     '@/src/lib/dancr/browser-session': { readBrowserAuthSession: () => ({ accessToken: 'vip-token', refreshToken: 'refresh-token' }), isCurrentBrowserSession: () => current },
   }, {

@@ -238,16 +238,7 @@ async function vipOverviewDancers(client: SupabaseClient, venueId: string, follo
     .map(dancer => ({ ...dancer, ...cards.get(dancer.id), following: true, canRequest: true })) };
 }
 
-async function vipMyDancers(client: SupabaseClient, userId: string, venueId: string): Promise<VipDancer[]> {
-  // Membership is verified by getVipState before any private collection is read.
-  const [follows, history, roster] = await Promise.all([
-    followedDancerIds(client, userId),
-    requestedDancerHistory(client, userId, venueId),
-    client.rpc("vip_eligible_dancers", { p_venue: venueId }),
-  ]);
-  if (roster.error) throw roster.error;
-  const eligible = new Map<string, VipDancer>((roster.data || []).map((dancer: VipDancer) => [dancer.id, dancer]));
-  const ids = [...eligible.keys()];
+async function vipRosterProfiles(client: SupabaseClient, ids: string[]) {
   const profiles = new Map<string, { slug: string; stage_name: string; city: string | null; is_public: boolean; avatar_storage_path: string | null }>();
   // Bound URL size and avoid the database's default result limit.
   for (let offset = 0; offset < ids.length; offset += 200) {
@@ -257,7 +248,35 @@ async function vipMyDancers(client: SupabaseClient, userId: string, venueId: str
     if (error) throw error;
     for (const profile of data || []) profiles.set(profile.id, profile);
   }
-  const { mainPhotos, summary } = await vipCardPhotos(client, ids, venueId, ids.filter(id => profiles.get(id)?.is_public));
+  return profiles;
+}
+
+// Only called with IDs from this venue's eligible roster. Photo approval
+// and profile visibility are independent. Metrics still require public IDs.
+async function vipRosterPortraits(client: SupabaseClient, ids: string[], venueId: string) {
+  const profileRead = vipRosterProfiles(client, ids);
+  const [profiles, { mainPhotos, summary }] = await Promise.all([
+    profileRead,
+    vipCardPhotos(client, ids, venueId, profileRead.then(rows => ids.filter(id => rows.get(id)?.is_public))),
+  ]);
+  return { profiles, mainPhotos, summary };
+}
+
+async function vipEligibleCards(client: SupabaseClient, venueId: string) {
+  const roster = await client.rpc("vip_eligible_dancers", { p_venue: venueId });
+  if (roster.error) throw roster.error;
+  const eligible = new Map<string, VipDancer>((roster.data || []).map((dancer: VipDancer) => [dancer.id, dancer]));
+  const ids = [...eligible.keys()];
+  return { eligible, ids, ...await vipRosterPortraits(client, ids, venueId) };
+}
+
+async function vipMyDancers(client: SupabaseClient, userId: string, venueId: string): Promise<VipDancer[]> {
+  // Membership is verified by getVipState before any private collection is read.
+  const [follows, history, { eligible, ids, profiles, mainPhotos, summary }] = await Promise.all([
+    followedDancerIds(client, userId),
+    requestedDancerHistory(client, userId, venueId),
+    vipEligibleCards(client, venueId),
+  ]);
   return ids.filter(id => profiles.has(id) && mainPhotos.has(id)).map(id => {
     const profile = profiles.get(id), dancer = eligible.get(id), path = mainPhotos.get(id)?.storage_path;
     return { id, stage_name: profile?.stage_name || dancer?.stage_name || history.get(id) || "Unavailable dancer",
@@ -297,15 +316,11 @@ async function requestedDancerHistory(client: SupabaseClient, userId: string, ve
 async function vipDancerCards(client: SupabaseClient, dancers: VipDancer[], userId: string, venueId: string): Promise<VipDancer[]> {
   if (!dancers.length) return [];
   const ids = dancers.map(dancer => dancer.id);
-  const [profiles, follows, previous] = await Promise.all([
-    client.from("dancer_profiles").select("id,slug,city,is_public,avatar_storage_path")
-      .in("id", ids).eq("status", "approved").eq("verification_status", "approved").eq("is_incognito", false).is("disabled_at", null),
+  const [{ profiles: authorizedProfiles, mainPhotos, summary }, follows, previous] = await Promise.all([
+    vipRosterPortraits(client, ids, venueId),
     followedDancerIds(client, userId),
     previouslyRequestedDancers(client, userId, venueId, new Set(ids)),
   ]);
-  if (profiles.error) throw profiles.error;
-  const { mainPhotos, summary } = await vipCardPhotos(client, ids, venueId, (profiles.data || []).filter(p => p.is_public).map(p => p.id));
-  const authorizedProfiles = new Map((profiles.data || []).map(row => [row.id, row]));
   return dancers.filter(dancer => authorizedProfiles.has(dancer.id) && mainPhotos.has(dancer.id)).map(dancer => {
     const profile = authorizedProfiles.get(dancer.id), path = mainPhotos.get(dancer.id)?.storage_path;
     // Public images use anonymous RLS; Internal-only images require the invited VIP session.
