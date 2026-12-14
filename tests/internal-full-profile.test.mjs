@@ -234,11 +234,21 @@ test('VIP opening keeps the card painted and reserves the final positions of out
   const counts = [], swaps = [];
   let markup, objectIndex = 0;
   f.context.URL.createObjectURL = () => 'blob:https://example.invalid/media-' + ++objectIndex;
-  f.context.window.Image = class { decode() { return decoding; } };
+  const decoded = [];
+  f.context.window.Image = class {
+    dataset = {};
+    getAttribute(name) { return this[name]; }
+    removeAttribute(name) { delete this[name]; }
+    async decode() { await decoding; this.complete = true; this.naturalWidth = 640; decoded.push(this); }
+  };
   f.context.renderStableMediaMarkup = (_, html) => { markup = html; };
   f.context.profileMediaSentinel = () => {};
   f.context.syncProfileMediaTabCounts = value => counts.push(value);
-  f.context.setProfileMainPhoto = url => swaps.push(url);
+  const previous = { dataset: { imageState: 'ready' }, replaceWith(image) { swaps.push(image); } };
+  f.context.modalName = { textContent: profile.stage_name };
+  f.context.modalImage = { dataset: {}, querySelector: () => previous, setAttribute() {} };
+  const portrait = readFileSync(new URL('../src/live-shell/app/11-post-verified-shift.js', import.meta.url), 'utf8');
+  vm.runInNewContext(portrait.match(/    function setProfileMainPhoto\([^]*?\n    \}/)[0], f.context);
   const card = 'https://example.invalid/card.jpg';
   const opening = f.bridge.openPublicProfileMessage(f.event({ data: {
     type: 'mydancr:public-profile-open', profileId: profile.id, vipVenueId: id(20), initialPhotoUrl: card,
@@ -256,7 +266,11 @@ test('VIP opening keeps the card painted and reserves the final positions of out
     assert.deepEqual(cells(), [2, 3, 6].map(n => 'photo:' + id(n)));
     assert.ok(markup.includes(card));
   } finally { finishPinned(); finishDecode(); await opening; }
-  assert.deepEqual(swaps, [f.bridge.profile().mainPhotoUrl]);
+  assert.equal(swaps.length, 1);
+  assert.equal(swaps[0], decoded[0], 'mount the actual decoded image, without another load');
+  assert.equal(previous.dataset.imageState, 'ready');
+  assert.equal(swaps[0].dataset.imageState, 'ready');
+  assert.equal(swaps[0].src, f.bridge.profile().mainPhotoUrl);
   assert.ok(!markup.includes(card));
   assert.deepEqual([...new Set(counts)], [3]);
   assert.equal(f.context.modalGallery.profilePendingPhotoIds, null);

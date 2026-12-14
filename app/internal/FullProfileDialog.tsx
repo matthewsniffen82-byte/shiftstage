@@ -22,9 +22,11 @@ export function ClubProfileDialog({ prewarm = false, prefetchProfile, publicSlug
   const opening = useRef<Animation | undefined>(undefined);
   const lastDancer = useRef("");
   const [shownId, setShownId] = useState("");
+  const [paintedVipId, setPaintedVipId] = useState("");
   const [failedPhoto, setFailedPhoto] = useState("");
   const [viewerAttempt, setViewerAttempt] = useState(0);
   const ready = !!profileId && shownId === profileId;
+  const keepCard = !ready || (!!vipVenueId && paintedVipId !== profileId);
   const card = loadingIdentity?.id === profileId ? loadingIdentity : null;
   const selected = profile?.id === profileId ? profile : null;
   const name = selected?.stage_name || card?.stageName || "Dancer";
@@ -75,10 +77,47 @@ export function ClubProfileDialog({ prewarm = false, prefetchProfile, publicSlug
     if (shownId && !ready) setShownId("");
   }, [profileId, ready, shownId, sourceCard, sourceRect]);
 
+  useLayoutEffect(() => {
+    if (!ready || !vipVenueId) {
+      setPaintedVipId("");
+      return;
+    }
+    const dialog = profileDialog.current;
+    const view = dialog?.ownerDocument?.defaultView;
+    if (!dialog || !view?.requestAnimationFrame) {
+      setPaintedVipId(profileId);
+      return;
+    }
+    // The frame's ready message means its DOM is built. Keep the card on
+    // top while the newly visible frame gets its first browser paint.
+    let exit: Animation | undefined;
+    let frame = view.requestAnimationFrame(() => {
+      frame = view.requestAnimationFrame(() => {
+        const card = dialog.querySelector<HTMLElement>("[data-vip-opening]");
+        const release = () => setPaintedVipId(profileId);
+        if (!card?.animate || view.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+          release();
+          return;
+        }
+        // Only the temporary card fades. The viewer stays fully opaque.
+        exit = card.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 80, fill: "forwards" });
+        exit.onfinish = exit.oncancel = release;
+      });
+    });
+    return () => {
+      view.cancelAnimationFrame(frame);
+      if (exit) {
+        exit.onfinish = exit.oncancel = null;
+        exit.cancel();
+      }
+    };
+  }, [profileId, ready, vipVenueId]);
+
   const dismiss = () => onClose(ready ? undefined : "pending");
   return (
     <dialog className="ir-profile-dialog ir-full-profile-dialog" ref={profileDialog} onCancel={event => { event.preventDefault(); dismiss(); }} aria-label={profileId ? `${name}’s full profile` : "Dancer profile"} aria-busy={!!profileId && !ready}>
-      {profileId && !ready && <div key={profileId} className="public-profile-shell profile-split-layout" data-profile-layout="portrait-details">
+      {profileId && keepCard && <div key={profileId} className="public-profile-shell profile-split-layout" data-profile-layout="portrait-details"
+        data-vip-opening={vipVenueId ? "" : undefined} inert={ready} aria-hidden={ready || undefined}>
         <div className="profile-featured-column">
           {photo && <img className="profile-featured-photo" src={photo} fetchPriority="high" data-image-state="ready" alt="" referrerPolicy="no-referrer" onError={() => setFailedPhoto(photo)} />}
         </div>

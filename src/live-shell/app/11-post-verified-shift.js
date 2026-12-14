@@ -612,21 +612,26 @@
       if (modalMediaNext) modalMediaNext.disabled = index >= total - 1;
     }
 
-    function setProfileMainPhoto(photoUrl, photoSrcSet = "") {
+    function setProfileMainPhoto(photoUrl, photoSrcSet = "", decodedPortrait = null) {
       const previousPhoto = modalImage.querySelector(".profile-featured-photo");
       const hasPhoto = Boolean(safeCssUrl(photoUrl));
       if (hasPhoto) {
-        const image = previousPhoto || document.createElement("img");
+        // A protected portrait may already be decoded. Mount that exact image
+        // atomically instead of resetting the visible one to transparent.
+        const upgrade = !photoSrcSet && decodedPortrait?.src === photoUrl;
+        const image = upgrade ? decodedPortrait : previousPhoto || document.createElement("img");
         image.className = "profile-featured-photo";
         image.alt = `${modalName.textContent.trim() || "Dancer"} main profile photo`;
         image.decoding = "async";
         image.fetchPriority = "high";
         image.sizes = "(max-width: 759px) 100vw, (max-width: 1180px) 54vw, 638px";
-        if (image.getAttribute("src") !== photoUrl) image.dataset.imageState = "loading";
+        if (upgrade) image.dataset.imageState = "ready";
+        else if (image.getAttribute("src") !== photoUrl) image.dataset.imageState = "loading";
         if (photoSrcSet) image.srcset = photoSrcSet;
         else image.removeAttribute("srcset");
         if (image.getAttribute("src") !== photoUrl) image.src = photoUrl;
         if (!previousPhoto) modalImage.prepend(image);
+        else if (upgrade) previousPhoto.replaceWith(image);
       } else previousPhoto?.remove();
       modalImage.hidden = !hasPhoto;
       modalImage.dataset.mainPhotoUrl = hasPhoto ? photoUrl : "";

@@ -499,11 +499,13 @@
         if (sequence !== internalProfileLoadSequence) return;
         // Keep the tapped portrait and its thumbnail painted while the browser
         // decodes the protected replacement. Other tiles never wait for it.
+        let decodedPortrait;
         if (isPrimary && avatarPreview && result?.imageUrl !== avatarPreview && result?.imageUrl?.startsWith("blob:") && window.Image) {
           const image = new window.Image();
           image.src = result.imageUrl;
           try {
             await image.decode?.();
+            if (image.complete && image.naturalWidth > 0) decodedPortrait = image;
           } catch {
             // Keep the card image if the larger version cannot be decoded.
             if (sequence === internalProfileLoadSequence) {
@@ -526,7 +528,7 @@
           viewed.mainPhotoSrcSet = result.imageSrcSet || "";
           if (!viewed.avatarPhotoUrl) syncAvatar();
           if (!avatarPreview) setModalPhoto(portraitClass(-1), viewed.mainPhotoUrl);
-          setProfileMainPhoto(viewed.mainPhotoUrl, viewed.mainPhotoSrcSet);
+          setProfileMainPhoto(viewed.mainPhotoUrl, viewed.mainPhotoSrcSet, decodedPortrait);
         }
         // Several images can resolve together. Paint the portrait immediately,
         // then reconcile the gallery at most once per frame.

@@ -257,6 +257,58 @@ test('slow VIP opens can be cancelled with Back or Escape without refreshing the
   }
 });
 
+for (const reduced of [false, true]) test(`VIP retains the tapped profile through the first visible iframe paint (reduced motion: ${reduced})`, () => {
+  const f = fixture(), frames = new Map(), fades = [];
+  let next = 0;
+  f.dialog.ownerDocument = { defaultView: {
+    requestAnimationFrame(callback) { frames.set(++next, callback); return next; },
+    cancelAnimationFrame(id) { frames.delete(id); },
+    matchMedia: () => ({ matches: reduced }),
+  } };
+  const paint = () => {
+    const batch = [...frames.values()];
+    frames.clear();
+    batch.forEach(callback => callback());
+  };
+  const query = f.dialog.querySelector;
+  f.dialog.querySelector = selector => selector === '[data-vip-opening]' ? {
+    animate(keyframes) {
+      const animation = { keyframes, cancel() { this.cancelled = true; } };
+      fades.push(animation);
+      return animation;
+    },
+  } : query(selector);
+  const props = { profileId: 'vip', vipVenueId: 'club', prewarm: true, profile: null,
+    loadingIdentity: { id: 'vip', stageName: 'Aria', photoUrl: 'https://example.invalid/card.jpg' }, onClose() {} };
+  const initial = f.render(props);
+  assert.equal(viewer(initial).props.hidden, true);
+  viewer(initial).props.onReady();
+  const painting = f.render(props);
+  assert.equal(viewer(painting).props.hidden, false);
+  assert.equal(opening(painting).props.inert, true);
+  assert.equal(opening(painting).key, opening(initial).key);
+  paint();
+  assert.ok(opening(f.render(props)), 'the card is still present while the viewer paints');
+  assert.equal(fades.length, 0);
+  paint();
+  if (!reduced) {
+    assert.equal(fades.length, 1);
+    assert.deepEqual(Array.from(fades[0].keyframes, frame => frame.opacity), [1, 0]);
+    fades[0].onfinish();
+  } else assert.equal(fades.length, 0);
+  const shown = f.render(props);
+  assert.ok(!opening(shown));
+  assert.equal(viewer(shown).key, viewer(initial).key);
+  assert.deepEqual(f.events, ['show', 'focus']);
+  f.render({ ...props, profileId: '' });
+  viewer(f.render(props)).props.onReady();
+  f.render(props);
+  paint();
+  f.render({ ...props, profileId: 'next', loadingIdentity: { id: 'next', stageName: 'Cleo' } });
+  assert.equal(frames.size, 0, 'switching dancers cancels the previous handoff');
+  assert.equal(viewer(f.render(props)).props.hidden, true);
+});
+
 test('reduced motion opens the card immediately with no transition', () => {
   const f = fixture();
   Object.assign(f.dialog, {
