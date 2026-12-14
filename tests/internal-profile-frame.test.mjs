@@ -109,7 +109,7 @@ test('VIP queue actions accept only the active trusted frame and never close the
     vipRequest: { added: false, disabled: false, message: '' }, onVipRequest: () => calls.push('add'),
     onClose: () => assert.fail('Request must leave the full profile open') };
   f.render(props);
-  const data = { type: 'mydancr:vip-profile-request', profileId: id };
+  const data = { type: 'mydancr:vip-profile-request', profileId: id, selected: true };
   f.send({ ...data, profileId: otherId }); f.send(data, { source: {} }); f.send(data, { origin: 'https://foreign.invalid' });
   assert.deepEqual(calls, []);
   f.send(data); assert.deepEqual(calls, ['add']);
@@ -121,6 +121,12 @@ test('VIP queue actions accept only the active trusted frame and never close the
   assert.deepEqual(calls, ['add'], 'internal table profiles cannot send VIP selections');
   f.render({ ...props, profileId: '' }); f.send(data);
   assert.deepEqual(calls, ['add']);
+  const remove = { ...data, selected: false };
+  f.render({ ...props, onVipRequest: () => calls.push('remove'), vipRequest: { added: true, disabled: false } });
+  f.send(data); // Stale add from the old button state.
+  f.send(remove);
+  f.render(props); f.send(remove);
+  assert.deepEqual(calls, ['add', 'remove']);
 });
 
 test('VIP warmup retries when the frame is ready and carries the loaded grid image on open', () => {

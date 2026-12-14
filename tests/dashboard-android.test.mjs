@@ -449,11 +449,43 @@ test("the dimmed VIP lounge keeps champagne accents, charcoal controls and separ
   assert.deepEqual([4, 9, 14].map(i => Math.round(values[i] * 255)), [216, 186, 122]);
   assert.deepEqual(values.slice(15), [0, 0, 0, 1, 0]);
   assert.ok(matches(".vip-selection-icon", "filter", "brightness(1.42)"));
-  for (const selector of [".vip-mobile-continue", ".vip-roster-header::before", ".vip-selected-summary", ".dashboard-settings-link"]) {
+  assert.ok(matches(".vip-mobile-continue strong", "filter", 'url("#vip-champagne")'));
+  assert.ok(matches(".vip-mobile-continue .vip-primary:enabled", "border", "0"));
+  for (const selector of [".vip-roster-header::before", ".vip-selected-summary"]) {
     assert.ok(matches(selector, "background-image", "var(--android-card)"), selector);
   }
   for (const selector of [".vip-request-actions", ".vip-credentials-credential-option", ".vip-memberships button"]) {
     assert.ok(matches(selector, "background-image", "var(--android-glass)"), selector);
+  }
+});
+
+test("VIP selection, step and account controls keep their colors and edges on dimmed Android", async () => {
+  const root = sheet.nodes.find(node => node.name === "media").nodes
+    .find(node => node.params === "dancr-dashboard").nodes
+    .find(node => node.selector === "html[data-android-dimmed] #vip-dashboard");
+  for (const [name, hex] of [["badge", "382e1b"], ["edge", "434349"]]) {
+    const tile = root.nodes.find(node => node.prop === "--android-vip-" + name);
+    const encoded = tile.value.match(/base64,([^"]+)/)[1];
+    const pixel = await sharp(Buffer.from(encoded, "base64")).raw().toBuffer();
+    assert.equal(pixel.map(value => value / 2).toString("hex"), hex);
+  }
+  const edges = root.nodes.find(node => node.selector?.includes(".dashboard-settings-link"));
+  for (const selector of [".vip-mobile-continue", ".dashboard-account-controls", ".vip-step-heading > span"]) {
+    assert.ok(edges.selector.includes(selector));
+  }
+  assert.equal(important(edges, "background-image"), "var(--android-card), var(--android-vip-edge)");
+  assert.equal(important(edges, "background-clip"), "padding-box, border-box");
+  const badge = root.nodes.find(node => node.selector?.includes(".dashboard-nav-count"));
+  assert.equal(important(badge, "background-image"), "var(--android-vip-badge)");
+  assert.equal(important(badge.nodes.find(node => node.selector === "& > span"), "filter"), 'url("#vip-count-ink")');
+  const follow = root.nodes.filter(node => node.selector?.includes(".vip-dancer-follow"));
+  assert.equal(important(follow.find(node => node.selector.endsWith('[aria-pressed="true"] svg')), "filter"), 'url("#vip-following-ink")');
+  assert.equal(important(follow.find(node => node.selector.endsWith('[aria-pressed="false"] svg')), "filter"), "contrast(0) brightness(2)");
+  const vip = read("app/vip/VipDashboard.tsx");
+  for (const [id, rgb] of [["vip-count-ink", [245, 185, 66]], ["vip-following-ink", [34, 197, 94]]]) {
+    const values = vip.split('id="' + id + '"')[1].match(/values="([^"]+)"/)[1].split(/\s+/).map(Number);
+    assert.deepEqual([4, 9, 14].map(i => Math.round(values[i] * 255)), rgb);
+    assert.deepEqual(values.slice(15), [0, 0, 0, 1, 0]);
   }
 });
 

@@ -30,18 +30,41 @@
       filter: url("#auth-brand-violet") !important;
     }
 
-    /* Restore only lounge artwork. Navigation, status marks and photos keep
-       their own colors and exposure. */
+    /* Keep the VIP tab's amber number independent of its dark brown badge.
+       The badge tile contains twice #382e1b, the edge tile twice #434349. */
+    html[data-android-dimmed] #vip-dashboard {
+      --android-vip-badge: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADElEQVQImWMoiDEDAAJCAQO8SHMRAAAAAElFTkSuQmCC");
+      --android-vip-edge: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADElEQVQImWNoa5sEAAM0AZ+AIkLkAAAAAElFTkSuQmCC");
+      & .vip-dashboard-nav .dashboard-nav-count {
+        background-image: var(--android-vip-badge) !important;
+        & > span { filter: url("#vip-count-ink") !important; }
+      }
+      & .vip-dancer-follow[aria-pressed="false"] svg { filter: contrast(0) brightness(2) !important; }
+      & .vip-dancer-follow[aria-pressed="true"] svg { filter: url("#vip-following-ink") !important; }
+      /* Paint the 1px edge behind the card, including closed details. */
+      & :is(.vip-mobile-continue, .dashboard-account-controls, .dashboard-settings-link, .vip-step-heading > span) {
+        border-color: transparent !important;
+        background-image: var(--android-card), var(--android-vip-edge) !important;
+        background-clip: padding-box, border-box !important;
+      }
+      & .vip-step-heading > span {
+        color: rgb(255 255 255 / 76%) !important;
+        -webkit-text-fill-color: currentColor !important;
+      }
+      & .dashboard-account-controls > summary::after {
+        filter: contrast(0) brightness(2);
+      }
+    }
+    /* Restore only the champagne accents. */
     html[data-android-dimmed] #vip-dashboard :is(.vip-identity-mark, .vip-calendar-mark,
         .vip-next-visit .vip-section-heading, .vip-summary-card) > svg,
-    html[data-android-dimmed] #vip-dashboard :is(.vip-credentials-credential-icon, .dashboard-identity-label) {
+    html[data-android-dimmed] #vip-dashboard :is(.vip-credentials-credential-icon, .dashboard-identity-label, .vip-mobile-continue strong) {
       filter: url("#vip-champagne") !important;
     }
     html[data-android-dimmed] #vip-dashboard .vip-selection-icon {
       filter: brightness(1.42) !important;
     }
-    html[data-android-dimmed] #vip-dashboard :is(.vip-mobile-continue, .vip-selected-summary,
-        .vip-request-count, .dashboard-account-controls, .dashboard-settings-link),
+    html[data-android-dimmed] #vip-dashboard :is(.vip-selected-summary, .vip-request-count),
     html[data-android-dimmed] #vip-dashboard .vip-roster-header::before {
       background-image: var(--android-card) !important;
     }
@@ -386,6 +409,12 @@
   /* Match the shared action layer so its normal gradient cannot cover
      the compensated face. View all keeps its outlined treatment. */
   @layer dancr-actions {
+    html[data-android-dimmed] #vip-dashboard .vip-mobile-continue .vip-primary:enabled {
+      /* Let the corrected violet face reach the edges of the button. */
+      background: transparent !important;
+      border: 0 !important;
+      color: #fff !important;
+    }
     html[data-android-dimmed] #vip-dashboard :is(
       .vip-library-heading > button, .vip-next-visit > button, .vip-empty > button,
       .vip-request-actions > :is(a, button), .vip-pagination > button,

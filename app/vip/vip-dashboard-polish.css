@@ -183,10 +183,24 @@ body.dancr-button-system #vip-dashboard .vip-dancer-remove::before,
 body.dancr-button-system #vip-dashboard .vip-dancer-remove::after { content: none !important; }
 /* Keep generous tap areas while tucking the visible controls into the photo corners. */
 body.dancr-button-system #vip-dashboard .vip-dancer-select { right: 0; align-items: flex-start; justify-content: flex-end; }
-/* Match the follow icon and plus/check artwork inside the full corner tap targets. */
+/* Keep the circular follow control distinct from the square visit selector. */
 body.dancr-button-system #vip-dashboard .vip-dancer-follow { left: 0; display: grid !important; place-items: start !important; color: #fff !important; }
-body.dancr-button-system #vip-dashboard :is(.vip-dancer-follow svg, .vip-selection-icon) { width: 21px; height: 21px; }
-body.dancr-button-system #vip-dashboard .vip-dancer-follow svg { box-sizing: border-box; padding: 0; border: 0; border-radius: 0; background: transparent; filter: drop-shadow(0 1px 2px #000b); }
+body.dancr-button-system #vip-dashboard .vip-selection-icon { width: 21px; height: 21px; }
+body.dancr-button-system #vip-dashboard .vip-follow-icon {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: rgb(10 10 14 / 76%);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 24%);
+  pointer-events: none;
+}
+body.dancr-button-system #vip-dashboard .vip-dancer-follow svg {
+  width: 18px;
+  height: 18px;
+  stroke-width: 2.2;
+}
 body.dancr-button-system #vip-dashboard .vip-plan-grid { grid-template-columns: minmax(0, 1fr); }
 body.dancr-button-system #vip-dashboard .vip-visit-panel { position: static; width: 100%; max-width: 680px; }
 /* Keep visit details compact while preserving room for native date/time pickers. */

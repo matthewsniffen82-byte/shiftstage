@@ -110,8 +110,8 @@ export function ClubProfileDialog({ prewarm = false, prefetchProfile, publicSlug
             </div>
           </div>
           {vipVenueId && vipRequest && onVipRequest && <div className="profile-tonight-deal vip-profile-request">
-            <button type="button" className="action-btn vip-profile-queue-action" disabled={vipRequest.added || vipRequest.disabled} onClick={onVipRequest} aria-live="polite">
-              {vipRequest.added ? "Added to request queue" : "Request"}
+            <button type="button" className="action-btn vip-profile-queue-action" disabled={vipRequest.disabled} aria-pressed={vipRequest.added} onClick={onVipRequest} aria-live="polite">
+              {vipRequest.added ? "Requested" : "Request"}
             </button>
             {vipRequest.message && <p className="vip-profile-request-hint" role="status">{vipRequest.message}</p>}
           </div>}

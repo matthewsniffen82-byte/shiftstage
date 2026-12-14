@@ -11,6 +11,7 @@ test('VIP follow icons update immediately but show only one popup after saving',
       : Promise.resolve(state(undefined, { dancers: [{ ...dancers[0], following, profileHref: '/dancers/aria' }] })) });
     await ui.settle();
     const before = renderToStaticMarkup(ui.tree()).match(/<button[^>]*class="vip-dancer-follow"[\s\S]*?<\/button>/)[0];
+    assert.match(before, /class="vip-follow-icon" aria-hidden="true"><svg/);
     assert.match(before, /<circle cx="10" cy="8" r="5"/);
     assert.ok(before.includes(following ? 'm16 19 2 2 4-4' : 'M19 16v6m-3-3h6'));
     assert.ok(before.includes(following ? 'aria-label="Unfollow Aria"' : 'aria-label="Follow Aria"'));

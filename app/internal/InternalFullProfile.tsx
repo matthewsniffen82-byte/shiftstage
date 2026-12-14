@@ -66,8 +66,9 @@ export function InternalFullProfile({ hidden = false, initialPhotoUrl, prefetchP
       }
       if (event.data?.type === "mydancr:internal-profile-error") { window.clearTimeout(timer); latest.current.onError?.(); }
       if (event.data?.type === "mydancr:internal-profile-close") latest.current.onClose();
+      // Ignore a duplicate tap from the frame while its label catches up.
       if (publicSlug && event.data?.type === "mydancr:vip-profile-request" && latest.current.vipRequest
-        && !latest.current.vipRequest.added && !latest.current.vipRequest.disabled) latest.current.onVipRequest?.();
+        && !latest.current.vipRequest.disabled && event.data.selected === !latest.current.vipRequest.added) latest.current.onVipRequest?.();
       if ((publicSlug || vipVenueId) && event.data?.type === "mydancr:internal-profile-auth" && ["signup", "login"].includes(event.data.mode)) {
         const returnTo = publicSlug ? `/?profile=${encodeURIComponent(publicSlug)}` : "/vip#vip-requests";
         window.location.assign(`/account?role=customer&mode=${event.data.mode}&return_to=${encodeURIComponent(returnTo)}`);

@@ -15,7 +15,7 @@ import { useEffect, useRef, useState } from "react";
 import { readSession, requestDashboardJson, type DashboardSessionAccount } from "@/app/dashboard/dashboard-session";
 import { emptyVipDraft, isVipFollowing, isVipRequestable, reconcileVipDraft, VIP_DESTINATIONS, vipDestination, vipProfileSlug, vipRequestDraft, type VipDraft } from "@/src/lib/dancr/vip-dashboard";
 import { type VipDancer, type VipDashboardView, type VipRequest, type VipRequestFilter, type VipState, type VipVenue } from "@/src/lib/dancr/vip-types";
-import { addVipDraftDancer, readVipWorkspace, saveVipWorkspace, vipDraftFingerprint, VIP_DRAFT_PREFIX } from "@/src/lib/dancr/vip-draft-storage";
+import { addVipDraftDancer, readVipWorkspace, saveVipWorkspace, setVipDraftDancer, vipDraftFingerprint, VIP_DRAFT_PREFIX } from "@/src/lib/dancr/vip-draft-storage";
 import { rememberVipDashboard } from "@/src/lib/dancr/browser-session";
 import VipRequests from "./VipRequests";
 import { VipWorkingFollowing } from "./VipMyDancers";
@@ -91,6 +91,8 @@ export default function VipDashboard({ account, onSignOut, signingOut, accountEr
   const hasDraft = draft.selected.length > 0 || !!draft.date || !!draft.time;
   const selectedProfile = profileSelection && profileSelection.accountId === account.id && profileSelection.venueId === venue?.id ? profileSelection : null;
   const profileDancer = data?.dancers.find(dancer => dancer.id === selectedProfile?.id);
+  const profileQueued = !!selectedProfile && draft.selected.includes(selectedProfile.id);
+  const profileUnavailable = !profileQueued && !isVipRequestable(profileDancer);
   const disabled = busy || signingOut;
   useNotificationEmailArrival(data && !loading && !error ? account.id : undefined);
   const viewRef = useRef(view);
@@ -309,12 +311,13 @@ export default function VipDashboard({ account, onSignOut, signingOut, accountEr
     setProfileRequestError("");
     setProfileSelection({ sourceCard, id: member.id, stageName: member.stageName, photoUrl, requestId: request.id, accountId: String(account.id), venueId: venue.id });
   }
-  function addProfileToQueue() {
-    if (!selectedProfile || !venue || !isVipRequestable(profileDancer) || locked.current || signingOut || loading || !draftsLoaded
+  function toggleProfileRequest() {
+    if (!selectedProfile || selectedProfile.requestId || view === "requests" || !venue || profileUnavailable
+      || locked.current || signingOut || loading || !draftsLoaded
       || readSession()?.account?.id !== selectedProfile.accountId) return;
     try {
       const current = activeEdit?.draft || latestDrafts.current[venue.id] || emptyVipDraft();
-      const next = addVipDraftDancer(current, selectedProfile.id);
+      const next = setVipDraftDancer(current, selectedProfile.id, !profileQueued);
       if (activeEdit) setEditing({ ...activeEdit, draft: next });
       else {
         if (next !== current) delete pendingRequests.current[venue.id];
@@ -426,11 +429,17 @@ export default function VipDashboard({ account, onSignOut, signingOut, accountEr
   }
 
   return <main ref={dashboardSurface} className="vip-shell vip-dashboard-shell" id="vip-dashboard" data-global-navigation-swipe="ignore"><div className="vip-container">
-    {/* Match the lounge champagne (#d8ba7a) when Android repaints inline icons. */}
+    {/* Keep the VIP artwork, selection count and Following icon in their original colors. */}
     <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden="true" focusable="false">
       <defs>
         <filter id="vip-champagne" colorInterpolationFilters="sRGB">
           <feColorMatrix type="matrix" values="0 0 0 0 .847059  0 0 0 0 .729412  0 0 0 0 .478431  0 0 0 1 0" />
+        </filter>
+        <filter id="vip-count-ink" colorInterpolationFilters="sRGB">
+          <feColorMatrix type="matrix" values="0 0 0 0 .960784  0 0 0 0 .725490  0 0 0 0 .258824  0 0 0 1 0" />
+        </filter>
+        <filter id="vip-following-ink" colorInterpolationFilters="sRGB">
+          <feColorMatrix type="matrix" values="0 0 0 0 .133333  0 0 0 0 .772549  0 0 0 0 .368627  0 0 0 1 0" />
         </filter>
       </defs>
     </svg>
@@ -452,7 +461,10 @@ export default function VipDashboard({ account, onSignOut, signingOut, accountEr
     <EmailNotificationGuidance accountId={String(account.id || "")} accountRole="vip" />
     <nav ref={navigation} className="vip-dashboard-nav" aria-label="VIP dashboard">
       {VIP_DESTINATIONS.map(item => <button type="button" key={item.id} aria-current={view === item.id ? "page" : undefined} aria-controls={`vip-panel-${item.id}`} disabled={disabled} onClick={() => { switchDashboardTab(navigation.current, view, item.id, `vip-panel-${item.id}`); navigate(item.id); }}>
-        <VipIcon kind={item.id === "plan" ? "dancers" : item.id} /><span>{item.label}</span>{item.id === "plan" && draft.selected.length > 0 && <span className="dashboard-nav-count" aria-label={`${draft.selected.length} selected for an unsubmitted visit`}>{dashboardBadge(draft.selected.length)}</span>}
+        <VipIcon kind={item.id === "plan" ? "dancers" : item.id} /><span>{item.label}</span>
+        {item.id === "plan" && draft.selected.length > 0 && <span className="dashboard-nav-count" aria-label={`${draft.selected.length} selected for an unsubmitted visit`}>
+          <span>{dashboardBadge(draft.selected.length)}</span>
+        </span>}
       </button>)}
     </nav>
     {status && <div ref={confirmation} id="vip-confirmation" className="vip-feedback vip-confirmation" data-tone={status.tone} data-request-sent={status.sent} role="status" tabIndex={-1} aria-atomic="true">
@@ -545,10 +557,10 @@ export default function VipDashboard({ account, onSignOut, signingOut, accountEr
       publicActions={selectedProfile?.actions} loadingIdentity={selectedProfile && {
         ...selectedProfile, venueName: venue?.name, workingNow: profileDancer?.working_now,
       }}
-      vipRequest={selectedProfile && !selectedProfile.requestId && view !== "requests" ? { added: draft.selected.includes(selectedProfile.id),
-        disabled: disabled || loading || !draftsLoaded || !isVipRequestable(profileDancer),
-        message: profileRequestError || (!isVipRequestable(profileDancer) ? "Only dancers working now at this club can be requested." : "") } : undefined}
-      onVipRequest={addProfileToQueue} onClose={closeProfile}
+      vipRequest={selectedProfile && !selectedProfile.requestId && view !== "requests" ? { added: profileQueued,
+        disabled: disabled || loading || !draftsLoaded || profileUnavailable,
+        message: profileRequestError || (profileUnavailable ? "Only dancers working now at this club can be requested." : "") } : undefined}
+      onVipRequest={toggleProfileRequest} onClose={closeProfile}
       onError={() => { setProfileSelection(null); setProfileIntent(null); setError("That profile is unavailable right now. Please try again."); }} />
   </div></main>;
 }

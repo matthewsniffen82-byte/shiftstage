@@ -20,9 +20,12 @@
     // Restore the saved accent after browser recoloring without changing the
     // shape of the pin, tab underline or Request button in this reusable frame.
     function setInternalProfilePaint(accent) {
+      const branded = /^#[0-9a-f]{6}$/i.test(accent);
+      if (branded) document.body.dataset.internalProfileBranded = "true";
+      else delete document.body.dataset.internalProfileBranded;
       const matrix = document.getElementById("internal-profile-brand-color");
       if (!matrix) return;
-      const color = /^#[0-9a-f]{6}$/i.test(accent) ? accent : "#6d28ff";
+      const color = branded ? accent : "#6d28ff";
       const [r, g, b] = [1, 3, 5].map(offset => parseInt(color.slice(offset, offset + 2), 16) / 255);
       matrix.setAttribute("values", `0 0 0 0 ${r}  0 0 0 0 ${g}  0 0 0 0 ${b}  0 0 0 1 0`);
     }
@@ -603,22 +606,31 @@
 
     function vipProfileRequestActionsMarkup(profile) {
       if (!profile?.vipProfile || !internalVipRequest) return "";
-      const label = internalVipRequest.added ? "Added to request queue" : "Request";
+      const { added, disabled } = internalVipRequest;
       return `<div class="vip-profile-queue">
         <button type="button" class="action-btn vip-profile-queue-action" data-vip-profile-request
-          ${internalVipRequest.added || internalVipRequest.disabled ? "disabled" : ""} aria-live="polite">${escapeHtml(label)}</button>
+          ${disabled ? "disabled" : ""} aria-pressed="${Boolean(added)}" aria-live="polite">${added ? "Requested" : "Request"}</button>
         <p role="status" class="internal-profile-request-status">${escapeHtml(internalVipRequest.message)}</p>
       </div>`;
     }
 
     function syncVipProfileRequestUi() {
       const actions = document.querySelector(".vip-profile-queue");
-      if (actions && internalRosterProfile?.vipProfile) actions.outerHTML = vipProfileRequestActionsMarkup(internalRosterProfile);
+      if (!actions || !internalRosterProfile?.vipProfile) return;
+      if (!internalVipRequest) { actions.remove(); return; }
+      // Keep the same button focused as the dashboard confirms each selection.
+      const button = actions.querySelector("[data-vip-profile-request]");
+      const { added, disabled, message } = internalVipRequest;
+      button.disabled = disabled;
+      button.setAttribute("aria-pressed", String(added));
+      button.textContent = added ? "Requested" : "Request";
+      actions.querySelector(".internal-profile-request-status").textContent = message;
     }
 
     function sendVipProfileRequest() {
-      if (!internalRosterProfile?.vipProfile || !internalVipRequest || internalVipRequest.added || internalVipRequest.disabled) return;
-      window.parent.postMessage({ type: "mydancr:vip-profile-request", profileId: internalRosterProfile.id }, window.location.origin);
+      if (!internalRosterProfile?.vipProfile || !internalVipRequest || internalVipRequest.disabled) return;
+      window.parent.postMessage({ type: "mydancr:vip-profile-request", profileId: internalRosterProfile.id,
+        selected: !internalVipRequest.added }, window.location.origin);
     }
 
     function internalProfileTableRequestMarkup(profile) {

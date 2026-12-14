@@ -139,7 +139,12 @@ test('Request merges with Quick Add and stays open; Back returns to the mounted 
   assert.equal(ui.planner().props.draft.time, draft.time);
   assert.equal(ui.calls.some(call => call.options.method), false, 'no separate API request is submitted');
   ui.profileViewer().props.onVipRequest(); ui.render();
-  assert.equal(ui.planner().props.draft.selected.length, 2, 'repeat taps cannot duplicate the selection');
+  assert.equal(ui.profileViewer().props.profileId, dancers[0].id);
+  assert.equal(ui.profileViewer().props.vipRequest.added, false);
+  assert.deepEqual([...ui.planner().props.draft.selected], [dancers[1].id]);
+  assert.deepEqual(JSON.parse(ui.storage.get(VIP_DRAFT_PREFIX + guest.id)).drafts[venues[0].id], draft);
+  assert.equal(ui.calls.some(call => call.options.method), false, 'removing a selection never cancels a submitted visit');
+  ui.profileViewer().props.onVipRequest(); ui.render();
   const stored = JSON.parse(ui.storage.get(VIP_DRAFT_PREFIX + guest.id));
   assert.deepEqual(stored.drafts[venues[0].id].selected, [dancers[1].id, dancers[0].id]);
   ui.profileViewer().props.onClose(); ui.render();
@@ -148,7 +153,8 @@ test('Request merges with Quick Add and stays open; Back returns to the mounted 
   assert.deepEqual([...ui.planner().props.draft.selected], [dancers[1].id, dancers[0].id]);
   assert.equal(ui.planner().key, planner.key);
   ui.planner().props.onOpenProfile(dancers[0]); ui.render();
-  assert.equal(ui.profileViewer().props.vipRequest.added, true, 'reopening already queued profiles shows Added');
+  assert.equal(ui.profileViewer().props.vipRequest.added, true, 'reopening already queued profiles shows Requested');
+  assert.equal(ui.profileViewer().props.vipRequest.disabled, false);
   ui.unmount();
 });
 

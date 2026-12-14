@@ -83,11 +83,35 @@ test('profile Request adds to the existing Quick Add queue and preserves visit d
   assert.deepEqual(workspace.drafts['venue-2'], { selected: ['dancer-2', 'dancer-1'], date: '2026-12-05', time: '21:30' });
   assert.deepEqual(workspace.drafts['venue-1'], otherClub);
   assert.deepEqual(h.navigations, [], 'stay on the profile until the guest uses Back');
-  assert.equal(h.nodes().some(node => node.props?.children === 'Added to request queue'), true);
+  assert.equal(h.nodes().some(node => node.props?.children === 'Requested'), true);
+  assert.equal(h.trigger().props['aria-pressed'], true);
   assert.equal(h.calls.length, 1);
   assert.equal(h.calls[0].options.method, undefined, 'the profile never submits a separate request');
   assert.equal(h.nodes().some(node => ['dialog', 'form', 'input'].includes(node.type)), false);
-  assert.equal(h.trigger().props.disabled, true);
+  assert.equal(h.trigger().props.disabled, false);
+  h.unmount();
+  const reopened = harness({ values }); await reopened.settle();
+  assert.equal(reopened.trigger().props['aria-pressed'], true);
+  reopened.trigger().props.onClick(); reopened.render();
+  assert.equal(reopened.trigger().props['aria-pressed'], false);
+  assert.equal(reopened.nodes().some(node => node.props?.children === 'Request'), true);
+  assert.deepEqual(draftStorage.readVipWorkspace(storage, guest.id).drafts, {
+    'venue-1': otherClub, 'venue-2': { selected: ['dancer-2'], date: '2026-12-05', time: '21:30' },
+  });
+  reopened.unmount();
+});
+
+test('switching accounts never carries a Requested state to the next guest', async () => {
+  const values = new Map(), storage = storageAdapter(values);
+  draftStorage.queueVipProfileDancer(storage, guest.id, 'venue-2', 'dancer-1');
+  const h = harness({ values }); await h.settle();
+  assert.equal(h.trigger().props['aria-pressed'], true);
+  h.session({ ...guest, id: 'another-guest' }, false);
+  h.trigger().props.onClick(); await h.settle();
+  assert.equal(h.trigger().props['aria-pressed'], false);
+  assert.deepEqual(draftStorage.readVipWorkspace(storage, guest.id).drafts['venue-2'].selected, ['dancer-1']);
+  assert.equal(values.has(draftStorage.VIP_DRAFT_PREFIX + 'another-guest'), false);
+  h.unmount();
 });
 
 test('adding from multiple profiles reads the latest queue and never duplicates a dancer', async () => {

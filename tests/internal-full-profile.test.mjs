@@ -138,6 +138,7 @@ test('Internal tabs, location pins and Request follow the saved accent, update i
     data: { ...f.event().data, profile: { ...profile, internalAccent } },
   }));
   await open('#d8aa42');
+  assert.equal(f.body.dataset.internalProfileBranded, 'true');
   assert.equal(paintedColor(), 'd8aa42');
   assert.deepEqual(matrix.slice(15), [0, 0, 0, 1, 0]);
   assert.equal(f.body.style.values['--internal-request-ink'], 'brightness(0)');
@@ -155,6 +156,7 @@ test('Internal tabs, location pins and Request follow the saved accent, update i
   assert.equal(f.body.style.values['--internal-request-ink'], 'none');
   for (const invalid of [null, '', 'red', '#ffffff; background: url(https://foreign.invalid)', '#12345']) {
     await open(invalid);
+    assert.equal(f.body.dataset.internalProfileBranded, undefined);
     assert.equal(paintedColor(), '6d28ff');
     assert.equal(f.body.style.values['--internal-request-ink'], undefined);
     assert.equal(f.body.style.values['--profile-media-tab-indicator-image'], undefined);
@@ -163,6 +165,7 @@ test('Internal tabs, location pins and Request follow the saved accent, update i
   }
   await open('#d8aa42');
   f.bridge.closeInternalProfileFrame();
+  assert.equal(f.body.dataset.internalProfileBranded, undefined);
   assert.equal(paintedColor(), '6d28ff');
   assert.equal(f.body.style.values['--internal-request-ink'], undefined);
   assert.equal(f.body.style.values['--profile-media-tab-indicator-image'], undefined);
@@ -289,18 +292,27 @@ test('VIP profiles replace Free Entry with a queue action and update Added witho
   assert.match(markup, /profile-tonight-card is-vip-profile/);
   f.bridge.sendVipProfileRequest();
   assert.equal(f.messages.at(-1)[0].type, 'mydancr:vip-profile-request');
+  assert.equal(f.messages.at(-1)[0].selected, true);
   assert.equal(f.messages.at(-1)[0].profileId, id(1));
-  const action = { outerHTML: '' };
+  const button = { setAttribute(key, value) { this[key] = value; } }, status = {};
+  const action = { querySelector: selector => selector === '[data-vip-profile-request]' ? button : status };
   f.context.document.querySelector = () => action;
   await f.bridge.openPublicProfileMessage({ ...event, data: { ...event.data, vipRequest: { added: true, disabled: false, message: '' } } });
-  assert.match(action.outerHTML, /Added to request queue/);
-  assert.match(action.outerHTML, /disabled/);
+  assert.equal(button['aria-pressed'], 'true');
+  assert.equal(button.textContent, 'Requested');
+  assert.equal(button.disabled, false);
   assert.equal(f.fetches.length, 1); assert.equal(f.opens.length, 1);
   assert.equal(f.bridge.profile(), profile, 'keep media and scroll state mounted');
+  f.bridge.sendVipProfileRequest();
+  assert.equal(f.messages.at(-1)[0].selected, false);
+  await f.bridge.openPublicProfileMessage(event);
+  assert.equal(button['aria-pressed'], 'false');
+  assert.equal(button.textContent, 'Request');
   const messages = f.messages.length;
-  f.bridge.sendVipProfileRequest(); assert.equal(f.messages.length, messages);
   await f.bridge.openPublicProfileMessage({ ...event, data: { ...event.data, vipRequest: { added: false, disabled: true, message: '<unavailable>' } } });
-  assert.match(action.outerHTML, /&lt;unavailable&gt;/);
+  assert.equal(status.textContent, '<unavailable>');
+  assert.equal(button.disabled, true);
+  assert.match(f.bridge.vipProfileRequestActionsMarkup(profile), /&lt;unavailable&gt;/);
   f.bridge.sendVipProfileRequest(); assert.equal(f.messages.length, messages);
   assert.equal(f.messages.some(([message]) => message.type === 'mydancr:internal-profile-close'), false);
   f.bridge.closeInternalProfileFrame();
@@ -1123,6 +1135,7 @@ test('public VIP profile authorization does not close the parent selection on op
  await f.bridge.openPublicProfileMessage(event);
  event.data.vipRequest.added=true;await f.bridge.openPublicProfileMessage(event);
  assert.equal(f.opens.length,1);assert.equal(f.bridge.profile().vipProfile,true);
- assert.match(f.bridge.vipProfileRequestActionsMarkup(f.bridge.profile()),/Added to request queue/);
+ assert.equal(f.body.dataset.internalProfileBranded,undefined);
+ assert.match(f.bridge.vipProfileRequestActionsMarkup(f.bridge.profile()),/>Requested<\/button>/);
  assert.ok(!f.messages.some(([message])=>message.type==='mydancr:internal-profile-close'));
 });

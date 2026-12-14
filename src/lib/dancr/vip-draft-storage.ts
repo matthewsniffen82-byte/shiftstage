@@ -48,17 +48,23 @@ export function addVipDraftDancer(draft: VipDraft, dancerId: string): VipDraft {
   return { ...draft, selected: [...draft.selected, dancerId] };
 }
 
-export function queueVipProfileDancer(storage: DraftStorage, accountId: string, venueId: string, dancerId: string) {
-  // Read at click time so additions made in other profile tabs are retained.
+export function setVipDraftDancer(draft: VipDraft, dancerId: string, selected: boolean): VipDraft {
+  if (selected) return addVipDraftDancer(draft, dancerId);
+  if (!draft.selected.includes(dancerId)) return draft;
+  return { ...draft, selected: draft.selected.filter(id => id !== dancerId) };
+}
+
+export function queueVipProfileDancer(storage: DraftStorage, accountId: string, venueId: string, dancerId: string, selected = true) {
+  // Apply the intended state to the latest draft so duplicate actions are harmless.
   try { storage.getItem(VIP_DRAFT_PREFIX + accountId); }
-  catch { throw new Error("Unable to save your selection. Open My dancers and add them there."); }
+  catch { throw new Error("Unable to save your selection. Open My dancers and try again."); }
   const workspace = readVipWorkspace(storage, accountId);
   const current = workspace.drafts[venueId] || { selected: [], date: "", time: "" };
-  const next = addVipDraftDancer(current, dancerId);
+  const next = setVipDraftDancer(current, dancerId, selected);
   workspace.drafts[venueId] = next;
   if (next !== current) delete workspace.retries[venueId];
   if (!saveVipWorkspace(storage, accountId, workspace)) {
-    throw new Error("Unable to save your selection. Open My dancers and add them there.");
+    throw new Error("Unable to save your selection. Open My dancers and try again.");
   }
   return next;
 }

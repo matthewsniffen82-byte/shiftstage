@@ -38,6 +38,19 @@ test('Android corrects the guest table badge, roster label and active Request fa
   assert.match(filters.get('brightness(1.76) contrast(1.03)').selector, /\.is-samsung-browser .*\[data-guest-dimmed\] .*img\.ir-main-photo$/);
 });
 
+test('VIP inherits the public Dancer label while saved club colors also apply on Android', () => {
+  const labels = [];
+  profile.walkDecls('--dancr-color-section-label', decl => {
+    labels.push(decl.parent.selector);
+    assert.equal(decl.value, 'var(--internal-profile-accent)');
+  });
+  profile.walkDecls('filter', decl => {
+    if (decl.parent.selector.includes('.modal-identity::before')) labels.push(decl.parent.selector);
+  });
+  assert.equal(labels.length, 2);
+  for (const selector of labels) assert.match(selector, /body\[data-internal-profile-branded\] #profileModal/);
+});
+
 test('Internal profile metrics and the active media tab follow the same accent as the location pin', () => {
   const branded = [];
   profile.walkDecls('filter', decl => {

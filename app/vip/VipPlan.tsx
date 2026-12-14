@@ -87,7 +87,17 @@ export default function VipPlan({ venue, dancers, draft, onChange, onSubmit, sub
                 onFeedback?.(`${dancer.stage_name} added to your visit`);
               }
             }} /><img className="vip-selection-icon" src={checked ? selectionIcons.selected : selectionIcons.add} width={21} height={21} alt="" aria-hidden="true" draggable={false} /></label>
-            <button type="button" className="vip-dancer-follow" aria-pressed={following} aria-busy={followPending.includes(dancer.id)} aria-label={`${following ? "Unfollow" : "Follow"} ${dancer.stage_name}`} title={following ? "Following · Unfollow" : "Follow"} disabled={busy || followPending.includes(dancer.id) || (!dancer.profileHref && !following)} onClick={() => void onFollow(dancer)}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="8" r="5" /><path d="M2 21a8 8 0 0 1 13.3-6" /><path d={following ? "m16 19 2 2 4-4" : "M19 16v6m-3-3h6"} /></svg></button>
+            <button type="button" className="vip-dancer-follow" aria-pressed={following} aria-busy={followPending.includes(dancer.id)}
+              aria-label={`${following ? "Unfollow" : "Follow"} ${dancer.stage_name}`} title={following ? "Following · Unfollow" : "Follow"}
+              disabled={busy || followPending.includes(dancer.id) || (!dancer.profileHref && !following)} onClick={() => void onFollow(dancer)}>
+              <span className="vip-follow-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24">
+                  <circle cx="10" cy="8" r="5" />
+                  <path d="M2 21a8 8 0 0 1 13.3-6" />
+                  <path d={following ? "m16 19 2 2 4-4" : "M19 16v6m-3-3h6"} />
+                </svg>
+              </span>
+            </button>
           </article>;
         })}</fieldset></div>
         {!visible.length && <div className="vip-empty">
