@@ -3764,9 +3764,28 @@ body.dancr-button-system :is(
     :is(.club-brand-card, .club-brand-hero) .club-operating-status > strong {
       font-weight: var(--dancr-weight-medium) !important;
     }
+    /* Mobile uses spans for both the status and hours. Let the card's
+       operating state color the first child and its currentColor dot. */
     :is(.club-brand-card, .club-brand-hero) .club-operating-status > span {
-      color: var(--dancr-color-text-secondary) !important;
       font-size: var(--dancr-text-support) !important;
+    }
+    html[data-android-dimmed] :is(.club-brand-card, .club-brand-hero) {
+      border-color: rgb(255 255 255 / 16%) !important;
+      /* Back up the Samsung surface canvas on cards rendered without it. */
+      &, &.club-brand-card .club-logo-shell {
+        background-image: var(--android-dialog) !important;
+      }
+      & :is(.club-brand-location, .club-brand-address) {
+        color: rgb(255 255 255 / 72%) !important;
+      }
+      & .club-operating-status {
+        color: rgb(255 255 255 / 82%) !important;
+      }
+      /* Restore the foreground artwork without changing the painted
+         charcoal, avatar rings, action icons or admission button. */
+      & :is(.club-logo-shell > img, .club-lineup-avatars img.venue-lineup-avatar-photo):not([data-image-state="loading"], [data-image-state="error"]) {
+        filter: brightness(1.43) !important;
+      }
     }
     .content-head.discovery-section-head {
       border-bottom: 0 !important;

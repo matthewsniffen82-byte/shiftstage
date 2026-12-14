@@ -123,6 +123,44 @@ test('the compact lineup expands its label within the space beside Free Entry', 
   assert.equal(expansion.first.value, '"Working "');
 });
 
+test('open labels and dots share the live green in the mobile feed, standard card and detail hero', async () => {
+  const club = clubBrandFixture({ hours: '24 hours' });
+  const status = html => html.match(/data-operating-state="open">\s*(.*?)<\/div>/s)?.[1];
+  assert.match(status(club.feed()), /^<span [^>]*>Open<\/span><span [^>]*>.*24 hours/);
+  for (const html of [club.card(), club.hero()]) {
+    assert.match(status(html), /^<strong>Open<\/strong>\s*<span>.*24 hours/);
+  }
+  assert.equal(status(clubBrandFixture({ hours: '' }).feed()), undefined);
+
+  const cards = postcss.parse(await readFile(new URL('../public/club-brand-cards.css', import.meta.url), 'utf8'));
+  const ui = postcss.parse(await readFile(new URL('../public/dancr-ui-consistency.v1.css', import.meta.url), 'utf8'));
+  const colors = new Map();
+  cards.walkRules(/\.club-operating-status/, rule => {
+    rule.walkDecls(/^(color|background)$/, decl => colors.set(rule.selector.split('.club-operating-status').at(-1), decl.value));
+  });
+  assert.equal(colors.get('[data-operating-state="open"] > :first-child'), 'var(--dancr-color-success)');
+  assert.equal(colors.get(' > :first-child::before'), 'currentColor');
+  assert.equal(colors.get(' > *'), 'inherit');
+  assert.equal(colors.get(''), 'var(--dancr-color-text-secondary)');
+  ui.walkRules(/\.club-operating-status > (span|strong)$/, rule => {
+    rule.walkDecls('color', () => assert.fail('A tag-wide color overrides the Open state'));
+  });
+});
+
+test('dimmed Android corrects the club logo and lineup photos individually', async () => {
+  const ui = postcss.parse(await readFile(new URL('../public/dancr-ui-consistency.v1.css', import.meta.url), 'utf8'));
+  let card;
+  ui.walkRules('html[data-android-dimmed] :is(.club-brand-card, .club-brand-hero)', rule => { card = rule; });
+  assert.equal(card.parent.params, 'screen and (forced-colors: none)');
+  const filters = [];
+  card.walkDecls('filter', decl => {
+    assert.ok(decl.important);
+    assert.equal(decl.value, 'brightness(1.43)');
+    filters.push(decl.parent.selector);
+  });
+  assert.deepEqual(filters, ['& :is(.club-logo-shell > img, .club-lineup-avatars img.venue-lineup-avatar-photo):not([data-image-state="loading"], [data-image-state="error"])']);
+});
+
 test('Samsung public cards paint the shared charcoal beneath their content', () => {
   const f = fixture();
   const canvas = f.first.surface;
