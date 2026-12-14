@@ -233,13 +233,26 @@ test('VIP opening keeps the card painted and reserves the final positions of out
   vm.runInNewContext(library.match(/    function renderProfileMediaLibrary\([^]*?\n    \}/)[0], f.context);
   const counts = [], swaps = [];
   let markup, objectIndex = 0;
-  f.context.URL.createObjectURL = () => 'blob:https://example.invalid/media-' + ++objectIndex;
   const decoded = [];
   f.context.window.Image = class {
     dataset = {};
     getAttribute(name) { return this[name]; }
     removeAttribute(name) { delete this[name]; }
-    async decode() { await decoding; this.complete = true; this.naturalWidth = 640; decoded.push(this); }
+    async decode() {
+      if (this.src === primaryUrl) await decoding;
+      this.complete = true; this.naturalWidth = 640; decoded.push(this);
+    }
+  };
+  let primaryUrl;
+  const fetch = f.context.fetch;
+  f.context.fetch = async (url, options) => {
+    const response = await fetch(url, options);
+    return { ...response, blob: async () => ({ url }) };
+  };
+  f.context.URL.createObjectURL = blob => {
+    const url = 'blob:https://example.invalid/media-' + ++objectIndex;
+    if (blob.url.includes('/photo/' + id(2))) primaryUrl = url;
+    return url;
   };
   f.context.renderStableMediaMarkup = (_, html) => { markup = html; };
   f.context.profileMediaSentinel = () => {};
@@ -259,15 +272,15 @@ test('VIP opening keeps the card painted and reserves the final positions of out
     assert.deepEqual(f.opens, [profile.id]);
     assert.equal(f.bridge.profile().mainPhotoUrl, card);
     assert.deepEqual(swaps, []);
-    assert.deepEqual(cells(), ['photo:' + id(2), 'pending:' + id(3), 'photo:' + id(6)]);
-    assert.equal(f.context.modalGallery.profilePhotoItems.length, 2, 'reserved space cannot open as a blank slide');
+    assert.deepEqual(cells(), ['photo:' + id(2), 'pending:' + id(3), 'pending:' + id(6)]);
+    assert.equal(f.context.modalGallery.profilePhotoItems.length, 1, 'keep the tapped photo while the other tiles decode together');
     finishPinned();
     await new Promise(resolve => setImmediate(resolve));
     assert.deepEqual(cells(), [2, 3, 6].map(n => 'photo:' + id(n)));
     assert.ok(markup.includes(card));
   } finally { finishPinned(); finishDecode(); await opening; }
   assert.equal(swaps.length, 1);
-  assert.equal(swaps[0], decoded[0], 'mount the actual decoded image, without another load');
+  assert.equal(swaps[0], decoded.find(image => image.src === primaryUrl), 'mount the actual decoded image, without another load');
   assert.equal(previous.dataset.imageState, 'ready');
   assert.equal(swaps[0].dataset.imageState, 'ready');
   assert.equal(swaps[0].src, f.bridge.profile().mainPhotoUrl);
@@ -580,6 +593,29 @@ test('VIP opens the homepage modal from the tapped card before the read and hydr
   assert.equal(f.messages.at(-1)[0].type, 'mydancr:internal-profile-shown');
 });
 
+test('the roster city appears with the VIP card and the VIP entrance is cleared on close', async () => {
+  const f = vipCardFixture();
+  f.data.vipCard.city = 'Miami';
+  const opening = f.bridge.openPublicProfileMessage(f.event({ data: f.data }));
+  assert.equal(f.body.dataset.internalVipProfile, 'true');
+  assert.equal(f.city.textContent, 'Miami');
+  assert.equal(f.city.style.visibility, '');
+  f.release(); await opening;
+  assert.equal(f.city.textContent, profile.city);
+  f.bridge.closeInternalProfileFrame();
+  assert.equal(f.body.dataset.internalVipProfile, undefined);
+});
+
+test('when the VIP read is already ready, opening skips the partial profile entirely', async () => {
+  const f = vipCardFixture();
+  f.release();
+  await f.bridge.requestVipProfile(profile.id, id(20));
+  await f.bridge.openPublicProfileMessage(f.event({ data: f.data }));
+  assert.deepEqual(f.opens, [profile.id]);
+  assert.deepEqual(f.messages.map(([message]) => message.type), ['mydancr:internal-profile-shown']);
+  f.bridge.closeInternalProfileFrame();
+});
+
 test('closing the VIP card during authorization never reveals late content or records a view', async () => {
   const f = vipCardFixture();
   const opening = f.bridge.openPublicProfileMessage(f.event({ data: f.data }));
@@ -705,23 +741,30 @@ test('VIP intent and opening share one authorized read and reuse the grid photo 
   f.bridge.closeInternalProfileFrame();
 });
 
-test('VIP first row overlaps the profile read, reuses matching downloads and excludes stale photos', async () => {
+test('one VIP row read overlaps the profile read, reuses matching downloads and excludes stale photos', async () => {
   let release;
   const gate = new Promise(resolve => { release = resolve; });
   const f = fixture({ generic: true, staff: true, publicPayload: { ok: true, profile },
     mediaGate: url => url.startsWith('/api/internal/profile/') ? gate : null });
-  const photos = () => f.fetches.filter(item => item.url.startsWith('/api/internal/photo/'));
+  const photos = () => f.fetches.filter(item => item.url.startsWith('/api/internal/photo'));
+  const fetch = f.context.fetch;
+  f.context.fetch = async (url, options) => {
+    const response = await fetch(url, options);
+    return { ...response, formData: async () => new Map([2, 3, 8].map(n => [id(n), { n }])) };
+  };
+  f.context.URL.createObjectURL = blob => 'blob:authorized-' + blob.n;
   const warm = f.bridge.requestVipProfile(profile.id, id(20), [id(2), id(3), id(8), id(9)]);
   const opening = f.bridge.openPublicProfileMessage(f.event({ data: {
     type: 'mydancr:public-profile-open', profileId: profile.id, vipVenueId: id(20),
   } }));
   try {
     await new Promise(resolve => setImmediate(resolve));
-    assert.equal(photos().length, 3);
+    assert.equal(photos().length, 1);
     for (const { url, options } of photos()) {
       const query = new URL(url, 'https://example.invalid').searchParams;
       assert.equal(query.get('vipVenueId'), id(20));
-      assert.equal(query.get('dancerId'), profile.id);
+      assert.equal(url.split('?')[0], '/api/internal/photo-row/' + profile.id);
+      assert.equal(options.priority, 'high');
       assert.equal(options.headers.authorization, 'Bearer test-venue-session');
       assert.equal(options.cache, 'no-store');
     }
@@ -729,8 +772,40 @@ test('VIP first row overlaps the profile read, reuses matching downloads and exc
     assert.equal(f.bridge.profile(), null);
   } finally { release(); }
   await Promise.all([warm, opening]);
-  assert.equal(photos().length, 3);
+  assert.equal(photos().length, 1);
+  assert.deepEqual(Array.from(f.bridge.profile().galleryPhotoUrls), ['blob:authorized-2', 'blob:authorized-3']);
   assert.deepEqual(Array.from(f.bridge.profile().galleryPhotoIds), [id(2), id(3)]);
+  f.bridge.closeInternalProfileFrame();
+});
+
+test('a missing VIP thumbnail retries individually without delaying the first available photo or reopening', async () => {
+  let release, flush;
+  const delayed = new Promise(resolve => { release = resolve; });
+  const f = fixture({ generic: true, staff: true, publicPayload: { ok: true, profile },
+    mediaGate: url => url.includes('/photo/' + id(3)) ? delayed : null });
+  const fetch = f.context.fetch;
+  f.context.fetch = async (url, options) => {
+    const response = await fetch(url, options);
+    return { ...response, formData: async () => new Map([[id(2), {}]]) };
+  };
+  f.context.window.setTimeout = (callback, delay) => {
+    if (delay === 80) { flush = callback; return 0; }
+    return setTimeout(callback, delay);
+  };
+  const opening = f.bridge.openPublicProfileMessage(f.event({ data: {
+    type: 'mydancr:public-profile-open', profileId: profile.id, vipVenueId: id(20),
+  } }));
+  try {
+    await new Promise(resolve => setImmediate(resolve));
+    assert.deepEqual(f.opens, [profile.id]);
+    const reads = f.fetches.filter(item => item.url.startsWith('/api/internal/photo/'));
+    assert.deepEqual(reads.map(item => item.url.split('?')[0]), ['/api/internal/photo/' + id(3)]);
+    flush();
+    await new Promise(resolve => setImmediate(resolve));
+    assert.deepEqual(Array.from(f.bridge.profile().galleryPhotoIds), [id(2)]);
+  } finally { release(); await opening; }
+  assert.deepEqual(Array.from(f.bridge.profile().galleryPhotoIds), [id(2), id(3)]);
+  assert.deepEqual(f.opens, [profile.id]);
   f.bridge.closeInternalProfileFrame();
 });
 

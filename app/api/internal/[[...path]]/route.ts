@@ -43,17 +43,26 @@ function videoPosterStoragePath(video: { storage_path: string; moderation_detail
   } catch { return null; }
 }
 
+function photoVariant(storagePath: string, width: number) {
+  return responsiveImageStoragePaths(storagePath).slice(1)
+    .find(candidate => Number(candidate.match(/\.w(\d+)\.webp$/)?.[1]) >= width) || storagePath;
+}
+
 export async function GET(request: Request, context: Context) {
   try {
     const { path = [] } = await context.params;
     const url = new URL(request.url);
     const admin = createAdminSupabaseClient();
     const token = path[0] === "link" ? path[1] : url.searchParams.get("token") ?? undefined;
-    if (path.length > 2 || ![undefined, "link", "requests", "avatar", "profile", "photo", "video", "video-poster"].includes(path[0]) || (path[0] === "link" && !token)
-      || (path[0] === "requests" && (path.length !== 1 || token !== undefined))) return json({ ok: false, error: "Not found." }, 404);
     const vipVenueId = url.searchParams.get("vipVenueId");
+    const photoRow = path[0] === "photo-row";
+    if (photoRow && (vipVenueId === null || !isInternalUuid(path[1]) || request.headers.has("range") || request.method !== "GET")) {
+      return json({ ok: false, error: "Not found." }, 404);
+    }
+    if (path.length > 2 || ![undefined, "link", "requests", "avatar", "profile", "photo", "photo-row", "video", "video-poster"].includes(path[0]) || (path[0] === "link" && !token)
+      || (path[0] === "requests" && (path.length !== 1 || token !== undefined))) return json({ ok: false, error: "Not found." }, 404);
     // VIP sessions can read customer-facing profiles/media only, never staff data or table capabilities.
-    if (vipVenueId !== null && (token !== undefined || path.length !== 2 || !["profile", "avatar", "photo", "video", "video-poster"].includes(path[0]))) {
+    if (vipVenueId !== null && (token !== undefined || path.length !== 2 || !["profile", "avatar", "photo", "photo-row", "video", "video-poster"].includes(path[0]))) {
       return json({ ok: false, error: "Not found." }, 404);
     }
     const scope = vipVenueId !== null ? await vipProfileScope(admin, request, vipVenueId) : await internalScope(admin, request, token);
@@ -79,28 +88,50 @@ export async function GET(request: Request, context: Context) {
       if (video) mediaQuery = mediaQuery.lte("published_at", new Date().toISOString()).or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`);
     }
     // Media ownership and current roster eligibility can be read together after scope authorization.
+    const byDancer = photoRow || path[0] === "profile" || path[0] === "avatar";
     const [rawMembers, mediaResult] = await Promise.all([
-      vipVenueId !== null ? vipProfileMembers(admin, scope.venueId, path[0] === "profile" || path[0] === "avatar" ? path[1] : vipDancer ?? undefined, !media)
+      vipVenueId !== null ? vipProfileMembers(admin, scope.venueId, byDancer ? path[1] : vipDancer ?? undefined, !media && !photoRow)
         : scope.link ? internalMembers(admin, scope.venueId) : venueRosterMembers(admin, scope.venueId),
       mediaQuery?.maybeSingle() ?? null,
     ]);
     if (mediaResult?.error) throw mediaResult.error;
     // A single profile/image must not expand media for every dancer at the club.
     // Still check fresh roster membership before looking up its approved media.
-    const targetDancer = media && path[0] !== "avatar" ? mediaResult?.data?.dancer_id
-      : media || path[0] === "profile" ? path[1] : null;
+    const targetDancer = byDancer ? path[1] : mediaResult?.data?.dancer_id;
     if (vipDancer && vipDancer !== targetDancer) return json({ ok: false, error: "Media unavailable." }, 404);
-    const scopedMembers = media || path[0] === "profile" ? rawMembers.filter(member => member.id === targetDancer) : rawMembers;
-    if ((media || path[0] === "profile") && !scopedMembers.length) return json({ ok: false, error: "Profile or media unavailable." }, 404);
+    const scopedMembers = media || byDancer ? rawMembers.filter(member => member.id === targetDancer) : rawMembers;
+    if ((media || byDancer) && !scopedMembers.length) return json({ ok: false, error: "Profile or media unavailable." }, 404);
     const ids = scopedMembers.map(member => member.id);
     const permissionRead = clubMediaPermissions(admin, scope.venueId, ids);
     // The shift window only needs roster access. Defer the actual request
     // count until media eligibility passes, alongside the other details.
     const [permissions, scopedMainPhotos, requestShift] = await Promise.all([
-      permissionRead, internalMainPhotos(admin, ids, scope.venueId, permissionRead),
+      permissionRead, internalMainPhotos(admin, ids, scope.venueId, permissionRead, photoRow),
       path[0] === "profile" && vipVenueId === null ? internalRequestShift(admin, scope.venueId, path[1]) : null,
     ]);
     const eligible = scopedMembers.filter(member => !(scope.link || vipVenueId !== null) || scopedMainPhotos.has(member.id));
+    if (photoRow) {
+      // One membership, roster and permission check for this dancer's first
+      // row. The server selects the images and never exposes storage URLs.
+      const row = scopedMainPhotos.get(path[1])?.previewPhotos;
+      if (!row?.length) return json({ ok: false, error: "Media unavailable." }, 404);
+      const form = new FormData();
+      // One failed stream must not discard the other ready thumbnails.
+      await Promise.allSettled(row.map(async photo => {
+        const image = await serveInternalMedia(request, {
+          kind: "image", path: photoVariant(photo.storage_path, 640), fallbackPath: photo.storage_path,
+          sign: async path => (await admin.storage.from("dancer-photos").createSignedUrl(path, 30)).data?.signedUrl || null,
+        });
+        // Oversized or missing variants retry through individual streaming reads.
+        if (!image.ok || Number(image.headers.get("content-length")) > 1024 * 1024) {
+          await image.body?.cancel();
+          return;
+        }
+        const blob = await image.blob();
+        if (blob.size && blob.size <= 1024 * 1024) form.append(photo.id, blob, photo.id);
+      }));
+      return new Response(form, { headers: INTERNAL_HEADERS });
+    }
     if (path[0] === "profile") {
       const member = eligible.find(item => item.id === path[1]);
       if (!member) return json({ ok: false, error: "This profile is no longer on the club roster." }, 404);
@@ -146,8 +177,7 @@ export async function GET(request: Request, context: Context) {
       // Select only a pre-generated, watermarked variant of the authorized photo.
       // Full-profile media without a requested width keeps its original source.
       const useMainPhotoCrop = path[0] === "avatar" && storagePath === scopedMainPhotos.get(path[1])?.storage_path;
-      const imagePath = useMainPhotoCrop ? `${storagePath}.avatar.jpg` : width === null ? storagePath : responsiveImageStoragePaths(storagePath)
-        .slice(1).find(candidate => Number(candidate.match(/\.w(\d+)\.webp$/)?.[1]) >= width) || storagePath;
+      const imagePath = useMainPhotoCrop ? `${storagePath}.avatar.jpg` : width === null ? storagePath : photoVariant(storagePath, width);
       const bucket = poster ? MYDANCR_TV_POSTER_BUCKET : video ? "mydancr-tv-videos" : "dancer-photos";
       return serveInternalMedia(request, {
         kind: video && !poster ? "video" : "image", path: imagePath, fallbackPath: storagePath,

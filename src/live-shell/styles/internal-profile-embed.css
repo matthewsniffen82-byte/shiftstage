@@ -9,6 +9,11 @@ html.internal-profile-embed #discoveryTabs,
 html.internal-profile-embed .preview-banner,
 html.internal-profile-embed .mydancr-preview-banner { display: none !important; }
 html.internal-profile-embed:not(.internal-profile-ready) body { visibility: hidden; }
+/* The VIP dialog already expands and fades the entire profile from the card.
+   Keep identity, status, actions and metrics together throughout that motion. */
+html.internal-profile-embed body[data-internal-vip-profile] #profileBackdrop.show #profileModal[data-profile-layout="portrait-details"] {
+  animation: none !important;
+}
 /* Only table guests use neutral club surfaces. Staff and customer viewers inherit
    the normal full profile's background, frame, photo divider and menu styling. */
 html.internal-profile-embed body[data-internal-profile-audience="guest"] {

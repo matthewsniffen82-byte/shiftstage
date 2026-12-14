@@ -2,7 +2,8 @@ import { clubMediaPermissions, type ClubMedia } from "./club-media-permissions";
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-type MainPhoto = { id: string; storage_path: string; previewPhotoIds?: string[] };
+type ApprovedPhoto = { id: string; storage_path: string };
+type MainPhoto = ApprovedPhoto & { previewPhotos?: ApprovedPhoto[] };
 
 /** Only approved photos belonging to the currently authorized roster can be selected. */
 export async function internalMainPhotos(client: SupabaseClient, dancerIds: string[], venueId?: string, approvedMedia?: Map<string, ClubMedia> | Promise<Map<string, ClubMedia>>, includeFirstRow = false) {
@@ -23,14 +24,15 @@ export async function internalMainPhotos(client: SupabaseClient, dancerIds: stri
     if (!result.has(photo.dancer_id)) result.set(photo.dancer_id, { id: photo.id, storage_path: photo.storage_path });
   }
   if (includeFirstRow) {
-    // The profile gallery places pinned photos first, independently of the club's card photo.
-    ordered.sort((a, b) => Number(b.is_pinned) - Number(a.is_pinned)
-      || Number(b.is_primary) - Number(a.is_primary) || a.sort_order - b.sort_order || a.id.localeCompare(b.id));
+    // Match the viewer's primary portrait followed by pinned photos. The
+    // club's choice of card image remains independent of this order.
+    ordered.sort((a, b) => Number(b.is_primary) - Number(a.is_primary)
+      || Number(b.is_pinned) - Number(a.is_pinned) || a.sort_order - b.sort_order || a.id.localeCompare(b.id));
     for (const photo of ordered) {
       const main = result.get(photo.dancer_id);
       if (!main) continue;
-      const ids = main.previewPhotoIds ??= [];
-      if (ids.length < 3) ids.push(photo.id);
+      const row = main.previewPhotos ??= [];
+      if (row.length < 3) row.push({ id: photo.id, storage_path: photo.storage_path });
     }
   }
   return result;

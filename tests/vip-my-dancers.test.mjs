@@ -64,12 +64,15 @@ function database({ failure, denied = false, large = false, roster = cards.filte
 
 test('My dancers joins the club roster, guest collections, and selected venue history, retaining eligible off-shift dancers without resurrecting hidden history', async () => {
   const db = database();
+  db.tables.dancer_profiles[0].city = 'Miami';
   const result = await service.getVipState(db.client, guest.id, new URLSearchParams({ view: 'dancers' }));
   const byId = new Map(result.dancers.map(d => [d.id, d]));
   assert.deepEqual([...byId.keys()].sort(), ['aria', 'nova']);
   assert.equal(byId.get('aria').following, true); assert.ok(result.dancers.every(d => !("favorite" in d)));
   assert.ok(!db.calls.some(c => c.table === 'favorites'));
   assert.equal(byId.get('aria').workingAlertsEnabled, true);
+  assert.equal(byId.get('aria').city, 'Miami');
+  assert.ok(!JSON.stringify(result).includes('storage_path'));
   assert.equal(byId.get('nova').workingAlertsEnabled, true, 'cached clients see Follow as their alert preference');
   assert.equal(byId.get('aria').previouslyRequested, true); assert.equal(byId.get('aria').stage_name, 'Aria');
   assert.equal(byId.get('aria').canRequest, true); assert.equal(byId.get('aria').photoUrl, '/photo/aria/photo.jpg');

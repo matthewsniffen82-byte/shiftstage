@@ -150,7 +150,7 @@ export function ClubProfileDialog({ prewarm = false, prefetchProfile, publicSlug
         </div>
       </div>}
       {prewarm || profileId ? <InternalFullProfile key={viewerAttempt} hidden={!visible}
-        vipCard={vipVenueId && card ? { stageName: card.stageName, venueName: card.venueName, workingNow: card.workingNow } : undefined}
+        vipCard={vipVenueId && card ? { stageName: card.stageName, city: card.city, venueName: card.venueName, workingNow: card.workingNow } : undefined}
         onVipCard={() => { if (profileId && lastDancer.current === profileId) setVipCardId(profileId); }}
         prefetchProfile={prefetchProfile} initialPhotoUrl={card?.photoUrl} profileId={profileId} publicSlug={publicSlug}
         vipVenueId={vipVenueId} publicActions={publicActions} vipRequest={vipRequest} onVipRequest={onVipRequest}

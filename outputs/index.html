@@ -41715,6 +41715,11 @@ html.internal-profile-embed #discoveryTabs,
 html.internal-profile-embed .preview-banner,
 html.internal-profile-embed .mydancr-preview-banner { display: none !important; }
 html.internal-profile-embed:not(.internal-profile-ready) body { visibility: hidden; }
+/* The VIP dialog already expands and fades the entire profile from the card.
+   Keep identity, status, actions and metrics together throughout that motion. */
+html.internal-profile-embed body[data-internal-vip-profile] #profileBackdrop.show #profileModal[data-profile-layout="portrait-details"] {
+  animation: none !important;
+}
 /* Only table guests use neutral club surfaces. Staff and customer viewers inherit
    the normal full profile's background, frame, photo divider and menu styling. */
 html.internal-profile-embed body[data-internal-profile-audience="guest"] {
@@ -43869,10 +43874,23 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       matrix.setAttribute("values", `0 0 0 0 ${r}  0 0 0 0 ${g}  0 0 0 0 ${b}  0 0 0 1 0`);
     }
 
+    const vipProfileUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+    function prepareVipPhotoRow(entry, ids, session) {
+      if (!Array.isArray(ids) || window.navigator?.connection?.saveData) return;
+      const { profileId, venueId, controller, previews } = entry;
+      const photos = [...new Set(ids.slice(0, 3))].filter(id => vipProfileUuid.test(id));
+      const row = photos.length > 1 && fetchProfileMedia(profileMediaPath("photo-row", profileId, 0, venueId), session, controller.signal, "high", true)
+        .catch(() => null);
+      for (const id of photos) {
+        const path = profileMediaPath("photo", id, 640, venueId, profileId);
+        previews.set(path, row ? row.then(form => form?.get(id)) : fetchProfileMedia(path, session, controller.signal, "high").catch(() => null));
+      }
+    }
+
     function requestVipProfile(profileId, venueId, previewPhotoIds) {
-      const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
       const session = authSession;
-      if (!uuid.test(profileId || "") || !uuid.test(venueId || "") || !session?.accessToken) return Promise.reject(new Error("Profile unavailable."));
+      if (!vipProfileUuid.test(profileId || "") || !vipProfileUuid.test(venueId || "") || !session?.accessToken) return Promise.reject(new Error("Profile unavailable."));
       const cached = vipProfilePrefetch;
       if (cached?.profileId === profileId && cached.venueId === venueId && cached.accessToken === session.accessToken
         && cached.expiresAt > Date.now() && !cached.controller.signal.aborted) return cached.promise;
@@ -43890,19 +43908,14 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         .then(response => response.ok ? response.json() : null)
         .then(payload => {
           if (controller.signal.aborted || authSession?.accessToken !== session.accessToken || payload?.profile?.id !== profileId) throw new Error("Profile unavailable.");
+          entry.ready = true;
           return payload.profile;
         }).catch(error => { controller.abort(); if (vipProfilePrefetch === entry) vipProfilePrefetch = null; throw error; })
         .finally(() => { if (!entry.previews.size) window.clearTimeout(timeout); });
       vipProfilePrefetch = entry;
       // Start the tapped card's first row alongside the profile. Only the
       // fresh profile response can promote a matching preview to a visible URL.
-      if (Array.isArray(previewPhotoIds) && !window.navigator?.connection?.saveData) {
-        for (const id of new Set(previewPhotoIds.slice(0, 3))) {
-          if (!uuid.test(id)) continue;
-          const path = profileMediaPath("photo", id, 640, venueId, profileId);
-          entry.previews.set(path, fetchProfileBlob(path, session, controller.signal, "auto").catch(() => null));
-        }
-      }
+      prepareVipPhotoRow(entry, previewPhotoIds, session);
       return entry.promise;
     }
 
@@ -43924,24 +43937,24 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       if (width) params.set("width", String(width));
       if (venueId) {
         params.set("vipVenueId", venueId);
-        if (kind !== "avatar") params.set("dancerId", dancerId);
+        if (kind !== "avatar" && dancerId) params.set("dancerId", dancerId);
       }
       return `/api/internal/${kind}/${id}${params.size ? `?${params}` : ""}`;
     }
 
-    async function fetchProfileBlob(path, session, signal, priority) {
+    async function fetchProfileMedia(path, session, signal, priority, row = false) {
       const headers = { authorization: `Bearer ${session.accessToken}` };
       if (session.refreshToken) headers["x-dancr-refresh-token"] = session.refreshToken;
       const controller = new AbortController();
       const cancel = () => controller.abort();
       signal.addEventListener("abort", cancel, { once: true });
-      const timeout = window.setTimeout(cancel, 15000);
+      const timeout = window.setTimeout(cancel, row ? 2500 : 15000);
       try {
         const response = await fetch(path, { headers, cache: "no-store", signal: controller.signal, priority });
         if (!response.ok) throw new Error("Media unavailable.");
-        const blob = await response.blob();
+        const media = row ? await response.formData() : await response.blob();
         if (controller.signal.aborted || authSession?.accessToken !== session.accessToken) throw new Error("Media unavailable.");
-        return blob;
+        return media;
       } finally {
         window.clearTimeout(timeout);
         signal.removeEventListener("abort", cancel);
@@ -43964,7 +43977,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         const scope = internalProfileMediaController;
         const preview = vipProfilePrefetch?.accessToken === session.accessToken && vipProfilePrefetch.previews.get(path);
         if (preview) vipProfilePrefetch.previews.delete(path);
-        const fresh = () => fetchProfileBlob(path, session, scope.signal, priority);
+        const fresh = () => fetchProfileMedia(path, session, scope.signal, priority);
         const download = preview ? preview.then(blob => {
           if (scope.signal.aborted || authSession?.accessToken !== session.accessToken) return null;
           return blob || fresh();
@@ -44019,7 +44032,6 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         .forEach(node => { node.inert = pending; });
       if (pending) {
         modalMediaPhotoCount.hidden = modalMediaTvCount.hidden = modalMediaEmpty.hidden = true;
-        modalCity.style.visibility = "hidden";
       }
     }
 
@@ -44040,6 +44052,11 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       if (photo) document.body.style.setProperty("--profile-opening-photo", `url('${safeCssUrl(photo)}')`);
       openProfileModal(profileId);
       setVipCardPending(true);
+      // Show the authorized roster's city with the name. A request without
+      // roster details must never flash the viewer's default city.
+      const city = typeof card.city === "string" && card.city.trim();
+      if (city) modalCity.textContent = city;
+      modalCity.style.visibility = city ? "" : "hidden";
       if (!photo) modalProfileAvatar.style.visibility = "hidden";
       if (typeof card.workingNow !== "boolean") {
         const shift = document.querySelector("#profileModal .profile-shift-card");
@@ -44071,13 +44088,21 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         }
         internalProfileTargetId = profileId;
         internalVipVenueId = vipVenueId;
+        document.body.dataset.internalVipProfile = "true";
         internalVipRequest = nextVipRequest;
         const target = ++internalProfileLoadSequence;
         const initialPhotoUrl = profileInitialPhotoUrl(event.data.initialPhotoUrl);
         const read = requestVipProfile(profileId, vipVenueId, event.data.previewPhotoIds);
-        openVipProfileCard(profileId, vipVenueId, event.data.vipCard, initialPhotoUrl);
+        // If the press already completed the read, paint the full profile
+        // once instead of building and immediately replacing a partial card.
+        if (!vipProfilePrefetch?.ready) openVipProfileCard(profileId, vipVenueId, event.data.vipCard, initialPhotoUrl);
         const profile = await read;
         if (target !== internalProfileLoadSequence) return;
+        // Visit and request cards may not have had a roster preview list.
+        if (vipProfilePrefetch && !vipProfilePrefetch.previews.size && profile.photos?.length > 1) {
+          const main = profile.photos.find(photo => photo.is_primary) || profile.photos[0];
+          prepareVipPhotoRow(vipProfilePrefetch, [main.id, ...profile.photos.filter(p => p !== main).map(p => p.id)], authSession);
+        }
         return openInternalProfileMessage({ origin: event.origin, source: event.source, data: { type: "mydancr:internal-profile-open",
           profile: { ...profile, initialPhotoUrl }, vipVenueId, vipRequest: internalVipRequest } });
       }
@@ -44153,6 +44178,38 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
 
     // Staff and VIP video tiles need only an authorized poster. Keep the full files
     // off the gallery's connection until a clip is actually selected.
+    // Decode visible VIP tiles offscreen so the grid can paint them together.
+    // The normal image loader still handles unsupported decoders and errors.
+    async function decodeVipThumbnail(url) {
+      if (!url || !window.Image?.prototype?.decode) return;
+      const image = new window.Image();
+      image.src = url;
+      try { await image.decode(); } catch {}
+    }
+
+    // Group the first three tiles without ever holding the profile or its
+    // controls. A slow download gets at most 80ms to join a ready sibling.
+    function thumbnailPaint(sequence, firstRow, paint) {
+      const pending = new Set(firstRow);
+      let timer, queued = false;
+      const flush = () => {
+        if (timer !== undefined) window.clearTimeout(timer);
+        timer = undefined;
+        pending.clear();
+        if (queued || sequence !== internalProfileLoadSequence) return;
+        queued = true;
+        window.requestAnimationFrame(() => {
+          queued = false;
+          if (sequence === internalProfileLoadSequence) paint();
+        });
+      };
+      return id => {
+        pending.delete(id);
+        if (!pending.size) flush();
+        else timer ??= window.setTimeout(flush, 80);
+      };
+    }
+
     async function prepareSessionProfileVideos(viewed, clips, sequence) {
       const session = authSession;
       const current = () => sequence === internalProfileLoadSequence && authSession?.accessToken === session?.accessToken;
@@ -44168,18 +44225,25 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       viewed.internalVideos = videos;
       viewed.internalVideosRequest = Promise.resolve({ ok: true, videos });
       const posters = videos.filter(video => video.hasPoster);
+      const firstRow = viewed.vipProfile ? videos.slice(0, 3).filter(video => video.hasPoster) : [];
+      const paintPosters = thumbnailPaint(sequence, firstRow, () => {
+        if (!current() || !modalGallery.profileTvVideos?.includes(videos[0])) return;
+        renderProfileMediaLibrary();
+        window.requestAnimationFrame(observeProfileMediaSentinel);
+      });
       let next = 0;
       const loadPoster = async () => {
         while (current() && next < posters.length) {
           const video = posters[next++];
-          video.posterUrl = await internalProfileMediaUrl("video-poster", video.id, "", "", 0, "low");
+          const url = await internalProfileMediaUrl("video-poster", video.id, "", "", 0, "low");
+          if (firstRow.includes(video) && current()) await decodeVipThumbnail(url);
           if (!current()) return;
-          internalProfileMediaIncomplete ||= !video.posterUrl;
-          if (video.posterUrl && modalGallery.profileTvVideos?.includes(video)) {
-            renderProfileMediaLibrary();
-            window.requestAnimationFrame(observeProfileMediaSentinel);
+          video.posterUrl = url;
+          internalProfileMediaIncomplete ||= !url;
+          if (modalGallery.profileTvVideos?.includes(video)) {
+            paintPosters(video);
             const viewer = document.getElementById("profileTvViewer");
-            if (viewer && !viewer.hidden && viewer.profileTvVideos?.includes(video)) {
+            if (url && viewer && !viewer.hidden && viewer.profileTvVideos?.includes(video)) {
               syncProfileTvVideoLoading(viewer, Number(viewer.dataset.videoIndex || 0));
             }
           }
@@ -44317,9 +44381,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       const photoOrder = mainPhoto ? [mainPhoto.id, ...source.photos.filter(photo => photo.id !== mainPhoto.id).map(photo => photo.id)] : [];
       modalGallery.profilePendingPhotoIds = photoOrder.length ? photoOrder : null;
       let photosLoading = source.photos.length > 0;
-      let photoRenderQueued = false;
       const publishPhotos = () => {
-        photoRenderQueued = false;
         if (sequence !== internalProfileLoadSequence) return;
         const gallery = source.photos.map(photo => loadedPhotos.get(photo.id)).filter(photo => photo?.imageUrl);
         viewed.submittedPhotos = gallery;
@@ -44347,6 +44409,10 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       // A URL (including an authenticated blob) can arrive before it decodes.
       // Only retain a thumbnail still present in this authorized photo list.
       const avatarPreview = photos.find(photo => photo.id === mainPhoto?.id)?.imageUrl;
+      const firstRow = viewed.vipProfile ? photoOrder.slice(0, 3).filter(id => !loadedPhotos.has(id)) : [];
+      const paintPhotos = thumbnailPaint(sequence, firstRow, () => {
+        if (photosLoading) publishPhotos();
+      });
       const syncAvatar = () => {
         const avatar = document.getElementById("modalProfileAvatar");
         if (!avatar) return;
@@ -44405,6 +44471,10 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
           if (isPrimary) syncAvatar();
           return;
         }
+        if (!isPrimary && firstRow.includes(photo.id)) {
+          await decodeVipThumbnail(result.imageUrl);
+          if (sequence !== internalProfileLoadSequence) return;
+        }
         loadedPhotos.set(photo.id, result);
         if (isPrimary) {
           viewed.mainPhotoUrl = result.imageUrl;
@@ -44413,12 +44483,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
           if (!avatarPreview) setModalPhoto(portraitClass(-1), viewed.mainPhotoUrl);
           setProfileMainPhoto(viewed.mainPhotoUrl, viewed.mainPhotoSrcSet, decodedPortrait);
         }
-        // Several images can resolve together. Paint the portrait immediately,
-        // then reconcile the gallery at most once per frame.
-        if (!photoRenderQueued) {
-          photoRenderQueued = true;
-          window.requestAnimationFrame(() => { if (photoRenderQueued) publishPhotos(); });
-        }
+        paintPhotos(photo.id);
       };
       const gallery = source.photos.filter(photo => photo.id !== mainPhoto?.id);
       let nextPhoto = 0;
@@ -44499,7 +44564,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       const identityBadge = document.getElementById("modalIdentityBadge");
       if (identityBadge) identityBadge.innerHTML = window.MydancrIdentityBadge?.markup(profile.identityVerified, true) || "";
       const city = document.getElementById("modalCity");
-      if (city) city.textContent = profile.city;
+      if (city && city.textContent !== profile.city) city.textContent = profile.city;
       if (previous.vipCardPending) {
         const modal = document.getElementById("profileModal");
         if (modal) modal.dataset.venueBrand = profile.venueSlug;
@@ -44667,6 +44732,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       internalTableRequest = null;
       internalVipRequest = null;
       internalProfileTargetId = "";
+      delete document.body.dataset.internalVipProfile;
       delete document.body.dataset.internalVenueBrand;
       document.body.style.removeProperty("--profile-opening-photo");
       const avatar = document.getElementById("modalProfileAvatar");

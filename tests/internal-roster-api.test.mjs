@@ -66,7 +66,7 @@ function fixture({declinedPhotos=[],declinedVideos=[],members=true,active=true,s
  vm.runInNewContext(compile('src/lib/dancr/internal-request-activity.ts'),{exports:activity,Date,require(){return {}}});
  vm.runInNewContext(compile('src/lib/dancr/internal-main-photo.ts'),{exports:mainPhoto,require(name){return name.endsWith('club-media-permissions')?permissions:{}}});
  vm.runInNewContext(compile('src/lib/dancr/internal-roster.ts'),{exports:lib,URL,require(name){if(name.endsWith('internal-tap-session'))return sessions;if(name==='server-only')return {};if(name.endsWith('api-error-policy'))return {PublicApiError};if(name.endsWith('responsive-image'))return {responsivePublicImage:()=>null};if(name.endsWith('venue-branding'))return {verifiedVenueLogoUrl};if(name.endsWith('venue-access'))return {requireVenueAccess:async()=>{if(!staff)throw new Error('An active club account is required.');return {venueId:id(2),venueName:'Synthetic club',role:'owner'}}};if(name.endsWith('supabase/request'))return {createRequestSupabaseContext:async request=>{if(request.headers.get('authorization')!=='Bearer staff')throw new Error('Sign in required.');return {user:{id:id(4)}}}};throw Error(name);}});
- vm.runInNewContext(compile('app/api/internal/[[...path]]/route.ts'),{exports:route,URL,Response,Headers,Request,Date,performance,fetch:fetchMedia,require(name){
+ vm.runInNewContext(compile('app/api/internal/[[...path]]/route.ts'),{exports:route,URL,Response,Headers,Request,FormData,Date,performance,fetch:fetchMedia,require(name){
  // These access fixtures model accepted terms; legal-consent-boundaries tests the consent service.
  if(name.endsWith('request-terms-server'))return {recordRequestTerms:async()=>({id:id(90),acceptedAt:new Date().toISOString()})};
  if(name.endsWith('club-media-permissions'))return permissions;if(name.endsWith('vip-profile'))return {
@@ -225,8 +225,8 @@ test('VIP cards get at most three club-approved photo IDs in gallery order witho
   const permissions = new Map([[id(5), { photoIds: new Set([7, 8, 9, 10].map(id)), mainPhotoId: id(9) }]]);
   const selected = (await main.internalMainPhotos(client, [id(5)], id(2), permissions, true)).get(id(5));
   assert.equal(selected.id, id(9));
-  assert.deepEqual(Array.from(selected.previewPhotoIds), [id(10), id(7), id(8)]);
-  assert.equal((await main.internalMainPhotos(client, [id(5)], id(2), permissions)).get(id(5)).previewPhotoIds, undefined);
+  assert.deepEqual(Array.from(selected.previewPhotos, photo => photo.id), [id(7), id(10), id(8)]);
+  assert.equal((await main.internalMainPhotos(client, [id(5)], id(2), permissions)).get(id(5)).previewPhotos, undefined);
 });
 
 test('profile photo and shift selection run together before the remaining authorized details', async () => {
@@ -567,6 +567,35 @@ test('roster cards follow main photo changes and never publish rejected or forei
  assert.equal(await displayed(),null);
 });
 
+
+test('one VIP read serves at most three approved photos from only the current club and dancer', async () => {
+  const f = fixture({ declinedPhotos: [id(10)] });
+  for (const n of [10, 11, 12, 13]) f.tables.dancer_photos.push({
+    ...f.tables.dancer_photos[0], id: id(n), storage_path: 'private/' + n + '.jpg', sort_order: n, is_primary: false,
+  });
+  const path = ['photo-row', id(5)], query = '?vipVenueId=' + id(2);
+  const response = await f.get(path, query, 'vip');
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get('cache-control'), /private, no-store/);
+  const images = await response.formData();
+  assert.deepEqual([...images.keys()].sort(), [id(6), id(11), id(12)].sort());
+  for (const image of images.values()) {
+    assert.equal(image.type, 'image/jpeg');
+    assert.equal(await image.text(), 'synthetic-image');
+  }
+  assert.equal(f.calls.filter(c => c.name === 'vipScope').length, 1);
+  assert.equal(f.calls.filter(c => c.name === 'club_public_media').length, 1);
+  assert.equal(f.calls.filter(c => c.name === 'signMedia').length, 3);
+  f.calls.length = 0;
+  for (const args of [[path, ''], [path, query + '&token=' + id(4), 'vip'], [['photo-row', id(99)], query, 'vip']]) {
+    assert.equal((await f.get(...args)).status, 404);
+  }
+  assert.equal((await f.get(path, query)).status, 403);
+  assert.equal((await fixture({ active: false }).get(path, query, 'vip')).status, 403);
+  f.tables.dancer_profiles[0].is_incognito = true;
+  assert.equal((await f.get(path, query, 'vip')).status, 404);
+  assert.ok(!f.calls.some(c => c.name === 'signMedia'));
+});
 
 test('VIP profile and media reads require current membership and privacy, and cannot access staff endpoints',async()=>{
  const f=fixture();const query='?vipVenueId='+id(2);

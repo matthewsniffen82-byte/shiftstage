@@ -252,6 +252,16 @@ test('slow VIP opens can be cancelled with Back or Escape without refreshing the
   }
 });
 
+test('VIP uses the dialog expansion without the separate identity, status and action delays', () => {
+  const animations = [];
+  embedCss.walkRules(rule => {
+    if (rule.selector.includes('body[data-internal-vip-profile] #profileBackdrop.show #profileModal')) {
+      rule.walkDecls('animation', decl => animations.push([decl.value, decl.important]));
+    }
+  });
+  assert.deepEqual(animations, [['none', true]]);
+});
+
 for (const reduced of [false, true]) test(`VIP opens the homepage viewer once with no second profile (reduced motion: ${reduced})`, () => {
   const f = fixture(), transitions = [];
   Object.assign(f.dialog, {
@@ -262,11 +272,11 @@ for (const reduced of [false, true]) test(`VIP opens the homepage viewer once wi
   const props = { profileId: 'vip', vipVenueId: 'club', prewarm: true, profile: null,
     loadingIdentity: { id: 'vip', stageName: 'Aria', photoUrl: 'https://example.invalid/card.jpg',
       sourceRect: { left: 20, top: 200, right: 140, bottom: 400, width: 120, height: 200 },
-      workingNow: true, venueName: 'Club' }, onClose() {} };
+      workingNow: true, venueName: 'Club', city: 'Miami' }, onClose() {} };
   const pending = f.render(props);
   assert.ok(!opening(pending));
   assert.equal(f.dialog.open, false, 'never show an empty dialog');
-  assert.deepEqual({ ...viewer(pending).props.vipCard }, { stageName: 'Aria', workingNow: true, venueName: 'Club' });
+  assert.deepEqual({ ...viewer(pending).props.vipCard }, { stageName: 'Aria', workingNow: true, venueName: 'Club', city: 'Miami' });
   assert.equal(viewer(pending).props.initialPhotoUrl, props.loadingIdentity.photoUrl);
   viewer(pending).props.onVipCard();
   const first = f.render(props);

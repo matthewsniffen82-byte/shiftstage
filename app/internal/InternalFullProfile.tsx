@@ -25,7 +25,7 @@ export type InternalProfile = {
 };
 
 export type InternalRequestAction = { tableLabel: string; busy: boolean; confirmed?: boolean; message: string };
-type VipCard = { stageName: string; venueName?: string | null; workingNow?: boolean };
+type VipCard = { stageName: string; city?: string | null; venueName?: string | null; workingNow?: boolean };
 export type VipProfileIntent = { id: string; venueId: string; previewPhotoIds?: string[] };
 export type ProfileIntent = VipProfileIntent | { id: string; slug: string };
 export type PublicProfileActions = { following: boolean; notificationsEnabled: boolean; going: boolean };
