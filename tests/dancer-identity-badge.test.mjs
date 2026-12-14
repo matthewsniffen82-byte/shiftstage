@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import test from "node:test";
 import vm from "node:vm";
+import postcss from "postcss";
 import ts from "typescript";
 import { renderToStaticMarkup } from "react-dom/server";
 
@@ -152,5 +153,38 @@ test("profile badges show only an icon with an accessible label and require succ
     assert.match(html, /aria-label="ID verified\. Learn about verification"/);
     assert.match(html, /aria-haspopup="dialog"/);
     assert.match(html, /type="button"/);
+  }
+});
+
+test("cards, profiles and the verification dialog share a blue seal and a separate white check", () => {
+  const { DancerIdentityBadge } = loadTs("app/components/DancerIdentityBadge.tsx");
+  const { window, handlers, dialogs } = badgeFixture();
+  handlers.click.callback({ target: { closest: () => ({}) }, preventDefault() {}, stopImmediatePropagation() {} });
+  for (const html of [renderToStaticMarkup(DancerIdentityBadge({ verified: true })),
+    window.MydancrIdentityBadge.markup(true), window.MydancrIdentityBadge.markup(true, true), dialogs[0].innerHTML]) {
+    assert.match(html, /<path [^>]*fill="currentColor"/);
+    assert.match(html, /<path [^>]*fill="none" stroke="#fff"/);
+  }
+  const css = postcss.parse(read("public/dancer-identity-badge.css"));
+  const shared = "html body :is(button.dancer-identity-badge, dialog.dancer-identity-explanation) > svg";
+  const value = (selector, prop) => css.nodes.find(rule => rule.selector === selector)?.nodes.find(node => node.prop === prop)?.value;
+  assert.equal(value(shared, "color"), "var(--dancr-color-verification)");
+  assert.match(value(shared, "filter"), /^drop-shadow\(/);
+  assert.equal(value(shared + " > [stroke]", "stroke"), "var(--dancr-color-verification-foreground)");
+});
+
+test("Android restores #2563EB without tinting the check or changing the seal's alpha", () => {
+  const css = postcss.parse(read("public/dancer-identity-badge.css"));
+  const android = css.nodes.find(node => node.name === "media" && node.params.includes("forced-colors: none"));
+  const filters = new Map();
+  android.walkDecls("filter", decl => filters.set(decl.parent.selector, decl.value));
+  assert.equal(filters.get('& > [fill="currentColor"]'), 'url("#identity-badge-blue")');
+  assert.equal(filters.get("& > [stroke]"), "contrast(0) brightness(2)");
+  for (const file of ["app/layout.tsx", "src/live-shell/shell.html", "app/embed/venues/[slug]/route.ts"]) {
+    const matrix = read(file).match(/<filter id="identity-badge-blue" [^>]*="sRGB">\s*<feColorMatrix type="matrix" values="([^"]+)"/);
+    assert.ok(matrix, file);
+    const values = matrix[1].split(/\s+/).map(Number);
+    assert.deepEqual([4, 9, 14].map(i => Math.round(values[i] * 255)), [37, 99, 235], file);
+    assert.deepEqual(values.slice(15), [0, 0, 0, 1, 0], file);
   }
 });

@@ -123,9 +123,14 @@ export async function GET(request: Request, context: { params: Promise<{ slug: s
       </div>
     </dialog>
     <svg aria-hidden="true" width="0" height="0" focusable="false">
-      <defs><filter id="venue-profile-accent" color-interpolation-filters="sRGB">
-        <feColorMatrix id="venue-profile-accent-matrix" type="matrix"/>
-      </filter></defs>
+      <defs>
+        <filter id="venue-profile-accent" color-interpolation-filters="sRGB">
+          <feColorMatrix id="venue-profile-accent-matrix" type="matrix"/>
+        </filter>
+        <filter id="identity-badge-blue" color-interpolation-filters="sRGB">
+          <feColorMatrix type="matrix" values="0 0 0 0 .145098  0 0 0 0 .388235  0 0 0 0 .921569  0 0 0 1 0" />
+        </filter>
+      </defs>
     </svg>
   </body></html>`;
   return new Response(versionStaticAssetReferences(html), { headers: {

@@ -41,8 +41,22 @@ html body button.dancer-identity-badge svg {
   flex: 0 0 19px;
   width: 19px !important;
   height: 19px !important;
-  color: #3b82f6 !important;
-  filter: none !important;
+}
+/* Keep the seal independent of club accents on cards, profiles and the ID dialog. */
+html body :is(button.dancer-identity-badge, dialog.dancer-identity-explanation) > svg {
+  color: var(--dancr-color-verification) !important;
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 45%)) !important;
+}
+html body :is(button.dancer-identity-badge, dialog.dancer-identity-explanation) > svg > [stroke] {
+  stroke: var(--dancr-color-verification-foreground) !important;
+}
+/* Restore each path separately so Android keeps the check white over the blue seal. */
+@media screen and (forced-colors: none) {
+  :is(html[data-android-dimmed], html.is-samsung-browser, .venue-embed-profile-page[data-guest-dimmed])
+    :is(button.dancer-identity-badge, dialog.dancer-identity-explanation) > svg {
+    & > [fill="currentColor"] { filter: url("#identity-badge-blue") !important; }
+    & > [stroke] { filter: contrast(0) brightness(2) !important; }
+  }
 }
 html body button.dancer-identity-badge.is-profile svg {
   flex-basis: 22px;
@@ -50,7 +64,7 @@ html body button.dancer-identity-badge.is-profile svg {
   height: 22px !important;
 }
 html body button.dancer-identity-badge:focus-visible { outline: 2px solid #93c5fd !important; outline-offset: 2px; }
-html body button.dancer-identity-badge:hover { background: rgba(59, 130, 246, .12) !important; }
+html body button.dancer-identity-badge:hover { background: color-mix(in srgb, var(--dancr-color-verification) 12%, transparent) !important; }
 html body .dancer-identity-name { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 3px; min-width: 0; }
 html body .dancer-identity-name > #modalIdentityBadge { display: inline-flex; flex: 0 0 auto; }
 /* An unverified profile has no badge; its empty slot must not add a text line. */
@@ -102,8 +116,7 @@ html body dialog.dancer-identity-explanation {
   box-shadow: var(--dancr-shadow-modal);
 }
 html body dialog.dancer-identity-explanation::backdrop { background: var(--dancr-color-overlay); }
-html body dialog.dancer-identity-explanation > svg { display: inline-block; vertical-align: middle; width: 28px; height: 28px; color: var(--dancr-color-verification); }
-html body dialog.dancer-identity-explanation > svg [stroke] { stroke: var(--dancr-color-verification-foreground); }
+html body dialog.dancer-identity-explanation > svg { display: inline-block; vertical-align: middle; width: 28px; height: 28px; }
 html body dialog.dancer-identity-explanation h2 { display: inline-block; vertical-align: middle; margin: 0 0 0 8px; color: var(--dancr-color-text-primary); font-size: 18px; line-height: 1.3; }
 html body dialog.dancer-identity-explanation p { margin: 10px 0 14px; color: var(--dancr-color-text-secondary); }
 html body dialog.dancer-identity-explanation form { margin: 0; }

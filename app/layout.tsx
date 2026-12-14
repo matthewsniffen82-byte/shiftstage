@@ -76,6 +76,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             <filter id="auth-brand-violet" colorInterpolationFilters="sRGB">
               <feColorMatrix type="matrix" values="0 0 0 0 .427451  0 0 0 0 .156863  0 0 0 0 1  0 0 0 1 0" />
             </filter>
+            <filter id="identity-badge-blue" colorInterpolationFilters="sRGB">
+              <feColorMatrix type="matrix" values="0 0 0 0 .145098  0 0 0 0 .388235  0 0 0 0 .921569  0 0 0 1 0" />
+            </filter>
           </defs>
         </svg>
         <DashboardAndroidPaint />
