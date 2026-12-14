@@ -3625,12 +3625,17 @@ html body.dancr-button-system #results.venue-profile-overlay .venue-detail .venu
     background: var(--dancr-circle-background) !important;
     color: #fff !important;
   }
-  /* Keep the circle on Directions, but leave its violet SVG and Samsung
-     canvas out of the white icon treatment on cards and club profiles. */
+  /* Club location pins supply violet. Keep cards, Back and roster Follow
+     on their original icon colors without the media control filter. */
   html body.dancr-button-system :where(
-    .club-secondary-actions > :is(button, a):not(.venue-directions-btn, .venue-address-directions),
+    .club-secondary-actions > :is(button, a),
     .club-hero-controls > button,
-    #results .home-dancer-grid-quick-follow,
+    #results .home-dancer-grid-quick-follow
+  ):not([data-close-control]):not(.dancr-home-back) :is(.action-icon, .profile-action-icon-frame, svg, svg *) {
+    color: var(--club-action-icon-color, #fff) !important;
+    -webkit-text-fill-color: currentColor !important;
+  }
+  html body.dancr-button-system :where(
     .profile-split-layout:is([data-profile-layout="portrait-details"], :not(.dancer-profile-preview-shell)) .profile-actions-compact .profile-action-icon-control:not([data-internal-table-request]),
     .profile-split-layout:not(.dancer-profile-preview-shell) :is(.profile-modal-header-controls, .profile-titlebar-controls) :is(#modalClose, .public-profile-close),
     .profile-split-layout:not(.dancer-profile-preview-shell) :is(.profile-modal-header-controls, .profile-titlebar-controls) .profile-options > summary > span,

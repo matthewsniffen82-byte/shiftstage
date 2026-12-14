@@ -35,26 +35,30 @@ test('club card and profile directions keep their dark circle without whitening 
   const face = controls.find(rule => rule.nodes.some(node => node.prop === 'background'));
   const icons = controls.find(rule => rule.selector.includes('.action-icon'));
   assert.match(face.selector, /\.club-secondary-actions > :is\(button, a\),/);
-  assert.match(icons.selector, /\.club-secondary-actions > :is\(button, a\):not\(\.venue-directions-btn, \.venue-address-directions\)/);
+  assert.ok(face.nodes.some(node => node.prop === '--club-action-icon-color' && node.value === '#fff'));
+  assert.ok(icons.nodes.some(node => node.prop === 'color' && node.value === 'var(--club-action-icon-color, #fff)' && node.important));
   assert.doesNotMatch(icons.selector, /club-brand-pin-paint/);
+  const brand = postcss.parse(readFileSync('public/club-brand-cards.css', 'utf8'));
+  let pinColor;
+  brand.walkDecls('--club-action-icon-color', decl => {
+    if (decl.parent.selector.endsWith('.club-secondary-actions [data-action-icon="pin"]')) pinColor = decl.value;
+  });
+  assert.equal(pinColor, 'var(--dancr-color-brand-primary)');
   const cards = readFileSync('src/live-shell/app/19-reset-home-discovery-feed-qr-prompt.js', 'utf8');
   const profile = readFileSync('src/live-shell/app/11-post-verified-shift.js', 'utf8');
   assert.match(cards, /venue-directions-btn venue-card-secondary-action venue-card-directions-action/);
   assert.match(profile, /venue-address-directions club-secondary-action/);
 });
 
-test('club actions, Back and roster follow stay white without inverting Android icons', () => {
+test('club actions, Back and roster follow use the original colors without a second Android filter', () => {
   const circles = css.nodes.find(node => node.name === 'layer' && node.params === 'dancr-palette.circle-controls');
   const icons = circles.nodes.find(rule => rule.selector?.includes('.club-hero-controls') && rule.selector.includes('.action-icon'));
   assert.match(icons.selector, /\.club-secondary-actions/);
   assert.match(icons.selector, /\.home-dancer-grid-quick-follow/);
-  assert.ok(icons.nodes.some(node => node.prop === 'color' && node.value === '#fff' && node.important));
-  const media = icons.nodes.find(node => node.name === 'media' && node.params === 'screen and (forced-colors: none)');
-  const glyphs = media.nodes.find(node => node.selector?.includes('svg > *'));
-  assert.match(glyphs.selector, /html\[data-android-dimmed\]/);
-  const filter = glyphs.nodes.find(node => node.prop === 'filter');
-  assert.equal(filter.value, 'var(--dancr-circle-icon-filter, contrast(0) brightness(2))');
-  assert.doesNotMatch(filter.value, /invert|brightness\(0\)/);
+  assert.match(icons.selector, /svg, svg \*/);
+  circles.walkRules(/club-secondary-actions|club-hero-controls|home-dancer-grid-quick-follow/, rule => {
+    rule.walkDecls('filter', decl => assert.fail(decl.error('Unexpected club icon filter').message));
+  });
 });
 
 test('Rhino Internal and embedded surfaces keep their palette while public venue metadata does not exclude pins', () => {
