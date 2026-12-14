@@ -60,14 +60,14 @@
     html[data-android-dimmed] :is(.dashboard-shell, .admin-shell, .vip-dashboard-shell, .ir-staff)
       :is(.customer-surface:not(#customer-passes), .customer-explore, .customer-pass-card,
         .customer-night-disclosure, .customer-account-disclosure, .customer-saved-panel, .saved-deal-panel,
-        .customer-saved-filters, .dancer-daily-card, .dancer-workspace-card, .dancer-media-library-card,
+        .customer-saved-filters, .dancer-daily-card, .dancer-workspace-card:not(.dancer-workspace-media), .dancer-media-library-card,
         .dancer-media-identity-controls, .venue-publication-panel, .venue-workspace-summary,
         .venue-dashboard-section:not(.venue-roster-panel), .venue-auto-category, .venue-guest-list,
         .venue-guest-tab-panel, .venue-guest-scroll, .venue-vip-tabs, .venue-guest-count, .venue-vip-count,
         .venue-guests-tabs, .venue-roster-tabs, .venue-nfc-roster, .venue-analytics-period, .admin-panel, .admin-workspace-card,
         .admin-media-dancer-card, .pilot-card, .pilot-kpi, .vip-panel:not(.vip-request-featured), .vip-summary-card,
         .vip-card, .vip-request:not(.vip-request-featured), .ir-panel, .notification-panel, .dashboard-menu-panel,
-        .dancer-identity-editor-dialog, .dancer-media-library-dialog, .dancer-request-dialog, .ir-consent-dialog),
+        .dancer-identity-editor-dialog, dialog.dancer-media-library-dialog, .dancer-request-dialog, .ir-consent-dialog),
     html[data-android-dimmed] .pickup-inbox {
       background-image: var(--android-card) !important;
     }
@@ -131,7 +131,7 @@
     }
     html[data-android-dimmed] :is(.dashboard-shell, .admin-shell, .vip-dashboard-shell, .ir-staff, .pickup-inbox)
       :is(.venue-publication-actions > :is(a, button), .account-action-button:not(.danger-button), .notification-mark-read-button,
-        .customer-card-actions a, .dancer-profile-shortcuts a:not(.dancer-profile-public-link), .vip-actions button:not(:where(.mydancr-refresh-button)),
+        .customer-card-actions a, .vip-actions button:not(:where(.mydancr-refresh-button)),
         .vip-roster-filters button[aria-pressed="false"],
         .venue-roster-filters button[aria-pressed="false"], .admin-logout, .venue-team-member button:not(.venue-team-remove),
         .admin-attention-controls button, .admin-panel-badge, .ir-staff #table-requests > h2 > span,
@@ -141,6 +141,46 @@
       button:is([aria-selected="true"], [aria-pressed="true"], .active) {
       background-image: var(--android-button) !important;
       &::before { background-image: inherit !important; }
+    }
+
+    /* Inline media sits directly on the dashboard. Only the picker and
+       photo editor summary have a secondary control face. */
+    html[data-android-dimmed] #dancer-dashboard :is(.dancer-media-club-picker, .dancer-media-identity-controls:not([data-needs-attention])) > summary:not([aria-disabled="true"]) {
+      background-image: var(--android-control) !important;
+    }
+    html[data-android-dimmed] #dancer-dashboard .dancer-visibility-notice:not([data-inline], [data-state="blocked"], [data-state="unavailable"]) {
+      background-image: var(--android-dialog) !important;
+    }
+    html[data-android-dimmed] #dancer-dashboard :is(
+      #dancer-visibility-sharing > .dashboard-section,
+      .dancer-analytics-toolbar, .dancer-analytics-toolbar > .dancer-analytics-period, .dancer-results-club,
+      .dancer-results-channels, .dancer-analytics-audience > dl:not(.dancer-audience-counts) > div,
+      .dancer-results-shifts > li, .dancer-results-shifts dl > div, .dancer-analytics-content > ul > li
+    ) {
+      background-image: var(--android-card) !important;
+      border-color: rgb(255 255 255 / 11%) !important;
+    }
+    /* The period buttons have inset faces. Keep the selected button's
+       gray surround and leave the separate request channels neutral. */
+    html[data-android-dimmed] #dancer-dashboard .dancer-analytics-toolbar > .dancer-analytics-period > button[aria-pressed="false"]::before {
+      background-image: var(--android-button) !important;
+      border-color: rgb(255 255 255 / 4%) !important;
+    }
+    html[data-android-dimmed] #dancer-dashboard .dancer-analytics-toolbar > .dancer-analytics-period > button[aria-pressed="true"]::before {
+      background-image: var(--android-brand) !important;
+      border-color: transparent !important;
+      filter: brightness(2) !important;
+    }
+    html[data-android-dimmed] #dancer-dashboard .dancer-results-disclosure > summary::after {
+      filter: contrast(0) brightness(2);
+    }
+    html[data-android-dimmed] #dancer-dashboard :is(
+      .dancer-profile-identity-form > label, .dancer-club-media-summary, .dancer-results-club > span:first-child,
+      .dancer-analytics-audience dt, .dancer-results-shifts time, .dancer-analytics-content-copy > small, .dancer-results-info > summary,
+      .dancer-analytics-metric > small:not(.positive, .negative), .dancer-results-range > span[title]
+    ) {
+      color: var(--dash-secondary) !important;
+      -webkit-text-fill-color: currentColor !important;
     }
 
     html[data-android-dimmed] dialog:has([data-dashboard-messages]) {
@@ -167,6 +207,11 @@
         img[data-vip-photo-ready="true"], .dashboard-identity-avatar img) {
       filter: brightness(1.42) !important;
     }
+    html[data-android-dimmed] #dancer-dashboard :is(
+      .dancer-dashboard-avatar, .dancer-setup-avatar, .profile-upload-thumbnail, .dancer-analytics-thumbnail
+    ) img {
+      filter: brightness(1.42) !important;
+    }
     html[data-android-dimmed] .ir-staff .ir-directory-grid img.ir-main-photo {
       filter: brightness(1.76) contrast(1.03) !important;
     }
@@ -181,7 +226,6 @@
       .dashboard-shell-venue .venue-guest-toolbar .venue-search-form button[type="submit"],
       .dashboard-shell-venue :is(.venue-guest-filters, .venue-vip-request-filters) button[aria-pressed="true"],
       .dashboard-shell-venue .venue-vip-tabs button[aria-selected="true"],
-      .dashboard-shell-dancer .dancer-profile-public-link,
       .ir-staff .ir-consent-dialog .ir-consent-actions button:not(.ir-secondary),
       dialog:has([data-dashboard-messages]) nav button[aria-pressed="true"],
       :is(.dashboard-shell, .admin-shell, .vip-dashboard-shell, .pickup-inbox)
@@ -205,6 +249,18 @@
         background: var(--android-brand) !important;
         filter: brightness(2) !important;
       }
+    }
+  }
+
+  /* Match the shared action layer so its normal gradient cannot cover
+     the compensated face. View all keeps its outlined treatment. */
+  @layer dancr-actions {
+    html[data-android-dimmed] #dancer-dashboard :is(
+      .dancer-profile-shortcuts > a,
+      .dancer-setup-media-actions > .dancer-media-slot-add:enabled
+    ):not([aria-disabled="true"], [aria-busy="true"]) {
+      background-image: var(--android-control) !important;
+      border-color: transparent !important;
     }
   }
 }

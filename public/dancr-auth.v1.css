@@ -606,6 +606,27 @@ html body.dancr-button-system :is(
 /* Samsung can recolor solid fills even when photos keep their original colors.
    Restore #6d28ff on the button face alone, leaving labels and focus rings intact. */
 @layer dancr-palette.auth {
+  /* Keep the sign-in card and fields at the normal surface color when
+     Samsung halves background brightness. Preserve focus and error borders. */
+  html[data-android-dimmed] body.dancr-button-system #authPage:has(#authSignInTab.active) {
+    @media screen and (forced-colors: none) {
+      & .auth-choice-card, & .auth-entry-tab:not(.active), & #authForm :is(#customerEmail, #customerPassword) {
+        background-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADElEQVQImWMwMnAAAAE6AKMPFFHbAAAAAElFTkSuQmCC") !important;
+      }
+      & :is(#authRoleSubtitle, .forgot-password-link:not(:hover, :focus-visible)) {
+        color: rgb(255 255 255 / 76%) !important;
+        -webkit-text-fill-color: currentColor !important;
+      }
+      & .auth-admin-entry:not(:hover, :focus-visible) {
+        color: rgb(255 255 255 / 66%) !important;
+        -webkit-text-fill-color: currentColor !important;
+      }
+      & #authForm :is(.password-toggle svg, .auth-vip-entry) {
+        filter: brightness(1.42) !important;
+      }
+    }
+  }
+
   html:is(.is-android, .is-samsung-browser) body.dancr-button-system :is(
     #authPage .auth-entry-tab.active,
     #authForm #authSubmit,

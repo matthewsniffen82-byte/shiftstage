@@ -71,6 +71,64 @@ test("compensated tiles reproduce the standard dashboard colors after background
   assert.match(sheet.toString(), /background: var\(--android-brand\)[^}]*brightness\(2\)/);
 });
 
+function dancerRule(selector) {
+  const matches = [];
+  sheet.walkRules(rule => {
+    if (rule.selector.includes("#dancer-dashboard") && rule.selector.includes(selector)) matches.push(rule);
+  });
+  assert.equal(matches.length, 1, selector);
+  return matches[0];
+}
+
+const important = (rule, prop) => rule.nodes.find(node => node.prop === prop && node.important)?.value;
+
+test("dimmed Profile uses the same gray for all shortcuts, media actions and editor headers", () => {
+  const shortcuts = dancerRule(".dancer-profile-shortcuts > a");
+  assert.equal(shortcuts.parent.params, "dancr-actions");
+  assert.ok(shortcuts.selector.includes(".dancer-setup-media-actions > .dancer-media-slot-add:enabled"));
+  assert.doesNotMatch(sheet.toString(), /dancer-profile-public-link|dancer-setup-view-all/);
+  const editor = dancerRule(".dancer-media-club-picker");
+  assert.ok(editor.selector.includes(".dancer-media-identity-controls"));
+  for (const rule of [shortcuts, editor]) assert.equal(important(rule, "background-image"), "var(--android-control)");
+  assert.match(sheet.toString(), /\.dancer-workspace-card:not\(\.dancer-workspace-media\)/);
+});
+
+test("dimmed Results highlights just the selected date range and keeps data cards neutral", () => {
+  const period = ".dancer-analytics-toolbar > .dancer-analytics-period > button";
+  const active = dancerRule(period + '[aria-pressed="true"]::before');
+  const inactive = dancerRule(period + '[aria-pressed="false"]::before');
+  assert.equal(important(active, "background-image"), "var(--android-brand)");
+  assert.equal(important(active, "filter"), "brightness(2)");
+  assert.equal(important(inactive, "background-image"), "var(--android-button)");
+  for (const selector of [".dancer-results-club,", ".dancer-results-channels", ".dancer-analytics-audience > dl",
+    ".dancer-results-shifts dl > div", ".dancer-analytics-content > ul > li"]) {
+    assert.equal(important(dancerRule(selector), "background-image"), "var(--android-card)");
+  }
+});
+
+test("Profile and Results restore image brightness without brightening overlays or playing video", () => {
+  for (const selector of [".dancer-dashboard-avatar", ".dancer-setup-avatar", ".profile-upload-thumbnail", ".dancer-analytics-thumbnail"]) {
+    const images = dancerRule(selector);
+    assert.match(images.selector, /\) img$/);
+    assert.equal(important(images, "filter"), "brightness(1.42)");
+  }
+});
+
+test("dimmed sign-in uses the standard surface color and leaves the active tab alone", async () => {
+  const auth = postcss.parse(read("public/dancr-auth.v1.css"));
+  let surface;
+  auth.walkDecls("background-image", decl => {
+    if (decl.parent.selector?.includes("#customerEmail")) surface = decl;
+  });
+  assert.equal(surface.parent.parent.params, "screen and (forced-colors: none)");
+  assert.match(surface.parent.parent.parent.selector, /^html\[data-android-dimmed\].*#authSignInTab\.active/);
+  assert.match(surface.parent.selector, /\.auth-choice-card.*\.auth-entry-tab:not\(\.active\).*#customerPassword/);
+  const encoded = surface.value.match(/base64,([^"]+)/)[1];
+  const pixel = await sharp(Buffer.from(encoded, "base64")).raw().toBuffer();
+  const expected = read("public/dancr-brand-tokens.v1.css").match(/--dancr-color-surface: #([0-9a-f]{6});/)[1];
+  assert.equal(pixel.map(channel => channel / 2).toString("hex"), expected);
+});
+
 test("Help & Messages restores the secondary fill on dimmed dashboards without filtering the label or badge", () => {
   const help = read("app/components/DashboardHelp.tsx");
   assert.match(help, /<button[^>]*data-dancr-action="secondary"[^>]*styles\.compactLauncher[^>]*aria-label=\{unreadCount/);
