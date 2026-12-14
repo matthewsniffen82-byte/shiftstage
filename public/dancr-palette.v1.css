@@ -281,7 +281,7 @@
     .city-picker-inline, .city-picker-sheet, .home-filter-panel,
     .utility-menu-panel, .shift-bottom-sheet, .profile-qr-sheet, .deal-pass-sheet,
     .venue-picker-dialog, .admin-preview-sheet, .modal-card, .share-modal,
-    .auth-panel, .auth-form-head, .auth-entry-tabs, .venue-auth-tabs,
+    .auth-panel, .auth-form-head:not(.auth-selected-role), .venue-auth-tabs,
     .auth-signup-note, .auth-account-choice, .profile-setup-card,
     .customer-summary, .customer-notification-card, .info-tile, .metric-card,
     .stat-card, .customer-card, .dancer-dashboard-card, .analytics-card,

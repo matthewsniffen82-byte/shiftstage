@@ -59,6 +59,18 @@ for (const { group, button } of surfaces) {
   });
 }
 
+test('the shared palette leaves the sign-in tab gutter and role subtitle on the card background', () => {
+  const palette = postcss.parse(readFileSync(new URL('../public/dancr-palette.v1.css', import.meta.url), 'utf8'));
+  const surfaces = [];
+  palette.walkDecls('background', decl => {
+    if (decl.value.includes('--dancr-palette-surface')) surfaces.push(decl.parent.selector);
+  });
+  const selectors = surfaces.join('\n');
+  assert.doesNotMatch(selectors, /\.auth-entry-tabs\b/);
+  assert.doesNotMatch(selectors, /\.auth-form-head\b(?!:not\(\.auth-selected-role\))/);
+  assert.match(selectors, /\.auth-form-head:not\(\.auth-selected-role\)/, 'other form headers keep their own surface');
+});
+
 test('the shared treatment targets sign-in modes without restyling account types', () => {
   const account = readFileSync(new URL('../app/account/AccountClient.tsx', import.meta.url), 'utf8');
   const shell = readFileSync(new URL('../src/live-shell/shell.html', import.meta.url), 'utf8');
