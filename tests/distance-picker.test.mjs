@@ -52,6 +52,7 @@ function fixture({ location = null, city = "Las Vegas", enhanced = true } = {}) 
 }
 
 test("opening the radius picker preserves the current selection and explains its origin", () => {
+  assert.match(source, /<button id="distanceSelectApply" type="submit">Apply radius<\/button>/);
   for (const [location, city, expected] of [
     [null, "Miami", "From the center of Miami"],
     [{ latitude: 36, longitude: -115 }, "Las Vegas", "From your current location"],

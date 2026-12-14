@@ -70,8 +70,27 @@ test('dimmed picker tiles match the translucent controls and selected row over t
     [...glass.slice(0, 3).map(channel => channel * 2), Math.round(glass[3] * 255)]);
   const rgb = name => Buffer.from(tokens.match(new RegExp('--dancr-color-' + name + ': #(\\w{6});'))[1], 'hex');
   const violet = rgb('brand-primary');
-  const row = [...rgb('surface-card')].map((channel, i) => Math.round(.86 * channel + .14 * violet[i]) * 2);
-  assert.deepEqual([...(await pixel(tiles.get('--android-picker-selected')))], [...row, 255]);
+  for (const [name, tint] of [['--android-picker-selected', .14], ['--android-discovery-selected', .20]]) {
+    const row = [...rgb('surface-card')].map((channel, i) => Math.round((1 - tint) * channel + tint * violet[i]) * 2);
+    assert.deepEqual([...(await pixel(tiles.get(name)))], [...row, 255], name);
+  }
+});
+
+test('discovery selections keep light violet checks and a matching tint when Android remaps colors', () => {
+  const marks = [];
+  const rows = [];
+  styles.walkDecls('filter', decl => {
+    if (!decl.important || decl.value !== 'url("#profile-label-violet")') return;
+    assert.match(decl.parent.parent.selector, /data-android-dimmed.*is-samsung-browser/);
+    marks.push(...decl.parent.selectors);
+  });
+  styles.walkDecls('background-image', decl => {
+    if (decl.important && decl.value === 'var(--android-discovery-selected)') rows.push(...decl.parent.selectors);
+  });
+  assert.match(marks.join(' '), /\.city-picker-chevron/);
+  assert.match(marks.join(' '), /#citySelectOptions, #venueSelectOptions.*\[aria-selected="true"\] > \.discovery-option-check/);
+  assert.match(rows.join(' '), /#citySelectOptions, #venueSelectOptions.*\[aria-selected="true"\]/);
+  assert.match(rows.join(' '), /#distanceSelectDialog .*input:checked \+ span/);
 });
 
 test('profile statistics use the card surface for both Android dimming signals without changing the metric count', () => {
@@ -98,9 +117,10 @@ test('dimmed public icons and the enabled TV offer face receive the brand filter
     });
   });
   for (const selector of ['#customerNotificationQuickCount', '#discoveryTabs > button:is(.active',
-    '.global-mobile-bottom-nav a.active .global-mobile-nav-icon > svg', '.discovery-option-check',
+    '.global-mobile-bottom-nav a.active .global-mobile-nav-icon > svg',
     '.utility-menu-support .utility-menu-icon', '.home-tv-feed-venue', '[data-profile-metric] dd::before',
     '.profile-media-tab-icon', '.profile-media-tabs)::after']) assert.ok(icons.join(' ').includes(selector), selector);
+  assert.doesNotMatch(icons.join(' '), /\.discovery-option-check|\.city-picker-chevron/);
   assert.match(offer.parent.selector, /\.home-tv-feed-deal-action\.is-available:enabled:not\(.*aria-disabled.*aria-busy/);
   const value = (rule, prop) => rule.nodes.find(node => node.important && node.prop === prop)?.value;
   assert.equal(value(offer.parent, 'border'), '0');

@@ -529,8 +529,9 @@ body.dancr-button-system .profile-share-dialog-status:empty { display: none; }
       --android-base: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADElEQVQImWNgYGAAAAAEAAGjChXjAAAAAElFTkSuQmCC");
     }
     html[data-android-dimmed] {
-      /* Double the glass RGB, preserving its alpha. The selected row is the
-         14% violet tint composited over the card before doubling. */
+      /* Double the glass RGB, preserving its alpha. Composite selected tints
+         over the card first (20% violet for discovery, 14% for admission). */
+      --android-discovery-selected: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADElEQVQImWPwMZgEAAHaAQ/9G/E0AAAAAElFTkSuQmCC");
       --android-glass: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADUlEQVQImWNISCiYAgAEGQHFHW/bDQAAAABJRU5ErkJggg==");
       --android-picker-selected: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADElEQVQImWNw0CsDAAGWAOX46P+CAAAAAElFTkSuQmCC");
       --android-surface: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADElEQVQImWMwMnAAAAE6AKMPFFHbAAAAAElFTkSuQmCC");
@@ -1904,12 +1905,13 @@ html body.dancr-button-system #venueSelectDone {
 }
 html body.dancr-button-system #distanceSelectDialog .distance-picker-panel {
   gap: var(--dancr-heading-gap);
-  padding: var(--dancr-card-padding);
+  padding: var(--dancr-heading-gap) var(--dancr-card-padding) var(--dancr-card-padding);
 }
 html body.dancr-button-system #distanceSelectDialog .distance-picker-options {
   margin-block: calc(var(--dancr-content-gap) - var(--dancr-heading-gap));
 }
 html body.dancr-button-system #distanceSelectOrigin {
+  margin: 0;
   font-size: 13px;
 }
 html body.dancr-button-system #distanceSelectDialog .distance-picker-options span {
@@ -4040,9 +4042,18 @@ body.dancr-button-system :is(
 /* Discovery listboxes and the dashboard club chooser use the same rows.
    Keep the check column even when empty so the names never shift. */
 @layer dancr-nightlife {
-  :is(#citySelectPanel, #venueSelectDialog, #distanceSelectDialog, .dancer-venue-picker) {
+  :is(#citySelectPanel, #venueSelectDialog, #distanceSelectDialog) {
+    --picker-accent: var(--dancr-color-section-label);
+    --picker-highlight: color-mix(in srgb, var(--dancr-color-brand-primary) 20%, transparent);
+  }
+  .dancer-venue-picker {
     --picker-accent: var(--embed-accent, var(--dancr-color-brand-primary));
     --picker-highlight: color-mix(in srgb, var(--picker-accent) 14%, transparent);
+  }
+  :is(#distanceSelectApply, #venueSelectDone) {
+    box-sizing: border-box !important;
+    min-height: 48px !important;
+    border-radius: 12px !important;
   }
   #citySelectPanel.is-open {
     overflow: hidden !important;
@@ -4108,20 +4119,34 @@ body.dancr-button-system :is(
       border: 1px solid rgb(255 255 255 / 13%) !important;
       border-radius: 14px !important;
     }
-    #citySelectPanel.is-open {
-      border-radius: var(--discovery-control-radius) !important;
+    #distanceSelectOrigin {
+      color: #fff !important;
+      -webkit-text-fill-color: currentColor !important;
+      opacity: .8 !important;
+    }
+    :is(#venueSelectOptions .venue-picker-now, #venueSelectButtonLive) {
+      color: color-mix(in srgb, var(--dancr-color-live) 78%, white) !important;
+      -webkit-text-fill-color: currentColor !important;
+      background: var(--dancr-color-live-soft) !important;
+      border-color: var(--dancr-color-live-medium) !important;
     }
     :is(#homeAdvancedFilters .field > label, .dancer-venue-picker-label) {
       color: var(--dancr-color-section-label) !important;
       -webkit-text-fill-color: currentColor !important;
     }
-    .home-discovery-controls :is(.city-picker-chevron, .venue-picker-chevron),
+    .home-discovery-controls .city-picker-chevron,
+    .home-discovery-controls .city-picker-chevron path {
+      color: var(--dancr-color-section-label) !important;
+      stroke: currentColor !important;
+      opacity: 1 !important;
+    }
+    .home-discovery-controls .venue-picker-chevron,
     .dancer-venue-picker :is([role="combobox"], [aria-selected="true"]) > svg {
       color: var(--dancr-color-icon-feature) !important;
       stroke: currentColor !important;
       opacity: 1 !important;
     }
-    .home-discovery-controls :is(.city-picker-chevron, .venue-picker-chevron) path {
+    .home-discovery-controls .venue-picker-chevron path {
       stroke: var(--dancr-color-icon-feature) !important;
     }
     :is(#citySelectOptions, #venueSelectOptions, .dancer-venue-picker-list) [role="option"] {
@@ -4168,9 +4193,11 @@ body.dancr-button-system :is(
       border-radius: 10px !important;
     }
     #homeAdvancedFilters :is(#distanceSelectButton, #venueSelectButton)[aria-expanded="true"],
-    .dancer-venue-picker > [role="combobox"][aria-expanded="true"],
-    #distanceSelectDialog .distance-picker-options input:checked + span {
+    .dancer-venue-picker > [role="combobox"][aria-expanded="true"] {
       box-shadow: inset 0 0 0 1px var(--dancr-color-brand-primary) !important;
+    }
+    #distanceSelectDialog .distance-picker-options input:checked + span {
+      box-shadow: inset 0 0 0 1px var(--picker-accent) !important;
     }
 
     /* Native single-selects keep their OS menu, validation and keyboard handling.
@@ -4223,6 +4250,12 @@ body.dancr-button-system :is(
       text-shadow: none;
       filter: url("#profile-label-violet") drop-shadow(0 1px 4px #000) !important;
     }
+    html:is([data-android-dimmed], .is-samsung-browser):not(.internal-profile-embed) body.dancr-button-system:not(.venue-grid-embed) {
+      & .home-discovery-controls .city-picker-chevron,
+      & :is(#citySelectOptions, #venueSelectOptions) [aria-selected="true"] > .discovery-option-check {
+        filter: url("#profile-label-violet") !important;
+      }
+    }
     html[data-android-dimmed]:not(.internal-profile-embed) body.dancr-button-system:not(.venue-grid-embed) {
       & :is(#citySelectPanel.is-open, #homeAdvancedFilters.is-open, #venueSelectDialog, #distanceSelectDialog, #moreMenuPanel) {
         background-image: var(--android-dialog) !important;
@@ -4235,7 +4268,7 @@ body.dancr-button-system :is(
       }
       & :is(#citySelectOptions, #venueSelectOptions) [role="option"][aria-selected="true"],
       & #distanceSelectDialog .distance-picker-options input:checked + span {
-        background-image: var(--android-picker-selected) !important;
+        background-image: var(--android-discovery-selected) !important;
       }
       & #citySelectOptions .city-picker-stats {
         color: rgb(255 255 255 / 76%) !important;
@@ -4246,8 +4279,7 @@ body.dancr-button-system :is(
       & #moreMenuPanel .utility-menu-support .utility-menu-icon,
       & #moreMenuPanel .utility-menu-dashboard::after,
       & #authPage .auth-account-choice-icon,
-      & .home-discovery-controls :is(.city-picker-chevron, .venue-picker-chevron),
-      & :is(#citySelectOptions, #venueSelectOptions) [aria-selected="true"] > .discovery-option-check {
+      & .home-discovery-controls .venue-picker-chevron {
         filter: url("#auth-brand-violet") !important;
       }
 
