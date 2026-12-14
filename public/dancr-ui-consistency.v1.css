@@ -1642,14 +1642,6 @@ html body.dancr-button-system > .app main.stack > .home-discovery-controls #city
     border-radius: 10px !important;
   }
 
-  /* The expanded controls use the same solid face as the city trigger.
-   * Their separate edges still show selection, dividers and keyboard focus. */
-  html.is-android .home-discovery-controls :is(#citySelectPanel .city-picker-option, #homeAdvancedFilters button) {
-    background: var(--dancr-control-secondary-background) !important;
-  }
-  html.is-android .home-discovery-controls :is(#citySelectPanel .city-picker-option, #homeAdvancedFilters button)::before {
-    background: transparent !important;
-  }
 }
 html body.dancr-button-system > .app main.stack > .home-discovery-controls #homeAdvancedFilters {
   grid-column: 1 / -1;
@@ -1726,69 +1718,7 @@ html body.dancr-button-system > .app main.stack > #homeLiveSummary #homeLiveWork
   }
 }
 
-/* Open discovery menus follow the same compact treatment as their triggers. */
-html body.dancr-button-system > .app main.stack > .home-discovery-controls :is(#citySelectPanel, #homeAdvancedFilters).is-open {
-  border-color: #382f46 !important;
-  background: linear-gradient(#100c17, #100c17) !important;
-}
-/* One frame contains the city list; selection lives in the fill and radio.
- * Override the shared painted button faces without changing other pickers. */
-@layer dancr-follow-controls.city-picker {
-  html body.dancr-button-system > .app main.stack > .home-discovery-controls #citySelectPanel.is-open {
-    padding: 0 !important;
-    overflow: hidden !important;
-    border: 1px solid var(--dancr-color-control-border) !important;
-    background: var(--dancr-color-surface-plum) !important;
-  }
-  html body.dancr-button-system > .app main.stack > .home-discovery-controls #citySelectOptions {
-    gap: 0 !important;
-  }
-  html body.dancr-button-system > .app main.stack > .home-discovery-controls #citySelectPanel #citySelectOptions .city-picker-option {
-    --discovery-control-face: var(--dancr-color-surface-plum) !important;
-    grid-template-columns: 16px minmax(0, 1fr) auto !important;
-    gap: 8px !important;
-    padding: 0 12px !important;
-    border-radius: 0 !important;
-    color: #f8fafc !important;
-    font-size: 14px !important;
-    font-weight: 600 !important;
-  }
-  html body.dancr-button-system > .app main.stack > .home-discovery-controls #citySelectPanel #citySelectOptions .city-picker-option::before {
-    border: 0 !important;
-  }
-  html body.dancr-button-system > .app main.stack > .home-discovery-controls #citySelectPanel #citySelectOptions .city-picker-option + .city-picker-option::before {
-    border-top: 1px solid #28232f !important;
-  }
-  html body.dancr-button-system > .app main.stack > .home-discovery-controls #citySelectPanel #citySelectOptions .city-picker-option[aria-selected="true"] {
-    --discovery-control-face: var(--dancr-color-control-selected) !important;
-  }
-  html body.dancr-button-system > .app main.stack > .home-discovery-controls #citySelectPanel #citySelectOptions .city-picker-option:focus-visible {
-    outline: 2px solid var(--dancr-color-icon-location) !important;
-    outline-offset: -3px !important;
-  }
-  html body.dancr-button-system > .app main.stack > .home-discovery-controls #citySelectPanel .city-picker-stats {
-    color: #aaa6b3 !important;
-    font-weight: 500 !important;
-    text-align: right;
-  }
-  html body.dancr-button-system > .app main.stack > .home-discovery-controls #citySelectPanel .venue-picker-radio {
-    box-sizing: border-box;
-    width: 16px !important;
-    height: 16px !important;
-    border-width: 1.5px !important;
-  }
-  html body.dancr-button-system > .app main.stack > .home-discovery-controls #citySelectPanel .city-picker-option[aria-selected="true"] .venue-picker-radio {
-    border-color: var(--dancr-color-icon-location) !important;
-  }
-  html body.dancr-button-system > .app main.stack > .home-discovery-controls #citySelectPanel .venue-picker-radio::after {
-    width: 8px !important;
-    height: 8px !important;
-    background: var(--dancr-color-icon-location) !important;
-  }
-  html body.dancr-button-system > .app main.stack > .home-discovery-controls #citySelectPanel #citySelectOptions .city-picker-option:not([aria-selected="true"]):hover {
-    --discovery-control-face: var(--dancr-color-control-plum) !important;
-  }
-}
+/* Open city and filter menus share the picker palette below. */
 html body.dancr-button-system > .app main.stack > .home-discovery-controls #homeAdvancedFilters {
   grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr) !important;
 }
@@ -1797,18 +1727,11 @@ html body.dancr-button-system > .app main.stack > .home-discovery-controls #home
   grid-column: 1 / -1;
 }
 html body.dancr-button-system > .app main.stack > .home-discovery-controls #homeAdvancedFilters.is-open {
-  gap: 8px !important;
-  padding: 6px !important;
+  gap: 12px !important;
+  padding: 12px !important;
 }
 html body.dancr-button-system > .app main.stack > .home-discovery-controls #homeAdvancedFilters .field {
-  gap: 2px !important;
-}
-html body.dancr-button-system > .app main.stack > .home-discovery-controls #homeAdvancedFilters .field > label {
-  color: #aaa6b3 !important;
-  font-size: 11px !important;
-  font-weight: 600 !important;
-  letter-spacing: .02em !important;
-  text-transform: none !important;
+  gap: 6px !important;
 }
 html body.dancr-button-system > .app main.stack > .home-discovery-controls #homeAdvancedFilters :is(#distanceSelectButton, #venueSelectButton, #locationBtn) {
   gap: 6px !important;
@@ -1865,20 +1788,6 @@ html.is-samsung-browser #homeAdvancedFilters > .discovery-panel-surface {
   z-index: -1;
   pointer-events: none;
 }
-html.is-samsung-browser #citySelectPanel .venue-picker-radio {
-  position: relative;
-}
-html.is-samsung-browser #citySelectPanel [aria-selected="true"] .city-selection-dot {
-  position: absolute;
-  display: block;
-  inset: 0;
-  margin: auto;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  z-index: 1;
-  pointer-events: none;
-}
 @media (max-width: 720px) {
   html body.dancr-button-system > .app main.stack > .home-discovery-controls #homeAdvancedFilters.is-open {
     grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr) !important;
@@ -1926,14 +1835,6 @@ html body.dancr-button-system #venueSelectDialog .venue-picker-option {
 }
 html body.dancr-button-system #venueSelectDialog .venue-picker-option[aria-selected="true"] {
   --picker-edge: #594271;
-}
-html body.dancr-button-system #venueSelectDialog .venue-picker-radio {
-  width: 16px;
-  height: 16px;
-}
-html body.dancr-button-system #venueSelectDialog .venue-picker-radio::after {
-  width: 8px;
-  height: 8px;
 }
 html body.dancr-button-system #venueSelectDone {
   margin: 8px 12px 12px;
@@ -3479,7 +3380,7 @@ html body.dancr-button-system #discoveryRefresh {
  * Use the existing control layer so Android's painted faces match desktop. */
 @layer dancr-follow-controls {
   html:not(.internal-profile-embed) body.dancr-button-system:not(:has(.ir-shell, .venue-embed-profile-page, :is(#venue-dashboard, .public-profile-shell, .venue-detail):is([data-venue-brand*="rhino" i], [data-venue-brand="talk-of-the-town"]), #profileBackdrop.show #profileModal:is([data-venue-brand*="rhino" i], [data-venue-brand="talk-of-the-town"])))
-    :is(.guest-account-prompt, .profile-account-gate-dialog, #passwordRecoverySurface, #loginRecoverySurface, .public-contact-sheet, .content-report-sheet, .public-report-reason-dialog, #citySelectPanel.is-open, #homeAdvancedFilters.is-open, #venueSelectDialog, #distanceSelectDialog, .customer-quick-panel, [data-compact-menu] > div):not(:where(:is([data-venue-brand*="rhino" i], [data-venue-brand="talk-of-the-town"]), :is([data-venue-brand*="rhino" i], [data-venue-brand="talk-of-the-town"]) *)) {
+    :is(.guest-account-prompt, .profile-account-gate-dialog, #passwordRecoverySurface, #loginRecoverySurface, .public-contact-sheet, .content-report-sheet, .public-report-reason-dialog, .customer-quick-panel, [data-compact-menu] > div):not(:where(:is([data-venue-brand*="rhino" i], [data-venue-brand="talk-of-the-town"]), :is([data-venue-brand*="rhino" i], [data-venue-brand="talk-of-the-town"]) *)) {
     background: var(--dancr-color-surface-plum) linear-gradient(var(--dancr-color-surface-plum), var(--dancr-color-surface-plum)) !important;
     border-color: var(--dancr-color-control-border) !important;
   }
@@ -3543,18 +3444,6 @@ html body.dancr-button-system #discoveryRefresh {
     :is(.content-report-quick-option, .public-report-reason-options > button):not(:where(:is([data-venue-brand*="rhino" i], [data-venue-brand="talk-of-the-town"]), :is([data-venue-brand*="rhino" i], [data-venue-brand="talk-of-the-town"]) *)) {
     --dancr-report-face: var(--dancr-color-control-plum) !important;
     --dancr-report-edge: var(--dancr-color-control-border) !important;
-  }
-
-  /* Idle discovery controls pair their plum fill with the shared muted violet outline. */
-  html:not(.internal-profile-embed) body.dancr-button-system:not(:has(.ir-shell, .venue-embed-profile-page, :is(#venue-dashboard, .public-profile-shell, .venue-detail):is([data-venue-brand*="rhino" i], [data-venue-brand="talk-of-the-town"]), #profileBackdrop.show #profileModal:is([data-venue-brand*="rhino" i], [data-venue-brand="talk-of-the-town"])))
-    :is(#citySelectButton:not([aria-expanded="true"]), #homeFilterToggle:not(.has-active-filters):not(.is-open), .city-picker-option:not([aria-selected="true"]), .dancer-directory-filter[aria-selected="false"]):not(:where(:is([data-venue-brand*="rhino" i], [data-venue-brand="talk-of-the-town"]), :is([data-venue-brand*="rhino" i], [data-venue-brand="talk-of-the-town"]) *)) {
-    --discovery-control-face: var(--dancr-color-control-plum) !important;
-    --discovery-control-edge: var(--dancr-color-control-border) !important;
-  }
-
-  html:not(.internal-profile-embed) body.dancr-button-system:not(:has(.ir-shell, .venue-embed-profile-page, :is(#venue-dashboard, .public-profile-shell, .venue-detail):is([data-venue-brand*="rhino" i], [data-venue-brand="talk-of-the-town"]), #profileBackdrop.show #profileModal:is([data-venue-brand*="rhino" i], [data-venue-brand="talk-of-the-town"])))
-    .venue-picker-option:not([aria-selected="true"]):not(:where(:is([data-venue-brand*="rhino" i], [data-venue-brand="talk-of-the-town"]), :is([data-venue-brand*="rhino" i], [data-venue-brand="talk-of-the-town"]) *)) {
-    --picker-face: var(--dancr-color-control-plum) !important;
   }
 
   html:not(.internal-profile-embed) body.dancr-button-system:not(:has(.ir-shell, .venue-embed-profile-page, :is(#venue-dashboard, .public-profile-shell, .venue-detail):is([data-venue-brand*="rhino" i], [data-venue-brand="talk-of-the-town"]), #profileBackdrop.show #profileModal:is([data-venue-brand*="rhino" i], [data-venue-brand="talk-of-the-town"])))
@@ -3765,9 +3654,12 @@ body.dancr-button-system :is(
       color: var(--dancr-color-icon-feature) !important;
     }
 
-    .home-discovery-controls :is(#citySelectButton:not([aria-expanded="true"]), #homeFilterToggle:not(.has-active-filters, .is-open)) {
+    .home-discovery-controls :is(#citySelectButton, #homeFilterToggle) {
       background: var(--dancr-action-glass) !important;
       box-shadow: inset 0 0 0 1px var(--dancr-action-outline) !important;
+    }
+    .home-discovery-controls :is(#citySelectButton[aria-expanded="true"], #homeFilterToggle:is(.has-active-filters, .is-open)) {
+      box-shadow: inset 0 0 0 1px var(--dancr-color-brand-primary) !important;
     }
     .dancer-directory-filter[aria-selected="false"] {
       --discovery-control-face: var(--dancr-action-glass) !important;
@@ -3918,5 +3810,163 @@ body.dancr-button-system :is(
   .ir-table-label > span {
     white-space: nowrap;
     font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Discovery listboxes and the dashboard club chooser use the same rows.
+   Keep the check column even when empty so the names never shift. */
+@layer dancr-nightlife {
+  :is(#citySelectPanel, #venueSelectDialog, #distanceSelectDialog, .dancer-venue-picker) {
+    --picker-accent: var(--embed-accent, var(--dancr-color-brand-primary));
+    --picker-highlight: color-mix(in srgb, var(--picker-accent) 14%, transparent);
+  }
+  #citySelectPanel.is-open {
+    overflow: hidden !important;
+    padding: 0 !important;
+  }
+  :is(#citySelectOptions, #venueSelectOptions, .dancer-venue-picker-list) {
+    gap: 0 !important;
+    padding: 0 !important;
+  }
+  :is(#citySelectOptions, #venueSelectOptions) .venue-picker-option {
+    grid-template-columns: 18px minmax(0, 1fr) auto !important;
+    gap: 10px !important;
+    font: 600 14px/1.4 var(--font-ui) !important;
+    text-transform: none !important;
+    letter-spacing: normal !important;
+  }
+  :is(#citySelectOptions, #venueSelectOptions, .dancer-venue-picker-list) [role="option"] {
+    min-height: 46px !important;
+    height: auto !important;
+    max-height: none !important;
+    padding: 10px 12px !important;
+    border-radius: 0 !important;
+  }
+  .discovery-option-check {
+    display: block;
+    width: 18px;
+    height: 18px;
+  }
+  [aria-selected="true"] > .discovery-option-check {
+    --picker-check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='m3 10 4.5 4.5L17 5' fill='none' stroke='black' stroke-linecap='round' stroke-linejoin='round' stroke-width='2.8'/%3E%3C/svg%3E");
+    background: var(--picker-accent);
+    -webkit-mask: var(--picker-check) center / contain no-repeat;
+    mask: var(--picker-check) center / contain no-repeat;
+  }
+  #citySelectOptions .city-picker-stats {
+    font: 500 11px/1.35 var(--font-ui) !important;
+    font-variant-numeric: tabular-nums !important;
+    text-align: right !important;
+    white-space: nowrap !important;
+  }
+  @media (max-width: 359px) {
+    #citySelectOptions .city-picker-option {
+      grid-template-columns: 18px minmax(0, 1fr) !important;
+      row-gap: 2px !important;
+    }
+    #citySelectOptions .city-picker-stats { grid-column: 2; }
+  }
+  :is(#homeAdvancedFilters .field > label, .dancer-venue-picker-label) {
+    font: 600 11px/1.4 var(--font-ui) !important;
+    letter-spacing: .16em !important;
+    text-transform: uppercase !important;
+  }
+
+  @media screen and (forced-colors: none) {
+    :is(#citySelectPanel.is-open, #homeAdvancedFilters.is-open, #venueSelectDialog,
+      #distanceSelectDialog, .dancer-venue-picker-list) {
+      background: var(--dancr-color-surface-card) !important;
+      border: 1px solid rgb(255 255 255 / 13%) !important;
+      border-radius: 14px !important;
+    }
+    :is(#homeAdvancedFilters .field > label, .dancer-venue-picker-label) {
+      color: var(--dancr-color-section-label) !important;
+      -webkit-text-fill-color: currentColor !important;
+    }
+    .home-discovery-controls :is(.city-picker-chevron, .venue-picker-chevron),
+    .dancer-venue-picker :is([role="combobox"], [aria-selected="true"]) > svg {
+      color: var(--dancr-color-icon-feature) !important;
+      stroke: currentColor !important;
+      opacity: 1 !important;
+    }
+    .home-discovery-controls :is(.city-picker-chevron, .venue-picker-chevron) path {
+      stroke: var(--dancr-color-icon-feature) !important;
+    }
+    :is(#citySelectOptions, #venueSelectOptions, .dancer-venue-picker-list) [role="option"] {
+      background: transparent !important;
+      box-shadow: none !important;
+      border: 0 !important;
+      color: var(--dancr-color-text-primary) !important;
+    }
+    :is(#citySelectOptions, #venueSelectOptions, .dancer-venue-picker-list) [role="option"] + [role="option"] {
+      border-top: 1px solid rgb(255 255 255 / 7%) !important;
+    }
+    #citySelectOptions .city-picker-stats {
+      color: var(--dancr-color-text-secondary) !important;
+      -webkit-text-fill-color: currentColor !important;
+    }
+    @media (hover: hover) {
+      :is(#citySelectOptions, #venueSelectOptions, .dancer-venue-picker-list) [role="option"]:hover {
+        background: rgb(255 255 255 / 6%) !important;
+      }
+    }
+    :is(#citySelectOptions, #venueSelectOptions, .dancer-venue-picker-list) [role="option"][aria-selected="true"],
+    #distanceSelectDialog .distance-picker-options input:checked + span {
+      background: var(--picker-highlight) !important;
+    }
+    :is(#citySelectOptions, #venueSelectOptions) [role="option"]:focus-visible,
+    .dancer-venue-picker-list [data-active="true"]:not([aria-selected="true"]),
+    #distanceSelectDialog .distance-picker-options input:focus-visible + span {
+      outline: 2px solid var(--dancr-color-section-label) !important;
+      outline-offset: -3px !important;
+    }
+
+    /* A single painted surface avoids stacking the old Android button face
+       and desktop pseudo-element over each other. */
+    :is(#citySelectOptions, #venueSelectOptions) [role="option"]::before,
+    #homeAdvancedFilters :is(#locationBtn, #distanceSelectButton, #venueSelectButton)::before,
+    #distanceSelectDialog .distance-picker-options span::before {
+      content: none !important;
+    }
+    #homeAdvancedFilters :is(#locationBtn, #distanceSelectButton, #venueSelectButton),
+    .dancer-venue-picker > [role="combobox"], #distanceSelectDialog .distance-picker-options span {
+      background: var(--dancr-action-glass) !important;
+      border: 0 !important;
+      box-shadow: inset 0 0 0 1px var(--dancr-action-outline) !important;
+      border-radius: 10px !important;
+    }
+    #homeAdvancedFilters :is(#distanceSelectButton, #venueSelectButton)[aria-expanded="true"],
+    .dancer-venue-picker > [role="combobox"][aria-expanded="true"],
+    #distanceSelectDialog .distance-picker-options input:checked + span {
+      box-shadow: inset 0 0 0 1px var(--dancr-color-brand-primary) !important;
+    }
+
+    /* Native single-selects keep their OS menu, validation and keyboard handling.
+       Skip the visually hidden backing selects used by custom controls. */
+    body.dancr-button-system select:not([multiple], [size]:not([size="1"]), [hidden], [aria-hidden="true"],
+      .home-discovery-controls .is-enhanced select, .dancer-results-club select) {
+      appearance: none !important;
+      -webkit-appearance: none !important;
+      color-scheme: only dark;
+      padding-inline-end: 36px !important;
+      background: var(--dancr-action-glass) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='m5 8 5 5 5-5' fill='none' stroke='%236d28ff' stroke-linecap='round' stroke-linejoin='round' stroke-width='2.25'/%3E%3C/svg%3E") right 10px center / 18px 18px no-repeat !important;
+      &:enabled:not(:focus, [aria-invalid="true"], :user-invalid) {
+        border: 1px solid var(--dancr-action-outline) !important;
+      }
+      &:dir(rtl) { background-position: left 10px center !important; }
+      & option { background: var(--dancr-color-surface-card); }
+    }
+    #vip-panel-requests .vip-request-toolbar label:has(select)::after { content: none !important; }
+    .dancer-results-club:has(select:enabled) {
+      background: var(--dancr-action-glass) !important;
+      border-color: var(--dancr-action-outline) !important;
+    }
+    .dancer-results-club::after { border-color: var(--dancr-color-icon-feature) !important; }
+  }
+  @media (forced-colors: active) {
+    [aria-selected="true"] > .discovery-option-check {
+      background: CanvasText;
+      forced-color-adjust: none;
+    }
   }
 }

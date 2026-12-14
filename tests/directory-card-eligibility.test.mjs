@@ -59,3 +59,30 @@ test('directory counts require qualifying club media inside the card’s approve
     assert.deepEqual(await roster(id(2)),[]);
   } finally { await db.close(); }
 });
+
+test('the city picker counts eligible directory cards across markets without changing signup cities', async () => {
+  const markets = { MYDANCR_ALL_CITIES: 'All cities', isAllMyDancrCities: city => city === 'All cities' };
+  const directory = compile('src/lib/dancr/directory-candidates.ts', { './markets': markets });
+  const service = compile('src/lib/dancr/signup-cities.ts', {
+    './markets': markets, './directory-candidates': directory, '../security/safe-error-metadata': { safeErrorMetadata: () => ({}) },
+  });
+  const { admin, calls } = fixture([
+    ...Array.from({ length: 33 }, (_, i) => row(i + 1, { cardEligible: i !== 1 })),
+    row(34, { city: 'Miami' }), row(35, { city: 'Atlanta', cardEligible: false }),
+  ]);
+  const venues = [{ city: 'Vegas' }, { city: 'Miami' }, { city: 'Miami' }, { city: 'Atlanta' }];
+  const query = { select: () => query, eq: () => query, order: () => query, data: venues };
+  admin.from = table => { assert.equal(table, 'venues'); return query; };
+  assert.equal((await service.getDancerSignupCities(admin)).length, 3);
+  assert.equal(calls.length, 0);
+  const cities = await service.getDancerDiscoveryCities(admin);
+  assert.deepEqual(Array.from(cities, c => [c.value, c.dancerCount, c.venueCount]), [
+    ['Atlanta', 0, 1], ['Miami', 1, 2], ['Vegas', 32, 1],
+  ]);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0][1].p_city, '');
+  admin.rpc = async () => ({ error: new Error('temporarily unavailable') });
+  const fallback = await service.getDancerDiscoveryCities(admin);
+  assert.equal(fallback.length, 3);
+  assert.ok(fallback.every(c => c.dancerCount === undefined));
+});

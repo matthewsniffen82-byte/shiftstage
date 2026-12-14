@@ -10131,14 +10131,6 @@ body.dancr-button-system > .app main.stack > .home-discovery-controls .city-pick
   box-shadow: inset 0 0 0 1px var(--dancr-color-brand-primary-soft) !important;
 }
 
-.city-picker-option[aria-selected="true"] .venue-picker-radio {
-  border-color: var(--dancr-color-brand-primary) !important;
-}
-
-.city-picker-option[aria-selected="true"] .venue-picker-radio::after {
-  background: var(--dancr-color-brand-primary) !important;
-}
-
 .city-picker-option-name {
   min-width: 0;
   overflow: hidden;
@@ -10277,24 +10269,6 @@ body.dancr-button-system > .app main.stack > section.stack
     padding: 3px 9px !important;
     border-radius: 11px !important;
     font-size: 15px !important;
-  }
-
-  .city-picker-option .venue-picker-radio {
-    width: 20px !important;
-    height: 20px !important;
-  }
-
-  .city-picker-option:not([aria-selected="true"]) .venue-picker-radio {
-    border-color: color-mix(
-      in srgb,
-      var(--dancr-color-text-muted) 56%,
-      transparent
-    ) !important;
-  }
-
-  .city-picker-option[aria-selected="true"] .venue-picker-radio::after {
-    width: 9px;
-    height: 9px;
   }
 
   .city-picker-stats {
@@ -14174,23 +14148,6 @@ html body.dancr-button-system :is(#venueSelectDialog, #distanceSelectDialog)
   :is(.venue-picker-option[aria-selected="true"], .distance-picker-options input:checked + span) {
   --picker-face: #160e24;
   --picker-edge: var(--dancr-color-control-border);
-}
-
-html body.dancr-button-system #venueSelectDialog .venue-picker-radio {
-  box-sizing: border-box;
-  width: 20px;
-  height: 20px;
-  border: 1.5px solid #686571;
-}
-
-html body.dancr-button-system #venueSelectDialog .venue-picker-option[aria-selected="true"] .venue-picker-radio {
-  border-color: #a78bfa;
-}
-
-html body.dancr-button-system #venueSelectDialog .venue-picker-radio::after {
-  width: 10px;
-  height: 10px;
-  background: #a78bfa;
 }
 
 html body.dancr-button-system :is(#venueSelectDialog, #distanceSelectDialog)

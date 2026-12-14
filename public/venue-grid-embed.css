@@ -130,15 +130,6 @@ html body.dancr-button-system.venue-grid-embed > .app main.stack > .home-discove
   color: var(--dancr-color-success); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums;
   text-align: right; white-space: nowrap;
 }
-html body.dancr-button-system.venue-grid-embed > .app main.stack > .home-discovery-controls #citySelectPanel .city-picker-option .venue-picker-radio {
-  border-color: #737378 !important;
-}
-html body.dancr-button-system.venue-grid-embed > .app main.stack > .home-discovery-controls #citySelectPanel .city-picker-option[aria-selected="true"] .venue-picker-radio {
-  border-color: var(--embed-accent) !important;
-}
-html body.dancr-button-system.venue-grid-embed > .app main.stack > .home-discovery-controls #citySelectPanel .city-picker-option[aria-selected="true"] .venue-picker-radio::after {
-  background: var(--embed-accent) !important;
-}
 html body.dancr-button-system.venue-grid-embed > .app main.stack > .home-discovery-controls :is(#citySelectButton, .city-picker-option):focus-visible {
   outline: 2px solid var(--embed-accent) !important; outline-offset: -2px !important;
 }

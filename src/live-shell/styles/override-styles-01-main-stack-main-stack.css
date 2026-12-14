@@ -62,9 +62,6 @@
         .venue-picker-option { flex-shrink: 0; width: 100%; min-height: 46px; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid #34343c; border-radius: 10px; color: #f8fafc; background: #050507; font: inherit; font-size: 14px; font-weight: 600; text-align: left; cursor: pointer; }
         .venue-picker-option:hover { background: rgba(248,250,252,.055); }
         .venue-picker-option[aria-selected="true"] { border-color: rgba(109,40,255,.55); background: rgba(109,40,255,.13); }
-        .venue-picker-radio { width: 24px; height: 24px; display: grid; place-items: center; border: 2px solid #64748b; border-radius: 999px; }
-        .venue-picker-option[aria-selected="true"] .venue-picker-radio { border-color: #6d28ff; }
-        .venue-picker-option[aria-selected="true"] .venue-picker-radio::after { content: ""; width: 12px; height: 12px; border-radius: 999px; background: #6d28ff; }
         .venue-picker-option-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .venue-picker-done { flex: 0 0 auto; min-height: 44px; margin: 4px 14px 14px; border: 1px solid #6d28ff; border-radius: 10px; color: #f8fafc; background: #6d28ff; font: inherit; font-weight: 600; cursor: pointer; }
         .venue-picker-done:hover { background: #6d28d9; }

@@ -961,7 +961,7 @@
       const safeValue = escapeOptionValue(value);
       const safeLabel = escapeOptionValue(label);
       const liveLabel = workingNowCount ? `${workingNowCount} ${workingNowCount === 1 ? "dancer" : "dancers"} working now` : "";
-      return `<button class="venue-picker-option" type="button" role="option" data-venue-picker-value="${safeValue}" aria-selected="${selected}" aria-label="${safeLabel}${liveLabel ? `, ${liveLabel}` : ""}"><span class="venue-picker-radio" aria-hidden="true"></span><span class="venue-picker-option-name">${safeLabel}</span>${workingNowCount ? `<span class="venue-picker-now" aria-hidden="true">${workingNowCount} NOW</span>` : ""}</button>`;
+      return `<button class="venue-picker-option" type="button" role="option" data-venue-picker-value="${safeValue}" aria-selected="${selected}" aria-label="${safeLabel}${liveLabel ? `, ${liveLabel}` : ""}"><span class="discovery-option-check" aria-hidden="true"></span><span class="venue-picker-option-name">${safeLabel}</span>${workingNowCount ? `<span class="venue-picker-now" aria-hidden="true">${workingNowCount} NOW</span>` : ""}</button>`;
     }
 
     function syncVenuePickerSelection(value = venueSelect?.value || "all") {

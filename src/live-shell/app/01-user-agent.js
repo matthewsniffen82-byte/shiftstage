@@ -602,6 +602,7 @@
     let dancerSignupCitiesState = "idle";
     let dancerSignupCitiesRequest = null;
     const cityDiscoveryStatsByName = new Map();
+    let displayedCityTotal = null;
     let pendingDancerSignupCity = "";
     let stripeConfirmed = false;
     let activeDashboardType = "customer";

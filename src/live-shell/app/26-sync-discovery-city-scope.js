@@ -21,8 +21,11 @@
       if (citySelectOptions.innerHTML !== markup) citySelectOptions.innerHTML = markup;
     }
 
-    function syncCityPickerSelection(city = citySelect?.value || "Las Vegas") {
+    function syncCityPickerSelection(city = citySelect?.value || "Las Vegas", directoryTotal) {
       if (!citySelect) return;
+      if (directoryTotal !== undefined || displayedCityTotal?.city !== city || userLocationOutsideMarkets) {
+        displayedCityTotal = Number.isSafeInteger(directoryTotal) ? { city, count: directoryTotal } : null;
+      }
       const availableCities = [...citySelect.options].map((option) => option.value);
       if (availableCities.includes(city) && citySelect.value !== city) citySelect.value = city;
       if (city !== ALL_CITIES && markets[city]) {

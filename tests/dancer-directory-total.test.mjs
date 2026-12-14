@@ -11,10 +11,11 @@ const discoveryCountSource = html.match(/function discoveryDancerCount\(city, ta
 const noop = () => {};
 const node = () => ({ classList: { toggle: noop, remove: noop }, setAttribute: noop, replaceChildren: noop, closest: () => node() });
 
-function harness({ working = 7, off = 7, venue = "all", loading = false, error = false, more = false, statusCounts = null } = {}) {
+function harness({ working = 7, off = 7, venue = "all", loading = false, error = false, more = false, pageFilter = "all", statusCounts = null } = {}) {
   const items = Array.from({ length: working + off }, (_, index) => ({ working: index < working }));
   let count;
   let visible;
+  let pickerCount;
   const dancerTab = { dataset: { tab: "dancers", tabLabel: "Dancers" }, innerHTML: "" };
   const context = vm.createContext({
     activeTab: "dancers", citySelect: { value: "Las Vegas" }, ALL_CITIES: "All cities",
@@ -24,13 +25,13 @@ function harness({ working = 7, off = 7, venue = "all", loading = false, error =
     homeTvLandingPreload: { sync: noop }, results: node(), tabTitle: node(), viewAllBtn: node(),
     document: { body: node(), getElementById: () => null, querySelectorAll: selector => selector === ".tab[data-tab]" ? [dancerTab] : [], createElement: node, createTextNode: value => value },
     queueHomeTvPageScrollIndicatorSync: noop, syncDiscoveryRefreshButtons: noop,
-    syncDiscoveryCityScope: noop, syncCityPickerSelection: noop, populateVenueSelect: noop,
+    syncDiscoveryCityScope: noop, syncCityPickerSelection: (_city, total) => { pickerCount = total; }, populateVenueSelect: noop,
     syncHomeDestinationLocation: noop, homeNavigationIconMarkup: () => "", updateHomeLiveSummary: noop,
     deactivateHomeTvFeed: noop, deactivateHomeDiscoveryFeed: noop,
     selectedVenueFilter: () => venue, selectedHomeTvVenueFilter: () => null,
     observeDiscoveryGrid: noop, observeDiscoveryPagination: noop, hasMoreDiscovery: () => more, liveDiscoveryIsLoading: () => loading,
     getItems: (_city, tab) => tab === "tonight" ? items.filter(p => p.working) : items,
-    discoveryMarket: () => ({ pagination: { scopeKey: "scope", filter: "all", statusCounts } }),
+    discoveryMarket: () => ({ pagination: { scopeKey: "scope", filter: pageFilter, statusCounts } }),
     discoveryRequestScope: () => ({ key: "scope" }),
     discoveryLocationPhrase: () => "in Las Vegas", resolveVenueByName: () => null,
     setHomeTvFeedCount: value => { count = value; },
@@ -40,6 +41,7 @@ function harness({ working = 7, off = 7, venue = "all", loading = false, error =
   });
   vm.runInContext(`${sectionsSource}\n${discoveryCountSource}\n${tabCountsSource}\n${renderSource}`, context);
   return {
+    pickerCount: () => pickerCount,
     navCount: () => dancerTab.innerHTML.match(/class="tab-count">([^<]+)</)?.[1],
     render(filter = "now") {
       context.dancerDirectoryFilter = filter;
@@ -89,4 +91,19 @@ test("first-page cards show the server's full total while the remaining cards ar
   const h = harness({ working: 100, off: 0, more: true, statusCounts: { now: 498, not_now: 31, nowByVenue: { club: 498 } } });
   assert.deepEqual(h.render(), { count: "529 dancers", visible: 100 });
   assert.equal(h.navCount(), "498");
+});
+
+test("the picker gets whole city results only, including zero and complete counts on paginated lists", () => {
+  for (const [options, expected] of [
+    [{ working: 21, off: 11 }, 32], [{ working: 0, off: 0 }, 0],
+    [{ more: true, statusCounts: { now: 21, not_now: 11 } }, 32],
+    [{ pageFilter: "now", working: 21, off: 0, statusCounts: { now: 21, not_now: 11 } }, 32],
+    [{ pageFilter: "not_now", working: 0, off: 11, statusCounts: { nowByVenue: { club: 21 } } }, 32],
+    [{ pageFilter: "now", working: 21, off: 0, statusCounts: null }, null],
+    [{ venue: "Echo House" }, null], [{ loading: true }, null], [{ error: true }, null], [{ more: true }, null],
+  ]) {
+    const page = harness(options);
+    page.render();
+    assert.equal(page.pickerCount(), expected);
+  }
 });

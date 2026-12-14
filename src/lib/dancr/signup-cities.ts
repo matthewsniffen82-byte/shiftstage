@@ -1,5 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { safeErrorMetadata } from "../security/safe-error-metadata";
+import { getDirectoryCandidates } from "./directory-candidates";
+import { MYDANCR_ALL_CITIES } from "./markets";
 
 type DancrClient = SupabaseClient;
 
@@ -29,26 +31,20 @@ export async function getDancerDiscoveryCities(client: DancrClient): Promise<Dan
     venueCount: venueRows.filter((row) => cityKey(row.city) === cityKey(city.value)).length,
   }));
 
-  const { data: dancerRows, error: dancerError } = await client
-    .from("dancer_profiles")
-    .select("city")
-    .eq("status", "approved")
-    .eq("verification_status", "approved")
-    .eq("is_public", true)
-    .is("disabled_at", null);
-
-  if (dancerError) {
+  // Count the same eligible cards as the directory, including club media
+  // eligibility. One paginated read covers all cities without fetching photos.
+  const dancerCounts = new Map<string, number>();
+  try {
+    const candidates = await getDirectoryCandidates(client, MYDANCR_ALL_CITIES);
+    for (const { city } of candidates) {
+      const key = cityKey(city);
+      if (key) dancerCounts.set(key, (dancerCounts.get(key) || 0) + 1);
+    }
+  } catch (dancerError) {
     console.warn("DANCER_DISCOVERY_CITY_STATS_LOAD_FAILED", {
       ...safeErrorMetadata(dancerError),
     });
     return cities;
-  }
-
-  const dancerCounts = new Map<string, number>();
-  for (const row of dancerRows || []) {
-    const key = cityKey(row.city);
-    if (!key) continue;
-    dancerCounts.set(key, (dancerCounts.get(key) || 0) + 1);
   }
 
   return cities.map((city) => ({

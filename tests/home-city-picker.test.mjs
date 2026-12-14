@@ -85,8 +85,8 @@ test("mobile discovery uses compact neutral controls and an inline city panel", 
   assert.match(aesthetic, /\.city-picker-trigger, \.home-filter-toggle[\s\S]*?min-height: 44px/);
   assert.match(aesthetic, /@media \(max-width: 640px\) \{[\s\S]*?\.city-picker-inline\.is-open \{[\s\S]*?padding: 8px !important;[\s\S]*?\.city-picker-options \{[\s\S]*?gap: 2px !important;/);
   assert.match(aesthetic, /@media \(max-width: 640px\) \{[\s\S]*?\.city-picker-option \{[\s\S]*?min-height: 40px !important;[\s\S]*?height: 40px !important;[\s\S]*?font-size: 15px !important;/);
-  assert.match(aesthetic, /\.city-picker-option \.venue-picker-radio \{[\s\S]*?width: 20px !important;[\s\S]*?height: 20px !important;/);
-  assert.match(aesthetic, /\.city-picker-option:not\(\[aria-selected="true"\]\) \.venue-picker-radio \{[\s\S]*?var\(--dancr-color-text-muted\) 56%/);
+  assert.doesNotMatch(liveShell, /class="venue-picker-radio"|city-selection-dot/);
+  assert.equal((liveShell.match(/class="discovery-option-check" aria-hidden="true"/g) || []).length, 2);
   assert.match(aesthetic, /\.dancer-directory-filter\.is-active[\s\S]*?var\(--dancr-color-brand-primary\) 10%[\s\S]*?box-shadow: inset/);
 });
 
@@ -143,7 +143,7 @@ function pickerFixture() {
     activeTab: "dancers", dancerDirectoryFilter: "now", userLocationOutsideMarkets: false,
     lastSpecificDiscoveryCity: "Las Vegas", markets: { "Las Vegas": {}, Miami: {} },
     window: { sessionStorage: { setItem() {} } }, escapeHtml: value => value,
-    cityDiscoveryStatsByName: new Map([["Las Vegas", { dancers: 9, venues: 1 }]]),
+    displayedCityTotal: null, cityDiscoveryStatsByName: new Map([["Las Vegas", { dancers: 9, venues: 1 }]]),
   });
   const markupStart = liveShell.indexOf("    function cityPickerOptionMarkup(");
   const syncStart = liveShell.indexOf("    function syncDiscoveryCityScope(", markupStart);
@@ -217,4 +217,23 @@ test("city and filter triggers have one stable face in all status tabs, with ope
       assert.ok(!["height", "width", "padding", "margin", "gap"].includes(declaration.prop), "Keep existing control geometry");
     }
   }
+});
+
+test("the visible city count wins over a late cached summary and never changes other cities", () => {
+  const f = pickerFixture();
+  f.context.syncCityPickerSelection("Las Vegas", 32);
+  f.context.cityDiscoveryStatsByName.set("Las Vegas", { dancers: 33, venues: 1 });
+  f.context.cityDiscoveryStatsByName.set("Miami", { dancers: 4, venues: 2 });
+  f.context.renderCityPickerOptions();
+  f.context.syncCityPickerSelection("Las Vegas");
+  const selected = () => f.citySelectOptions.innerHTML.split("</button>").find(row => row.includes('aria-selected="true"'));
+  assert.match(selected(), /32 dancers .* 1 club/);
+  f.context.syncCityPickerSelection("Las Vegas", 0);
+  assert.match(selected(), /0 dancers/);
+  f.context.syncCityPickerSelection("Miami");
+  assert.match(selected(), /4 dancers .* 2 clubs/);
+  f.context.syncCityPickerSelection("All cities", 36);
+  assert.match(selected(), /36 dancers .* 3 clubs/);
+  f.context.syncCityPickerSelection("Las Vegas", null);
+  assert.match(selected(), /33 dancers/);
 });

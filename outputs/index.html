@@ -32582,7 +32582,7 @@
           <span class="home-filter-toggle-count" id="homeFilterCount" aria-hidden="true" hidden>0</span>
         </button>
         <div class="home-advanced-filters" id="homeAdvancedFilters">
-          <canvas class="discovery-panel-surface" data-discovery-fill="--dancr-color-surface-plum" width="1" height="1" aria-hidden="true"></canvas>
+          <canvas class="discovery-panel-surface" data-discovery-fill="--dancr-color-surface-card" width="1" height="1" aria-hidden="true"></canvas>
           <div class="field distance-picker-field" id="distancePickerField">
             <label id="distanceSelectLabel" for="distanceSelect">Distance</label>
             <select id="distanceSelect">
@@ -32755,9 +32755,6 @@
         .venue-picker-option { flex-shrink: 0; width: 100%; min-height: 46px; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid #34343c; border-radius: 10px; color: #f8fafc; background: #050507; font: inherit; font-size: 14px; font-weight: 600; text-align: left; cursor: pointer; }
         .venue-picker-option:hover { background: rgba(248,250,252,.055); }
         .venue-picker-option[aria-selected="true"] { border-color: rgba(109,40,255,.55); background: rgba(109,40,255,.13); }
-        .venue-picker-radio { width: 24px; height: 24px; display: grid; place-items: center; border: 2px solid #64748b; border-radius: 999px; }
-        .venue-picker-option[aria-selected="true"] .venue-picker-radio { border-color: #6d28ff; }
-        .venue-picker-option[aria-selected="true"] .venue-picker-radio::after { content: ""; width: 12px; height: 12px; border-radius: 999px; background: #6d28ff; }
         .venue-picker-option-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .venue-picker-done { flex: 0 0 auto; min-height: 44px; margin: 4px 14px 14px; border: 1px solid #6d28ff; border-radius: 10px; color: #f8fafc; background: #6d28ff; font: inherit; font-weight: 600; cursor: pointer; }
         .venue-picker-done:hover { background: #6d28d9; }
@@ -45138,6 +45135,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
     let dancerSignupCitiesState = "idle";
     let dancerSignupCitiesRequest = null;
     const cityDiscoveryStatsByName = new Map();
+    let displayedCityTotal = null;
     let pendingDancerSignupCity = "";
     let stripeConfirmed = false;
     let activeDashboardType = "customer";
@@ -49728,6 +49726,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
             : [];
           if (!cities.length) throw new Error("No dancer signup cities are available.");
           dancerSignupCities = cities;
+          cityDiscoveryStatsByName.clear();
           dancerSignupCities.forEach((city) => {
             const dancerCount = Number(city.dancerCount);
             const venueCount = Number(city.venueCount);
@@ -51297,7 +51296,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       const safeValue = escapeOptionValue(value);
       const safeLabel = escapeOptionValue(label);
       const liveLabel = workingNowCount ? `${workingNowCount} ${workingNowCount === 1 ? "dancer" : "dancers"} working now` : "";
-      return `<button class="venue-picker-option" type="button" role="option" data-venue-picker-value="${safeValue}" aria-selected="${selected}" aria-label="${safeLabel}${liveLabel ? `, ${liveLabel}` : ""}"><span class="venue-picker-radio" aria-hidden="true"></span><span class="venue-picker-option-name">${safeLabel}</span>${workingNowCount ? `<span class="venue-picker-now" aria-hidden="true">${workingNowCount} NOW</span>` : ""}</button>`;
+      return `<button class="venue-picker-option" type="button" role="option" data-venue-picker-value="${safeValue}" aria-selected="${selected}" aria-label="${safeLabel}${liveLabel ? `, ${liveLabel}` : ""}"><span class="discovery-option-check" aria-hidden="true"></span><span class="venue-picker-option-name">${safeLabel}</span>${workingNowCount ? `<span class="venue-picker-now" aria-hidden="true">${workingNowCount} NOW</span>` : ""}</button>`;
     }
 
     function syncVenuePickerSelection(value = venueSelect?.value || "all") {
@@ -63920,7 +63919,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       homeTvLandingPreload.sync(city);
       document.body.classList.toggle("dancer-directory-active", activeTab === "dancers");
       queueHomeTvPageScrollIndicatorSync();
-      syncCityPickerSelection(city);
+      if (activeTab !== "dancers") syncCityPickerSelection(city, null);
       populateVenueSelect(city);
       if (activeTab === "dancers" && selectedVenueFilter() !== "all" && dancerDirectoryFilter !== "now") {
         dancerDirectoryFilter = "now";
@@ -63999,6 +63998,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       // The heading describes the whole city/club scope. Status tabs carry
       // their own counts and must not change this total when selected.
       let dancerTotal = activeTab === "dancers" ? discoveryDancerCount(city) : null;
+      let hasBothStatuses = false;
       if (activeTab === "dancers" && venueFilter === "all" && !userLocationOutsideMarkets) {
         // A status-filtered response contains only one list. Use both filter
         // counts for the directory total, even on a city with just one page.
@@ -64007,10 +64007,18 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
           const now = discoveryWorkingNowCount(city);
           const off = page.filter === "not_now" && !hasMoreDiscovery(city)
             ? allItems.length : page.statusCounts?.not_now;
-          if (now.count !== null && !now.partial && Number.isSafeInteger(off)) dancerTotal = now.count + off;
+          hasBothStatuses = now.count !== null && !now.partial && Number.isSafeInteger(off);
+          if (hasBothStatuses) dancerTotal = now.count + off;
+        } else {
+          hasBothStatuses = dancerTotal !== null || !hasMoreDiscovery(city);
         }
       }
       const resultCount = dancerTotal ?? allItems.length;
+      if (activeTab === "dancers") {
+        // A club selection, partial page or loading placeholder isn't a city total.
+        const hasCityTotal = !loadingDiscovery && liveMarketState[city] === "ready" && hasBothStatuses;
+        syncCityPickerSelection(city, hasCityTotal ? resultCount : null);
+      }
       const resultCountLabel = activeTab === "venues"
         ? `${resultCount} club${resultCount === 1 ? "" : "s"}`
         : `${resultCount} dancer${resultCount === 1 ? "" : "s"}${hasMoreDiscovery(city) && dancerTotal === null ? " loaded" : ""}`;
@@ -70416,14 +70424,16 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
     function cityPickerOptionMarkup(city) {
       const safeCity = escapeHtml(city);
       const selected = !userLocationOutsideMarkets && city === citySelect?.value;
-      const stats = city === ALL_CITIES && cityDiscoveryStatsByName.size
+      const summary = city === ALL_CITIES && cityDiscoveryStatsByName.size
         ? [...cityDiscoveryStatsByName.values()].reduce((total, item) => ({ dancers: total.dancers + item.dancers, venues: total.venues + item.venues }), { dancers: 0, venues: 0 })
         : cityDiscoveryStatsByName.get(city);
+      // A cached summary can arrive after the current directory was refreshed.
+      const stats = summary && selected && displayedCityTotal?.city === city
+        ? { ...summary, dancers: displayedCityTotal.count } : summary;
       const statsLabel = stats
         ? `${stats.dancers.toLocaleString()} ${stats.dancers === 1 ? "dancer" : "dancers"} · ${stats.venues.toLocaleString()} ${stats.venues === 1 ? "club" : "clubs"}`
         : "";
-      const selectedDot = selected ? '<canvas class="city-selection-dot" data-discovery-fill="--dancr-color-brand-primary" width="1" height="1"></canvas>' : "";
-      return `<button class="venue-picker-option city-picker-option" type="button" role="option" data-city-picker-value="${safeCity}" aria-selected="${selected}"><span class="venue-picker-radio" aria-hidden="true">${selectedDot}</span><span class="venue-picker-option-name">${safeCity}</span>${statsLabel ? `<span class="city-picker-stats">${escapeHtml(statsLabel)}</span>` : ""}</button>`;
+      return `<button class="venue-picker-option city-picker-option" type="button" role="option" data-city-picker-value="${safeCity}" aria-selected="${selected}"><span class="discovery-option-check" aria-hidden="true"></span><span class="venue-picker-option-name">${safeCity}</span>${statsLabel ? `<span class="city-picker-stats">${escapeHtml(statsLabel)}</span>` : ""}</button>`;
     }
 
 
@@ -70448,8 +70458,11 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       if (citySelectOptions.innerHTML !== markup) citySelectOptions.innerHTML = markup;
     }
 
-    function syncCityPickerSelection(city = citySelect?.value || "Las Vegas") {
+    function syncCityPickerSelection(city = citySelect?.value || "Las Vegas", directoryTotal) {
       if (!citySelect) return;
+      if (directoryTotal !== undefined || displayedCityTotal?.city !== city || userLocationOutsideMarkets) {
+        displayedCityTotal = Number.isSafeInteger(directoryTotal) ? { city, count: directoryTotal } : null;
+      }
       const availableCities = [...citySelect.options].map((option) => option.value);
       if (availableCities.includes(city) && citySelect.value !== city) citySelect.value = city;
       if (city !== ALL_CITIES && markets[city]) {

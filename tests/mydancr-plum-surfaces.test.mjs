@@ -68,25 +68,29 @@ test("fills cannot alter VIP champagne text, geometry, navigation, or primary an
   }
 });
 
-test("unselected discovery controls retain plum fills and muted violet outlines while the city list uses its selected fill", () => {
-  const idle = rules.find(rule => rule.nodes.some(node => node.prop === '--discovery-control-edge'));
-  assert.ok(idle);
-  for (const target of [
-    '#citySelectButton:not([aria-expanded="true"])',
-    '#homeFilterToggle:not(.has-active-filters):not(.is-open)',
-    '.city-picker-option:not([aria-selected="true"])',
-    '.dancer-directory-filter[aria-selected="false"]',
-  ]) assert.ok(idle.selector.includes(target), target);
-  assert.deepEqual(idle.nodes.map(node => [node.prop, node.value, node.important]), [
-    ['--discovery-control-face', 'var(--dancr-color-control-plum)', true],
-    ['--discovery-control-edge', 'var(--dancr-color-control-border)', true],
-  ]);
-  assert.equal(idle.parent.params, 'dancr-follow-controls');
-  const selected = [];
-  postcss.parse(css).walkRules(rule => {
-    if (rule.selector.endsWith('.city-picker-option[aria-selected="true"]')) selected.push(rule);
+test("discovery and dashboard pickers use one charcoal panel, checked rows and separate keyboard focus", () => {
+  const picker = [];
+  postcss.parse(css).walkAtRules("layer", layer => {
+    if (layer.params === "dancr-nightlife") layer.walkRules(rule => { picker.push(rule); });
   });
-  assert.ok(selected.some(rule => rule.nodes.some(node => node.prop === '--discovery-control-face' && node.value === 'var(--dancr-color-control-selected)' && node.important)));
+  function paint(selector, prop) {
+    const rule = picker.find(item => item.selector.includes(selector) && item.nodes.some(node => node.prop === prop));
+    assert.ok(rule, selector + " must set " + prop);
+    return rule.nodes.find(node => node.prop === prop).value;
+  }
+  for (const panel of ["#citySelectPanel.is-open", "#homeAdvancedFilters.is-open", "#venueSelectDialog", "#distanceSelectDialog", ".dancer-venue-picker-list"]) {
+    assert.equal(paint(panel, "background"), "var(--dancr-color-surface-card)");
+  }
+  assert.equal(paint('[role="option"][aria-selected="true"]', "background"), "var(--picker-highlight)");
+  assert.equal(paint('[aria-selected="true"] > .discovery-option-check', "background"), "var(--picker-accent)");
+  assert.equal(paint('[role="option"]::before', "content"), "none");
+  assert.match(paint('[role="option"]:focus-visible', "outline"), /2px solid/);
+  assert.equal(paint("#citySelectOptions .city-picker-stats", "text-align"), "right");
+  assert.equal(paint("#homeAdvancedFilters .field > label", "text-transform"), "uppercase");
+  assert.equal(paint("#homeAdvancedFilters .field > label", "color"), "var(--dancr-color-section-label)");
+  assert.equal(paint("#homeAdvancedFilters :is(#locationBtn", "background"), "var(--dancr-action-glass)");
+  assert.match(paint('select:not([multiple], [size]', "background"), /--dancr-action-glass.*%236d28ff/);
+  assert.ok(rules.every(rule => !/city-picker-option|venue-picker-option|homeAdvancedFilters/.test(rule.selector)));
 });
 
 test("Saved venue cards use the shared card surface and plum controls with branded context exclusions", () => {

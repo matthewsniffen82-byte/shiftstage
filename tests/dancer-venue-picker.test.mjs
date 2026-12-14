@@ -103,11 +103,17 @@ test("empty and disabled venue lists cannot open or change the selection", () =>
   }
 });
 
-test("new and edited dates use the same picker with only the authorized venue list", () => {
+test("the club picker lists only supplied venues and cannot override a shift's NFC club", () => {
+  const picker = fixture({ venues: [venues[1]], value: "neon" });
+  picker.trigger.props.onClick();
+  picker.draw();
+  assert.deepEqual(picker.options.map(option => option.props.children[0].props.children), ["Neon Club"]);
+  picker.options[0].props.onClick();
+  assert.deepEqual(picker.changes, ["neon"]);
   const manager = readFileSync(new URL("../app/dashboard/DancerShiftManager.tsx", import.meta.url), "utf8");
-  assert.match(manager, /<DancerVenuePicker venues=\{venues\} value=\{venueId\} onChange=\{setVenueId\} disabled=\{saving\}/);
-  assert.match(manager, /<DancerVenuePicker venues=\{venues\} value=\{editVenueId\} onChange=\{setEditVenueId\} disabled=\{saving\}/);
-  assert.doesNotMatch(manager, /<select|api\/public\/venues/);
+  assert.match(manager, /shifts\.find\(\(shift\) => isActiveNfcPresence\(shift, presenceClock\)\)/);
+  assert.match(manager, /const activeVenueId = activeShift\?\.venue_id/);
+  assert.doesNotMatch(manager, /DancerVenuePicker|<select|api\/public\/venues/);
   const css = readFileSync(new URL("../app/dashboard/dancer-venue-picker.css", import.meta.url), "utf8");
   assert.match(css, /max-height:min\(224px, 40dvh\)/);
   assert.match(css, /overflow-y:auto/);

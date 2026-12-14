@@ -22,7 +22,8 @@ test("available dancer onboarding cities come from active production venues", ()
 
 test("the public city list adds dynamic dancer and active-club counts without changing signup validation", () => {
   assert.match(cityLibrary, /export async function getDancerDiscoveryCities/);
-  assert.match(cityLibrary, /\.from\("dancer_profiles"\)[\s\S]*?\.eq\("status", "approved"\)[\s\S]*?\.eq\("verification_status", "approved"\)[\s\S]*?\.eq\("is_public", true\)[\s\S]*?\.is\("disabled_at", null\)/);
+  assert.match(cityLibrary, /getDirectoryCandidates\(client, MYDANCR_ALL_CITIES\)/);
+  assert.doesNotMatch(cityLibrary, /\.from\("dancer_profiles"\)/);
   assert.match(cityLibrary, /venueCount: venueRows\.filter/);
   assert.match(cityLibrary, /dancerCount: dancerCounts\.get/);
   assert.match(cityLibrary, /DANCER_DISCOVERY_CITY_STATS_LOAD_FAILED/);
@@ -44,14 +45,15 @@ test("the live shell keeps city out of signup and presents it during onboarding"
   assert.match(liveShell, /<select id="setupCity" data-setup-profile-field="city" required/);
   assert.match(liveShell, /const confirmedCity = state\.dancerCity \|\| ""/);
   assert.doesNotMatch(liveShell, /Select an available city before creating your dancer account/);
-  assert.match(liveShell, /password: document\.getElementById\("dancerPassword"\)\.value,\s*emailRedirectTo: saveAuthResume\("dancer"\)/);
+  assert.match(liveShell, /const password = document\.getElementById\("dancerPassword"\)\.value;\s*const result = await requestAuth\(\{\s*mode: "signup",\s*role: "dancer",\s*email,\s*password,\s*emailRedirectTo: saveAuthResume\("dancer"\)/);
 });
 
 test("the Next account defers city to the dashboard onboarding selector", () => {
   assert.doesNotMatch(accountClient, /fetch\("\/api\/public\/cities"|dancerSignupCities|dancer-signup-city-note/);
-  assert.match(accountClient, /choose your city during onboarding/);
+  assert.match(accountClient, /Confirm your email to build your profile/);
+  assert.match(accountClient, /mode === "signup" && role === "customer" \? \(\s*<label>\s*City\s*<input value=\{city\}/);
   assert.match(accountClient, /if \(mode === "signup" && role === "customer"\) payload\.city = city/);
   assert.match(dashboardClient, /fetch\("\/api\/public\/cities"/);
   assert.match(dashboardClient, /<select value=\{city\}[\s\S]*?cityOptions\.map/);
-  assert.match(dashboardClient, /Choose from active MyDancr venue markets\./);
+  assert.match(dashboardClient, /Choose from active MyDancr club markets\./);
 });

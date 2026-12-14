@@ -590,6 +590,7 @@
             : [];
           if (!cities.length) throw new Error("No dancer signup cities are available.");
           dancerSignupCities = cities;
+          cityDiscoveryStatsByName.clear();
           dancerSignupCities.forEach((city) => {
             const dancerCount = Number(city.dancerCount);
             const venueCount = Number(city.venueCount);

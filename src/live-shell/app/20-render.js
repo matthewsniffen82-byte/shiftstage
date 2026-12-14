@@ -6,7 +6,7 @@
       homeTvLandingPreload.sync(city);
       document.body.classList.toggle("dancer-directory-active", activeTab === "dancers");
       queueHomeTvPageScrollIndicatorSync();
-      syncCityPickerSelection(city);
+      if (activeTab !== "dancers") syncCityPickerSelection(city, null);
       populateVenueSelect(city);
       if (activeTab === "dancers" && selectedVenueFilter() !== "all" && dancerDirectoryFilter !== "now") {
         dancerDirectoryFilter = "now";
@@ -85,6 +85,7 @@
       // The heading describes the whole city/club scope. Status tabs carry
       // their own counts and must not change this total when selected.
       let dancerTotal = activeTab === "dancers" ? discoveryDancerCount(city) : null;
+      let hasBothStatuses = false;
       if (activeTab === "dancers" && venueFilter === "all" && !userLocationOutsideMarkets) {
         // A status-filtered response contains only one list. Use both filter
         // counts for the directory total, even on a city with just one page.
@@ -93,10 +94,18 @@
           const now = discoveryWorkingNowCount(city);
           const off = page.filter === "not_now" && !hasMoreDiscovery(city)
             ? allItems.length : page.statusCounts?.not_now;
-          if (now.count !== null && !now.partial && Number.isSafeInteger(off)) dancerTotal = now.count + off;
+          hasBothStatuses = now.count !== null && !now.partial && Number.isSafeInteger(off);
+          if (hasBothStatuses) dancerTotal = now.count + off;
+        } else {
+          hasBothStatuses = dancerTotal !== null || !hasMoreDiscovery(city);
         }
       }
       const resultCount = dancerTotal ?? allItems.length;
+      if (activeTab === "dancers") {
+        // A club selection, partial page or loading placeholder isn't a city total.
+        const hasCityTotal = !loadingDiscovery && liveMarketState[city] === "ready" && hasBothStatuses;
+        syncCityPickerSelection(city, hasCityTotal ? resultCount : null);
+      }
       const resultCountLabel = activeTab === "venues"
         ? `${resultCount} club${resultCount === 1 ? "" : "s"}`
         : `${resultCount} dancer${resultCount === 1 ? "" : "s"}${hasMoreDiscovery(city) && dancerTotal === null ? " loaded" : ""}`;

@@ -608,9 +608,6 @@
     --discovery-control-edge: var(--dancr-color-brand-primary) !important;
     color: var(--dancr-color-text-primary) !important;
   }
-  html body.dancr-button-system :where(.city-picker-option[aria-selected="true"])::before {
-    box-shadow: inset 0 0 0 1px var(--dancr-color-brand-primary) !important;
-  }
   html body.dancr-button-system :where(
     #venueSelectDialog .venue-picker-option, #distanceSelectDialog .distance-picker-options span,
     #venueSelectDone, #distanceSelectApply
@@ -642,17 +639,6 @@
     #venueSelectClose, #distanceSelectClose, .city-picker-stats, #distanceSelectOrigin
   ) {
     color: var(--dancr-color-text-muted) !important;
-  }
-  html body.dancr-button-system :where(
-    #venueSelectDialog .venue-picker-radio, #citySelectPanel .venue-picker-radio
-  ) {
-    border-color: var(--dancr-color-border-strong) !important;
-  }
-  html body.dancr-button-system :where(#venueSelectDialog .venue-picker-option[aria-selected="true"] .venue-picker-radio) {
-    border-color: var(--dancr-color-brand-primary) !important;
-  }
-  html body.dancr-button-system :where(#venueSelectDialog .venue-picker-radio)::after {
-    background: var(--dancr-color-brand-primary) !important;
   }
   html body.dancr-button-system :where(#distanceSelectDialog .distance-picker-options input:focus-visible + span) {
     outline-color: var(--dancr-color-brand-primary) !important;
@@ -1039,12 +1025,6 @@
   }
   html body.dancr-button-system :where(.city-picker-option[aria-selected="true"] .venue-embed-location-count) {
     color: var(--dancr-color-text-primary) !important;
-  }
-  html body.dancr-button-system :where(.city-picker-option[aria-selected="true"] .venue-picker-radio) {
-    border-color: var(--dancr-color-brand-primary) !important;
-  }
-  html body.dancr-button-system :where(.city-picker-option[aria-selected="true"] .venue-picker-radio)::after {
-    background: var(--dancr-color-brand-primary) !important;
   }
   html body.dancr-button-system :where(.venue-embed-working #venue-count, .ir-guest .ir-section-title .ir-live) {
     background: var(--dancr-color-success-soft) !important;
