@@ -2,6 +2,22 @@
 .legal-document-shell a, .legal-document-content a, .legal-download a, .legal-contents a { color: var(--dancr-color-icon-location); text-underline-offset: 3px; overflow-wrap: anywhere; }
 .legal-document-nav { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; margin-bottom: 44px; }
 .legal-document-nav a { text-decoration: none; }
+.legal-document-toolbar {
+  position: sticky;
+  top: var(--mydancr-preview-banner-offset, 0px);
+  z-index: 5;
+  padding-block: 8px;
+  margin-bottom: 24px;
+  background: var(--dancr-color-background);
+}
+.legal-document-back { gap: 6px; }
+.legal-document-toolbar ~ article .legal-document-content h2 {
+  scroll-margin-top: calc(var(--mydancr-preview-banner-offset, 0px) + 76px);
+}
+@media (max-width: 480px) {
+  .legal-document-toolbar .legal-document-brand { display: none; }
+  .legal-document-nav.legal-document-toolbar { gap: 8px; margin-bottom: 16px; }
+}
 .legal-document-brand { color: #fff !important; font-size: 26px; font-weight: 800; letter-spacing: -.04em; }
 .legal-document-header { margin-bottom: 24px; }
 .legal-document-header > span { color: var(--dancr-color-icon-location); font-size: 12px; font-weight: 700; letter-spacing: .15em; text-transform: uppercase; }

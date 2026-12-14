@@ -1,15 +1,18 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { loadAgreementComponent } from "./helpers/dancer-agreement-ui.mjs";
 
 const elements = node => React.isValidElement(node) ? [node, ...React.Children.toArray(node.props.children).flatMap(elements)] : [];
+const agreement = JSON.parse(readFileSync(new URL("../src/content/legal/dancer-agreement.json", import.meta.url), "utf8"));
 
 test("the direct agreement page keeps readable terms without an original-document download", () => {
   const Page = loadAgreementComponent("../dancer-agreement/page.tsx").default;
   const html = renderToStaticMarkup(React.createElement(Page));
-  assert.match(html, /MISCELLANEOUS/);
+  assert.ok(html.includes(agreement.html));
+  assert.match(html, /class="legal-document-back"/);
   assert.match(html, /href="\/legal"/);
   assert.doesNotMatch(html, /<footer/);
   assert.doesNotMatch(html, /href="\/(?:privacy(?:\/california)?|dmca)"/);
@@ -39,7 +42,7 @@ function fixture({ fail = false } = {}) {
 test("normal activation opens a dialog without navigation; modified clicks keep the page fallback", () => {
   const f = fixture();
   const link = elements(f.render()).find(node => node.type === "a");
-  assert.equal(link.props.href, "/dancer-agreement");
+  assert.equal(link.props.href, `/dancer-agreement/${agreement.version}`);
   assert.equal(link.props["aria-haspopup"], "dialog");
   assert.equal(link.props.target, undefined);
   let prevented = 0, stopped = 0;
@@ -67,8 +70,8 @@ test("the reader opens modally, loads complete terms without downloads, and rest
   f.render();
   tree = modal.type(modal.props);
   const html = renderToStaticMarkup(tree);
-  assert.match(html, /ELIGIBILITY AND TRUTHFUL IDENTITY/);
-  assert.match(html, /MISCELLANEOUS/);
+  assert.ok(html.includes(agreement.html));
+  assert.doesNotMatch(html, /legal-document-back/);
   assert.doesNotMatch(html, /Download original|download=|\.docx/);
   assert.equal(f.doc.documentElement.style.overflow, "hidden");
   assert.equal(f.counts().opened, 1);

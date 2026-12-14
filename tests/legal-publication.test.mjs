@@ -61,6 +61,46 @@ for (const [route, slug] of documents) {
   });
 }
 
+test("Privacy Policy keeps Back visible and section jumps replace the current history entry", () => {
+  const document = JSON.parse(readFileSync(new URL("../src/content/legal/privacy.json", import.meta.url), "utf8"));
+  const sections = [];
+  const LegalDocument = loadAgreementComponent("LegalDocument.tsx", {}, {
+    "next/link": { default: ({ href, replace, children }) => {
+      if (href.startsWith("#")) sections.push({ href, replace });
+      return React.createElement("a", { href }, children);
+    } },
+  }).default;
+  const html = renderToStaticMarkup(React.createElement(LegalDocument, { document }));
+  assert.match(html, /<nav class="legal-document-nav legal-document-toolbar"[^>]*><a [^>]*href="\/"[^>]*>.*?Back<\/a>/);
+  assert.deepEqual(sections, document.contents.map(({ id }) => ({ href: `#${id}`, replace: true })));
+  const styles = readFileSync(new URL("../app/components/legal-document.css", import.meta.url), "utf8");
+  assert.match(styles, /\.legal-document-toolbar \{[^}]*position: sticky/);
+});
+
+test("legal Back returns to the prior page or closes a separate tab with a home fallback", () => {
+  function activate(length, canGoBack, closeAllowed = false) {
+    const actions = [];
+    const window = {
+      navigation: canGoBack === undefined ? undefined : { canGoBack },
+      history: { length, back: () => actions.push("back") },
+      close() { actions.push("close"); this.closed = closeAllowed; },
+      location: { replace: href => actions.push(href) },
+      setTimeout: callback => callback(),
+    };
+    const Back = loadAgreementComponent("LegalDocumentBack.tsx", { window }).default;
+    const { href, onNavigate } = Back().props;
+    let prevented = false;
+    onNavigate({ preventDefault() { prevented = true; } });
+    if (!prevented) actions.push(href);
+    return actions;
+  }
+  assert.deepEqual(activate(3, true), ["back"]);
+  assert.deepEqual(activate(2, undefined), ["back"]);
+  assert.deepEqual(activate(1, false, true), ["close"]);
+  assert.deepEqual(activate(1, undefined), ["close", "/"]);
+  assert.deepEqual(activate(2, false), ["/"]);
+});
+
 test("legal tables wrap long sources and stack labeled cells on phones", () => {
   const styles = postcss.parse(readFileSync(new URL("../app/components/legal-document.css", import.meta.url), "utf8"));
   styles.walkDecls("white-space", decl => {
