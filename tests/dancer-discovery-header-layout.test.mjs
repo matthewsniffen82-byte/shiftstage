@@ -179,7 +179,7 @@ test("dancer introduction has consistent gaps and no floating baseline-aligned c
   assert.equal(values(head + " > #tabCount").padding, "0");
 });
 
-test("TV shares the directory spacing while its player stays outside the header inset", () => {
+test("The mobile TV header aligns with the feed tabs while the player stays full width", () => {
   const rules = [];
   consistency.walkRules(rule => rules.push(rule));
   const heading = rules.find(rule => rule.selector === "main.stack > section.stack:has(> .discovery-section-head)");
@@ -189,7 +189,14 @@ test("TV shares the directory spacing while its player stays outside the header 
   assert.equal(heading.nodes.find(d => d.prop === "row-gap").value, "var(--dancr-heading-gap)");
   const tv = rules.find(rule => rule.selector.includes("> :is(.tv-section-head, .venue-directory-roster-note)"));
   assert.equal(tv.parent.params, "(max-width: 720px)");
-  assert.match(tv.nodes.find(d => d.prop === "width").value, /var\(--dancr-page-inset\)/);
+  const directory = tv.parent.nodes.find(rule => rule.selector?.endsWith(", #results.venue-card-grid)"));
+  assert.match(directory.selector, /:is\(\.discovery-section-head:not\(\.tv-section-head\),/, "the full-width directory rule must skip TV");
+  assert.equal(directory.nodes.find(d => d.prop === "width").value, "100%");
+  const tabsWidth = liveShell.match(/#homeTvFeeds:not\(\[hidden\]\)\s*\{[^}]*?\bwidth:\s*([^;]+)/)[1];
+  assert.match(tabsWidth, /var\(--dancr-page-inset, 16px\)/);
+  assert.equal(tv.nodes.find(d => d.prop === "width").value, tabsWidth);
+  assert.equal(tv.nodes.find(d => d.prop === "margin-inline").value, "auto");
+  assert.equal(tv.nodes.find(d => d.prop === "padding-inline").value, "0");
   assert.doesNotMatch(tv.selector, /#results|home-tv-feed/);
 });
 

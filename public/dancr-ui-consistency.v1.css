@@ -3974,7 +3974,7 @@ body.dancr-button-system :is(
       margin-inline: var(--dancr-page-inset) !important;
       padding-inline: 0 !important;
     }
-    section.stack:has(> .discovery-section-head) > :is(.discovery-section-head, #results.venue-card-grid) {
+    section.stack:has(> .discovery-section-head) > :is(.discovery-section-head:not(.tv-section-head), #results.venue-card-grid) {
       width: 100% !important;
       margin-inline: 0 !important;
       padding-inline: 0 !important;
@@ -3982,8 +3982,9 @@ body.dancr-button-system :is(
     body:not(.venue-grid-embed) > .app > main.stack > section.stack:has(> .tv-section-head)
       > :is(.tv-section-head, .venue-directory-roster-note) {
       box-sizing: border-box !important;
-      width: min(100%, calc(100vw - 2 * var(--dancr-page-inset))) !important;
+      width: min(100%, calc(100vw - 2 * var(--dancr-page-inset, 16px))) !important;
       margin-inline: auto !important;
+      padding-inline: 0 !important;
     }
     :is(.dashboard-shell, .admin-shell, .vip-dashboard-shell, .pickup-inbox, .ir-shell:not(.ir-embedded)) {
       box-sizing: border-box !important;
