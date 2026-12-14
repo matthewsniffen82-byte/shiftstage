@@ -333,7 +333,16 @@ test("signup restores account choices, form fields and current steps without col
       });
     }
   });
-  assert.equal(important(rules.get("& .auth-account-choice:not(:hover, :active, :focus-visible)"), "background"), "transparent var(--android-glass)");
+  let cards, violetIcons;
+  auth.walkRules(rule => {
+    if (rule.selector.includes("#authOverview > button, #vipInviteOnly")) cards = rule;
+  });
+  shared.walkRules(rule => {
+    if (rule.selectors.includes("& #authPage button.auth-account-choice > .auth-account-choice-icon")) violetIcons = rule;
+  });
+  assert.equal(important(cards, "background"), "var(--dancr-color-surface-card) var(--android-dialog, none)");
+  assert.equal(important(violetIcons, "filter"), 'url("#auth-brand-violet")');
+  assert.equal(important(rules.get("& #vipInviteOnly .auth-account-choice-icon"), "filter"), 'url("#auth-vip-gold")');
   assert.equal(important(rules.get("& .dancer-signup-progress-track > i.active"), "filter"), 'url("#auth-brand-violet")');
   assert.equal(important(rules.get("& .dancer-signup-progress-track > i:not(.active)"), "background"), "var(--android-control)");
   assert.equal(important(rules.get("& #clubStepProgress::-webkit-progress-value"), "filter"), 'url("#auth-brand-violet")');

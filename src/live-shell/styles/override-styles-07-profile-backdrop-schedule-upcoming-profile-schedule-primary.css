@@ -808,12 +808,18 @@
           white-space: nowrap;
         }
 
-        #authPage .auth-vip-invite[open] .auth-account-choice-arrow {
+        #authPage .auth-vip-invite .auth-account-choice-arrow {
           transform: rotate(90deg);
         }
 
+        #authPage .auth-vip-invite[open] .auth-account-choice-arrow {
+          transform: rotate(-90deg);
+        }
+
         #authPage .auth-vip-invite-copy {
-          margin: 10px 14px 4px;
+          margin: 0 16px 16px;
+          padding-top: 12px;
+          border-top: 1px solid var(--dancr-color-border);
           color: var(--dancr-color-text-secondary);
           font-size: 13px;
           line-height: 1.6;

@@ -3832,14 +3832,14 @@ body.dancr-button-system :is(
       border-radius: 14px !important;
     }
     #moreMenuPanel .utility-menu-dashboard,
-    #authPage :is(.auth-entry-tab:not(.active), .auth-account-choice, #authClose) {
+    #authPage :is(.auth-entry-tab:not(.active), #authClose) {
       background: var(--dancr-action-glass) !important;
       border: 1px solid var(--dancr-action-outline) !important;
       box-shadow: none !important;
       color: var(--dancr-color-text-primary) !important;
     }
     #moreMenuPanel .utility-menu-item:is(:hover, :focus-visible, :active),
-    #authPage :is(.auth-entry-tab:not(.active), .auth-account-choice, #authClose):is(:hover, :focus-visible, :active) {
+    #authPage :is(.auth-entry-tab:not(.active), #authClose):is(:hover, :focus-visible, :active) {
       background: var(--dancr-color-control-secondary) !important;
       border-color: var(--dancr-color-brand-primary) !important;
     }
@@ -3851,7 +3851,7 @@ body.dancr-button-system :is(
     }
     #moreMenuPanel .utility-menu-dashboard::after,
     #moreMenuPanel .utility-menu-support .utility-menu-icon,
-    #authPage .auth-account-choice-icon {
+    #authPage button.auth-account-choice > .auth-account-choice-icon {
       color: var(--dancr-color-icon-feature) !important;
       -webkit-text-fill-color: currentColor !important;
     }
@@ -4282,7 +4282,7 @@ body.dancr-button-system :is(
       & :is(.home-tv-feed-venue, .tv-card-venue-line) > svg,
       & #moreMenuPanel .utility-menu-support .utility-menu-icon,
       & #moreMenuPanel .utility-menu-dashboard::after,
-      & #authPage .auth-account-choice-icon,
+      & #authPage button.auth-account-choice > .auth-account-choice-icon,
       & .home-discovery-controls .venue-picker-chevron {
         filter: url("#auth-brand-violet") !important;
       }

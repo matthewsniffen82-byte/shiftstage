@@ -11,7 +11,7 @@ const checkbox = '#authPage .customer-terms-consent input[type="checkbox"]';
 function declarations(selector, sheet = styles) {
   const values = {};
   sheet.walkRules(rule => {
-    if (rule.selector === selector) {
+    if (rule.selectors.includes(selector)) {
       rule.walkDecls(decl => { values[decl.prop] = decl; });
     }
   });
@@ -61,6 +61,22 @@ test('touch focus loses the extra frame while keyboard focus retains a visible o
   assert.equal(keyboard.outline.value, '2px solid #c4b5fd');
   assert.equal(keyboard.outline.important, true);
   assert.equal(keyboard['outline-offset'].value, '3px');
+});
+
+test('account chooser places independent, equal-height choices below the tabs until VIP expands', () => {
+  assert.equal(authRule('#authPage[data-registration="create"] .auth-choice-card').display.value, 'contents');
+  assert.equal(authRule('#authOverview:not(:has(details[open]))')['grid-auto-rows'].value, '1fr');
+  const choice = authRule('& #authPage #authOverview .auth-account-choice');
+  assert.equal(choice['grid-template-columns'].value, '24px minmax(0, 1fr) 14px');
+  assert.equal(choice['min-height'].value, '80px');
+  assert.equal(choice.gap.value, 'var(--dancr-action-gap)');
+  assert.equal(choice.padding.value, '16px');
+  assert.equal(choice['white-space'].value, 'normal');
+  assert.equal(authRule('& #authPage #vipInviteOnly').padding.value, '0');
+  const summary = authRule('& #authPage #vipInviteOnly > summary.auth-account-choice');
+  assert.equal(summary.background.value, 'transparent');
+  assert.equal(summary.border.value, '0');
+  assert.equal(summary['min-height'].value, '78px');
 });
 
 test('guest registration uses three independent sections and a full-width submit action', () => {

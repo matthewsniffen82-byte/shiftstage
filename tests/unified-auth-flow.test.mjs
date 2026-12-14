@@ -51,7 +51,8 @@ test("VIP invitation disclosure retains a keyboard focus indicator and a wrappin
   assert.match(liveApp, /#authPage \.auth-vip-invite > summary \{[^}]*box-sizing: border-box;[^}]*list-style: none;/);
   assert.match(liveApp, /#authPage \.auth-vip-invite > summary:focus-visible \{[^}]*outline: 2px solid #c4b5fd !important;/);
   assert.match(liveApp, /#authPage \.auth-vip-invite-label \{[^}]*display: inline-block;[^}]*font-size: 12px;/);
-  assert.match(liveApp, /#authPage \.auth-vip-invite\[open\] \.auth-account-choice-arrow \{[^}]*transform: rotate\(90deg\);/);
+  assert.match(liveApp, /#authPage \.auth-vip-invite \.auth-account-choice-arrow \{[^}]*transform: rotate\(90deg\);/);
+  assert.match(liveApp, /#authPage \.auth-vip-invite\[open\] \.auth-account-choice-arrow \{[^}]*transform: rotate\(-90deg\);/);
 });
 
 test("guest signup clearly explains private visibility and email confirmation", () => {
