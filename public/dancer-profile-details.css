@@ -814,6 +814,19 @@ html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profil
 }
 
 @layer dancr-palette.circle-controls {
+  /* Paint the whole Back arrow white after Android recolors its strokes.
+     Leave the translucent button and native high-contrast colors alone. */
+  @media screen and (forced-colors: none) {
+    html:is(.is-android, .is-samsung-browser) :is(#profileModal, .public-profile-shell)[data-profile-layout="portrait-details"]
+      :is(#modalClose, .public-profile-close) > svg {
+      --dancr-circle-icon-filter: none;
+      color-scheme: only dark;
+      color: #fff !important;
+      stroke: currentColor !important;
+      filter: brightness(0) invert(1) !important;
+    }
+  }
+
   :is(#profileModal, .public-profile-shell)[data-profile-layout="portrait-details"]
     :is(#goingBtn, .profile-action-going)[aria-pressed="true"] :is(svg, svg path) {
     --dancr-circle-icon-filter: none;

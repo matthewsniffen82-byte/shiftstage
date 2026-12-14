@@ -70,7 +70,7 @@ export async function GET(request: Request, context: { params: Promise<{ slug: s
         <div class="public-profile-shell profile-split-layout" data-profile-layout="portrait-details">
           <div class="profile-featured-column"><img id="venue-profile-photo" class="profile-featured-photo" data-image-state="ready" fetchpriority="high" alt=""></div>
           <header class="profile-titlebar"><div class="profile-titlebar-controls">
-            <button id="venue-profile-back" class="public-profile-close" type="button" aria-label="Back to dancers"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7M5 12h14"/></svg></button>
+            <button id="venue-profile-back" class="public-profile-close" type="button" aria-label="Back to dancers"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 5-7 7 7 7M5 12h14"/></svg></button>
           </div></header>
           <div class="profile-portrait-info"><div class="profile-portrait-copy">
             <div class="profile-titlebar-person">

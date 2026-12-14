@@ -65,6 +65,32 @@ test("Going keeps both the calendar and saved check icon-only between confirmati
   assert.equal(value(check, "--dancr-circle-icon-filter"), "none");
 });
 
+test("the dashboard, public and branded Back arrows match the homepage through the profile handoff", () => {
+  const shell = read("src/live-shell/shell.html");
+  const path = shell.match(/id="modalClose"[^>]*>\s*<svg[^>]*><path d="([^"]+)"/)?.[1];
+  assert.ok(path);
+  const layout = postcss.parse(read("public/dancer-profile-layout.css"));
+  let home;
+  layout.walkRules(/#profileModal\.profile-split-layout #modalClose,.*\) > svg$/, rule => { home = rule; });
+  assert.equal(value(home, "width"), "22px");
+  assert.equal(value(home, "height"), "22px");
+  assert.equal(value(home, "stroke-width"), "1.8");
+  for (const file of ["app/internal/FullProfileDialog.tsx", "app/dancers/[slug]/ProfileNavigationActions.tsx", "app/embed/venues/[slug]/route.ts"]) {
+    const arrow = read(file).match(/class(?:Name)?="public-profile-close"[^]*?<svg([^>]*)>\s*<path d="([^"]+)"/);
+    assert.equal(arrow?.[2], path, file);
+    assert.match(arrow[1], /stroke(?:Width|-width)="1\.8"/);
+    assert.match(arrow[1], /width="22" height="22"/);
+  }
+  const icon = findRule(/:is\(#modalClose, \.public-profile-close\) > svg$/);
+  assert.match(icon.selector, /html:is\(\.is-android, \.is-samsung-browser\)/);
+  assert.match(icon.selector, /:is\(#profileModal, \.public-profile-shell\)\[data-profile-layout="portrait-details"\]/);
+  assert.equal(icon.parent.params, "screen and (forced-colors: none)");
+  assert.equal(icon.parent.parent.params, "dancr-palette.circle-controls");
+  assert.equal(value(icon, "color"), "#fff");
+  assert.equal(value(icon, "filter"), "brightness(0) invert(1)");
+  assert.equal(value(icon, "--dancr-circle-icon-filter"), "none");
+});
+
 test("the portrait menu shares the circular controls and emphasis stays on metric values", () => {
   const menu = findRule(/\.profile-options\[data-compact-menu\] > summary$/);
   assert.equal(menu.parent.params, "dancr-palette.menu-controls");
