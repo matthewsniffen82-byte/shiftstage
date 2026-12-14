@@ -13,6 +13,11 @@ test('signup offers two unchecked optional email choices separate from required 
   assert.doesNotMatch(input,/\b(?:checked|required)(?:\s|=|>)/);
  }
  assert.match(html,/id="customerTermsAccepted"/);
+ const guest=html.match(/<form[^>]*id="authForm"[\s\S]*?<\/form>/)[0];
+ assert.doesNotMatch(guest, /<details\b|aria-controls="customerSignupChoices"/);
+ assert.doesNotMatch(choices, /aria-expanded=|<summary\b/);
+ assert.match(guest,/Your guest account and activity aren’t shown publicly\. We’ll email you a confirmation link\. <a href="\/privacy"/);
+ assert.equal(guest.match(/href="\/privacy"/g).length,1);
  assert.match(choices,/Email is optional/);
  assert.match(choices,/in-app updates from dancers and clubs you follow/);
  assert.ok(choices.indexOf('customerSignupDeliveryNote')<choices.indexOf('customerFollowEmailOptInField'));

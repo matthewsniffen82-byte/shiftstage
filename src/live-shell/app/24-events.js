@@ -327,7 +327,6 @@
     });
 
     document.getElementById("openDancerSignup").addEventListener("click", () => {
-      closeAuthPage();
       openDancerSignupPage();
     });
 
@@ -341,6 +340,9 @@
       submit.textContent = "Creating account…";
       setDancerSignupStatus("");
       try {
+        if (document.getElementById("dancerPassword").value !== document.getElementById("dancerConfirmPassword").value) {
+          throw new Error("Passwords do not match.");
+        }
         const email = document.getElementById("dancerEmail").value.trim();
         const password = document.getElementById("dancerPassword").value;
         const result = await requestAuth({

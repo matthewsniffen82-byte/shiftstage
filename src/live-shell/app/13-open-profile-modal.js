@@ -1127,7 +1127,9 @@
         if (!authPage.classList.contains("show")) return;
         if (usesSoftKeyboardAuthLayout()) {
           resetAuthViewport();
-          const activeTabId = authEntryMode === "create" ? "authCreateTab" : "authSignInTab";
+          const activeTabId = authEntryMode === "create"
+            ? (document.getElementById("authOverview").hidden ? "authPageTitle" : "authCreateTab")
+            : "authSignInTab";
           document.getElementById(activeTabId)?.focus({ preventScroll: true });
           return;
         }
@@ -1159,6 +1161,7 @@
       };
 
       if (scope === "all" || scope === "customer") {
+        document.getElementById("authForm").reset();
         clearValue("customerEmail");
         const emailOptIn = document.getElementById("customerEmailOptIn");
         if (emailOptIn) emailOptIn.checked = false;
@@ -1170,6 +1173,7 @@
       }
 
       if (scope === "all" || scope === "venue") {
+        document.getElementById("venueLoginForm").reset();
         clearValue("venueSignupCode");
         clearValue("venueLoginEmail");
         clearValue("venueLoginPassword");

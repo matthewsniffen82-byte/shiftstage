@@ -75,3 +75,55 @@ test('the native confirmation dialog has an accessible title, instructions and a
   assert.match(dialog, /<form method="dialog">[\s\S]*?autofocus>Got it<\/button>/);
   assert.doesNotMatch(popup, /setTimeout|innerHTML/);
 });
+
+for (const role of ['customer', 'dancer']) {
+  test(role + ' can resend after the countdown or immediately correct the email', () => {
+    const controls = readFileSync('src/live-shell/app/23-events.js', 'utf8');
+    const nodes = {};
+    const node = id => nodes[id] ??= { dataset: {}, addEventListener(name, fn) { this[name] = fn; } };
+    const dialog = node('signupEmailConfirmation');
+    dialog.close = () => { dialog.open = false; };
+    const resend = node('signupResend');
+    const email = node(role + 'Email');
+    const submit = {};
+    let submissions = 0, tick;
+    const form = email.form = submit.form = {
+      id: role === 'customer' ? 'authForm' : 'dancerSignupForm',
+      dataset: {},
+      querySelector: selector => selector.startsWith('input') ? email : submit,
+      requestSubmit(button) { assert.equal(button, submit); submissions++; },
+    };
+    nodes[form.id] = form;
+    email.value = 'first@example.test';
+    email.focus = () => { email.focused = true; };
+    email.select = () => { email.selected = true; };
+    const context = vm.createContext({
+      document: { getElementById: node }, window: { setInterval(fn) { tick = fn; return 1; }, clearInterval() { tick = null; } },
+      confirmationResendTimers: new Map(), authMode: 'signup', setCustomerAuthStatus() {}, setDancerSignupStatus() {},
+    });
+    vm.runInContext(helpers.slice(helpers.indexOf('    function stopConfirmationResendCooldown'), helpers.indexOf('    function openFreshCustomerSignup')), context);
+    vm.runInContext(controls.slice(controls.indexOf('    const signupConfirmation ='), controls.indexOf('    document.querySelectorAll("[data-password-toggle]")')), context);
+    context.startConfirmationResendCooldown(submit);
+    assert.equal(resend.disabled, true);
+    assert.equal(submit.disabled, true);
+    assert.equal(dialog.dataset.formId, form.id);
+    for (let second = 0; second < 59; second++) tick();
+    assert.equal(resend.disabled, true);
+    tick();
+    assert.equal(resend.disabled, false);
+    resend.click();
+    assert.equal(submissions, 1);
+
+    context.startConfirmationResendCooldown(submit);
+    node('signupChangeEmail').click();
+    assert.ok(email.focused && email.selected);
+    email.input();
+    assert.equal(submit.disabled, true);
+    email.value = 'corrected@example.test';
+    email.input();
+    assert.equal(tick, null);
+    assert.equal(submit.disabled, false);
+    assert.equal(submit.textContent, role === 'customer' ? 'Create guest account' : 'Create dancer account');
+    assert.equal(submissions, 1);
+  });
+}

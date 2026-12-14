@@ -106,7 +106,8 @@
     }
 
     function clearDancerSignupFields() {
-      ["dancerLegalName", "dancerStageName", "dancerEmail", "dancerPassword"].forEach((id) => {
+      document.getElementById("dancerSignupForm").reset();
+      ["dancerLegalName", "dancerStageName", "dancerEmail", "dancerPassword", "dancerConfirmPassword"].forEach((id) => {
         const input = document.getElementById(id);
         if (input) input.value = "";
       });
@@ -120,10 +121,22 @@
       if (submit) submit.disabled = false;
     }
 
+    function setRegistrationView(view) {
+      const selected = view !== "signin" && view !== "create";
+      authPage.dataset.registration = view;
+      document.getElementById("authClose").hidden = selected;
+      document.getElementById("authBackToTypes").hidden = !selected;
+      authPage.querySelector(".auth-entry-tabs").hidden = selected;
+      authPage.querySelector(".auth-access-links").hidden = selected;
+      document.getElementById("vipSignInLink").hidden = selected;
+      authPage.scrollTo({ top: 0, behavior: "auto" });
+    }
+
     function setAuthEntryMode(mode) {
       blurFocusedAuthField();
       authEntryMode = mode === "create" ? "create" : "signin";
       const isCreate = authEntryMode === "create";
+      setRegistrationView(authEntryMode);
       const signInTab = document.getElementById("authSignInTab");
       const createTab = document.getElementById("authCreateTab");
       signInTab.classList.toggle("active", !isCreate);
@@ -155,6 +168,7 @@
       document.getElementById("authCreateTab").classList.add("active");
       document.getElementById("authSignInTab").setAttribute("aria-selected", "false");
       document.getElementById("authCreateTab").setAttribute("aria-selected", "true");
+      setRegistrationView("guest");
       document.getElementById("authPageTitle").textContent = "Create guest account";
       document.querySelector(".auth-selected-role").hidden = true;
       document.getElementById("authOverview").hidden = true;
@@ -177,6 +191,7 @@
       document.getElementById("authCreateTab").classList.add("active");
       document.getElementById("authSignInTab").setAttribute("aria-selected", "false");
       document.getElementById("authCreateTab").setAttribute("aria-selected", "true");
+      setRegistrationView("code");
       document.getElementById("authPageTitle").textContent = "Create club account";
       document.querySelector(".auth-selected-role").hidden = true;
       document.getElementById("authOverview").hidden = true;
@@ -199,6 +214,7 @@
       document.getElementById("authCreateTab").classList.add("active");
       document.getElementById("authSignInTab").setAttribute("aria-selected", "false");
       document.getElementById("authCreateTab").setAttribute("aria-selected", "true");
+      setRegistrationView("club");
       document.getElementById("authPageTitle").textContent = "List your club";
       showClubStep(1, false);
       document.querySelector(".auth-selected-role").hidden = true;
@@ -257,6 +273,8 @@
       clearDancerSignupFields();
       dancerSignupPage.classList.add("show");
       dancerSignupPage.setAttribute("aria-hidden", "false");
+      dancerSignupPage.scrollTop = 0;
+      dancerSignupPage.querySelector("h2").focus({ preventScroll: true });
       syncOverlayScrollLock();
     }
 
@@ -414,7 +432,10 @@
       const confirmField = document.getElementById("customerConfirmPasswordField");
       const confirmInput = document.getElementById("customerConfirmPassword");
       if (confirmField) confirmField.hidden = !isSignup;
-      if (confirmInput) confirmInput.required = isSignup;
+      if (confirmInput) {
+        confirmInput.required = isSignup;
+        confirmInput.disabled = !isSignup;
+      }
       document.getElementById("customerSignupNote").hidden = !isSignup;
       document.getElementById("customerTermsField").hidden = !isSignup;
       const termsInput = document.getElementById("customerTermsAccepted");
@@ -428,7 +449,7 @@
       const followEmail = document.getElementById("customerFollowEmailOptIn");
       followEmail.checked = false;
       followEmail.disabled = !isSignup;
-      document.getElementById("customerBackToTypes").hidden = !isSignup;
+      document.getElementById("guestTerms").hidden = !isSignup;
       const vipSignInLink = document.getElementById("vipSignInLink");
       if (vipSignInLink) vipSignInLink.hidden = isSignup;
       const forgotButton = document.getElementById("customerForgotPasswordBtn");
@@ -478,16 +499,25 @@
 
     function startConfirmationResendCooldown(button, readyText = "Resend confirmation email", seconds = 60) {
       stopConfirmationResendCooldown(button, "", false);
+      const resend = document.getElementById("signupResend");
+      const form = button.form;
+      document.getElementById("signupEmailConfirmation").dataset.formId = form.id;
+      const email = form.querySelector('input[type="email"]');
+      form.dataset.confirmationEmail = email.value.trim();
+      resend.disabled = true;
       let remaining = seconds;
       const render = () => {
         button.disabled = true;
         button.textContent = "Confirmation email sent";
+        resend.textContent = "Resend email in " + remaining + "s";
       };
       render();
       const timer = window.setInterval(() => {
         remaining -= 1;
         if (remaining <= 0) {
           stopConfirmationResendCooldown(button, readyText);
+          resend.textContent = readyText;
+          resend.disabled = false;
           return;
         }
         render();

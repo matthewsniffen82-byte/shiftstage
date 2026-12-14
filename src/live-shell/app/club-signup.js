@@ -6,6 +6,16 @@
       }
       document.getElementById("clubStepLabel").textContent = "Step " + step + " of 3 · " + ["Club details", "Authorized contact", "Manager login"][step - 1];
       document.getElementById("clubStepProgress").value = step;
+      if (step === 3) {
+        const value = name => form.elements.namedItem(name).value.trim();
+        const address = [value("streetAddress"), value("city"), value("state") + " " + value("postalCode")].join(", ");
+        document.getElementById("clubReviewListing").textContent = [
+          value("venueName"), address, value("publicPhone"), value("website")
+        ].filter(Boolean).join("\n");
+        document.getElementById("clubReviewContact").textContent = [
+          [value("contactName"), value("contactTitle")].join(" · "), value("contactPhone")
+        ].join("\n");
+      }
       document.getElementById("clubStepBack").hidden = step === 1;
       document.getElementById("venueRequestSubmit").textContent = step === 3 ? "Send club request" : "Continue";
       setVenueRequestStatus("");
@@ -80,6 +90,8 @@
       }
       form.addEventListener("reset", () => {
         clearSuggestions();
+        document.getElementById("clubReviewListing").textContent = "";
+        document.getElementById("clubReviewContact").textContent = "";
         for (const field of form.querySelectorAll("input, select")) field.setCustomValidity("");
       });
       city.addEventListener("change", () => {
@@ -101,6 +113,11 @@
         const parsed = parseClubAddress(street.value, [...city.options]);
         if (parsed) applyAddress(parsed);
       });
+      for (const edit of form.querySelectorAll("[data-edit-step]")) {
+        edit.addEventListener("click", () => {
+          if (!document.getElementById("venueRequestSubmit").disabled) showClubStep(Number(edit.dataset.editStep));
+        });
+      }
       document.getElementById("clubStepBack").addEventListener("click", () => {
         if (!document.getElementById("venueRequestSubmit").disabled) showClubStep(Math.max(1, Number(form.dataset.step) - 1));
       });

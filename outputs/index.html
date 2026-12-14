@@ -42208,7 +42208,8 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
           <button class="dancr-home-back" id="authClose" type="button">
             <span aria-hidden="true">‹</span> Back to MyDancr
           </button>
-          <h2 id="authPageTitle">Sign in</h2>
+          <button class="dancr-home-back" id="authBackToTypes" type="button" hidden><span aria-hidden="true">‹</span> Back to account types</button>
+          <h2 tabindex="-1" id="authPageTitle">Sign in</h2>
         </div>
         <div class="auth-card auth-choice-card">
           <div class="auth-entry-tabs" role="tablist" aria-label="Account access">
@@ -42223,7 +42224,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
               <span class="auth-account-choice-icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24"><path d="M20 21a8 8 0 0 0-16 0"></path><circle cx="12" cy="7" r="4"></circle></svg>
               </span>
-              <span><strong>Guest</strong><small>Save favorites and Club Deals privately.</small></span>
+              <span><strong>Guest</strong><small>Save favorites and Club Deals.</small></span>
               <span class="auth-account-choice-arrow" aria-hidden="true">›</span>
             </button>
             <button class="role-option account-option auth-account-choice" id="openDancerSignup" type="button">
@@ -42237,7 +42238,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
               <span class="auth-account-choice-icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24"><path d="M4 21V6l8-4 8 4v15"></path><path d="M2 21h20"></path><path d="M8 9h2M14 9h2M8 13h2M14 13h2M10 21v-4h4v4"></path></svg>
               </span>
-              <span><strong>Club</strong><small>Apply to list and manage your club.</small></span>
+              <span><strong>Club</strong><small>List and manage your club.</small></span>
               <span class="auth-account-choice-arrow" aria-hidden="true">›</span>
             </button>
             <details class="auth-vip-invite" id="vipInviteOnly">
@@ -42245,7 +42246,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
                 <span class="auth-account-choice-icon" aria-hidden="true">
                   <svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="2"></rect><path d="M8 10V7a4 4 0 0 1 8 0v3"></path></svg>
                 </span>
-                <span><strong>VIP <span class="auth-vip-invite-label">&middot; Invite only</span></strong><small>VIP access is provided by your club.</small></span>
+                <span><strong>VIP <span class="auth-vip-invite-label">&middot; Invite only</span></strong><small>Access by club invitation.</small></span>
                 <span class="auth-account-choice-arrow" aria-hidden="true">›</span>
               </summary>
               <p class="auth-vip-invite-copy">Open the private invitation link sent by your club to set up VIP access. Contact the club if you need an invitation.</p>
@@ -42256,45 +42257,50 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
               <strong id="customerAuthModeLabel">Sign in</strong>
               <span id="customerAuthModeDescription">MyDancr opens the right dashboard automatically.</span>
             </div>
-            <div class="field">
-              <label for="customerEmail">Email</label>
-              <input id="customerEmail" type="email" autocomplete="email" placeholder="you@example.com" required>
-            </div>
-            <div class="field">
-              <label for="customerPassword">Password</label>
-              <div class="password-wrap">
-                <input id="customerPassword" type="password" autocomplete="current-password" placeholder="Enter password" required>
-                <button class="password-toggle" type="button" data-password-toggle="customerPassword" aria-label="Show password" aria-pressed="false">
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"></path><circle cx="12" cy="12" r="3"></circle></svg>
-                </button>
+            <div class="guest-credentials">
+              <div class="field">
+                <label for="customerEmail">Email</label>
+                <input id="customerEmail" type="email" autocomplete="email" placeholder="you@example.com" required>
+              </div>
+              <div class="field">
+                <label for="customerPassword">Password</label>
+                <div class="password-wrap">
+                  <input id="customerPassword" maxlength="1024" type="password" autocomplete="current-password" placeholder="Enter password" required>
+                  <button class="password-toggle" type="button" data-password-toggle="customerPassword" aria-label="Show password" aria-pressed="false">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                  </button>
+                </div>
+              </div>
+              <ul class="field-note" id="customerPasswordRequirements" data-password-requirements="customerPassword" aria-label="Password requirements" style="margin:0;padding-left:20px;line-height:1.6" hidden>
+                <li>6+ characters</li>
+                <li>1 uppercase letter</li>
+                <li>1 number</li>
+                <li>1 symbol (! @ # $)</li>
+              </ul>
+              <div class="auth-help-row">
+                <button class="forgot-password-link" id="customerForgotPasswordBtn" type="button" aria-haspopup="dialog" aria-expanded="false">Forgot password?</button>
+                <button class="forgot-password-link" id="customerForgotLoginBtn" type="button" aria-haspopup="dialog" aria-expanded="false">Forgot email?</button>
+              </div>
+              <div class="field" id="customerConfirmPasswordField" hidden>
+                <label for="customerConfirmPassword">Confirm password</label>
+                <div class="password-wrap">
+                  <input id="customerConfirmPassword" maxlength="1024" type="password" autocomplete="new-password" minlength="6" placeholder="Re-enter password">
+                  <button class="password-toggle" type="button" data-password-toggle="customerConfirmPassword" aria-label="Show confirm password" aria-pressed="false">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                  </button>
+                </div>
               </div>
             </div>
-            <ul class="field-note" id="customerPasswordRequirements" data-password-requirements="customerPassword" aria-label="Password requirements" style="margin:0;padding-left:20px;line-height:1.6" hidden>
-              <li>6+ characters</li>
-              <li>1 uppercase letter</li>
-              <li>1 number</li>
-              <li>1 symbol (! @ # $)</li>
-            </ul>
-            <div class="auth-help-row">
-              <button class="forgot-password-link" id="customerForgotPasswordBtn" type="button" aria-haspopup="dialog" aria-expanded="false">Forgot password?</button>
-              <button class="forgot-password-link" id="customerForgotLoginBtn" type="button" aria-haspopup="dialog" aria-expanded="false">Forgot email?</button>
-            </div>
-            <div class="field" id="customerConfirmPasswordField" hidden>
-              <label for="customerConfirmPassword">Confirm password</label>
-              <div class="password-wrap">
-                <input id="customerConfirmPassword" type="password" autocomplete="new-password" minlength="6" placeholder="Re-enter password">
-                <button class="password-toggle" type="button" data-password-toggle="customerConfirmPassword" aria-label="Show confirm password" aria-pressed="false">
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"></path><circle cx="12" cy="12" r="3"></circle></svg>
-                </button>
+            <section class="guest-terms" id="guestTerms" aria-labelledby="guestTermsHeading" hidden>
+              <h3 id="guestTermsHeading">Privacy &amp; terms</h3>
+              <div class="rule-note auth-signup-note" id="customerSignupNote" hidden>
+                <span class="auth-signup-note-lock" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="2"></rect><path d="M8 10V7a4 4 0 0 1 8 0v3"></path></svg>
+                </span>
+                <span class="auth-signup-note-copy">Your guest account and activity aren’t shown publicly. We’ll email you a confirmation link. <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a></span>
               </div>
-            </div>
-            <div class="rule-note auth-signup-note" id="customerSignupNote" hidden>
-              <span class="auth-signup-note-lock" aria-hidden="true">
-                <svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="2"></rect><path d="M8 10V7a4 4 0 0 1 8 0v3"></path></svg>
-              </span>
-              <span class="auth-signup-note-copy">Your guest account and activity aren’t shown publicly. We’ll email you a confirmation link. <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a></span>
-            </div>
-            <label class="customer-terms-consent" id="customerTermsField" hidden><input id="customerTermsAccepted" type="checkbox" data-terms-version="2026-10-30"><span>I’m 18 or older and agree to the <a href="/terms/user/2026-10-30" target="_blank" rel="noopener">User Terms</a>.</span> <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a></label>
+              <label class="customer-terms-consent" id="customerTermsField" hidden><input id="customerTermsAccepted" type="checkbox" data-terms-version="2026-10-30"><span>I’m 18 or older and agree to the <a href="/terms/user/2026-10-30" target="_blank" rel="noopener">User Terms</a>.</span></label>
+            </section>
             <fieldset id="customerSignupChoices" aria-describedby="customerSignupDeliveryNote" hidden>
               <legend>Optional choices</legend>
               <p class="rule-note" id="customerSignupDeliveryNote">You’ll get in-app updates from dancers and clubs you follow in your dashboard’s <strong>Alerts</strong> tab. Email is optional. Change your email preferences anytime in <strong>Account</strong>.</p>
@@ -42302,7 +42308,6 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
               <label class="customer-terms-consent" id="customerEmailOptInField"><input id="customerEmailOptIn" type="checkbox" data-consent-version="customer-email-v2" disabled><span>Email me MyDancr offers and newsletters.</span></label>
             </fieldset>
             <button class="action-btn" id="authSubmit" type="submit">Sign in</button>
-            <button class="auth-back-to-types" id="customerBackToTypes" type="button" hidden>← Back to account types</button>
             <div class="rule-note auth-status" id="customerAuthStatus" role="status" aria-live="polite" hidden></div>
             <div class="auth-help-row" id="customerSignupHint" hidden>
               <span>New to MyDancr? <button class="forgot-password-link" id="customerCreateAccountFromSignIn" type="button">Create an account</button></span>
@@ -42374,19 +42379,19 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
             </div>
             <button class="ghost auth-join-now venue-join-now" id="venueJoinNowBtn" type="submit" hidden>Create club account</button>
             <p class="rule-note"><a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a></p>
-            <button class="auth-back-to-types" id="venueBackToTypes" type="button">← Back to account types</button>
             <div class="rule-note auth-status" id="venueAuthStatus" role="status" aria-live="polite" aria-atomic="true" hidden></div>
           </form>
           <form class="auth-form venue-request-form" id="venueRequestForm" data-auth-view="venue-request" novalidate hidden>
+            <button class="venue-request-back" id="venueRequestBackBtn" type="button" data-club-step="1">Have an access code? Continue</button>
             <div class="club-steps" tabindex="-1" id="clubStepHeader">
               <strong id="clubStepLabel" aria-live="polite">Step 1 of 3 · Club details</strong>
               <progress id="clubStepProgress" aria-labelledby="clubStepLabel" value="1" max="3"></progress>
             </div>
             <section class="venue-request-section" data-club-step="1" aria-labelledby="venueRequestVenueHeading">
               <div class="venue-request-section-head">
-                <strong id="venueRequestVenueHeading">Get your club on MyDancr</strong>
+                <strong id="venueRequestVenueHeading">Public club details</strong>
               </div>
-              <p>We’ll verify your business, prepare your page, add your logo and set up your Club Deal. You review everything before it goes live.</p>
+              <p>We’ll verify your club and prepare your page. You approve it before it goes live.</p>
               <div class="venue-request-grid">
                 <div class="field wide">
                   <label for="venueRequestCity">Club city</label>
@@ -42397,18 +42402,32 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
                     <option data-state="GA">Atlanta</option>
                     <option data-state="NY">New York</option>
                   </select>
-                  <small>Applications are open in these four cities. <a href="mailto:support@mydancr.com?subject=New%20club%20city">Request another city</a></small>
+                  <small>City missing? <a href="mailto:support@mydancr.com?subject=New%20club%20city">Request another city</a></small>
                 </div>
                 <div class="field wide">
                   <label for="venueRequestName">Club name</label>
                   <input id="venueRequestName" name="venueName" type="text" autocomplete="organization" minlength="2" maxlength="160" required>
                 </div>
                 <div class="field wide">
+                  <label for="venueRequestPublicPhone">Public club phone</label>
+                  <input id="venueRequestPublicPhone" name="publicPhone" type="tel" inputmode="tel" autocomplete="work tel" minlength="7" maxlength="40" required>
+                  <small>Shown to customers on the club page.</small>
+                </div>
+                <div class="field wide">
+                  <label for="venueRequestWebsite">Club website <span aria-hidden="true">·</span> optional</label>
+                  <input id="venueRequestWebsite" name="website" type="text" inputmode="url" autocomplete="url" autocapitalize="none" spellcheck="false" maxlength="320" placeholder="www.yourclub.com">
+                </div>
+              </div>
+            </section>
+            <section class="venue-request-section" data-club-step="1" aria-labelledby="clubAddressHeading">
+              <div class="venue-request-section-head"><strong id="clubAddressHeading">Public address</strong></div>
+              <div class="venue-request-grid">
+                <div class="field wide">
                   <label for="venueRequestAddress">Public street address</label>
-                  <input id="venueRequestAddress" name="streetAddress" type="text" autocomplete="street-address" minlength="5" maxlength="240" placeholder="Street address or paste a full address" required>
-                  <button type="button" class="club-step-secondary" id="clubFindAddress">Suggest address &amp; ZIP</button>
+                  <input id="venueRequestAddress" name="streetAddress" type="text" autocomplete="street-address" minlength="5" maxlength="240" placeholder="Enter or paste address" required>
+                  <button type="button" class="club-step-secondary" id="clubFindAddress">Find address &amp; ZIP</button>
                   <small>Lookup sends only the public street, city and state to the U.S. Census Bureau.</small>
-                  <label class="club-auto-address"><input id="clubSuggestAutomatically" type="checkbox"> Suggest automatically as I type</label>
+                  <label class="club-auto-address"><input id="clubSuggestAutomatically" type="checkbox"> Suggest as I type</label>
                   <div id="clubAddressResults" role="status"></div>
                 </div>
                 <div class="field" id="venueRequestStateField">
@@ -42477,21 +42496,11 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
                   <label for="venueRequestPostalCode">ZIP code</label>
                   <input id="venueRequestPostalCode" name="postalCode" type="text" inputmode="numeric" autocomplete="postal-code" pattern="[0-9]{5}(-[0-9]{4})?" minlength="5" maxlength="10" required>
                 </div>
-                <div class="field wide">
-                  <label for="venueRequestPublicPhone">Public club phone</label>
-                  <input id="venueRequestPublicPhone" name="publicPhone" type="tel" inputmode="tel" autocomplete="work tel" minlength="7" maxlength="40" required>
-                  <small>Shown to customers on the club page.</small>
-                </div>
-                <div class="field">
-                  <label for="venueRequestWebsite">Club website <span aria-hidden="true">·</span> optional</label>
-                  <input id="venueRequestWebsite" name="website" type="text" inputmode="url" autocomplete="url" autocapitalize="none" spellcheck="false" maxlength="320" placeholder="www.yourclub.com">
-                </div>
               </div>
             </section>
             <section class="venue-request-section" data-club-step="2" aria-labelledby="venueRequestContactHeading" hidden>
               <div class="venue-request-section-head">
-                <span>Authorized contact</span>
-                <strong id="venueRequestContactHeading">Who should we contact?</strong>
+                <strong id="venueRequestContactHeading">Private contact details</strong>
               </div>
               <div class="venue-request-grid">
                 <div class="field">
@@ -42517,13 +42526,13 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
               <div class="venue-request-section-head">
                 <strong id="venueRequestLoginHeading">Manager login</strong>
               </div>
-              <p>Confirm your email, then wait for club approval. You’ll use this same login to review your page.</p>
+              <p>Confirm your email, then wait for club approval. Sign in here to review your page before it goes live.</p>
               <div class="venue-request-grid">
                 <div class="field wide">
                   <label for="venueRequestLoginEmail">Email</label>
                   <input id="venueRequestLoginEmail" name="loginEmail" type="email" autocomplete="username" maxlength="254" required>
                 </div>
-                <div class="field">
+                <div class="field wide">
                   <label for="venueRequestPassword">Password</label>
                   <div class="password-wrap">
                     <input id="venueRequestPassword" name="password" type="password" placeholder="Enter password" autocomplete="new-password" minlength="6" maxlength="1024" aria-describedby="venueRequestPasswordHelp" required>
@@ -42532,7 +42541,13 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
                 </button>
                   </div>
                 </div>
-                <div class="field">
+                <ul class="field-note wide" id="venueRequestPasswordHelp" data-password-requirements="venueRequestPassword" aria-label="Password requirements" style="margin:0;padding-left:20px;line-height:1.6">
+                  <li>6+ characters</li>
+                  <li>1 uppercase letter</li>
+                  <li>1 number</li>
+                  <li>1 symbol (! @ # $)</li>
+                </ul>
+                <div class="field wide">
                   <label for="venueRequestConfirmPassword">Confirm password</label>
                   <div class="password-wrap">
                     <input id="venueRequestConfirmPassword" name="confirmPassword" type="password" placeholder="Re-enter password" autocomplete="new-password" minlength="6" maxlength="1024" required>
@@ -42542,12 +42557,17 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
                   </div>
                 </div>
               </div>
-              <ul class="field-note" id="venueRequestPasswordHelp" data-password-requirements="venueRequestPassword" aria-label="Password requirements" style="margin:0;padding-left:20px;line-height:1.6">
-                <li>6+ characters</li>
-                <li>1 uppercase letter</li>
-                <li>1 number</li>
-                <li>1 symbol (! @ # $)</li>
-              </ul>
+            </section>
+            <section class="venue-request-section" data-club-step="3" aria-labelledby="clubReviewHeading" hidden>
+              <div class="venue-request-section-head"><strong id="clubReviewHeading">Review your details</strong></div>
+              <div class="club-review-row">
+                <div><strong>Public listing</strong><p id="clubReviewListing"></p></div>
+                <button type="button" class="club-step-secondary" data-edit-step="1" aria-label="Edit public listing">Edit</button>
+              </div>
+              <div class="club-review-row">
+                <div><strong>Private contact</strong><p id="clubReviewContact"></p></div>
+                <button type="button" class="club-step-secondary" data-edit-step="2" aria-label="Edit private contact">Edit</button>
+              </div>
             </section>
             <label class="venue-request-honeypot" aria-hidden="true">
               Company fax
@@ -42563,8 +42583,6 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
             </div>
             <div class="venue-request-privacy">Only approved public club details appear on your listing. <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a></div>
             <a class="venue-request-back" href="/venue/confirm-email">Need another confirmation email?</a>
-            <button class="venue-request-back" id="venueRequestBackBtn" type="button">Have an access code? Continue</button>
-            <button class="auth-back-to-types" id="venueRequestBackToTypes" type="button">← Back to account types</button>
             <div class="rule-note auth-status" id="venueRequestStatus" role="status" aria-live="polite" aria-atomic="true" hidden></div>
           </form>
           <section class="recovery-popover" id="passwordRecoveryCard" role="dialog" aria-modal="true" aria-labelledby="passwordRecoveryTitle" aria-describedby="passwordRecoveryDescription" data-state="idle" hidden>
@@ -42638,24 +42656,23 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
 
     <section class="page-panel" id="dancerSignupPage" aria-hidden="true">
       <div class="page-inner">
+        <div class="page-head">
+          <button class="dancr-home-back" id="dancerSignupClose" type="button"><span aria-hidden="true">‹</span> Back to account types</button>
+          <h2 tabindex="-1">Create dancer account</h2>
+        </div>
+        <div class="dancer-signup-progress" role="progressbar" aria-label="Dancer signup, step 1 of 3, create account" aria-valuetext="Step 1 of 3. Next, build your profile and verify you’re 18+." aria-valuemin="1" aria-valuemax="3" aria-valuenow="1">
+          <div class="dancer-signup-progress-copy">
+            <span>Step 1 of 3</span>
+            <strong>Next · Build your profile</strong>
+          </div>
+          <div class="dancer-signup-progress-track" aria-hidden="true"><i class="active"></i><i></i><i></i></div>
+        </div>
         <div class="auth-card dancer-signup-card">
-          <div class="page-head">
-            <button class="dancr-home-back" id="dancerSignupClose" type="button">
-              <span aria-hidden="true">‹</span> Back to MyDancr
-            </button>
-            <div>
-              <span class="eyebrow">Dancer signup</span>
-              <h2>Create dancer account</h2>
-            </div>
-          </div>
-          <div class="dancer-signup-progress" role="progressbar" aria-label="Dancer signup, step 1 of 3, create account" aria-valuemin="1" aria-valuemax="3" aria-valuenow="1">
-            <div class="dancer-signup-progress-copy">
-              <span>Step 1 of 3</span>
-              <strong>Create account</strong>
-            </div>
-            <div class="dancer-signup-progress-track" aria-hidden="true"><i class="active"></i><i></i><i></i></div>
-          </div>
           <form class="auth-form" id="dancerSignupForm">
+            <div class="auth-signup-guidance">
+              <p>Confirm your email to build your profile. It stays private until approved. You’ll verify your identity and age before your profile goes live.</p>
+              <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a>
+            </div>
             <input id="dancerStageName" type="hidden" value="">
             <input id="dancerLegalName" type="hidden" value="">
             <input id="dancerCity" type="hidden" value="">
@@ -42678,14 +42695,20 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
                 <li>1 symbol (! @ # $)</li>
               </ul>
             </div>
-            <div class="auth-signup-guidance">
-              <p>Confirm your email to build your profile. It stays private until approved.</p>
-              <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a>
+            <div class="field">
+              <label for="dancerConfirmPassword">Confirm password</label>
+              <div class="password-wrap">
+                <input id="dancerConfirmPassword" type="password" autocomplete="new-password" minlength="6" maxlength="1024" required placeholder="Re-enter password">
+                <button class="password-toggle" type="button" data-password-toggle="dancerConfirmPassword" aria-label="Show confirm password" aria-pressed="false">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                </button>
+              </div>
             </div>
             <button class="action-btn" type="submit">Create dancer account</button>
             <div class="rule-note auth-status" id="dancerSignupStatus" role="status" aria-live="polite" hidden></div>
           </form>
         </div>
+        <button type="button" class="signup-resume" id="dancerResumeSignup">Already started? Sign in to continue</button>
       </div>
     </section>
 
@@ -43343,6 +43366,10 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
             <button class="auth-tab active" id="adminLoginModeBtn" type="button" data-admin-auth-mode="login">Sign in</button>
             <button class="auth-tab" id="adminSignupModeBtn" type="button" data-admin-auth-mode="signup">Create</button>
           </div>
+          <div class="field" id="adminCodeField" hidden>
+            <label for="adminCode">Admin code (required)</label>
+            <input id="adminCode" type="password" autocomplete="one-time-code">
+          </div>
           <div class="field">
             <label for="adminEmail">Admin username</label>
             <input id="adminEmail" type="text" autocomplete="username">
@@ -43370,10 +43397,6 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"></path><circle cx="12" cy="12" r="3"></circle></svg>
               </button>
             </div>
-          </div>
-          <div class="field" id="adminCodeField" hidden>
-            <label for="adminCode">Admin code</label>
-            <input id="adminCode" type="password" autocomplete="one-time-code">
           </div>
           <button class="forgot-password-link" id="adminForgotPasswordBtn" type="button">Forgot password?</button>
           <button class="admin-login" id="adminLoginBtn" type="submit">Sign in</button>
@@ -43879,6 +43902,8 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       <p id="signupEmailConfirmationInstructions">Open the newest MyDancr email and tap <strong>Confirm email</strong> to continue. If you don’t see it, check your spam folder.</p>
       <form method="dialog">
         <button class="action-btn" type="submit" autofocus>Got it</button>
+        <button type="button" id="signupResend" disabled>Resend confirmation email</button>
+        <button type="button" id="signupChangeEmail">Change email</button>
       </form>
     </dialog>
 
@@ -58606,7 +58631,9 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         if (!authPage.classList.contains("show")) return;
         if (usesSoftKeyboardAuthLayout()) {
           resetAuthViewport();
-          const activeTabId = authEntryMode === "create" ? "authCreateTab" : "authSignInTab";
+          const activeTabId = authEntryMode === "create"
+            ? (document.getElementById("authOverview").hidden ? "authPageTitle" : "authCreateTab")
+            : "authSignInTab";
           document.getElementById(activeTabId)?.focus({ preventScroll: true });
           return;
         }
@@ -58638,6 +58665,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       };
 
       if (scope === "all" || scope === "customer") {
+        document.getElementById("authForm").reset();
         clearValue("customerEmail");
         const emailOptIn = document.getElementById("customerEmailOptIn");
         if (emailOptIn) emailOptIn.checked = false;
@@ -58649,6 +58677,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       }
 
       if (scope === "all" || scope === "venue") {
+        document.getElementById("venueLoginForm").reset();
         clearValue("venueSignupCode");
         clearValue("venueLoginEmail");
         clearValue("venueLoginPassword");
@@ -58815,7 +58844,8 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
     }
 
     function clearDancerSignupFields() {
-      ["dancerLegalName", "dancerStageName", "dancerEmail", "dancerPassword"].forEach((id) => {
+      document.getElementById("dancerSignupForm").reset();
+      ["dancerLegalName", "dancerStageName", "dancerEmail", "dancerPassword", "dancerConfirmPassword"].forEach((id) => {
         const input = document.getElementById(id);
         if (input) input.value = "";
       });
@@ -58829,10 +58859,22 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       if (submit) submit.disabled = false;
     }
 
+    function setRegistrationView(view) {
+      const selected = view !== "signin" && view !== "create";
+      authPage.dataset.registration = view;
+      document.getElementById("authClose").hidden = selected;
+      document.getElementById("authBackToTypes").hidden = !selected;
+      authPage.querySelector(".auth-entry-tabs").hidden = selected;
+      authPage.querySelector(".auth-access-links").hidden = selected;
+      document.getElementById("vipSignInLink").hidden = selected;
+      authPage.scrollTo({ top: 0, behavior: "auto" });
+    }
+
     function setAuthEntryMode(mode) {
       blurFocusedAuthField();
       authEntryMode = mode === "create" ? "create" : "signin";
       const isCreate = authEntryMode === "create";
+      setRegistrationView(authEntryMode);
       const signInTab = document.getElementById("authSignInTab");
       const createTab = document.getElementById("authCreateTab");
       signInTab.classList.toggle("active", !isCreate);
@@ -58864,6 +58906,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       document.getElementById("authCreateTab").classList.add("active");
       document.getElementById("authSignInTab").setAttribute("aria-selected", "false");
       document.getElementById("authCreateTab").setAttribute("aria-selected", "true");
+      setRegistrationView("guest");
       document.getElementById("authPageTitle").textContent = "Create guest account";
       document.querySelector(".auth-selected-role").hidden = true;
       document.getElementById("authOverview").hidden = true;
@@ -58886,6 +58929,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       document.getElementById("authCreateTab").classList.add("active");
       document.getElementById("authSignInTab").setAttribute("aria-selected", "false");
       document.getElementById("authCreateTab").setAttribute("aria-selected", "true");
+      setRegistrationView("code");
       document.getElementById("authPageTitle").textContent = "Create club account";
       document.querySelector(".auth-selected-role").hidden = true;
       document.getElementById("authOverview").hidden = true;
@@ -58908,6 +58952,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       document.getElementById("authCreateTab").classList.add("active");
       document.getElementById("authSignInTab").setAttribute("aria-selected", "false");
       document.getElementById("authCreateTab").setAttribute("aria-selected", "true");
+      setRegistrationView("club");
       document.getElementById("authPageTitle").textContent = "List your club";
       showClubStep(1, false);
       document.querySelector(".auth-selected-role").hidden = true;
@@ -58966,6 +59011,8 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       clearDancerSignupFields();
       dancerSignupPage.classList.add("show");
       dancerSignupPage.setAttribute("aria-hidden", "false");
+      dancerSignupPage.scrollTop = 0;
+      dancerSignupPage.querySelector("h2").focus({ preventScroll: true });
       syncOverlayScrollLock();
     }
 
@@ -59123,7 +59170,10 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       const confirmField = document.getElementById("customerConfirmPasswordField");
       const confirmInput = document.getElementById("customerConfirmPassword");
       if (confirmField) confirmField.hidden = !isSignup;
-      if (confirmInput) confirmInput.required = isSignup;
+      if (confirmInput) {
+        confirmInput.required = isSignup;
+        confirmInput.disabled = !isSignup;
+      }
       document.getElementById("customerSignupNote").hidden = !isSignup;
       document.getElementById("customerTermsField").hidden = !isSignup;
       const termsInput = document.getElementById("customerTermsAccepted");
@@ -59137,7 +59187,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       const followEmail = document.getElementById("customerFollowEmailOptIn");
       followEmail.checked = false;
       followEmail.disabled = !isSignup;
-      document.getElementById("customerBackToTypes").hidden = !isSignup;
+      document.getElementById("guestTerms").hidden = !isSignup;
       const vipSignInLink = document.getElementById("vipSignInLink");
       if (vipSignInLink) vipSignInLink.hidden = isSignup;
       const forgotButton = document.getElementById("customerForgotPasswordBtn");
@@ -59187,16 +59237,25 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
 
     function startConfirmationResendCooldown(button, readyText = "Resend confirmation email", seconds = 60) {
       stopConfirmationResendCooldown(button, "", false);
+      const resend = document.getElementById("signupResend");
+      const form = button.form;
+      document.getElementById("signupEmailConfirmation").dataset.formId = form.id;
+      const email = form.querySelector('input[type="email"]');
+      form.dataset.confirmationEmail = email.value.trim();
+      resend.disabled = true;
       let remaining = seconds;
       const render = () => {
         button.disabled = true;
         button.textContent = "Confirmation email sent";
+        resend.textContent = "Resend email in " + remaining + "s";
       };
       render();
       const timer = window.setInterval(() => {
         remaining -= 1;
         if (remaining <= 0) {
           stopConfirmationResendCooldown(button, readyText);
+          resend.textContent = readyText;
+          resend.disabled = false;
           return;
         }
         render();
@@ -68618,7 +68677,18 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       logoutAccount();
     });
     document.getElementById("authClose").addEventListener("click", closeAuthPage);
-    document.getElementById("dancerSignupClose").addEventListener("click", closeDancerSignupPage);
+    document.getElementById("dancerSignupClose").addEventListener("click", () => {
+      closeDancerSignupPage();
+      openAuthPage();
+      setAuthEntryMode("create");
+      document.getElementById("openDancerSignup").focus({ preventScroll: true });
+    });
+    document.getElementById("dancerResumeSignup").addEventListener("click", () => {
+      const email = document.getElementById("dancerEmail").value.trim();
+      closeDancerSignupPage();
+      openAuthRole("dancer");
+      document.getElementById("customerEmail").value = email;
+    });
     document.getElementById("stripeClose").addEventListener("click", closeStripeCheckoutPage);
     document.getElementById("dashboardClose").addEventListener("click", closeDashboard);
     document.getElementById("dancerDashboardClose").addEventListener("click", closeDancerDashboard);
@@ -68891,12 +68961,15 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       openCustomerSignup();
     });
 
-    document.getElementById("customerBackToTypes").addEventListener("click", () => setAuthEntryMode("create"));
-    document.getElementById("venueBackToTypes").addEventListener("click", () => setAuthEntryMode("create"));
+    document.getElementById("authBackToTypes").addEventListener("click", () => {
+      const guest = authPage.dataset.registration === "guest";
+      clearAuthFields(guest ? "customer" : "venue");
+      setAuthEntryMode("create");
+      document.getElementById(guest ? "customerSignupBtn" : "venueSignupBtn").focus({ preventScroll: true });
+    });
     document.getElementById("venueSignupBtn").addEventListener("click", openVenueRequest);
     document.getElementById("venueRequestOpenBtn").addEventListener("click", openVenueRequest);
     document.getElementById("venueRequestBackBtn").addEventListener("click", openVenueSignup);
-    document.getElementById("venueRequestBackToTypes").addEventListener("click", () => setAuthEntryMode("create"));
 
     document.getElementById("customerForgotPasswordBtn").addEventListener("click", () => {
       openPasswordRecovery({
@@ -68976,6 +69049,81 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
     });
     window.addEventListener("pageshow", updatePasswordRequirements);
     updatePasswordRequirements();
+
+    function bindSignupValidation(form) {
+      function feedback(field, message, matched = false) {
+        const parent = field.closest(".field, .customer-terms-consent, .venue-request-consent");
+        if (!parent || !field.id || field.id === "venueRequestState") return;
+        let note = parent.querySelector(".signup-field-feedback");
+        if (!note) {
+          if (!message) return;
+          note = document.createElement("small");
+          note.id = field.id + "Feedback";
+          note.className = "signup-field-feedback";
+          note.setAttribute("role", "status");
+          parent.append(note);
+          const description = field.getAttribute("aria-describedby") || "";
+          field.setAttribute("aria-describedby", (description + " " + note.id).trim());
+        }
+        note.hidden = !message;
+        note.classList.toggle("is-match", matched);
+        note.textContent = message;
+        if (message && !matched) field.setAttribute("aria-invalid", "true");
+        else field.removeAttribute("aria-invalid");
+      }
+
+      const password = form.querySelector('input[autocomplete$="-password"]');
+      const confirm = form.querySelector('input[id$="ConfirmPassword"]');
+      function compare() {
+        const match = password.value === confirm.value;
+        feedback(confirm, !confirm.value ? "" : match ? "Passwords match." : "Passwords do not match.", match);
+      }
+      form.addEventListener("invalid", event => {
+        if (password.autocomplete === "new-password") feedback(event.target, event.target.validationMessage);
+      }, true);
+      form.addEventListener("input", event => {
+        if (password.autocomplete !== "new-password") return;
+        feedback(event.target, "");
+        if (event.target === password || event.target === confirm) compare();
+      });
+      form.addEventListener("reset", () => {
+        delete form.dataset.confirmationEmail;
+        for (const field of form.querySelectorAll("input[aria-describedby], select[aria-describedby], textarea[aria-describedby]")) feedback(field, "");
+      });
+    }
+    for (const id of ["authForm", "dancerSignupForm", "venueLoginForm", "venueRequestForm", "adminLoginForm"]) {
+      bindSignupValidation(document.getElementById(id));
+    }
+
+    const signupConfirmation = document.getElementById("signupEmailConfirmation");
+    function activeSignupForm() {
+      return document.getElementById(signupConfirmation.dataset.formId);
+    }
+    document.getElementById("signupResend").addEventListener("click", () => {
+      const form = activeSignupForm();
+      const submit = form.querySelector('button[type="submit"]');
+      signupConfirmation.close();
+      if (!submit.disabled) form.requestSubmit(submit);
+    });
+    document.getElementById("signupChangeEmail").addEventListener("click", () => {
+      const email = activeSignupForm().querySelector('input[type="email"]');
+      signupConfirmation.close();
+      email.focus();
+      email.select();
+    });
+    for (const role of ["customer", "dancer"]) {
+      const email = document.getElementById(role + "Email");
+      email.addEventListener("input", () => {
+        const form = email.form;
+        if (!form.dataset.confirmationEmail || email.value.trim() === form.dataset.confirmationEmail) return;
+        delete form.dataset.confirmationEmail;
+        if (role === "customer" && authMode !== "signup") return;
+        const label = role === "customer" ? "Create guest account" : "Create dancer account";
+        stopConfirmationResendCooldown(form.querySelector('button[type="submit"]'), label);
+        if (role === "customer") setCustomerAuthStatus("");
+        else setDancerSignupStatus("");
+      });
+    }
 
     document.querySelectorAll("[data-password-toggle]").forEach((button) => {
       button.addEventListener("click", () => {
@@ -69137,6 +69285,16 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       }
       document.getElementById("clubStepLabel").textContent = "Step " + step + " of 3 · " + ["Club details", "Authorized contact", "Manager login"][step - 1];
       document.getElementById("clubStepProgress").value = step;
+      if (step === 3) {
+        const value = name => form.elements.namedItem(name).value.trim();
+        const address = [value("streetAddress"), value("city"), value("state") + " " + value("postalCode")].join(", ");
+        document.getElementById("clubReviewListing").textContent = [
+          value("venueName"), address, value("publicPhone"), value("website")
+        ].filter(Boolean).join("\n");
+        document.getElementById("clubReviewContact").textContent = [
+          [value("contactName"), value("contactTitle")].join(" · "), value("contactPhone")
+        ].join("\n");
+      }
       document.getElementById("clubStepBack").hidden = step === 1;
       document.getElementById("venueRequestSubmit").textContent = step === 3 ? "Send club request" : "Continue";
       setVenueRequestStatus("");
@@ -69211,6 +69369,8 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       }
       form.addEventListener("reset", () => {
         clearSuggestions();
+        document.getElementById("clubReviewListing").textContent = "";
+        document.getElementById("clubReviewContact").textContent = "";
         for (const field of form.querySelectorAll("input, select")) field.setCustomValidity("");
       });
       city.addEventListener("change", () => {
@@ -69232,6 +69392,11 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         const parsed = parseClubAddress(street.value, [...city.options]);
         if (parsed) applyAddress(parsed);
       });
+      for (const edit of form.querySelectorAll("[data-edit-step]")) {
+        edit.addEventListener("click", () => {
+          if (!document.getElementById("venueRequestSubmit").disabled) showClubStep(Number(edit.dataset.editStep));
+        });
+      }
       document.getElementById("clubStepBack").addEventListener("click", () => {
         if (!document.getElementById("venueRequestSubmit").disabled) showClubStep(Math.max(1, Number(form.dataset.step) - 1));
       });
@@ -69599,7 +69764,6 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
     });
 
     document.getElementById("openDancerSignup").addEventListener("click", () => {
-      closeAuthPage();
       openDancerSignupPage();
     });
 
@@ -69613,6 +69777,9 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       submit.textContent = "Creating account…";
       setDancerSignupStatus("");
       try {
+        if (document.getElementById("dancerPassword").value !== document.getElementById("dancerConfirmPassword").value) {
+          throw new Error("Passwords do not match.");
+        }
         const email = document.getElementById("dancerEmail").value.trim();
         const password = document.getElementById("dancerPassword").value;
         const result = await requestAuth({

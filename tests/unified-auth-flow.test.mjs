@@ -26,7 +26,7 @@ test("the public auth surface has one sign-in and three concise signup paths", (
   assert.match(liveApp, /id="customerSignupBtn"[\s\S]*?<strong>Guest<\/strong>/);
   assert.match(liveApp, /id="customerSignupBtn"[\s\S]*?class="auth-account-choice-icon"/);
   assert.doesNotMatch(liveApp, /class="auth-account-choice-number"/);
-  assert.match(liveApp, /Save favorites and Club Deals privately\./);
+  assert.match(liveApp, /Save favorites and Club Deals\./);
   assert.match(liveApp, /id="openDancerSignup"[\s\S]*?<strong>Dancer<\/strong>/);
   assert.match(liveApp, /id="venueSignupBtn"[\s\S]*?<strong>Club<\/strong>/);
   assert.match(liveApp, /function setAuthEntryMode\(mode\)/);
@@ -39,7 +39,7 @@ test("Create account lists VIP below Club as an invitation disclosure, not a sig
   assert.ok(overview.indexOf('id="venueSignupBtn"') < overview.indexOf('id="vipInviteOnly"'));
   assert.match(vip, /<summary class="role-option account-option auth-account-choice">/);
   assert.match(vip, /<strong>VIP <span class="auth-vip-invite-label">&middot; Invite only<\/span><\/strong>/);
-  assert.match(vip, /VIP access is provided by your club\./);
+  assert.match(vip, /Access by club invitation\./);
   assert.match(vip, /Open the private invitation link sent by your club to set up VIP access\./);
   assert.match(vip, /Contact the club if you need an invitation\./);
   assert.doesNotMatch(vip, /<form|<input|<button|href=|\bdisabled\b|\bopen[\s>]/);
@@ -97,7 +97,7 @@ test("confirmation cooldowns begin only after a successful email send", () => {
 });
 
 test("dancer and venue signups explain their real approval requirements", () => {
-  assert.match(liveApp, /class="dancer-signup-progress"[\s\S]*?aria-valuemax="3"[\s\S]*?Step 1 of 3[\s\S]*?Create account/);
+  assert.match(liveApp, /class="dancer-signup-progress"[\s\S]*?aria-valuemax="3"[\s\S]*?Step 1 of 3[\s\S]*?Next · Build your profile/);
   assert.match(liveApp, /Dancer signup, step 1 of 3, create account/);
   assert.match(liveApp, /id="dancerPassword"[^>]*autocomplete="new-password"[^>]*minlength="6"/);
   assert.match(liveApp, /Confirm your email to build your profile\. It stays private until approved\./);

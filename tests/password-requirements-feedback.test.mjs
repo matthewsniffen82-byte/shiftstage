@@ -88,7 +88,13 @@ test('switching to guest signup and back toggles password guidance and recovery 
   for (const mode of ['login', 'signup', 'login']) {
     context.setCustomerAuthMode(mode);
     const signup = mode === 'signup';
-    assert.equal(fields.get('customerPasswordRequirements').hidden, !signup);
+    for (const id of ['customerPasswordRequirements', 'guestTerms', 'customerSignupNote', 'customerTermsField', 'customerSignupChoices']) {
+      assert.equal(fields.get(id).hidden, !signup, id);
+    }
+    for (const id of ['customerFollowEmailOptIn', 'customerEmailOptIn']) {
+      assert.equal(fields.get(id).disabled, !signup, id);
+      assert.equal(fields.get(id).checked, false, id);
+    }
     assert.equal(attributes.get('aria-describedby'), signup ? 'customerPasswordRequirements' : undefined);
     assert.equal(attributes.get('minlength'), signup ? '6' : undefined);
     assert.equal(input.autocomplete, signup ? 'new-password' : 'current-password');

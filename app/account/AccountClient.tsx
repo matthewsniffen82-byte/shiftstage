@@ -3,6 +3,7 @@
 import { CSSProperties, FormEvent, KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { DashboardCloseButton } from "@/app/components/DashboardCloseButton";
+import { PasswordField } from "@/app/components/PasswordField";
 import { PasswordRequirements } from "@/app/components/PasswordRequirements";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
@@ -54,7 +55,6 @@ export default function AccountClient() {
   const [recoveryStatus, setRecoveryStatus] = useState("");
   const [recoveryOutcome, setRecoveryOutcome] = useState<"idle" | "success" | "error">("idle");
   const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [existingSessionRole, setExistingSessionRole] = useState<BrowserSessionRole | null>(null);
   const [nfcAccountContext, setNfcAccountContext] = useState<NfcAccountContext | null>(null);
   const [nfcContextStatus, setNfcContextStatus] = useState<"idle" | "loading" | "ready" | "error">(isNfcAuth ? "loading" : "idle");
@@ -213,7 +213,6 @@ export default function AccountClient() {
     setCity("Las Vegas");
     setStatus("");
     setShowPassword(false);
-    setShowConfirmPassword(false);
     setRecoveryView(null);
     setRecoveryAccountName("");
     setRecoveryCity("Las Vegas");
@@ -283,7 +282,7 @@ export default function AccountClient() {
     const isSessionUnchanged = captureBrowserAuthSessionGuard();
     setStatus("");
 
-    if (mode === "signup" && role === "customer" && password !== confirmPassword) {
+    if (mode === "signup" && password !== confirmPassword) {
       setStatus("Passwords do not match.");
       return;
     }
@@ -525,7 +524,7 @@ export default function AccountClient() {
         </div>
 
         <form className={`account-panel account-panel-${role}${isNfcAuth ? " account-panel-nfc" : ""}`} onSubmit={submit}>
-          {!isCustomerSignup ? (
+          {mode === "login" ? (
             <>
               {isNfcAuth ? (
                 <div className="nfc-dancer-lock"><span aria-hidden="true">✓</span> Dancer account</div>
@@ -541,16 +540,19 @@ export default function AccountClient() {
               )}
 
               <div className="segmented account-auth-tabs" aria-label="Auth mode">
-                <button className={mode === "login" ? "active" : ""} type="button" onClick={() => chooseMode("login")}>
+                <button className="active" type="button" onClick={() => chooseMode("login")}>
                   Sign in
                 </button>
-                <button className={mode === "signup" ? "active" : ""} type="button" onClick={() => chooseMode("signup")}>
+                <button type="button" onClick={() => chooseMode("signup")}>
                   Create account
                 </button>
               </div>
             </>
           ) : null}
 
+          {mode === "signup" && <button className="signup-resume" type="button" disabled={isSubmitting} onClick={() => chooseMode("login")}>
+            Already started? Sign in to continue
+          </button>}
           {mode === "login" ? <p>VIP member? <Link href="/vip">Use VIP sign in</Link>.</p> : null}
 
           {mode === "login" && role === "dancer" && existingSessionRole === "admin" ? (
@@ -593,9 +595,9 @@ export default function AccountClient() {
 
           {isDancerSignup ? (
             <section className="dancer-signup-note" aria-label="Dancer signup">
-              <div className="eyebrow">Step 1 of 3 · Create account</div>
+              <div className="eyebrow">Step 1 of 3 · Next, build your profile</div>
               <div className="signup-track" role="progressbar" aria-label="Dancer signup" aria-valuemin={1} aria-valuemax={3} aria-valuenow={1}><i /><i /><i /></div>
-              <p>{venueNfcToken && "No club request has been sent yet. "}Confirm your email to build your profile. It stays private until approved.</p>
+              <p>{venueNfcToken && "No club request has been sent yet. "}Confirm your email to build your profile. It stays private until approved. You’ll verify your identity and age before your profile goes live.</p>
             </section>
           ) : null}
 
@@ -630,34 +632,11 @@ export default function AccountClient() {
             </span>
           </label>
           <PasswordRequirements password={password} />
-          {mode === "signup" && role === "customer" ? (
-            <label>
-              Confirm password
-              <span className="password-control">
-                <input
-                  type={showConfirmPassword ? "text" : "password"}
-                  autoComplete="new-password"
-                  minLength={6}
-                  maxLength={1024}
-                  placeholder="Re-enter password"
-                  value={confirmPassword}
-                  onChange={(event) => setConfirmPassword(event.target.value)}
-                  required
-                />
-                <button
-                  aria-label={showConfirmPassword ? "Hide confirm password" : "Show confirm password"}
-                  aria-pressed={showConfirmPassword}
-                  type="button"
-                  onClick={() => setShowConfirmPassword((value) => !value)}
-                >
-                  <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
-                    <circle cx="12" cy="12" r="3" />
-                  </svg>
-                </button>
-              </span>
-            </label>
-          ) : null}
+          {mode === "signup" && (
+            <PasswordField label="Confirm password" autoComplete="new-password" minLength={6} maxLength={1024}
+              placeholder="Re-enter password" value={confirmPassword} matchPassword={password}
+              onChange={event => setConfirmPassword(event.target.value)} required />
+          )}
           {mode === "login" ? (
             <div className="auth-help-row">
               <button className="forgot-password" type="button" aria-haspopup="dialog" aria-expanded={recoveryView === "password"} onClick={(event) => openRecovery("password", event)}>

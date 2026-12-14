@@ -276,6 +276,6 @@ test("venue invitation acceptance prevents duplicate and stale submissions", () 
   assert.match(venueInvitationSource, /if \(!mountedRef\.current \|\| controller\.signal\.aborted\) return;/);
   assert.match(venueInvitationSource, /submitAbortRef\.current\?\.abort\(\);/);
   assert.match(venueInvitationSource, /if \(mountedRef\.current && !redirecting\) setIsWorking\(false\);/);
-  assert.match(venueInvitationSource, /disabled=\{isWorking\} role="tab"/);
+  assert.match(venueInvitationSource, /disabled=\{isWorking\} onClick=\{switchMode\}/);
   assert.match(venueInvitationSource, /value=\{password\} disabled=\{isWorking\}/);
 });

@@ -675,7 +675,18 @@
       logoutAccount();
     });
     document.getElementById("authClose").addEventListener("click", closeAuthPage);
-    document.getElementById("dancerSignupClose").addEventListener("click", closeDancerSignupPage);
+    document.getElementById("dancerSignupClose").addEventListener("click", () => {
+      closeDancerSignupPage();
+      openAuthPage();
+      setAuthEntryMode("create");
+      document.getElementById("openDancerSignup").focus({ preventScroll: true });
+    });
+    document.getElementById("dancerResumeSignup").addEventListener("click", () => {
+      const email = document.getElementById("dancerEmail").value.trim();
+      closeDancerSignupPage();
+      openAuthRole("dancer");
+      document.getElementById("customerEmail").value = email;
+    });
     document.getElementById("stripeClose").addEventListener("click", closeStripeCheckoutPage);
     document.getElementById("dashboardClose").addEventListener("click", closeDashboard);
     document.getElementById("dancerDashboardClose").addEventListener("click", closeDancerDashboard);
@@ -948,12 +959,15 @@
       openCustomerSignup();
     });
 
-    document.getElementById("customerBackToTypes").addEventListener("click", () => setAuthEntryMode("create"));
-    document.getElementById("venueBackToTypes").addEventListener("click", () => setAuthEntryMode("create"));
+    document.getElementById("authBackToTypes").addEventListener("click", () => {
+      const guest = authPage.dataset.registration === "guest";
+      clearAuthFields(guest ? "customer" : "venue");
+      setAuthEntryMode("create");
+      document.getElementById(guest ? "customerSignupBtn" : "venueSignupBtn").focus({ preventScroll: true });
+    });
     document.getElementById("venueSignupBtn").addEventListener("click", openVenueRequest);
     document.getElementById("venueRequestOpenBtn").addEventListener("click", openVenueRequest);
     document.getElementById("venueRequestBackBtn").addEventListener("click", openVenueSignup);
-    document.getElementById("venueRequestBackToTypes").addEventListener("click", () => setAuthEntryMode("create"));
 
     document.getElementById("customerForgotPasswordBtn").addEventListener("click", () => {
       openPasswordRecovery({
@@ -1033,6 +1047,81 @@
     });
     window.addEventListener("pageshow", updatePasswordRequirements);
     updatePasswordRequirements();
+
+    function bindSignupValidation(form) {
+      function feedback(field, message, matched = false) {
+        const parent = field.closest(".field, .customer-terms-consent, .venue-request-consent");
+        if (!parent || !field.id || field.id === "venueRequestState") return;
+        let note = parent.querySelector(".signup-field-feedback");
+        if (!note) {
+          if (!message) return;
+          note = document.createElement("small");
+          note.id = field.id + "Feedback";
+          note.className = "signup-field-feedback";
+          note.setAttribute("role", "status");
+          parent.append(note);
+          const description = field.getAttribute("aria-describedby") || "";
+          field.setAttribute("aria-describedby", (description + " " + note.id).trim());
+        }
+        note.hidden = !message;
+        note.classList.toggle("is-match", matched);
+        note.textContent = message;
+        if (message && !matched) field.setAttribute("aria-invalid", "true");
+        else field.removeAttribute("aria-invalid");
+      }
+
+      const password = form.querySelector('input[autocomplete$="-password"]');
+      const confirm = form.querySelector('input[id$="ConfirmPassword"]');
+      function compare() {
+        const match = password.value === confirm.value;
+        feedback(confirm, !confirm.value ? "" : match ? "Passwords match." : "Passwords do not match.", match);
+      }
+      form.addEventListener("invalid", event => {
+        if (password.autocomplete === "new-password") feedback(event.target, event.target.validationMessage);
+      }, true);
+      form.addEventListener("input", event => {
+        if (password.autocomplete !== "new-password") return;
+        feedback(event.target, "");
+        if (event.target === password || event.target === confirm) compare();
+      });
+      form.addEventListener("reset", () => {
+        delete form.dataset.confirmationEmail;
+        for (const field of form.querySelectorAll("input[aria-describedby], select[aria-describedby], textarea[aria-describedby]")) feedback(field, "");
+      });
+    }
+    for (const id of ["authForm", "dancerSignupForm", "venueLoginForm", "venueRequestForm", "adminLoginForm"]) {
+      bindSignupValidation(document.getElementById(id));
+    }
+
+    const signupConfirmation = document.getElementById("signupEmailConfirmation");
+    function activeSignupForm() {
+      return document.getElementById(signupConfirmation.dataset.formId);
+    }
+    document.getElementById("signupResend").addEventListener("click", () => {
+      const form = activeSignupForm();
+      const submit = form.querySelector('button[type="submit"]');
+      signupConfirmation.close();
+      if (!submit.disabled) form.requestSubmit(submit);
+    });
+    document.getElementById("signupChangeEmail").addEventListener("click", () => {
+      const email = activeSignupForm().querySelector('input[type="email"]');
+      signupConfirmation.close();
+      email.focus();
+      email.select();
+    });
+    for (const role of ["customer", "dancer"]) {
+      const email = document.getElementById(role + "Email");
+      email.addEventListener("input", () => {
+        const form = email.form;
+        if (!form.dataset.confirmationEmail || email.value.trim() === form.dataset.confirmationEmail) return;
+        delete form.dataset.confirmationEmail;
+        if (role === "customer" && authMode !== "signup") return;
+        const label = role === "customer" ? "Create guest account" : "Create dancer account";
+        stopConfirmationResendCooldown(form.querySelector('button[type="submit"]'), label);
+        if (role === "customer") setCustomerAuthStatus("");
+        else setDancerSignupStatus("");
+      });
+    }
 
     document.querySelectorAll("[data-password-toggle]").forEach((button) => {
       button.addEventListener("click", () => {

@@ -67,10 +67,14 @@ test('VIP entry uses its own sign-in; account creation is available only from an
   assert.match(entry.html(), /invited VIP account/);
   assert.doesNotMatch(entry.html(), /Create account|Set up your VIP account/); entry.close();
   const invite = entryFixture({ token: 'private-invitation' }); await invite.settle();
-  assert.match(invite.html(), /You’re invited to Velvet Room/); assert.match(invite.html(), /I have an account · Sign in/);
-  assert.match(invite.html(), /I’m new · Create account/); assert.equal(invite.nodes().some(n => n.type === "form"), false);
-  invite.nodes().find(n => n.props.children === "I’m new · Create account").props.onClick(); invite.render();
-  assert.equal(invite.nodes().filter(n => n.type === 'button' && n.props['aria-pressed'] !== undefined).length, 2); invite.close();
+  assert.match(invite.html(), /You’re invited to Velvet Room/); assert.match(invite.html(), /Sign in/);
+  assert.match(invite.html(), /Create VIP account/); assert.equal(invite.nodes().some(n => n.type === "form"), false);
+  invite.nodes().find(n => n.props.children === "Create VIP account").props.onClick(); invite.render();
+  assert.doesNotMatch(invite.html(), /vip-auth-tabs/);
+  assert.match(invite.html(), /Invited email/);
+  invite.nodes().find(n => n.props.children === 'Back to VIP options').props.onClick(); invite.render();
+  assert.match(invite.html(), /Create VIP account/);
+  invite.close();
 });
 
 test('VIP login updates password requirements as typed and hides them on email-only recovery', async () => {
@@ -111,7 +115,7 @@ test('dedicated VIP and invitation sign-in retain their navigation before the da
   for (const token of ['', 'vip_' + 'a'.repeat(48)]) {
     const ui = entryFixture({ token, auth: { account: guest, session: { accessToken: 'vip-session', refreshToken: 'vip-refresh' } } });
     await ui.settle();
-    if (token) { ui.nodes().find(n => n.props.children === 'I have an account · Sign in').props.onClick(); ui.render(); }
+    if (token) { ui.nodes().find(n => n.props.children === 'Sign in').props.onClick(); ui.render(); }
     ui.nodes().find(n => n.type === 'input' && n.props.type === 'email').props.onChange({ target: { value: guest.email } });
     ui.nodes().find(n => n.type === 'password-field').props.onChange({ target: { value: 'Valid1!password' } });
     ui.render();
@@ -127,7 +131,7 @@ test('dedicated VIP and invitation sign-in retain their navigation before the da
 
 test('VIP signup verifies the invited email before collecting any password', async () => {
   const ui = entryFixture({ token: 'private-invitation' }); await ui.settle();
-  ui.nodes().find(n => n.props.children === 'I’m new · Create account').props.onClick(); ui.render();
+  ui.nodes().find(n => n.props.children === 'Create VIP account').props.onClick(); ui.render();
   ui.nodes().find(n => n.type === 'input' && n.props.type === 'email').props.onChange({ target: { value: guest.email } });
   assert.equal(ui.nodes().some(n => n.type === 'password-field'), false); ui.render();
   ui.nodes().find(n => n.type === 'form').props.onSubmit({ preventDefault() {} }); await ui.settle();
@@ -146,7 +150,7 @@ test('VIP signup verifies the invited email before collecting any password', asy
 test('a fresh invitation uses email verification instead of repeating password signup for an existing guest', async () => {
   const ui = entryFixture({ token: 'private-invitation', auth: { ok: false, code: 'SIGN_IN_REQUIRED' }, invitationExpiresAt: null });
   await ui.settle();
-  ui.nodes().find(n => n.props.children === 'I’m new · Create account').props.onClick(); ui.render();
+  ui.nodes().find(n => n.props.children === 'Create VIP account').props.onClick(); ui.render();
   ui.nodes().find(n => n.type === 'input' && n.props.type === 'email').props.onChange({ target: { value: guest.email } });
   ui.nodes().find(n => n.props.type === 'checkbox').props.onChange({ target: { checked: true } }); ui.render();
   ui.nodes().find(n => n.type === 'form').props.onSubmit({ preventDefault() {} }); await ui.settle();
@@ -161,7 +165,7 @@ test('a fresh invitation uses email verification instead of repeating password s
 
 test('VIP email delivery failures keep the verification form available for retry', async () => {
   const ui = entryFixture({ token: 'private-invitation', confirmation: { ok: false, error: 'Email delivery is temporarily unavailable.' } }); await ui.settle();
-  ui.nodes().find(n => n.props.children === 'I’m new · Create account').props.onClick(); ui.render();
+  ui.nodes().find(n => n.props.children === 'Create VIP account').props.onClick(); ui.render();
   ui.nodes().find(n => n.props.type === 'checkbox').props.onChange({ target: { checked: true } }); ui.render();
   ui.nodes().find(n => n.type === 'form').props.onSubmit({ preventDefault() {} }); await ui.settle();
   assert.match(ui.html(), /Confirm your email/); assert.match(ui.html(), /Email delivery is temporarily unavailable/);
@@ -185,9 +189,10 @@ test('invitation choice, sign-in and signup never expose a separate password set
   const token = 'vip_' + 'b'.repeat(48);
   const ui = entryFixture({ token }); await ui.settle();
   assert.doesNotMatch(ui.html(), /Finish password setup|Send password setup link/);
-  ui.nodes().find(n => n.props.children === 'I have an account · Sign in').props.onClick(); ui.render();
+  ui.nodes().find(n => n.props.children === 'Sign in').props.onClick(); ui.render();
   assert.doesNotMatch(ui.html(), /Finish password setup|Send password setup link/);
-  ui.nodes().find(n => n.props.children === 'Create account').props.onClick(); ui.render();
+  ui.nodes().find(n => n.props.children === 'Back to VIP options').props.onClick(); ui.render();
+  ui.nodes().find(n => n.props.children === 'Create VIP account').props.onClick(); ui.render();
   assert.doesNotMatch(ui.html(), /Finish password setup|Send password setup link/);
   assert.match(ui.html(), /Send confirmation link/);
   assert.equal(ui.calls.some(c => c.url === '/api/vip/confirmation' || c.url === '/api/auth'), false);
@@ -210,7 +215,7 @@ test('a delayed account check cannot redirect after the guest signs out', async 
   const ui = entryFixture({ token: 'vip_' + 'a'.repeat(48), session: { accessToken: 'verified-email', account: guest }, request: () => new Promise(done => { resolve = done; }) });
   await ui.settle(); ui.session(null); ui.event('storage', { key: 'session' });
   resolve({ passwordSetupComplete: false }); await ui.settle();
-  assert.deepEqual(ui.navigations, []); assert.match(ui.html(), /I’m new · Create account/); ui.close();
+  assert.deepEqual(ui.navigations, []); assert.match(ui.html(), /Create VIP account/); ui.close();
 });
 
 test('a failed account check can retry without asking for another email', async () => {
@@ -256,9 +261,9 @@ test('VIP acceptance resets when the signed-in account changes', async () => {
 
 test('VIP password recovery asks only for email and uses the password-reset callback', async () => {
   const ui = entryFixture({ token: 'private-invitation', auth: { message: 'Check your email for a reset link.' } }); await ui.settle();
-  ui.nodes().find(n => n.props.children === 'I have an account · Sign in').props.onClick(); ui.render();
+  ui.nodes().find(n => n.props.children === 'Sign in').props.onClick(); ui.render();
   ui.nodes().find(n => n.type === 'input' && n.props.type === 'email').props.onChange({ target: { value: guest.email } });
-  ui.nodes().find(n => n.props?.className === 'vip-text-button').props.onClick(); await ui.settle();
+  ui.nodes().find(n => n.props.children === 'Forgot password?').props.onClick(); await ui.settle();
   assert.match(ui.html(), /send you a link to choose a new password/);
   assert.doesNotMatch(ui.html(), /existing password|Create account/);
   assert.equal(ui.nodes().some(n => n.type === 'password-field'), false);
@@ -292,7 +297,7 @@ test('a delayed VIP lookup cannot show a shortcut after the guest signs out or c
 test('signup shows a dedicated verification step and throttles repeated setup links', async () => {
   const token = 'vip_' + 'a'.repeat(48);
   const ui = entryFixture({ token }); await ui.settle();
-  ui.nodes().find(n => n.props.children === 'I’m new · Create account').props.onClick(); ui.render();
+  ui.nodes().find(n => n.props.children === 'Create VIP account').props.onClick(); ui.render();
   ui.nodes().find(n => n.props.type === 'email').props.onChange({ target: { value: guest.email } });
   ui.nodes().find(n => n.props.type === 'checkbox').props.onChange({ target: { checked: true } }); ui.render();
   ui.nodes().find(n => n.type === 'form').props.onSubmit({ preventDefault() {} }); await ui.settle();

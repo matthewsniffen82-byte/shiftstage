@@ -72,6 +72,7 @@ export default function VenueEmailConfirmation() {
       <h1 id="venue-confirm-title">Check your email</h1>
       <ClubProgress stage="email" />
       <p className="venue-confirm-copy">{savedEmail ? <>{deliveryFailed ? "Confirm your club account email:" : "We sent a confirmation link to"}{" "}<strong>{savedEmail}</strong></> : "Confirm the email used for your club account."}</p>
+      <p className="venue-confirm-copy">After you confirm, MyDancr will review your application. You’ll approve your club page before it goes live.</p>
       <form onSubmit={resend} aria-busy={sending}>
         {ready && !savedEmail ? <div className="field">
           <label htmlFor="confirmation-email">Club account email</label>

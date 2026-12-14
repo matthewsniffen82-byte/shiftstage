@@ -23,6 +23,7 @@ import { DashboardHelpProvider, useDashboardHelpArea } from "../components/dashb
 import { adminHelpContext } from "../../src/lib/dancr/dashboard-help-context";
 import AdminSupportInbox from "./AdminSupportInbox";
 import { AdminAccountLink, type OpenAccount } from "./AdminAccountLink";
+import { PasswordField } from "@/app/components/PasswordField";
 import { PasswordRequirements } from "@/app/components/PasswordRequirements";
 import { DashboardCloseButton } from "@/app/components/DashboardCloseButton";
 import EmailNotificationGuidance from "@/app/components/EmailNotificationGuidance";
@@ -193,6 +194,7 @@ function AdminClientContent() {
   const [mode, setMode] = useState<"login" | "signup">("login");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [adminCode, setAdminCode] = useState("");
   const [state, setState] = useState<AdminState>({});
   const [isLoading, setIsLoading] = useState(true);
@@ -515,8 +517,21 @@ function AdminClientContent() {
     });
   }
 
+  function selectAuthMode(next: "login" | "signup") {
+    if (next === mode) return;
+    setAdminCode("");
+    setPassword("");
+    setConfirmPassword("");
+    setShowPassword(false);
+    setMode(next);
+  }
+
   async function signIn(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (mode === "signup" && password !== confirmPassword) {
+      setState({ authRequired: true, error: "Passwords do not match." });
+      return;
+    }
     const action = beginAuthAction();
     if (!action) return;
     const isSessionUnchanged = captureBrowserAuthSessionGuard();
@@ -605,6 +620,7 @@ function AdminClientContent() {
     browserAccountRef.current = readBrowserAccountIdentity();
     setUsername("");
     setPassword("");
+    setConfirmPassword("");
     setAdminCode("");
     setShowPassword(false);
     setWorkspace("home");
@@ -943,15 +959,31 @@ function AdminClientContent() {
       {isLoading ? (
         <AdminDashboardLoadingState />
       ) : needsSignIn ? (
-        <form className="admin-panel sign-in" onSubmit={signIn}>
+        <form className="admin-panel sign-in" data-registration={mode} onSubmit={signIn}>
           <div className="segmented" aria-label="Admin auth mode">
-            <button className={mode === "login" ? "active" : ""} type="button" disabled={authBusy} onClick={() => setMode("login")}>
+            <button className={mode === "login" ? "active" : ""} type="button" disabled={authBusy} onClick={() => selectAuthMode("login")}>
               Sign in
             </button>
-            <button className={mode === "signup" ? "active" : ""} type="button" disabled={authBusy} onClick={() => setMode("signup")}>
-              Create
+            <button className={mode === "signup" ? "active" : ""} type="button" disabled={authBusy} onClick={() => selectAuthMode("signup")}>
+              Create account
             </button>
           </div>
+          {mode === "signup" ? (
+            <label>
+              Admin code (required)
+              <input
+                type="password"
+                maxLength={256}
+                aria-describedby="admin-code-note"
+                value={adminCode}
+                disabled={authBusy}
+                onChange={(event) => setAdminCode(event.target.value)}
+                autoComplete="one-time-code"
+                required
+              />
+              <small id="admin-code-note">You need a private platform code to create an admin account.</small>
+            </label>
+          ) : null}
           <label>
             Admin username or email
             <input value={username} disabled={authBusy} onChange={(event) => setUsername(event.target.value)} autoComplete="username" required />
@@ -983,19 +1015,11 @@ function AdminClientContent() {
             </span>
           </label>
           <PasswordRequirements password={password} />
-          {mode === "signup" ? (
-            <label>
-              Admin code
-              <input
-                type="password"
-                value={adminCode}
-                disabled={authBusy}
-                onChange={(event) => setAdminCode(event.target.value)}
-                autoComplete="one-time-code"
-                required
-              />
-            </label>
-          ) : null}
+          {mode === "signup" && (
+            <PasswordField label="Confirm password" autoComplete="new-password" minLength={6} required
+              value={confirmPassword} matchPassword={password} disabled={authBusy}
+              onChange={event => setConfirmPassword(event.target.value)} />
+          )}
           {mode === "login" ? (
             <button className="forgot-password" type="button" onClick={sendPasswordReset} disabled={authBusy}>
               {isResettingPassword ? "Sending reset email..." : "Forgot password?"}

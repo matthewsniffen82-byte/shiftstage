@@ -42,7 +42,10 @@ test('Continue validates each step, preserves previous fields and only submits o
     closest(){return this;}, reportValidity(){this.reported=true;} }));
   const form = { dataset:{step:'1'}, querySelectorAll:()=>fields,
     elements:{ city:{ value:'Miami', selectedOptions:[cities[1]], setCustomValidity(){} }, state:{value:'FL'} } };
-  const ids = {venueRequestForm:form,clubStepLabel:{},clubStepProgress:{},clubStepBack:{},venueRequestSubmit:{},
+  const values = {venueName:'<b>Club</b>', streetAddress:'12 Main St', city:'Miami', state:'FL', postalCode:'33101',
+    publicPhone:'555 555 0123', website:'', contactName:'Jane', contactTitle:'Owner', contactPhone:'555 555 0111', password:'secret'};
+  form.elements.namedItem = name => ({value:values[name]});
+  const ids = {venueRequestForm:form,clubReviewListing:{},clubReviewContact:{},clubStepLabel:{},clubStepProgress:{},clubStepBack:{},venueRequestSubmit:{},
     clubStepHeader:{focus(){},scrollIntoView(){}}};
   const ctx={document:{getElementById:id=>ids[id]},setVenueRequestStatus(){}};
   vm.runInNewContext(signup,ctx);
@@ -54,6 +57,12 @@ test('Continue validates each step, preserves previous fields and only submits o
     assert.equal(form.dataset.step,String(Math.min(i+2,3)));
   }
   assert.equal(ids.venueRequestSubmit.textContent,'Send club request');
+  assert.equal(ids.clubReviewListing.textContent, '<b>Club</b>\n12 Main St, Miami, FL 33101\n555 555 0123');
+  assert.equal(ids.clubReviewContact.textContent, 'Jane · Owner\n555 555 0111');
+  ctx.showClubStep(1);
+  values.venueName = 'Updated';
+  ctx.showClubStep(3);
+  assert.match(ids.clubReviewListing.textContent, /^Updated/);
   fields[0].validity.valid=false;
   assert.equal(ctx.advanceClubSignup(form),false);
   assert.equal(form.dataset.step,'1');

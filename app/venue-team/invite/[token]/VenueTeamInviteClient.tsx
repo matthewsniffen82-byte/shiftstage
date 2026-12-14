@@ -3,6 +3,7 @@ import { PasswordRequirements } from "@/app/components/PasswordRequirements";
 import { PasswordField } from "@/app/components/PasswordField";
 
 import Link from "next/link";
+import { VENUE_TEAM_ROLE_DESCRIPTIONS } from "@/src/lib/dancr/venue-team-role-descriptions";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { captureBrowserAuthSessionGuard, persistBrowserAuthSession } from "@/src/lib/dancr/browser-session";
 
@@ -18,6 +19,7 @@ export default function VenueTeamInviteClient({ token }: { token: string }) {
   const [invitation, setInvitation] = useState<Invitation | null>(null);
   const [mode, setMode] = useState<"login" | "signup">("signup");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [status, setStatus] = useState("Checking invitation…");
   const [isWorking, setIsWorking] = useState(false);
   const mountedRef = useRef(false);
@@ -39,6 +41,7 @@ export default function VenueTeamInviteClient({ token }: { token: string }) {
     submitInFlightRef.current = false;
     setInvitation(null);
     setPassword("");
+    setConfirmPassword("");
     setIsWorking(false);
     setStatus("Checking invitation…");
     const controller = new AbortController();
@@ -51,7 +54,7 @@ export default function VenueTeamInviteClient({ token }: { token: string }) {
         if (controller.signal.aborted) return;
         if (!response.ok || !data.ok) throw new Error(data.error || "Unable to open this invitation.");
         setInvitation(data.invitation);
-        if (data.invitation.accepted) setMode("login");
+        setMode(data.invitation.accepted ? "login" : "signup");
         setStatus("");
       })
       .catch((error) => {
@@ -64,6 +67,10 @@ export default function VenueTeamInviteClient({ token }: { token: string }) {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!invitation || submitInFlightRef.current) return;
+    if (mode === "signup" && password !== confirmPassword) {
+      setStatus("Passwords do not match.");
+      return;
+    }
     const isSessionUnchanged = captureBrowserAuthSessionGuard();
     const controller = new AbortController();
     submitAbortRef.current?.abort();
@@ -114,32 +121,51 @@ export default function VenueTeamInviteClient({ token }: { token: string }) {
     }
   }
 
+  const access = invitation && VENUE_TEAM_ROLE_DESCRIPTIONS[invitation.role];
+  function switchMode() {
+    setMode(mode === "signup" ? "login" : "signup");
+    setPassword("");
+    setConfirmPassword("");
+    setStatus("");
+  }
+
   return (
     <main className="account-shell venue-team-invite-shell">
       <div className="page-inner">
+        <header className="page-head">
+          <Link className="dancr-home-back" href="/"><span aria-hidden="true">‹</span> Back to MyDancr</Link>
+          <h1 id="venue-team-title">Join your club team</h1>
+        </header>
+        {invitation && access && (
+          <section className="venue-team-context" aria-labelledby="venue-team-club">
+            <span className="eyebrow">{access.label} invitation</span>
+            <h2 id="venue-team-club">{invitation.venue.name}</h2>
+            <span>{[invitation.venue.city, invitation.venue.state].filter(Boolean).join(", ")}</span>
+            <p><strong>What you can view</strong>{access.view}</p>
+            <p><strong>What you can manage</strong>{access.actions}</p>
+          </section>
+        )}
         <section className="account-entry-card account-panel auth-card auth-choice-card venue-team-invite-card" aria-labelledby="venue-team-title">
-          <header className="page-head">
-            <Link className="dancr-home-back" href="/"><span aria-hidden="true">‹</span> Back to MyDancr</Link>
-            <div><h1 id="venue-team-title">{invitation ? mode === "signup" ? "Create account" : "Sign in" : "Team invitation"}</h1></div>
-          </header>
           {invitation ? (
             <>
-              <div className="account-auth-tabs" role="tablist" aria-label="Account access">
-                <button id="venue-team-login" aria-controls="venue-team-form" aria-selected={mode === "login"} className={mode === "login" ? "active" : ""} disabled={isWorking} role="tab" type="button" onClick={() => setMode("login")}>Sign in</button>
-                <button id="venue-team-signup" aria-controls="venue-team-form" aria-selected={mode === "signup"} className={mode === "signup" ? "active" : ""} disabled={isWorking} role="tab" type="button" onClick={() => setMode("signup")}>Create account</button>
-              </div>
-              <div className="auth-selected-role venue-team-context">
-                <span>{invitation.role === "manager" ? "Manager" : "Staff"} invitation · {invitation.venue.name}, {invitation.venue.city}{invitation.venue.state ? `, ${invitation.venue.state}` : ""}.</span>
-              </div>
-              <form className="auth-form" id="venue-team-form" role="tabpanel" aria-labelledby={`venue-team-${mode}`} aria-busy={isWorking} onSubmit={submit}>
+              <h2 id="venue-team-form-title">{mode === "signup" ? "Create team account" : "Sign in"}</h2>
+              <form className="auth-form" id="venue-team-form" aria-labelledby="venue-team-form-title" aria-busy={isWorking} onSubmit={submit}>
                 <div className="field"><label htmlFor="venue-team-email">Email</label><input id="venue-team-email" name="email" value={invitation.email} readOnly type="email" autoComplete="username" /></div>
                 <PasswordField key={mode} id="venue-team-password" name="password" label="Password" value={password} disabled={isWorking} onChange={(event) => setPassword(event.target.value)} minLength={mode === "signup" ? 6 : undefined} required autoComplete={mode === "signup" ? "new-password" : "current-password"} />
                 <PasswordRequirements password={password} />
+                {mode === "signup" && (
+                  <PasswordField label="Confirm password" autoComplete="new-password" minLength={6} required
+                    value={confirmPassword} matchPassword={password} disabled={isWorking}
+                    onChange={event => setConfirmPassword(event.target.value)} />
+                )}
                 {status ? <p className="status venue-team-status" role="status">{status}</p> : null}
                 <button className="venue-team-primary" data-sign-in-action={mode === "login" || undefined} aria-busy={isWorking} disabled={isWorking} type="submit">
                   {isWorking ? "Please wait…" : mode === "signup" ? "Create account and join" : "Sign in and join"}
                 </button>
               </form>
+              {!invitation.accepted && <button type="button" className="signup-resume" disabled={isWorking} onClick={switchMode}>
+                {mode === "signup" ? "Already have a club account? Sign in" : "Create a team account"}
+              </button>}
               <small>{invitation.expiresAt ? `Invitation expires ${new Date(invitation.expiresAt).toLocaleString()}.` : "This invitation stays available until you join the team, unless it is revoked or replaced."}</small>
             </>
           ) : (

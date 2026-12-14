@@ -345,7 +345,6 @@ body.dancr-button-system #authPage .auth-vip-entry { color: #ddc396; }
 body.dancr-button-system #authPage .auth-admin-entry { color: var(--dancr-color-text-secondary); }
 body.dancr-button-system #authPage .auth-access-links a:hover { text-decoration: underline; text-underline-offset: 3px; }
 body.dancr-button-system #authPage .auth-access-links a:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
-body.dancr-button-system #authPage:has(#authForm[hidden]) .auth-vip-entry,
 body.dancr-button-system #authPage.venue-request-succeeded .auth-access-links { display: none !important; }
 body.dancr-button-system .vip-auth-shell .vip-container { max-width: 500px; }
 body.dancr-button-system .vip-auth-shell .vip-header { padding: 0 0 4px; border: 0; }
@@ -375,9 +374,6 @@ body.dancr-button-system .vip-auth-shell .vip-primary {
   border-radius: 12px !important; background: linear-gradient(110deg, #6d28ff, #6d28d9) !important;
   color: #fff !important; font-size: 14px !important; font-weight: 700 !important; box-shadow: var(--dancr-shadow-brand-control) !important;
 }
-body.dancr-button-system .vip-auth-shell .vip-auth-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; padding: 0; margin-bottom: 14px; border-radius: 12px; background: #08080c; }
-body.dancr-button-system .vip-auth-shell .vip-auth-tabs button { min-height: 44px !important; padding: 8px; border: 1px solid transparent !important; border-radius: 11px !important; color: #d0d2dc !important; background: transparent !important; box-shadow: none !important; font-size: 14px; font-weight: 600; }
-body.dancr-button-system .vip-auth-shell .vip-auth-tabs button[aria-pressed=true] { border-color: #745696 !important; background: #160e24 !important; color: #fff !important; }
 body.dancr-button-system .vip-auth-shell .vip-footer { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 0; padding: 0 4px; border: 0; }
 body.dancr-button-system .vip-auth-shell .vip-footer a { display: inline-flex; align-items: center; min-height: 44px; }
 
@@ -611,6 +607,147 @@ html body.dancr-button-system :is(
   content: none !important;
 }
 
+/* The sign-in card stays intact. Registration uses the page background between groups. */
+#authPage:not([data-registration="guest"]) #authForm .guest-credentials { display: contents; }
+@layer dancr-palette.auth {
+  body.dancr-button-system {
+    & :is(#authPage[data-registration]:not([data-registration="signin"]), #dancerSignupPage, .vip-auth-shell, .account-shell,
+      .venue-confirm-page, .reset-page:has(.vip-setup-consent), .admin-shell:has(.sign-in[data-registration="signup"])) {
+      background: var(--dancr-color-background) var(--android-base, none) !important;
+    }
+    & #authPage[data-registration]:not([data-registration="signin"]) .auth-choice-card {
+      background: transparent !important;
+      box-shadow: none !important;
+      padding: 0 !important;
+      border: 0 !important;
+    }
+    & #authPage [hidden], & #dancerSignupPage [hidden] { display: none !important; }
+    & :is(#authOverview, #dancerSignupPage .page-inner, .venue-team-invite-shell .page-inner, .vip-auth-shell .vip-container,
+      #authPage[data-registration="guest"] #authForm, #venueRequestForm, #venueLoginForm) {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--dancr-content-gap) !important;
+    }
+    & :is(#authOverview .auth-account-choice, #authPage[data-registration="guest"] .guest-credentials,
+      #guestTerms, #customerSignupChoices, #dancerSignupPage .dancer-signup-card,
+      #venueRequestForm .venue-request-section, #venueSignupCodeStep, #venueAccountFields,
+      .venue-team-context, .venue-team-invite-card, .account-panel-nfc, .vip-auth-shell .vip-entry-card,
+      .reset-card:has(.vip-setup-consent), .admin-panel.sign-in[data-registration="signup"], .venue-confirm-card) {
+      box-sizing: border-box;
+      min-width: 0;
+      padding: var(--dancr-card-padding) !important;
+      border-radius: 16px !important;
+      border: 1px solid rgb(255 255 255 / 14%) !important;
+      background: var(--dancr-color-surface-card) var(--android-dialog, none) !important;
+      box-shadow: none !important;
+      gap: var(--dancr-content-gap) !important;
+      overflow-wrap: anywhere;
+    }
+    & #authOverview .auth-account-choice {
+      grid-template-columns: 32px minmax(0, 1fr) auto;
+      text-align: left !important;
+      min-height: 80px !important;
+      white-space: normal !important;
+      &:is(:hover, :active, :focus-visible) { border-color: var(--dancr-color-brand-primary) !important; }
+      & strong { font-size: 16px !important; }
+      & small { font-size: 13px !important; line-height: 1.4 !important; color: var(--dancr-color-text-secondary) !important; }
+    }
+    & #vipInviteOnly :is(.auth-account-choice-icon, .auth-vip-invite-label),
+    & .vip-auth-shell .vip-eyebrow, & .reset-card:has(.vip-setup-consent) .reset-brand {
+      color: #ddc396 !important;
+      -webkit-text-fill-color: currentColor !important;
+      filter: none !important;
+    }
+    & :is(#authPage[data-registration="guest"] .guest-credentials, #guestTerms:not([hidden]), .venue-team-context,
+      .vip-auth-shell .vip-container) { display: grid !important; grid-template-columns: minmax(0, 1fr); }
+    & :is(#guestTerms h3, #customerSignupChoices legend, .venue-team-context h2, .venue-team-invite-card h2) {
+      margin: 0;
+      font: 600 16px/1.4 var(--font-ui, system-ui) !important;
+      color: var(--dancr-color-text-primary) !important;
+      letter-spacing: normal !important;
+      text-transform: none !important;
+    }
+    & #customerSignupChoices legend { float: left; padding: 0 !important; margin-bottom: 12px !important; }
+    & #customerSignupDeliveryNote { clear: both; margin: 0 0 12px !important; }
+    & #customerSignupChoices .customer-terms-consent { margin: 0 !important; }
+    & #customerSignupChoices .customer-terms-consent + .customer-terms-consent { margin-top: 8px !important; }
+    & #authPage #customerSignupNote { background: transparent !important; padding: 0 !important; }
+    & :is(#customerSignupNote .auth-signup-note-copy, #customerSignupDeliveryNote, .venue-team-context,
+      .venue-team-invite-card small, .club-review-row p, #admin-code-note, .auth-signup-guidance p) {
+      color: var(--dancr-color-text-secondary) !important;
+      font-size: 14px !important;
+      line-height: 1.5 !important;
+      font-weight: 400;
+    }
+    & :is(#dancerSignupPage .page-head h2, .venue-team-invite-shell .page-head h1, .vip-auth-shell .vip-hero h1) {
+      margin: 0;
+      font-size: clamp(28px, 7.5vw, 32px) !important;
+      line-height: 1.25 !important;
+    }
+    & #dancerSignupPage .page-inner { display: grid; align-content: start; }
+    & #dancerSignupPage .page-head { display: grid; gap: 4px !important; padding-bottom: 0 !important; }
+    & #dancerSignupPage .dancer-signup-progress { margin: 0 !important; padding: 0 !important; border-bottom: 0 !important; }
+    & #dancerSignupPage .dancer-signup-progress-track i { height: 6px !important; }
+    & :is(.signup-resume, #venueRequestForm #venueRequestBackBtn) {
+      width: 100%;
+      min-height: 44px !important;
+      padding: 8px !important;
+      background: transparent !important;
+      border: 0 !important;
+      box-shadow: none !important;
+      color: var(--dancr-color-text-secondary) !important;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      white-space: normal;
+      cursor: pointer;
+    }
+    & :is(#authPage[data-registration="guest"], #venueRequestForm, #venueLoginForm, #dancerSignupPage,
+      .account-panel-nfc, .vip-auth-shell, .venue-team-invite-card, .admin-panel.sign-in[data-registration="signup"],
+      .reset-card:has(.vip-setup-consent), .venue-confirm-card) {
+      & label:not(.customer-terms-consent, .club-auto-address, .venue-request-consent, .vip-terms-consent, .vip-setup-consent) {
+        color: var(--dancr-color-text-primary) !important;
+        font-size: 14px !important;
+      }
+      & :is(input:not([type="checkbox"], [type="radio"], [type="hidden"]), select, textarea, #venueRequestStateButton) {
+        min-height: 44px !important;
+        font-size: 16px !important;
+        &:not(:focus, :user-invalid, [aria-invalid="true"]) { border-color: var(--dancr-action-outline) !important; }
+      }
+    }
+    & :is(#venueRequestForm .field-note.wide, #venueRequestForm .wide) { grid-column: 1 / -1; }
+    & #venueRequestForm .venue-request-section > p { margin: 0; }
+    & .club-review-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: start;
+      gap: 12px;
+      & p { margin: 4px 0 0; white-space: pre-line; }
+    }
+    & .venue-team-context { gap: 8px !important; }
+    & .venue-team-context p { margin: 0; }
+    & .venue-team-context strong { display: block; color: var(--dancr-color-text-primary); }
+    & .vip-auth-shell :is(.vip-hero, .vip-entry-card, .vip-entry-content > h2, .vip-account-choice > p) { margin: 0; }
+    & .vip-auth-shell .vip-hero strong { overflow-wrap: anywhere; }
+    & .vip-auth-shell .vip-account-choice > button { min-height: 48px !important; width: 100%; }
+    & .vip-auth-shell .vip-terms-consent > input { width: 22px !important; min-height: 22px !important; padding: 0 !important; }
+    & .signup-field-feedback {
+      font: 500 13px/1.45 var(--font-ui, system-ui) !important;
+      color: var(--dancr-color-danger) !important;
+      &.is-match { color: var(--dancr-color-success) !important; }
+    }
+    & :is(.customer-terms-consent, .venue-request-consent):has(.signup-field-feedback:not([hidden])) {
+      display: grid !important;
+      grid-template-columns: auto minmax(0, 1fr);
+      & .signup-field-feedback { grid-column: 2; }
+    }
+    & #signupEmailConfirmation form { display: grid; gap: 8px; }
+    & #signupEmailConfirmation :is(#signupResend, #signupChangeEmail) {
+      background: transparent !important;
+      color: var(--dancr-color-text-primary) !important;
+      &:disabled { color: var(--dancr-color-text-secondary) !important; }
+    }
+  }
+}
+
 /* Account selection, guest and dancer signup, and the three club steps
    use the same surfaces on dimmed Android as on the other devices. */
 @media screen and (forced-colors: none) {
@@ -618,8 +755,7 @@ html body.dancr-button-system :is(
     html[data-android-dimmed] body.dancr-button-system :is(
       #authPage:has(#authCreateTab.active), #dancerSignupPage, .account-shell
     ) {
-      & :is(.auth-choice-card, .dancer-signup-card, .account-entry-card, .account-panel-nfc,
-        .auth-signup-note, .venue-request-section, .signup-benefits) {
+      & :is(.dancer-signup-card, .account-entry-card, .account-panel-nfc, .signup-benefits) {
         background-image: var(--android-dialog) !important;
       }
       & :is(.auth-entry-tab, .account-auth-tabs button):not(.active),
@@ -744,7 +880,10 @@ html body.dancr-button-system :is(
     .account-shell :is(.submit, .continue-signup),
     .account-shell .account-auth-tabs button.active,
     button[type="submit"][data-sign-in-action],
-    .vip-auth > form > button.vip-primary[type="submit"]
+    .vip-auth > form > button.vip-primary[type="submit"],
+    .vip-account-choice .vip-primary, .vip-email-step .vip-primary,
+    .admin-panel.sign-in[data-registration="signup"] > button[type="submit"],
+    .venue-team-invite-shell .venue-team-primary, #venueCodeVerifyBtn
   ):is(:enabled:not([aria-disabled="true"], [aria-busy="true"]), button[type="submit"][aria-busy="true"]) {
     @media screen and (forced-colors: none) {
       position: relative !important;

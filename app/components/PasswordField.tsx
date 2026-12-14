@@ -2,17 +2,21 @@
 
 import { useId, useState, type InputHTMLAttributes } from "react";
 
-type PasswordFieldProps = Omit<InputHTMLAttributes<HTMLInputElement>, "type"> & { label: string };
+type PasswordFieldProps = Omit<InputHTMLAttributes<HTMLInputElement>, "type"> & { label: string; matchPassword?: string };
 
-export function PasswordField({ label, id, disabled, ...props }: PasswordFieldProps) {
+export function PasswordField({ label, id, disabled, matchPassword, ...props }: PasswordFieldProps) {
   const generatedId = useId();
   const inputId = id || generatedId;
   const [visible, setVisible] = useState(false);
 
+  const comparing = matchPassword !== undefined && Boolean(props.value);
+  const matches = props.value === matchPassword;
+  const describedBy = [props["aria-describedby"], comparing && inputId + "-feedback"].filter(Boolean).join(" ") || undefined;
+
   return <div className="dancr-password-field">
     <label htmlFor={inputId}>{label}</label>
     <span className="dancr-password-input">
-      <input {...props} id={inputId} type={visible ? "text" : "password"} disabled={disabled} autoCapitalize="none" spellCheck={false} />
+      <input {...props} aria-describedby={describedBy} aria-invalid={comparing && !matches ? true : props["aria-invalid"]} id={inputId} type={visible ? "text" : "password"} disabled={disabled} autoCapitalize="none" spellCheck={false} />
       <button type="button" className="dancr-password-toggle" disabled={disabled}
         aria-label={`${visible ? "Hide" : "Show"} ${label.toLowerCase()}`} aria-pressed={visible} aria-controls={inputId}
         onClick={() => setVisible(value => !value)}>
@@ -23,6 +27,9 @@ export function PasswordField({ label, id, disabled, ...props }: PasswordFieldPr
         </svg>
       </button>
     </span>
+    {matchPassword !== undefined && <small id={inputId + "-feedback"} role="status" className={matches ? "signup-field-feedback is-match" : "signup-field-feedback"} hidden={!comparing}>
+      {comparing && (matches ? "Passwords match." : "Passwords do not match.")}
+    </small>}
     <style>{`
       .dancr-password-field { display: grid; gap: 8px; min-width: 0; }
       .dancr-password-input { position: relative; display: block; min-width: 0; }
