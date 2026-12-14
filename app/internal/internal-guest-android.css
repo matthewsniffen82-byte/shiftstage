@@ -53,7 +53,7 @@
     /* Native white text stays legible like the club name and Working now.
        Apply the secondary tone after paint, without a dimmed image fill. */
     html:is(.is-android, .is-samsung-browser) body.dancr-button-system .ir-shell.ir-guest
-      :is(.ir-roster-scope-note, .ir-terms summary, .venue-embed-city, .venue-embed-credit) {
+      :is(.ir-roster-scope-note[role="status"], .ir-terms summary, .venue-embed-city, .venue-embed-credit) {
       color: #fff !important;
       -webkit-text-fill-color: currentColor !important;
       opacity: .8 !important;

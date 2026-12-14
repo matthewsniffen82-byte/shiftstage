@@ -3708,6 +3708,15 @@ body.dancr-button-system :is(
    Keep state, media sizing, overlays and club-specific paints with their owners. */
 @layer dancr-nightlife {
   @media screen and (forced-colors: none) {
+    /* Use native white text and apply the same opacity after Android paints it.
+       The Internal preview message shares the class but has its own styling. */
+    .roster-participation-note,
+    .ir-guest .ir-roster-scope-note:not([role="status"]) {
+      color: #fff !important;
+      -webkit-text-fill-color: currentColor !important;
+      opacity: .8 !important;
+    }
+
     :is(.eyebrow, .auth-kicker, .dashboard-identity-label, .dancer-profile-summary-eyebrow,
       .dancer-age-eyebrow, .vip-eyebrow, .dancr-section-label) {
       color: var(--dancr-color-section-label) !important;

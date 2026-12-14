@@ -223,6 +223,28 @@ test("the participation note is centered on Dancers, TV, Clubs and the open club
   });
 });
 
+test("public and Internal participation notes use the same 80% white on light and dark devices", () => {
+  const rules = [];
+  consistency.walkRules(rule => {
+    if (rule.selectors.includes(".roster-participation-note")) rules.push(rule);
+  });
+  assert.equal(rules.length, 1);
+  const [note] = rules;
+  assert.deepEqual(note.selectors, [
+    ".roster-participation-note",
+    '.ir-guest .ir-roster-scope-note:not([role="status"])',
+  ]);
+  assert.equal(note.parent.params, "screen and (forced-colors: none)");
+  assert.deepEqual(Object.fromEntries(note.nodes.filter(d => d.important).map(d => [d.prop, d.value])), {
+    color: "#fff",
+    "-webkit-text-fill-color": "currentColor",
+    opacity: ".8",
+  });
+  postcss.parse(aesthetic).walkRules(/\.(?:roster-participation-note|venue-directory-roster-note)\b/, rule => {
+    rule.walkDecls(/^(?:color|-webkit-text-fill-color|opacity)$/, decl => assert.fail(decl.toString()));
+  });
+});
+
 test("bottom navigation keeps the working dancer and club counts visible", () => {
   assert.match(liveShell, /#discoveryTabs \.tab-count \{[^}]*display: block;/);
   consistency.walkRules(rule => {
