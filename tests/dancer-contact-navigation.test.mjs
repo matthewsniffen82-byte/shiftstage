@@ -73,6 +73,8 @@ function sections(profile, accountState = "active", agreement) {
     useDancerMediaClubSelection: state => state,
     useDancerProfileVideos: () => ({ uploadedVideos: [], isMediaLoading: false, mediaError: "" }),
     dancerNeedsCommissionPayoutSetup: () => false,
+    dancerAvatarPreview: () => ({ needsAvatarRefresh: false }),
+    dancerMediaNotices: () => [],
     dancerPhotoItemsFromProfile: () => [],
     rejectedPhotoItemsFromProfile: () => [],
     persistedDancerStageName: () => "Fixture",
@@ -116,14 +118,14 @@ test("an approved dancer reviews revised terms inside onboarding until acceptanc
   assert.ok(onboarding);
   assert.equal(onboarding.props.agreementReviewRequired, true);
   assert.equal(onboarding.props.profile, profile);
-  assert.equal(onboarding.props.isVenueApproved, true);
+  assert.equal(onboarding.props.effectiveStatus, "approved");
   assert.ok(!nodes.some(node => node.type === "DancerDashboardWorkspace"));
   assert.ok(!sections(profile, "active", { required: true, accepted: true }).some(node => node.type === "DancerOnboardingCommand"));
 });
 
-test("Contact targets messaging inside Help & Account and opens its collapsed ancestors after loading", () => {
-  const account = dashboard.slice(dashboard.indexOf('id="dancer-account"'), dashboard.indexOf('id="venue-account"'));
-  assert.match(account, /<SupportInboxPanel[^>]*panelId="dancer-support"/);
+test("Contact targets messaging inside Help & resources and opens its collapsed ancestors after loading", () => {
+  const account = dashboard.slice(dashboard.indexOf("const dancerSettings ="), dashboard.indexOf("const dancerAccountContent ="));
+  assert.match(account, /<summary>Help & resources<\/summary>\s*<SupportInboxPanel[^>]*panelId="dancer-support"/);
   const inbox = dashboard.slice(dashboard.indexOf("function SupportInboxPanel("), dashboard.indexOf("\nfunction AccountControlsPanel("));
   assert.match(inbox, /<DashboardHelpShortcut panelId=\{panelId\}/);
   const start = dashboard.indexOf('  useEffect(() => {\n    if (isLoading || state.error || role === "customer") return;');
@@ -196,19 +198,30 @@ test("paused venue Contact waits for deferred messaging and navigates only once"
   assert.deepEqual(calls, ["scroll", "focus"]);
 });
 
-test("opening Help & Account does not scroll away from its focused messaging panel", () => {
-  const start = dashboard.indexOf("function alignOpenedDashboardSection(");
+test("a dashboard card reports only its own toggles and keeps linked messages in view", () => {
+  const start = dashboard.indexOf("function DashboardSection(");
   const end = dashboard.indexOf("\nfunction DashboardLoadingState(", start);
-  const exports = {}, calls = [], support = {}, summary = {};
+  const exports = {}, calls = [], changes = [], support = {}, summary = {};
   const section = { open: true, querySelector: () => summary, contains: el => el === support || el === summary, scrollIntoView: () => calls.push("heading") };
   const document = { activeElement: support };
-  runInNewContext(compile(dashboard.slice(start, end) + "\nexport { alignOpenedDashboardSection };"), {
-    exports, document,
+  const jsx = (type, props) => ({ type, props });
+  runInNewContext(compile(dashboard.slice(start, end) + "\nexport { DashboardSection };"), {
+    exports, document, DashboardHelpArea: "HelpArea", require: () => ({ jsx, jsxs: jsx }),
+    useState: initial => [initial, () => {}],
     window: { requestAnimationFrame: fn => fn(), matchMedia: () => ({ matches: true }) },
   });
-  exports.alignOpenedDashboardSection({ target: section, currentTarget: section });
+  const card = exports.DashboardSection({ id: "venue-tools", title: "Tools & help", helpContext: "venue-tools", onOpenChange: open => changes.push(open) });
+  assert.equal(card.type, "details");
+  card.props.onToggle({ target: support, currentTarget: section });
+  assert.deepEqual(changes, [], "nested disclosures leave the parent state alone");
+  card.props.onToggle({ target: section, currentTarget: section });
+  assert.deepEqual(changes, [true]);
   assert.deepEqual(calls, [], "preserve the messaging destination");
+  section.open = false;
+  card.props.onToggle({ target: section, currentTarget: section });
+  assert.deepEqual(changes, [true, false]);
+  section.open = true;
   document.activeElement = summary;
-  exports.alignOpenedDashboardSection({ target: section, currentTarget: section });
+  card.props.onToggle({ target: section, currentTarget: section });
   assert.deepEqual(calls, ["heading"], "manual section opening still aligns the heading");
 });

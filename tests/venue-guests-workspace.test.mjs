@@ -58,6 +58,7 @@ function fixture(component, props, request = async () => ({}), hash = "") {
     "next/link": { default: "a" }, "./venue-guests.css": {}, "./venue-customers.css": {}, "./venue-guest-list.css": {},
     "@/src/lib/dancr/venue-operations": { RIDE_STATUSES, VENUE_OPERATIONS_CHANGED, notifyVenueOperationsChanged() {} },
     "./VenueDashboardIdentity": { VenueDashboardIcon: () => null },
+    "./DashboardShared": { DashboardSection: "DashboardSection" },
     "./dashboard-session": { requestDashboardJson: send, DashboardDataRequestError }, "../pickups/pickup-session": { requestPickupJson: send },
     "@/src/lib/dancr/club-deal-transportation": { clubArrivalLabel: () => "Driving" },
   };
@@ -189,9 +190,12 @@ test("live operation counts never carry across venues or accept stale responses"
 test("Club contacts load on expansion, retain drafts and stop background work when hidden", () => {
   const ui = fixture("VenueContactsSection", guestProps);
   const panel = () => ui.nodes().find(node => node.type === "VenueCustomersPanel");
-  const details = () => ui.nodes().find(node => node.type === "details");
+  const section = () => ui.nodes().find(node => node.type === "DashboardSection");
+  assert.equal(section().props.id, "venue-customers");
+  assert.equal(section().props.accordionGroup, undefined);
+  assert.equal(section().props.toggleAffordance, "chevron");
   assert.equal(panel(), undefined);
-  const toggle = open => { const target = { open }; details().props.onToggle({ target, currentTarget: target }); ui.render(); };
+  const toggle = open => { section().props.onOpenChange(open); ui.render(); };
   toggle(true); assert.equal(panel().props.active, true);
   toggle(false); assert.equal(panel().props.active, false);
   toggle(true); ui.render({ active: false }); assert.equal(panel().props.active, false);

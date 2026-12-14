@@ -758,6 +758,7 @@ export function DashboardSection({
   hidden = false,
   id,
   icon,
+  onOpenChange,
   title,
   toggleAffordance = "add",
 }: {
@@ -773,13 +774,20 @@ export function DashboardSection({
   hidden?: boolean;
   id: string;
   icon?: ReactNode;
+  onOpenChange?: (open: boolean) => void;
   title: string;
   toggleAffordance?: "add" | "chevron";
 }) {
   const [helpOpened, setHelpOpened] = useState(false);
   const displayedBadge = count === undefined ? badge : count > 0 ? String(count) : undefined;
   return (
-    <details name={accordionGroup} className={`dashboard-section venue-dashboard-section dashboard-section-${emphasis}`} data-section-icon={icon ? true : undefined} hidden={hidden} id={id} onToggle={event => { if (event.target === event.currentTarget) setHelpOpened(event.currentTarget.open); alignOpenedDashboardSection(event); }} tabIndex={-1}>
+    <details name={accordionGroup} className={`dashboard-section venue-dashboard-section dashboard-section-${emphasis}`} data-section-icon={icon ? true : undefined} hidden={hidden} id={id} tabIndex={-1}
+      onToggle={event => {
+        if (event.target !== event.currentTarget) return;
+        setHelpOpened(event.currentTarget.open);
+        onOpenChange?.(event.currentTarget.open);
+        alignOpenedDashboardSection(event);
+      }}>
       <summary>
         {icon ? <span className="dancer-dashboard-section-icon" aria-hidden="true">{icon}</span> : null}
         <span className="venue-dashboard-section-copy">

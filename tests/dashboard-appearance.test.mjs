@@ -145,3 +145,17 @@ test("club Results uses the dashboard inset around the heading, summary and metr
   assert.equal(padding.value, "var(--dash-pad)");
   assert.ok(padding.important, "the Results card must override the legacy zero padding");
 });
+
+test("Club separates peer cards with consistent insets and divides the two previews within their card", () => {
+  const styles = css("dashboard/venue-workspace.css");
+  const value = (selector, prop) => {
+    let result;
+    styles.walkRules(selector, rule => rule.walkDecls(prop, decl => { result = decl.value; }));
+    return result;
+  };
+  assert.equal(value("#venue-workspace-venue:not([hidden])", "gap"), "12px");
+  assert.equal(value("#venue-workspace-venue > .venue-publication-panel", "padding"), "var(--dash-pad)");
+  assert.equal(value("#venue-workspace-venue > .dashboard-section > summary", "padding"), "var(--dash-pad)");
+  assert.equal(value(".venue-page-preview", "border"), undefined);
+  assert.match(value(".venue-page-preview + .venue-page-preview", "border-inline-start"), /--dash-divider/);
+});

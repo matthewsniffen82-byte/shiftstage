@@ -149,7 +149,6 @@ export function VenuePanel({
   const [rosterSection, setRosterSection] = useState<RosterSection>(() => typeof window === "undefined" ? "dancers" : rosterSectionForHash(window.location.hash.slice(1)) || "dancers");
   const [openedRosterSections, setOpenedRosterSections] = useState<RosterSection[]>(["dancers"]);
   const [toolsVisited, setToolsVisited] = useState(false);
-  const [toolsOpened, setToolsOpened] = useState(false);
   useEffect(() => {
     setOpenedRosterSections(previous => previous.includes(rosterSection) ? previous : [...previous, rosterSection]);
   }, [rosterSection]);
@@ -504,7 +503,7 @@ export function VenuePanel({
         </>}
       </section>
 
-      <section className="venue-manage-panel venue-dashboard-section" hidden={activeWorkspace !== "venue"} id="venue-workspace-venue" role="tabpanel" aria-labelledby="venue-workspace-venue-tab">
+      <section className="venue-manage-panel" hidden={activeWorkspace !== "venue"} id="venue-workspace-venue" role="tabpanel" aria-labelledby="venue-workspace-venue-tab">
         <DashboardHelpArea active={activeWorkspace === "venue"}>
         {(activeWorkspace === "venue" || openedWorkspaces.includes("venue")) && <>
         <section
@@ -515,7 +514,8 @@ export function VenuePanel({
         >
           <div>
             {!setupComplete && <span className="eyebrow">Club page review</span>}
-            <h2 id="venue-publication-heading">
+            <h2 id="venue-publication-heading" className="venue-icon-heading">
+              <VenueDashboardIcon section="venue" />
               {isPublished
                 ? "Club page & deals"
                 : isHidden ? "Your club is hidden"
@@ -642,7 +642,10 @@ export function VenuePanel({
         </section>
 
         {(permissions.includes("view_roster") || (isPublished && venueSlug)) && <section className="venue-publication-panel venue-page-previews" id="venue-page-previews" tabIndex={-1} aria-labelledby="venue-page-previews-heading">
-          <h2 id="venue-page-previews-heading">Page previews</h2>
+          <h2 id="venue-page-previews-heading" className="venue-icon-heading">
+            <VenueDashboardIcon section="preview" />
+            Page previews
+          </h2>
           <div className="venue-page-preview-grid">
             {permissions.includes("view_roster") && <section className="venue-page-preview" id="venue-internal-preview" tabIndex={-1} aria-labelledby="venue-internal-preview-heading">
               <div>
@@ -662,12 +665,12 @@ export function VenuePanel({
 
         {canViewTeam ? (
           <DashboardSection
-            description={setupComplete ? "Invite staff and manage access." : "Invite staff and manage access. Optional during setup."}
-            eyebrow="Security"
+            description={permissions.includes("manage_team")
+              ? setupComplete ? "Manage staff access and review activity." : "Invite staff and manage access. Optional during setup."
+              : "View team members and activity."}
             hidden={activeWorkspace !== "venue"}
             id="venue-team"
             helpContext={venueRole === "owner" ? "venue-team" : "venue-team-manager"}
-          accordionGroup="venue-management"
             icon={<VenueDashboardIcon section="team" />}
             toggleAffordance="chevron"
             title="Team & activity"
@@ -677,10 +680,9 @@ export function VenuePanel({
         ) : null}
 
         <DashboardSection
-          description="Account details and notifications."
+          description="Manage sign-in details and notifications."
           hidden={activeWorkspace !== "venue"}
           id="venue-account"
-          accordionGroup="venue-management"
           icon={<VenueDashboardIcon section="account" />}
           toggleAffordance="chevron"
           title="Account"
@@ -712,9 +714,16 @@ export function VenuePanel({
             </details>
           </div>
         </DashboardSection>
-        <details id="venue-tools" tabIndex={-1} className="venue-optional-tools" onToggle={event => { if (event.target !== event.currentTarget) return; setToolsOpened(event.currentTarget.open); if (event.currentTarget.open) setToolsVisited(true); }}>
-          <summary>Tools &amp; help</summary>
-          <DashboardHelpArea context={setupComplete ? "venue-tools" : "venue-setup-tools"} active={toolsOpened}>
+        <DashboardSection
+          id="venue-tools"
+          hidden={activeWorkspace !== "venue"}
+          helpContext={setupComplete ? "venue-tools" : "venue-setup-tools"}
+          title="Tools &amp; help"
+          description="Find club tools, support messages and guides."
+          icon={<VenueDashboardIcon section="help" />}
+          toggleAffordance="chevron"
+          onOpenChange={open => { if (open) setToolsVisited(true); }}
+        >
           {toolsVisited && <div className="venue-tools-content">
             {permissions.includes("view_nfc") && <VenueNfcTagPanel view="tools" timeZone={String(profile?.timezone || "America/Los_Angeles")}
               workingOnly={false} onWorkingOnlyChange={() => {}} canRequestSupport={canRequestNfcSupport} />}
@@ -723,8 +732,7 @@ export function VenuePanel({
             {(venueRole === "owner" || venueRole === "manager") && <a href="#venue-pickups" onClick={event => openVenueSection(event, "venue-pickups")}>Ride request history</a>}
             <section id="venue-guides"><Link className="secondary-action" href="/guides">Team guides</Link></section>
           </div>}
-          </DashboardHelpArea>
-        </details>
+        </DashboardSection>
         </>}
         </DashboardHelpArea>
       </section>

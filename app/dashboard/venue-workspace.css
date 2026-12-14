@@ -10,8 +10,8 @@ body.dancr-button-system main#venue-dashboard.dashboard-shell.dashboard-shell-ve
   min-width:16px; min-height:14px; height:14px; padding:0 3px; border-radius:5px;
   font-size:9px!important; line-height:1; white-space:nowrap;
 }
-/* Keep review and preview headings below the sticky tabs and preview banners. */
-body.dancr-button-system main#venue-dashboard.dashboard-shell.dashboard-shell-venue :is(#venue-publication,#venue-page-previews,.venue-page-preview) { scroll-margin-top:calc(max(var(--mydancr-demo-banner-height,0px),var(--mydancr-preview-banner-offset,0px)) + env(safe-area-inset-top,0px) + 142px); }
+/* Keep linked Club sections below the sticky tabs and preview banners. */
+body.dancr-button-system main#venue-dashboard #venue-workspace-venue :is(.venue-publication-panel,.venue-page-preview,.dashboard-section,#venue-club-deals) { scroll-margin-top:calc(max(var(--mydancr-demo-banner-height,0px),var(--mydancr-preview-banner-offset,0px)) + env(safe-area-inset-top,0px) + 142px); }
 body.dancr-button-system main#venue-dashboard.dashboard-shell.dashboard-shell-venue .venue-review-preview > a { width:100%; min-height:52px; }
 body.dancr-button-system main#venue-dashboard.dashboard-shell.dashboard-shell-venue .venue-review-completion .venue-publication-actions { grid-template-columns:1fr; }
 body.dancr-button-system main#venue-dashboard.dashboard-shell.dashboard-shell-venue .venue-deal-request-center[hidden] { display:none !important; }
@@ -22,9 +22,90 @@ body.dancr-button-system main#venue-dashboard.dashboard-shell.dashboard-shell-ve
 body.dancr-button-system main#venue-dashboard.dashboard-shell.dashboard-shell-venue .venue-review-hours tr:first-child :is(th,td) { padding-top:0; }
 body.dancr-button-system main#venue-dashboard.dashboard-shell.dashboard-shell-venue .venue-review-hours tr:last-child :is(th,td) { padding-bottom:0; border-bottom:0; }
 .venue-tab-count { display:inline-grid; place-items:center; min-width:20px; padding:2px 5px; border-radius:7px; background:var(--dancr-color-surface-card); color:#fff; font-size:11px; font-variant-numeric:tabular-nums; }
-body.dancr-button-system main#venue-dashboard.dashboard-shell.dashboard-shell-venue .venue-page-previews { display:grid; gap:12px; }
-.venue-page-preview-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr)); gap:12px; min-width:0; }
-.venue-page-preview { display:grid; align-content:start; gap:10px; min-width:0; padding:12px; border:1px solid var(--dancr-color-border); border-radius:12px; }
+/* The Club tab is a transparent stack. Each direct child owns its card. */
+@layer dancr-dashboard {
+  #venue-workspace-venue:not([hidden]) {
+    display: grid !important;
+    grid-column: 1 / -1;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px !important;
+    background: transparent !important;
+  }
+  #venue-workspace-venue > :is(.venue-publication-panel, .dashboard-section) {
+    min-width: 0;
+    margin: 0 !important;
+    border: 1px solid var(--dash-edge) !important;
+    border-radius: var(--dash-radius) !important;
+    background: var(--dash-card) var(--android-card, none) !important;
+    box-shadow: none !important;
+  }
+  #venue-workspace-venue > .venue-publication-panel {
+    padding: var(--dash-pad) !important;
+    gap: var(--dancr-heading-gap) !important;
+  }
+  #venue-workspace-venue > .dashboard-section { padding: 0 !important; }
+  #venue-workspace-venue > .dashboard-section > summary {
+    grid-template-columns: 22px minmax(0, 1fr) 18px !important;
+    gap: 12px !important;
+    padding: var(--dash-pad) !important;
+  }
+  #venue-workspace-venue > .dashboard-section > summary > .venue-dashboard-section-toggle {
+    grid-column: 3 !important;
+    grid-row: 1 !important;
+  }
+  #venue-workspace-venue > .dashboard-section > summary > .dancer-dashboard-section-icon,
+  #venue-workspace-venue .venue-icon-heading > svg {
+    width: 22px !important;
+    height: 22px !important;
+    color: var(--dancr-color-icon-feature) !important;
+    border: 0 !important;
+    background: transparent !important;
+  }
+  #venue-workspace-venue > .dashboard-section[open] > summary {
+    border-radius: var(--dash-radius) var(--dash-radius) 0 0 !important;
+    border-bottom: 1px solid var(--dash-divider) !important;
+  }
+  #venue-workspace-venue > .dashboard-section > .venue-dashboard-section-body {
+    padding: var(--dash-pad) !important;
+    background: transparent !important;
+  }
+  #venue-customers .venue-guest-tab-panel { padding: 0 !important; }
+
+  #venue-publication.is-published > :is(.venue-review-package, .venue-club-deals) {
+    margin: 0 !important;
+    padding: 8px 0 0 !important;
+    border: 0 !important;
+    border-top: 1px solid var(--dash-divider) !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+  #venue-publication > .venue-publication-actions:not(.venue-review-preview) {
+    display: grid !important;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)) !important;
+    gap: 10px;
+  }
+  #venue-workspace-venue :is(.venue-page-preview, .is-published) > .venue-publication-actions > :is(a, button) {
+    width: 100% !important;
+    min-width: 0 !important;
+    height: auto !important;
+    white-space: normal !important;
+    text-align: center;
+  }
+}
+
+/* Both previews belong to one card, even when only one is available. */
+.venue-page-previews { container: venue-previews / inline-size; }
+.venue-page-preview-grid { display:grid; gap:var(--dash-pad); min-width:0; }
+.venue-page-preview { display:grid; align-content:start; gap:12px; min-width:0; }
+.venue-page-preview + .venue-page-preview { padding-top:var(--dash-pad); border-top:1px solid var(--dash-divider); }
+@container venue-previews (min-width: 560px) {
+  .venue-page-preview-grid { grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); }
+  .venue-page-preview + .venue-page-preview {
+    padding-top:0; border-top:0;
+    padding-inline-start:var(--dash-pad); border-inline-start:1px solid var(--dash-divider);
+  }
+}
 body.dancr-button-system main#venue-dashboard.dashboard-shell.dashboard-shell-venue .venue-page-preview h3 { margin:0; font-size:15px; line-height:1.4; }
 body.dancr-button-system main#venue-dashboard.dashboard-shell.dashboard-shell-venue .venue-page-preview p { margin:6px 0 0; }
 body.dancr-button-system main#venue-dashboard.dashboard-shell.dashboard-shell-venue .venue-page-preview .venue-publication-actions { display:flex; flex-wrap:wrap; gap:8px; margin:0; }
@@ -57,7 +138,7 @@ body.dancr-button-system main#venue-dashboard.dashboard-shell.dashboard-shell-ve
 }
 #venue-workspace-roster>[role="tabpanel"][hidden] { display:none!important; }
 #venue-workspace-roster>[role="tabpanel"]:focus { outline:none; }
-.venue-tools-content { display:grid; gap:12px; margin-top:12px; }
+.venue-tools-content { display:grid; gap:12px; min-width:0; }
 .venue-attention { display:grid; gap:6px; padding:12px; border:1px solid var(--dancr-color-border); border-radius:12px; background:var(--dancr-color-surface-card); }
 .venue-attention h3 { margin:0 0 4px; font-size:15px; }
 .venue-attention>a { display:flex; justify-content:space-between; align-items:center; gap:10px; min-height:44px; padding:5px 0; color:var(--dancr-color-text-primary); text-decoration:none; border-bottom:1px solid #ffffff12; }
@@ -76,11 +157,14 @@ body.dancr-button-system main#venue-dashboard.dashboard-shell.dashboard-shell-ve
 .venue-maintenance-links :is(a,button):focus-visible { outline:2px solid var(--dancr-color-brand-primary); outline-offset:3px; }
 details.venue-review-package,details.venue-review-request { display:block; }
 details.venue-review-package[open]>:not(summary),details.venue-review-request[open]>:not(summary) { margin-top:12px; }
-.venue-review-package>summary,.venue-review-request>summary,.venue-optional-tools>summary { display:flex; align-items:center; min-height:44px; gap:8px; cursor:pointer; color:var(--dancr-color-text-primary); font-size:14px; font-weight:600; }
-.venue-review-package>summary::after,.venue-review-request>summary::after,.venue-optional-tools>summary::after { content:"+"; margin-left:auto; }
-.venue-review-package[open]>summary::after,.venue-review-request[open]>summary::after,.venue-optional-tools[open]>summary::after { content:"−"; }
-.venue-review-package>summary::-webkit-details-marker,.venue-review-request>summary::-webkit-details-marker,.venue-optional-tools>summary::-webkit-details-marker { display:none; }
-.venue-optional-tools { margin:12px 0; padding:8px 12px; border:1px solid var(--dancr-color-border); border-radius:12px; }
+#venue-publication > details > summary { display:flex; align-items:center; min-height:44px; gap:8px; cursor:pointer; color:var(--dancr-color-text-primary); font-size:14px; font-weight:600; }
+#venue-publication > details > summary::-webkit-details-marker { display:none; }
+#venue-publication > details > summary::after {
+  content:""; flex:none; width:7px; height:7px; margin-inline-end:4px;
+  border:solid var(--dash-secondary); border-width:0 1.5px 1.5px 0; transform:rotate(45deg);
+}
+#venue-publication > details:not(.venue-club-deals) > summary::after { margin-inline-start:auto; }
+#venue-publication > details[open] > summary::after { transform:rotate(225deg); }
 .venue-contact-badges { display:flex; flex-wrap:wrap; gap:5px; margin:7px 0; }
 .venue-contact-badges>span { padding:4px 7px; border:1px solid var(--dancr-color-border); background:var(--dancr-color-surface-card); border-radius:7px; color:var(--dancr-color-text-primary); font-size:11px; }
 .venue-guest-record>details>summary { min-height:44px; display:flex; align-items:center; cursor:pointer; font-size:12px; color:var(--dancr-color-text-primary); }
@@ -122,13 +206,8 @@ body.dancr-button-system main#venue-dashboard.dashboard-shell.dashboard-shell-ve
 }
 
 .venue-club-deals { margin:12px 0; padding:8px 0; border-block:1px solid var(--dancr-color-border); }
-.venue-club-deals>summary { display:flex; align-items:center; gap:8px; min-height:44px; cursor:pointer; font-size:14px; font-weight:600; }
 .venue-club-deals>summary>span { margin-left:auto; color:var(--dancr-color-text-muted); font-size:12px; font-weight:400; }
-.venue-club-deals>summary::after { content:"+"; }
-.venue-club-deals[open]>summary::after { content:"−"; }
-.venue-club-deals>summary::-webkit-details-marker { display:none; }
 .venue-club-deals>p { color:var(--dancr-color-text-muted); font-size:12px; }
-.venue-contacts-section>.venue-guest-tab-panel { margin-top:8px; }
 
 /* Pending work has a semantic treatment distinct from selected purple tabs. */
 body.dancr-button-system main#venue-dashboard.dashboard-shell.dashboard-shell-venue {

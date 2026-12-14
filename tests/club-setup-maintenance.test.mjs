@@ -13,12 +13,13 @@ function panel(profile, deals = [], role = "owner", hash = "#venue-publication",
   const deps = {
     '../components/dashboard-help-scope': { useDashboardHelpArea() {}, DashboardHelpArea: 'HelpArea' },
     './VenueContactsSection': { default: 'VenueContactsSection' },
+    './VenueWebsiteGrid': { default: 'VenueWebsiteGrid' },
     './useVenueAnalytics': { useVenueAnalytics: () => ({ analytics: null, status: '' }) },
     './useVenueOperations': { useVenueOperations: () => ({ operations: {}, error: null }) },
     './useVenueApprovalCompletion': { useVenueApprovalCompletion() {} },
     '@/src/lib/dancr/venue-dashboard-demo': { isVenueDashboardDemo: () => false },
     '@/src/lib/dancr/club-deal-presets': { CLUB_DEAL_OFFER_PRESETS: [{ key:'free_admission',title:'Free admission' }] },
-    './DashboardShared': { formatVenueReviewHours: () => '24 hours', DashboardSection: 'section' },
+    './DashboardShared': { formatVenueReviewHours: () => '24 hours', DashboardSection: 'DashboardSection' },
   };
   vm.runInNewContext(ts.transpileModule(readFileSync('app/dashboard/VenueDashboardPanels.tsx','utf8'), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX },
@@ -55,11 +56,32 @@ for (const active of [true,false]) test(`${active?'live':'hidden'} approved club
   assert.match(p.text, active ? /Club page live/ : /Club page hidden/);
   assert.doesNotMatch(p.text,/PRIVATE DRAFT|Activate a Club Deal|Club setup/);
   assert.equal(p.nodes.some(n=>n.props?.['aria-label']==='Club maintenance'),false);
-  assert.ok(p.nodes.some(n=>n.props?.id==='venue-tools' && n.type==='details'));
+  assert.ok(p.nodes.some(n=>n.props?.id==='venue-tools' && n.type==='DashboardSection'));
   assert.ok(p.nodes.some(n=>n.props?.href==='#venue-support'));
   if (active) assert.match(p.text,/View club page/);
   assert.equal(p.nodes.find(n=>n.props?.className==='venue-review-package').props.open,undefined);
   if (!active) assert.match(p.text,/approval is saved/);
+});
+
+test('Club keeps both previews together between the open publication card and independent management cards', () => {
+  const p = panel({...club, isActive:true, pageReviewStatus:'published'}, [{isActive:true}]);
+  const workspace = p.nodes.find(n => n.props?.id === 'venue-workspace-venue');
+  const cards = nodes(workspace).filter(n => n.type === 'VenueContactsSection' || n.type === 'DashboardSection'
+    || ['venue-publication', 'venue-page-previews'].includes(n.props?.id));
+  assert.deepEqual(cards.map(n => n.props.id ?? n.type), [
+    'venue-publication', 'venue-page-previews', 'VenueContactsSection', 'venue-team', 'venue-account', 'venue-tools',
+  ]);
+  const [publication, previews] = cards;
+  assert.equal(publication.type, 'section');
+  assert.equal(previews.type, 'section');
+  assert.ok(nodes(publication).some(n => n.props?.id === 'venue-club-deals'));
+  assert.ok(nodes(previews).some(n => n.props?.id === 'venue-internal-preview'));
+  assert.equal(nodes(previews).find(n => n.type === 'VenueWebsiteGrid').props.slug, club.slug);
+  for (const card of cards.slice(2)) {
+    assert.ok(!nodes(publication).includes(card) && !nodes(previews).includes(card));
+    assert.equal(card.props.accordionGroup, undefined);
+    if (card.type === 'DashboardSection') assert.equal(card.props.toggleAffordance, 'chevron');
+  }
 });
 
 function visibilityAction(confirm, receipt) {
