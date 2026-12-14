@@ -132,6 +132,16 @@ test("compact layouts give shortcuts, counts, and pickup periods room for comple
   const rules = mobile.join("\n");
   assert.match(rules, /\.dancer-profile-shortcuts\s*\{[^}]+repeat\(2,/);
   assert.match(rules, /\.venue-guests-tabs[^{}]+button\s*\{[^}]+flex-direction:\s*column/);
+  assert.match(rules, /\.venue-vip-tabs[^{}]+button\s*\{[^}]+flex-direction:\s*column !important/);
   assert.match(rules, /\.admin-workspace-nav > button\s*\{[^}]+flex-direction:\s*column/);
   assert.match(rules, /\.pickup-period button:nth-last-child\(-n\+2\)\s*\{[^}]+grid-column:\s*span 3/);
+});
+
+test("club Results uses the dashboard inset around the heading, summary and metrics", () => {
+  const venue = css("dashboard/venue-appearance.css");
+  const panel = venue.nodes.find(node => node.name === "layer" && node.params === "dancr-dashboard")
+    .nodes.find(rule => rule.selector === ".dashboard-shell-venue .venue-results-panel");
+  const padding = panel.nodes.find(decl => decl.prop === "padding");
+  assert.equal(padding.value, "var(--dash-pad)");
+  assert.ok(padding.important, "the Results card must override the legacy zero padding");
 });

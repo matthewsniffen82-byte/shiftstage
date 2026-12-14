@@ -5,7 +5,7 @@ import vm from "node:vm";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import ts from "typescript";
-import { RIDE_STATUSES } from "../src/lib/dancr/venue-operations.ts";
+import { RIDE_STATUSES, VENUE_OPERATIONS_CHANGED } from "../src/lib/dancr/venue-operations.ts";
 import { renderToStaticMarkup } from "react-dom/server";
 
 const require = createRequire(import.meta.url);
@@ -56,7 +56,7 @@ function fixture(component, props, request = async () => ({}), hash = "") {
     "../components/dashboard-help-scope": { useDashboardHelpArea() {}, DashboardHelpArea: "HelpArea" },
     "next/dynamic": { default: loader => loader.toString().match(/\.\/(\w+)/)[1] },
     "next/link": { default: "a" }, "./venue-guests.css": {}, "./venue-customers.css": {}, "./venue-guest-list.css": {},
-    "@/src/lib/dancr/venue-operations": { RIDE_STATUSES, notifyVenueOperationsChanged() {} },
+    "@/src/lib/dancr/venue-operations": { RIDE_STATUSES, VENUE_OPERATIONS_CHANGED, notifyVenueOperationsChanged() {} },
     "./VenueDashboardIdentity": { VenueDashboardIcon: () => null },
     "./dashboard-session": { requestDashboardJson: send, DashboardDataRequestError }, "../pickups/pickup-session": { requestPickupJson: send },
     "@/src/lib/dancr/club-deal-transportation": { clubArrivalLabel: () => "Driving" },
@@ -71,7 +71,7 @@ function fixture(component, props, request = async () => ({}), hash = "") {
   function nodes(node = tree) { if (node?.type === refreshButtonModule.default) return nodes(node.type(node.props)); return node && typeof node === "object" ? [node, ...[node.props?.children].flat(Infinity).filter(Boolean).flatMap(nodes)] : []; }
   function render(next = {}) {
     props = { ...props, ...next }; dirty = true;
-    for (let i = 0; dirty && i < 20; i++) { dirty = false; cursor = 0; effects = []; tree = isHook ? exports.useVenueOperations(props.venueId, props.refreshKey) : exports.default(props); effects.forEach(run => run()); }
+    for (let i = 0; dirty && i < 20; i++) { dirty = false; cursor = 0; effects = []; tree = isHook ? exports.useVenueOperations(props.venueId) : exports.default(props); effects.forEach(run => run()); }
     assert.equal(dirty, false); return tree;
   }
   function flushFrames() { const pending = [...frames.values()]; frames.clear(); pending.forEach(run => run()); }
@@ -81,6 +81,7 @@ function fixture(component, props, request = async () => ({}), hash = "") {
     button: label => nodes().find(node => node.type === "button" && (node.props['aria-label'] === label || [node.props.children].flat().some(child => child === label || child?.props?.children === label))),
     pane: id => nodes().find(node => node.props?.role === "tabpanel" && node.props.id === id),
     hash(value) { window.location.hash = value; listeners.get("hashchange")?.(); render(); flushFrames(); },
+    refreshOperations() { listeners.get(VENUE_OPERATIONS_CHANGED)(); render(); },
     tick() { [...intervals.values()].forEach(run => run()); },
     close() { slots.forEach(slot => slot?.cleanup?.()); },
   };
@@ -162,7 +163,7 @@ test("live operation counts survive refresh and temporary failures, then update 
     return response;
   });
   await ui.settle(); assert.equal(ui.value().operations.tablePending, 4);
-  response = null; ui.render({ refreshKey: "new" });
+  response = null; ui.refreshOperations();
   assert.equal(ui.value().operations.tablePending, 4);
   finish({ operations: { tablePending: 2, ridesOpen: 0 } }); await ui.settle();
   assert.equal(ui.value().operations.tablePending, 2); assert.equal(ui.value().operations.ridesOpen, 0);
