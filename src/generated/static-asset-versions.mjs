@@ -46,7 +46,7 @@ export const staticAssetVersions = {
   "/outputs/mydancr-logo.png": "4b6b66793bf7a63d",
   "/profile-media-owner-controls.css": "368219e3780504b9",
   "/profile-actions-compact.css": "c67e15ca496b0a63",
-  "/dancer-profile-layout.css": "dc239e65483ef62a",
+  "/dancer-profile-layout.css": "917f7dc4f960ddf1",
   "/dancer-profile-details.css": "7f3a385e494685cb",
   "/profile-media-card-feed.css": "a350fee548f3e507",
   "/profile-media-fullscreen.js": "bb8ddb2e68f06bb9",

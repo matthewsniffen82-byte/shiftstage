@@ -713,10 +713,12 @@ html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profil
       & .profile-media-grid-item.is-video > img[data-image-state="ready"] {
         filter: brightness(1.77) contrast(1.03) !important;
       }
-      /* Restore the white triangle independently of its translucent circle. */
-      & :is(.profile-media-thumb-play, .profile-media-play)::after {
-        filter: brightness(0) invert(1) !important;
-      }
+    }
+    /* Samsung can turn inverted triangles black even when posters are undimmed.
+       Map only the triangle to white, preserving its alpha and the dark circle. */
+    :is(html[data-android-dimmed], html.is-samsung-browser, .venue-embed-profile-page[data-guest-dimmed])
+      :is(.profile-media-thumb-play, .profile-media-play)::after {
+      filter: contrast(0) brightness(2) !important;
     }
   }
 }

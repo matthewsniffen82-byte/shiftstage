@@ -39,10 +39,11 @@ test("dimmed Android restores ready video thumbnails and play triangles without 
   assert.match(carousel, /profile-media-grid-item is-\$\{item.kind\}[\s\S]*?src=\{item.posterUrl\}[\s\S]*?className="profile-media-play"/);
 
   const filters = new Map();
-  layout.walkRules(/\.profile-media-thumb-play/, rule => {
+  layout.walkRules(/#modalGallery \.profile-media-thumb\.is-video > img\[data-image-state="ready"\]/, rule => {
     const scope = rule.parent;
     assert.match(scope.selector, /html\[data-android-dimmed\]/);
     assert.match(scope.selector, /\.venue-embed-profile-page\[data-guest-dimmed\]/);
+    assert.doesNotMatch(scope.selector, /is-samsung-browser/, "poster brightness requires measured dimming");
     assert.equal(scope.parent.parent.params, "screen and (forced-colors: none)");
     scope.walkDecls("filter", decl => {
       assert.ok(decl.important);
@@ -52,8 +53,21 @@ test("dimmed Android restores ready video thumbnails and play triangles without 
   assert.deepEqual(filters, new Map([
     ['& #modalGallery .profile-media-thumb.is-video > img[data-image-state="ready"]', "brightness(1.43)"],
     ['& .profile-media-grid-item.is-video > img[data-image-state="ready"]', "brightness(1.77) contrast(1.03)"],
-    ["& :is(.profile-media-thumb-play, .profile-media-play)::after", "brightness(0) invert(1)"],
   ]));
+
+  const triangles = [];
+  layout.walkRules(/\.profile-media-thumb-play/, rule => {
+    assert.equal(rule.parent.parent.params, "screen and (forced-colors: none)");
+    assert.match(rule.selector, /html\[data-android-dimmed\]/);
+    assert.match(rule.selector, /html\.is-samsung-browser/);
+    assert.match(rule.selector, /\.venue-embed-profile-page\[data-guest-dimmed\]/);
+    assert.match(rule.selector, /:is\(\.profile-media-thumb-play, \.profile-media-play\)::after$/);
+    rule.walkDecls("filter", decl => {
+      assert.ok(decl.important);
+      triangles.push(decl.value);
+    });
+  });
+  assert.deepEqual(triangles, ["contrast(0) brightness(2)"]);
 });
 
 test("direct profiles preload only the first six poster images across media tabs", () => {
