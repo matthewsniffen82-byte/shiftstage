@@ -33,6 +33,7 @@
     }
 
     html:is(.is-android, .is-samsung-browser) body.dancr-button-system .ir-shell.ir-guest .ir-table-label::before,
+    html:is(.is-android, .is-samsung-browser) body.dancr-button-system .ir-shell.ir-guest .ir-roster-section::before,
     html:is(.is-android, .is-samsung-browser) body.dancr-button-system .ir-shell.ir-guest .ir-directory-grid button.ir-table-request:enabled:not([data-request-sent])::before {
       filter: url("#ir-guest-accent") !important;
     }

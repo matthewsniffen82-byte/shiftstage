@@ -152,6 +152,7 @@
     --vip-accent: var(--dancr-color-icon-accent) !important;
     --vip-gold: var(--dancr-color-text-primary) !important;
     background: var(--dancr-color-background) !important;
+    background-image: var(--android-base, none) !important;
     color: var(--dancr-color-text-primary) !important;
   }
   html body.dancr-button-system
@@ -310,6 +311,7 @@
     #results.venue-profile-overlay .venue-dancer-grid
   ) {
     background: var(--dancr-color-background) !important;
+    background-image: var(--android-base, none) !important;
   }
   /* Guest grids may supply validated, saved venue accents. Keep neutral
      surfaces shared without overwriting those inputs or creating token cycles. */

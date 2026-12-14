@@ -92,6 +92,40 @@ function fixture() {
   };
 }
 
+test("the embedded portrait and media viewer use the host's stable card height while the profile is open", async () => {
+  const f = fixture();
+  const measure = f.node("venue-profile-card-size");
+  const sizes = [];
+  let resize, observed;
+  f.window.ResizeObserver = class {
+    constructor(callback) { resize = callback; }
+    observe(node) { observed = node; }
+    disconnect() { observed = null; }
+  };
+  assert.match(read("app/embed/venues/[slug]/route.ts"), /id="venue-profile-card-size" aria-hidden="true"/);
+  assert.match(read("public/venue-grid-embed.css"), /#venue-profile-card-size \{[^}]*height: var\(--dancr-scroll-card-height\)/);
+  assert.match(read("public/dancer-profile-details.css"), /\.profile-featured-column \{[^}]*height: var\(--dancr-scroll-card-height\)/);
+  assert.match(read("public/profile-media-card-feed.css"), /--profile-media-card-height: var\(--dancr-scroll-card-height\)/);
+  f.mount();
+  f.click();
+  const style = { setProperty: (...args) => sizes.push(args) };
+  f.frame().contentDocument = { documentElement: { style }, querySelector: () => null };
+  measure.offsetHeight = 620;
+  f.receive("ready", { origin: "https://unrelated.example" });
+  assert.equal(sizes.length, 0);
+  f.receive("ready");
+  assert.equal(observed, measure);
+  assert.deepEqual(sizes, [["--dancr-scroll-card-height", "620px"]]);
+  measure.offsetHeight = 580;
+  resize();
+  assert.deepEqual(sizes.at(-1), ["--dancr-scroll-card-height", "580px"]);
+  f.receive("close");
+  await Promise.resolve();
+  assert.equal(observed, null);
+  resize();
+  assert.equal(sizes.length, 2);
+});
+
 test("a card opens over the preserved grid and Back restores scroll and keyboard focus", async () => {
   const f = fixture(), viewer = f.mount();
   f.node("results").innerHTML = "existing cards and loaded pages";

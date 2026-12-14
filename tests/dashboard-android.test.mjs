@@ -222,7 +222,7 @@ test("the dimmed account icons and resource chevron stay legible without filteri
   assert.match(icons[0].selector, /\.account-action-icon:not\(\.is-delete\)/);
   assert.equal(important(icons[0], "background-image"), "var(--android-dialog)");
   const svg = icons[0].nodes.find(node => node.selector === "& > svg");
-  assert.equal(important(svg, "filter"), "brightness(1.42)");
+  assert.equal(important(svg, "filter"), 'url("#auth-brand-violet")');
   const chevron = dancerRule("> summary::after");
   assert.ok(chevron.selector.includes(".dancer-account-disclosure"));
   assert.ok(chevron.selector.includes(".dashboard-account-controls"));
@@ -277,6 +277,34 @@ test("Tonight restores all three guest panels, active controls and contrasting c
     assert.ok(primary.some(rule => rule.includes(selector)), selector);
   }
   assert.match(faces.get("var(--android-control)").join(" "), /venue-guest-filters button\[aria-pressed="false"\]::before/);
+});
+
+test("dimmed Club dashboard keeps the correct section surfaces, icons and selected Results period", () => {
+  const rules = [];
+  sheet.walkRules(rule => rules.push(rule));
+  const matches = (selector, prop, value) => rules.some(rule =>
+    rule.selector.includes(selector) && important(rule, prop) === value);
+  for (const selector of [".venue-icon-heading", ".dancer-dashboard-section-icon"]) {
+    assert.ok(matches(selector, "filter", 'url("#auth-brand-violet")'), selector);
+  }
+  for (const selector of [".venue-approvals > .media-batch-review", ".venue-value-methodology", ".venue-auto-category"]) {
+    assert.ok(matches(selector, "background-image", "var(--android-card)"), selector);
+  }
+  for (const selector of [".venue-results-panel > #venue-overview", "#venue-workspace-venue > .dashboard-section > summary"]) {
+    assert.ok(matches(selector, "background", "transparent"), selector);
+  }
+  const copy = rules.find(rule => rule.selector.includes("#venue-page-previews .venue-publication-actions > button:enabled"));
+  assert.equal(copy.parent.params, "dancr-actions");
+  assert.equal(important(copy, "background-image"), "var(--android-button)");
+  const period = rules.find(rule => rule.selector.includes('.venue-workspace-toolbar > .venue-analytics-period > button[aria-pressed="true"]'));
+  for (const selector of ['.venue-contacts .venue-search-form', '.venue-team-role-card.is-selected',
+    '.venue-notification-switch[aria-checked="true"] > .venue-switch-track']) assert.ok(period.selector.includes(selector), selector);
+  assert.equal(important(period.nodes.find(node => node.selector === "&::before"), "background"), "var(--android-brand)");
+  assert.ok(matches('.venue-notification-switch[aria-checked="false"] > .venue-switch-track', "background-image", "var(--android-button)"));
+  for (const selector of [".venue-team-role-card:not(.is-selected)", ".venue-activity-list > div",
+    ".dashboard-account-controls", ".venue-preference-row", ".venue-roster-stickers", ".venue-tv-launch-button"]) {
+    assert.ok(matches(selector, "background-image", "var(--android-card)"), selector);
+  }
 });
 
 test("all dashboard routes share the Android layer without changing native high contrast or media layout", () => {

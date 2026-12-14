@@ -166,6 +166,12 @@ html body.venue-grid-embed .venue-profile-dialog {
 }
 html body.venue-grid-embed .venue-profile-dialog:not([open]) { display: none; }
 html body.venue-grid-embed .venue-profile-dialog::backdrop { background: transparent; }
+/* Resolve the shared portrait and media height in the grid's small viewport.
+   Inside the full-height iframe svh grows when the browser bars retract. */
+html body.venue-grid-embed #venue-profile-card-size {
+  position: absolute; top: 0; width: 0; height: var(--dancr-scroll-card-height);
+  visibility: hidden; pointer-events: none;
+}
 html body.venue-grid-embed .venue-profile-frame { display: block; width: 100%; height: 100%; border: 0; }
 html body.venue-grid-embed .venue-profile-frame[data-loading="true"] { visibility: hidden; }
 html body.venue-grid-embed .venue-profile-loading {

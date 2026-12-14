@@ -7,6 +7,16 @@ import sharp from 'sharp';
 const read = name => readFile(new URL('../public/' + name, import.meta.url), 'utf8');
 const tokens = await read('dancr-brand-tokens.v1.css');
 const styles = postcss.parse(await read('dancr-ui-consistency.v1.css'));
+const tiles = new Map();
+styles.walkDecls(/^--android-/, decl => tiles.set(decl.prop, decl.value));
+
+async function pixel(image) {
+  const png = image?.match(/^url\("data:image\/png;base64,([^"]+)"\)$/);
+  assert.ok(png);
+  const { data, info } = await sharp(Buffer.from(png[1], 'base64')).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  assert.deepEqual([info.width, info.height], [1, 1]);
+  return data;
+}
 
 test('Android guest header actions have transparent faces and retain a visible keyboard focus ring', () => {
   const guest = 'html.is-android header .utility-menu > :is(#accountBtn:not(.account-icon-btn), #guestMenuBtn)';
@@ -27,19 +37,73 @@ test('Android guest header actions have transparent faces and retain a visible k
 
 test('Samsung discovery swatches match the page and selected Working Now colors', async () => {
   for (const [selector, token, alpha] of [
-    ['html.is-samsung-browser:has(#discoveryTabs)', '--dancr-color-background', 255],
+    ['html:is(.is-samsung-browser, [data-android-dimmed]):not(.internal-profile-embed)', '--dancr-color-background', 255],
     ['html.is-samsung-browser #results .dancer-directory-filter[data-dancer-directory-filter="now"][aria-selected="true"]::before', '--dancr-color-live', Math.round(255 * 0.16)],
   ]) {
     let image;
     styles.walkRules(rule => {
       if (rule.selectors.includes(selector)) rule.walkDecls('background-image', decl => { image = decl.value; });
     });
-    const png = image?.match(/^url\("data:image\/png;base64,([^"]+)"\)$/);
-    assert.ok(png, selector);
-    const { data, info } = await sharp(Buffer.from(png[1], 'base64')).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    const data = await pixel(image === 'var(--android-base)' ? tiles.get('--android-base') : image);
     const expected = tokens.match(new RegExp(token + ': #(\\w{6});'))[1];
-    assert.deepEqual([info.width, info.height], [1, 1]);
     assert.equal(data.subarray(0, 3).toString('hex'), expected);
     assert.equal(data[3], alpha);
   }
+});
+
+test('Samsung uses the black page tile behind discovery, including after dimming is detected', async () => {
+  const local = await read('../src/live-shell/styles/android-discovery.css');
+  assert.doesNotMatch(local, /data:image\/png/);
+  assert.match(local, /#discoveryTabs button:not\(\.active, \[aria-current="page"\], \[aria-current="true"\]\) svg/);
+  const palette = postcss.parse(await read('dancr-palette.v1.css'));
+  const canvases = [];
+  palette.walkDecls('background-image', decl => {
+    if (decl.value === 'var(--android-base, none)' && decl.important) canvases.push(decl.parent.selector);
+  });
+  assert.match(canvases.join(' '), /\.app > main/);
+  assert.match(canvases.join(' '), /#results\.venue-profile-overlay/);
+});
+
+test('dimmed picker tiles match the translucent controls and selected row over the charcoal card', async () => {
+  const glass = tokens.match(/--dancr-action-glass: rgba\(([^)]+)\)/)[1].split(',').map(Number);
+  assert.deepEqual([...(await pixel(tiles.get('--android-glass')))],
+    [...glass.slice(0, 3).map(channel => channel * 2), Math.round(glass[3] * 255)]);
+  const rgb = name => Buffer.from(tokens.match(new RegExp('--dancr-color-' + name + ': #(\\w{6});'))[1], 'hex');
+  const violet = rgb('brand-primary');
+  const row = [...rgb('surface-card')].map((channel, i) => Math.round(.86 * channel + .14 * violet[i]) * 2);
+  assert.deepEqual([...(await pixel(tiles.get('--android-picker-selected')))], [...row, 255]);
+});
+
+test('profile statistics use the card surface for both Android dimming signals without changing the metric count', () => {
+  let stats;
+  styles.walkRules(rule => {
+    if (rule.selector.includes('html[data-android-dimmed]') && rule.selector.includes('.profile-activity-metrics')) stats = rule;
+  });
+  assert.match(stats.selector, /\.venue-embed-profile-page\[data-guest-dimmed\]/);
+  assert.match(stats.selector, /\.profile-header-metrics/);
+  assert.equal(stats.nodes.find(node => node.prop === 'background-image' && node.important).value, 'var(--android-dialog)');
+  assert.ok(!stats.nodes.some(node => node.prop === 'grid-template-columns' || node.prop === 'filter'));
+});
+
+test('dimmed public icons and the enabled TV offer face receive the brand filter independently of labels', () => {
+  const icons = [];
+  let offer;
+  styles.walkRules(rule => {
+    if (!rule.selector.startsWith('html[data-android-dimmed]:not(.internal-profile-embed)')) return;
+    assert.equal(rule.parent.parent.params, 'screen and (forced-colors: none)');
+    rule.walkDecls('filter', decl => {
+      if (!decl.important || !decl.value.startsWith('url("#auth-brand-violet")')) return;
+      if (decl.parent.selector === '&::before') offer = decl.parent;
+      else icons.push(decl.parent.selector);
+    });
+  });
+  for (const selector of ['#customerNotificationQuickCount', '#discoveryTabs > button:is(.active',
+    '.global-mobile-bottom-nav a.active .global-mobile-nav-icon > svg', '.discovery-option-check',
+    '.utility-menu-support .utility-menu-icon', '.home-tv-feed-venue', '[data-profile-metric] dd::before',
+    '.profile-media-tab-icon', '.profile-media-tabs)::after']) assert.ok(icons.join(' ').includes(selector), selector);
+  assert.match(offer.parent.selector, /\.home-tv-feed-deal-action\.is-available:enabled:not\(.*aria-disabled.*aria-busy/);
+  const value = (rule, prop) => rule.nodes.find(node => node.important && node.prop === prop)?.value;
+  assert.equal(value(offer.parent, 'border'), '0');
+  assert.equal(value(offer, 'z-index'), '-1');
+  assert.equal(value(offer, 'pointer-events'), 'none');
 });

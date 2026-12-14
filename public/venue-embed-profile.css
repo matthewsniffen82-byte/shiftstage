@@ -4,6 +4,8 @@ html:has(.venue-embed-profile-page:not(.venue-profile-loading)), html body:has(.
 }
 .venue-embed-profile-page {
   --discovery-backdrop: var(--dancr-color-background);
+  --dancr-color-icon-feature: var(--embed-accent, var(--dancr-color-brand-primary));
+  --dancr-color-section-label: var(--embed-accent, var(--dancr-color-brand-primary));
 }
 /* Location pins share the site palette, including media viewers. */
 html body.dancr-button-system .venue-embed-profile-page :is(#profileBackdrop #profileModal, .public-profile-shell).profile-split-layout:not(.dancer-profile-preview-shell)
@@ -67,6 +69,9 @@ html body.dancr-button-system .venue-embed-profile-page :is(.profile-options-pan
       }
     }
     .venue-embed-profile-page[data-guest-dimmed] .public-profile-shell .profile-venue-pin,
+    .venue-embed-profile-page[data-guest-dimmed] .public-profile-shell [data-profile-metric] dd::before,
+    .venue-embed-profile-page[data-guest-dimmed] .public-profile-shell .profile-titlebar-identity::before,
+    .venue-embed-profile-page[data-guest-dimmed] .public-profile-shell .profile-media-tabs button:is(.active, [aria-selected="true"]) :is(.profile-media-tab-icon, .profile-media-tab-count),
     .venue-embed-profile-page[data-guest-dimmed] .public-profile-shell .profile-media-tabs::after {
       filter: url("#venue-profile-accent") !important;
     }
@@ -117,7 +122,6 @@ html body.dancr-button-system .venue-embed-profile-page :is(.profile-options-pan
     html.is-samsung-browser .venue-embed-profile-page[data-guest-dimmed] .public-profile-shell :is(
       .public-profile-close > svg,
       .profile-action-going:enabled [data-profile-action-icon="calendar"] > svg,
-      .profile-media-tabs button[aria-selected="true"] .profile-media-tab-icon,
       .profile-media-card-back > svg
     ) {
       filter: brightness(1.42) !important;

@@ -1,11 +1,8 @@
 /* Samsung Internet can dim the background art separately from the dock icons. */
 @media screen and (forced-colors: none) {
   @layer dancr-palette.android-discovery {
-    html.is-samsung-browser[data-android-dimmed]:has(#discoveryTabs),
-    html.is-samsung-browser[data-android-dimmed]:has(#discoveryTabs) :is(body, body > .app, body > .app > header, body > .app > main.stack) {
-      background-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADElEQVQImWMQExMDAACIAENanzoFAAAAAElFTkSuQmCC") !important;
-    }
-    html[data-android-dimmed] body.dancr-button-system #discoveryTabs svg {
+    /* The shared site paint owns the black canvas and selected violet icon. */
+    html[data-android-dimmed] body.dancr-button-system #discoveryTabs button:not(.active, [aria-current="page"], [aria-current="true"]) svg {
       filter: brightness(1.43) !important;
     }
     html[data-android-dimmed] body.dancr-button-system #discoveryTabs button:not(.active, [aria-current="page"], [aria-current="true"]) :is(.home-nav-label, .home-tv-mobile-label) {

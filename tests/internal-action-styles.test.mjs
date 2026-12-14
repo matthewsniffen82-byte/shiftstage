@@ -13,7 +13,7 @@ function declarations(css, selector) {
   return Object.fromEntries(matches[0].nodes.filter(node => node.type === 'decl').map(node => [node.prop, node.value]));
 }
 
-test('Android corrects only the guest table badge and active Request faces, leaving labels and cancellations separate', () => {
+test('Android corrects the guest table badge, roster label and active Request faces, leaving labels and cancellations separate', () => {
   const css = postcss.parse(read('app/internal/internal-guest-android.css'));
   const paint = css.nodes.find(node => node.name === 'media' && node.params === 'screen and (forced-colors: none)');
   assert.ok(read('app/internal/layout.tsx').includes('import "./internal-guest-android.css"'));
@@ -26,14 +26,26 @@ test('Android corrects only the guest table badge and active Request faces, leav
     rule.walkDecls('filter', decl => filters.set(decl.value, rule));
   });
   const faces = filters.get('url("#ir-guest-accent")').selectors;
-  assert.equal(faces.length, 2);
+  assert.equal(faces.length, 3);
   assert.match(faces[0], /\.ir-table-label::before$/);
-  assert.match(faces[1], /button\.ir-table-request:enabled:not\(\[data-request-sent\]\)::before$/);
+  assert.match(faces[1], /\.ir-roster-section::before$/);
+  assert.match(read('public/dancr-ui-consistency.v1.css'), /\.ir-guest \.ir-roster-section::before \{[^}]*color: var\(--venue-guest-accent, var\(--dancr-color-brand-primary\)\)/);
+  assert.match(faces[2], /button\.ir-table-request:enabled:not\(\[data-request-sent\]\)::before$/);
   assert.match(filters.get('brightness(0)').selector, /\[data-dark-accent-text\][\s\S]*\.ir-request-label/);
   const header = filters.get('brightness(1.42)').selectors;
   assert.match(header[0], /\.is-samsung-browser .*\[data-guest-dimmed\] .*\.ir-roster-refresh svg$/);
   assert.match(header[1], /\.is-samsung-browser .*\[data-guest-dimmed\] .*img\.venue-embed-logo$/);
   assert.match(filters.get('brightness(1.76) contrast(1.03)').selector, /\.is-samsung-browser .*\[data-guest-dimmed\] .*img\.ir-main-photo$/);
+});
+
+test('Internal profile metrics and the active media tab follow the same accent as the location pin', () => {
+  const branded = [];
+  profile.walkDecls('filter', decl => {
+    if (decl.value === 'url("#internal-profile-brand")') branded.push(decl.parent.selector);
+  });
+  assert.match(branded.join(' '), /\[data-profile-metric\] dd::before/);
+  assert.match(branded.join(' '), /\.profile-modal-media-tabs button:is\(\.active, \[aria-selected="true"\]\) :is\(\.profile-media-tab-icon/);
+  assert.match(branded.join(' '), /\[data-action-icon="pin"\] > svg/);
 });
 
 test('Android header details, terms and roster notices use readable text even when images are dimmed', () => {

@@ -522,9 +522,17 @@ body.dancr-button-system .profile-share-dialog-status:empty { display: none; }
    Android swatch is dimmed. Samsung halves background image RGB values. */
 @media screen and (forced-colors: none) {
   @layer dancr-palette {
-    html[data-android-dimmed] {
+    html:is(.is-samsung-browser, [data-android-dimmed]):not(.internal-profile-embed) {
       --android-base: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADElEQVQImWNgYGAAAAAEAAGjChXjAAAAAElFTkSuQmCC");
+    }
+    html[data-android-dimmed] {
+      /* Double the glass RGB, preserving its alpha. The selected row is the
+         14% violet tint composited over the card before doubling. */
+      --android-glass: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADUlEQVQImWNISCiYAgAEGQHFHW/bDQAAAABJRU5ErkJggg==");
+      --android-picker-selected: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADElEQVQImWNw0CsDAAGWAOX46P+CAAAAAElFTkSuQmCC");
       --android-control: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADElEQVQImWNISCgAAAJUATE+I5BzAAAAAElFTkSuQmCC");
+    }
+    html[data-android-dimmed], .venue-embed-profile-page[data-guest-dimmed] {
       --android-dialog: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADElEQVQImWPQ0DADAAECAIcgM6UCAAAAAElFTkSuQmCC");
     }
     html[data-android-dimmed] body.dancr-button-system :is(#profileShareChoiceOverlay .profile-qr-sheet, .profile-share-dialog) {
@@ -1943,12 +1951,14 @@ html body.dancer-directory-active.dancr-button-system > .app main.stack > sectio
       outline: 2px solid var(--dancr-color-brand-primary) !important;
       outline-offset: -2px !important;
     }
-    /* Samsung Internet darkens CSS fills even on an explicitly dark page.
-     * A 1px PNG of --dancr-color-background (#000000) keeps each exposed
-     * surface the same shade without placing a layer over the content. */
-    html.is-samsung-browser:has(#discoveryTabs),
-    html.is-samsung-browser:has(#discoveryTabs) :is(body, body > .app, body > .app > header, body > .app > main.stack) {
-      background-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADElEQVQImWNgYGAAAAAEAAGjChXjAAAAAElFTkSuQmCC") !important;
+    /* Black survives Samsung's image dimming unchanged. Keep the page
+       and header on the same tile before and after the dimming probe runs. */
+    html:is(.is-samsung-browser, [data-android-dimmed]):not(.internal-profile-embed) {
+      background-image: var(--android-base) !important;
+      & body.dancr-button-system:not(.venue-grid-embed),
+      & body.dancr-button-system:not(.venue-grid-embed) > .app > header {
+        background-image: var(--android-base) !important;
+      }
     }
     /* Same translucent live-green tint as the selected Working Now face. */
     html.is-samsung-browser #results .dancer-directory-filter[data-dancer-directory-filter="now"][aria-selected="true"]::before {
@@ -3773,6 +3783,7 @@ body.dancr-button-system :is(
   }
   .ir-guest .ir-roster-section::before {
     content: "Club roster" / "";
+    color: var(--venue-guest-accent, var(--dancr-color-brand-primary));
     margin-top: var(--dancr-heading-gap);
   }
   .discovery-section-head > #tabTitle::before {
@@ -4052,6 +4063,93 @@ body.dancr-button-system :is(
     [aria-selected="true"] > .discovery-option-check {
       background: CanvasText;
       forced-color-adjust: none;
+    }
+  }
+}
+
+/* Samsung may remap violet to pink independently of its image dimming.
+   The shared sRGB filter preserves alpha. Apply it only to violet artwork,
+   keeping text, photos, status badges and club branding out of the filter. */
+@media screen and (forced-colors: none) {
+  @layer dancr-nightlife {
+    /* Public, internal, VIP and website profiles share this statistics strip. */
+    :is(html[data-android-dimmed], .venue-embed-profile-page[data-guest-dimmed])
+      [data-profile-layout="portrait-details"] :is(.profile-activity-metrics, .profile-header-metrics) {
+      background-image: var(--android-dialog) !important;
+      border-color: rgb(255 255 255 / 6%) !important;
+      & > div + div::before { background: rgb(255 255 255 / 12%) !important; }
+    }
+    html[data-android-dimmed]:not(.internal-profile-embed) body.dancr-button-system:not(.venue-grid-embed) {
+      & :is(#citySelectPanel.is-open, #homeAdvancedFilters.is-open, #venueSelectDialog, #distanceSelectDialog, #moreMenuPanel) {
+        background-image: var(--android-dialog) !important;
+      }
+      & .home-discovery-controls :is(#citySelectButton, #homeFilterToggle),
+      & #homeAdvancedFilters :is(#locationBtn, #distanceSelectButton, #venueSelectButton),
+      & #moreMenuPanel .utility-menu-dashboard:not(:hover, :focus-visible, :active),
+      & #distanceSelectDialog .distance-picker-options input:not(:checked) + span {
+        background: transparent var(--android-glass) !important;
+      }
+      & :is(#citySelectOptions, #venueSelectOptions) [role="option"][aria-selected="true"],
+      & #distanceSelectDialog .distance-picker-options input:checked + span {
+        background-image: var(--android-picker-selected) !important;
+      }
+      & #citySelectOptions .city-picker-stats {
+        color: rgb(255 255 255 / 76%) !important;
+        -webkit-text-fill-color: currentColor !important;
+      }
+
+      & :is(.home-tv-feed-venue, .tv-card-venue-line) > svg,
+      & #moreMenuPanel .utility-menu-support .utility-menu-icon,
+      & #moreMenuPanel .utility-menu-dashboard::after,
+      & #authPage .auth-account-choice-icon,
+      & .home-discovery-controls :is(.city-picker-chevron, .venue-picker-chevron),
+      & :is(#citySelectOptions, #venueSelectOptions) [aria-selected="true"] > .discovery-option-check {
+        filter: url("#auth-brand-violet") !important;
+      }
+
+      & :is(#profileBackdrop #profileModal, .public-profile-shell):not(:where(.ir-shell *, .venue-embed-profile-page *)) {
+        &[data-profile-layout="portrait-details"] [data-profile-metric] dd::before,
+        & :is(.profile-modal-media-tabs, .profile-media-tabs) > button:is(.active, [aria-selected="true"]) .profile-media-tab-icon,
+        & :is(.profile-modal-media-tabs, .profile-media-tabs)::after {
+          filter: url("#auth-brand-violet") !important;
+        }
+      }
+
+      /* The phone header shows a dot. The desktop badge contains a number. */
+      @media (max-width: 720px) {
+        & #customerNotificationQuickCount,
+        & #discoveryTabs > button.active .mobile-nav-selection-halo,
+        & .global-mobile-bottom-nav a.active .mobile-nav-selection-halo {
+          filter: url("#auth-brand-violet") !important;
+        }
+        & #discoveryTabs > button:is(.active, [aria-current="page"], [aria-current="true"]) :is(.home-nav-icon, .home-bottom-tv-icon) > svg,
+        & .global-mobile-bottom-nav a.active .global-mobile-nav-icon > svg {
+          filter: url("#auth-brand-violet")
+            drop-shadow(0 0 2px rgba(109, 40, 255, .36))
+            drop-shadow(0 0 5px rgba(109, 40, 255, .20))
+            drop-shadow(0 0 9px rgba(109, 40, 255, .12)) !important;
+        }
+      }
+
+      /* Paint TV Free Entry edge to edge with a single violet face. */
+      & #results.home-tv-feed .home-tv-feed-deal-action.is-available:enabled:not(.is-unavailable, [aria-disabled="true"], [aria-busy="true"]) {
+        position: relative !important;
+        isolation: isolate !important;
+        border: 0 !important;
+        background: transparent !important;
+        &::before {
+          content: "" !important;
+          display: block !important;
+          position: absolute !important;
+          inset: 0 !important;
+          z-index: -1 !important;
+          pointer-events: none !important;
+          border: 0 !important;
+          border-radius: inherit !important;
+          background: var(--dancr-color-brand-primary) !important;
+          filter: url("#auth-brand-violet") !important;
+        }
+      }
     }
   }
 }

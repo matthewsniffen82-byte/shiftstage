@@ -163,7 +163,15 @@ test("Android color fixes stay on branded profile photos, icons and available Fr
   assert.doesNotMatch(photos, /video|poster/);
   assert.ok(icons.includes('.public-profile-close > svg'));
   assert.ok(icons.includes('[data-profile-action-icon="calendar"]'));
-  assert.ok(icons.includes('.profile-media-tab-icon'));
+  assert.ok(!icons.includes('.profile-media-tab-icon'), 'club icons use the saved accent instead of brightness');
+  const branded = [];
+  css.walkDecls('filter', decl => {
+    if (decl.value === 'url("#venue-profile-accent")' && decl.parent.selector.includes('[data-guest-dimmed]')) {
+      branded.push(decl.parent.selector);
+    }
+  });
+  assert.match(branded.join(' '), /\[data-profile-metric\] dd::before/);
+  assert.match(branded.join(' '), /button:is\(\.active, \[aria-selected="true"\]\) :is\(\.profile-media-tab-icon/);
 });
 
 test("ordinary public profiles retain Follow, Share and their venue page link", () => {

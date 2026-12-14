@@ -22,6 +22,15 @@
       background-image: var(--android-base) !important;
     }
 
+    /* Restore the violet heading artwork without recoloring tab icons,
+       live counts or refresh controls alongside the heading. */
+    html[data-android-dimmed] :is(.dashboard-shell, .admin-shell, .vip-dashboard-shell)
+      :is(.venue-icon-heading, .venue-dashboard-section-icon, .dancer-dashboard-section-icon,
+        .admin-panel-icon, .vip-calendar-mark, .dancer-nfc-next-step-icon, .nfc-symbol,
+        .account-controls-heading, .customer-surface-heading) > svg {
+      filter: url("#auth-brand-violet") !important;
+    }
+
     /* White stays legible in forced dark. Use alpha to retain the hierarchy
        of neutral labels without changing live, warning or error colors. */
     html[data-android-dimmed] :is(.dashboard-shell, .admin-shell, .vip-dashboard-shell, .ir-staff,
@@ -62,6 +71,7 @@
         .dancer-workspace-card:not(.dancer-workspace-media), .dancer-media-library-card,
         .dancer-media-identity-controls, .venue-publication-panel, .venue-workspace-summary,
         .venue-dashboard-section:not(.venue-roster-panel), .venue-auto-category, .venue-guest-list,
+        .venue-approvals > .media-batch-review, .venue-value-methodology, .venue-supporting-disclosure,
         .venue-guest-tab-panel, .venue-guest-scroll, .venue-vip-tabs, .venue-guest-count, .venue-vip-count,
         .venue-guests-tabs, .venue-roster-tabs, .venue-nfc-roster, .venue-analytics-period, .admin-panel, .admin-workspace-card,
         .admin-media-dancer-card, .pilot-card, .pilot-kpi, .vip-panel:not(.vip-request-featured), .vip-summary-card,
@@ -80,9 +90,50 @@
         .vip-dashboard-nav, .admin-workspace-nav) > button:not([aria-current="page"], [aria-selected="true"]) {
       background-image: var(--android-raised) !important;
     }
+    /* Keep the outer card visible through the report and Club disclosures.
+       A second, uncorrected fill here creates a dark inset between rows. */
+    html[data-android-dimmed] .dashboard-shell-venue .venue-results-panel > #venue-overview,
+    html[data-android-dimmed] #venue-workspace-venue > .dashboard-section > summary {
+      background: transparent !important;
+    }
+    html[data-android-dimmed] #venue-workspace-venue > .dashboard-section > summary .venue-dashboard-section-toggle svg {
+      filter: brightness(1.42) !important;
+    }
+    /* Expanded Club panels have their own backgrounds underneath each
+       disclosure. Keep nested cards, activity rows and controls distinct. */
+    html[data-android-dimmed] #venue-workspace-venue {
+      & :is(.info-panel, .dashboard-account-controls, .venue-roster-stickers,
+        .venue-tv-launch-button, .venue-team-role-card:not(.is-selected),
+        .venue-team-owner-note, .venue-team-permission-note, .venue-activity-list > div,
+        .venue-preference-row, .venue-preference-master) {
+        background-image: var(--android-card) !important;
+      }
+      & :is(.venue-team-heading > b, .venue-team-subhead > span, .notification-row) {
+        background-image: var(--android-raised) !important;
+      }
+      & :is(.venue-contacts > p:not([role]), .venue-search-form label, .venue-team-invite-form label,
+        .venue-team-invite-help, .venue-team-heading > b, .venue-team-subhead > span,
+        .venue-activity-list small, .venue-activity-list time, .venue-account-summary dt,
+        .venue-preference-row small, .venue-switch-state, .venue-notification-preferences header p,
+        .venue-delivery-heading p, .venue-campaign-note) {
+        color: var(--dash-secondary) !important;
+        -webkit-text-fill-color: currentColor !important;
+      }
+      & .venue-team-role-card.is-selected p {
+        color: var(--dash-main) !important;
+        -webkit-text-fill-color: currentColor !important;
+      }
+      & :is(.venue-campaign-toggle, .notification-settings-button,
+        .support-panel > button[aria-haspopup="dialog"]):not(:disabled, [aria-disabled="true"]) {
+        background-image: var(--android-button) !important;
+      }
+      & :is(.venue-roster-stickers > summary, .venue-tv-launch-button) > svg {
+        filter: url("#auth-brand-violet") !important;
+      }
+    }
     /* Legacy venue buttons add a second gradient above their own background. */
     html[data-android-dimmed] .dashboard-shell-venue :is(.venue-workspace-tabs, .venue-roster-tabs,
-        .venue-guests-tabs, .venue-analytics-period) > button::before {
+        .venue-guests-tabs, .venue-analytics-period) > button:not([aria-pressed="true"])::before {
       content: none !important;
     }
     /* Tonight uses different control faces for admissions and VIP visit filters.
@@ -135,7 +186,8 @@
         .venue-roster-filters button[aria-pressed="false"], .admin-logout, .venue-team-member button:not(.venue-team-remove),
         .admin-attention-controls button, .admin-panel-badge, .ir-staff #table-requests > h2 > span,
         .pickup-contact-actions a:not([href^="tel:"])):not(.primary-action, .dashboard-primary-action, .vip-primary, .vip-delete-button),
-    html[data-android-dimmed] :is(.customer-saved-filters, .venue-guests-tabs, .venue-roster-tabs, .venue-analytics-period,
+    html[data-android-dimmed] :is(.customer-saved-filters, .venue-guests-tabs, .venue-roster-tabs,
+      .venue-analytics-period:not(:where(.venue-workspace-toolbar > *)),
       .dancer-analytics-period:not(:where(.dancer-analytics-toolbar > *)), .dancer-media-editor-tabs, .admin-media-stages, .pickup-period)
       button:is([aria-selected="true"], [aria-pressed="true"], .active) {
       background-image: var(--android-button) !important;
@@ -164,15 +216,16 @@
       background-image: var(--android-card) !important;
     }
     html[data-android-dimmed] #dancer-dashboard :is(#dancer-visibility-sharing, #dancer-destination-account)
-      :is(.dancer-dashboard-section-icon, .venue-dashboard-section-toggle, .share-open-profile-button) svg {
+      :is(.venue-dashboard-section-toggle, .share-open-profile-button) svg {
       filter: brightness(1.42) !important;
     }
     html[data-android-dimmed] .dashboard-shell .account-controls-panel
       :is(.account-security-icon, .account-action-icon:not(.is-delete)) {
       background-image: var(--android-dialog) !important;
       border-color: rgb(255 255 255 / 13%) !important;
-      & > svg { filter: brightness(1.42) !important; }
+      & > svg { filter: url("#auth-brand-violet") !important; }
     }
+    html[data-android-dimmed] .dashboard-shell-venue .venue-notification-switch[aria-checked="false"] > .venue-switch-track,
     html[data-android-dimmed] #dancer-dashboard #dancer-destination-account
       .dancer-notification-switch[aria-checked="false"] > .dancer-switch-track,
     html[data-android-dimmed] #dancer-dashboard #dancer-destination-account #dancer-connected-clubs .dancer-club-menu[open] summary,
@@ -273,10 +326,14 @@
     html[data-android-dimmed] :is(
       :is(.customer-workspace-nav, .dancer-dashboard-nav, .venue-workspace-tabs, .vip-dashboard-nav, .admin-workspace-nav)
         > button:is([aria-current="page"], [aria-selected="true"]),
+      .venue-workspace-toolbar > .venue-analytics-period > button[aria-pressed="true"],
+      .dashboard-shell-venue .venue-notification-switch[aria-checked="true"] > .venue-switch-track,
+      .dashboard-shell-venue .venue-team-role-card.is-selected,
       :where(#dancer-dashboard #dancer-destination-account) .dancer-notification-switch[aria-checked="true"] > .dancer-switch-track,
       .vip-dashboard-shell .vip-roster-filters button[aria-pressed="true"],
       .dashboard-shell-venue .venue-roster-filters button[aria-pressed="true"],
       .dashboard-shell-venue .venue-guest-toolbar .venue-search-form button[type="submit"],
+      .dashboard-shell-venue .venue-contacts .venue-search-form button[type="submit"]:enabled,
       .dashboard-shell-venue :is(.venue-guest-filters, .venue-vip-request-filters) button[aria-pressed="true"],
       .dashboard-shell-venue .venue-vip-tabs button[aria-selected="true"],
       .ir-staff .ir-consent-dialog .ir-consent-actions button:not(.ir-secondary),
@@ -308,6 +365,20 @@
   /* Match the shared action layer so its normal gradient cannot cover
      the compensated face. View all keeps its outlined treatment. */
   @layer dancr-actions {
+    /* Leave the full face to the dashboard's violet layer above. */
+    html[data-android-dimmed] #venue-customers .venue-search-form button[type="submit"]:enabled {
+      border: 0 !important;
+      background: transparent !important;
+    }
+    html[data-android-dimmed] #venue-notification-settings > button:enabled,
+    html[data-android-dimmed] #venue-guides > a.secondary-action {
+      background-image: var(--android-glass) !important;
+    }
+    /* Copy link and Copy embed code share the preview links' button surface. */
+    html[data-android-dimmed] #venue-page-previews .venue-publication-actions > button:enabled:not([aria-disabled="true"], [aria-busy="true"]) {
+      background-image: var(--android-button) !important;
+      border-color: var(--dash-edge) !important;
+    }
     html[data-android-dimmed] .dashboard-shell .account-controls-panel
       .account-action-button:not(.danger-button, :disabled, [aria-disabled="true"], [aria-busy="true"]),
     html[data-android-dimmed] #dancer-dashboard #dancer-destination-account

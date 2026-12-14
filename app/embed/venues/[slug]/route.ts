@@ -66,6 +66,7 @@ export async function GET(request: Request, context: { params: Promise<{ slug: s
       <noscript>Enable JavaScript to see who is working now.</noscript>
     </section></main></div>
     <dialog id="venue-profile-dialog" class="venue-profile-dialog" aria-label="Dancer profile">
+      <div id="venue-profile-card-size" aria-hidden="true"></div>
       <div id="venue-profile-loading" class="venue-profile-loading venue-embed-profile-page" hidden>
         <div class="public-profile-shell profile-split-layout" data-profile-layout="portrait-details">
           <div class="profile-featured-column"><img id="venue-profile-photo" class="profile-featured-photo" data-image-state="ready" fetchpriority="high" alt=""></div>

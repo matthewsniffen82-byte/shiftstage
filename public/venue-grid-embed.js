@@ -59,6 +59,15 @@
     const back = document.getElementById("venue-profile-back");
     const historyKey = "mydancrVenueProfile";
     let active = null, returning = false;
+    const cardSize = document.getElementById("venue-profile-card-size");
+    function syncCardSize() {
+      const height = cardSize?.offsetHeight;
+      if (!active || !height) return;
+      active.frame.contentDocument?.documentElement?.style.setProperty("--dancr-scroll-card-height", height + "px");
+    }
+    // The shared height changes with orientation and the mobile breakpoint.
+    // Observe the grid's measurement, never the frame we are resizing.
+    const sizeObserver = cardSize && root.ResizeObserver ? new root.ResizeObserver(syncCardSize) : null;
     function profileUrl(href) {
       try {
         const url = new URL(href, root.location.href);
@@ -103,6 +112,7 @@
       if (origin) current.animation = root.MyDancrActionFeedback?.profileTransition(dialog, origin);
     }
     function discard(current) {
+      sizeObserver?.disconnect();
       root.clearTimeout(current.timer);
       current.animation?.cancel();
       loading.hidden = true;
@@ -196,6 +206,8 @@
       else if (event.data?.type === "mydancr:embed-profile-ready") {
         root.clearTimeout(active.timer);
         if (active.frame.dataset.loading !== "true") return;
+        syncCardSize();
+        sizeObserver?.observe(cardSize);
         root.MyDancrActionFeedback?.continueProfileEntrance(dialog, active.frame);
         loading.hidden = true;
         active.frame.dataset.loading = "false";

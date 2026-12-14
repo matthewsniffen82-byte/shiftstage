@@ -41864,6 +41864,10 @@ html.internal-profile-embed #profileBackdrop #profileModal .internal-profile-per
    and typography, regardless of the roster or dashboard that opened them. */
 @media screen {
   @layer dancr-palette {
+    html.internal-profile-embed #profileModal {
+      --dancr-color-icon-feature: var(--internal-profile-accent, var(--dancr-color-brand-primary));
+      --dancr-color-section-label: var(--internal-profile-accent, var(--dancr-color-brand-primary));
+    }
     html.internal-profile-embed body.dancr-button-system #profileBackdrop #profileModal :is(
       .profile-venue-pin, .profile-venue-destination svg, .profile-working-destination svg,
       [data-action-icon="pin"], [data-action-icon="pin"] *
@@ -41879,6 +41883,9 @@ html.internal-profile-embed #profileBackdrop #profileModal .internal-profile-per
        The brand filter sets the saved RGB directly, so it works in either mode. */
     html.internal-profile-embed:is(.is-android, .is-samsung-browser) #profileBackdrop #profileModal {
       & .profile-venue-destination > [data-action-icon="pin"] > svg,
+      & [data-profile-metric] dd::before,
+      & .modal-identity::before,
+      & .profile-modal-media-tabs button:is(.active, [aria-selected="true"]) :is(.profile-media-tab-icon, .profile-media-tab-count),
       & .profile-modal-media-tabs::after,
       & [data-internal-table-request]:enabled:not([data-request-sent], [aria-busy="true"])::before {
         filter: url("#internal-profile-brand") !important;
@@ -42089,11 +42096,8 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
 /* Samsung Internet can dim the background art separately from the dock icons. */
 @media screen and (forced-colors: none) {
   @layer dancr-palette.android-discovery {
-    html.is-samsung-browser[data-android-dimmed]:has(#discoveryTabs),
-    html.is-samsung-browser[data-android-dimmed]:has(#discoveryTabs) :is(body, body > .app, body > .app > header, body > .app > main.stack) {
-      background-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADElEQVQImWMQExMDAACIAENanzoFAAAAAElFTkSuQmCC") !important;
-    }
-    html[data-android-dimmed] body.dancr-button-system #discoveryTabs svg {
+    /* The shared site paint owns the black canvas and selected violet icon. */
+    html[data-android-dimmed] body.dancr-button-system #discoveryTabs button:not(.active, [aria-current="page"], [aria-current="true"]) svg {
       filter: brightness(1.43) !important;
     }
     html[data-android-dimmed] body.dancr-button-system #discoveryTabs button:not(.active, [aria-current="page"], [aria-current="true"]) :is(.home-nav-label, .home-tv-mobile-label) {
