@@ -555,6 +555,7 @@ html body.dancr-button-system :is(#results, #customer-dashboard, #adminDashboard
 }
 html body.dancr-button-system :is(#results, #customer-dashboard, #adminDashboard) .club-secondary-actions [data-action-icon="pin"] {
   --club-action-icon-color: var(--dancr-color-brand-primary);
+  --club-action-icon-stroke: 2;
 }
 html body.dancr-button-system :is(#results, #customer-dashboard, #adminDashboard) :is(.club-secondary-actions, .club-hero-controls) .action-icon {
   position: static !important;
@@ -585,7 +586,7 @@ html body.dancr-button-system :is(#results, #customer-dashboard, #adminDashboard
   color: var(--club-action-icon-color, var(--dancr-color-text-primary)) !important;
   fill: none;
   stroke: currentColor;
-  stroke-width: 2 !important;
+  stroke-width: var(--club-action-icon-stroke, 2.25) !important;
   stroke-linecap: round;
   stroke-linejoin: round;
 }

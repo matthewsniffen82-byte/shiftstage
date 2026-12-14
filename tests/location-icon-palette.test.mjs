@@ -50,6 +50,20 @@ test('club card and profile directions keep their dark circle without whitening 
   assert.match(profile, /venue-address-directions club-secondary-action/);
 });
 
+test('white club actions and Back match media stroke weight while the violet pin keeps its own weight', () => {
+  const brand = postcss.parse(readFileSync('public/club-brand-cards.css', 'utf8'));
+  const widths = [];
+  brand.walkDecls('stroke-width', decl => {
+    if (decl.parent.selector.endsWith(':is(.club-secondary-actions, .club-hero-controls) svg')) widths.push(decl.value);
+  });
+  assert.deepEqual(widths, ['var(--club-action-icon-stroke, 2.25)']);
+  const overrides = [];
+  brand.walkDecls('--club-action-icon-stroke', decl => overrides.push([decl.parent.selector, decl.value]));
+  assert.equal(overrides.length, 1);
+  assert.ok(overrides[0][0].endsWith('.club-secondary-actions [data-action-icon="pin"]'));
+  assert.equal(overrides[0][1], '2');
+});
+
 test('club actions, Back and roster follow use the original colors without a second Android filter', () => {
   const circles = css.nodes.find(node => node.name === 'layer' && node.params === 'dancr-palette.circle-controls');
   const icons = circles.nodes.find(rule => rule.selector?.includes('.club-hero-controls') && rule.selector.includes('.action-icon'));
