@@ -236,7 +236,6 @@
       & :is(.dancer-club-questions p, .dancer-club-access small, .dancer-results-update time, .dancer-results-info p) {
         color: rgb(255 255 255 / 78%) !important;
       }
-      & .dancer-resource-links a { background-image: var(--android-control) !important; }
       & #dancer-share-qr img { filter: brightness(2); }
     }
   }

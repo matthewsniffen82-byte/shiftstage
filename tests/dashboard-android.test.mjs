@@ -199,6 +199,34 @@ test("Profile and Results restore image brightness without brightening overlays 
   assert.equal(important(controls, "background-image"), "var(--android-control)");
 });
 
+test("account controls and dancer resources override the shared action gradient on dimmed Android", () => {
+  const actions = dancerRule(".dancer-resource-links > a.secondary-action");
+  assert.equal(actions.parent.params, "dancr-actions");
+  assert.match(actions.selector, /\.account-controls-panel\s+\.account-action-button:not\(\.danger-button,/);
+  assert.ok(actions.selector.includes("#dancer-support > button"));
+  for (const selector of actions.selectors) {
+    assert.ok(selector.includes(':disabled, [aria-disabled="true"], [aria-busy="true"]'));
+  }
+  assert.equal(important(actions, "background-image"), "var(--android-control)");
+  assert.equal(important(actions, "border-color"), "transparent");
+  assert.equal(important(actions, "color"), "#fff");
+  assert.equal(important(actions, "-webkit-text-fill-color"), "currentColor");
+});
+
+test("the dimmed account icons and resource chevron stay legible without filtering Delete", () => {
+  const icons = [];
+  sheet.walkRules(/\.account-security-icon/, rule => icons.push(rule));
+  assert.equal(icons.length, 1);
+  assert.match(icons[0].selector, /\.account-action-icon:not\(\.is-delete\)/);
+  assert.equal(important(icons[0], "background-image"), "var(--android-dialog)");
+  const svg = icons[0].nodes.find(node => node.selector === "& > svg");
+  assert.equal(important(svg, "filter"), "brightness(1.42)");
+  const chevron = dancerRule("> summary::after");
+  assert.ok(chevron.selector.includes(".dancer-account-disclosure"));
+  assert.ok(chevron.selector.includes(".dashboard-account-controls"));
+  assert.equal(chevron.nodes.find(node => node.prop === "filter").value, "contrast(0) brightness(2)");
+});
+
 test("dimmed sign-in uses the standard surface color and leaves the active tab alone", async () => {
   const auth = postcss.parse(read("public/dancr-auth.v1.css"));
   let surface;
