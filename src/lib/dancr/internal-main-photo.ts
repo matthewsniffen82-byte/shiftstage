@@ -3,7 +3,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 type ApprovedPhoto = { id: string; storage_path: string };
-type MainPhoto = ApprovedPhoto & { previewPhotos?: ApprovedPhoto[] };
+type MainPhoto = ApprovedPhoto & { previewPhotos?: ApprovedPhoto[]; mediaCounts?: { photoCount: number; videoCount: number } };
 
 /** Only approved photos belonging to the currently authorized roster can be selected. */
 export async function internalMainPhotos(client: SupabaseClient, dancerIds: string[], venueId?: string, approvedMedia?: Map<string, ClubMedia> | Promise<Map<string, ClubMedia>>, includeFirstRow = false) {
@@ -31,6 +31,9 @@ export async function internalMainPhotos(client: SupabaseClient, dancerIds: stri
     for (const photo of ordered) {
       const main = result.get(photo.dancer_id);
       if (!main) continue;
+      // The VIP viewer limits its approved gallery to 50 photos and 12 clips.
+      const counts = main.mediaCounts ??= { photoCount: 0, videoCount: Math.min(12, permissions?.get(photo.dancer_id)?.videoIds.size || 0) };
+      if (counts.photoCount < 50) counts.photoCount++;
       const row = main.previewPhotos ??= [];
       if (row.length < 3) row.push({ id: photo.id, storage_path: photo.storage_path });
     }

@@ -11,7 +11,7 @@ const service = compileVip('src/lib/dancr/vip.ts', {
   './internal-main-photo': { internalMainPhotos: async (client, ids, venueId) => {
     assert.ok(venueId);
     const {data}=await client.from('dancer_profiles').select('id,avatar_storage_path').in('id',ids);
-    return new Map(data.map(p=>[p.id,{id:p.id,storage_path:p.avatar_storage_path}]));
+    return new Map(data.map(p=>[p.id,{id:p.id,storage_path:p.avatar_storage_path,mediaCounts:{photoCount:4,videoCount:1}}]));
   } },
   '../api-error-policy': { PublicApiError }, './media-delivery-url': { dancerPhotoDeliveryUrl: path => `/photo/${path}` },
 });
@@ -58,9 +58,31 @@ function database({ failure, denied = false, large = false, roster = cards.filte
       };
       return query;
     },
-    async rpc(name, args) { calls.push({ rpc: name, args }); return { data: roster.map(d => ({ id: d.id, stage_name: d.stage_name, working_now: d.working_now })), error: failure === 'roster' ? new Error('read failed') : null }; },
+    async rpc(name, args) {
+      calls.push({ rpc: name, args });
+      if (name === 'get_public_dancer_metric_counts') return { data: [
+        { entity_id: 'aria', metric: 'followers', total: '7' }, { entity_id: 'aria', metric: 'profile_views', total: 18 },
+        { entity_id: 'nova', metric: 'followers', total: 99 },
+      ], error: failure === 'metrics' ? new Error('unavailable') : null };
+      return { data: roster.map(d => ({ id: d.id, stage_name: d.stage_name, working_now: d.working_now })), error: failure === 'roster' ? new Error('read failed') : null };
+    },
   } };
 }
+
+test('VIP opening summaries use one bulk public count read and keep private metrics out of the roster', async () => {
+  for (const failure of [undefined, 'metrics']) {
+    const db = database({ failure });
+    db.tables.dancer_profiles.find(dancer => dancer.id === 'nova').is_public = false;
+    const result = await service.getVipState(db.client, guest.id, new URLSearchParams({ view: 'dancers' }));
+    const counts = db.calls.filter(c => c.rpc === 'get_public_dancer_metric_counts');
+    assert.equal(counts.length, 1);
+    assert.deepEqual(Array.from(counts[0].args.p_dancer_ids), ['aria']);
+    const media = { photoCount: 4, videoCount: 1 };
+    assert.deepEqual({ ...result.dancers.find(d => d.id === 'nova').profileSummary }, media);
+    assert.deepEqual({ ...result.dancers.find(d => d.id === 'aria').profileSummary },
+      failure ? media : { ...media, followerCount: 7, profileViewsToday: 18 });
+  }
+});
 
 test('My dancers joins the club roster, guest collections, and selected venue history, retaining eligible off-shift dancers without resurrecting hidden history', async () => {
   const db = database();
@@ -137,7 +159,7 @@ test('next visit resolves requested portraits together using current club eligib
   Object.assign(aria, { avatar_source_photo_id: 'aria', avatar_source_storage_path: 'aria/main.jpg' });
   Object.assign(nova, { is_public: false, avatar_storage_path: 'private/portrait.jpg' });
   const approved = new Map([
-    ['aria', { id: 'aria', storage_path: 'aria/main.jpg' }],
+    ['aria', { id: 'aria', storage_path: 'aria/main.jpg', previewPhotos: [{ id: 'p1', storage_path: 'aria/main.jpg' }], mediaCounts: { photoCount: 1, videoCount: 0 } }],
     ['nova', { id: 'nova', storage_path: 'private/main.jpg' }],
     ['hidden', { id: 'hidden', storage_path: 'hidden/main.jpg' }],
   ]);
@@ -156,6 +178,12 @@ test('next visit resolves requested portraits together using current club eligib
   const result = await overview();
   assert.equal(result.dancers.length, 0);
   assert.deepEqual(Array.from(result.summary.nextVisit.dancers, d => d.id), requested);
+  const { preview } = result.summary.nextVisit.dancers[1];
+  assert.equal(preview.working_now, true);
+  assert.deepEqual(Array.from(preview.previewPhotoIds), ['p1']);
+  assert.equal(preview.profileSummary.profileViewsToday, 18);
+  assert.ok(result.summary.nextVisit.dancers.slice(2).every(dancer => !dancer.preview));
+  assert.ok(!JSON.stringify(result).includes('storage_path'));
   assert.deepEqual(Array.from(result.summary.nextVisit.dancers, d => d.photoUrl), [
     `/api/internal/avatar/nova?width=320&vipVenueId=${venues[0].id}`, '/photo/aria/photo.jpg?width=320', null, null, null,
   ]);

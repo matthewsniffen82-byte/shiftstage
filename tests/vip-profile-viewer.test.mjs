@@ -7,7 +7,7 @@ import { vipProfileSlug } from '../src/lib/dancr/vip-dashboard.ts';
 import { VIP_DRAFT_PREFIX } from '../src/lib/dancr/vip-draft-storage.ts';
 
 const dancers = [
-  { id: '00000000-0000-4000-8000-000000000001', stage_name: 'Aria', profileHref: '/dancers/aria', canRequest: true, working_now: true, following: true, previewPhotoIds: ['one', 'two'] },
+  { id: '00000000-0000-4000-8000-000000000001', stage_name: 'Aria', profileHref: '/dancers/aria', canRequest: true, working_now: true, following: true, previewPhotoIds: ['one', 'two'], profileSummary: { photoCount: 2, videoCount: 1, followerCount: 7, profileViewsToday: 18 } },
   { id: '00000000-0000-4000-8000-000000000002', stage_name: 'Nova', profileHref: '/dancers/nova', canRequest: true, working_now: true },
 ];
 const harness = () => dashboardHarness({ hash: '#vip-plan', initialVenueId: venues[0].id,
@@ -48,6 +48,7 @@ test('VIP card intent prepares the profile and opening hands off the already dis
   assert.equal(ui.profileViewer().props.loadingIdentity.sourceCard, sourceCard);
   assert.equal(ui.profileViewer().props.loadingIdentity.venueName, venues[0].name);
   assert.equal(ui.profileViewer().props.loadingIdentity.workingNow, true);
+  assert.deepEqual(ui.profileViewer().props.loadingIdentity.vipSummary, dancers[0].profileSummary);
   ui.profileViewer().props.onClose(); ui.render();
   assert.equal(ui.planner().props.draft.selected.length, 0);
   ui.unmount();
@@ -119,7 +120,8 @@ test('pending request cards open from the displayed portrait and stay open throu
 });
 
 test('Overview opens the confirmed visit’s dancers even when the requests list and followed roster are empty', async () => {
-  const member = { id: dancers[0].id, stageName: 'Aria' };
+  const member = { id: dancers[0].id, stageName: 'Aria', preview: { city: 'Miami', working_now: false,
+    profileSummary: dancers[0].profileSummary, previewPhotoIds: dancers[0].previewPhotoIds } };
   let nextVisit = { id: 'confirmed-visit', venue_id: venues[0].id, status: 'confirmed', dancers: [member] };
   const ui = dashboardHarness({ hash: '#vip-overview', initialVenueId: venues[0].id,
     request: async () => state(venues[0].id, { dancers: [], requests: [], summary: { upcoming: 1, nextVisit } }) });
@@ -132,6 +134,10 @@ test('Overview opens the confirmed visit’s dancers even when the requests list
   const bounds = { left: 145, top: 260, right: 244, bottom: 436, width: 99, height: 176 };
   card.onOpenDancer(visit, member, '/aria.jpg', { querySelector: () => ({ getBoundingClientRect: () => bounds }) }); ui.render();
   assert.equal(ui.profileViewer().props.profileId, member.id);
+  assert.equal(ui.profileViewer().props.loadingIdentity.city, 'Miami');
+  assert.equal(ui.profileViewer().props.loadingIdentity.workingNow, false);
+  assert.deepEqual(ui.profileViewer().props.loadingIdentity.vipSummary, member.preview.profileSummary);
+  assert.deepEqual(ui.profileViewer().props.prefetchProfile.previewPhotoIds, member.preview.previewPhotoIds);
   assert.equal(ui.profileViewer().props.loadingIdentity.photoUrl, '/aria.jpg');
   assert.equal(ui.profileViewer().props.loadingIdentity.sourceRect, bounds);
   assert.equal(ui.profileViewer().props.vipRequest, undefined);

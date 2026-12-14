@@ -99,6 +99,8 @@ export default function VipDashboard({ account, onSignOut, signingOut, accountEr
   const hasDraft = draft.selected.length > 0 || !!draft.date || !!draft.time;
   const selectedProfile = profileSelection && profileSelection.accountId === account.id && profileSelection.venueId === venue?.id ? profileSelection : null;
   const profileDancer = data?.dancers.find(dancer => dancer.id === selectedProfile?.id);
+  const profilePreview = profileDancer ?? (selectedProfile?.requestId && data?.summary?.nextVisit?.id === selectedProfile.requestId
+    ? data.summary.nextVisit.dancers.find(member => member.id === selectedProfile.id)?.preview : undefined);
   const profileQueued = !!selectedProfile && draft.selected.includes(selectedProfile.id);
   const profileUnavailable = !profileQueued && !isVipRequestable(profileDancer);
   const disabled = busy || signingOut;
@@ -300,9 +302,12 @@ export default function VipDashboard({ account, onSignOut, signingOut, accountEr
       : { id: current.id, venueId: venue.id, ...(current.previewPhotoIds && { previewPhotoIds: current.previewPhotoIds }) });
   }
   function prepareRequestedDancer(request: VipRequest, memberId: string) {
-    if (disabled || !venue || !data || request.venue_id !== venue.id || readSession()?.account?.id !== account.id
-      || !requestedProfileMember(data, request.id, memberId)) return;
-    setProfileIntent(previous => previous?.id === memberId && previous.venueId === venue.id ? previous : { id: memberId, venueId: venue.id });
+    if (disabled || !venue || !data || request.venue_id !== venue.id || readSession()?.account?.id !== account.id) return;
+    const member = requestedProfileMember(data, request.id, memberId);
+    if (!member) return;
+    const previewPhotoIds = data.summary?.nextVisit?.id === request.id ? member.preview?.previewPhotoIds : undefined;
+    setProfileIntent(previous => previous?.id === memberId && previous.venueId === venue.id ? previous
+      : { id: memberId, venueId: venue.id, ...(previewPhotoIds && { previewPhotoIds }) });
   }
   function openProfile(dancer: VipDancer, photoUrl?: string, sourceCard?: HTMLElement) {
     const current = data?.dancers.find(item => item.id === dancer.id);
@@ -321,6 +326,7 @@ export default function VipDashboard({ account, onSignOut, signingOut, accountEr
     const member = requestedProfileMember(data, request.id, dancer.id);
     if (!member) return;
     const origin = vipProfileOrigin(sourceCard);
+    prepareRequestedDancer(request, member.id);
     setProfileRequestError("");
     setProfileSelection({ ...origin, id: member.id, stageName: member.stageName, photoUrl, requestId: request.id, accountId: String(account.id), venueId: venue.id });
   }
@@ -568,7 +574,8 @@ export default function VipDashboard({ account, onSignOut, signingOut, accountEr
     <div className="vip-action-toast" role="status" aria-live="polite" aria-atomic="true">{actionFeedback?.message || ""}</div>
     <ClubProfileDialog key={`${account.id}:${venue?.id || ""}`} prewarm prefetchProfile={profileIntent || undefined} profile={null} profileId={selectedProfile?.id || ""} publicSlug={selectedProfile?.slug} vipVenueId={selectedProfile?.venueId}
       publicActions={selectedProfile?.actions} loadingIdentity={selectedProfile && {
-        ...selectedProfile, city: profileDancer?.city, venueName: venue?.name, workingNow: profileDancer?.working_now,
+        ...selectedProfile, city: profilePreview?.city, venueName: venue?.name, workingNow: profilePreview?.working_now,
+        vipSummary: profilePreview?.profileSummary,
       }}
       vipRequest={selectedProfile && !selectedProfile.requestId && view !== "requests" ? { added: profileQueued,
         disabled: profileRequestDisabled,

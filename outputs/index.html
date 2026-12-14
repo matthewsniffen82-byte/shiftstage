@@ -43880,6 +43880,11 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       if (!Array.isArray(ids) || window.navigator?.connection?.saveData) return;
       const { profileId, venueId, controller, previews } = entry;
       const photos = [...new Set(ids.slice(0, 3))].filter(id => vipProfileUuid.test(id));
+      if (!photos.length) return;
+      // The scoped avatar endpoint resolves the current approved crop itself.
+      // Start it with the row, then adopt the blob only after the profile read.
+      const avatar = profileMediaPath("avatar", profileId, 320, venueId);
+      previews.set(avatar, fetchProfileMedia(avatar, session, controller.signal, "high").catch(() => null));
       const row = photos.length > 1 && fetchProfileMedia(profileMediaPath("photo-row", profileId, 0, venueId), session, controller.signal, "high", true)
         .catch(() => null);
       for (const id of photos) {
@@ -44025,13 +44030,22 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         ? { added: request.added, disabled: request.disabled, message: String(request.message || "").slice(0, 500) } : null;
     }
 
-    function setVipCardPending(pending) {
+    function vipCardMetrics(summary) {
+      const { followerCount, profileViewsToday } = summary || {};
+      if (![followerCount, profileViewsToday].every(value => Number.isSafeInteger(value) && value >= 0)) return null;
+      return { followerCount, profileViewsToday, metricsUnavailable: false };
+    }
+
+    function setVipCardPending(pending, summary) {
       // Only the card and local queue are available before the scoped read.
       // Keep Back available and prevent opening unverified media or actions.
-      document.querySelectorAll("#modalImage, #modalGallery, #profileModal .profile-options, #profileModal [data-open-venue]")
+      document.querySelectorAll("#modalImage, #modalGallery, #profileModal .profile-modal-media-tabs, #profileModal .profile-options, #profileModal [data-open-venue]")
         .forEach(node => { node.inert = pending; });
       if (pending) {
-        modalMediaPhotoCount.hidden = modalMediaTvCount.hidden = modalMediaEmpty.hidden = true;
+        modalMediaEmpty.hidden = true;
+        if (summary && [summary.photoCount, summary.videoCount].every(value => Number.isSafeInteger(value) && value >= 0)) {
+          syncProfileMediaTabCounts(summary.photoCount, summary.videoCount);
+        } else modalMediaPhotoCount.hidden = modalMediaTvCount.hidden = true;
       }
     }
 
@@ -44046,12 +44060,15 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         id: profileId, name, city: selectedCity(), venue: typeof card.venueName === "string" ? card.venueName : "",
         internalRoster: true, internalGuestProfile: true, vipProfile: true, vipCardPending: true,
         hidden: true, isPublic: false, is_public: false, metricsUnavailable: true,
+        ...vipCardMetrics(card.summary),
+        // The VIP endpoint always suppresses private table activity.
+        requestsTonight: 0,
         scheduled: working, mainPhotoUrl: photo, galleryPhotoUrls: photo ? [photo] : [],
       };
       document.body.dataset.internalProfileAudience = "guest";
       if (photo) document.body.style.setProperty("--profile-opening-photo", `url('${safeCssUrl(photo)}')`);
       openProfileModal(profileId);
-      setVipCardPending(true);
+      setVipCardPending(true, card.summary);
       // Show the authorized roster's city with the name. A request without
       // roster details must never flash the viewer's default city.
       const city = typeof card.city === "string" && card.city.trim();
@@ -44104,7 +44121,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
           prepareVipPhotoRow(vipProfilePrefetch, [main.id, ...profile.photos.filter(p => p !== main).map(p => p.id)], authSession);
         }
         return openInternalProfileMessage({ origin: event.origin, source: event.source, data: { type: "mydancr:internal-profile-open",
-          profile: { ...profile, initialPhotoUrl }, vipVenueId, vipRequest: internalVipRequest } });
+          profile: { ...profile, initialPhotoUrl }, vipVenueId, vipSummary: event.data.vipCard?.summary, vipRequest: internalVipRequest } });
       }
       const revision = `public:${profileId}:${slug}`;
       if (internalProfileRevision === revision) {
@@ -44325,7 +44342,9 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         const option = document.createElement("option");
         option.value = city; option.textContent = city; citySelect.append(option);
       }
-      const external = discoveryMarket(city)?.dancers?.find(item => item.id === source.id && isApprovedPublicProfile(item));
+      const rosterOnly = internalVipVenueId && source.is_public === false;
+      const cardMetrics = internalVipVenueId && source.is_public === true && vipCardMetrics(event.data.vipSummary);
+      const external = rosterOnly ? null : cardMetrics || discoveryMarket(city)?.dancers?.find(item => item.id === source.id && isApprovedPublicProfile(item));
       const photoDetails = (photo, imageUrl) => ({
         id: photo.id, imageUrl,
         reviewStatus: "approved", isPrimary: photo.is_primary === true,
@@ -44356,7 +44375,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         ...internalProfileActivity,
         // These flags remain private even though this authorized viewer can display the profile.
         hidden: true, isPublic: false, is_public: false,
-        metricsUnavailable: previous ? previous.metricsUnavailable : external ? external.metricsUnavailable : true,
+        metricsUnavailable: external ? external.metricsUnavailable : previous?.metricsUnavailable ?? true,
         avatarPhotoFocalX: source.avatarPhotoFocalX ?? 50, avatarPhotoFocalY: source.avatarPhotoFocalY ?? 50,
         avatarRevision: source.avatarRevision,
         avatarPhotoUrl: previous?.avatarRevision === source.avatarRevision ? previous?.avatarPhotoUrl || "" : "",
@@ -44381,8 +44400,19 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       const photoOrder = mainPhoto ? [mainPhoto.id, ...source.photos.filter(photo => photo.id !== mainPhoto.id).map(photo => photo.id)] : [];
       modalGallery.profilePendingPhotoIds = photoOrder.length ? photoOrder : null;
       let photosLoading = source.photos.length > 0;
+      // A visible card can stay in place while its protected images decode.
+      // Use the same bounded frame as the thumbnails for ready replacements.
+      let pendingPortrait = null, refreshAvatar = false;
       const publishPhotos = () => {
         if (sequence !== internalProfileLoadSequence) return;
+        if (pendingPortrait) {
+          setProfileMainPhoto(viewed.mainPhotoUrl, viewed.mainPhotoSrcSet, pendingPortrait);
+          pendingPortrait = null;
+        }
+        if (refreshAvatar) {
+          syncAvatar();
+          refreshAvatar = false;
+        }
         const gallery = source.photos.map(photo => loadedPhotos.get(photo.id)).filter(photo => photo?.imageUrl);
         viewed.submittedPhotos = gallery;
         viewed.galleryPhotoUrls = gallery.map(photo => photo.imageUrl);
@@ -44435,12 +44465,19 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         avatar.style.setProperty("--custom-photo-position", avatarPhotoPosition(viewed.avatarPhotoFocalX, viewed.avatarPhotoFocalY));
         if (initials) initials.textContent = "";
       };
-      const avatarReady = avatarRequest.then(avatarPhotoUrl => {
+      const avatarReady = avatarRequest.then(async avatarPhotoUrl => {
         if (sequence !== internalProfileLoadSequence) return;
+        if (viewed.vipProfile && avatarPreview && avatarPhotoUrl) {
+          await decodeVipThumbnail(avatarPhotoUrl);
+          if (sequence !== internalProfileLoadSequence) return;
+        }
         avatarPending = false;
         internalProfileMediaIncomplete ||= !avatarPhotoUrl;
         viewed.avatarPhotoUrl = avatarPhotoUrl || "";
-        syncAvatar();
+        if (viewed.vipProfile && avatarPreview && photosLoading) {
+          refreshAvatar = true;
+          paintPhotos();
+        } else syncAvatar();
       });
       const loadPhoto = async photo => {
         const isPrimary = photo.id === mainPhoto?.id;
@@ -44479,9 +44516,16 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         if (isPrimary) {
           viewed.mainPhotoUrl = result.imageUrl;
           viewed.mainPhotoSrcSet = result.imageSrcSet || "";
-          if (!viewed.avatarPhotoUrl) syncAvatar();
-          if (!avatarPreview) setModalPhoto(portraitClass(-1), viewed.mainPhotoUrl);
-          setProfileMainPhoto(viewed.mainPhotoUrl, viewed.mainPhotoSrcSet, decodedPortrait);
+          if (viewed.vipProfile && avatarPreview && decodedPortrait) {
+            pendingPortrait = decodedPortrait;
+            // Avoid switching the avatar to the large portrait and then to
+            // the dedicated crop a frame later.
+            if (!viewed.avatarPhotoUrl && !avatarPending) refreshAvatar = true;
+          } else {
+            if (!viewed.avatarPhotoUrl) syncAvatar();
+            if (!avatarPreview) setModalPhoto(portraitClass(-1), viewed.mainPhotoUrl);
+            setProfileMainPhoto(viewed.mainPhotoUrl, viewed.mainPhotoSrcSet, decodedPortrait);
+          }
         }
         paintPhotos(photo.id);
       };
@@ -44544,14 +44588,23 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
           setModalPhoto(portraitClass(-1), viewed.mainPhotoUrl);
           setProfileMainPhoto(viewed.mainPhotoUrl, viewed.mainPhotoSrcSet);
         }
-        void loadProfileMyDancrTv(viewed);
+        if (!viewed.vipProfile) void loadProfileMyDancrTv(viewed);
+      }
+      if (viewed.vipProfile) {
+        // Session video metadata is already available synchronously. Publish
+        // it with the photos, without a second loading/empty/ready cycle.
+        modalGallery.profileTvVideos = viewed.internalVideos;
+        modalGallery.profileTvProfileName = viewed.name;
+        modalGallery.profileVisibleVideoCount = Math.min(viewed.internalVideos.length, Math.max(PROFILE_MEDIA_PAGE_SIZE, modalGallery.profileVisibleVideoCount || 0));
       }
       syncAvatar();
       publishPhotos();
       const identityCity = document.getElementById("modalCity");
       // Reserve the city line so the name stays put as the guest summary fills in.
       if (identityCity) identityCity.style.visibility = source.summaryOnly === true ? "hidden" : "";
-      if (external) syncInternalProfilePublicMetrics(external);
+      if (rosterOnly) {
+        if (!viewed.metricsUnavailable) syncInternalProfilePublicMetrics({ metricsUnavailable: true });
+      } else if (external) syncInternalProfilePublicMetrics(external);
       else void loadInternalProfilePublicMetrics(viewed, sequence);
       document.documentElement.classList.add("internal-profile-ready");
       window.parent.postMessage({ type: "mydancr:internal-profile-shown", profileId: source.id }, window.location.origin);
@@ -44611,10 +44664,15 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       const views = document.getElementById("modalProfileViews");
       if (followers) {
         const count = followerNumber(internalRosterProfile, internalRosterProfile.city);
-        followers.textContent = external.metricsUnavailable ? "—" : count.toLocaleString();
-        if (label) label.textContent = count === 1 ? "Follower" : "Followers";
+        const text = external.metricsUnavailable ? "—" : count.toLocaleString();
+        const title = count === 1 ? "Follower" : "Followers";
+        if (followers.textContent !== text) followers.textContent = text;
+        if (label && label.textContent !== title) label.textContent = title;
       }
-      if (views) views.textContent = external.metricsUnavailable ? "—" : profileViewsToday(internalRosterProfile, internalRosterProfile.city).toLocaleString();
+      if (views) {
+        const text = external.metricsUnavailable ? "—" : profileViewsToday(internalRosterProfile, internalRosterProfile.city).toLocaleString();
+        if (views.textContent !== text) views.textContent = text;
+      }
     }
 
     function internalProfileRequestActionsMarkup(profile) {
@@ -56987,7 +57045,10 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       modalGallery.profilePhotoItems = profilePhotoGalleryItems(profile, baseIndex, options);
       if (!profile.internalRoster) modalGallery.profilePendingPhotoIds = null;
       modalGallery.profileVisiblePhotoCount = Math.min(modalGallery.profilePendingPhotoIds?.length || modalGallery.profilePhotoItems.length, PROFILE_MEDIA_PAGE_SIZE);
-      if (!retainVideos) modalGallery.profileTvVideos = [];
+      if (profile.vipProfile && profile.internalVideos) {
+        modalGallery.profileTvVideos = profile.internalVideos;
+        modalGallery.profileTvProfileName = profile.name;
+      } else if (!retainVideos) modalGallery.profileTvVideos = [];
       modalGallery.profileVisibleVideoCount = Math.min(modalGallery.profileTvVideos.length, PROFILE_MEDIA_PAGE_SIZE);
       renderProfileMediaLibrary();
       modalGallery.querySelectorAll("[data-profile-photo-index]").forEach((thumb, index) => {
@@ -57524,7 +57585,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       } else {
         modalBody.innerHTML = profileModalGridMarkup(profile, { preview: isPrivatePreview, status, city });
         if (!isPrivatePreview && !internal) void hydrateProfileClubDealQr(profileModal);
-        if (!profile.vipCardPending) void loadProfileMyDancrTv(profile);
+        if (!profile.vipCardPending && !(profile.vipProfile && profile.internalVideos)) void loadProfileMyDancrTv(profile);
       }
 
       syncProfilePortraitDetails();

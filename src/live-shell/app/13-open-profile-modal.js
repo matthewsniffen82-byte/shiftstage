@@ -154,7 +154,7 @@
       } else {
         modalBody.innerHTML = profileModalGridMarkup(profile, { preview: isPrivatePreview, status, city });
         if (!isPrivatePreview && !internal) void hydrateProfileClubDealQr(profileModal);
-        if (!profile.vipCardPending) void loadProfileMyDancrTv(profile);
+        if (!profile.vipCardPending && !(profile.vipProfile && profile.internalVideos)) void loadProfileMyDancrTv(profile);
       }
 
       syncProfilePortraitDetails();

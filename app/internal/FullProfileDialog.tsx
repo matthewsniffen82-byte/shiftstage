@@ -1,6 +1,7 @@
 "use client";
 
 import { useLayoutEffect, useRef, useState } from "react";
+import type { VipProfileSummary } from "@/src/lib/dancr/vip-types";
 import profileActionFeedback from "@/public/profile-action-feedback";
 import { InternalFullProfile, type InternalProfile as Profile, type InternalRequestAction, type PublicProfileActions, type VipProfileRequestAction, type ProfileIntent } from "./InternalFullProfile";
 import "./internal.css";
@@ -11,6 +12,7 @@ import "../../public/dancer-profile-details.css";
 export type ProfileSelection = {
   id: string; stageName: string; photoUrl?: string; sourceCard?: HTMLElement; sourceRect?: DOMRect;
   city?: string | null; venueName?: string | null; workingNow?: boolean;
+  vipSummary?: VipProfileSummary;
   tableRequest?: Profile["tableRequest"]; rosterStatus?: Profile["rosterStatus"]; performanceScore?: Profile["performanceScore"];
 };
 
@@ -150,7 +152,8 @@ export function ClubProfileDialog({ prewarm = false, prefetchProfile, publicSlug
         </div>
       </div>}
       {prewarm || profileId ? <InternalFullProfile key={viewerAttempt} hidden={!visible}
-        vipCard={vipVenueId && card ? { stageName: card.stageName, city: card.city, venueName: card.venueName, workingNow: card.workingNow } : undefined}
+        vipCard={vipVenueId && card ? { stageName: card.stageName, city: card.city, venueName: card.venueName, workingNow: card.workingNow,
+          ...(card.vipSummary && { summary: card.vipSummary }) } : undefined}
         onVipCard={() => { if (profileId && lastDancer.current === profileId) setVipCardId(profileId); }}
         prefetchProfile={prefetchProfile} initialPhotoUrl={card?.photoUrl} profileId={profileId} publicSlug={publicSlug}
         vipVenueId={vipVenueId} publicActions={publicActions} vipRequest={vipRequest} onVipRequest={onVipRequest}

@@ -553,7 +553,10 @@
       modalGallery.profilePhotoItems = profilePhotoGalleryItems(profile, baseIndex, options);
       if (!profile.internalRoster) modalGallery.profilePendingPhotoIds = null;
       modalGallery.profileVisiblePhotoCount = Math.min(modalGallery.profilePendingPhotoIds?.length || modalGallery.profilePhotoItems.length, PROFILE_MEDIA_PAGE_SIZE);
-      if (!retainVideos) modalGallery.profileTvVideos = [];
+      if (profile.vipProfile && profile.internalVideos) {
+        modalGallery.profileTvVideos = profile.internalVideos;
+        modalGallery.profileTvProfileName = profile.name;
+      } else if (!retainVideos) modalGallery.profileTvVideos = [];
       modalGallery.profileVisibleVideoCount = Math.min(modalGallery.profileTvVideos.length, PROFILE_MEDIA_PAGE_SIZE);
       renderProfileMediaLibrary();
       modalGallery.querySelectorAll("[data-profile-photo-index]").forEach((thumb, index) => {

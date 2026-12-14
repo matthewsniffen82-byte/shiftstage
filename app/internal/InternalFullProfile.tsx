@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef } from "react";
 import { createInternalFollowReturn } from "@/src/lib/dancr/internal-profile-auth-return";
 import type { DancerScorePeriod } from "@/src/lib/dancr/venue-dancer-scores";
+import type { VipProfileSummary } from "@/src/lib/dancr/vip-types";
 
 export type TableRequestContext = { id: string; tableLabel: string; state: "pending" | "acknowledged" | "arrived" | "closed"; sample?: boolean };
 export type RosterStatus = "Club roster only" | "Public MyDancr only" | "Both" | "Affiliated";
@@ -25,7 +26,7 @@ export type InternalProfile = {
 };
 
 export type InternalRequestAction = { tableLabel: string; busy: boolean; confirmed?: boolean; message: string };
-type VipCard = { stageName: string; city?: string | null; venueName?: string | null; workingNow?: boolean };
+type VipCard = { stageName: string; city?: string | null; venueName?: string | null; workingNow?: boolean; summary?: VipProfileSummary };
 export type VipProfileIntent = { id: string; venueId: string; previewPhotoIds?: string[] };
 export type ProfileIntent = VipProfileIntent | { id: string; slug: string };
 export type PublicProfileActions = { following: boolean; notificationsEnabled: boolean; going: boolean };

@@ -111,7 +111,7 @@ export async function getVipState(client: SupabaseClient, userId: string, search
     const requested = visit?.dancers || [];
     const { dancers, portraits } = await vipOverviewDancers(client, selected.id, follows, requested);
     return { ...base, dancers, summary: { pending: pending.count || 0, upcoming: upcoming.count || 0,
-      nextVisit: visit && { ...visit, dancers: requested.map(({ id, stageName }) => ({ id, stageName, photoUrl: portraits.get(id) ?? null })) } } };
+      nextVisit: visit && { ...visit, dancers: requested.map(({ id, stageName }) => ({ id, stageName, photoUrl: null, ...portraits.get(id) })) } } };
   }
   if (view === "plan") {
     const { data, error } = await client.rpc("vip_eligible_dancers", { p_venue: selected.id });
@@ -159,14 +159,46 @@ export async function getVenueVipState(client: SupabaseClient, userId: string, s
     membersHasMore: members.data?.membersHasMore || false, requests: requestCards, hasMore: (requests.data?.length || 0) > 50, requestCount: requests.count || 0 };
 }
 
-// Reuse the roster's existing approved photos query. Only opaque IDs travel
-// with the card. Each preview still needs a fresh, authenticated media read.
-function vipCardPhotos(client: SupabaseClient, ids: string[], venueId: string) {
-  return internalMainPhotos(client, ids, venueId, undefined, true);
+// Use the discovery metric aggregation once for the eligible public cards.
+// A metrics outage must not block the roster or invent zero counts.
+async function vipPublicCounts(client: SupabaseClient, ids: string[]) {
+  const counts = new Map<string, { followerCount: number; profileViewsToday: number }>();
+  if (!ids.length) return counts;
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  try {
+    const { data, error } = await client.rpc("get_public_dancer_metric_counts", {
+      p_dancer_ids: ids, p_shift_ids: [], p_profile_views_since: today.toISOString(),
+    });
+    if (error || !Array.isArray(data)) return counts;
+    for (const id of ids) counts.set(id, { followerCount: 0, profileViewsToday: 0 });
+    for (const row of data) {
+      const entry = counts.get(row.entity_id), total = Number(row.total);
+      if (!entry || !Number.isSafeInteger(total) || total < 0) continue;
+      if (row.metric === "followers") entry.followerCount = total;
+      if (row.metric === "profile_views") entry.profileViewsToday = total;
+    }
+  } catch {
+    counts.clear();
+  }
+  return counts;
+}
+
+async function vipCardPhotos(client: SupabaseClient, ids: string[], venueId: string, publicIds: string[] | PromiseLike<string[]>) {
+  const [mainPhotos, counts] = await Promise.all([
+    internalMainPhotos(client, ids, venueId, undefined, true),
+    Promise.resolve(publicIds).then(ids => vipPublicCounts(client, ids)),
+  ]);
+  // Keep storage paths server-side. Every preview still requires a scoped read.
+  function summary(id: string) {
+    const media = mainPhotos.get(id)?.mediaCounts;
+    return media && { ...media, ...counts.get(id) };
+  }
+  return { mainPhotos, summary };
 }
 
 async function vipOverviewDancers(client: SupabaseClient, venueId: string, follows: Set<string>, requested: VipRequest["dancers"]) {
-  const portraits = new Map<string, string | null>();
+  const portraits = new Map<string, Pick<VipRequest["dancers"][number], "photoUrl" | "preview">>();
   if (!follows.size && !requested.length) return { dancers: [], portraits };
   const { data: roster, error } = await client.rpc("vip_eligible_dancers", { p_venue: venueId });
   if (error) throw error;
@@ -174,27 +206,33 @@ async function vipOverviewDancers(client: SupabaseClient, venueId: string, follo
   const dancers = eligible.filter(dancer => dancer.working_now && follows.has(dancer.id))
     .sort((a, b) => a.stage_name.localeCompare(b.stage_name, "en", { sensitivity: "base", numeric: true }) || a.id.localeCompare(b.id)).slice(0, 4);
   const requestedIds = new Set(requested.map(dancer => dancer.id));
-  const ids = [...new Set([...dancers.map(dancer => dancer.id), ...eligible.filter(dancer => requestedIds.has(dancer.id)).map(dancer => dancer.id)])];
+  const visitRoster = new Map(eligible.filter(dancer => requestedIds.has(dancer.id)).map(dancer => [dancer.id, dancer]));
+  const ids = [...new Set([...dancers.map(dancer => dancer.id), ...visitRoster.keys()])];
   if (!ids.length) return { dancers: [], portraits };
-  const [profiles, mainPhotos] = await Promise.all([
-    client.from("dancer_profiles").select("id,slug,city,is_public,avatar_storage_path,avatar_source_photo_id,avatar_source_storage_path")
-      .in("id", ids).eq("status", "approved").eq("verification_status", "approved").eq("is_incognito", false).is("disabled_at", null),
-    vipCardPhotos(client, ids, venueId),
+  const profileRead = Promise.resolve(client.from("dancer_profiles").select("id,slug,city,is_public,avatar_storage_path,avatar_source_photo_id,avatar_source_storage_path")
+    .in("id", ids).eq("status", "approved").eq("verification_status", "approved").eq("is_incognito", false).is("disabled_at", null));
+  const [profiles, { mainPhotos, summary }] = await Promise.all([
+    profileRead,
+    vipCardPhotos(client, ids, venueId, profileRead.then(({ data }) => (data || []).filter(p => p.is_public).map(p => p.id))),
   ]);
   if (profiles.error) throw profiles.error;
-  const cards = new Map<string, Pick<VipDancer, "city" | "photoUrl" | "profileHref" | "previewPhotoIds">>();
+  const cards = new Map<string, Pick<VipDancer, "city" | "photoUrl" | "profileHref" | "previewPhotoIds" | "profileSummary">>();
   for (const profile of profiles.data || []) {
     const main = mainPhotos.get(profile.id);
     if (!main) continue;
     const privateUrl = `/api/internal/avatar/${profile.id}?width=320&vipVenueId=${venueId}`;
     const photoUrl = main.storage_path && !/^https?:\/\//i.test(main.storage_path)
       ? profile.is_public ? dancerPhotoDeliveryUrl(main.storage_path, 320) : privateUrl : null;
-    cards.set(profile.id, { city: profile.city, photoUrl, previewPhotoIds: main.previewPhotos?.map(item => item.id), profileHref: profile.slug ? `/dancers/${encodeURIComponent(profile.slug)}?venue=${venueId}` : null });
+    const preview = { city: profile.city, profileSummary: summary(profile.id), previewPhotoIds: main.previewPhotos?.map(item => item.id) };
+    cards.set(profile.id, { ...preview, photoUrl, profileHref: profile.slug ? `/dancers/${encodeURIComponent(profile.slug)}?venue=${venueId}` : null });
+    const member = visitRoster.get(profile.id);
+    if (!member) continue;
     // Match the scoped avatar crop only when it belongs to this club's current main photo.
     const crop = profile.avatar_storage_path;
-    portraits.set(profile.id, photoUrl && profile.is_public && crop && !/^https?:\/\//i.test(crop)
+    const portrait = photoUrl && profile.is_public && crop && !/^https?:\/\//i.test(crop)
       && profile.avatar_source_photo_id === main.id && profile.avatar_source_storage_path === main.storage_path
-      ? dancerPhotoDeliveryUrl(crop, 320) : photoUrl);
+      ? dancerPhotoDeliveryUrl(crop, 320) : photoUrl;
+    portraits.set(profile.id, { photoUrl: portrait, preview: { ...preview, working_now: member.working_now } });
   }
   return { portraits, dancers: dancers.filter(dancer => cards.has(dancer.id))
     .map(dancer => ({ ...dancer, ...cards.get(dancer.id), following: true, canRequest: true })) };
@@ -219,11 +257,11 @@ async function vipMyDancers(client: SupabaseClient, userId: string, venueId: str
     if (error) throw error;
     for (const profile of data || []) profiles.set(profile.id, profile);
   }
-  const mainPhotos = await vipCardPhotos(client, ids, venueId);
+  const { mainPhotos, summary } = await vipCardPhotos(client, ids, venueId, ids.filter(id => profiles.get(id)?.is_public));
   return ids.filter(id => profiles.has(id) && mainPhotos.has(id)).map(id => {
     const profile = profiles.get(id), dancer = eligible.get(id), path = mainPhotos.get(id)?.storage_path;
     return { id, stage_name: profile?.stage_name || dancer?.stage_name || history.get(id) || "Unavailable dancer",
-      city: profile?.city, working_now: dancer?.working_now === true, canRequest: dancer?.working_now === true,
+      city: profile?.city, profileSummary: summary(id), working_now: dancer?.working_now === true, canRequest: dancer?.working_now === true,
       following: follows.has(id), previouslyRequested: history.has(id), previewPhotoIds: mainPhotos.get(id)?.previewPhotos?.map(item => item.id),
       // Compatibility for cached VIP clients; Follow is the only subscription.
       workingAlertsEnabled: follows.has(id),
@@ -266,14 +304,14 @@ async function vipDancerCards(client: SupabaseClient, dancers: VipDancer[], user
     previouslyRequestedDancers(client, userId, venueId, new Set(ids)),
   ]);
   if (profiles.error) throw profiles.error;
-  const mainPhotos = await vipCardPhotos(client, dancers.map(dancer => dancer.id), venueId);
+  const { mainPhotos, summary } = await vipCardPhotos(client, ids, venueId, (profiles.data || []).filter(p => p.is_public).map(p => p.id));
   const authorizedProfiles = new Map((profiles.data || []).map(row => [row.id, row]));
   return dancers.filter(dancer => authorizedProfiles.has(dancer.id) && mainPhotos.has(dancer.id)).map(dancer => {
     const profile = authorizedProfiles.get(dancer.id), path = mainPhotos.get(dancer.id)?.storage_path;
     // Public images use anonymous RLS; Internal-only images require the invited VIP session.
     return { ...dancer, city: profile?.city, canRequest: dancer.working_now === true, photoUrl: path && !/^https?:\/\//i.test(path) ? profile?.is_public ? dancerPhotoDeliveryUrl(path, 320) : `/api/internal/avatar/${dancer.id}?width=320&vipVenueId=${venueId}` : null,
       profileHref: profile?.slug ? `/dancers/${encodeURIComponent(profile.slug)}?venue=${venueId}` : null,
-      previewPhotoIds: mainPhotos.get(dancer.id)?.previewPhotos?.map(item => item.id), following: follows.has(dancer.id), previouslyRequested: previous.has(dancer.id) };
+      profileSummary: summary(dancer.id), previewPhotoIds: mainPhotos.get(dancer.id)?.previewPhotos?.map(item => item.id), following: follows.has(dancer.id), previouslyRequested: previous.has(dancer.id) };
   });
 }
 

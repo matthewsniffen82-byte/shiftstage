@@ -221,6 +221,35 @@ test('late VIP counts update text without replacing the activity bar or moving t
   f.bridge.closeInternalProfileFrame();
 });
 
+test('VIP keeps the tapped portrait and avatar together until decoded replacements can paint with the row', async () => {
+  let release;
+  const gate = new Promise(resolve => { release = resolve; });
+  const f = fixture({ generic: true, staff: true, publicPayload: { ok: true, profile: { ...profile, videos: [] } },
+    mediaGate: url => url.startsWith('/api/internal/photo/' + id(3)) ? gate : null });
+  const card = 'https://example.invalid/card.jpg';
+  const paints = [];
+  const avatar = { classList: { add() {} }, style: { setProperty() {} }, querySelector() {} };
+  f.context.document.getElementById = name => name === 'modalProfileAvatar' ? avatar : null;
+  f.context.setProfileMainPhoto = url => paints.push(['portrait', url]);
+  f.context.renderProfileMediaLibrary = () => paints.push(['row', avatar.style.backgroundImage, f.context.modalGallery.profilePhotoItems.length]);
+  f.context.window.Image = class {
+    async decode() { this.complete = true; this.naturalWidth = 640; }
+  };
+  // Hold the bounded fallback open until the delayed tile is released.
+  f.context.window.setTimeout = (fn, ms) => ms === 80 ? 0 : setTimeout(fn, ms);
+  const opening = f.bridge.openPublicProfileMessage(f.event({ data: {
+    type: 'mydancr:public-profile-open', profileId: profile.id, vipVenueId: id(20), initialPhotoUrl: card,
+  } }));
+  try {
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(avatar.style.backgroundImage, `url('${card}')`);
+    assert.deepEqual(paints, [['row', `url('${card}')`, 1]]);
+  } finally { release(); await opening; }
+  assert.deepEqual(paints[1], ['portrait', 'blob:protected-media']);
+  assert.deepEqual(paints[2], ['row', `url('blob:protected-media'), url('${card}')`, 2]);
+  f.bridge.closeInternalProfileFrame();
+});
+
 test('VIP opening keeps the card painted and reserves the final positions of out-of-order photos', async () => {
   let finishDecode, finishPinned;
   const decoding = new Promise(resolve => { finishDecode = resolve; });
@@ -541,10 +570,10 @@ test('a VIP request card without a public slug opens through the venue-authorize
   assert.ok(f.fetches[0].options.headers.authorization);
 });
 
-function vipCardFixture() {
+function vipCardFixture(options = {}) {
   let release;
   const gate = new Promise(resolve => { release = resolve; });
-  const f = fixture({ generic: true, staff: true, publicPayload: { ok: true, profile },
+  const f = fixture({ generic: true, staff: true, publicPayload: { ok: true, profile }, ...options,
     mediaGate: url => url.startsWith('/api/internal/profile/') ? gate : null });
   const views = [], queue = { setAttribute() { assert.fail('no Request reset during authorization'); } };
   const city = { style: {} }, gallery = {}, image = {}, shift = { style: {}, querySelector: () => null };
@@ -591,6 +620,49 @@ test('VIP opens the homepage modal from the tapped card before the read and hydr
   assert.equal(f.thumb.dataset.stableMediaKey, 'photo:' + profile.photos[0].id);
   assert.equal(f.bridge.profile().submittedPhotos.length, profile.photos.length);
   assert.equal(f.messages.at(-1)[0].type, 'mydancr:internal-profile-shown');
+});
+
+for (const warm of [false, true]) test(`VIP ${warm ? 'prefetched' : 'cold'} opening keeps the roster counts without a second profile or video load`, async () => {
+  const f = vipCardFixture({ external: false, publicPayload: { ok: true, profile: { ...profile, is_public: true, requestsTonight: 0 } } });
+  const counts = [];
+  f.data.vipCard.summary = { photoCount: 2, videoCount: 1, followerCount: 7, profileViewsToday: 18 };
+  f.context.syncProfileMediaTabCounts = (...values) => counts.push(values);
+  f.context.loadProfileMyDancrTv = () => assert.fail('clips already arrived with the scoped profile');
+  if (warm) {
+    f.release();
+    await f.bridge.requestVipProfile(profile.id, f.data.vipVenueId);
+  }
+  const opening = f.bridge.openPublicProfileMessage(f.event({ data: f.data }));
+  if (!warm) {
+    assert.equal(f.bridge.profile().followerCount, 7);
+    assert.equal(f.bridge.profile().profileViewsToday, 18);
+    assert.equal(f.gallery.inert, true);
+    assert.deepEqual(counts, [[2, 1]]);
+    f.release();
+  }
+  await opening;
+  assert.equal(f.bridge.profile().metricsUnavailable, false);
+  assert.equal(f.bridge.profile().profileViewsToday, 18);
+  assert.equal(f.context.modalGallery.profileTvVideos[0].id, id(4));
+  assert.ok(counts.length && counts.every(([photos, videos]) => photos === 2 && videos === 1));
+  assert.equal(f.fetches.filter(({ url }) => url.startsWith('/api/public/dancers/')).length, 0);
+  assert.deepEqual(f.opens, [profile.id]);
+  f.bridge.closeInternalProfileFrame();
+});
+
+test('a fresh roster-only response clears stale public counts and replaces outdated media totals', async () => {
+  const f = vipCardFixture({ publicPayload: { ok: true, profile: { ...profile, is_public: false, videos: [] } } });
+  f.data.vipCard.summary = { photoCount: 4, videoCount: 1, followerCount: 7, profileViewsToday: 18 };
+  const counts = [];
+  f.context.syncProfileMediaTabCounts = (...values) => counts.push(values);
+  const opening = f.bridge.openPublicProfileMessage(f.event({ data: f.data }));
+  f.release();
+  await opening;
+  assert.equal(f.bridge.profile().metricsUnavailable, true);
+  assert.equal(f.bridge.profile().followerCount, undefined);
+  assert.deepEqual(counts.at(-1), [2, 0]);
+  assert.equal(f.fetches.some(({ url }) => url.startsWith('/api/public/')), false);
+  f.bridge.closeInternalProfileFrame();
 });
 
 test('the roster city appears with the VIP card and the VIP entrance is cleared on close', async () => {
@@ -747,6 +819,7 @@ test('one VIP row read overlaps the profile read, reuses matching downloads and 
   const f = fixture({ generic: true, staff: true, publicPayload: { ok: true, profile },
     mediaGate: url => url.startsWith('/api/internal/profile/') ? gate : null });
   const photos = () => f.fetches.filter(item => item.url.startsWith('/api/internal/photo'));
+  const avatars = () => f.fetches.filter(item => item.url.startsWith('/api/internal/avatar/'));
   const fetch = f.context.fetch;
   f.context.fetch = async (url, options) => {
     const response = await fetch(url, options);
@@ -760,6 +833,8 @@ test('one VIP row read overlaps the profile read, reuses matching downloads and 
   try {
     await new Promise(resolve => setImmediate(resolve));
     assert.equal(photos().length, 1);
+    assert.equal(avatars().length, 1, 'the crop starts before the profile response');
+    assert.equal(new URL(avatars()[0].url, 'https://example.invalid').searchParams.get('vipVenueId'), id(20));
     for (const { url, options } of photos()) {
       const query = new URL(url, 'https://example.invalid').searchParams;
       assert.equal(query.get('vipVenueId'), id(20));
@@ -773,6 +848,7 @@ test('one VIP row read overlaps the profile read, reuses matching downloads and 
   } finally { release(); }
   await Promise.all([warm, opening]);
   assert.equal(photos().length, 1);
+  assert.equal(avatars().length, 1, 'the authorized crop is reused');
   assert.deepEqual(Array.from(f.bridge.profile().galleryPhotoUrls), ['blob:authorized-2', 'blob:authorized-3']);
   assert.deepEqual(Array.from(f.bridge.profile().galleryPhotoIds), [id(2), id(3)]);
   f.bridge.closeInternalProfileFrame();
@@ -845,14 +921,18 @@ test('switching VIP cards cancels previous photo requests and respects data save
   let release;
   const gate = new Promise(resolve => { release = resolve; });
   const f = fixture({ generic: true, staff: true, publicPayload: { ok: true, profile },
-    mediaGate: url => url.startsWith('/api/internal/photo/') ? gate : null });
+    mediaGate: url => /^\/api\/internal\/(?:avatar|photo)\//.test(url) ? gate : null });
   try {
     await f.bridge.requestVipProfile(profile.id, id(20), [id(2)]);
     const photo = f.fetches.find(item => item.url.startsWith('/api/internal/photo/'));
+    const avatar = f.fetches.find(item => item.url.startsWith('/api/internal/avatar/'));
     assert.equal(photo.options.signal.aborted, false);
+    assert.equal(avatar.options.signal.aborted, false);
     f.context.window.navigator = { connection: { saveData: true } };
     await assert.rejects(f.bridge.requestVipProfile(id(7), id(20), [id(8)]), /Profile unavailable/);
     assert.equal(photo.options.signal.aborted, true);
+    assert.equal(avatar.options.signal.aborted, true);
+    assert.equal(f.fetches.filter(item => item.url.startsWith('/api/internal/avatar/')).length, 1);
     assert.equal(f.fetches.filter(item => item.url.startsWith('/api/internal/photo/')).length, 1);
   } finally { release(); f.bridge.closeInternalProfileFrame(); }
 });
