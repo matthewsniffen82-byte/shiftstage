@@ -41,7 +41,7 @@ export async function getCustomerSavedItems(
   const [schedules, publicImages, venueActivity] = await Promise.all([
     getSavedDancerSchedules(publicMediaClient, dancerIds),
     getSavedDancerImages(publicMediaClient, dancerIds),
-    getSavedVenueActivity(publicMediaClient, venueFollows.map((item: any) => String(item.venueId)), new Date(), path => responsivePublicImage(publicMediaClient, "dancer-photos", path)),
+    getSavedVenueActivity(publicMediaClient, venueFollows.map((item: any) => String(item.venueId)), new Date(), path => responsivePublicImage(publicMediaClient, "dancer-photos", path, { avatar: true })),
   ]);
   const attachPublicImage = (dancer: any) => dancer
     ? { ...dancer, ...(publicImages.get(String(dancer.id)) || {}) }

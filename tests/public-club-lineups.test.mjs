@@ -11,10 +11,10 @@ const code = ts.transpileModule(readFileSync('src/lib/dancr/public-club-lineups.
 const future = new Date(Date.now() + 3600000).toISOString();
 const row = (id, venueId = 'club') => ({ id: String(id), dancerId: String(id), venueId, availableUntil: future });
 function fixture(candidates, { denied = [], removed = [], moved = [], fail = '' } = {}) {
-  const calls = { permissions: [], portraits: [], ranked: [] };
+  const calls = { candidates: 0, permissions: [], portraits: [], ranked: [] };
   const deps = {
     'server-only': {},
-    './directory-candidates': { getDirectoryCandidates: async () => { if (fail === 'candidates') throw new Error('offline'); return candidates; } },
+    './directory-candidates': { getDirectoryCandidates: async () => { calls.candidates++; if (fail === 'candidates') throw new Error('offline'); return candidates; } },
     './club-media-permissions': { clubMediaPermissions: async (_admin, venueId, ids) => {
       calls.permissions.push({ venueId, ids }); if (fail === 'permissions') throw new Error('offline');
       return new Map(ids.map(id => [id, { photoIds: new Set(denied.includes(id) ? [] : ['approved']) }]));
@@ -35,6 +35,19 @@ function fixture(candidates, { denied = [], removed = [], moved = [], fail = '' 
   vm.runInNewContext(code, { exports, require: name => { assert.ok(deps[name], name); return deps[name]; } });
   return { calls, run: (venues = ['club']) => exports.getPublicClubLineups({}, 'All cities', venues) };
 }
+
+test('candidate lookup overlaps venue loading but portrait selection waits for public club IDs', async () => {
+  const gate = Promise.withResolvers();
+  const f = fixture([row(1), row(2, 'unlisted')]);
+  const pending = f.run(gate.promise);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(f.calls.candidates, 1);
+  assert.deepEqual(f.calls.permissions, []);
+  assert.deepEqual(f.calls.portraits, []);
+  gate.resolve(['club']);
+  assert.deepEqual(Array.from((await pending).dancers, dancer => dancer.id), ['1']);
+  assert.deepEqual(f.calls.portraits, [['1']]);
+});
 
 test('a club with 5207 working dancers hydrates only its five ranked portraits and keeps the complete count', async () => {
   const f = fixture(Array.from({ length: 5207 }, (_, i) => row(i + 1)));

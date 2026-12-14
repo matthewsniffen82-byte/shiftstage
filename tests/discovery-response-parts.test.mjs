@@ -7,19 +7,27 @@ import ts from 'typescript';
 const code = ts.transpileModule(readFileSync('app/api/public/discovery/route.ts', 'utf8'), {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
 }).outputText;
-function fixture({ part, venueFailure = false, rankingGate } = {}) {
+function fixture({ part, venueFailure = false, rankingGate, venueGate } = {}) {
   const calls = { ranked: 0, lineups: 0, rateLimits: 0, venues: 0, popularity: 0, deals: [] };
   const profile = { id: 'dancer', venueId: 'club', shiftId: 'shift' };
   const deal = { id: 'entry', venueId: 'club' };
   const ranked = { dancers: [profile], tonightDancers: [profile], nextCursor: 'next', statusCounts: { now: 300, not_now: 40 }, cookie: 'visitor=ranked' };
   const query = {};
   for (const name of ['select', 'eq', 'order', 'limit']) query[name] = () => query;
-  query.then = (resolve, reject) => (venueFailure ? Promise.reject(new Error('club database unavailable')) : Promise.resolve({ data: [{ id: 'club', name: 'Club', slug: 'club' }] })).then(resolve, reject);
+  query.then = (resolve, reject) => Promise.resolve(venueGate).then(() => {
+    if (venueFailure) throw new Error('club database unavailable');
+    return { data: [{ id: 'club', name: 'Club', slug: 'club' }] };
+  }).then(resolve, reject);
   const deps = {
     'next/server': { NextResponse: { json: (body, options = {}) => ({ body, ...options }) } },
     '@/src/lib/supabase/admin': { createAdminSupabaseClient: () => ({ from: table => { assert.equal(table, 'venues'); calls.venues++; return query; } }) },
     '@/src/lib/security/request-client-address': { requestClientAddress: () => 'test-client' },
-    '@/src/lib/dancr/public-club-lineups': { getPublicClubLineups: async (_client, city, ids) => { calls.lineups++; assert.equal(city, 'Las Vegas'); assert.deepEqual([...ids], ['club']); return { dancers: [profile], tonightDancers: [profile], statusCounts: { now: 31, not_now: 10, nowByVenue: { club: 31 } } }; } },
+    '@/src/lib/dancr/public-club-lineups': { getPublicClubLineups: async (_client, city, ids) => {
+      calls.lineups++;
+      assert.equal(city, 'Las Vegas');
+      assert.deepEqual([...(await ids)], ['club']);
+      return { dancers: [profile], tonightDancers: [profile], statusCounts: { now: 31, not_now: 10, nowByVenue: { club: 31 } } };
+    } },
     '@/src/lib/dancr/public-directory': { getRankedDirectoryPage: async () => { calls.ranked++; await rankingGate; return ranked; } },
     '@/src/lib/dancr/discovery-pagination': { parseDiscoveryCursor: () => '', directoryFilter: () => 'now', directoryVenue: () => undefined },
     '@/src/lib/dancr/markets': { findAvailableMyDancrCity: () => 'Las Vegas', isAllMyDancrCities: () => false },
@@ -80,6 +88,23 @@ test('legacy callers still receive the combined response and invalid response pa
   assert.equal(result.body.dancers.length, 1); assert.equal(result.body.venues.length, 1);
   const invalid = fixture({ part: 'invalid' }); assert.equal((await invalid.run()).status, 400);
   assert.equal(invalid.calls.ranked + invalid.calls.venues, 0);
+});
+
+test('opening Clubs starts the lineup read before venue metadata arrives', async () => {
+  const gate = Promise.withResolvers();
+  const { calls, run } = fixture({ part: 'clubs', venueGate: gate.promise });
+  const response = run();
+  try {
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(calls.venues, 1);
+    assert.equal(calls.lineups, 1);
+    assert.equal(calls.popularity, 0);
+    assert.deepEqual(calls.deals, []);
+  } finally {
+    gate.resolve();
+  }
+  assert.equal((await response).body.ok, true);
+  assert.equal(calls.popularity, 1);
 });
 
 test('club directory returns direct lineups and full counts without a city-wide ranked page', async () => {

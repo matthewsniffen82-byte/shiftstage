@@ -5,6 +5,16 @@ import postcss from 'postcss';
 import { savedVenueCardStyles } from '../src/lib/dancr/saved-venue-card-styles.mjs';
 import { venueOperatingStatus } from '../src/lib/dancr/venue-operating-status.ts';
 
+test('saved clubs use responsive avatar crops and prioritize the opening cards only', () => {
+  const service = readFileSync('src/lib/dancr/customer.ts', 'utf8');
+  const dashboard = readFileSync('app/dashboard/CustomerDashboardPanels.tsx', 'utf8');
+  assert.match(service, /getSavedVenueActivity\(publicMediaClient,.*responsivePublicImage\(publicMediaClient, "dancer-photos", path, \{ avatar: true \}\)/);
+  assert.match(dashboard, /eagerLineup=\{groupIndex === 0 && index < 2\}/);
+  const portrait = dashboard.match(/<img className="venue-lineup-avatar-photo".*?\/>/)?.[0] || '';
+  assert.match(portrait, /srcSet=\{dancer.imageSrcSet \|\| undefined\} sizes="32px"/);
+  assert.match(portrait, /loading=\{eagerLineup \? "eager" : "lazy"\} fetchPriority=\{eagerLineup \? "high" : "auto"\}/);
+});
+
 test('saved card styles preserve declarations, media conditions, specificity, and Android context', () => {
   const selector='html:is(.is-android, .android-rendering) body.dancr-button-system > .app main.stack > section.stack > #results.home-venue-discovery-feed > .home-venue-discovery-slide';
   const css=savedVenueCardStyles([`:root { --font-ui: Inter; background:red } @media(max-width:720px) { ${selector}::before { height:38px !important; background:black } } #results.venue-profile-overlay .venue-detail { width:10px }`]);

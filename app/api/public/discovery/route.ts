@@ -76,14 +76,19 @@ export async function GET(request: Request) {
         .order("name", { ascending: true })
         .limit(isAllMyDancrCities(city) ? MAX_PUBLIC_VENUES * 4 : MAX_PUBLIC_VENUES);
       if (!isAllMyDancrCities(city)) venueQuery = venueQuery.eq("city", city);
-      const venueResult = await venueQuery;
-      if (venueResult.error) throw venueResult.error;
-      const venueRows = venueResult.data || [];
-      const venueIds = venueRows.map((venue) => venue.id);
-      const [activeDeals, venuePopularityById, lineups] = await Promise.all([
-        getActiveClubDealListsForVenues(client, venueIds),
-        getPublicVenuePopularity(client, venueIds),
-        part === "clubs" ? getPublicClubLineups(client, city, venueIds) : Promise.resolve(null),
+      const venues = Promise.resolve(venueQuery).then(venueResult => {
+        if (venueResult.error) throw venueResult.error;
+        const venueRows = venueResult.data || [];
+        const venueIds = venueRows.map((venue) => venue.id);
+        return { venueRows, venueIds };
+      });
+      // The club lineup can read city candidates while the venue query runs.
+      // Only the resolved public venue IDs may be used for portrait selection.
+      const [{ venueRows }, activeDeals, venuePopularityById, lineups] = await Promise.all([
+        venues,
+        venues.then(({ venueIds }) => getActiveClubDealListsForVenues(client, venueIds)),
+        venues.then(({ venueIds }) => getPublicVenuePopularity(client, venueIds)),
+        part === "clubs" ? getPublicClubLineups(client, city, venues.then(({ venueIds }) => venueIds)) : null,
       ]);
       return { venueRows, activeDeals, venuePopularityById, lineups };
     })();

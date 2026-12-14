@@ -459,7 +459,7 @@
       dashVenueList.innerHTML = dashboardLoading || dashboardError
         ? dashboardListMessage("Loading favorite clubs…", `No favorite clubs in ${city} yet.`)
         : visibleVenues.length
-        ? visibleVenues.map((venue) => venueCard(venue)).join("")
+        ? visibleVenues.map(venueCard).join("")
         : `<div class="locked">No favorite clubs in ${escapeHtml(city)} yet.</div>`;
       dashSavedDealsList.innerHTML = savedDealPasses.length
         ? savedDealPasses.map((pass) => savedDealPassMarkup(pass)).join("")

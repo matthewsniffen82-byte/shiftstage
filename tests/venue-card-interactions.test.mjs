@@ -8,7 +8,7 @@ const aesthetic = await readFile(new URL("../public/dancr-aesthetic.v1.css", imp
 const venuesPageSource = await readFile(new URL("../app/venues/page.tsx", import.meta.url), "utf8");
 
 test("desktop venue cards render entry and directions without undefined state", () => {
-  const factory = homeSource.match(/    function venueCard\(venue\) \{[\s\S]*?\n    \}/)?.[0];
+  const factory = homeSource.match(/    function venueCard\(venue, index = 0\) \{[\s\S]*?\n    \}/)?.[0];
   assert.ok(factory);
   const context = {
     venue: { id: 'venue-1', name: 'Fixture club', city: 'Las Vegas', activeDeal: { dealTitle: 'Entry' } },
@@ -32,7 +32,7 @@ test("desktop venue cards render entry and directions without undefined state", 
 
 test("venue cards open the live profile while revenue and customer actions remain independent", () => {
   const venueCardRenderer = homeSource.match(
-    /function venueCard\(venue\) \{[\s\S]*?\n    \}/,
+    /function venueCard\(venue, index = 0\) \{[\s\S]*?\n    \}/,
   )?.[0] || "";
   const venueSwipeRenderer = homeSource.match(
     /function homeVenueDiscoveryFeedSlide\(venue, index, total, city\) \{[\s\S]*?\n    \}/,
@@ -52,7 +52,7 @@ test("venue cards open the live profile while revenue and customer actions remai
   );
   assert.match(
     venueCardRenderer,
-    /venueLineupMarkup\(venue, city, \{ profiles: workingNow \}\)/,
+    /venueLineupMarkup\(venue, city, \{ profiles: workingNow, eager: index < 2 \}\)/,
   );
   assert.doesNotMatch(venueCardRenderer, /venue-card-live|workingNowMarkup/);
   assert.match(venueCardRenderer, /venue-card-follow[\s\S]*?data-venue-follow="\$\{venueValue\}"/);

@@ -634,20 +634,21 @@ function CustomerFollowedClubsPanel({
   return (
     <div className="customer-saved-panel" tabIndex={-1}>
       <div className="customer-followed-city-list">
-        {followedVenueCityGroups.map((group) => (
+        {followedVenueCityGroups.map((group, groupIndex) => (
           <section className="customer-followed-city-group" key={group.city}>
             <div className="customer-followed-city-heading">
               <h3>{group.city}</h3>
               <span>{group.follows.length} {group.follows.length === 1 ? "club" : "clubs"}</span>
             </div>
             <div className="home-discovery-feed home-venue-discovery-feed" data-venue-scroll-feed>
-              {group.follows.map((item) => {
+              {group.follows.map((item, index) => {
                 const venue = item.venue;
                 const venueId = String(item.venueId || venue?.id || "");
                 if (!venue?.slug || !venue.name || !venueId) return null;
                 return (
                   <SavedVenueCard
                     key={venueId}
+                    eagerLineup={groupIndex === 0 && index < 2}
                     venueId={venueId}
                     entryDealId={saved?.clubEntryDeals?.[venueId]}
                     onDirections={onDirections}
@@ -724,6 +725,7 @@ function FollowedDancerGridCard({
 
 
 function SavedVenueCard({
+  eagerLineup,
   venueId,
   entryDealId,
   onDirections,
@@ -732,6 +734,7 @@ function SavedVenueCard({
   removing,
   venue,
 }: {
+  eagerLineup: boolean;
   venueId: string;
   entryDealId?: string;
   onDirections: (venue: SavedVenueSummary) => void;
@@ -772,7 +775,7 @@ function SavedVenueCard({
           <span className="club-lineup-avatars">{visibleDancers.map(dancer => <Link key={dancer.id} className="home-venue-discovery-lineup-avatar venue-lineup-profile" href={customerDancerHref(dancer)} prefetch={false} data-profile-id={dancer.id} data-profile-name={dancer.stageName}
             data-profile-city={dancer.city} data-profile-working="true" data-profile-venue={venue.name} data-dancer-avatar data-working-now="true" aria-label={`Open ${dancer.stageName}, working now`}>
             <span data-dancer-avatar-border aria-hidden="true">
-              {dancer.imageUrl ? <img className="venue-lineup-avatar-photo" src={dancer.imageUrl} srcSet={dancer.imageSrcSet || undefined} sizes="32px" width={64} height={64} style={{ objectPosition: `${dancer.imageFocalX ?? 50}% ${dancer.imageFocalY ?? 50}%` }} alt="" loading="lazy" decoding="async" data-image-state="loading" onLoad={event => { event.currentTarget.dataset.imageState = "ready"; }} onError={event => { event.currentTarget.dataset.imageState = "error"; }} /> : null}
+              {dancer.imageUrl ? <img className="venue-lineup-avatar-photo" src={dancer.imageUrl} srcSet={dancer.imageSrcSet || undefined} sizes="32px" width={64} height={64} style={{ objectPosition: `${dancer.imageFocalX ?? 50}% ${dancer.imageFocalY ?? 50}%` }} alt="" loading={eagerLineup ? "eager" : "lazy"} fetchPriority={eagerLineup ? "high" : "auto"} decoding="async" data-image-state="loading" onLoad={event => { event.currentTarget.dataset.imageState = "ready"; }} onError={event => { event.currentTarget.dataset.imageState = "error"; }} /> : null}
               <span className="venue-lineup-avatar-initial">{customerInitials(dancer.stageName || "Dancer")}</span>
             </span><span data-working-now-indicator aria-hidden="true">NOW</span>
           </Link>)}</span>

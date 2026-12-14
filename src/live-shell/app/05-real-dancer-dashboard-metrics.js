@@ -682,6 +682,9 @@
       }
       if (!more && !force && keepCurrentResults && liveMarketState[city] === "ready") return;
       const request = { cacheKey, controller: typeof AbortController === "function" ? new AbortController() : null, canceled: false };
+      // Prepare hints before switching scopes clears the directory's working dancers.
+      const lineupHints = requestedScope.clubs && scopeChanged && !cacheBust
+        ? clubLineupAvatarHints(city, previous, identity) : [];
       market.discoveryRequest = request;
       market.requestScopeKey = requestedScope.key;
       market.directoryFilterPending = Boolean(scopeChanged && keepDirectoryResults);
@@ -749,12 +752,15 @@
           const query = params.toString();
           const prefetched = !cursor && !cacheBust && cached?.request && cached.expiresAt > Date.now() ? await cached.request : null;
           if (request.canceled) return;
-          const discovery = prefetched || await fetchJson(`/api/public/discovery?${query}`, {
+          const pageRequest = prefetched || fetchJson(`/api/public/discovery?${query}`, {
             headers, cache: "no-store",
             timeoutMs: LIVE_JSON_REQUEST_TIMEOUT_MS,
             retries: PUBLIC_DISCOVERY_REQUEST_RETRIES,
             signal: request.controller?.signal
           });
+          // Give the authoritative request the first connection on mobile.
+          if (!cursor && !prefetched) lineupHints.forEach(link => document.head.appendChild(link));
+          const discovery = await pageRequest;
           if (request.canceled) return;
           if (discovery.ok === false || !Array.isArray(discovery.dancers)) throw new Error("Invalid discovery page.");
           if (discovery.nextCursor != null && (typeof discovery.nextCursor !== "string" || !discovery.nextCursor || discovery.nextCursor === cursor)) {
@@ -822,6 +828,7 @@
         console.warn("Live discovery unavailable", error);
         if (citySelect.value === city) render();
       } finally {
+        lineupHints.forEach(link => link.remove());
         if (market.discoveryRequest === request) {
           if (previous) previous.loading = false;
           liveMarketRefreshes.delete(city);
@@ -838,6 +845,49 @@
         }
       }
       return false;
+    }
+
+    function clubLineupAvatarHints(city, previous, identity) {
+      if (typeof document === "undefined" || !document.head || document.hidden
+        || previous?.identity !== identity || !canWarmAdjacentVideo()) return [];
+      const workingKey = JSON.stringify([city, JSON.stringify(["now", ""]), identity]);
+      const cached = discoveryScopeCache.get(workingKey);
+      const page = previous.filter === "not_now" && cached?.expiresAt > Date.now() ? cached.page : previous;
+      if (!page?.dancers?.length) return [];
+      const clubs = getItems(city, "venues").slice(0, 2);
+      const links = [];
+      const seen = new Set();
+      for (const club of clubs) {
+        if (!club.id || club.isDashboardPreview) continue;
+        const lineup = page.dancers.filter(dancer => dancer.venueId === club.id && dancer.verified
+          && !dancerProfileIsHidden(dancer) && isWorkingTonight(dancer, city)).slice(0, 5);
+        for (const dancer of lineup) {
+          // Never preload a full portrait or a private preview. The fresh
+          // lineup still decides which dancers and exact images are shown.
+          const srcSet = dancer.avatarPhotoSrcSet || (!dancer.avatarPhotoUrl || dancer.avatarPhotoUrl === dancer.primaryPhotoUrl
+            ? dancer.primaryPhotoSrcSet : "");
+          const sources = String(srcSet || "").split(",").flatMap(entry => {
+            const match = entry.trim().match(/^(\S+) (96|160)w$/);
+            if (!match) return [];
+            const href = safeExternalHref(match[1]);
+            if (!href) return [];
+            const url = new URL(href);
+            return url.pathname === "/api/media/dancer-photo" && !url.searchParams.has("preview")
+              && url.searchParams.get("width") === match[2] ? [match[0]] : [];
+          });
+          if (!sources.length || !dancer.id || seen.has(dancer.id)) continue;
+          seen.add(dancer.id);
+          const link = document.createElement("link");
+          link.rel = "preload";
+          link.as = "image";
+          link.imageSizes = "32px";
+          link.imageSrcset = sources.join(", ");
+          link.href = sources[0].split(" ")[0];
+          link.fetchPriority = "high";
+          links.push(link);
+        }
+      }
+      return links;
     }
 
     async function loadDiscoveryVenues(city, headers, identity) {

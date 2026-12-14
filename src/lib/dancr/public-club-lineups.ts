@@ -12,8 +12,8 @@ const QUERY_BATCH = 100;
 
 // Count lightweight eligible identities, then hydrate only the displayed portraits.
 // Never cache visibility, presence, or club media permissions between requests.
-export async function getPublicClubLineups(admin: SupabaseClient, city: string, venueIds: string[]) {
-  const candidates = await getDirectoryCandidates(admin, city);
+export async function getPublicClubLineups(admin: SupabaseClient, city: string, publicVenueIds: string[] | Promise<string[]>) {
+  const [candidates, venueIds] = await Promise.all([getDirectoryCandidates(admin, city), publicVenueIds]);
   const now = Date.now();
   const groups = new Map([...new Set(venueIds)].map(id => [id, {
     candidates: [] as typeof candidates,

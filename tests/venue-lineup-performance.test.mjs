@@ -34,13 +34,23 @@ function fixture(dancers, partial = false) {
     vm.runInContext(fn, context);
   }
   return {
-    mobile: () => context.homeVenueDiscoveryFeedSlide(venue, 0, 1, venue.city),
-    desktop: () => context.venueCard(venue),
+    mobile: (index = 0) => context.homeVenueDiscoveryFeedSlide(venue, index, 3, venue.city),
+    desktop: (index = 0) => context.venueCard(venue, index),
     direct: () => context.venueLineupMarkup(venue, venue.city, { mobile: true }),
   };
 }
 const avatarIds = markup => [...markup.matchAll(/data-venue-dancer-profile[^>]*data-dancer-id="([^"]+)"/g)].map(match => match[1]);
 const dancer = (id, time, extra = {}) => ({ id, name: id, venue: venue.name, working: true, time, ...extra });
+
+test("the first two club cards prioritize five portraits each and later cards stay lazy", () => {
+  const { mobile, desktop } = fixture(Array.from({ length: 7 }, (_, i) => dancer(String(i), i)));
+  for (const render of [mobile, desktop]) {
+    for (const index of [0, 1]) {
+      assert.equal((render(index).match(/loading="eager" fetchpriority="high"/g) || []).length, 5);
+    }
+    assert.equal((render(2).match(/loading="lazy" fetchpriority="auto"/g) || []).length, 5);
+  }
+});
 
 test("early club cards do not report a partial roster as empty or complete", () => {
   for (const dancers of [[], [dancer("first", 0)]]) {

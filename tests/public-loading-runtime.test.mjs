@@ -149,6 +149,7 @@ test("a failed TV request exits loading and cannot replace a newer city's videos
   let renders = 0;
   let rejectOld;
   const ctx = context({
+    results: { dataset: {} },
     homeTvFeedAbort: null, homeTvFeedRequest: 0, homeTvFeedCity: "Vegas", homeTvFeedVenueId: "", homeTvFeedSelectedVideoId: "",
     homeTvFeedPageAbort: null, homeTvFeedNextCursor: null, homeTvFeedPageRetryAt: 0, homeTvFeedLoopStarted: false,
     homeTvFeedStatus: "loading", homeTvFeedVideos: [], activeTab: "tv", citySelect: { value: "Vegas" },
@@ -202,6 +203,86 @@ function pagedDiscoveryFixture() {
 
 const nextPage = () => new Promise(resolve => setImmediate(resolve));
 const dancerRows = (start, count) => Array.from({ length: count }, (_, index) => ({ id: `dancer-${start + index}` }));
+
+function clubAvatarFixture() {
+  const fixture = pagedDiscoveryFixture();
+  const { ctx } = fixture;
+  const links = new Set();
+  ctx.document = {
+    head: { appendChild(link) {
+      assert.match(fixture.requests[0].url, /part=clubs/);
+      links.add(link);
+    } },
+    createElement(tag) {
+      assert.equal(tag, "link");
+      return { remove() { links.delete(this); } };
+    },
+  };
+  ctx.navigator = { connection: {} };
+  ctx.URL = URL;
+  for (const name of ["isCheckedInShift", "isShiftLocationVerificationCurrent", "isWorkingTonight",
+    "dancerProfileIsHidden", "safeExternalHref", "canWarmAdjacentVideo"]) {
+    vm.runInContext(source.match(new RegExp("    function " + name + "\\([^]*?\\n    \\}"))[0], ctx);
+  }
+  const venues = ["one", "two", "three"].map(id => ({ id }));
+  ctx.getItems = (_, tab) => { assert.equal(tab, "venues"); return venues; };
+  const portrait = (id, venueId = "one") => ({
+    id, venueId, verified: true, locationStatus: "club_confirmed", checkedInAt: new Date().toISOString(),
+    locationVerificationExpiresAt: new Date(Date.now() + 60000).toISOString(),
+    avatarPhotoSrcSet: [96, 160, 320].map(w => `https://example.test/api/media/dancer-photo?path=${id}&width=${w} ${w}w`).join(", "),
+  });
+  ctx.activeTab = "venues";
+  ctx.liveMarketState.Vegas = "ready";
+  const previous = { identity: "{}", scopeKey: JSON.stringify(["now", ""]), filter: "now", pageCount: 1, dancers: [], venues };
+  Object.assign(ctx.markets.Vegas, { pagination: previous, venues });
+  return { ...fixture, links, portrait, previous };
+}
+
+test("switching to Clubs requests only opening thumbnails while the live roster is pending", async () => {
+  const { ctx, links, requests, portrait, previous } = clubAvatarFixture();
+  previous.dancers = previous.venues.flatMap(({ id }) => Array.from({ length: 8 }, (_, i) => portrait(id + i, id)));
+  const pending = ctx.loadLiveDiscovery("Vegas");
+  assert.match(requests[0].url, /part=clubs/);
+  assert.equal(links.size, 10);
+  const urls = [...links].map(link => new URL(link.href).searchParams.get("path"));
+  assert.deepEqual(urls, ["one0", "one1", "one2", "one3", "one4", "two0", "two1", "two2", "two3", "two4"]);
+  for (const link of links) {
+    assert.equal(link.rel, "preload");
+    assert.equal(link.as, "image");
+    assert.equal(link.imageSizes, "32px");
+    assert.match(link.href, /width=96$/);
+    assert.match(link.imageSrcset, /96w, .*160w$/);
+    assert.doesNotMatch(link.imageSrcset, /320w/);
+  }
+  requests[0].resolve({ dancers: [portrait("updated")], venues: previous.venues });
+  await pending;
+  assert.equal(links.size, 0);
+  assert.deepEqual(Array.from(ctx.markets.Vegas.dancers, dancer => dancer.id), ["updated"]);
+});
+
+test("lineup hints skip unavailable, private and full-size sources and respect data saving", async () => {
+  const { ctx, links, requests, portrait, previous } = clubAvatarFixture();
+  previous.dancers = [
+    { ...portrait("hidden"), isPublic: false }, { ...portrait("pending"), verified: false },
+    { ...portrait("expired"), locationVerificationExpiresAt: "2020-01-01" },
+    { ...portrait("private"), avatarPhotoSrcSet: "https://example.test/api/media/dancer-photo?width=96&preview=private 96w" },
+    { ...portrait("large"), avatarPhotoSrcSet: "https://example.test/full.jpg 96w" },
+    portrait("live"), portrait("live"),
+  ];
+  ctx.navigator.connection.saveData = true;
+  assert.equal(ctx.clubLineupAvatarHints("Vegas", previous, "{}").length, 0);
+  ctx.navigator.connection.saveData = false;
+  ctx.navigator.connection.effectiveType = "2g";
+  assert.equal(ctx.clubLineupAvatarHints("Vegas", previous, "{}").length, 0);
+  ctx.navigator.connection.effectiveType = "4g";
+  assert.equal(ctx.clubLineupAvatarHints("Vegas", previous, "another viewer").length, 0);
+  const pending = ctx.loadLiveDiscovery("Vegas");
+  assert.equal(links.size, 1);
+  assert.match([...links][0].href, /path=live&/);
+  requests[0].reject(new Error("offline"));
+  await pending;
+  assert.equal(links.size, 0);
+});
 
 test('club directory loads five-preview summaries, refreshes them, and opens the full club roster separately', async () => {
   const { ctx, requests, venueRequests } = pagedDiscoveryFixture(); ctx.activeTab = 'venues';

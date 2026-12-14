@@ -9,7 +9,7 @@ const source=readFileSync(new URL('../src/lib/dancr/customer.ts',import.meta.url
 const compiled=ts.transpileModule(source+'\nexport {getFollowedVenues,getGoingShifts,getListedSavedVenueIds};',{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
 const exports={};
 vm.runInNewContext(compiled,{exports,Date,Set,Map,console,require(name){
-  if(name==='./public')return {isApprovedPublicDancerRow:isPublicDancerProfileEligible,isShiftPubliclyVisible:()=>false};
+  if(name==='./public')return {formatVenueHours:()=>null,isApprovedPublicDancerRow:isPublicDancerProfileEligible,isShiftPubliclyVisible:()=>false};
   if(name==='./venue-public-visibility')return {isPublicVenueRow};
   if(name==='./responsive-image')return {responsivePublicImage:()=>null};
   if(name==='./shift-presence')return {isActiveNfcPresence:()=>false};

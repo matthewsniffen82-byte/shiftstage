@@ -296,7 +296,7 @@ test("venue profiles keep Working Now discoverable with a truthful empty state",
 
 test("venue scroll cards remain separate from the deeper venue detail hierarchy", () => {
   const venueCard = liveApp.match(
-    /function venueCard\(venue\) \{[\s\S]*?(?=\n    function venueDancers)/,
+    /function venueCard\(venue, index = 0\) \{[\s\S]*?(?=\n    function venueDancers)/,
   )?.[0] || "";
 
   assert.ok(venueCard, "the venue scroll-card renderer must remain available");
@@ -401,7 +401,7 @@ test("venue entry points use the canonical in-app venue profile", () => {
   );
   assert.match(
     liveApp,
-    /function venueCard\(venue\)[\s\S]*?const city = venue\.city \|\| citySelect\.value[\s\S]*?const venueHref = venueExperienceHref\(venue, city\)/,
+    /function venueCard\(venue, index = 0\)[\s\S]*?const city = venue\.city \|\| citySelect\.value[\s\S]*?const venueHref = venueExperienceHref\(venue, city\)/,
   );
   assert.match(
     liveApp,

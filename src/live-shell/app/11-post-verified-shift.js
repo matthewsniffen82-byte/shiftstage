@@ -260,7 +260,7 @@
       return "";
     }
 
-    function venueCard(venue) {
+    function venueCard(venue, index = 0) {
       const city = venue.city || citySelect.value;
       const details = venueDetails(venue, city, { demoDistance: true });
       const operatingStatus = venueOperatingStatus(details.hours, city, undefined, details.openDays, details.weeklyHours);
@@ -287,7 +287,7 @@
             <div class="club-card-copy">
               <h3 class="club-brand-name">${safeName}</h3>
               <div class="club-brand-location">${escapeHtml(details.city)}${details.state ? `, ${escapeHtml(details.state)}` : ""}${details.distanceLabel ? ` · ${escapeHtml(details.distanceLabel)}` : ""}</div>
-              ${venueLineupMarkup(venue, city, { profiles: workingNow })}
+              ${venueLineupMarkup(venue, city, { profiles: workingNow, eager: index < 2 })}
             </div>
             <div class="club-card-entry">${venueCardQrMarkup(venue)}</div>
           </div>
