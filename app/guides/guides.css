@@ -73,14 +73,21 @@ body.dancr-button-system .guide-actions .guide-cheat { background: #302936; bord
       & :is(.guides-heading p, .guide-card p, .guide-card-top, .guides-reference p, .guides-help dd, .guides-small, .guides-footer) {
         color: rgb(255 255 255 / 76%) !important;
       }
-      & :is(.guide-number, .guides-topline a, .guides-access button, .guide-cheat, button:disabled) {
+      & :is(.guide-number, .guides-access button, .guide-cheat, button:disabled) {
         background-image: var(--android-control) !important;
       }
-      & :is(.guides-topline a, .guides-access p:not(.guides-error)) { color: rgb(255 255 255 / 92%) !important; }
+      & .guides-access p:not(.guides-error) { color: rgb(255 255 255 / 92%) !important; }
       & button:disabled { color: rgb(255 255 255 / 58%) !important; }
     }
   }
   @layer dancr-actions {
+    /* The shared back action sets a transparent background in this layer. */
+    html[data-android-dimmed] .operations-guides .guides-topline .dancr-home-back {
+      background-image: var(--android-control) !important;
+      border-color: transparent !important;
+      color: #fff !important;
+      -webkit-text-fill-color: currentColor !important;
+    }
     html[data-android-dimmed] .operations-guides :is(.guide-actions, .guides-reference) button:enabled:not(.guide-cheat) {
       position: relative !important;
       isolation: isolate !important;

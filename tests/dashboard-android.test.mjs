@@ -275,3 +275,18 @@ test("guides use the Android dimming probe with protected cards, copy and availa
   assert.match(css, /\.guide-card p, \.guide-card-top/);
   assert.match(css, /button:enabled:not\(\.guide-cheat\)[\s\S]*?auth-brand-violet/);
 });
+
+test("the Guides back link overrides the transparent action only on dimmed Android screens", () => {
+  const styles = postcss.parse(read("app/guides/guides.css"));
+  const rules = [];
+  styles.walkRules(/\.dancr-home-back/, rule => rules.push(rule));
+  assert.equal(rules.length, 1);
+  const [back] = rules;
+  assert.equal(back.parent.parent.params, "screen and (forced-colors: none)");
+  assert.equal(back.parent.params, "dancr-actions");
+  assert.equal(back.selector, "html[data-android-dimmed] .operations-guides .guides-topline .dancr-home-back");
+  assert.equal(important(back, "background-image"), "var(--android-control)");
+  assert.equal(important(back, "border-color"), "transparent");
+  assert.equal(important(back, "color"), "#fff");
+  assert.equal(important(back, "-webkit-text-fill-color"), "currentColor");
+});
