@@ -754,7 +754,7 @@ body.dancr-button-system :is(
       ):not(:where(
         [hidden], [data-close-control], [role="switch"], [role="tab"], [aria-pressed]:not(.club-deal-checkout-action), [aria-selected],
         [aria-current], .active, .mydancr-refresh-button:not(.dancer-nfc-refresh.has-label),
-        .dashboard-menu-trigger, .dashboard-menu-panel *, .profile-upload-thumbnail *,
+        .dashboard-menu-trigger, .dashboard-menu-panel *, .profile-action-icon-control, .profile-upload-thumbnail *,
         .profile-upload-preview *, .profile-media-grid-item *, .photo-crop-controls *, .video-crop-controls *,
         .ir-guest :not(.ir-consent-actions > button), [data-internal-table-request],
         .vip-profile-request-action, .vip-profile-queue-action, [data-club-deal-state="available"],

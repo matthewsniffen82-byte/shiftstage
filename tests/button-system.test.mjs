@@ -61,6 +61,26 @@ test("standard actions outrank legacy dashboard and shell paint without replacin
   assert.equal(properties(variant(".dancer-setup-remove-photo"))["--action-ink"], "var(--dancr-color-danger)");
 });
 
+test("Share keeps the round Follow and Calendar styling even when marked secondary", async () => {
+  assert.match(liveSource, /action-btn secondary profile-share-action profile-action-icon-control/);
+  const direct = await readFile(new URL("../app/dancers/[slug]/ProfileNavigationActions.tsx", import.meta.url), "utf8");
+  assert.match(direct, /profile-action-icon-control profile-share-trigger/);
+  assert.match(standard.selector, /\):not\(:where\([\s\S]*?\.profile-action-icon-control\b/);
+  const details = postcss.parse(await readFile(new URL("../public/dancer-profile-details.css", import.meta.url), "utf8"));
+  const rail = ".profile-actions-compact .profile-action-icon-control:not([data-internal-table-request])";
+  let size;
+  details.walkRules(rule => {
+    if (rule.selector.endsWith(rail) && properties(rule).width) size = properties(rule);
+  });
+  assert.equal(size.width, "46px");
+  assert.equal(size.height, size.width);
+  assert.equal(size["border-radius"], "50%");
+  const shared = postcss.parse(await readFile(new URL("../public/dancr-ui-consistency.v1.css", import.meta.url), "utf8"));
+  const circles = shared.nodes.find(node => node.params === "dancr-palette.circle-controls");
+  const face = circles.nodes.find(node => node.selector?.includes(rail) && properties(node).background);
+  assert.equal(properties(face).background, "var(--dancr-circle-background)");
+});
+
 test("disabled, loading and pressed states keep the same tap target and respect reduced motion", () => {
   const disabled = properties(variant("&:is(:disabled"));
   assert.equal(disabled["--action-fill"], "var(--dancr-color-surface-card)");

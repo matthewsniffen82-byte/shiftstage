@@ -17,6 +17,7 @@ test("sharing uses one compact link row with equal copy and open actions", () =>
   assert.match(dashboard, /className="share-link-row"/);
   assert.match(dashboard, /Profile link copied\./);
   assert.match(dashboard, /role="status" aria-live="polite"/);
-  assert.match(dashboard, /\.share-actions \{ display: grid !important; grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/);
+  const base = readFileSync(new URL("../public/dashboard-base.css", import.meta.url), "utf8");
+  assert.match(base, /\.share-actions \{ display: grid !important; grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/);
   assert.doesNotMatch(dashboard, /Free · \$0\/month|share-free-badge/);
 });
