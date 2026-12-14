@@ -189,6 +189,32 @@ test('profile load failure leaves the dashboard usable with its queue intact', a
   ui.unmount();
 });
 
+test('a background roster refresh keeps the open VIP request active and accepts a local selection', async () => {
+  let finish;
+  const pending = new Promise(resolve => { finish = resolve; });
+  let refreshing = false;
+  const roster = state(venues[0].id, { dancers });
+  const ui = dashboardHarness({ hash: '#vip-plan', request: async () => refreshing ? pending : roster });
+  await ui.settle();
+  ui.planner().props.onOpenProfile(dancers[0]); ui.render();
+  const current = () => ui.profileViewer().props;
+  const selection = current().loadingIdentity;
+  const reads = ui.calls.length;
+  refreshing = true;
+  ui.event('focus');
+  assert.equal(ui.calls.length, reads + 1, 'availability still refreshes');
+  assert.equal(current().vipRequest.disabled, false, 'a pending read cannot dim Request');
+  current().onVipRequest(); ui.render();
+  assert.equal(current().vipRequest.added, true);
+  finish(roster); await ui.settle();
+  assert.equal(current().profileId, selection.id);
+  assert.equal(current().vipRequest.disabled, false);
+  assert.equal(current().vipRequest.added, true);
+  assert.deepEqual([...ui.planner().props.draft.selected], [selection.id]);
+  assert.equal(ui.calls.some(call => call.options.method === 'POST'), false);
+  ui.unmount();
+});
+
 test('profile requests disable after a dancer checks out during a dashboard refresh', async () => {
   let working = true;
   const ui = dashboardHarness({ hash: '#vip-plan', request: async () => state(venues[0].id, {

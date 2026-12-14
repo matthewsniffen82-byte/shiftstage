@@ -46,7 +46,7 @@ export function ClubProfileDialog({ prewarm = false, prefetchProfile, publicSlug
   function revealProfile() {
     if (ready || !profileId || lastDancer.current !== profileId) return;
     const dialog = profileDialog.current;
-    if (dialog) profileActionFeedback.continueProfileEntrance(dialog, dialog.querySelector("iframe"));
+    if (dialog && !vipVenueId) profileActionFeedback.continueProfileEntrance(dialog, dialog.querySelector("iframe"));
     setShownId(profileId);
     onReady?.();
   }
@@ -84,33 +84,23 @@ export function ClubProfileDialog({ prewarm = false, prefetchProfile, publicSlug
     }
     const dialog = profileDialog.current;
     const view = dialog?.ownerDocument?.defaultView;
+    const viewer = dialog?.querySelector("iframe");
     if (!dialog || !view?.requestAnimationFrame) {
+      if (dialog && viewer) profileActionFeedback.continueProfileEntrance(dialog, viewer);
       setPaintedVipId(profileId);
       return;
     }
-    // The frame's ready message means its DOM is built. Keep the card on
-    // top while the newly visible frame gets its first browser paint.
-    let exit: Animation | undefined;
+    // A hidden frame may not expose its CSS animations yet. Match their
+    // timing once it's visible, while the original card is still on top.
     let frame = view.requestAnimationFrame(() => {
+      if (viewer) profileActionFeedback.continueProfileEntrance(dialog, viewer);
       frame = view.requestAnimationFrame(() => {
-        const card = dialog.querySelector<HTMLElement>("[data-vip-opening]");
-        const release = () => setPaintedVipId(profileId);
-        if (!card?.animate || view.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
-          release();
-          return;
-        }
-        // Only the temporary card fades. The viewer stays fully opaque.
-        exit = card.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 80, fill: "forwards" });
-        exit.onfinish = exit.oncancel = release;
+        // The viewer has painted. A second opacity animation here would
+        // blend two copies of the profile and briefly dim the controls.
+        setPaintedVipId(profileId);
       });
     });
-    return () => {
-      view.cancelAnimationFrame(frame);
-      if (exit) {
-        exit.onfinish = exit.oncancel = null;
-        exit.cancel();
-      }
-    };
+    return () => view.cancelAnimationFrame(frame);
   }, [profileId, ready, vipVenueId]);
 
   const dismiss = () => onClose(ready ? undefined : "pending");

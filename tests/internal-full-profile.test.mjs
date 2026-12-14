@@ -528,6 +528,45 @@ test('a VIP request card without a public slug opens through the venue-authorize
   assert.ok(f.fetches[0].options.headers.authorization);
 });
 
+test('VIP request changes during authorization and after a failed download never reopen or repaint the profile', async () => {
+  let receive, release;
+  const gate = new Promise(resolve => { release = resolve; });
+  const f = fixture({ generic: true, staff: true, publicPayload: { ok: true, profile },
+    mediaGate: url => {
+      if (url.startsWith('/api/internal/profile/')) return gate;
+      if (url.startsWith('/api/internal/avatar/')) throw new Error('Unavailable avatar');
+    } });
+  f.context.canWarmAdjacentVideo = () => false;
+  f.context.loadShellStyles = async () => {};
+  f.context.document.addEventListener = () => {};
+  f.context.window.addEventListener = (name, callback) => { if (name === 'message') receive = callback; };
+  f.context.initializeInternalProfileFrame();
+  const data = { type: 'mydancr:public-profile-open', profileId: profile.id, vipVenueId: id(20),
+    vipRequest: { added: false, disabled: false, message: '' } };
+  const opening = f.bridge.openPublicProfileMessage(f.event({ data }));
+  const update = (request, fields = {}, overrides = {}) => receive(f.event({
+    data: { ...data, type: 'mydancr:vip-profile-state', vipRequest: request, ...fields }, ...overrides,
+  }));
+  update({ ...data.vipRequest, added: true });
+  release(); await opening;
+  assert.match(f.bridge.vipProfileRequestActionsMarkup(f.bridge.profile()), />Requested<\/button>/);
+  const reads = f.fetches.length, messages = f.messages.length;
+  const button = { textContent: 'Requested', setAttribute() {} };
+  f.context.document.querySelector = selector => selector === '.vip-profile-queue' ? {
+    querySelector: name => name === '[data-vip-profile-request]' ? button : {},
+  } : null;
+  update(data.vipRequest, { profileId: id(11) });
+  update(data.vipRequest, { vipVenueId: id(21) });
+  update(data.vipRequest, {}, { source: {} });
+  update(data.vipRequest, {}, { origin: 'https://other.invalid' });
+  assert.equal(button.textContent, 'Requested');
+  update(data.vipRequest);
+  assert.equal(button.textContent, 'Request');
+  assert.equal(f.fetches.length, reads, 'even incomplete media does not restart the viewer');
+  assert.equal(f.messages.length, messages, 'no repeated shown signal');
+  assert.deepEqual(f.opens, [profile.id]);
+});
+
 test('VIP intent and opening share one authorized read and reuse the grid photo during slow media downloads', async () => {
   let releaseProfile, releaseMedia;
   const profileGate = new Promise(resolve => { releaseProfile = resolve; });

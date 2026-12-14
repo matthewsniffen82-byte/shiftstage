@@ -94,6 +94,9 @@ export default function VipDashboard({ account, onSignOut, signingOut, accountEr
   const profileQueued = !!selectedProfile && draft.selected.includes(selectedProfile.id);
   const profileUnavailable = !profileQueued && !isVipRequestable(profileDancer);
   const disabled = busy || signingOut;
+  // Request edits the local visit draft. A background read keeps the current
+  // roster usable until the response reconciles availability and selections.
+  const profileRequestDisabled = disabled || !draftsLoaded || profileUnavailable;
   useNotificationEmailArrival(data && !loading && !error ? account.id : undefined);
   const viewRef = useRef(view);
   viewRef.current = view;
@@ -312,8 +315,8 @@ export default function VipDashboard({ account, onSignOut, signingOut, accountEr
     setProfileSelection({ sourceCard, id: member.id, stageName: member.stageName, photoUrl, requestId: request.id, accountId: String(account.id), venueId: venue.id });
   }
   function toggleProfileRequest() {
-    if (!selectedProfile || selectedProfile.requestId || view === "requests" || !venue || profileUnavailable
-      || locked.current || signingOut || loading || !draftsLoaded
+    if (!selectedProfile || selectedProfile.requestId || view === "requests" || !venue || profileRequestDisabled
+      || locked.current
       || readSession()?.account?.id !== selectedProfile.accountId) return;
     try {
       const current = activeEdit?.draft || latestDrafts.current[venue.id] || emptyVipDraft();
@@ -558,7 +561,7 @@ export default function VipDashboard({ account, onSignOut, signingOut, accountEr
         ...selectedProfile, venueName: venue?.name, workingNow: profileDancer?.working_now,
       }}
       vipRequest={selectedProfile && !selectedProfile.requestId && view !== "requests" ? { added: profileQueued,
-        disabled: disabled || loading || !draftsLoaded || profileUnavailable,
+        disabled: profileRequestDisabled,
         message: profileRequestError || (profileUnavailable ? "Only dancers working now at this club can be requested." : "") } : undefined}
       onVipRequest={toggleProfileRequest} onClose={closeProfile}
       onError={() => { setProfileSelection(null); setProfileIntent(null); setError("That profile is unavailable right now. Please try again."); }} />

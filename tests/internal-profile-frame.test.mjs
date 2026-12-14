@@ -103,6 +103,24 @@ test('VIP request cards without a public slug wait for the selected venue profil
   assert.deepEqual(shown, [id]);
 });
 
+test('VIP request state never sends another profile open, but a new frame still gets the current selection', () => {
+  const f = fixture();
+  const props = { profile: null, profileId: id, publicSlug: 'aria', vipVenueId: otherId, onClose() {},
+    vipRequest: { added: false, disabled: false, message: '' } };
+  f.render(props);
+  f.render({ ...props, vipRequest: { ...props.vipRequest } });
+  const updated = { ...props, vipRequest: { ...props.vipRequest, added: true } };
+  f.render(updated);
+  assert.deepEqual(f.messages.map(message => message.type), ['mydancr:public-profile-open', 'mydancr:vip-profile-state']);
+  assert.deepEqual({ ...f.messages.at(-1) }, { type: 'mydancr:vip-profile-state', profileId: id, vipVenueId: otherId, vipRequest: updated.vipRequest });
+  f.send({ type: 'mydancr:internal-profile-ready' });
+  assert.equal(f.messages.at(-1).type, 'mydancr:public-profile-open');
+  assert.equal(f.messages.at(-1).vipRequest.added, true);
+  f.render({ ...props, profileId: '' });
+  f.render(props);
+  assert.equal(f.messages.at(-1).type, 'mydancr:public-profile-open');
+});
+
 test('VIP queue actions accept only the active trusted frame and never close the profile', () => {
   const f = fixture(), calls = [];
   const props = { profile: null, profileId: id, publicSlug: 'aria',

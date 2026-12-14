@@ -33,14 +33,29 @@ export type VipProfileRequestAction = { added: boolean; disabled: boolean; messa
 /** Host the actual discovery profile viewer; the parent retains roster authorization/polling. */
 export function InternalFullProfile({ hidden = false, initialPhotoUrl, prefetchProfile, publicSlug, vipVenueId, publicActions, vipRequest, onVipRequest, profile, profileId = profile?.id || "", token, request, onRequest, onCancel, onReady, onError, onClose }: { hidden?: boolean; initialPhotoUrl?: string; prefetchProfile?: ProfileIntent; publicSlug?: string; vipVenueId?: string; publicActions?: PublicProfileActions; vipRequest?: VipProfileRequestAction; onVipRequest?: () => void; profile: InternalProfile | null; profileId?: string; token?: string; request?: InternalRequestAction; onRequest?: () => void; onCancel?: () => void; onReady?: () => void; onError?: () => void; onClose: () => void }) {
   const frame = useRef<HTMLIFrameElement>(null);
+  const sentVip = useRef<{ id: string; venue: string; request?: VipProfileRequestAction } | null>(null);
   const latest = useRef({ profileId, profile, initialPhotoUrl, prefetchProfile, token, request, vipRequest, onVipRequest, onRequest, onCancel, onReady, onError, onClose });
   latest.current = { profileId, profile, initialPhotoUrl, prefetchProfile, token, request, vipRequest, onVipRequest, onRequest, onCancel, onReady, onError, onClose };
   const send = useCallback(() => {
+    if (!profileId || !vipVenueId) sentVip.current = null;
     if (!profileId) {
       frame.current?.contentWindow?.postMessage({ type: "mydancr:internal-profile-clear" }, window.location.origin);
       return;
     }
     if (publicSlug || vipVenueId) {
+      // A queue change only updates the existing control, even if the profile
+      // is still authorizing or one of its media downloads failed.
+      if (vipVenueId) {
+        const last = sentVip.current;
+        const request = latest.current.vipRequest;
+        sentVip.current = { id: profileId, venue: vipVenueId, request };
+        if (last?.id === profileId && last.venue === vipVenueId) {
+          if (last.request?.added !== request?.added || last.request?.disabled !== request?.disabled || last.request?.message !== request?.message) {
+            frame.current?.contentWindow?.postMessage({ type: "mydancr:vip-profile-state", profileId, vipVenueId, vipRequest: request }, window.location.origin);
+          }
+          return;
+        }
+      }
       const intent = latest.current.prefetchProfile;
       const previewPhotoIds = intent?.id === profileId && "venueId" in intent && intent.venueId === vipVenueId ? intent.previewPhotoIds : undefined;
       frame.current?.contentWindow?.postMessage({ type: "mydancr:public-profile-open", profileId, slug: publicSlug, vipVenueId, previewPhotoIds, initialPhotoUrl: latest.current.initialPhotoUrl, actions: publicActions, vipRequest: latest.current.vipRequest }, window.location.origin);
@@ -72,7 +87,11 @@ export function InternalFullProfile({ hidden = false, initialPhotoUrl, prefetchP
     const timer = profileId ? window.setTimeout(() => { if (latest.current.profileId === profileId) latest.current.onError?.(); }, 20000) : undefined;
     const receive = (event: MessageEvent) => {
       if (latest.current.profileId !== profileId || event.origin !== window.location.origin || event.source !== frame.current?.contentWindow) return;
-      if (event.data?.type === "mydancr:internal-profile-ready") { send(); prefetch(); }
+      if (event.data?.type === "mydancr:internal-profile-ready") {
+        // A new frame has no selection, including when a tap beat initialization.
+        sentVip.current = null;
+        send(); prefetch();
+      }
       if (!profileId || event.data?.profileId !== profileId) return;
       if (event.data?.type === "mydancr:internal-profile-shown" && (publicSlug || vipVenueId || latest.current.profile?.id === profileId)) {
         window.clearTimeout(timer); latest.current.onReady?.();

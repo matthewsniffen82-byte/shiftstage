@@ -169,6 +169,11 @@
       publicProfilePrefetch = { profileId, slug, controller, request, timer };
     }
 
+    function vipProfileRequestState(request) {
+      return request && typeof request.added === "boolean" && typeof request.disabled === "boolean"
+        ? { added: request.added, disabled: request.disabled, message: String(request.message || "").slice(0, 500) } : null;
+    }
+
     // Customer cards use the same warm viewer, but only the public profile API
     // can supply their content. They never enter the staff media path.
     async function openPublicProfileMessage(event) {
@@ -177,9 +182,7 @@
         || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(event.data.profileId || "")
         || (!event.data.vipVenueId && (typeof event.data.slug !== "string" || !event.data.slug || event.data.slug.length > 200))) return;
       const { profileId, slug, vipVenueId } = event.data;
-      const vipRequest = event.data.vipRequest;
-      const nextVipRequest = vipRequest && typeof vipRequest.added === "boolean" && typeof vipRequest.disabled === "boolean"
-        ? { added: vipRequest.added, disabled: vipRequest.disabled, message: String(vipRequest.message || "").slice(0, 500) } : null;
+      const nextVipRequest = vipProfileRequestState(event.data.vipRequest);
       if (vipVenueId) {
         if (internalProfileTargetId && (internalProfileTargetId !== profileId || internalVipVenueId !== vipVenueId
           || vipProfilePrefetch?.accessToken !== authSession?.accessToken)) closeInternalProfileFrame(false);
@@ -193,11 +196,12 @@
         }
         internalProfileTargetId = profileId;
         internalVipVenueId = vipVenueId;
+        internalVipRequest = nextVipRequest;
         const target = ++internalProfileLoadSequence;
         const profile = await requestVipProfile(profileId, vipVenueId, event.data.previewPhotoIds);
         if (target !== internalProfileLoadSequence) return;
         return openInternalProfileMessage({ origin: event.origin, source: event.source, data: { type: "mydancr:internal-profile-open",
-          profile: { ...profile, initialPhotoUrl: profileInitialPhotoUrl(event.data.initialPhotoUrl) }, vipVenueId, vipRequest: nextVipRequest } });
+          profile: { ...profile, initialPhotoUrl: profileInitialPhotoUrl(event.data.initialPhotoUrl) }, vipVenueId, vipRequest: internalVipRequest } });
       }
       const revision = `public:${profileId}:${slug}`;
       if (internalProfileRevision === revision) {
@@ -858,6 +862,15 @@
         }
         if (event.origin === window.location.origin && event.source === window.parent && event.data?.type === "mydancr:internal-profile-auth-error") {
           showToast(event.data.message);
+          return;
+        }
+        if (event.data?.type === "mydancr:vip-profile-state") {
+          if (internalProfileFrameId !== "viewer" || !internalVipVenueId || event.data.vipVenueId !== internalVipVenueId
+            || event.data.profileId !== internalProfileTargetId || !authSession?.accessToken
+            || vipProfilePrefetch?.accessToken !== authSession.accessToken) return;
+          // A tap during authorization is reflected in the first render.
+          internalVipRequest = vipProfileRequestState(event.data.vipRequest);
+          if (internalRosterProfile) syncVipProfileRequestUi();
           return;
         }
         const targetId = event.data?.profileId || event.data?.profile?.id;

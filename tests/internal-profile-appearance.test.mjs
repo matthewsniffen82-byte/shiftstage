@@ -200,8 +200,8 @@ for (const audience of ['VIP', 'customer dashboard', 'club dashboard', 'internal
   const frame = { ...f.dialog.querySelector('iframe'), contentDocument: { querySelector: () => ({ getAnimations: () => [frameFade] }) } };
   f.dialog.querySelector = selector => selector === 'iframe' ? frame : { getAnimations: () => [{ animationName, currentTime: 120 }] };
   viewer(pending).props.onReady();
-  assert.equal(frameFade.currentTime, 120, 'the status continues halfway through the same card expansion');
   const full = f.render(props);
+  assert.equal(frameFade.currentTime, 120, 'the status continues halfway through the same card expansion');
   assert.equal(viewer(full).props.hidden, false);
   assert.equal(f.dialog.open, true);
   assert.ok(!opening(full));
@@ -258,7 +258,7 @@ test('slow VIP opens can be cancelled with Back or Escape without refreshing the
 });
 
 for (const reduced of [false, true]) test(`VIP retains the tapped profile through the first visible iframe paint (reduced motion: ${reduced})`, () => {
-  const f = fixture(), frames = new Map(), fades = [];
+  const f = fixture(), frames = new Map();
   let next = 0;
   f.dialog.ownerDocument = { defaultView: {
     requestAnimationFrame(callback) { frames.set(++next, callback); return next; },
@@ -270,14 +270,10 @@ for (const reduced of [false, true]) test(`VIP retains the tapped profile throug
     frames.clear();
     batch.forEach(callback => callback());
   };
-  const query = f.dialog.querySelector;
-  f.dialog.querySelector = selector => selector === '[data-vip-opening]' ? {
-    animate(keyframes) {
-      const animation = { keyframes, cancel() { this.cancelled = true; } };
-      fades.push(animation);
-      return animation;
-    },
-  } : query(selector);
+  const action = { animationName: 'profile-actions-in', cancel() { this.cancelled = true; } };
+  const frame = f.dialog.querySelector('iframe');
+  const cover = { getAnimations: () => [], animate() { assert.fail('no second full-card fade'); } };
+  f.dialog.querySelector = selector => selector === 'iframe' ? frame : cover;
   const props = { profileId: 'vip', vipVenueId: 'club', prewarm: true, profile: null,
     loadingIdentity: { id: 'vip', stageName: 'Aria', photoUrl: 'https://example.invalid/card.jpg' }, onClose() {} };
   const initial = f.render(props);
@@ -287,15 +283,12 @@ for (const reduced of [false, true]) test(`VIP retains the tapped profile throug
   assert.equal(viewer(painting).props.hidden, false);
   assert.equal(opening(painting).props.inert, true);
   assert.equal(opening(painting).key, opening(initial).key);
+  // The embedded document exposes its animations only on becoming visible.
+  frame.contentDocument = { querySelector: () => ({ getAnimations: () => reduced ? [] : [action] }) };
   paint();
   assert.ok(opening(f.render(props)), 'the card is still present while the viewer paints');
-  assert.equal(fades.length, 0);
+  assert.equal(Boolean(action.cancelled), !reduced, 'a late Request fade cannot restart');
   paint();
-  if (!reduced) {
-    assert.equal(fades.length, 1);
-    assert.deepEqual(Array.from(fades[0].keyframes, frame => frame.opacity), [1, 0]);
-    fades[0].onfinish();
-  } else assert.equal(fades.length, 0);
   const shown = f.render(props);
   assert.ok(!opening(shown));
   assert.equal(viewer(shown).key, viewer(initial).key);
