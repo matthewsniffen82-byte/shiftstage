@@ -169,8 +169,23 @@ test('VIP warmup retries when the frame is ready and carries the loaded grid ima
   assert.equal(f.messages.at(-1).vipVenueId, otherId);
   assert.deepEqual(f.messages.at(-1).previewPhotoIds, intent.previewPhotoIds);
   const initialPhotoUrl = 'blob:https://example.invalid/roster-photo';
-  f.render({ profile: null, profileId: id, publicSlug: 'aria', vipVenueId: otherId, prefetchProfile: intent, initialPhotoUrl, onClose() {} });
+  const vipCard = { stageName: 'Aria', venueName: 'Club', workingNow: true };
+  let shown = 0;
+  f.render({ profile: null, profileId: id, publicSlug: 'aria', vipVenueId: otherId, prefetchProfile: intent, initialPhotoUrl,
+    vipCard, onVipCard() { shown++; }, onClose() {} });
   assert.equal(f.messages.at(-1).type, 'mydancr:public-profile-open');
   assert.equal(f.messages.at(-1).initialPhotoUrl, initialPhotoUrl);
   assert.deepEqual(f.messages.at(-1).previewPhotoIds, intent.previewPhotoIds);
+  assert.deepEqual(f.messages.at(-1).vipCard, vipCard);
+  const signal = { type: 'mydancr:vip-profile-card', profileId: id, vipVenueId: otherId };
+  f.send({ ...signal, profileId: otherId });
+  f.send({ ...signal, vipVenueId: id });
+  f.send(signal, { source: {} });
+  f.send(signal, { origin: 'https://other.invalid' });
+  assert.equal(shown, 0);
+  f.send(signal);
+  assert.equal(shown, 1);
+  assert.equal(f.timers.size, 1, 'the authorized read still has its timeout');
+  f.send({ type: 'mydancr:internal-profile-shown', profileId: id });
+  assert.equal(f.timers.size, 0);
 });

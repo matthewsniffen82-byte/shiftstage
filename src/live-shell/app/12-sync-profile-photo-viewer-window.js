@@ -636,7 +636,7 @@
       const hint = profileModal?.querySelector("[data-profile-working-alert]");
       if (!hint) return;
       const profile = findProfile(hint.dataset.profileWorkingAlert);
-      if (!profile) return;
+      if (!profile || profile.vipCardPending) return;
       const request = {};
       hint.workingAlertRequest = request;
       synchronizeAuthSession();

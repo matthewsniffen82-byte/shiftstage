@@ -174,6 +174,43 @@
         ? { added: request.added, disabled: request.disabled, message: String(request.message || "").slice(0, 500) } : null;
     }
 
+    function setVipCardPending(pending) {
+      // Only the card and local queue are available before the scoped read.
+      // Keep Back available and prevent opening unverified media or actions.
+      document.querySelectorAll("#modalImage, #modalGallery, #profileModal .profile-options, #profileModal [data-open-venue]")
+        .forEach(node => { node.inert = pending; });
+      if (pending) {
+        modalMediaPhotoCount.hidden = modalMediaTvCount.hidden = modalMediaEmpty.hidden = true;
+        modalCity.style.visibility = "hidden";
+      }
+    }
+
+    function openVipProfileCard(profileId, venueId, card, photo) {
+      // Use the homepage modal from the first frame. Only copy fields already
+      // on the tapped card. No private gallery or analytics until authorization.
+      const name = typeof card?.stageName === "string" && card.stageName.trim();
+      if (!name || internalRosterProfile || vipProfilePrefetch?.profileId !== profileId
+        || vipProfilePrefetch.venueId !== venueId || vipProfilePrefetch.accessToken !== authSession?.accessToken) return;
+      const working = card.workingNow === true;
+      internalRosterProfile = {
+        id: profileId, name, city: selectedCity(), venue: typeof card.venueName === "string" ? card.venueName : "",
+        internalRoster: true, internalGuestProfile: true, vipProfile: true, vipCardPending: true,
+        hidden: true, isPublic: false, is_public: false, metricsUnavailable: true,
+        scheduled: working, mainPhotoUrl: photo, galleryPhotoUrls: photo ? [photo] : [],
+      };
+      document.body.dataset.internalProfileAudience = "guest";
+      if (photo) document.body.style.setProperty("--profile-opening-photo", `url('${safeCssUrl(photo)}')`);
+      openProfileModal(profileId);
+      setVipCardPending(true);
+      if (!photo) modalProfileAvatar.style.visibility = "hidden";
+      if (typeof card.workingNow !== "boolean") {
+        const shift = document.querySelector("#profileModal .profile-shift-card");
+        if (shift) shift.style.visibility = "hidden";
+      }
+      document.documentElement.classList.add("internal-profile-ready");
+      window.parent.postMessage({ type: "mydancr:vip-profile-card", profileId, vipVenueId: venueId }, window.location.origin);
+    }
+
     // Customer cards use the same warm viewer, but only the public profile API
     // can supply their content. They never enter the staff media path.
     async function openPublicProfileMessage(event) {
@@ -187,7 +224,7 @@
         if (internalProfileTargetId && (internalProfileTargetId !== profileId || internalVipVenueId !== vipVenueId
           || vipProfilePrefetch?.accessToken !== authSession?.accessToken)) closeInternalProfileFrame(false);
         // Queue updates retain the open media and do not repeat the profile read.
-        if (internalRosterProfile?.id === profileId && internalVipVenueId === vipVenueId && !internalProfileMediaIncomplete
+        if (internalRosterProfile?.id === profileId && !internalRosterProfile.vipCardPending && internalVipVenueId === vipVenueId && !internalProfileMediaIncomplete
           && vipProfilePrefetch?.accessToken === authSession?.accessToken) {
           internalVipRequest = nextVipRequest;
           syncVipProfileRequestUi();
@@ -198,10 +235,13 @@
         internalVipVenueId = vipVenueId;
         internalVipRequest = nextVipRequest;
         const target = ++internalProfileLoadSequence;
-        const profile = await requestVipProfile(profileId, vipVenueId, event.data.previewPhotoIds);
+        const initialPhotoUrl = profileInitialPhotoUrl(event.data.initialPhotoUrl);
+        const read = requestVipProfile(profileId, vipVenueId, event.data.previewPhotoIds);
+        openVipProfileCard(profileId, vipVenueId, event.data.vipCard, initialPhotoUrl);
+        const profile = await read;
         if (target !== internalProfileLoadSequence) return;
         return openInternalProfileMessage({ origin: event.origin, source: event.source, data: { type: "mydancr:internal-profile-open",
-          profile: { ...profile, initialPhotoUrl: profileInitialPhotoUrl(event.data.initialPhotoUrl) }, vipVenueId, vipRequest: internalVipRequest } });
+          profile: { ...profile, initialPhotoUrl }, vipVenueId, vipRequest: internalVipRequest } });
       }
       const revision = `public:${profileId}:${slug}`;
       if (internalProfileRevision === revision) {
@@ -321,7 +361,8 @@
       if (internalProfileTargetId && (internalProfileTargetId !== source.id || internalProfileToken !== token)) closeInternalProfileFrame(false);
       internalVipVenueId = typeof event.data.vipVenueId === "string" ? event.data.vipVenueId : "";
       internalVipRequest = internalVipVenueId ? event.data.vipRequest || null : null;
-      syncVipProfileRequestUi();
+      // The live card already applied every queue change while the read ran.
+      if (!internalRosterProfile?.vipCardPending) syncVipProfileRequestUi();
       internalProfileTargetId = source.id;
       internalProfileToken = token;
       document.body.dataset.internalProfileAudience = token || internalVipVenueId ? "guest" : "staff";
@@ -409,7 +450,7 @@
       const working = Date.parse(source.workingUntil || "") > Date.now();
       internalRosterProfile = {
         ...external, ...previous, id: source.id, slug: source.slug || external?.slug || "", name: source.stage_name, city,
-        internalRoster: true, internalGuestProfile: Boolean(token || internalVipVenueId), vipProfile: Boolean(internalVipVenueId), status: "Verified", photoStatus: "Approved",
+        internalRoster: true, internalGuestProfile: Boolean(token || internalVipVenueId), vipProfile: Boolean(internalVipVenueId), vipCardPending: false, status: "Verified", photoStatus: "Approved",
         ...internalProfileActivity,
         // These flags remain private even though this authorized viewer can display the profile.
         hidden: true, isPublic: false, is_public: false,
@@ -584,6 +625,17 @@
         // A roster poll can change likes, request counts or availability. Keep
         // the selected tab, playing video and scroll position intact.
         syncInternalProfileDetails(previous, viewed);
+        if (previous.vipCardPending) {
+          // Retain the card thumbnail when its real gallery ID becomes known.
+          // The roster preview order can differ from the primary photo.
+          if (mainPhoto && avatarPreview) {
+            const first = modalGallery.querySelector('[data-profile-photo-index="0"]');
+            if (first?.dataset.photoUrl === avatarPreview) first.dataset.stableMediaKey = `photo:${mainPhoto.id}`;
+          }
+          setVipCardPending(false);
+          recordProfileOpen(viewed, city);
+          if (!working) void refreshOpenProfileWorkingAlert();
+        }
         if (previous.mainPhotoUrl && !photos.some(photo => photo.imageUrl === previous.mainPhotoUrl)) {
           document.body.style.removeProperty("--profile-opening-photo");
           setModalPhoto(portraitClass(-1), viewed.mainPhotoUrl);
@@ -605,12 +657,25 @@
 
     function syncInternalProfileDetails(previous, profile) {
       const name = document.getElementById("modalName");
-      if (name) name.textContent = profile.name;
+      if (name && name.textContent !== profile.name) name.textContent = profile.name;
       const identityBadge = document.getElementById("modalIdentityBadge");
       if (identityBadge) identityBadge.innerHTML = window.MydancrIdentityBadge?.markup(profile.identityVerified, true) || "";
       const city = document.getElementById("modalCity");
       if (city) city.textContent = profile.city;
-      if (previous.scheduled !== profile.scheduled || previous.venue !== profile.venue || previous.locationVerificationExpiresAt !== profile.locationVerificationExpiresAt) {
+      if (previous.vipCardPending) {
+        const modal = document.getElementById("profileModal");
+        if (modal) modal.dataset.venueBrand = profile.venueSlug;
+        // Fill in the real destination without rebuilding the Request button,
+        // name, portrait, or metrics. A visit card can lack a shift entirely.
+        const shift = document.querySelector("#profileModal .profile-shift-card");
+        if (shift && (shift.style.visibility === "hidden" || previous.scheduled !== profile.scheduled || previous.venue !== profile.venue)) {
+          shift.outerHTML = shiftsMarkup(profile, shiftStatus(profile), { city: profile.city });
+        } else if (profile.scheduled) {
+          const destination = shift?.querySelector("[data-open-venue]");
+          if (destination) destination.dataset.openVenue = profile.venueSlug || profile.venue;
+        }
+        document.querySelectorAll(".profile-modal-avatar, .profile-featured-column").forEach(node => { node.dataset.workingNow = String(profile.scheduled); });
+      } else if (previous.scheduled !== profile.scheduled || previous.venue !== profile.venue || previous.locationVerificationExpiresAt !== profile.locationVerificationExpiresAt) {
         const body = document.getElementById("modalBody");
         if (body) {
           body.innerHTML = profileModalGridMarkup(profile, { city: profile.city });
@@ -759,6 +824,7 @@
       if (!internalProfileFrameId) return;
       const profileId = internalProfileTargetId;
       internalProfileLoadSequence += 1;
+      if (internalRosterProfile?.vipCardPending) setVipCardPending(false);
       internalRosterProfile = null;
       internalTableRequest = null;
       internalVipRequest = null;

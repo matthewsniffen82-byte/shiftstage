@@ -17,11 +17,6 @@ body .ir-shell.ir-staff.ir-embedded{min-height:0;padding:0;margin:16px 0;backgro
 
 body dialog.ir-profile-dialog.ir-full-profile-dialog{position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;background:#050507;overflow:hidden}.ir-full-profile-frame{display:block;width:100%;height:100%;border:0;background:#050507}
 .ir-full-profile-dialog > .ir-full-profile-frame { position: absolute; inset: 0; }
-.ir-full-profile-dialog > [data-vip-opening] {
-  position: relative;
-  z-index: 1;
-  isolation: isolate;
-}
 .ir-full-profile-dialog .profile-titlebar-avatar img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .ir-full-profile-dialog .ir-opening-context {
   grid-area: 2 / 1 / 3 / -1;

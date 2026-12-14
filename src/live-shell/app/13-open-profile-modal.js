@@ -11,6 +11,26 @@
         ?.style.getPropertyValue("--custom-photo") || "";
     }
 
+    function recordProfileOpen(profile, city, isPrivatePreview = false) {
+      const profileName = profile.name;
+      const baseProfile = discoveryMarket(city).dancers.find((item) => (
+        !item.hidden && (
+          (profile.id && item.id === profile.id) ||
+          (profile.slug && item.slug === profile.slug)
+        )
+      )) || profile;
+      if (baseProfile?.status === "Verified") {
+        recordUniqueTrendEvent("profileViews", city, profileName);
+        if (baseProfile.scheduled) recordUniqueTrendEvent("scheduleViews", city, profileName);
+      }
+      if (!isPrivatePreview) {
+        recordLiveEvent("profile_view", { dancerName: profileName, city, source: "profile_modal" });
+        if (baseProfile?.scheduled) {
+          recordLiveEvent("schedule_view", { dancerName: profileName, city, source: "profile_modal" });
+        }
+      }
+    }
+
     function openProfileModal(profileReference, options = {}) {
       let city = citySelect.value;
       const isPrivatePreview = Boolean(options.preview);
@@ -41,23 +61,7 @@
       city = profileDiscoveryCity(profile, city);
       profileModalReturnContext = captureProfileReturnContext(options.returnTo || "");
       profileModalReturnTarget = profileModalReturnContext?.surface || "";
-      const profileName = profile.name;
-      const baseProfile = discoveryMarket(city).dancers.find((item) => (
-        !item.hidden && (
-          (profile.id && item.id === profile.id) ||
-          (profile.slug && item.slug === profile.slug)
-        )
-      )) || profile;
-      if (baseProfile?.status === "Verified") {
-        recordUniqueTrendEvent("profileViews", city, profileName);
-        if (baseProfile.scheduled) recordUniqueTrendEvent("scheduleViews", city, profileName);
-      }
-      if (!isPrivatePreview) {
-        recordLiveEvent("profile_view", { dancerName: profileName, city, source: "profile_modal" });
-        if (baseProfile?.scheduled) {
-          recordLiveEvent("schedule_view", { dancerName: profileName, city, source: "profile_modal" });
-        }
-      }
+      if (!profile.vipCardPending) recordProfileOpen(profile, city, isPrivatePreview);
       const exactProfileIndex = discoveryMarket(city).dancers.findIndex((item) => (
         (profile.id && item.id === profile.id) ||
         (profile.slug && item.slug === profile.slug)
@@ -150,7 +154,7 @@
       } else {
         modalBody.innerHTML = profileModalGridMarkup(profile, { preview: isPrivatePreview, status, city });
         if (!isPrivatePreview && !internal) void hydrateProfileClubDealQr(profileModal);
-        void loadProfileMyDancrTv(profile);
+        if (!profile.vipCardPending) void loadProfileMyDancrTv(profile);
       }
 
       syncProfilePortraitDetails();

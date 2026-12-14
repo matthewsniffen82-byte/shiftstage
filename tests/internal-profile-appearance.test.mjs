@@ -121,7 +121,7 @@ for (const audience of ['club preview', 'club dashboard', 'guest dashboard']) {
   });
 }
 
-for (const audience of ['VIP', 'customer dashboard', 'club dashboard', 'internal roster', 'internal table']) test(`${audience} expands the card on the first render, before the full viewer responds`, () => {
+for (const audience of ['customer dashboard', 'club dashboard', 'internal roster', 'internal table']) test(`${audience} expands the card on the first render, before the full viewer responds`, () => {
   const f = fixture();
   const runs = [];
   Object.assign(f.dialog, {
@@ -136,7 +136,7 @@ for (const audience of ['VIP', 'customer dashboard', 'club dashboard', 'internal
     isConnected: true,
     getBoundingClientRect: () => ({ left: 20, top: 200, right: 140, bottom: 400, width: 120, height: 200 }),
   };
-  if (audience === 'VIP' || audience === 'customer dashboard') {
+  if (audience === 'customer dashboard') {
     const portrait = { getBoundingClientRect: sourceCard.getBoundingClientRect };
     sourceCard.querySelector = () => portrait;
     sourceCard.getBoundingClientRect = () => assert.fail('a wide row must expand from its photo');
@@ -145,11 +145,6 @@ for (const audience of ['VIP', 'customer dashboard', 'club dashboard', 'internal
     loadingIdentity: { id: 'one', stageName: 'Demo Aria', photoUrl: 'https://example.invalid/aria.jpg', sourceCard,
       venueName: 'Example Club', city: 'Las Vegas', workingNow: true, rosterStatus: 'Affiliated',
       performanceScore: { value: 80, period: '7d', early: true } } };
-  if (audience === 'VIP') {
-    props.vipVenueId = 'club';
-    props.vipRequest = { added: false, disabled: true };
-    props.onVipRequest = () => assert.fail('opening a profile must never request a dancer');
-  }
   if (audience === 'customer dashboard') props.publicSlug = 'demo-aria';
   if (audience.startsWith('internal')) {
     props.token = 'guest-token';
@@ -172,13 +167,11 @@ for (const audience of ['VIP', 'customer dashboard', 'club dashboard', 'internal
   assert.equal(media.props.inert, true);
   assert.equal(media.props.children[1].props.children.props.src, props.loadingIdentity.photoUrl);
   assert.deepEqual(Array.from(media.props.children[0].props.children, tab => tab.props.children[1].props.children), ['Photos', 'Videos']);
-  assert.equal(initial.includes('Followers'), ['VIP', 'customer dashboard'].includes(audience));
+  assert.equal(initial.includes('Followers'), audience === 'customer dashboard');
   assert.equal(initial.includes('Requests tonight'), audience !== 'customer dashboard');
   assert.equal(initial.includes('Going'), audience === 'customer dashboard');
   assert.equal(initial.includes('Affiliated'), audience === 'club dashboard');
   assert.equal(initial.includes('Overall score'), audience === 'club dashboard');
-  assert.equal(initial.includes('vip-profile-queue-action'), audience === 'VIP');
-  if (audience === 'VIP') assert.match(initial, /vip-profile-queue-action","disabled":true/);
   assert.equal(viewer(pending).props.initialPhotoUrl, props.loadingIdentity.photoUrl);
   assert.equal(f.dialog.open, true);
   assert.equal(viewer(pending).props.hidden, true);
@@ -245,61 +238,58 @@ test('slow VIP opens can be cancelled with Back or Escape without refreshing the
     const cancelled = [];
     const props = { profileId: 'one', profile: null, prewarm: true, vipVenueId: 'club', onClose: reason => cancelled.push(reason) };
     const pending = f.render(props);
-    if (event === 'Back') opening(pending).props.children[1].props.children.props.children.props.onClick();
-    else pending.props.onCancel({ preventDefault() {} });
+    viewer(pending).props.onVipCard();
+    const visible = f.render(props);
+    if (event === 'Back') viewer(visible).props.onClose();
+    else visible.props.onCancel({ preventDefault() {} });
     assert.deepEqual(cancelled, ['pending']);
     const idle = { ...props, profileId: '', vipVenueId: undefined };
     f.render(idle);
     assert.equal(f.listeners.size, 0);
     viewer(pending).props.onReady();
     assert.equal(viewer(f.render(idle)).props.hidden, true);
-    assert.deepEqual(f.events, ['show', 'close']);
+    assert.deepEqual(f.events, ['show', 'focus', 'close']);
   }
 });
 
-for (const reduced of [false, true]) test(`VIP retains the tapped profile through the first visible iframe paint (reduced motion: ${reduced})`, () => {
-  const f = fixture(), frames = new Map();
-  let next = 0;
-  f.dialog.ownerDocument = { defaultView: {
-    requestAnimationFrame(callback) { frames.set(++next, callback); return next; },
-    cancelAnimationFrame(id) { frames.delete(id); },
-    matchMedia: () => ({ matches: reduced }),
-  } };
-  const paint = () => {
-    const batch = [...frames.values()];
-    frames.clear();
-    batch.forEach(callback => callback());
-  };
-  const action = { animationName: 'profile-actions-in', cancel() { this.cancelled = true; } };
-  const frame = f.dialog.querySelector('iframe');
-  const cover = { getAnimations: () => [], animate() { assert.fail('no second full-card fade'); } };
-  f.dialog.querySelector = selector => selector === 'iframe' ? frame : cover;
+for (const reduced of [false, true]) test(`VIP opens the homepage viewer once with no second profile (reduced motion: ${reduced})`, () => {
+  const f = fixture(), transitions = [];
+  Object.assign(f.dialog, {
+    ownerDocument: { defaultView: { matchMedia: () => ({ matches: reduced }) } },
+    getBoundingClientRect: () => ({ left: 0, top: 0, right: 390, bottom: 800, width: 390, height: 800 }),
+    animate(frames, options) { transitions.push({ frames, options }); return { cancel() {} }; },
+  });
   const props = { profileId: 'vip', vipVenueId: 'club', prewarm: true, profile: null,
-    loadingIdentity: { id: 'vip', stageName: 'Aria', photoUrl: 'https://example.invalid/card.jpg' }, onClose() {} };
-  const initial = f.render(props);
-  assert.equal(viewer(initial).props.hidden, true);
-  viewer(initial).props.onReady();
-  const painting = f.render(props);
-  assert.equal(viewer(painting).props.hidden, false);
-  assert.equal(opening(painting).props.inert, true);
-  assert.equal(opening(painting).key, opening(initial).key);
-  // The embedded document exposes its animations only on becoming visible.
-  frame.contentDocument = { querySelector: () => ({ getAnimations: () => reduced ? [] : [action] }) };
-  paint();
-  assert.ok(opening(f.render(props)), 'the card is still present while the viewer paints');
-  assert.equal(Boolean(action.cancelled), !reduced, 'a late Request fade cannot restart');
-  paint();
-  const shown = f.render(props);
-  assert.ok(!opening(shown));
-  assert.equal(viewer(shown).key, viewer(initial).key);
+    loadingIdentity: { id: 'vip', stageName: 'Aria', photoUrl: 'https://example.invalid/card.jpg',
+      sourceRect: { left: 20, top: 200, right: 140, bottom: 400, width: 120, height: 200 },
+      workingNow: true, venueName: 'Club' }, onClose() {} };
+  const pending = f.render(props);
+  assert.ok(!opening(pending));
+  assert.equal(f.dialog.open, false, 'never show an empty dialog');
+  assert.deepEqual({ ...viewer(pending).props.vipCard }, { stageName: 'Aria', workingNow: true, venueName: 'Club' });
+  assert.equal(viewer(pending).props.initialPhotoUrl, props.loadingIdentity.photoUrl);
+  viewer(pending).props.onVipCard();
+  const first = f.render(props);
+  assert.equal(f.dialog.open, true);
+  assert.equal(viewer(first).props.hidden, false);
+  assert.ok(!opening(first), 'only the live viewer exists during the read');
+  assert.equal(first.props['aria-busy'], true);
+  assert.equal(transitions.length, reduced ? 0 : 1);
+  if (!reduced) {
+    assert.equal(transitions[0].options.duration, 240);
+    assert.equal(transitions[0].frames[0].scale, String(120 / 390));
+  }
+  viewer(first).props.onReady();
+  const full = f.render(props);
+  assert.equal(full.props['aria-busy'], false);
+  assert.ok(!opening(full));
+  assert.equal(viewer(full).props.hidden, false);
+  assert.equal(viewer(full).key, viewer(first).key);
   assert.deepEqual(f.events, ['show', 'focus']);
+  assert.equal(transitions.length, reduced ? 0 : 1, 'no second entrance after authorization');
   f.render({ ...props, profileId: '' });
-  viewer(f.render(props)).props.onReady();
-  f.render(props);
-  paint();
-  f.render({ ...props, profileId: 'next', loadingIdentity: { id: 'next', stageName: 'Cleo' } });
-  assert.equal(frames.size, 0, 'switching dancers cancels the previous handoff');
-  assert.equal(viewer(f.render(props)).props.hidden, true);
+  viewer(first).props.onVipCard();
+  assert.equal(viewer(f.render({ ...props, profileId: '' })).props.hidden, true);
 });
 
 test('reduced motion opens the card immediately with no transition', () => {

@@ -22,11 +22,11 @@ export function ClubProfileDialog({ prewarm = false, prefetchProfile, publicSlug
   const opening = useRef<Animation | undefined>(undefined);
   const lastDancer = useRef("");
   const [shownId, setShownId] = useState("");
-  const [paintedVipId, setPaintedVipId] = useState("");
+  const [vipCardId, setVipCardId] = useState("");
   const [failedPhoto, setFailedPhoto] = useState("");
   const [viewerAttempt, setViewerAttempt] = useState(0);
   const ready = !!profileId && shownId === profileId;
-  const keepCard = !ready || (!!vipVenueId && paintedVipId !== profileId);
+  const visible = ready || Boolean(vipVenueId && profileId && vipCardId === profileId);
   const card = loadingIdentity?.id === profileId ? loadingIdentity : null;
   const selected = profile?.id === profileId ? profile : null;
   const name = selected?.stage_name || card?.stageName || "Dancer";
@@ -52,10 +52,10 @@ export function ClubProfileDialog({ prewarm = false, prefetchProfile, publicSlug
   }
   useLayoutEffect(() => {
     const dialog = profileDialog.current;
-    if (profileId) {
+    if (profileId && (!vipVenueId || visible)) {
       if (dialog && !dialog.open) {
-        // Expand the tapped photo before the first paint. The authorized viewer
-        // takes over inside the same animation, even if it is ready mid-flight.
+        // VIP expands the homepage viewer itself as soon as it has the card.
+        // The authorization response only fills in that same mounted view.
         // A row can be much wider than its portrait. A one-time activation
         // link may also have disappeared in the same click that opened us.
         const portrait = sourceCard?.isConnected ? sourceCard.querySelector?.("img:not([data-club-logo])")?.getBoundingClientRect?.() : null;
@@ -66,7 +66,6 @@ export function ClubProfileDialog({ prewarm = false, prefetchProfile, publicSlug
       } else if (lastDancer.current && lastDancer.current !== profileId) {
         profileActionFeedback.switchDancer(dialog?.querySelector("iframe, .public-profile-shell") || null);
       }
-      if (ready) dialog?.querySelector("iframe")?.focus({ preventScroll: true });
     } else {
       opening.current?.cancel();
       opening.current = undefined;
@@ -75,39 +74,17 @@ export function ClubProfileDialog({ prewarm = false, prefetchProfile, publicSlug
     }
     lastDancer.current = profileId;
     if (shownId && !ready) setShownId("");
-  }, [profileId, ready, shownId, sourceCard, sourceRect]);
+    if (vipCardId && vipCardId !== profileId) setVipCardId("");
+  }, [profileId, ready, shownId, sourceCard, sourceRect, vipCardId, vipVenueId, visible]);
 
   useLayoutEffect(() => {
-    if (!ready || !vipVenueId) {
-      setPaintedVipId("");
-      return;
-    }
-    const dialog = profileDialog.current;
-    const view = dialog?.ownerDocument?.defaultView;
-    const viewer = dialog?.querySelector("iframe");
-    if (!dialog || !view?.requestAnimationFrame) {
-      if (dialog && viewer) profileActionFeedback.continueProfileEntrance(dialog, viewer);
-      setPaintedVipId(profileId);
-      return;
-    }
-    // A hidden frame may not expose its CSS animations yet. Match their
-    // timing once it's visible, while the original card is still on top.
-    let frame = view.requestAnimationFrame(() => {
-      if (viewer) profileActionFeedback.continueProfileEntrance(dialog, viewer);
-      frame = view.requestAnimationFrame(() => {
-        // The viewer has painted. A second opacity animation here would
-        // blend two copies of the profile and briefly dim the controls.
-        setPaintedVipId(profileId);
-      });
-    });
-    return () => view.cancelAnimationFrame(frame);
-  }, [profileId, ready, vipVenueId]);
+    if (visible) profileDialog.current?.querySelector("iframe")?.focus({ preventScroll: true });
+  }, [profileId, visible]);
 
   const dismiss = () => onClose(ready ? undefined : "pending");
   return (
     <dialog className="ir-profile-dialog ir-full-profile-dialog" ref={profileDialog} onCancel={event => { event.preventDefault(); dismiss(); }} aria-label={profileId ? `${name}’s full profile` : "Dancer profile"} aria-busy={!!profileId && !ready}>
-      {profileId && keepCard && <div key={profileId} className="public-profile-shell profile-split-layout" data-profile-layout="portrait-details"
-        data-vip-opening={vipVenueId ? "" : undefined} inert={ready} aria-hidden={ready || undefined}>
+      {profileId && !ready && !vipVenueId && <div key={profileId} className="public-profile-shell profile-split-layout" data-profile-layout="portrait-details">
         <div className="profile-featured-column">
           {photo && <img className="profile-featured-photo" src={photo} fetchPriority="high" data-image-state="ready" alt="" referrerPolicy="no-referrer" onError={() => setFailedPhoto(photo)} />}
         </div>
@@ -143,15 +120,9 @@ export function ClubProfileDialog({ prewarm = false, prefetchProfile, publicSlug
               </span>}
             </div>
           </div>
-          {vipVenueId && vipRequest && onVipRequest && <div className="profile-tonight-deal vip-profile-request">
-            <button type="button" className="action-btn vip-profile-queue-action" disabled={vipRequest.disabled} aria-pressed={vipRequest.added} onClick={onVipRequest} aria-live="polite">
-              {vipRequest.added ? "Requested" : "Request"}
-            </button>
-            {vipRequest.message && <p className="vip-profile-request-hint" role="status">{vipRequest.message}</p>}
-          </div>}
         </div></div>
-        <dl className={customer || vipVenueId ? "profile-activity-metrics" : "profile-activity-metrics is-internal-roster"} aria-label="Profile activity">
-          {(customer || vipVenueId) && <div data-profile-metric="followers"><dd>—</dd><dt>Followers</dt></div>}
+        <dl className={customer ? "profile-activity-metrics" : "profile-activity-metrics is-internal-roster"} aria-label="Profile activity">
+          {customer && <div data-profile-metric="followers"><dd>—</dd><dt>Followers</dt></div>}
           {customer ? <div data-profile-metric="going"><dd>—</dd><dt>Going</dt></div> :
             <div data-profile-metric="requests"><dd>{selected?.requestsTonight?.toLocaleString() ?? "—"}</dd><dt>Requests tonight</dt></div>}
           <div data-profile-metric="views"><dd>—</dd><dt>Views today</dt></div>
@@ -178,7 +149,14 @@ export function ClubProfileDialog({ prewarm = false, prefetchProfile, publicSlug
           </div>
         </div>
       </div>}
-      {prewarm || profileId ? <InternalFullProfile key={viewerAttempt} hidden={!ready} prefetchProfile={prefetchProfile} initialPhotoUrl={card?.photoUrl} profileId={profileId} publicSlug={publicSlug} vipVenueId={vipVenueId} publicActions={publicActions} vipRequest={vipRequest} onVipRequest={onVipRequest} profile={profile} token={token} request={request} onRequest={onRequest} onCancel={onCancel} onReady={revealProfile} onError={() => { setShownId(""); setViewerAttempt(attempt => attempt + 1); (onError || onClose)(); }} onClose={onClose} /> : null}
+      {prewarm || profileId ? <InternalFullProfile key={viewerAttempt} hidden={!visible}
+        vipCard={vipVenueId && card ? { stageName: card.stageName, venueName: card.venueName, workingNow: card.workingNow } : undefined}
+        onVipCard={() => { if (profileId && lastDancer.current === profileId) setVipCardId(profileId); }}
+        prefetchProfile={prefetchProfile} initialPhotoUrl={card?.photoUrl} profileId={profileId} publicSlug={publicSlug}
+        vipVenueId={vipVenueId} publicActions={publicActions} vipRequest={vipRequest} onVipRequest={onVipRequest}
+        profile={profile} token={token} request={request} onRequest={onRequest} onCancel={onCancel} onReady={revealProfile}
+        onError={() => { setShownId(""); setVipCardId(""); setViewerAttempt(attempt => attempt + 1); (onError || onClose)(); }}
+        onClose={vipVenueId ? dismiss : onClose} /> : null}
     </dialog>
   );
 }

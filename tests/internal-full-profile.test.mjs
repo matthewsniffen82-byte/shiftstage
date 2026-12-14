@@ -528,6 +528,106 @@ test('a VIP request card without a public slug opens through the venue-authorize
   assert.ok(f.fetches[0].options.headers.authorization);
 });
 
+function vipCardFixture() {
+  let release;
+  const gate = new Promise(resolve => { release = resolve; });
+  const f = fixture({ generic: true, staff: true, publicPayload: { ok: true, profile },
+    mediaGate: url => url.startsWith('/api/internal/profile/') ? gate : null });
+  const views = [], queue = { setAttribute() { assert.fail('no Request reset during authorization'); } };
+  const city = { style: {} }, gallery = {}, image = {}, shift = { style: {}, querySelector: () => null };
+  Object.assign(f.context, {
+    modalMediaPhotoCount: {}, modalMediaTvCount: {}, modalMediaEmpty: {}, modalCity: city,
+    modalProfileAvatar: { style: {} }, recordProfileOpen: item => views.push(item.id),
+    syncProfilePortraitDetails() { assert.fail('the portrait and Request must stay mounted'); },
+  });
+  f.context.document.getElementById = name => name === 'modalCity' ? city : null;
+  f.context.document.querySelectorAll = selector => selector.includes('#modalImage') ? [image, gallery] : [];
+  f.context.document.querySelector = selector => selector === '.vip-profile-queue' ? {
+    querySelector: name => name === '[data-vip-profile-request]' ? queue : {},
+  } : selector === '#profileModal .profile-shift-card' ? shift : null;
+  const data = { type: 'mydancr:public-profile-open', profileId: profile.id, vipVenueId: id(20),
+    initialPhotoUrl: 'blob:https://example.invalid/tapped-photo',
+    vipCard: { stageName: profile.stage_name, venueName: profile.venueName, workingNow: true },
+    vipRequest: { added: false, disabled: false, message: '' } };
+  const thumb = { dataset: { photoUrl: data.initialPhotoUrl } };
+  f.context.modalGallery.querySelector = selector => selector === '[data-profile-photo-index="0"]' ? thumb : null;
+  return { ...f, data, views, city, image, gallery, thumb, release };
+}
+
+test('VIP opens the homepage modal from the tapped card before the read and hydrates it exactly once', async () => {
+  const f = vipCardFixture();
+  const opening = f.bridge.openPublicProfileMessage(f.event({ data: f.data }));
+  assert.deepEqual(f.opens, [profile.id]);
+  assert.equal(f.bridge.profile().mainPhotoUrl, f.data.initialPhotoUrl);
+  assert.equal(f.bridge.profile().name, profile.stage_name);
+  assert.equal(f.bridge.profile().scheduled, true);
+  assert.equal(f.bridge.profile().submittedPhotos, undefined);
+  assert.equal(f.image.inert, true);
+  assert.equal(f.gallery.inert, true);
+  assert.equal(f.city.style.visibility, 'hidden');
+  assert.equal(f.fetches.length, 1);
+  assert.deepEqual(f.views, []);
+  assert.equal(f.messages.at(-1)[0].type, 'mydancr:vip-profile-card');
+  f.release(); await opening;
+  assert.deepEqual(f.opens, [profile.id], 'no second open after the gallery arrives');
+  assert.deepEqual(f.views, [profile.id]);
+  assert.equal(f.image.inert, false);
+  assert.equal(f.gallery.inert, false);
+  assert.equal(f.city.style.visibility, '');
+  assert.equal(f.city.textContent, profile.city);
+  assert.equal(f.thumb.dataset.stableMediaKey, 'photo:' + profile.photos[0].id);
+  assert.equal(f.bridge.profile().submittedPhotos.length, profile.photos.length);
+  assert.equal(f.messages.at(-1)[0].type, 'mydancr:internal-profile-shown');
+});
+
+test('closing the VIP card during authorization never reveals late content or records a view', async () => {
+  const f = vipCardFixture();
+  const opening = f.bridge.openPublicProfileMessage(f.event({ data: f.data }));
+  f.bridge.closeInternalProfileFrame();
+  f.release();
+  await assert.rejects(opening, /Profile unavailable/);
+  assert.equal(f.bridge.profile(), null);
+  assert.equal(f.gallery.inert, false);
+  assert.deepEqual(f.views, []);
+  assert.equal(f.fetches.length, 1);
+  assert.deepEqual(f.messages.map(([message]) => message.type), ['mydancr:vip-profile-card', 'mydancr:internal-profile-close']);
+});
+
+test('the real homepage modal renders VIP identity, portrait and Request in one entrance', async () => {
+  const f = vipCardFixture(), c = f.context, entrances = [], portraits = [];
+  const grid = readFileSync('src/live-shell/app/12-sync-profile-photo-viewer-window.js', 'utf8');
+  const shifts = readFileSync('src/live-shell/app/07-shift-window-for-date.js', 'utf8');
+  const fn = (source, name) => source.match(new RegExp('    function ' + name + '\\([^]*?\\n    }'))[0];
+  const featured = { dataset: {} }, badge = {}, body = {};
+  const get = c.document.getElementById;
+  c.document.getElementById = name => name === 'modalIdentityBadge' ? badge : name === 'modalBody' ? body : get(name);
+  Object.assign(c, {
+    findProfile: f.bridge.internalProfileMatches, profileDiscoveryCity: item => item.city, shiftStatus: () => ({}),
+    profileModal: { dataset: {}, removeAttribute() {}, querySelector: selector => selector === '.profile-featured-column' ? featured : null },
+    loadShellStyles: async () => {}, captureProfileReturnContext() {}, modalName: { closest() {} }, modalStatus: {},
+    modalProfileMetrics: { querySelector() {} }, modalRank: { setAttribute() {}, removeAttribute() {} },
+    modalProfileAvatar: { dataset: {}, style: { setProperty() {} }, setAttribute() {} }, modalProfileAvatarBorder: {},
+    profileActivityMetricsMarkup: () => '', setProfileMainPhoto: url => portraits.push(url), profilePhotoSrcSet: () => '',
+    initializeProfileMediaLibrary() { c.modalGallery.profileTvVideos = []; }, setProfileMediaTab() {},
+    modalMediaSocials: { replaceChildren() {} }, modalBody: body, profileLocationStatusTile: () => '',
+    liveProfileModalActionsMarkup: () => '', profileVenueDestinationMarkup: item => item.venue,
+    syncProfilePortraitDetails() { entrances.push(body.innerHTML); },
+    profileBackdrop: { classList: { add() {} }, setAttribute() {} },
+    refreshOpenProfileWorkingAlert() {}, resetProfileModalScroll() {}, focusProfileModalStart() {}, syncOverlayScrollLock() {},
+  });
+  vm.runInNewContext([fn(shifts, 'isWorkingTonight'), fn(grid, 'uploadedProfilePhotoUrls'), fn(grid, 'shiftsMarkup'),
+    fn(grid, 'profileModalGridMarkup'), fn(modalSource, 'profileAvatarPreview'), fn(modalSource, 'openProfileModal')].join('\n'), c);
+  const opening = f.bridge.openPublicProfileMessage(f.event({ data: f.data }));
+  assert.deepEqual(portraits, [f.data.initialPhotoUrl]);
+  assert.equal(c.modalName.textContent, profile.stage_name);
+  assert.equal(featured.dataset.workingNow, 'true');
+  assert.match(entrances[0], /Working now[^]*Synthetic club[^]*data-vip-profile-request[^]*>Request<\/button>/);
+  f.release(); await opening;
+  assert.equal(entrances.length, 1);
+  assert.equal(body.innerHTML, entrances[0]);
+  assert.deepEqual(f.views, [profile.id]);
+});
+
 test('VIP request changes during authorization and after a failed download never reopen or repaint the profile', async () => {
   let receive, release;
   const gate = new Promise(resolve => { release = resolve; });
