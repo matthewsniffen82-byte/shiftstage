@@ -42,8 +42,19 @@ test("credentials wrap safely and retain mobile input and password-toggle cleara
   assert.equal(fields["min-width"], "0");
   assert.equal(values(" .customer-password-control input")["padding-right"], "56px");
   assert.equal(values(" .customer-account-email > strong")["overflow-wrap"], "anywhere");
-  assert.equal(values(" :is(.customer-credential-options, .customer-credential-form-actions)")["grid-template-columns"], "repeat(2, minmax(0, 1fr))");
-  assert.equal(values(" .customer-credential-options", "(max-width: 360px)")["grid-template-columns"], "minmax(0, 1fr)");
+  assert.equal(values(" .customer-credential-form-actions")["grid-template-columns"], "minmax(0, 1fr) auto");
+  assert.match(read("app/dashboard/CustomerAccountPanel.tsx"), /\.customer-credential-options, \.customer-credential-dropdown \{[^}]*grid-template-columns: minmax\(0, 1fr\)/);
+  assert.doesNotMatch(root.toString(), /\.customer-credential-options[^{}]*\{[^}]*grid-template-columns: repeat/);
+});
+
+test("club and verification drawers share an inset and a single divider when open", () => {
+  const section = " > :is(#dancer-connected-clubs, #dancer-verification)";
+  const inLayer = suffix => values(section + suffix, "dancr-dashboard");
+  assert.equal(inLayer("")["border-radius"], "var(--dash-radius)");
+  assert.equal(inLayer(" > summary").padding, "12px var(--dash-pad)");
+  assert.equal(inLayer("[open] > summary")["border-radius"], "var(--dash-radius) var(--dash-radius) 0 0");
+  assert.equal(inLayer(" > .venue-dashboard-section-body").margin, "0 var(--dash-pad)");
+  assert.equal(inLayer(" > .venue-dashboard-section-body")["border-top"], "1px solid var(--dash-divider)");
 });
 
 test("compact notifications keep full switch targets and wrap the inbox toolbar", () => {

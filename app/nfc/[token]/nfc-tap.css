@@ -103,3 +103,43 @@ body.dancr-button-system .nfc-security { width:min(460px,100%); margin:0; color:
   html body.dancr-button-system .nfc-help summary { color:var(--dancr-color-text-primary) !important; }
   html body.dancr-button-system .nfc-page :is(input,button,a,summary):focus-visible { outline:2px solid var(--dancr-color-brand-primary) !important; outline-offset:3px !important; }
 }
+
+@media screen and (forced-colors: none) {
+  @layer dancr-dashboard {
+    html[data-android-dimmed] .nfc-page {
+      background-image: var(--android-base) !important;
+      --dancr-color-text-muted: rgb(255 255 255 / 66%);
+      --dancr-color-border: rgb(255 255 255 / 13%);
+      & :is(.nfc-card, .nfc-feedback, .nfc-visibility label) {
+        background-image: var(--android-dialog) !important;
+      }
+      & :is(.nfc-symbol, .nfc-visibility label:has(input:checked)) {
+        background-image: var(--android-control) !important;
+      }
+      & :is(.nfc-symbol svg, .nfc-visibility input:checked) {
+        filter: url("#auth-brand-violet") !important;
+      }
+      & .nfc-visibility label:has(input:checked) {
+        position: relative;
+        &::after {
+          content: "";
+          position: absolute;
+          inset: -1px;
+          border: 1px solid var(--dancr-color-brand-primary);
+          border-radius: inherit;
+          pointer-events: none;
+          filter: url("#auth-brand-violet");
+        }
+      }
+    }
+  }
+  @layer dancr-actions {
+    html[data-android-dimmed] .nfc-page .nfc-card[data-phase="ready"] .nfc-primary:disabled {
+      background-image: var(--android-dialog) !important;
+      color: rgb(255 255 255 / 44%) !important;
+    }
+    html[data-android-dimmed] .nfc-page .nfc-secondary[href*="mode=signup"] {
+      background-image: var(--android-control) !important;
+    }
+  }
+}

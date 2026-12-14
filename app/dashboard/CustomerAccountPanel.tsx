@@ -115,15 +115,23 @@ export default function CustomerAccountPanel({ account, accountRole = "customer"
       <div className="customer-account-email"><span>Email address</span><strong>{account.email || "Private"}</strong></div>
       <div className="customer-credential-options">
         {(["email", "password"] as const).map(credential => (
-          <button key={credential} ref={credential === "email" ? emailButton : passwordButton} type="button" className={`customer-credential-option${completedCredential === credential ? " is-complete" : ""}`} aria-expanded={editing === credential} aria-controls={editing === credential ? "customer-credential-form" : undefined} disabled={busy} onClick={() => openForm(credential)}>
-            <svg className="customer-credential-icon" viewBox="0 0 24 24" aria-hidden="true">{credential === "email" ? <><rect x="3" y="5" width="18" height="14" rx="3" /><path d="m4 7 8 6 8-6" /></> : <><rect x="5" y="10" width="14" height="11" rx="3" /><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2" /></>}</svg>
-            <span>{completedCredential === credential ? credential === "email" ? "✓ Check your email" : "✓ Password updated" : `Change ${credential}`}</span>
-            <svg className="customer-credential-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d={editing === credential ? "m6 15 6-6 6 6" : "m9 6 6 6-6 6"} /></svg>
-          </button>
+          <div key={credential} className="customer-credential-dropdown">
+            <button ref={credential === "email" ? emailButton : passwordButton} type="button"
+              className={`customer-credential-option${completedCredential === credential ? " is-complete" : ""}`}
+              aria-expanded={editing === credential} aria-controls={editing === credential ? `customer-${credential}-form` : undefined}
+              disabled={busy} onClick={() => openForm(credential)}>
+              <svg className="customer-credential-icon" viewBox="0 0 24 24" aria-hidden="true">{credential === "email" ? <><rect x="3" y="5" width="18" height="14" rx="3" /><path d="m4 7 8 6 8-6" /></> : <><rect x="5" y="10" width="14" height="11" rx="3" /><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2" /></>}</svg>
+              <span>{completedCredential === credential ? credential === "email" ? "✓ Check your email" : "✓ Password updated" : `Change ${credential}`}</span>
+              <svg className="customer-credential-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d={editing === credential ? "m6 15 6-6 6 6" : "m6 9 6 6 6-6"} /></svg>
+            </button>
+            {editing === credential && <CredentialForm credential={credential} busy={busy} onSubmit={saveCredential}
+              onCancel={() => { setFeedback(null); closeForm(credential); }} />}
+            {feedback && (editing ?? completedCredential) === credential && (
+              <p className={`customer-credential-feedback${feedback.error ? " is-error" : ""}`} role={feedback.error ? "alert" : "status"}>{feedback.message}</p>
+            )}
+          </div>
         ))}
       </div>
-      {editing ? <CredentialForm key={editing} credential={editing} busy={busy} onSubmit={saveCredential} onCancel={() => { setFeedback(null); closeForm(editing); }} /> : null}
-      {feedback ? <p className={`customer-credential-feedback${feedback.error ? " is-error" : ""}`} role={feedback.error ? "alert" : "status"}>{feedback.message}</p> : null}
       <style>{`
         .info-panel.customer-account-details { min-width: 0; gap: 16px; }
         .customer-account-details .customer-account-details-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
@@ -132,13 +140,12 @@ export default function CustomerAccountPanel({ account, accountRole = "customer"
         .customer-account-details .customer-account-email { display: grid; gap: 5px; }
         .customer-account-email > span { color: #aaa4b8; font-size: 12px; }
         .customer-account-email > strong { color: #f5f2fa; font-size: 16px; line-height: 1.4; overflow-wrap: anywhere; }
-        .customer-credential-options { display: grid; gap: 9px; }
+        .customer-credential-options, .customer-credential-dropdown { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; gap: 8px; }
         body.dancr-button-system .customer-account-details button.customer-credential-option { display: flex !important; align-items: center !important; justify-content: flex-start !important; gap: 11px !important; width: 100% !important; min-width: 0 !important; min-height: 54px !important; padding: 11px 13px !important; border: 1px solid var(--dancr-color-border) !important; border-radius: 12px !important; background: rgba(48, 48, 56, 0.06) !important; color: #f2ebfc !important; box-shadow: none !important; font-size: 14px !important; }
         .customer-credential-icon, .customer-credential-chevron { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
         .customer-credential-icon { color: #aaa6b5; }
         .customer-credential-chevron { margin-left: auto; width: 16px; }
-        .customer-credential-form { display: grid; gap: 14px; margin-top: 16px; padding-top: 18px; border-top: 1px solid var(--dancr-color-border); }
-        .customer-credential-form h3 { margin: 0; font-size: 17px; }
+        .customer-credential-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin: 0; padding: 12px; border: 1px solid var(--dancr-color-border); border-radius: 12px; }
         .customer-credential-form > p { margin: 0; color: #aaa4b8; font-size: 13px; line-height: 1.5; }
         .customer-credential-form label { display: grid; gap: 8px; font-size: 13px; color: #e3ddea; }
         .customer-credential-field { display: grid; gap: 8px; min-width: 0; }
@@ -151,7 +158,7 @@ export default function CustomerAccountPanel({ account, accountRole = "customer"
         .customer-password-toggle:focus-visible { outline: 2px solid var(--dancr-color-brand-primary); outline-offset: -2px; }
         .customer-credential-form-actions { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 9px; }
         body.dancr-button-system .customer-credential-form-actions > button { min-width: 0 !important; min-height: 46px !important; padding: 10px 12px !important; border-radius: 10px !important; font-size: 13px !important; }
-        .customer-credential-feedback { margin: 16px 0 0; color: var(--dancr-color-text-primary); font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
+        .customer-credential-feedback { margin: 0; color: var(--dancr-color-text-primary); font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
         .customer-credential-feedback.is-error { color: #fda4af; }
       `}</style>
     </article>
@@ -166,8 +173,7 @@ function CredentialForm({ credential, busy, onSubmit, onCancel }: {
   const [showConfirmation, setShowConfirmation] = useState(false);
   const [password, setPassword] = useState("");
   useEffect(() => { input.current?.focus({ preventScroll: true }); }, []);
-  return <form id="customer-credential-form" className="customer-credential-form" aria-label={`Change ${credential}`} aria-busy={busy} onSubmit={onSubmit}>
-    <h3>Change {credential}</h3>
+  return <form id={`customer-${credential}-form`} className="customer-credential-form" aria-label={`Change ${credential}`} aria-busy={busy} onSubmit={onSubmit}>
     <p>{credential === "email" ? "Confirm the links sent to both your current and new email addresses. Keep using your current email until both are confirmed." : "Changing your password signs out your other sessions."}</p>
     <div className="customer-credential-field">
       <label htmlFor="customer-new-credential">{credential === "email" ? "New email address" : "New password"}</label>

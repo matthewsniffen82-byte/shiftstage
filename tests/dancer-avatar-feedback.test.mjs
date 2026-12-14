@@ -14,7 +14,8 @@ test("a rejected replacement does not label the existing approved image as rejec
 test("the avatar request preserves a structured rejection while ordinary 422 errors remain errors", async () => {
   const previousWindow = globalThis.window, previousFetch = globalThis.fetch;
   const stored = new Map();
-  globalThis.window = { localStorage: { getItem: key => stored.get(key) ?? null, setItem: (key, value) => stored.set(key, value), removeItem: key => stored.delete(key) } };
+  globalThis.window = new EventTarget();
+  window.localStorage = { getItem: key => stored.get(key) ?? null, setItem: (key, value) => stored.set(key, value), removeItem: key => stored.delete(key) };
   try {
     persistDashboardSession({ accessToken: "fixture", refreshToken: "fixture-refresh", account: { id: "owner", role: "dancer" } });
     globalThis.fetch = async () => new Response(JSON.stringify({ ok: false, decision: "rejected", moderationRecordId: "r" }), { status: 422 });

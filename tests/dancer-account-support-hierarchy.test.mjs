@@ -7,7 +7,8 @@ const dashboardStyles = await readFile(new URL("../public/dashboard-base.css", i
 const help = await readFile(new URL("../app/components/DashboardHelp.tsx", import.meta.url), "utf8");
 
 test("dancer account details expose the sign-in editor before optional dashboard tools", () => {
-  const dancerAccountSection = dashboard.match(/id="dancer-account"[\s\S]*?id="venue-account"/)?.[0] || "";
+  const dancerAccountSection = dashboard.match(/const dancerSettings = [\s\S]*?const dancerAccountContent =/)?.[0] || "";
+  assert.match(dashboard, /<section id="dancer-account"[^>]*>\{dancerSettings\}<\/section>/);
 
   assert.match(dancerAccountSection, /<CustomerAccountPanel account=\{state\.account \|\| \{\}\} accountRole="dancer" onAccountChange=\{updateAccountDetails\} \/>/);
   assert.doesNotMatch(dancerAccountSection, /<Metric label="(?:Status|Email|Role)"/);

@@ -7,13 +7,11 @@
        the original RGB and is brightened separately to avoid clipping blue. */
     html[data-android-dimmed] {
       --android-count: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADElEQVQImWNIS6sAAAJ6AUVs6bkwAAAAAElFTkSuQmCC");
-      --android-base: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADElEQVQImWMQExMDAACIAENanzoFAAAAAElFTkSuQmCC");
+      --android-surface: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADElEQVQImWMwMnAAAAE6AKMPFFHbAAAAAElFTkSuQmCC");
       --android-card: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADElEQVQImWPQ0TEDAAEWAI9fGi22AAAAAElFTkSuQmCC");
       --android-raised: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADElEQVQImWOwsHABAAFgALUm/B6hAAAAAElFTkSuQmCC");
       --android-field: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADElEQVQImWPw8IgAAAHEAOnxkpAzAAAAAElFTkSuQmCC");
       --android-button: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADElEQVQImWMICkoAAAH+AQVwzojFAAAAAElFTkSuQmCC");
-      --android-control: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADElEQVQImWNISCgAAAJUATE+I5BzAAAAAElFTkSuQmCC");
-      --android-dialog: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADElEQVQImWPQ0DADAAECAIcgM6UCAAAAAElFTkSuQmCC");
       --android-brand: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADElEQVQImWPI1fgPAAKaAZX87Fw3AAAAAElFTkSuQmCC");
     }
 
@@ -138,14 +136,20 @@
         .admin-attention-controls button, .admin-panel-badge, .ir-staff #table-requests > h2 > span,
         .pickup-contact-actions a:not([href^="tel:"])):not(.primary-action, .dashboard-primary-action, .vip-primary, .vip-delete-button),
     html[data-android-dimmed] :is(.customer-saved-filters, .venue-guests-tabs, .venue-roster-tabs, .venue-analytics-period,
-      .dancer-analytics-period, .dancer-media-editor-tabs, .admin-media-stages, .pickup-period)
+      .dancer-analytics-period:not(:where(.dancer-analytics-toolbar > *)), .dancer-media-editor-tabs, .admin-media-stages, .pickup-period)
       button:is([aria-selected="true"], [aria-pressed="true"], .active) {
       background-image: var(--android-button) !important;
       &::before { background-image: inherit !important; }
     }
 
-    /* Inline media sits directly on the dashboard. Only the picker and
-       photo editor summary have a secondary control face. */
+    html[data-android-dimmed] #dancer-dashboard .dancer-activation-confirmation {
+      background-image: var(--android-surface) !important;
+    }
+    html[data-android-dimmed] #dancer-dashboard .dancer-activation-actions > a + a {
+      background-image: var(--android-button) !important;
+    }
+
+    /* Inline media sits directly on the dashboard. */
     html[data-android-dimmed] #dancer-dashboard :is(.dancer-media-club-picker, .dancer-media-identity-controls:not([data-needs-attention])) > summary:not([aria-disabled="true"]) {
       background-image: var(--android-control) !important;
     }
@@ -164,20 +168,32 @@
       filter: brightness(1.42) !important;
     }
     html[data-android-dimmed] #dancer-dashboard #dancer-destination-account
-      .dancer-notification-switch[aria-checked="false"] > .dancer-switch-track {
+      .dancer-notification-switch[aria-checked="false"] > .dancer-switch-track,
+    html[data-android-dimmed] #dancer-dashboard #dancer-destination-account #dancer-connected-clubs .dancer-nfc-compact-action,
+    html[data-android-dimmed] .dashboard-shell .customer-credential-option:not(.is-complete) {
       background-image: var(--android-button) !important;
+    }
+    html[data-android-dimmed] .dashboard-shell .customer-credential-form label {
+      color: var(--dash-secondary) !important;
+      -webkit-text-fill-color: currentColor !important;
+    }
+    html[data-android-dimmed] .dashboard-shell .customer-credential-form > p {
+      color: var(--dash-muted) !important;
+      -webkit-text-fill-color: currentColor !important;
     }
     html[data-android-dimmed] #dancer-dashboard :is(
       #dancer-visibility-sharing > .dashboard-section,
+      #dancer-destination-account > :is(#dancer-connected-clubs, #dancer-verification),
       .dancer-analytics-toolbar, .dancer-analytics-toolbar > .dancer-analytics-period, .dancer-results-club,
-      .dancer-results-channels, .dancer-analytics-audience > dl:not(.dancer-audience-counts) > div,
+      .dancer-results-channels, .dancer-results-trend > .dancer-analytics-period,
+      .dancer-analytics-audience > dl:not(.dancer-audience-counts) > div,
       .dancer-results-shifts > li, .dancer-results-shifts dl > div, .dancer-analytics-content > ul > li
     ) {
       background-image: var(--android-card) !important;
       border-color: rgb(255 255 255 / 11%) !important;
     }
-    /* The period buttons have inset faces. Keep the selected button's
-       gray surround and leave the separate request channels neutral. */
+    /* The selected period has a violet inset face. Avoid inheriting a gray
+       image from the secondary tab styles on the button underneath it. */
     html[data-android-dimmed] #dancer-dashboard .dancer-analytics-toolbar > .dancer-analytics-period > button[aria-pressed="false"]::before {
       background-image: var(--android-button) !important;
       border-color: rgb(255 255 255 / 4%) !important;
@@ -185,13 +201,20 @@
     html[data-android-dimmed] #dancer-dashboard .dancer-analytics-toolbar > .dancer-analytics-period > button[aria-pressed="true"]::before {
       background-image: var(--android-brand) !important;
       border-color: transparent !important;
-      filter: brightness(2) !important;
+      filter: url("#auth-brand-violet") !important;
+    }
+    html[data-android-dimmed] #dancer-dashboard .dancer-results-trend svg .dancer-trend-grid {
+      stroke: rgb(255 255 255 / 15%) !important;
+    }
+    html[data-android-dimmed] #dancer-dashboard .dancer-results-trend svg :is(polyline, circle) {
+      filter: brightness(1.42);
     }
     html[data-android-dimmed] #dancer-dashboard :is(.dancer-results-disclosure, .dashboard-account-controls) > summary::after {
       filter: contrast(0) brightness(2);
     }
     html[data-android-dimmed] #dancer-dashboard :is(
-      .customer-account-email > span, .dancer-preferences-heading > p,
+      .customer-account-email > span, .dancer-preferences-heading > p, .dancer-audience-trend > summary,
+      .dancer-results-trend > p, .dancer-trend-axis, .dancer-activation-copy :is(.eyebrow, p),
       .dancer-preference-row small, .dancer-preferences-essential,
       .dancer-profile-identity-form > label, .dancer-club-media-summary, .dancer-results-club > span:first-child,
       .dancer-analytics-audience dt, .dancer-results-shifts time, .dancer-analytics-content-copy > small, .dancer-results-info > summary,
@@ -217,8 +240,8 @@
       filter: brightness(1.42) !important;
     }
 
-    /* Restore foreground exposure only when the browser dims images.
-       Keep overlays, captions, upload editors, videos and QR codes untouched. */
+    /* Restore preview exposure without filtering overlays, crop canvases,
+       videos, captions or QR codes. */
     html[data-android-dimmed] :is(.dashboard-shell, .admin-shell, .vip-dashboard-shell, .ir-staff)
       :is(.venue-card-photo img[data-venue-image-state="ready"], .customer-followed-dancer-tile img,
         .admin-media-dancer-card > img, .admin-media-preview > img, .venue-lineup-avatar-photo[data-image-state="ready"],
@@ -226,7 +249,8 @@
       filter: brightness(1.42) !important;
     }
     html[data-android-dimmed] #dancer-dashboard :is(
-      .dancer-dashboard-avatar, .dancer-setup-avatar, .profile-upload-thumbnail, .dancer-analytics-thumbnail
+      .dancer-dashboard-avatar, .dancer-setup-avatar, .profile-upload-thumbnail, .dancer-analytics-thumbnail,
+      .dancer-main-photo-preview, .dancer-avatar-preview, .dancer-saved-photo-choice
     ) img {
       filter: brightness(1.42) !important;
     }
@@ -283,6 +307,10 @@
     }
     html[data-android-dimmed] #dancer-dashboard :is(
       #dancer-visibility-sharing .share-actions > :is(button, a),
+      .shift-checkin-card.ready > button,
+      .dancer-main-photo-actions > .dancer-setup-replace-photo,
+      .dancer-main-photo-actions .dancer-saved-photo-crop > button:not(.dancer-saved-photo-choice),
+      .dancer-avatar-upload-controls > button,
       #dancer-destination-account :is(#dancer-notifications > button, .dancer-preferences-action, .info-panel > a.secondary-action)
     ):not(:disabled, [aria-disabled="true"], [aria-busy="true"]) {
       background-image: var(--android-control) !important;

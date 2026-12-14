@@ -7,6 +7,7 @@ import { mountDashboardDisplay } from "../src/lib/dancr/venue-guest-display.ts";
 
 const read = file => readFileSync(new URL("../" + file, import.meta.url), "utf8");
 const sheet = postcss.parse(read("app/components/dashboard-android.css"));
+const shared = postcss.parse(read("public/dancr-ui-consistency.v1.css"));
 
 test("dashboard correction follows actual dimming and is removed when leaving the dashboard", () => {
   const attributes = new Set();
@@ -55,12 +56,12 @@ test("compensated tiles reproduce the standard dashboard colors after background
   postcss.parse(read("app/components/dashboard-tokens.css") + read("public/dancr-brand-tokens.v1.css"))
     .walkDecls(/^--/, declaration => palette.set(declaration.prop, declaration.value));
   const tokens = {
-    base: "--dancr-color-background", card: "--dash-card", raised: "--dash-raised", count: "--dash-hover",
+    base: "--dancr-color-background", surface: "--dancr-color-surface", card: "--dash-card", raised: "--dash-raised", count: "--dash-hover",
     field: "--dash-field", button: "--dash-button", control: "--dancr-color-control-secondary",
     dialog: "--dancr-color-surface-card", brand: "--dancr-color-brand-primary",
   };
   const tiles = new Map();
-  sheet.walkDecls(/^--android-/, declaration => tiles.set(declaration.prop, declaration.value));
+  for (const styles of [sheet, shared]) styles.walkDecls(/^--android-/, declaration => tiles.set(declaration.prop, declaration.value));
   for (const [name, token] of Object.entries(tokens)) {
     const encoded = tiles.get("--android-" + name).match(/base64,([^"]+)/)[1];
     const pixel = await sharp(Buffer.from(encoded, "base64")).raw().toBuffer();
@@ -81,6 +82,38 @@ function dancerRule(selector) {
 }
 
 const important = (rule, prop) => rule.nodes.find(node => node.prop === prop && node.important)?.value;
+
+test("check-in keeps disabled, selected and active controls visually distinct on dimmed screens", () => {
+  assert.match(read("app/components/DashboardAndroidPaint.tsx"), /\|nfc\)/);
+  const tap = postcss.parse(read("app/nfc/[token]/nfc-tap.css"));
+  const media = tap.nodes.find(node => node.name === "media" && node.params === "screen and (forced-colors: none)");
+  const page = media.first.first;
+  assert.equal(page.selector, "html[data-android-dimmed] .nfc-page");
+  assert.equal(important(page, "background-image"), "var(--android-base)");
+  const disabled = media.nodes.find(layer => layer.params === "dancr-actions").first;
+  assert.ok(disabled.selector.includes('.nfc-card[data-phase="ready"] .nfc-primary:disabled'));
+  assert.equal(important(disabled, "background-image"), "var(--android-dialog)");
+  const selected = page.nodes.find(rule => rule.selector?.includes(".nfc-symbol, .nfc-visibility label:has(input:checked)"));
+  assert.equal(important(selected, "background-image"), "var(--android-control)");
+  const icon = page.nodes.find(rule => rule.selector?.includes(".nfc-visibility input:checked"));
+  assert.equal(important(icon, "filter"), 'url("#auth-brand-violet")');
+});
+
+test("activation, check-in and share restore violet behind the label and skip disabled or busy actions", () => {
+  const media = shared.nodes.find(node => node.name === "media" && node.params.includes("forced-colors: none") && node.toString().includes(".nfc-primary"));
+  const rules = media.first.nodes.filter(node => node.type === "rule");
+  const primary = rules.find(rule => rule.selector.includes(".nfc-primary"));
+  for (const selector of ["html[data-android-dimmed]", ".dancer-activation-actions > a:first-child",
+    "#profileShareChoiceOverlay .profile-qr-action.primary", ".profile-share-dialog-actions > button.primary",
+    ':not(:disabled, [aria-disabled="true"], [aria-busy="true"])']) assert.ok(primary.selector.includes(selector), selector);
+  assert.equal(important(primary, "isolation"), "isolate");
+  assert.equal(important(primary.nodes.find(node => node.selector === "&::before"), "filter"), 'url("#auth-brand-violet")');
+  assert.equal(important(dancerRule(".dancer-activation-confirmation"), "background-image"), "var(--android-surface)");
+  assert.equal(important(dancerRule(".dancer-activation-actions > a + a"), "background-image"), "var(--android-button)");
+  assert.equal(important(dancerRule(".shift-checkin-card.ready > button"), "background-image"), "var(--android-control)");
+  assert.equal(important(rules.find(rule => rule.selector.includes(".profile-qr-sheet")), "background-image"), "var(--android-dialog)");
+  assert.doesNotMatch(media.toString(), /profile-qr-frame|profile-qr-overlay-image/);
+});
 
 test("dimmed Media updates shares the Recent activity fill without repainting Needs attention", () => {
   const rules = [];
@@ -141,7 +174,9 @@ test("dimmed Results highlights just the selected date range and keeps data card
   const active = dancerRule(period + '[aria-pressed="true"]::before');
   const inactive = dancerRule(period + '[aria-pressed="false"]::before');
   assert.equal(important(active, "background-image"), "var(--android-brand)");
-  assert.equal(important(active, "filter"), "brightness(2)");
+  assert.equal(important(active, "filter"), 'url("#auth-brand-violet")');
+  assert.equal(important(dancerRule(".dancer-results-trend > .dancer-analytics-period"), "background-image"), "var(--android-card)");
+  assert.equal(important(dancerRule(".dancer-audience-trend > summary"), "color"), "var(--dash-secondary)");
   assert.equal(important(inactive, "background-image"), "var(--android-button)");
   for (const selector of [".dancer-results-club,", ".dancer-results-channels", ".dancer-analytics-audience > dl",
     ".dancer-results-shifts dl > div", ".dancer-analytics-content > ul > li"]) {
@@ -150,11 +185,18 @@ test("dimmed Results highlights just the selected date range and keeps data card
 });
 
 test("Profile and Results restore image brightness without brightening overlays or playing video", () => {
-  for (const selector of [".dancer-dashboard-avatar", ".dancer-setup-avatar", ".profile-upload-thumbnail", ".dancer-analytics-thumbnail"]) {
-    const images = dancerRule(selector);
-    assert.match(images.selector, /\) img$/);
-    assert.equal(important(images, "filter"), "brightness(1.42)");
+  const images = dancerRule(".dancer-dashboard-avatar");
+  assert.match(images.selector, /\) img$/);
+  assert.equal(important(images, "filter"), "brightness(1.42)");
+  for (const selector of [".dancer-dashboard-avatar", ".dancer-setup-avatar", ".profile-upload-thumbnail", ".dancer-analytics-thumbnail",
+    ".dancer-main-photo-preview", ".dancer-avatar-preview", ".dancer-saved-photo-choice"]) {
+    assert.ok(images.selector.includes(selector), selector);
   }
+  const controls = dancerRule(".dancer-avatar-upload-controls > button");
+  assert.ok(controls.selector.includes(".dancer-setup-replace-photo"));
+  assert.ok(controls.selector.includes(".dancer-saved-photo-crop > button:not(.dancer-saved-photo-choice)"));
+  assert.doesNotMatch(controls.selector, /remove-photo/);
+  assert.equal(important(controls, "background-image"), "var(--android-control)");
 });
 
 test("dimmed sign-in uses the standard surface color and leaves the active tab alone", async () => {

@@ -518,6 +518,47 @@ body.dancr-button-system .profile-share-dialog-status:empty { display: none; }
   }
 }
 
+/* Shared by the live profile sheet and the app. Only compensate when the
+   Android swatch is dimmed. Samsung halves background image RGB values. */
+@media screen and (forced-colors: none) {
+  @layer dancr-palette {
+    html[data-android-dimmed] {
+      --android-base: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADElEQVQImWMQExMDAACIAENanzoFAAAAAElFTkSuQmCC");
+      --android-control: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADElEQVQImWNISCgAAAJUATE+I5BzAAAAAElFTkSuQmCC");
+      --android-dialog: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADElEQVQImWPQ0DADAAECAIcgM6UCAAAAAElFTkSuQmCC");
+    }
+    html[data-android-dimmed] body.dancr-button-system :is(#profileShareChoiceOverlay .profile-qr-sheet, .profile-share-dialog) {
+      background-image: var(--android-dialog) !important;
+      --dancr-color-text-muted: rgb(255 255 255 / 66%);
+    }
+    html[data-android-dimmed] body.dancr-button-system :is(#profileShareChoiceOverlay .profile-qr-action, .profile-share-dialog-actions > button) {
+      &:not(.primary) { background-image: var(--android-control) !important; }
+      & svg { filter: brightness(1.42) !important; }
+    }
+    /* The SVG filter in both document shells supplies the original violet.
+       Apply it behind the label, leaving icons and focus outlines alone. */
+    html[data-android-dimmed] body.dancr-button-system :is(
+      #profileShareChoiceOverlay .profile-qr-action.primary, .profile-share-dialog-actions > button.primary,
+      .nfc-page .nfc-primary, .dancer-activation-actions > a:first-child
+    ):not(:disabled, [aria-disabled="true"], [aria-busy="true"]) {
+      position: relative !important;
+      isolation: isolate !important;
+      &::before {
+        content: "" !important;
+        display: block !important;
+        position: absolute !important;
+        inset: 0 !important;
+        z-index: -1 !important;
+        pointer-events: none !important;
+        border: 0 !important;
+        border-radius: inherit !important;
+        background: var(--dancr-color-brand-primary) !important;
+        filter: url("#auth-brand-violet") !important;
+      }
+    }
+  }
+}
+
 /* Discovery location and filter controls share the city pin's violet. */
 body.dancr-button-system #citySelectButton > .city-picker-trigger-icon,
 body.dancr-button-system #homeFilterToggle > .home-filter-toggle-icon {

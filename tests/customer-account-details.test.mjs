@@ -40,10 +40,12 @@ function fixture(role = 'customer') {
     return null;
   };
   const form = () => find(render(), node => node.props?.credential);
+  const dropdown = credential => find(render(), node => node.props?.className === 'customer-credential-dropdown' && node.key === credential);
+  const button = credential => find(dropdown(credential), node => node.type === 'button');
   return {
-    account, requests, updates, render, find, form,
-    open(credential) { find(render(), node => node.type === 'button' && node.key === credential).props.onClick(); },
-    label(credential) { return find(find(render(), node => node.type === 'button' && node.key === credential), node => node.type === 'span').props.children; },
+    account, requests, updates, render, find, form, dropdown, button,
+    open(credential) { button(credential).props.onClick(); },
+    label(credential) { return find(button(credential), node => node.type === 'span').props.children; },
     submit(fields) { return form().props.onSubmit({ preventDefault() {}, currentTarget: fields }); },
     feedback() { return find(render(), node => ['alert', 'status'].includes(node.props?.role))?.props.children || ''; },
     respondWith(fn) { respond = fn; },
@@ -53,6 +55,27 @@ function fixture(role = 'customer') {
 }
 
 for (const role of ['customer', 'dancer']) describe(`${role} sign-in details`, () => {
+test('each change form opens immediately after its own button and closes on switch, toggle or cancel', () => {
+  const f = fixture(role);
+  for (const credential of ['email', 'password']) {
+    const other = credential === 'email' ? 'password' : 'email';
+    f.open(credential);
+    const [trigger, form] = f.dropdown(credential).props.children;
+    assert.equal(trigger.type, 'button');
+    assert.equal(trigger.props['aria-expanded'], true);
+    assert.equal(trigger.props['aria-controls'], `customer-${credential}-form`);
+    assert.equal(form.props.credential, credential);
+    assert.equal(f.button(other).props['aria-expanded'], false);
+    assert.equal(f.find(f.dropdown(other), node => node.props?.credential), null);
+  }
+  f.open('password');
+  assert.equal(f.form(), null);
+  f.open('email');
+  f.form().props.onCancel();
+  assert.equal(f.form(), null);
+  assert.equal(f.button('email').props['aria-expanded'], false);
+});
+
 test('email change rejects the current address and only submits the normalized new email', async () => {
   const f = fixture(role);
   f.open('email');
