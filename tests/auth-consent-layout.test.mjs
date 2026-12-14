@@ -101,7 +101,14 @@ test('guest privacy and optional choices have matching headings and no nested no
   assert.equal(choices['margin-top'].value, 'var(--dancr-content-gap)');
 });
 
-test('dancer signup separates guidance, credentials and a full-width action at the standard gap', () => {
+test('dancer signup keeps the privacy note unboxed and the submit action full width', () => {
+  authStyles.walkRules(/\.auth-signup-guidance\b/, rule => {
+    for (const node of rule.nodes) {
+      if (node.type === 'decl' && /^(padding|border|background|background-image)$/.test(node.prop)) {
+        assert.match(node.value, /^(0|transparent)$/);
+      }
+    }
+  });
   assert.equal(authRule('#dancerSignupForm').gap.value, 'var(--dancr-content-gap)');
   assert.equal(authRule('& .dancer-signup-card').display.value, 'grid');
   assert.equal(authRule('#dancerSignupForm button[type="submit"]').width.value, '100%');

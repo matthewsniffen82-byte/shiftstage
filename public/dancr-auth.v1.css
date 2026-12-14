@@ -621,7 +621,7 @@ html body.dancr-button-system :is(
       gap: var(--dancr-content-gap) !important;
     }
     & :is(#authOverview > button, #vipInviteOnly, #authPage[data-registration="guest"] .guest-credentials,
-      #guestTerms, #customerSignupChoices, .dancer-signup-card, .auth-signup-guidance,
+      #guestTerms, #customerSignupChoices, .dancer-signup-card,
       #venueRequestForm .venue-request-section, #venueSignupCodeStep, #venueAccountFields,
       .venue-team-context, .venue-team-invite-card, .account-panel-nfc, .vip-auth-shell .vip-entry-card,
       .reset-card:has(.vip-setup-consent), .admin-panel.sign-in[data-registration="signup"], .venue-confirm-card) {
@@ -760,7 +760,7 @@ html body.dancr-button-system :is(
   }
   #authOverview:not(:has(details[open])) { grid-auto-rows: 1fr; }
   #vipInviteOnly:not([open]) > summary { height: 100%; }
-  /* Both dancer signup entry points use the same separate cards and submit action. */
+  /* Dancer signup keeps privacy guidance with the fields and the submit action below. */
   .account-grid[data-dancer-signup],
   .account-grid[data-dancer-signup] .account-panel {
     padding: 0 !important;
@@ -815,7 +815,7 @@ html body.dancr-button-system :is(
     html[data-android-dimmed] body.dancr-button-system :is(
       #authPage:has(#authCreateTab.active), #dancerSignupPage, .account-shell
     ) {
-      & :is(.dancer-signup-card, .auth-signup-guidance, .signup-benefits),
+      & :is(.dancer-signup-card, .signup-benefits),
       & .account-entry-card:not([data-dancer-signup]),
       & .account-panel-nfc:not([data-dancer-signup] *) {
         background-image: var(--android-dialog) !important;

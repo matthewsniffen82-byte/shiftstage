@@ -107,24 +107,27 @@ test("dancer and venue signups explain their real approval requirements", () => 
     assert.match(step, /aria-valuemax=(?:"3"|\{3\})/);
   }
   assert.match(liveApp, /id="dancerPassword"[^>]*autocomplete="new-password"[^>]*minlength="6"/);
-  assert.match(liveApp, /Confirm your email to build your profile\. It stays private until approved\./);
   assert.doesNotMatch(liveApp, /Your account is free\. Your public profile goes live only after/);
   assert.match(liveApp, /id="venueSignupCode"[^>]*minlength="30"[^>]*maxlength="30"/);
   assert.match(liveApp, /function openVenueSignup\(\)[\s\S]*?setVenueAuthMode\("signup"\)/);
 });
 
-test("dancer signup keeps a concise privacy note without duplicating later setup instructions", () => {
+test("both dancer signup forms put a single privacy note below the password fields", () => {
   const form = liveApp.match(/<form class="auth-form" id="dancerSignupForm">[\s\S]*?<\/form>/)?.[0] || "";
-  const guidance = form.match(/<section class="auth-signup-guidance"[^>]*>[\s\S]*?<\/section>/)?.[0] || "";
-  assert.equal((guidance.match(/<p>/g) || []).length, 1);
-  assert.match(guidance, /Confirm your email to build your profile\. It stays private until approved\./);
-  assert.match(guidance, /href="\/privacy"[^>]*>Privacy Policy<\/a>/);
-  assert.doesNotMatch(guidance, /Dancer Agreement|before submitting|upload photos/);
+  for (const source of [form, account]) {
+    const notes = source.match(/<section class(?:Name)?="auth-signup-guidance"[^>]*>[\s\S]*?<\/section>/g) || [];
+    assert.equal(notes.length, 1);
+    assert.equal((notes[0].match(/<p>/g) || []).length, 1);
+    assert.match(notes[0], /Your profile stays private until your identity and age are verified and your profile is approved\./);
+    assert.match(notes[0], /href="\/privacy"[^>]*>Privacy Policy<\/(?:a|Link)>/);
+    assert.doesNotMatch(notes[0], /confirm your email|Dancer Agreement|before submitting|upload photos/i);
+  }
+  assert.match(account, /className="dancer-signup-card">\s*\{credentials\}\s*<section className="auth-signup-guidance"/);
   assert.match(form, /id="dancerPasswordRequirements" data-password-requirements="dancerPassword"/);
   for (const requirement of PASSWORD_REQUIREMENTS) {
     assert.ok(form.includes(requirement), requirement);
   }
-  assert.match(form, /<\/section>\s*<div class="auth-card dancer-signup-card">[\s\S]*?id="dancerEmail"[\s\S]*?id="dancerPassword"[\s\S]*?id="dancerConfirmPassword"/);
-  assert.match(form, /<\/div>\s*<\/div>\s*<\/div>\s*<button class="action-btn" type="submit">Create dancer account<\/button>/);
+  assert.match(form, /id="dancerSignupForm">\s*<div class="auth-card dancer-signup-card">[\s\S]*?id="dancerEmail"[\s\S]*?id="dancerPassword"[\s\S]*?id="dancerConfirmPassword"[\s\S]*?<section class="auth-signup-guidance"/);
+  assert.match(form, /<\/section>\s*<\/div>\s*<button class="action-btn" type="submit">Create dancer account<\/button>/);
   assert.match(liveApp, /setDancerSignupStatus\("Confirmation sent"\)/);
 });

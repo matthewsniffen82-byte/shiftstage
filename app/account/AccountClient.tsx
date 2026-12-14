@@ -537,7 +537,7 @@ export default function AccountClient() {
               <p>
                 {mode === "login"
                   ? "Sign in to your dancer account in this browser, even if you are already signed in in another browser. MyDancr will return to this sticker and confirm the club connection automatically."
-                  : "Create your dancer login, confirm your email, and complete the required profile steps. MyDancr keeps this club connection saved while you finish."}
+                  : "Create your dancer login and complete the required profile steps. MyDancr keeps this club connection saved while you finish."}
               </p>
               <div className={`nfc-venue-context ${nfcContextStatus}`} role="status" aria-live="polite">
                 <span className="nfc-venue-dot" aria-hidden="true" />
@@ -636,21 +636,22 @@ export default function AccountClient() {
             </>
           ) : null}
 
-          {isDancerSignup && (
+          {isDancerSignup ? (
             <>
               <div className="dancer-signup-progress" role="progressbar" aria-label="Dancer signup"
                 aria-valuemin={1} aria-valuemax={3} aria-valuenow={1} aria-valuetext="Step 1 of 3 · Email &amp; password">
                 <strong className="dancer-signup-progress-copy">Step 1 of 3 · Email &amp; password</strong>
                 <div className="signup-track" aria-hidden="true"><i /><i /><i /></div>
               </div>
-              <section className="auth-signup-guidance" aria-label="Profile privacy">
-                <p>{venueNfcToken && "No club request has been sent yet. "}Confirm your email to build your profile. It stays private until approved. You’ll verify your identity and age before your profile goes live.</p>
-                <Link href="/privacy" target="_blank" rel="noopener">Privacy Policy</Link>
-              </section>
+              <div className="dancer-signup-card">
+                {credentials}
+                <section className="auth-signup-guidance" aria-label="Profile privacy">
+                  <p>{venueNfcToken && "No club request has been sent yet. "}Your profile stays private until your identity and age are verified and your profile is approved.</p>
+                  <Link href="/privacy" target="_blank" rel="noopener">Privacy Policy</Link>
+                </section>
+              </div>
             </>
-          )}
-
-          {isDancerSignup ? <div className="dancer-signup-card">{credentials}</div> : credentials}
+          ) : credentials}
           {mode === "login" ? (
             <div className="auth-help-row">
               <button className="forgot-password" type="button" aria-haspopup="dialog" aria-expanded={recoveryView === "password"} onClick={(event) => openRecovery("password", event)}>

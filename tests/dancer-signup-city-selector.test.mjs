@@ -50,7 +50,7 @@ test("the live shell keeps city out of signup and presents it during onboarding"
 
 test("the Next account defers city to the dashboard onboarding selector", () => {
   assert.doesNotMatch(accountClient, /fetch\("\/api\/public\/cities"|dancerSignupCities|dancer-signup-city-note/);
-  assert.match(accountClient, /Confirm your email to build your profile/);
+  assert.match(accountClient, /Check \$\{email\} and tap Confirm email to build your profile/);
   assert.match(accountClient, /mode === "signup" && role === "customer" \? \(\s*<label>\s*City\s*<input value=\{city\}/);
   assert.match(accountClient, /if \(mode === "signup" && role === "customer"\) payload\.city = city/);
   assert.match(dashboardClient, /fetch\("\/api\/public\/cities"/);

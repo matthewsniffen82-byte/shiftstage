@@ -60,7 +60,7 @@ test("new and existing dancers use the same submitted-profile NFC flow without m
   assert.doesNotMatch(tapRoute, /manager must scan/i);
   assert.match(dashboardRoute, /finalizePendingDancerNfcEnrollment/);
   assert.match(account, /No club request has been sent yet/);
-  assert.match(account, /Confirm your email to build your profile\. It stays private until approved\./);
+  assert.match(account, /Your profile stays private until your identity and age are verified and your profile is approved\./);
   assert.match(mediaLimits, /MIN_DANCER_ONBOARDING_PHOTOS = 3;/);
   assert.match(mediaLimits, /MIN_DANCER_ONBOARDING_VIDEOS = 1;/);
   assert.match(client, /className="nfc-primary"[^>]*onClick=\{submitTap\}[^>]*aria-busy=\{isSubmitting\}[^>]*disabled=\{isSubmitting \|\| \(state\.tag\.type === "dressing_room" && !visibility\)\}/);
