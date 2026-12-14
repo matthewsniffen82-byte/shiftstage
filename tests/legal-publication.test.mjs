@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import test from "node:test";
+import postcss from "postcss";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { loadAgreementComponent } from "./helpers/dancer-agreement-ui.mjs";
@@ -59,6 +60,28 @@ for (const [route, slug] of documents) {
     if (route !== "dancer-agreement") assert.ok(html.includes(document.downloadHref));
   });
 }
+
+test("legal tables wrap long sources and stack labeled cells on phones", () => {
+  const styles = postcss.parse(readFileSync(new URL("../app/components/legal-document.css", import.meta.url), "utf8"));
+  styles.walkDecls("white-space", decl => {
+    if (/\b(?:td|th)\b/.test(decl.parent.selector)) assert.notEqual(decl.value, "nowrap");
+  });
+  const mobile = styles.nodes.find(node => node.name === "media" && node.params.includes("screen") && /max-width: (\d+)px/.exec(node.params)?.[1] >= 600);
+  assert.ok(mobile, "phones should use the stacked screen layout");
+  const rules = new Map();
+  mobile.walkRules(rule => {
+    for (const selector of rule.selectors) {
+      if (!rules.has(selector)) rules.set(selector, {});
+      rule.walkDecls(({ prop, value }) => { rules.get(selector)[prop] = value; });
+    }
+  });
+  const value = (selector, property) => rules.get(selector)[property];
+  assert.equal(value(".legal-document-content table.legal-data-table", "min-width"), "0");
+  assert.equal(value(".legal-data-table tbody tr", "display"), "block");
+  assert.equal(value(".legal-data-table td", "display"), "block");
+  assert.match(value(".legal-data-table td::before", "content"), /attr\(data-label\)/);
+  assert.notEqual(value(".legal-data-table thead", "display"), "none");
+});
 
 test("the legal hub exposes all public documents alongside the versioned access terms", () => {
   const Page = loadAgreementComponent("../legal/page.tsx", {}, {

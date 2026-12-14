@@ -38,6 +38,28 @@ def inline(value):
     value = re.sub(r'([\w.+-]+@[\w.-]+\.[A-Za-z]{2,})', r'<a href="mailto:\1">\1</a>', value)
     return value.replace('\n', '<br/>')
 
+def render_table(block, title):
+    # Keep the header associations when small screens display each row as a card.
+    labels, rows = [], []
+    for index, row in enumerate(block.findall(W+'tr')):
+        cells = []
+        for column, cell in enumerate(row.findall(W+'tc')):
+            paragraphs = [text(p).strip() for p in cell.findall(W+'p')]
+            content = ''.join(f'<p>{inline(value)}</p>' for value in paragraphs if value)
+            if index == 0:
+                labels.append(escape(' '.join(paragraphs).strip()))
+                cells.append(f'<th scope="col" role="columnheader">{content}</th>')
+            else:
+                cells.append(f'<td role="cell" data-label="{labels[column]}">{content}</td>')
+        rows.append('<tr role="row">' + ''.join(cells) + '</tr>')
+    if not rows:
+        return ''
+    return (f'<div class="legal-table-scroll" role="region" aria-label="{escape(title)} table" '
+            'tabindex="0" data-global-navigation-swipe="ignore">'
+            '<table class="legal-data-table" role="table">'
+            f'<thead role="rowgroup">{rows[0]}</thead>'
+            f'<tbody role="rowgroup">{"".join(rows[1:])}</tbody></table></div>')
+
 def convert(slug, title, source_title):
     version = VERSIONS.get(slug, '2026-10-30')
     filename = 'MyDancr_' + source_title.replace(' ', '_') + '_' + version + '.docx'
@@ -58,14 +80,7 @@ def convert(slug, title, source_title):
                 output.append(f'<h2 id="{anchor}">{inline(value)}</h2>')
             else: output.append(f'<p>{inline(value)}</p>')
         elif block.tag == W+'tbl':
-            rows = []
-            for index, row in enumerate(block.findall(W+'tr')):
-                tag = 'th' if index == 0 else 'td'
-                scope = ' scope="col"' if index == 0 else ''
-                cells = [f'<{tag}{scope}>'+''.join(f'<p>{inline(text(p).strip())}</p>' for p in cell.findall(W+'p') if text(p).strip())+f'</{tag}>' for cell in row.findall(W+'tc')]
-                rows.append('<tr>'+''.join(cells)+'</tr>')
-            if rows:
-                output.append('<div class="legal-table-scroll" role="region" aria-label="'+escape(title)+' table" tabindex="0" data-global-navigation-swipe="ignore"><table><thead>'+rows[0]+'</thead><tbody>'+''.join(rows[1:])+'</tbody></table></div>')
+            output.append(render_table(block, title))
     document = {'title': title, 'version':version, 'sourceFile':filename, 'sourceSha256':sha256(source.read_bytes()).hexdigest(), 'downloadHref':'/legal/'+filename, 'contents':contents, 'html':'\n'.join(output)}
     destination = ROOT/'src/content/legal'/f'{slug}.json'
     destination.write_text(json.dumps(document,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')

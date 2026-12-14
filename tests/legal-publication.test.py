@@ -45,6 +45,22 @@ def accepted_text(node):
 
 
 class LegalPublication(unittest.TestCase):
+    def test_mobile_table_labels_match_their_own_column_headers(self):
+        for slug in ['privacy', 'california-privacy', 'club-agreement']:
+            with self.subTest(document=slug):
+                document = json.loads((ROOT / f"src/content/legal/{slug}.json").read_text(encoding="utf-8"))
+                tables = re.findall(r'<table\b.*?</table>', document['html'], re.DOTALL)
+                self.assertTrue(tables)
+                for markup in tables:
+                    table = ET.fromstring(markup)
+                    self.assertEqual(table.get('class'), 'legal-data-table')
+                    labels = [''.join(th.itertext()) for th in table.findall('thead/tr/th[@scope="col"]')]
+                    self.assertTrue(labels and all(labels))
+                    rows = table.findall('tbody/tr')
+                    self.assertTrue(rows)
+                    for row in rows:
+                        self.assertEqual([cell.get('data-label') for cell in row], labels)
+
     def test_revised_documents_preserve_all_visible_clauses_in_order(self):
         for slug, title, source_title in publisher.DOCUMENTS:
             with self.subTest(document=slug):
@@ -83,6 +99,8 @@ class LegalPublication(unittest.TestCase):
             'MyDancr_' + title.replace(' ', '_') + '_' + publisher.VERSIONS.get(slug, '2026-10-30') + '.docx'
             for slug, _, title in publisher.DOCUMENTS
         }
+        # The October VIP terms remain available at their versioned acceptance URL.
+        approved_files.add('MyDancr_VIP_and_Table_Access_Terms_2026-10-30.docx')
         self.assertEqual({path.name for path in (ROOT / 'public/legal').iterdir()}, approved_files,
                          'Only the approved package may be served as public legal downloads')
         internal = ['Implementation Guide', 'Content Safety and Rights Procedure',
@@ -100,10 +118,16 @@ class LegalPublication(unittest.TestCase):
         self.assertEqual(publisher.inline(publisher.text(paragraph)), "Revised &amp; &lt;escaped&gt; text")
 
     def test_versioned_contracts_remain_exact_snapshots(self):
-        for slug in ['user-terms', 'dancer-agreement', 'vip-table', 'dancer-verification']:
+        for slug in ['user-terms', 'dancer-agreement', 'dancer-verification']:
             current = json.loads((ROOT / f'src/content/legal/{slug}.json').read_text(encoding='utf-8'))
             archived = json.loads((ROOT / f'src/content/legal/{slug}-2026-10-30.json').read_text(encoding='utf-8'))
             self.assertEqual(current, archived)
+
+        # The current November terms no longer serve as a reference for the October snapshot.
+        october = (ROOT / 'src/content/legal/vip-table-2026-10-30.json').read_text(encoding='utf-8')
+        self.assertEqual(sha256(october.encode()).hexdigest(), '100fa09ea4a3cec79910c78261f28e1b20c1a7a50a61f77e8fc119327544525b')
+        source = ROOT / 'public/legal/MyDancr_VIP_and_Table_Access_Terms_2026-10-30.docx'
+        self.assertEqual(sha256(source.read_bytes()).hexdigest(), json.loads(october)['sourceSha256'])
 
 
 if __name__ == "__main__":
