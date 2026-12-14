@@ -118,6 +118,16 @@ function controller() {
   return { c, dot, buttons, renders, click, tick: () => timer() };
 }
 
+test('switching feeds moves the selected state between For You and Following', () => {
+  const { buttons, click } = controller();
+  const pressed = () => buttons.map(button => button['aria-pressed']);
+  assert.deepEqual(pressed(), ['true', 'false']);
+  click(1);
+  assert.deepEqual(pressed(), ['false', 'true']);
+  click(0);
+  assert.deepEqual(pressed(), ['true', 'false']);
+});
+
 test('new posts light the indicator without interrupting playback, while follow edits rebuild Following', async () => {
   const { c, dot, buttons, renders, click, tick } = controller();
   await tick();

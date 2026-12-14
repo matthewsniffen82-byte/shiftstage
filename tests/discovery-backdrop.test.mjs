@@ -93,6 +93,35 @@ test('discovery selections keep light violet checks and a matching tint when And
   assert.match(rows.join(' '), /#distanceSelectDialog .*input:checked \+ span/);
 });
 
+test('TV feed choices have separate equal-width buttons and retain their colors on dimmed Android', async () => {
+  const sheet = postcss.parse(await read('../src/live-shell/styles/override-styles-01-main-stack-main-stack.css'));
+  const declarations = rule => Object.fromEntries(rule.nodes.filter(n => n.type === 'decl').map(n => [n.prop, n.value]));
+  const rules = new Map();
+  sheet.walkRules(/#homeTvFeeds/, rule => rules.set(rule.selector, declarations(rule)));
+  const group = rules.get('#homeTvFeeds:not([hidden])');
+  assert.equal(group['grid-template-columns'], 'repeat(2, minmax(0, 1fr))');
+  assert.equal(group.gap, '8px');
+  assert.equal(group.margin, '0 auto calc(var(--dancr-content-gap, 16px) - var(--dancr-heading-gap, 8px))');
+  for (const prop of ['background', 'border', 'padding']) assert.equal(group[prop], undefined);
+  const button = 'html body.dancr-button-system #homeTvFeeds button[data-tv-mode]';
+  assert.equal(rules.get(button)['min-height'], 'var(--dancr-target, 44px)');
+  assert.equal(rules.get(button).color, '#fff');
+  assert.equal(rules.get(button).background, 'var(--dancr-action-glass)');
+  assert.match(rules.get(button).border, /--dancr-action-outline/);
+  assert.match(rules.get(button + '[aria-pressed="true"]').background, /--dancr-color-brand-primary/);
+  assert.match(rules.get('#homeTvFeeds button:focus-visible').outline, /solid/);
+
+  let activeFace, inactive;
+  styles.walkRules(rule => {
+    if (rule.selector.includes('#homeTvFeeds button[aria-pressed="true"]')) {
+      activeFace = rule.nodes.find(n => n.selector === '&::before');
+    }
+    if (rule.selectors.includes('& #homeTvFeeds button[aria-pressed="false"]')) inactive = rule;
+  });
+  assert.equal(declarations(activeFace).filter, 'url("#auth-brand-violet")');
+  assert.equal(declarations(inactive).background, 'transparent var(--android-glass)');
+});
+
 test('profile statistics use the card surface for both Android dimming signals without changing the metric count', () => {
   let stats;
   styles.walkRules(rule => {

@@ -586,6 +586,7 @@ body.dancr-button-system .profile-share-dialog-status:empty { display: none; }
       #profileShareChoiceOverlay .profile-qr-action.primary, #profileQrOverlay .profile-qr-action.primary,
       .profile-share-dialog-actions > button.primary,
       #venueSelectDialog #venueSelectDone, #distanceSelectDialog #distanceSelectApply,
+      #homeTvFeeds button[aria-pressed="true"],
       .guest-account-prompt .guest-account-primary, .dancer-identity-explanation button,
       #signupEmailConfirmation button[type="submit"], .public-contact-actions button[type="submit"],
       .content-report-sheet #contentReportSubmit, .mydancr-third-party-social-continue,
@@ -4267,6 +4268,7 @@ body.dancr-button-system :is(
       & .home-discovery-controls :is(#citySelectButton, #homeFilterToggle),
       & #homeAdvancedFilters :is(#locationBtn, #distanceSelectButton, #venueSelectButton),
       & #moreMenuPanel .utility-menu-dashboard:not(:hover, :focus-visible, :active),
+      & #homeTvFeeds button[aria-pressed="false"],
       & #distanceSelectDialog .distance-picker-options input:not(:checked) + span {
         background: transparent var(--android-glass) !important;
       }
