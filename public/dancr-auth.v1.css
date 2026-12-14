@@ -797,15 +797,17 @@ html body.dancr-button-system :is(
     text-decoration: underline !important;
     text-underline-offset: 3px;
   }
+  /* Only State and ZIP share a row. Leave enough room for “Select state” and the chevron. */
   #venueRequestForm .club-address-grid {
-    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) !important;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
     align-items: start;
-    gap: 12px !important;
-    @container (width < 264px) {
-      grid-template-columns: minmax(0, 1fr) !important;
+    gap: 12px;
+    @container (width >= 264px) {
+      grid-template-columns: minmax(132px, 1fr) minmax(0, 1fr);
     }
   }
-  #venueRequestForm #venueRequestPostalCode { padding-inline: 10px !important; }
+  #venueRequestForm #venueRequestPostalCode { padding-inline: 8px !important; }
   /* Keep the native city menu and the keyboard-accessible state list.
      Both triggers share a chevron independent of Android's background paint. */
   #venueRequestForm :is(#venueRequestCity, #venueRequestStateButton) {
@@ -820,7 +822,7 @@ html body.dancr-button-system :is(
       border-color: var(--dancr-action-outline) !important;
     }
   }
-  #venueRequestForm #venueRequestStateButton { padding-inline: 10px 14px !important; }
+  #venueRequestForm #venueRequestStateButton { padding-inline: 8px 14px !important; }
   #venueRequestForm #venueRequestCity {
     grid-area: 2 / 1;
     padding-inline-end: 36px !important;
@@ -892,7 +894,7 @@ html body.dancr-button-system :is(
       & #vipInviteOnly .auth-account-choice-icon { filter: url("#auth-vip-gold") !important; }
       & :is(.auth-account-choice small, .auth-account-choice-arrow,
         .auth-signup-note-copy, .auth-signup-guidance p,
-        .venue-request-section > p, .venue-request-grid small, .auth-admin-entry) {
+        .venue-request-section > p, .venue-request-section small, .auth-admin-entry) {
         color: rgb(255 255 255 / 76%) !important;
         -webkit-text-fill-color: currentColor !important;
       }

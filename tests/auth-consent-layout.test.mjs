@@ -131,15 +131,28 @@ test('club signup uses individual cards, three progress segments and a standalon
   assert.equal((form.match(/aria-describedby="clubLookupNote"/g) || []).length, 2);
 });
 
+test('the street and lookup controls precede a separate row containing only State and ZIP', () => {
+  const card = shell.match(/<section[^>]*aria-labelledby="clubAddressHeading"[^>]*>[\s\S]*?<\/section>/)[0];
+  const [street, row] = card.split(/<div class="[^"]*\bclub-address-grid\b[^"]*">/);
+  assert.ok(row);
+  for (const id of ['venueRequestAddress', 'clubFindAddress', 'clubLookupNote', 'clubSuggestAutomatically', 'clubAddressResults']) {
+    assert.ok(street.includes('id="' + id + '"'), id + ' should use the full card width');
+  }
+  assert.deepEqual([...row.matchAll(/<label[^>]*for="([^"]+)"/g)].map(match => match[1]), [
+    'venueRequestState', 'venueRequestPostalCode',
+  ]);
+});
+
 test('the club address card pairs State and ZIP only when both fit', () => {
   assert.equal(authRule('#venueRequestForm .venue-request-section')['container-type'].value, 'inline-size');
+  assert.equal(authRule('#venueRequestForm .club-address-grid').display.value, 'grid');
   const columns = [];
   authStyles.walkRules('#venueRequestForm .club-address-grid', rule => {
-    rule.walkDecls('grid-template-columns', decl => columns.push([decl.parent.params, decl.value, decl.important]));
+    rule.walkDecls('grid-template-columns', decl => columns.push([decl.parent.params, decl.value]));
   });
   assert.deepEqual(columns, [
-    [undefined, 'minmax(0, 1.1fr) minmax(0, 1fr)', true],
-    ['(width < 264px)', 'minmax(0, 1fr)', true],
+    [undefined, 'minmax(0, 1fr)'],
+    ['(width >= 264px)', 'minmax(132px, 1fr) minmax(0, 1fr)'],
   ]);
   const clubStyles = postcss.parse(readFileSync(new URL('../src/live-shell/styles/club-signup.css', import.meta.url), 'utf8'));
   assert.equal(declarations('#clubAddressResults:empty', clubStyles).position.value, 'absolute');

@@ -562,15 +562,15 @@
             </section>
             <section class="venue-request-section" data-club-step="1" aria-labelledby="clubAddressHeading">
               <div class="venue-request-section-head"><strong id="clubAddressHeading">Public address</strong></div>
-              <div class="venue-request-grid club-address-grid">
-                <div class="field wide">
-                  <label for="venueRequestAddress">Street address</label>
-                  <input id="venueRequestAddress" name="streetAddress" type="text" autocomplete="street-address" minlength="5" maxlength="240" placeholder="Enter or paste address" required>
-                  <button type="button" class="club-step-secondary" id="clubFindAddress" aria-describedby="clubLookupNote">Find address &amp; ZIP</button>
-                  <small id="clubLookupNote">Lookup shares street, city and state with the U.S. Census Bureau.</small>
-                  <label class="club-auto-address"><input id="clubSuggestAutomatically" type="checkbox" aria-describedby="clubLookupNote"> Suggest as I type</label>
-                  <div id="clubAddressResults" role="status"></div>
-                </div>
+              <div class="field">
+                <label for="venueRequestAddress">Street address</label>
+                <input id="venueRequestAddress" name="streetAddress" type="text" autocomplete="street-address" minlength="5" maxlength="240" placeholder="Enter or paste address" required>
+                <button type="button" class="club-step-secondary" id="clubFindAddress" aria-describedby="clubLookupNote">Find address &amp; ZIP</button>
+                <small id="clubLookupNote">Lookup shares street, city and state with the U.S. Census Bureau.</small>
+                <label class="club-auto-address"><input id="clubSuggestAutomatically" type="checkbox" aria-describedby="clubLookupNote"> Suggest as I type</label>
+                <div id="clubAddressResults" role="status"></div>
+              </div>
+              <div class="club-address-grid">
                 <div class="field" id="venueRequestStateField">
                   <label id="venueRequestStateLabel" for="venueRequestState">State</label>
                   <select id="venueRequestState" name="state" autocomplete="address-level1" required>
