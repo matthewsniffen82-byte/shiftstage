@@ -863,7 +863,7 @@
 
         .customer-terms-consent {
           display: flex;
-          align-items: center;
+          align-items: flex-start;
           min-height: 44px;
           gap: 10px;
           font-size: 14px;
@@ -873,9 +873,9 @@
         .customer-terms-consent[hidden] { display: none; }
         #customerSignupChoices { margin: 0; padding: 12px; border: 1px solid rgba(255,255,255,.16); border-radius: 12px; min-width: 0; }
         #customerSignupChoices[hidden] { display: none; }
-        #customerSignupChoices legend { padding: 0 5px; font-size: 14px; font-weight: 600; }
-        #customerSignupChoices .customer-terms-consent { margin: 8px 0; }
-        #customerSignupChoices .rule-note { margin: 8px 0 0; }
+        #customerSignupChoices legend { float: left; padding: 0; margin-bottom: var(--dancr-content-gap); }
+        #customerSignupDeliveryNote { clear: both; margin: 0 0 var(--dancr-content-gap); }
+        #customerSignupChoices .customer-terms-consent + .customer-terms-consent { margin-top: var(--dancr-content-gap); }
         /* Keep the native check square despite the mobile text-input minimum. */
         #authPage .customer-terms-consent input[type="checkbox"] {
           appearance: auto;

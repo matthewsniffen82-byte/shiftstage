@@ -4,18 +4,21 @@ import test from 'node:test';
 import postcss from 'postcss';
 
 const styles = postcss.parse(readFileSync(new URL('../src/live-shell/styles/override-styles-07-profile-backdrop-schedule-upcoming-profile-schedule-primary.css', import.meta.url), 'utf8'));
+const authStyles = postcss.parse(readFileSync(new URL('../public/dancr-auth.v1.css', import.meta.url), 'utf8'));
 const shell = readFileSync(new URL('../src/live-shell/shell.html', import.meta.url), 'utf8');
 const checkbox = '#authPage .customer-terms-consent input[type="checkbox"]';
 
-function declarations(selector) {
+function declarations(selector, sheet = styles) {
   const values = {};
-  styles.walkRules(rule => {
+  sheet.walkRules(rule => {
     if (rule.selector === selector) {
       rule.walkDecls(decl => { values[decl.prop] = decl; });
     }
   });
   return values;
 }
+
+const authRule = selector => declarations(selector, authStyles);
 
 test('guest consent uses a compact native checkbox instead of mobile text-input dimensions', () => {
   const input = declarations(checkbox);
@@ -36,10 +39,10 @@ test('guest consent uses a compact native checkbox instead of mobile text-input 
   assert.equal(input['box-shadow'].important, true);
 });
 
-test('the consent label stays easy to tap and centered without preselecting agreement', () => {
+test('the consent checkbox aligns with the first line while keeping the full label tappable', () => {
   const label = declarations('.customer-terms-consent');
   assert.equal(label.display.value, 'flex');
-  assert.equal(label['align-items'].value, 'center');
+  assert.equal(label['align-items'].value, 'flex-start');
   assert.equal(label['min-height'].value, '44px');
   assert.equal(label.gap.value, '10px');
   assert.equal(declarations('.customer-terms-consent[hidden]').display.value, 'none');
@@ -58,4 +61,38 @@ test('touch focus loses the extra frame while keyboard focus retains a visible o
   assert.equal(keyboard.outline.value, '2px solid #c4b5fd');
   assert.equal(keyboard.outline.important, true);
   assert.equal(keyboard['outline-offset'].value, '3px');
+});
+
+test('guest registration uses three independent sections and a full-width submit action', () => {
+  const scope = '#authPage[data-registration="guest"]';
+  const wrapper = authRule(scope + ' .auth-choice-card');
+  assert.equal(wrapper.display.value, 'contents');
+  const form = authRule(scope + ' #authForm');
+  assert.equal(form.gap.value, 'var(--dancr-content-gap)');
+  assert.equal(form.gap.important, true);
+  assert.equal(authRule(scope + ' #authSubmit').width.value, '100%');
+  const guest = shell.match(/<form[^>]*id="authForm"[\s\S]*?<\/form>/)[0];
+  assert.match(guest, /class="guest-credentials"[\s\S]*?id="customerConfirmPassword"[\s\S]*?<\/div>\s*<section class="guest-terms"[\s\S]*?<\/section>\s*<fieldset id="customerSignupChoices"[\s\S]*?<\/fieldset>\s*<button[^>]*id="authSubmit"/);
+});
+
+test('guest privacy and optional choices have matching headings and no nested notice card', () => {
+  const heading = authRule('#authPage :is(#guestTermsHeading, #customerSignupChoices legend)');
+  assert.match(heading.font.value, /--dancr-weight-semibold.*--dancr-text-title/);
+  assert.equal(authRule('#guestTerms a')['white-space'].value, 'nowrap');
+  assert.match(shell, /class="auth-signup-note-lock"/);
+  assert.match(shell, /<p id="customerSignupDeliveryNote">You’ll get in-app updates/);
+  const choices = declarations('#customerSignupChoices .customer-terms-consent + .customer-terms-consent');
+  assert.equal(choices['margin-top'].value, 'var(--dancr-content-gap)');
+});
+
+test('the password checklist gives long rules more room and stacks in narrow cards', () => {
+  let checklist;
+  authStyles.walkRules('& #customerPasswordRequirements', rule => { checklist = rule; });
+  const columns = [];
+  checklist.walkDecls('grid-template-columns', decl => columns.push([decl.parent.params, decl.value]));
+  assert.deepEqual(columns, [
+    [undefined, 'minmax(0, 1fr) minmax(0, 1.3fr)'],
+    ['(width < 252px)', 'minmax(0, 1fr)'],
+  ]);
+  assert.equal(authRule('#authPage[data-registration="guest"] .guest-credentials')['container-type'].value, 'inline-size');
 });

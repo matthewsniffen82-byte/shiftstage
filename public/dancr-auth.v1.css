@@ -623,7 +623,7 @@ html body.dancr-button-system :is(
     }
     & #authPage [hidden], & #dancerSignupPage [hidden] { display: none !important; }
     & :is(#authOverview, #dancerSignupPage .page-inner, .venue-team-invite-shell .page-inner, .vip-auth-shell .vip-container,
-      #authPage[data-registration="guest"] #authForm, #venueRequestForm, #venueLoginForm) {
+      #venueRequestForm, #venueLoginForm) {
       grid-template-columns: minmax(0, 1fr);
       gap: var(--dancr-content-gap) !important;
     }
@@ -659,17 +659,13 @@ html body.dancr-button-system :is(
     }
     & :is(#authPage[data-registration="guest"] .guest-credentials, #guestTerms:not([hidden]), .venue-team-context,
       .vip-auth-shell .vip-container) { display: grid !important; grid-template-columns: minmax(0, 1fr); }
-    & :is(#guestTerms h3, #customerSignupChoices legend, .venue-team-context h2, .venue-team-invite-card h2) {
+    & :is(.venue-team-context h2, .venue-team-invite-card h2) {
       margin: 0;
       font: 600 16px/1.4 var(--font-ui, system-ui) !important;
       color: var(--dancr-color-text-primary) !important;
       letter-spacing: normal !important;
       text-transform: none !important;
     }
-    & #customerSignupChoices legend { float: left; padding: 0 !important; margin-bottom: 12px !important; }
-    & #customerSignupDeliveryNote { clear: both; margin: 0 0 12px !important; }
-    & #customerSignupChoices .customer-terms-consent { margin: 0 !important; }
-    & #customerSignupChoices .customer-terms-consent + .customer-terms-consent { margin-top: 8px !important; }
     & #authPage #customerSignupNote { background: transparent !important; padding: 0 !important; }
     & :is(#customerSignupNote .auth-signup-note-copy, #customerSignupDeliveryNote, .venue-team-context,
       .venue-team-invite-card small, .club-review-row p, #admin-code-note, .auth-signup-guidance p) {
@@ -744,6 +740,39 @@ html body.dancr-button-system :is(
       background: transparent !important;
       color: var(--dancr-color-text-primary) !important;
       &:disabled { color: var(--dancr-color-text-secondary) !important; }
+    }
+  }
+}
+
+/* The Guest form shares sign-in's wrapper but draws its own three cards.
+   Keep these rules in the layer that sets the shared form spacing and headings. */
+@layer dancr-nightlife {
+  #authPage[data-registration="guest"] .auth-choice-card {
+    display: contents !important;
+  }
+  #authPage[data-registration="guest"] #authForm {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--dancr-content-gap) !important;
+  }
+  #authPage[data-registration="guest"] #authSubmit {
+    width: 100%;
+    margin: 0 !important;
+  }
+  #authPage :is(#guestTermsHeading, #customerSignupChoices legend) {
+    margin: 0;
+    font: var(--dancr-weight-semibold) var(--dancr-text-title)/var(--dancr-leading-compact) var(--font-display) !important;
+    letter-spacing: -.01em !important;
+    color: var(--dancr-color-text-primary) !important;
+  }
+  #guestTerms a { white-space: nowrap; }
+  #authPage[data-registration="guest"] .guest-credentials {
+    container-type: inline-size;
+    /* The longer rules are both in the right column. */
+    & #customerPasswordRequirements {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) !important;
+      @container (width < 252px) {
+        grid-template-columns: minmax(0, 1fr) !important;
+      }
     }
   }
 }

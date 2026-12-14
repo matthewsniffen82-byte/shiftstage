@@ -40784,7 +40784,7 @@
 
         .customer-terms-consent {
           display: flex;
-          align-items: center;
+          align-items: flex-start;
           min-height: 44px;
           gap: 10px;
           font-size: 14px;
@@ -40794,9 +40794,9 @@
         .customer-terms-consent[hidden] { display: none; }
         #customerSignupChoices { margin: 0; padding: 12px; border: 1px solid rgba(255,255,255,.16); border-radius: 12px; min-width: 0; }
         #customerSignupChoices[hidden] { display: none; }
-        #customerSignupChoices legend { padding: 0 5px; font-size: 14px; font-weight: 600; }
-        #customerSignupChoices .customer-terms-consent { margin: 8px 0; }
-        #customerSignupChoices .rule-note { margin: 8px 0 0; }
+        #customerSignupChoices legend { float: left; padding: 0; margin-bottom: var(--dancr-content-gap); }
+        #customerSignupDeliveryNote { clear: both; margin: 0 0 var(--dancr-content-gap); }
+        #customerSignupChoices .customer-terms-consent + .customer-terms-consent { margin-top: var(--dancr-content-gap); }
         /* Keep the native check square despite the mobile text-input minimum. */
         #authPage .customer-terms-consent input[type="checkbox"] {
           appearance: auto;
@@ -42303,7 +42303,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
             </section>
             <fieldset id="customerSignupChoices" aria-describedby="customerSignupDeliveryNote" hidden>
               <legend>Optional choices</legend>
-              <p class="rule-note" id="customerSignupDeliveryNote">You’ll get in-app updates from dancers and clubs you follow in your dashboard’s <strong>Alerts</strong> tab. Email is optional. Change your email preferences anytime in <strong>Account</strong>.</p>
+              <p id="customerSignupDeliveryNote">You’ll get in-app updates from dancers and clubs you follow in your dashboard’s <strong>Alerts</strong> tab. Email is optional. Change your email preferences anytime in <strong>Account</strong>.</p>
               <label class="customer-terms-consent" id="customerFollowEmailOptInField"><input id="customerFollowEmailOptIn" type="checkbox" disabled><span>Email me updates from dancers and clubs I follow.</span></label>
               <label class="customer-terms-consent" id="customerEmailOptInField"><input id="customerEmailOptIn" type="checkbox" data-consent-version="customer-email-v2" disabled><span>Email me MyDancr offers and newsletters.</span></label>
             </fieldset>
