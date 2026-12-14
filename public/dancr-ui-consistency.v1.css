@@ -3635,15 +3635,21 @@ html body.dancr-button-system #results.venue-profile-overlay .venue-detail .venu
     color: var(--club-action-icon-color, #fff) !important;
     -webkit-text-fill-color: currentColor !important;
   }
+  /* Only the glyphs get stronger ink. The three-dot menus use text inside the circle. */
+  html body.dancr-button-system :where(
+    .profile-split-layout .profile-options > summary,
+    .profile-media-card-feed summary.profile-media-control-overflow,
+    .home-tv-feed summary.home-tv-feed-overflow-action
+  ) > span[aria-hidden="true"],
   html body.dancr-button-system :where(
     .profile-split-layout:is([data-profile-layout="portrait-details"], :not(.dancer-profile-preview-shell)) .profile-actions-compact .profile-action-icon-control:not([data-internal-table-request]),
     .profile-split-layout:not(.dancer-profile-preview-shell) :is(.profile-modal-header-controls, .profile-titlebar-controls) :is(#modalClose, .public-profile-close),
-    .profile-split-layout:not(.dancer-profile-preview-shell) :is(.profile-modal-header-controls, .profile-titlebar-controls) .profile-options > summary > span,
     .profile-media-card-feed :is(.profile-media-card-back, .profile-media-viewer-sound, .profile-photo-viewer-previous, .profile-photo-viewer-next, .profile-tv-viewer-previous, .profile-tv-viewer-next, .profile-media-viewer-previous, .profile-media-viewer-next),
     .profile-media-card-feed :is(.profile-photo-viewer-actions, .profile-tv-viewer-actions, .profile-media-viewer-actions) > button,
     #results.home-tv-feed .home-tv-feed-action:not(.home-tv-feed-deal-action),
     .profile-modal-video-controls > button,
     .tv-media-actions > :is(.tv-sound, .tv-like),
+    .tv-video-viewer-previous, .tv-video-viewer-next,
     .tv-video-viewer-actions > button,
     .public-profile-play,
     button.profile-media-delete,
@@ -3653,10 +3659,15 @@ html body.dancr-button-system #results.venue-profile-overlay .venue-detail .venu
   ):not([data-close-control]):not(.dancr-home-back) :is(.action-icon, .profile-action-icon-frame, svg, svg *) {
     color: #fff !important;
     -webkit-text-fill-color: currentColor !important;
+    opacity: 1 !important;
+    &:is(svg, svg *):not(:where(.profile-media-socials *, .public-profile-play *)) {
+      stroke-width: 2.25 !important;
+      stroke-opacity: 1 !important;
+    }
     /* Avoid turning strokes black before inversion in Android dark mode.
        Map dimmed strokes to mid-gray then white, preserving their alpha. */
     @media screen and (forced-colors: none) {
-      &:is(svg > *):where(html[data-android-dimmed] *) {
+      &:is(svg > *, summary > span):where(html[data-android-dimmed] *, html.is-samsung-browser *, .venue-embed-profile-page[data-guest-dimmed] *) {
         filter: var(--dancr-circle-icon-filter, contrast(0) brightness(2)) !important;
       }
     }

@@ -835,7 +835,6 @@ html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profil
 
   :is(#profileModal, .public-profile-shell)[data-profile-layout="portrait-details"]
     :is(#goingBtn, .profile-action-going)[aria-pressed="true"] :is(svg, svg path) {
-    --dancr-circle-icon-filter: none;
     color: #fff !important;
   }
 }

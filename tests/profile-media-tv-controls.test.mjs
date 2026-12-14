@@ -136,7 +136,8 @@ test("profile rails retain TV dimensions, spacing and glass material", () => {
   const rail = root.nodes.find((node) => node.type === "rule" && node.selector === ".profile-media-card-feed :is(.profile-photo-viewer-actions, .profile-tv-viewer-actions, .profile-media-viewer-actions)");
   const values = Object.fromEntries(rail.nodes.map((node) => [node.prop, node.value]));
   assert.equal(values.width, "46px");
-  assert.equal(values.gap, "6px");
+  assert.equal(values.gap, "var(--dancr-action-gap)");
+  assert.match(fs.readFileSync("public/dancr-brand-tokens.v1.css", "utf8"), /--dancr-action-gap:\s*10px;/);
   assert.equal(values.bottom, "var(--dancr-media-actions-bottom, 92px)");
   assert.match(css, /background-color: rgba\(18, 18, 28, 0\.38\)/);
   assert.match(css, /backdrop-filter: blur\(16px\) saturate\(1\.18\)/);
@@ -153,6 +154,31 @@ test("dancer profiles and media share a darker circle tint without changing club
     assert.ok(dancerScope.includes(target), target);
   }
   assert.doesNotMatch(dancerScope, /\.club-|\.venue-/);
+});
+
+test("profile, photo and video icons use full white and stronger lines without repainting their circles or liked hearts", () => {
+  const shared = postcss.parse(fs.readFileSync("public/dancr-ui-consistency.v1.css", "utf8"));
+  const layer = shared.nodes.find(node => node.params === "dancr-palette.circle-controls");
+  const ink = layer.nodes.find(rule => rule.selector?.includes(".profile-media-control-overflow"));
+  const value = (rule, prop) => rule.nodes.find(node => node.prop === prop && node.important)?.value;
+  for (const target of [".profile-action-icon-control", "#modalClose", ".public-profile-close", ".profile-options > summary",
+    ".profile-media-card-back", ".profile-photo-viewer-actions", ".profile-tv-viewer-actions", ".profile-media-viewer-actions",
+    ".home-tv-feed-action", ".home-tv-feed-overflow-action", ".tv-media-actions", ".tv-video-viewer-actions"]) {
+    assert.ok(ink.selector.includes(target), target);
+  }
+  assert.equal(value(ink, "color"), "#fff");
+  assert.equal(value(ink, "opacity"), "1");
+  const lines = ink.nodes.find(node => node.selector?.includes("svg, svg *"));
+  assert.equal(value(lines, "stroke-width"), "2.25");
+  assert.equal(value(lines, "stroke-opacity"), "1");
+  ink.walkDecls(/^(background.*|border.*|box-shadow|width|height|position|fill|stroke)$/, decl => assert.fail(decl.toString()));
+  const android = ink.nodes.find(node => node.params === "screen and (forced-colors: none)").nodes[0];
+  assert.match(android.selector, /svg > \*, summary > span/);
+  assert.match(android.selector, /data-android-dimmed/);
+  assert.match(value(android, "filter"), /var\(--dancr-circle-icon-filter, contrast\(0\) brightness\(2\)\)/);
+  const liked = layer.nodes.find(rule => rule.selector?.includes(".profile-photo-viewer-like"));
+  assert.equal(value(liked, "color"), "#ff304f");
+  assert.ok(liked.nodes.some(node => node.prop === "--dancr-circle-icon-filter" && node.value === "none"));
 });
 
 test("public media action icons stay neutral while preserving text and reaction colors", () => {

@@ -70,7 +70,7 @@ test("Going keeps both the calendar and saved check icon-only between confirmati
   assert.ok(!rules.some(rule => /(?:#goingBtn|\.profile-action-going).*\.profile-action-main > span:last-child/.test(rule.selector)));
   const check = findRule(/:is\(#goingBtn, \.profile-action-going\)\[aria-pressed="true"\]/);
   assert.equal(value(check, "color"), "#fff");
-  assert.equal(value(check, "--dancr-circle-icon-filter"), "none");
+  assert.ok(!check.nodes.some(node => node.prop === "--dancr-circle-icon-filter"), "Going uses the same Android white correction as the calendar");
 });
 
 test("the dashboard, public and branded Back arrows match the homepage through the profile handoff", () => {
