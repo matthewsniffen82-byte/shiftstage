@@ -58,20 +58,35 @@ test("live portraits use the original status gap and keep the deal centered", ()
   assert.equal(value(findRule(/\.profile-portrait-copy > \.profile-tonight-deal$/), "align-self"), "center");
 });
 
+test("live portraits center the pin below the avatar and align the club with the pill", () => {
+  const shift = findRule(/\.profile-portrait-copy > \.profile-shift-card$/);
+  const row = findRule(/^&:has\(\.profile-modal-avatar, \.profile-titlebar-avatar\) :is\(\.profile-venue-destination, \.profile-working-copy\)$/);
+  const venue = findRule(/\[data-profile-layout="portrait-details"\] :is\(\.profile-venue-destination, \.profile-working-copy\)$/);
+  const pin = row.nodes.find(node => node.selector === "& > :is(.venue-dot, svg)");
+  const distance = row.nodes.find(node => node.selector === "&:has(.profile-venue-distance)");
+  assert.equal(row.parent, shift);
+  assert.equal(value(shift, "--avatar-size"), "36px");
+  assert.equal(value(row, "display"), "grid");
+  assert.equal(value(row, "grid-template-columns"), "var(--avatar-size) minmax(0, 1fr)");
+  assert.equal(value(pin, "justify-self"), "center");
+  assert.equal(value(venue, "gap"), "var(--dancr-profile-icon-gap)");
+  assert.equal(value(distance, "grid-template-areas"), '"pin name" ". distance"');
+});
+
 test("the live avatar sits 8px outside the centered Working now pill and replaces the dot", () => {
   const pill = findRule(/^&:has\(> :is\(\.profile-modal-avatar, \.profile-titlebar-avatar\)\)$/);
   const avatar = pill.nodes.find(rule => rule.selector?.startsWith("& > :is("));
   const dot = pill.nodes.find(rule => rule.selector === "&::before");
   assert.equal(value(dot, "display"), "none");
-  assert.equal(value(pill, "--avatar-size"), "36px");
-  assert.equal(value(pill, "--avatar-gap"), "8px");
-  assert.equal(value(pill, "--avatar-space"), "calc(var(--avatar-size) + var(--avatar-gap))");
+  const shared = postcss.parse(read("public/profile-media-card-feed.css")).nodes.find(node => node.selector === ":root");
+  assert.equal(value(shared, "--dancr-profile-icon-gap"), "8px");
+  assert.equal(value(pill, "--avatar-space"), "calc(var(--avatar-size) + var(--dancr-profile-icon-gap))");
   assert.equal(value(pill, "margin-inline-start"), "var(--avatar-space)");
   assert.equal(value(pill, "max-width"), "calc(100% - var(--avatar-space))");
   assert.equal(value(pill, "position"), "relative");
   assert.equal(value(pill, "overflow"), "visible");
   assert.equal(value(avatar, "position"), "absolute");
-  assert.equal(value(avatar, "inset-inline-end"), "calc(100% + 1px + var(--avatar-gap))");
+  assert.equal(value(avatar, "inset-inline-end"), "calc(100% + 1px + var(--dancr-profile-icon-gap))");
   assert.equal(value(avatar, "top"), "50%");
   assert.equal(value(avatar, "translate"), "0 -50%");
   assert.equal(value(avatar, "border-color"), "var(--dancr-color-live)");
