@@ -78,17 +78,22 @@ test('VIP entry uses its own sign-in; account creation is available only from an
   invite.close();
 });
 
-test('VIP login updates password requirements as typed and hides them on email-only recovery', async () => {
-  const ui = entryFixture(); await ui.settle();
-  const requirements = () => ui.nodes().find(node => node.type === 'password-requirements');
-  for (const value of ['', 'Ab1', 'Complete1!', '']) {
-    ui.nodes().find(node => node.type === 'password-field').props.onChange({ target: { value } });
-    ui.render();
-    assert.equal(requirements().props.password, value);
+test('VIP and invitation sign-in omit the checklist even while typing and during recovery', async () => {
+  for (const token of ['', 'private-invitation']) {
+    const ui = entryFixture({ token }); await ui.settle();
+    if (token) { ui.nodes().find(n => n.props.children === 'Sign in').props.onClick(); ui.render(); }
+    const password = () => ui.nodes().find(node => node.type === 'password-field');
+    const hasChecklist = () => ui.nodes().some(node => node.type === 'password-requirements');
+    assert.equal(password().props.autoComplete, 'current-password');
+    assert.equal(hasChecklist(), false);
+    password().props.onChange({ target: { value: 'Ab1' } }); ui.render();
+    assert.equal(password().props.value, 'Ab1');
+    assert.equal(hasChecklist(), false);
+    ui.nodes().find(node => node.props.children === 'Forgot password?').props.onClick(); ui.render();
+    assert.equal(password(), undefined);
+    assert.equal(hasChecklist(), false);
+    ui.close();
   }
-  ui.nodes().find(node => node.props.children === 'Forgot password?').props.onClick(); ui.render();
-  assert.equal(requirements(), undefined);
-  ui.close();
 });
 
 test('VIP recovery and return use text buttons and pause during sign-in', async () => {

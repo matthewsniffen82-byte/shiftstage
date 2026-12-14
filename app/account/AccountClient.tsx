@@ -497,11 +497,13 @@ export default function AccountClient() {
           </button>
         </span>
       </label>
-      <PasswordRequirements password={password} />
       {mode === "signup" && (
-        <PasswordField label="Confirm password" autoComplete="new-password" minLength={6} maxLength={1024}
-          placeholder="Re-enter password" value={confirmPassword} matchPassword={password}
-          onChange={event => setConfirmPassword(event.target.value)} required />
+        <>
+          <PasswordRequirements password={password} />
+          <PasswordField label="Confirm password" autoComplete="new-password" minLength={6} maxLength={1024}
+            placeholder="Re-enter password" value={confirmPassword} matchPassword={password}
+            onChange={event => setConfirmPassword(event.target.value)} required />
+        </>
       )}
     </>
   );

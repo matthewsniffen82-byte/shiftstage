@@ -63,9 +63,10 @@ test('homepage password checklists match the four rules and public sign-in start
     assert.deepEqual(list.labels, [...policy.PASSWORD_REQUIREMENTS]);
     const input = primary.find(input => input.includes('id="' + list.input + '"'));
     assert.ok(input);
-    assert.equal(input.includes('aria-describedby="' + list.id + '"'), list.input !== 'customerPassword');
+    const existingPassword = input.includes('autocomplete="current-password"');
+    assert.equal(input.includes('aria-describedby="' + list.id + '"'), !existingPassword, list.input);
+    if (existingPassword) assert.match(shell.match(new RegExp('<ul[^>]*id="' + list.id + '"[^>]*>'))[0], /\bhidden\b/);
   }
-  assert.match(shell.match(/<ul[^>]*id="customerPasswordRequirements"[^>]*>/)[0], /\bhidden\b/);
   const css = read('src/live-shell/styles/base-styles-04-auth-role-grid.css');
   assert.match(css, /\[data-password-requirements\] li.is-met\s*\{\s*color: #4ade80/);
   assert.match(css, /\[data-password-requirements\] li.is-met::marker/);
@@ -168,15 +169,22 @@ test('React checklist shows the same live green checks, accessible states, and r
   }
 });
 
-test('all React account password surfaces bind the shared checklist to the live password value', () => {
+test('shared React sign-in and signup forms only render requirements when creating a password', () => {
   for (const file of [
     'app/account/AccountClient.tsx', 'app/admin/AdminClient.tsx', 'app/venue-team/invite/[token]/VenueTeamInviteClient.tsx',
-    'app/vip/VipClient.tsx', 'app/account/reset-password/VipPasswordSetup.tsx',
+  ]) {
+    assert.match(read(file), /mode === "signup" && \(\s*<>\s*<PasswordRequirements password=\{password\} \/>/, file);
+  }
+});
+
+test('password setup, reset and change forms bind the checklist to the live password value', () => {
+  for (const file of [
+    'app/account/reset-password/VipPasswordSetup.tsx',
     'app/account/reset-password/ResetPasswordClient.tsx', 'app/vip/VipAccountPanel.tsx', 'app/dashboard/CustomerAccountPanel.tsx',
   ]) {
     const source = read(file);
     assert.match(source, /<PasswordRequirements password=\{password\} \/>/, file);
-    assert.doesNotMatch(source, /mode === "signup" \? <PasswordRequirements|!passwordSaved && <><PasswordRequirements/, file);
+    assert.doesNotMatch(source, /!passwordSaved && <><PasswordRequirements/, file);
     assert.match(source, /setPassword\(event.target.value\)/, file);
   }
 });

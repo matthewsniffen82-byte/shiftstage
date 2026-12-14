@@ -82,17 +82,26 @@ test('admin sign-in does not require signup confirmation', async () => {
   assert.equal(f.calls[0].mode, 'login');
 });
 
-test('admin signup confirmation is required only in Create mode and clears when switching modes', () => {
+test('admin signup confirmation and password guidance appear only in Create mode', () => {
   const nodes = new Map();
   const node = id => { if (!nodes.has(id)) nodes.set(id, {}); return nodes.get(id); };
+  const attributes = new Map();
+  node('adminPassword').setAttribute = (key, value) => attributes.set(key, value);
+  node('adminPassword').removeAttribute = key => attributes.delete(key);
   const context = vm.createContext({ adminAuthMode: 'login', document: { getElementById: node, querySelectorAll: () => [] } });
   vm.runInContext(sourceFunction('src/live-shell/app/18-keep-admin-approval-card-open.js', 'setAdminAuthMode'), context);
   context.setAdminAuthMode('signup');
+  assert.equal(node('adminPasswordRequirements').hidden, false);
+  assert.equal(attributes.get('aria-describedby'), 'adminPasswordRequirements');
+  assert.equal(node('adminPassword').autocomplete, 'new-password');
   assert.equal(node('adminConfirmPassword').required, true);
   assert.equal(node('adminConfirmPassword').disabled, false);
   assert.equal(node('adminConfirmPasswordField').hidden, false);
   node('adminConfirmPassword').value = 'Secret1!';
   context.setAdminAuthMode('login');
+  assert.equal(node('adminPasswordRequirements').hidden, true);
+  assert.equal(attributes.has('aria-describedby'), false);
+  assert.equal(node('adminPassword').autocomplete, 'current-password');
   assert.equal(node('adminConfirmPassword').required, false);
   assert.equal(node('adminConfirmPassword').disabled, true);
   assert.equal(node('adminConfirmPassword').value, '');

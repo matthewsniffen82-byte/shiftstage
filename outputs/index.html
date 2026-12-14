@@ -43356,13 +43356,13 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
           <div class="field">
             <label for="adminPassword">Password</label>
             <div class="password-wrap">
-              <input id="adminPassword" type="password" autocomplete="current-password" aria-describedby="adminPasswordRequirements">
+              <input id="adminPassword" type="password" autocomplete="current-password">
               <button class="password-toggle" type="button" data-password-toggle="adminPassword" aria-label="Show password" aria-pressed="false">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"></path><circle cx="12" cy="12" r="3"></circle></svg>
               </button>
             </div>
           </div>
-          <ul class="field-note" id="adminPasswordRequirements" data-password-requirements="adminPassword" aria-label="Password requirements" style="margin:0;padding-left:20px;line-height:1.6">
+          <ul class="field-note" id="adminPasswordRequirements" data-password-requirements="adminPassword" aria-label="Password requirements" style="margin:0;padding-left:20px;line-height:1.6" hidden>
             <li>6+ characters</li>
             <li>1 uppercase letter</li>
             <li>1 number</li>
@@ -62851,7 +62851,14 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       if (loginButton) loginButton.hidden = adminAuthMode !== "login";
       if (createButton) createButton.hidden = adminAuthMode !== "signup";
       const passwordInput = document.getElementById("adminPassword");
-      if (passwordInput) passwordInput.autocomplete = adminAuthMode === "signup" ? "new-password" : "current-password";
+      const passwordRequirements = document.getElementById("adminPasswordRequirements");
+      const isSignup = adminAuthMode === "signup";
+      if (passwordRequirements) passwordRequirements.hidden = !isSignup;
+      if (passwordInput) {
+        passwordInput.autocomplete = isSignup ? "new-password" : "current-password";
+        if (isSignup) passwordInput.setAttribute("aria-describedby", "adminPasswordRequirements");
+        else passwordInput.removeAttribute("aria-describedby");
+      }
       const status = document.getElementById("adminLiveStatus");
       if (status) {
         status.textContent = adminAuthMode === "signup"

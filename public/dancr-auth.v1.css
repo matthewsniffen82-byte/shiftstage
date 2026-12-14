@@ -846,13 +846,11 @@ html body.dancr-button-system :is(
     color: var(--dancr-color-text-primary) !important;
   }
   #guestTerms a { white-space: nowrap; }
-  .vip-auth-shell .vip-auth form,
   .dancer-signup-card,
   #venueRequestForm .venue-request-section,
   #authPage[data-registration="guest"] .guest-credentials {
     container-type: inline-size;
     /* The longer rules are both in the right column. */
-    & > [aria-label="Password requirements"],
     & #dancerPasswordRequirements,
     & #venueRequestPasswordHelp,
     & #customerPasswordRequirements {
@@ -860,13 +858,6 @@ html body.dancr-button-system :is(
       @container (width < 252px) {
         grid-template-columns: minmax(0, 1fr) !important;
       }
-    }
-  }
-  .vip-auth-shell .vip-auth form > [aria-label="Password requirements"] {
-    column-gap: var(--dancr-action-gap) !important;
-    & > li {
-      grid-template-columns: 12px minmax(0, 1fr) !important;
-      column-gap: 4px !important;
     }
   }
 }
@@ -942,7 +933,6 @@ html body.dancr-button-system :is(
         --dancr-action-outline: rgb(255 255 255 / 32%);
       }
       & .vip-entry-content {
-        /* Password requirements use the secondary token until each rule is met. */
         --dancr-color-text-secondary: rgb(255 255 255 / 76%);
         & > p:not([role="alert"]) {
           color: var(--dancr-color-text-secondary) !important;

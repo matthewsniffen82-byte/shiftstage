@@ -323,7 +323,14 @@
       if (loginButton) loginButton.hidden = adminAuthMode !== "login";
       if (createButton) createButton.hidden = adminAuthMode !== "signup";
       const passwordInput = document.getElementById("adminPassword");
-      if (passwordInput) passwordInput.autocomplete = adminAuthMode === "signup" ? "new-password" : "current-password";
+      const passwordRequirements = document.getElementById("adminPasswordRequirements");
+      const isSignup = adminAuthMode === "signup";
+      if (passwordRequirements) passwordRequirements.hidden = !isSignup;
+      if (passwordInput) {
+        passwordInput.autocomplete = isSignup ? "new-password" : "current-password";
+        if (isSignup) passwordInput.setAttribute("aria-describedby", "adminPasswordRequirements");
+        else passwordInput.removeAttribute("aria-describedby");
+      }
       const status = document.getElementById("adminLiveStatus");
       if (status) {
         status.textContent = adminAuthMode === "signup"

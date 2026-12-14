@@ -1014,11 +1014,13 @@ function AdminClientContent() {
               </button>
             </span>
           </label>
-          <PasswordRequirements password={password} />
           {mode === "signup" && (
-            <PasswordField label="Confirm password" autoComplete="new-password" minLength={6} required
-              value={confirmPassword} matchPassword={password} disabled={authBusy}
-              onChange={event => setConfirmPassword(event.target.value)} />
+            <>
+              <PasswordRequirements password={password} />
+              <PasswordField label="Confirm password" autoComplete="new-password" minLength={6} required
+                value={confirmPassword} matchPassword={password} disabled={authBusy}
+                onChange={event => setConfirmPassword(event.target.value)} />
+            </>
           )}
           {mode === "login" ? (
             <button className="forgot-password" type="button" onClick={sendPasswordReset} disabled={authBusy}>

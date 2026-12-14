@@ -152,11 +152,13 @@ export default function VenueTeamInviteClient({ token }: { token: string }) {
               <form className="auth-form" id="venue-team-form" aria-labelledby="venue-team-form-title" aria-busy={isWorking} onSubmit={submit}>
                 <div className="field"><label htmlFor="venue-team-email">Email</label><input id="venue-team-email" name="email" value={invitation.email} readOnly type="email" autoComplete="username" /></div>
                 <PasswordField key={mode} id="venue-team-password" name="password" label="Password" value={password} disabled={isWorking} onChange={(event) => setPassword(event.target.value)} minLength={mode === "signup" ? 6 : undefined} required autoComplete={mode === "signup" ? "new-password" : "current-password"} />
-                <PasswordRequirements password={password} />
                 {mode === "signup" && (
-                  <PasswordField label="Confirm password" autoComplete="new-password" minLength={6} required
-                    value={confirmPassword} matchPassword={password} disabled={isWorking}
-                    onChange={event => setConfirmPassword(event.target.value)} />
+                  <>
+                    <PasswordRequirements password={password} />
+                    <PasswordField label="Confirm password" autoComplete="new-password" minLength={6} required
+                      value={confirmPassword} matchPassword={password} disabled={isWorking}
+                      onChange={event => setConfirmPassword(event.target.value)} />
+                  </>
                 )}
                 {status ? <p className="status venue-team-status" role="status">{status}</p> : null}
                 <button className="venue-team-primary" data-sign-in-action={mode === "login" || undefined} aria-busy={isWorking} disabled={isWorking} type="submit">
