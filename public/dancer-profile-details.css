@@ -124,9 +124,9 @@ html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profil
   min-width: 0;
   pointer-events: auto;
 
-  /* The city adds a line beside the centered deal. Keep Share clear of it. */
+  /* Allow for the city and Dancer label beside the centered deal. */
   &:has(> .profile-shift-card > :is(.profile-modal-context, .profile-titlebar-context)) {
-    --profile-action-base: 96px;
+    --profile-action-base: 106px;
   }
 }
 
@@ -209,6 +209,13 @@ html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profil
   padding: 0 !important;
   text-align: left !important;
   overflow-wrap: anywhere !important;
+}
+
+html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profile-shell).profile-split-layout.profile-split-layout.profile-split-layout[data-profile-layout="portrait-details"] :is(.profile-modal-context, .profile-titlebar-context) {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  gap: var(--dancr-profile-name-city-gap) !important;
 }
 
 html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profile-shell).profile-split-layout.profile-split-layout.profile-split-layout[data-profile-layout="portrait-details"] :is(#modalCity, .profile-titlebar-city) {

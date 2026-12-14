@@ -70,7 +70,7 @@ html body.dancr-button-system .venue-embed-profile-page :is(.profile-options-pan
     }
     .venue-embed-profile-page[data-guest-dimmed] .public-profile-shell .profile-venue-pin,
     .venue-embed-profile-page[data-guest-dimmed] .public-profile-shell [data-profile-metric] dd::before,
-    .venue-embed-profile-page[data-guest-dimmed] .public-profile-shell .profile-titlebar-identity::before,
+    .venue-embed-profile-page[data-guest-dimmed] .public-profile-shell .profile-titlebar-context::after,
     .venue-embed-profile-page[data-guest-dimmed] .public-profile-shell .profile-media-tabs button:is(.active, [aria-selected="true"]) :is(.profile-media-tab-icon, .profile-media-tab-count),
     .venue-embed-profile-page[data-guest-dimmed] .public-profile-shell .profile-media-tabs::after {
       filter: url("#venue-profile-accent") !important;

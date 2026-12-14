@@ -3875,7 +3875,7 @@ body.dancr-button-system :is(
      city selection and accessible name continue to come from the page. */
   .discovery-section-head > #tabTitle::before,
   .ir-guest .ir-roster-section::before,
-  .profile-split-layout[data-profile-layout="portrait-details"] :is(.modal-identity, .profile-titlebar-identity)::before {
+  .profile-split-layout[data-profile-layout="portrait-details"] :is(.profile-modal-context, .profile-titlebar-context, .profile-titlebar-identity:has(> .profile-titlebar-city))::after {
     display: block;
     color: var(--dancr-color-section-label);
     -webkit-text-fill-color: currentColor;
@@ -3892,9 +3892,11 @@ body.dancr-button-system :is(
     content: "Discover" / "";
     margin-bottom: 5px;
   }
-  .profile-split-layout[data-profile-layout="portrait-details"] :is(.modal-identity, .profile-titlebar-identity)::before {
+  /* The city moves with the live club. Some previews put it directly under the identity. */
+  .profile-split-layout[data-profile-layout="portrait-details"] :is(.profile-modal-context, .profile-titlebar-context, .profile-titlebar-identity:has(> .profile-titlebar-city))::after {
     content: "Dancer" / "";
     text-shadow: 0 1px 4px #000;
+    pointer-events: none;
   }
   .discovery-section-head > #tabTitle {
     display: block !important;
@@ -4262,7 +4264,7 @@ body.dancr-button-system :is(
        profiles supply their own accent. Apply the black shadow after the tint. */
     html:is([data-android-dimmed], .is-samsung-browser) body.dancr-button-system:not(.venue-grid-embed, [data-internal-profile-branded])
       .profile-split-layout[data-profile-layout="portrait-details"]:not(:where(.ir-shell *, .venue-embed-profile-page *))
-      :is(.modal-identity, .profile-titlebar-identity)::before {
+      :is(.profile-modal-context, .profile-titlebar-context, .profile-titlebar-identity:has(> .profile-titlebar-city))::after {
       text-shadow: none;
       filter: url("#profile-label-violet") drop-shadow(0 1px 4px #000) !important;
     }

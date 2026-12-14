@@ -41913,7 +41913,7 @@ html.internal-profile-embed #profileBackdrop #profileModal .internal-profile-per
   @layer dancr-palette.android-discovery {
     /* Samsung can recolor the button even when the photo probe sees no dimming.
        The brand filter sets the saved RGB directly, so it works in either mode. */
-    html.internal-profile-embed:is(.is-android, .is-samsung-browser) body[data-internal-profile-branded] #profileModal .modal-identity::before {
+    html.internal-profile-embed:is(.is-android, .is-samsung-browser) body[data-internal-profile-branded] #profileModal .profile-modal-context::after {
       filter: url("#internal-profile-brand") !important;
     }
     html.internal-profile-embed:is(.is-android, .is-samsung-browser) #profileBackdrop #profileModal {

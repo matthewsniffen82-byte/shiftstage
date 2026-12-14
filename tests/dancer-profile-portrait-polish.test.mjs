@@ -130,16 +130,26 @@ test("the dashboard, public and branded Back arrows match the homepage through t
   assert.match(glyphs.toString(), /contrast\(0\) brightness\(2\)/);
 });
 
-test("Dancer uses light section violet on public and VIP profiles and keeps the shadow black on Android", () => {
+test("Dancer follows the city in light violet on public and VIP portraits, including Android", () => {
+  const location = findRule(/\[data-profile-layout="portrait-details"\] :is\(\.profile-modal-context, \.profile-titlebar-context\)$/);
+  assert.equal(value(location, "flex-direction"), "column");
+  assert.equal(value(location, "align-items"), "flex-start");
   const shared = postcss.parse(read("public/dancr-ui-consistency.v1.css"));
   const colors = [];
   let label, dimmed;
-  shared.walkRules(/:is\(\.modal-identity, \.profile-titlebar-identity\)::before/, rule => {
+  shared.walkRules(/:is\(\.profile-modal-context, \.profile-titlebar-context, \.profile-titlebar-identity:has\(> \.profile-titlebar-city\)\)::after/, rule => {
     rule.walkDecls("color", decl => colors.push(decl.value));
     if (rule.nodes.some(node => node.prop === "content" && node.value === '"Dancer" / ""')) label = rule;
     if (rule.nodes.some(node => node.prop === "filter")) dimmed = rule;
   });
+  const labels = [];
+  shared.walkDecls("content", decl => {
+    if (decl.value === '"Dancer" / ""') labels.push(decl.parent);
+  });
+  assert.equal(labels.length, 1);
+  assert.equal(labels[0], label);
   assert.deepEqual(colors, ["var(--dancr-color-section-label)"]);
+  assert.equal(value(label, "pointer-events"), "none");
   assert.equal(value(label, "text-shadow"), "0 1px 4px #000");
   assert.match(dimmed.selector, /\[data-android-dimmed\]/);
   assert.doesNotMatch(dimmed.selector, /:not\(\.internal-profile-embed\)/);
@@ -147,6 +157,10 @@ test("Dancer uses light section violet on public and VIP profiles and keeps the 
   assert.match(dimmed.selector, /:not\(:where\([^)]*\.venue-embed-profile-page/);
   assert.equal(value(dimmed, "text-shadow"), "none");
   assert.equal(value(dimmed, "filter"), 'url("#profile-label-violet") drop-shadow(0 1px 4px #000)');
+  const embed = postcss.parse(read("public/venue-embed-profile.css"));
+  const accents = [];
+  embed.walkRules(/\.profile-titlebar-context::after/, rule => accents.push(value(rule, "filter")));
+  assert.deepEqual(accents, ['url("#venue-profile-accent")']);
   for (const file of ["app/layout.tsx", "src/live-shell/shell.html"]) {
     const filter = read(file).match(/<filter id="profile-label-violet" [^>]*="sRGB">\s*<feColorMatrix type="matrix" values="([^"]+)"/);
     assert.ok(filter, file);
