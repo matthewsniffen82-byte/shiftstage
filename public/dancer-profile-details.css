@@ -242,6 +242,10 @@ html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profil
   /* This is unboxed text over the photo, not the original rounded status card. */
   border-radius: 0 !important;
   overflow: visible !important;
+
+  &:is(.schedule-live, :has(.profile-live-state)) {
+    --dancr-profile-status-venue-gap: 3px;
+  }
 }
 
 html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profile-shell).profile-split-layout.profile-split-layout.profile-split-layout[data-profile-layout="portrait-details"] .profile-portrait-copy > .profile-shift-card::before,

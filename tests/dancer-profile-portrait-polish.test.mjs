@@ -47,6 +47,17 @@ test("dimmed Android restores the same Working now fill on profiles and TV witho
   assert.deepEqual(pixel.map(channel => channel / 2), face);
 });
 
+test("portrait profiles group the club with Working now and keep the deal centered", () => {
+  const shift = findRule(/\.profile-portrait-copy > \.profile-shift-card$/);
+  const live = shift.nodes.find(node => node.selector === "&:is(.schedule-live, :has(.profile-live-state))");
+  assert.ok(live);
+  assert.equal(value(live, "--dancr-profile-status-venue-gap"), "3px");
+  assert.equal(value(shift, "gap"), "var(--dancr-profile-status-venue-gap)");
+  assert.equal(value(findRule(/\.profile-working-destination$/), "gap"), "var(--dancr-profile-status-venue-gap)");
+  assert.equal(value(shift, "align-self"), "center");
+  assert.equal(value(findRule(/\.profile-portrait-copy > \.profile-tonight-deal$/), "align-self"), "center");
+});
+
 test("the live avatar replaces the dot and extends evenly above and below the working pill", () => {
   const combined = findRule(/^&:has\(> :is\(\.profile-modal-avatar, \.profile-titlebar-avatar\)\)$/);
   const avatar = combined.nodes.find(rule => rule.selector?.startsWith("& > :is("));
