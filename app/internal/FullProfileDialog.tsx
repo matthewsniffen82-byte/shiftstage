@@ -84,6 +84,9 @@ export function ClubProfileDialog({ prewarm = false, prefetchProfile, publicSlug
   }, [profileId, visible]);
 
   const dismiss = () => onClose(ready ? undefined : "pending");
+  const avatar = photo && <span className="profile-titlebar-avatar has-photo" data-working-now={working} aria-hidden="true">
+    <img src={photo} alt="" fetchPriority="high" loading="eager" referrerPolicy="no-referrer" />
+  </span>;
   return (
     <dialog className="ir-profile-dialog ir-full-profile-dialog" ref={profileDialog} onCancel={event => { event.preventDefault(); dismiss(); }} aria-label={profileId ? `${name}’s full profile` : "Dancer profile"} aria-busy={!!profileId && !ready}>
       {profileId && !ready && !vipVenueId && <div key={profileId} className="public-profile-shell profile-split-layout" data-profile-layout="portrait-details">
@@ -97,9 +100,7 @@ export function ClubProfileDialog({ prewarm = false, prefetchProfile, publicSlug
         </div></header>
         <div className="profile-portrait-info"><div className="profile-portrait-copy">
           <div className="profile-titlebar-person">
-            {photo && <span className="profile-titlebar-avatar has-photo" data-working-now={working} aria-hidden="true">
-              <img src={photo} alt="" fetchPriority="high" loading="eager" referrerPolicy="no-referrer" />
-            </span>}
+            {working !== true && avatar}
             <div className="profile-titlebar-identity">
               <h1>{name}</h1>
               <span className="profile-titlebar-city">{city || "\u00a0"}</span>
@@ -112,7 +113,7 @@ export function ClubProfileDialog({ prewarm = false, prefetchProfile, publicSlug
           </div>
           <div className="profile-shift-card">
             <div className="profile-working-destination" data-working-now={working}>
-              {working === true && <span className="profile-live-state">Working now</span>}
+              {working === true && <span className="profile-live-state">{avatar}Working now</span>}
               {working === false && <span className="profile-empty-state">Not working now</span>}
               {venueName && working !== false && <span className="profile-working-copy">
                 <svg aria-hidden="true" className="profile-venue-pin" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">

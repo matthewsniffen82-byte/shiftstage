@@ -47,7 +47,7 @@ test('public page and preview retain the same identity, media and activity compo
   assert.equal(preview.find(n => n.type === 'DancerProfileActions').props.preview, true);
 });
 
-test('public portrait keeps identity, counts and footer actions in the photo overlay', () => {
+test('off-shift portraits keep the avatar beside the name and activity below the photo', () => {
   const nodes = walk(PublicProfile({ profile, tvVideos: [] }));
   const overlay = nodes.find(node => node.props?.className === 'profile-portrait-info');
   assert.ok(overlay);
@@ -56,10 +56,33 @@ test('public portrait keeps identity, counts and footer actions in the photo ove
   assert.equal(content.find(node => node.props?.className === 'profile-titlebar-city').props.children.at(-1), 'Las Vegas');
   assert.equal(content.find(node => node.props?.className === 'profile-empty-state').props.children, 'Not working now');
   const copy = walk(content.find(node => node.props?.className === 'profile-portrait-copy'));
-  assert.deepEqual(copy.filter(node => node.props?.['data-profile-metric']).map(node => node.props['data-profile-metric']), ['followers', 'going', 'views']);
+  assert.equal(copy.some(node => node.props?.['data-profile-metric']), false);
+  const person = copy.find(node => node.props?.className === 'profile-titlebar-person');
+  assert.equal(walk(person).filter(node => node.props?.['data-dancer-avatar'] === '').length, 1);
   assert.equal(copy.filter(node => node.type === 'DancerProfileActions').length, 1);
   assert.equal(copy.filter(node => node.props?.['data-dancer-avatar'] === '').length, 1);
   assert.equal(content.filter(node => node.type === 'DancerProfileActions').length, 1);
+});
+
+test('working profiles place the single cropped avatar inside the live label and keep the club destination', () => {
+  const now = new Date().toISOString();
+  const shift = { id: 'shift', venueSlug: 'velvet', venueName: 'Velvet Room', checkedInAt: now, startsAt: now,
+    locationStatus: 'club_confirmed', locationVerificationExpiresAt: new Date(Date.now() + 60000).toISOString() };
+  for (const embedded of [false, true]) {
+    const tree = PublicProfile({ profile: { ...profile, upcomingShifts: [shift], avatarPhotoFocalX: 42, avatarPhotoFocalY: 29 }, tvVideos: [], embedded });
+    const nodes = walk(tree);
+    const avatars = nodes.filter(node => node.props?.['data-dancer-avatar'] === '');
+    const badge = nodes.find(node => node.props?.className === 'profile-live-state');
+    assert.equal(avatars.length, 1);
+    assert.equal(badge.props.children[0], avatars[0]);
+    assert.equal(badge.props.children[1], 'Working now');
+    assert.equal(avatars[0].props['aria-hidden'], true);
+    assert.equal(avatars[0].props['data-working-now'], 'true');
+    const image = walk(avatars[0]).find(node => node.type === 'img');
+    assert.equal(image.props.src, profile.avatarPhotoUrl);
+    assert.equal(image.props.style.objectPosition, '42% 29%');
+    assert.equal(nodes.find(node => node.props?.className === 'profile-working-destination').props.href, '/venues/velvet');
+  }
 });
 
 test('embedded and homepage portraits share placement and keep status messages outside the photo', () => {
@@ -75,9 +98,11 @@ test('embedded and homepage portraits share placement and keep status messages o
     assert.equal(actions.props.goingEndpoint, embedded ? endpoint : undefined);
     const main = nodes.find(node => node.type === 'main');
     assert.ok([main.props.children].flat(Infinity).some(node => node?.type === 'DancerProfileActionStatus'));
-    assert.deepEqual(walk(content.find(node => node.props?.className === 'profile-portrait-copy'))
-      .filter(node => node.props?.['data-profile-metric']).map(node => node.props['data-profile-metric']),
-    embedded ? ['going', 'views'] : ['followers', 'going', 'views']);
+    const children = [main.props.children].flat(Infinity);
+    const metrics = children[children.indexOf(overlay) + 1];
+    assert.equal(metrics.props.className, 'profile-header-metrics');
+    assert.deepEqual(walk(metrics).filter(node => node.props?.['data-profile-metric']).map(node => node.props['data-profile-metric']),
+      embedded ? ['going', 'views'] : ['followers', 'going', 'views']);
   }
 });
 

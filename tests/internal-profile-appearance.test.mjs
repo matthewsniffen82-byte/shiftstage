@@ -155,6 +155,11 @@ for (const audience of ['customer dashboard', 'club dashboard', 'internal roster
   let pending = f.render(props);
   const portrait = opening(pending).props.children[0].props.children;
   assert.equal(portrait.props.src, props.loadingIdentity.photoUrl);
+  const pendingNodes = node => !node?.props ? [] : [node, ...[node.props.children].flat(Infinity).flatMap(pendingNodes)];
+  const nodes = pendingNodes(opening(pending));
+  const avatars = nodes.filter(node => node.props.className === 'profile-titlebar-avatar has-photo');
+  assert.equal(avatars.length, 1);
+  assert.equal(nodes.find(node => node.props.className === 'profile-live-state').props.children[0], avatars[0]);
   assert.equal(portrait.props.fetchPriority, 'high');
   const initial = JSON.stringify(opening(pending));
   assert.equal(pending.props['aria-busy'], true);

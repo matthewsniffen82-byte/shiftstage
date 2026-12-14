@@ -783,6 +783,8 @@
         const shift = document.querySelector("#profileModal .profile-shift-card");
         if (shift && (shift.style.visibility === "hidden" || previous.scheduled !== profile.scheduled || previous.venue !== profile.venue)) {
           shift.outerHTML = shiftsMarkup(profile, shiftStatus(profile), { city: profile.city });
+          const portraitCopy = modal?.querySelector(".profile-portrait-copy");
+          if (portraitCopy) syncProfilePortraitAvatar(portraitCopy);
         } else if (profile.scheduled) {
           const destination = shift?.querySelector("[data-open-venue]");
           if (destination) destination.dataset.openVenue = profile.venueSlug || profile.venue;

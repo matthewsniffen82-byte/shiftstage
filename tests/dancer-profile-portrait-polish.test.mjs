@@ -47,6 +47,20 @@ test("dimmed Android restores the same Working now fill on profiles and TV witho
   assert.deepEqual(pixel.map(channel => channel / 2), face);
 });
 
+test("the live avatar replaces the dot and extends evenly above and below the working pill", () => {
+  const combined = findRule(/^&:has\(> :is\(\.profile-modal-avatar, \.profile-titlebar-avatar\)\)$/);
+  const avatar = combined.nodes.find(rule => rule.selector?.startsWith("& > :is("));
+  const dot = combined.nodes.find(rule => rule.selector === "&::before");
+  assert.equal(value(dot, "display"), "none");
+  assert.equal(value(combined, "overflow"), "visible");
+  assert.equal(value(avatar, "border-color"), "var(--dancr-color-live)");
+  assert.equal(value(avatar, "width"), value(avatar, "height"));
+  const overlap = (parseFloat(value(avatar, "height")) - parseFloat(value(combined, "min-height"))) / 2;
+  assert.ok(overlap > 0);
+  assert.equal(value(combined, "margin-block"), overlap + "px");
+  assert.equal(value(avatar, "margin"), '-' + (overlap + 1) + 'px 0 -' + (overlap + 1) + 'px -1px');
+});
+
 test("Going keeps both the calendar and saved check icon-only between confirmations", () => {
   const shell = read("src/live-shell/app/07-shift-window-for-date.js") +
     read("src/live-shell/app/12-sync-profile-photo-viewer-window.js");

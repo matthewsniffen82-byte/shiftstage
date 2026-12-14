@@ -4,12 +4,13 @@ import test from 'node:test';
 import vm from 'node:vm';
 
 const source = readFileSync('src/live-shell/app/13-open-profile-modal.js', 'utf8');
-const mount = source.match(/    function syncProfilePortraitDetails\([^]*?\n    \}/)[0];
+const mount = source.match(/    function syncProfilePortrait(?:Avatar|Details)\([^]*?\n    \}/g).join('\n');
 
 class Element {
   constructor(className = '') { this.className = className; this.children = []; this.dataset = {}; }
   get firstElementChild() { return this.children[0] || null; }
   append(...nodes) { for (const node of nodes) { node.remove(); node.parentElement = this; this.children.push(node); } }
+  prepend(node) { node.remove(); node.parentElement = this; this.children.unshift(node); }
   remove() { if (this.parentElement) this.parentElement.children = this.parentElement.children.filter(node => node !== this); this.parentElement = null; }
   querySelector(selector) {
     const direct = selector.startsWith(':scope > ');
@@ -58,6 +59,29 @@ test('guest profiles, VIP, staff, table and private previews share the portrait 
       assert.equal(profileModal.dataset.publicDancerId, '');
     }
   }
+});
+
+test('one avatar moves between the live pill and name on shift changes without resetting the request', () => {
+  const f = fixture();
+  f.sync();
+  const person = f.profileModal.querySelector('.profile-portrait-person');
+  assert.equal(person.firstElementChild, f.modalProfileAvatar);
+  for (let update = 0; update < 2; update++) {
+    const shift = new Element('profile-shift-card schedule-live');
+    const badge = new Element('profile-schedule-primary');
+    shift.append(badge);
+    f.modalBody.append(shift);
+    f.sync();
+    assert.equal(person.firstElementChild, f.identity);
+    assert.equal(badge.firstElementChild, f.modalProfileAvatar);
+    assert.equal(f.modalProfileAvatar.ariaHidden, 'true');
+    assert.equal(f.profileModal.querySelector('.profile-tonight-deal'), f.request);
+  }
+  f.modalBody.append(new Element('profile-shift-card schedule-empty'));
+  f.sync();
+  assert.equal(person.firstElementChild, f.modalProfileAvatar);
+  assert.equal(f.modalProfileAvatar.ariaHidden, null);
+  assert.equal(person.children[1], f.identity);
 });
 
 test('staff context and table actions stay with the identity and bottom analytics across refreshes', () => {

@@ -132,7 +132,7 @@
         modalProfileAvatar.style.removeProperty("background-image");
         modalProfileAvatar.style.removeProperty("--custom-photo-position");
       }
-      modalProfileAvatar.setAttribute("aria-label", `${profile.name} profile photo${modalIsWorkingNow ? ", working now" : modalHasUpcomingShift ? ", upcoming shift posted" : ""}`);
+      modalProfileAvatar.setAttribute("aria-label", `${profile.name} profile photo`);
       initializeProfileMediaLibrary(profile, profileIndex, { preview: isPrivatePreview });
       const photoCount = modalGallery.profilePendingPhotoIds?.length || modalGallery.profilePhotoItems?.length || 0;
       syncProfileMediaTabCounts(photoCount, modalGallery.profileTvVideos.length);
@@ -176,6 +176,15 @@
       }
     }
 
+    // The avatar carries the selected crop and can finish loading after the shift changes.
+    // Keep that same node and let the live label announce the status once.
+    function syncProfilePortraitAvatar(portraitCopy) {
+      const badge = portraitCopy.querySelector(":scope > .schedule-live")?.querySelector(".profile-schedule-primary");
+      const host = badge || portraitCopy.querySelector(".profile-portrait-person");
+      if (host && modalProfileAvatar.parentElement !== host) host.prepend(modalProfileAvatar);
+      modalProfileAvatar.ariaHidden = badge ? "true" : null;
+    }
+
     function syncProfilePortraitDetails() {
       if (profileModal.dataset.profileLayout !== "portrait-details") return;
       let portraitInfo = profileModal.querySelector(":scope > .profile-portrait-info");
@@ -187,7 +196,6 @@
         const identity = profileModal.querySelector(".modal-identity");
         const person = document.createElement("div");
         person.className = "profile-portrait-person";
-        person.append(modalProfileAvatar);
         if (identity) person.append(identity);
         portraitCopy.append(person);
         portraitInfo.append(portraitCopy);
@@ -208,6 +216,7 @@
         portraitCopy.querySelector(`:scope > ${selector}`)?.remove();
         portraitCopy.append(next);
       }
+      syncProfilePortraitAvatar(portraitCopy);
       const requestStatus = portraitCopy.querySelector(":scope > .internal-profile-request")?.querySelector(".internal-profile-request-status");
       if (requestStatus) {
         profileModal.querySelector(":scope > .internal-profile-request-status")?.remove();

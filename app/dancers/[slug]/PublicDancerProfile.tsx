@@ -102,37 +102,41 @@ export default function PublicDancerProfile({ profile, tvVideos, activeDeals = [
     </div>
   ) : null;
 
+  const profileAvatar = (
+    <span
+      aria-hidden={activeShift ? true : undefined}
+      aria-label={`${profile.stageName} profile photo`}
+      className={`profile-titlebar-avatar${avatarPhoto ? " has-photo" : ""}`}
+      data-dancer-avatar=""
+      data-working-now={activeShift ? "true" : undefined}
+      role="img"
+    >
+      <span aria-hidden="true" data-dancer-avatar-border="">
+        {avatarPhoto ? (
+          <img
+            alt=""
+            decoding="async"
+            fetchPriority="high"
+            height={avatarPhotoHeight || undefined}
+            sizes="72px"
+            src={avatarPhoto}
+            srcSet={avatarPhotoSrcSet || undefined}
+            style={{
+              height: "100%",
+              objectFit: "cover",
+              objectPosition: imageFocalPointCss(avatarPhotoFocalX, avatarPhotoFocalY),
+              width: "100%",
+            }}
+            width={avatarPhotoWidth || undefined}
+          />
+        ) : initials(profile.stageName)}
+      </span>
+      {activeShift ? <span aria-hidden="true" data-working-now-indicator="">NOW</span> : null}
+    </span>
+  );
   const profileIdentity = (
     <div className="profile-titlebar-person">
-      <div
-        aria-label={`${profile.stageName} profile photo${activeShift ? ", working now" : ""}`}
-        className={`profile-titlebar-avatar${avatarPhoto ? " has-photo" : ""}`}
-        data-dancer-avatar=""
-        data-working-now={activeShift ? "true" : undefined}
-        role="img"
-      >
-        <span aria-hidden="true" data-dancer-avatar-border="">
-          {avatarPhoto ? (
-            <img
-              alt=""
-              decoding="async"
-              fetchPriority="high"
-              height={avatarPhotoHeight || undefined}
-              sizes="72px"
-              src={avatarPhoto}
-              srcSet={avatarPhotoSrcSet || undefined}
-              style={{
-                height: "100%",
-                objectFit: "cover",
-                objectPosition: imageFocalPointCss(avatarPhotoFocalX, avatarPhotoFocalY),
-                width: "100%",
-              }}
-              width={avatarPhotoWidth || undefined}
-            />
-          ) : initials(profile.stageName)}
-        </span>
-        {activeShift ? <span aria-hidden="true" data-working-now-indicator="">NOW</span> : null}
-      </div>
+      {!activeShift && profileAvatar}
       <div className="profile-titlebar-identity">
         <div className="dancer-identity-name">
           <h1>{profile.stageName}</h1>
@@ -164,7 +168,7 @@ export default function PublicDancerProfile({ profile, tvVideos, activeDeals = [
           rel={directionsHref ? "noopener noreferrer" : undefined}
           aria-label={directionsHref ? `Directions to ${activeShift.venueName}` : undefined}
         >
-          <span className="profile-live-state" id="profile-working-title">Working now</span>
+          <span className="profile-live-state" id="profile-working-title">{profileAvatar}Working now</span>
           <span className="profile-working-copy">
             <VenuePinIcon />
             <strong>{activeShift.venueName}</strong>
