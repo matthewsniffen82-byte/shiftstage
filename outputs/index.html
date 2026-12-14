@@ -43848,6 +43848,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
     let internalProfileActivity = {};
     const internalProfileMedia = new Map();
     let vipProfilePrefetch = null;
+    let publicProfilePrefetch = null;
 
     // Restore the saved accent after browser recoloring without changing the
     // shape of the pin, tab underline or Request button in this reusable frame.
@@ -43941,7 +43942,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       }
     }
 
-    async function internalProfileMediaUrl(kind, id, token, revision = "", width = 0) {
+    async function internalProfileMediaUrl(kind, id, token, revision = "", width = 0, priority = "auto") {
       if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) return "";
       const path = profileMediaPath(kind, id, width, internalVipVenueId, internalProfileTargetId);
       if (token) {
@@ -43957,7 +43958,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         const scope = internalProfileMediaController;
         const preview = vipProfilePrefetch?.accessToken === session.accessToken && vipProfilePrefetch.previews.get(path);
         if (preview) vipProfilePrefetch.previews.delete(path);
-        const fresh = () => fetchProfileBlob(path, session, scope.signal, kind === "avatar" ? "high" : "auto");
+        const fresh = () => fetchProfileBlob(path, session, scope.signal, priority);
         const download = preview ? preview.then(blob => {
           if (scope.signal.aborted || authSession?.accessToken !== session.accessToken) return null;
           return blob || fresh();
@@ -43968,6 +43969,36 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         internalProfileMedia.set(key, request);
       }
       return internalProfileMedia.get(key);
+    }
+
+    async function readPublicProfile(slug, signal) {
+      const response = await fetch(`/api/public/dancers/${encodeURIComponent(slug)}`, {
+        cache: "no-store", credentials: "same-origin", signal,
+      });
+      return response.ok ? response.json() : null;
+    }
+
+    function cancelPublicProfilePress() {
+      if (!publicProfilePrefetch) return;
+      window.clearTimeout(publicProfilePrefetch.timer);
+      publicProfilePrefetch.controller.abort();
+      publicProfilePrefetch = null;
+    }
+
+    // One short-lived read on a real press. Only a matching click can adopt it.
+    // Rendering, recording a view and loading media still require an open.
+    function preparePublicProfile(profileId, slug) {
+      if (internalProfileTargetId || window.navigator?.connection?.saveData
+        || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(profileId || "")
+        || typeof slug !== "string" || slug.length > 100 || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) return;
+      cancelPublicProfilePress();
+      const controller = new AbortController();
+      const request = readPublicProfile(slug, controller.signal).catch(() => {
+        if (publicProfilePrefetch?.controller === controller) cancelPublicProfilePress();
+        return null;
+      });
+      const timer = window.setTimeout(cancelPublicProfilePress, 1500);
+      publicProfilePrefetch = { profileId, slug, controller, request, timer };
     }
 
     // Customer cards use the same warm viewer, but only the public profile API
@@ -44012,13 +44043,16 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       internalVipVenueId = vipVenueId || "";
       internalVipRequest = nextVipRequest;
       const sequence = ++internalProfileLoadSequence;
+      const press = publicProfilePrefetch?.profileId === profileId && publicProfilePrefetch.slug === slug ? publicProfilePrefetch : null;
+      if (press) {
+        window.clearTimeout(press.timer);
+        publicProfilePrefetch = null;
+        internalProfileMediaController = press.controller;
+      } else cancelPublicProfilePress();
       const controller = internalProfileMediaController;
       const timeout = window.setTimeout(() => controller.abort(), 15000);
       try {
-        const response = await fetch(`/api/public/dancers/${encodeURIComponent(slug)}`, {
-          cache: "no-store", credentials: "same-origin", signal: controller.signal,
-        });
-        const payload = response.ok ? await response.json() : null;
+        const payload = await (press?.request || readPublicProfile(slug, controller.signal));
         if (sequence !== internalProfileLoadSequence) return;
         const source = payload?.profile;
         if (controller.signal.aborted || !payload?.ok || source?.id !== profileId || source.verified !== true) throw new Error("Profile unavailable.");
@@ -44067,9 +44101,9 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       }
     }
 
-    // VIP video tiles need only an authorized poster. Keep the full files
+    // Staff and VIP video tiles need only an authorized poster. Keep the full files
     // off the gallery's connection until a clip is actually selected.
-    async function prepareVipProfileVideos(viewed, clips, sequence) {
+    async function prepareSessionProfileVideos(viewed, clips, sequence) {
       const session = authSession;
       const current = () => sequence === internalProfileLoadSequence && authSession?.accessToken === session?.accessToken;
       const videos = clips.map(clip => ({
@@ -44088,8 +44122,9 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       const loadPoster = async () => {
         while (current() && next < posters.length) {
           const video = posters[next++];
-          video.posterUrl = await internalProfileMediaUrl("video-poster", video.id, "");
+          video.posterUrl = await internalProfileMediaUrl("video-poster", video.id, "", "", 0, "low");
           if (!current()) return;
+          internalProfileMediaIncomplete ||= !video.posterUrl;
           if (video.posterUrl && modalGallery.profileTvVideos?.includes(video)) {
             renderProfileMediaLibrary();
             window.requestAnimationFrame(observeProfileMediaSentinel);
@@ -44181,18 +44216,18 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         reviewStatus: "approved", isPrimary: photo.is_primary === true,
         isPinned: photo.is_pinned === true, sortOrder: photo.sort_order || 0, likeCount: photo.like_count || 0,
       });
+      const mainPhoto = source.photos.find(photo => photo.is_primary) || source.photos[0];
       const photoMedia = async photo => {
         // Reuse watermarked display variants instead of downloading full masters
         // for the main card and every thumbnail. Guest images remain streamable.
-        const result = photoDetails(photo, await internalProfileMediaUrl("photo", photo.id, token, "", 640));
+        const result = photoDetails(photo, await internalProfileMediaUrl("photo", photo.id, token, "", 640, photo === mainPhoto ? "high" : "auto"));
         result.imageSrcSet = token ? (await Promise.all([320, 640, 1280].map(async width =>
           `${await internalProfileMediaUrl("photo", photo.id, token, "", width)} ${width}w`))).join(", ") : "";
         return result;
       };
-      const mainPhoto = source.photos.find(photo => photo.is_primary) || source.photos[0];
       // The parent has already authorized this exact profile. Show its identity
       // immediately; even the main photo must not hold the viewer closed.
-      const avatarRequest = internalProfileMediaUrl("avatar", source.id, token, source.avatarRevision, 320);
+      const avatarRequest = internalProfileMediaUrl("avatar", source.id, token, source.avatarRevision, 320, "high");
       const primaryRequest = mainPhoto ? photoMedia(mainPhoto) : Promise.resolve(null);
       const previous = internalRosterProfile;
       const initialPhotoUrl = profileInitialPhotoUrl(source.initialPhotoUrl);
@@ -44347,10 +44382,10 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       ]).then(() => { photosLoading = false; publishPhotos(); });
       const imagesReady = Promise.all([avatarReady, photosReady]);
       let mediaReady;
-      if (viewed.vipProfile) {
-        mediaReady = Promise.all([imagesReady, prepareVipProfileVideos(viewed, source.videos, sequence)]);
+      if (!token) {
+        mediaReady = Promise.all([imagesReady, prepareSessionProfileVideos(viewed, source.videos, sequence)]);
       } else {
-        // Finish images before staff video downloads compete for the connection.
+        // Table guests get scoped playback URLs here, without downloading files.
         viewed.internalVideosRequest = imagesReady.then(() => sequence !== internalProfileLoadSequence ? [] : Promise.all(source.videos.map(async video => ({
           id: video.id, videoUrl: await internalProfileMediaUrl("video", video.id, token),
           posterUrl: video.has_poster ? await internalProfileMediaUrl("video-poster", video.id, token) : "",
@@ -44548,6 +44583,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
     }
 
     function closeInternalProfileFrame(notifyParent = true) {
+      cancelPublicProfilePress();
       vipProfilePrefetch?.controller.abort();
       vipProfilePrefetch = null;
       if (!internalProfileFrameId) return;
@@ -44638,6 +44674,14 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       });
       window.addEventListener("message", event => {
         if (event.origin !== window.location.origin || event.source !== window.parent) return;
+        if (event.data?.type === "mydancr:public-profile-prefetch" && internalProfileFrameId === "viewer") {
+          preparePublicProfile(event.data.profileId, event.data.slug);
+          return;
+        }
+        if (event.data?.type === "mydancr:public-profile-cancel") {
+          cancelPublicProfilePress();
+          return;
+        }
         if (event.data?.type === "mydancr:vip-profile-prefetch" && internalProfileFrameId === "viewer") {
           if (!internalProfileTargetId) void requestVipProfile(event.data.profileId, event.data.vipVenueId, event.data.previewPhotoIds).catch(() => {});
           return;

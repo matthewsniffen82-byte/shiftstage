@@ -2,14 +2,14 @@
 
 import { useLayoutEffect, useRef, useState } from "react";
 import profileActionFeedback from "@/public/profile-action-feedback";
-import { InternalFullProfile, type InternalProfile as Profile, type InternalRequestAction, type PublicProfileActions, type VipProfileRequestAction, type VipProfileIntent } from "./InternalFullProfile";
+import { InternalFullProfile, type InternalProfile as Profile, type InternalRequestAction, type PublicProfileActions, type VipProfileRequestAction, type ProfileIntent } from "./InternalFullProfile";
 import "./internal.css";
 import "../../public/profile-media-card-feed.css";
 import "../../public/dancer-profile-layout.css";
 import "../../public/dancer-profile-details.css";
 
 export type ProfileSelection = {
-  id: string; stageName: string; photoUrl?: string; sourceCard?: HTMLElement;
+  id: string; stageName: string; photoUrl?: string; sourceCard?: HTMLElement; sourceRect?: DOMRect;
   city?: string | null; venueName?: string | null; workingNow?: boolean;
   tableRequest?: Profile["tableRequest"]; rosterStatus?: Profile["rosterStatus"]; performanceScore?: Profile["performanceScore"];
 };
@@ -17,7 +17,7 @@ export type ProfileSelection = {
 const scorePeriods = { tonight: "Tonight", "7d": "7 days", "14d": "14 days", "30d": "30 days", all: "All time" };
 const tableStates = { pending: "New request", acknowledged: "Seen by staff", arrived: "Arrived at table", closed: "Request closed" };
 
-export function ClubProfileDialog({ prewarm = false, prefetchProfile, publicSlug, vipVenueId, publicActions, vipRequest, onVipRequest, loadingIdentity, profile, profileId = profile?.id || "", token, request, onRequest, onCancel, onReady, onError, onClose }: { prewarm?: boolean; prefetchProfile?: VipProfileIntent; publicSlug?: string; vipVenueId?: string; publicActions?: PublicProfileActions; vipRequest?: VipProfileRequestAction; onVipRequest?: () => void; loadingIdentity?: ProfileSelection | null; profile: Profile | null; profileId?: string; token?: string; request?: InternalRequestAction; onRequest?: () => void; onCancel?: () => void; onReady?: () => void; onError?: () => void; onClose: (reason?: "pending") => void }) {
+export function ClubProfileDialog({ prewarm = false, prefetchProfile, publicSlug, vipVenueId, publicActions, vipRequest, onVipRequest, loadingIdentity, profile, profileId = profile?.id || "", token, request, onRequest, onCancel, onReady, onError, onClose }: { prewarm?: boolean; prefetchProfile?: ProfileIntent; publicSlug?: string; vipVenueId?: string; publicActions?: PublicProfileActions; vipRequest?: VipProfileRequestAction; onVipRequest?: () => void; loadingIdentity?: ProfileSelection | null; profile: Profile | null; profileId?: string; token?: string; request?: InternalRequestAction; onRequest?: () => void; onCancel?: () => void; onReady?: () => void; onError?: () => void; onClose: (reason?: "pending") => void }) {
   const profileDialog = useRef<HTMLDialogElement>(null);
   const opening = useRef<Animation | undefined>(undefined);
   const lastDancer = useRef("");
@@ -31,6 +31,7 @@ export function ClubProfileDialog({ prewarm = false, prefetchProfile, publicSlug
   const initialPhoto = card?.photoUrl || selected?.initialPhotoUrl;
   const photo = initialPhoto === failedPhoto ? "" : initialPhoto;
   const sourceCard = card?.sourceCard;
+  const sourceRect = card?.sourceRect;
   const city = selected?.city || card?.city;
   const venueName = selected?.venueName || card?.venueName;
   const working = selected?.workingUntil !== undefined && !selected.summaryOnly
@@ -53,7 +54,11 @@ export function ClubProfileDialog({ prewarm = false, prefetchProfile, publicSlug
       if (dialog && !dialog.open) {
         // Expand the tapped photo before the first paint. The authorized viewer
         // takes over inside the same animation, even if it is ready mid-flight.
-        const origin = sourceCard?.isConnected ? sourceCard.getBoundingClientRect() : undefined;
+        // A row can be much wider than its portrait. A one-time activation
+        // link may also have disappeared in the same click that opened us.
+        const portrait = sourceCard?.isConnected ? sourceCard.querySelector?.("img:not([data-club-logo])")?.getBoundingClientRect?.() : null;
+        const origin = portrait?.width && portrait.height ? portrait
+          : sourceRect || (sourceCard?.isConnected ? sourceCard.getBoundingClientRect() : undefined);
         dialog.showModal();
         if (origin) opening.current = profileActionFeedback.profileTransition(dialog, origin);
       } else if (lastDancer.current && lastDancer.current !== profileId) {
@@ -68,7 +73,7 @@ export function ClubProfileDialog({ prewarm = false, prefetchProfile, publicSlug
     }
     lastDancer.current = profileId;
     if (shownId && !ready) setShownId("");
-  }, [profileId, ready, shownId, sourceCard]);
+  }, [profileId, ready, shownId, sourceCard, sourceRect]);
 
   const dismiss = () => onClose(ready ? undefined : "pending");
   return (

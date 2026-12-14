@@ -378,9 +378,9 @@ export default function DancerProfileWorkspace({
         <a href="#dancer-share" onClick={() => openProfileDisclosure("#dancer-share")}>Share profile</a>
         {isPublic && profile?.is_incognito !== true && profile?.slug ? (
           <a id="dancer-view-profile" ref={focusReturningProfileLink} className="dancer-profile-public-link"
-            href={dancerDashboardProfileHref(String(profile.slug), "profile")}
+            data-profile-id={String(profile.id || "")} href={dancerDashboardProfileHref(String(profile.slug), "profile")}
             onClick={event => {
-              if (event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
+              if (!event.defaultPrevented && event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
                 window.history.replaceState(window.history.state, "", `#${event.currentTarget.id}`);
               }
             }}>View profile <span aria-hidden="true">↗</span></a>

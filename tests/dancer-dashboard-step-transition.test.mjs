@@ -14,8 +14,9 @@ test("profile submission opens age verification and tap access waits for a confi
   assert.match(dashboardClient, /const previouslySubmitted = effectiveStatus === "pending_review" \|\| effectiveStatus === "approved"/);
   assert.match(dashboardClient, /const submitted = previouslySubmitted && !agreementReviewRequired/);
   assert.match(dashboardClient, /confirmedStatus !== "pending_review" && confirmedStatus !== "approved"/);
-  assert.match(dashboardClient, /onProfileChange\?\.\(data\.profile\)[\s\S]*?const nextStep = "dancer-onboarding-age"/);
-  assert.match(dashboardClient, /locked: !submitted \|\| !ageVerified/);
+  assert.match(dashboardClient, /onProfileChange\?\.\(data\.profile, receipt\)[\s\S]*?setEditing\(false\)/);
+  assert.match(dashboardClient, /const showClub = submitted && !editing && ageVerified/);
+  assert.match(dashboardClient, /id="dancer-onboarding-age" hidden=\{showClub\}/);
 });
 
 test("profile submission uses the server-authorized client and verifies the persisted transition", () => {
@@ -42,9 +43,9 @@ test("dashboard activation finalizes before the post-tap profile snapshot loads"
 
 test("successful NFC activation confirms the live profile and preserves a real notification", () => {
   assert.match(dashboardClient, /params\.get\("nfc"\) === "complete"/);
-  assert.match(dashboardClient, /Your MyDancr profile is active/);
-  assert.match(dashboardClient, /Approved through \$\{venueName\}/);
-  assert.match(dashboardClient, /View my profile/);
+  assert.match(dashboardClient, /id="dancer-activation-title">Your profile is live/);
+  assert.match(dashboardClient, /Approved through \{venueName\}/);
+  assert.match(dashboardClient, /data-profile-id=\{[^}]+\} href=\{dancerDashboardProfileHref\(slug, "overview"\)\} onClick=\{acknowledgeCompletion\}>View my profile/);
   assert.match(dashboardClient, /Go to dashboard/);
   assert.match(dashboardClient, /className="dancer-activation-confirmation" role="status" aria-live="polite"/);
   assert.match(dashboardClient, /url\.searchParams\.delete\("nfc"\)/);

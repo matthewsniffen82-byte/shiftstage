@@ -129,6 +129,18 @@ test('VIP queue actions accept only the active trusted frame and never close the
   assert.deepEqual(calls, ['add', 'remove']);
 });
 
+test('public presses use the public read even if the viewer becomes ready after the press', () => {
+  const f = fixture();
+  f.render({ profile: null, prefetchProfile: { id, slug: 'aria' }, onClose() {} });
+  f.send({ type: 'mydancr:internal-profile-ready' });
+  assert.equal(f.messages.at(-1).type, 'mydancr:public-profile-prefetch');
+  assert.equal(f.messages.at(-1).profileId, id);
+  assert.equal(f.messages.at(-1).slug, 'aria');
+  assert.equal(f.messages.at(-1).vipVenueId, undefined);
+  f.render({ profile: null, onClose() {} });
+  assert.ok(f.messages.some(message => message.type === 'mydancr:public-profile-cancel'));
+});
+
 test('VIP warmup retries when the frame is ready and carries the loaded grid image on open', () => {
   const f = fixture();
   const intent = { id, venueId: otherId, previewPhotoIds: ['photo'] };

@@ -20,6 +20,7 @@ import DancerAgeVerificationGate, { type DancerAgeVerification } from "./DancerA
 import { DancerAnalyticsPanel } from "./DancerAnalyticsPanel";
 import { DancerOnboardingCommand } from "./DancerProfileEditor";
 import DancerProfileWorkspace from "./DancerProfileWorkspace";
+import { DashboardProfileViewer } from "./CustomerProfileViewer";
 import { dancerDashboardProfileHref } from "@/src/lib/dancr/safe-return-path";
 import { useDancerClubMedia } from "./useDancerClubMedia";
 import { useDancerMediaClubSelection } from "./useDancerMediaClubSelection";
@@ -239,7 +240,11 @@ export function DancerPanel({
     <DashboardSection id="dancer-verification" title="Verification" description={verificationSummary} icon={<DancerDashboardIcon section="status" />} toggleAffordance="chevron"><DancerAgeVerificationGate onVerificationChange={reportIdentityVerification}><p>Age verification complete. No further action needed.</p></DancerAgeVerificationGate></DashboardSection>
     {accountContent}
   </>;
-  return <>
+  const publicPreview = isPublic && !isIncognito && profile?.id && profile.slug ? {
+    id: String(profile.id), stageName: persistedDancerStageName(profile), city: String(profile.city || ""),
+    photoUrl: photos.find(photo => photo.isPrimary && photo.status === "approved")?.imageUrl,
+  } : null;
+  return <DashboardProfileViewer owner={publicPreview}>
     <DancerActivationConfirmation affiliations={affiliations} isLive={isPublic && !isIncognito} nfc={nfc} profile={profile} />
     {!isApproved || agreementReviewRequired ? <>
       <DancerOnboardingCommand key={String(profile?.id)} agreementReviewRequired={agreementReviewRequired} effectiveStatus={effectiveStatus} onProfileChange={onProfileChange} profile={profile}
@@ -266,7 +271,7 @@ export function DancerPanel({
       results={<DancerAgeVerificationGate loadingLabel="Loading results…"><section className="dancer-daily-card" id="dancer-performance"><DancerAnalyticsPanel initialAnalytics={analytics} presenceKey={presenceKey} refreshKey={resultsRefreshKey} active={destination === "results"} /></section></DancerAgeVerificationGate>}
       account={accountTools}
     />}
-  </>;
+  </DashboardProfileViewer>;
 
 }
 
@@ -330,7 +335,7 @@ function DancerActivationConfirmation({
         <h2 id="dancer-activation-title">Your profile is live</h2>
         {venueName && <p>Approved through {venueName}.</p>}
         <div className="dancer-activation-actions">
-          {slug ? <Link href={dancerDashboardProfileHref(slug, "overview")} onClick={acknowledgeCompletion}>View my profile</Link> : null}
+          {slug ? <Link prefetch={false} data-profile-id={String(profile?.id || "")} href={dancerDashboardProfileHref(slug, "overview")} onClick={acknowledgeCompletion}>View my profile</Link> : null}
           <a href="#dancer-overview" onClick={goToDashboard}>Go to dashboard</a>
         </div>
       </div>
@@ -931,7 +936,7 @@ function DancerSharePanel({ profile }: { profile?: LoadState["profile"] }) {
               setStatus("");
               setShowQr(!showQr);
             }}>{showQr ? "Hide QR code" : "Show QR code"}</button>
-            <Link className="share-open-profile-button secondary-action" href={dancerDashboardProfileHref(slug, "sharing")}>
+            <Link className="share-open-profile-button secondary-action" prefetch={false} data-profile-id={String(profile?.id || "")} href={dancerDashboardProfileHref(slug, "sharing")}>
               Open profile
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" /></svg>
             </Link>

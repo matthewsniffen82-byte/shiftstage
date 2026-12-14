@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { DashboardProfileViewer } from "../../CustomerProfileViewer";
 import DancerTvStudio from "../../DancerTvStudio";
 import DancerAgeVerificationGate from "../../DancerAgeVerificationGate";
 import { DancerStudioHelp } from "../../../components/DashboardHelp";
@@ -20,7 +21,7 @@ export default function DancerMyDancrTvStudioPage() {
           <Link href={homeDiscoveryHref("tv")}>MyDancr TV</Link>
         </div>
       </nav>
-      <DancerAgeVerificationGate><DancerTvStudio /></DancerAgeVerificationGate>
+      <DancerAgeVerificationGate><DashboardProfileViewer><DancerTvStudio /></DashboardProfileViewer></DancerAgeVerificationGate>
       <style>{`
         .tv-studio-page-nav { position: relative; z-index: 2; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 18px clamp(14px, 4vw, 54px) 0; background: #050507; font-family: Inter, ui-sans-serif, system-ui, sans-serif; }
         .tv-studio-page-nav > a { color: #fff; font-weight: 700; text-decoration: none; }

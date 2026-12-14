@@ -36,6 +36,7 @@ function harness(file, props, { valid = true, save = async () => true, hash = ''
     useCallback: fn => fn,
   };
   const modules = {
+    "../components/dashboard-ui": { switchDashboardTab() {} },
     "../components/dashboard-help-scope": { useDashboardHelpArea() {}, DashboardHelpArea: 'HelpScope' },
     './dashboard-session': {setDancerMediaEditorVenue(){}},
     '@/src/lib/dancr/club-media-status': clubMedia,

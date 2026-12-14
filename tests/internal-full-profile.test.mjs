@@ -410,6 +410,46 @@ test('closing a customer profile aborts its request and ignores its late respons
   assert.equal(f.bridge.profile(), null);
 });
 
+test('a public press warms just one read which the matching click takes over', async () => {
+  let release;
+  const gate = new Promise(resolve => { release = resolve; });
+  const dancer = { id: id(1), slug: 'aria', stageName: 'Aria', city: 'Las Vegas', verified: true };
+  const f = fixture({ generic: true, publicPayload: { ok: true, profile: dancer }, mediaGate: () => gate });
+  f.context.preparePublicProfile(id(1), 'aria');
+  assert.equal(f.fetches.length, 1);
+  assert.equal(f.fetches[0].url, '/api/public/dancers/aria');
+  assert.equal(f.fetches[0].options.cache, 'no-store');
+  assert.equal(f.fetches[0].options.headers, undefined);
+  assert.deepEqual(f.opens, []);
+  const opening = f.bridge.openPublicProfileMessage(f.event({ data: {
+    type: 'mydancr:public-profile-open', profileId: id(1), slug: 'aria',
+  } }));
+  release(); await opening;
+  assert.equal(f.fetches.length, 1);
+  assert.deepEqual(f.opens, [id(1)]);
+  f.bridge.closeInternalProfileFrame();
+  assert.equal(f.fetches[0].options.signal.aborted, true);
+});
+
+test('cancelled presses, saving data and a different dancer never show a speculative profile', async () => {
+  const dancer = { id: id(2), slug: 'bea', stageName: 'Bea', city: 'Las Vegas', verified: true };
+  const f = fixture({ generic: true, publicPayload: { ok: true, profile: dancer } });
+  f.context.window.navigator = { connection: { saveData: true } };
+  f.context.preparePublicProfile(id(1), 'aria');
+  assert.equal(f.fetches.length, 0);
+  f.context.window.navigator.connection.saveData = false;
+  f.context.preparePublicProfile(id(1), 'aria');
+  f.context.cancelPublicProfilePress();
+  assert.equal(f.fetches[0].options.signal.aborted, true);
+  f.context.preparePublicProfile(id(1), 'aria');
+  await f.bridge.openPublicProfileMessage(f.event({ data: {
+    type: 'mydancr:public-profile-open', profileId: id(2), slug: 'bea',
+  } }));
+  assert.equal(f.fetches[1].options.signal.aborted, true);
+  assert.equal(f.fetches[2].url, '/api/public/dancers/bea');
+  assert.deepEqual(f.opens, [id(2)]);
+});
+
 test('even slow primary images cannot delay the authorized staff viewer or compete with videos', async () => {
   let release;
   const pending = new Promise(resolve => { release = resolve; });
@@ -419,9 +459,18 @@ test('even slow primary images cannot delay the authorized staff viewer or compe
   await new Promise(resolve => setImmediate(resolve));
   assert.deepEqual(f.opens, [profile.id]);
   assert.equal(f.bridge.profile().mainPhotoUrl, event.data.profile.initialPhotoUrl);
+  assert.equal(f.fetches.find(item => item.url.includes('/photo/' + id(2))).options.priority, 'high');
+  assert.equal(f.fetches.find(item => item.url.includes('/video-poster/')).options.priority, 'low');
   assert.ok(!f.fetches.some(item => item.url.startsWith('/api/internal/video/')));
   release(); await opening;
-  assert.ok(f.fetches.some(item => item.url.startsWith('/api/internal/video/')));
+  const videos = () => f.fetches.filter(item => item.url.startsWith('/api/internal/video/'));
+  assert.equal(videos().length, 0, 'only the poster is needed to browse the profile');
+  const clip = f.bridge.profile().internalVideos[0];
+  assert.equal(await clip.loadVideoUrl(), 'blob:protected-media');
+  assert.equal(await clip.loadVideoUrl(), 'blob:protected-media');
+  assert.equal(videos().length, 1, 'replaying reuses the authorized video');
+  f.bridge.closeInternalProfileFrame();
+  assert.equal(await clip.loadVideoUrl(), '', 'closed profiles cannot start private downloads');
 });
 
 test('a VIP request card without a public slug opens through the venue-authorized read', async () => {
@@ -840,10 +889,13 @@ test('slow gallery and video downloads do not delay showing the staff profile', 
   assert.equal(f.messages.at(-1)[0].type, 'mydancr:internal-profile-shown');
   assert.equal(f.messages.at(-1)[0].profileId, profile.id);
   assert.equal(f.bridge.profile().submittedPhotos.length, 1);
-  assert.equal(f.bridge.profile().internalVideos.length, 0);
+  assert.equal(f.bridge.profile().internalVideos.length, 1, 'clip metadata is available before its poster');
+  assert.equal(f.bridge.profile().internalVideos[0].posterUrl, '');
+  assert.equal(f.fetches.some(item => item.url.startsWith('/api/internal/video/')), false);
   release(); await opening;
   assert.equal(f.bridge.profile().submittedPhotos.length, 2);
   assert.equal(f.bridge.profile().internalVideos.length, 1);
+  assert.equal(f.bridge.profile().internalVideos[0].posterUrl, 'blob:protected-media');
   assert.equal(f.opens.length, 1, 'Appending media must not reopen the profile');
 });
 
@@ -926,6 +978,8 @@ test('the reusable viewer still requires its same-origin parent and a valid danc
 });
 test('staff media uses authenticated requests and blob URLs without exposing storage links', async () => {
   const f=fixture({staff:true}); await f.bridge.openInternalProfileMessage(f.event());
+  assert.equal(f.fetches.length,4);
+  assert.equal(await f.bridge.profile().internalVideos[0].loadVideoUrl(), 'blob:protected-media');
   assert.equal(f.fetches.length,5);
   assert.ok(f.fetches.every(item=>item.options.headers.authorization==='Bearer test-venue-session' && item.options.cache==='no-store'));
   assert.ok(f.fetches.every(item=>!item.url.includes('token=')));
@@ -938,9 +992,9 @@ test('videos without an approved poster retain playback without requesting a mis
   const f=fixture({staff:true}), event=f.event();
   event.data.profile={...profile,videos:profile.videos.map(video=>({...video,has_poster:false}))};
   await f.bridge.openInternalProfileMessage(event);
-  assert.equal(f.fetches.length,4);
+  assert.equal(f.fetches.length,3);
   assert.equal(f.bridge.profile().internalVideos[0].posterUrl,'');
-  assert.equal(f.bridge.profile().internalVideos[0].videoUrl,'blob:protected-media');
+  assert.equal(await f.bridge.profile().internalVideos[0].loadVideoUrl(),'blob:protected-media');
 });
 test('closing the shared viewer returns control to the roster and clears private context', async () => {
   const f=fixture(); await f.bridge.openInternalProfileMessage(f.event()); f.bridge.closeInternalProfileFrame();

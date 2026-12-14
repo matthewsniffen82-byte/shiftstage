@@ -136,6 +136,11 @@ for (const audience of ['VIP', 'customer dashboard', 'club dashboard', 'internal
     isConnected: true,
     getBoundingClientRect: () => ({ left: 20, top: 200, right: 140, bottom: 400, width: 120, height: 200 }),
   };
+  if (audience === 'VIP' || audience === 'customer dashboard') {
+    const portrait = { getBoundingClientRect: sourceCard.getBoundingClientRect };
+    sourceCard.querySelector = () => portrait;
+    sourceCard.getBoundingClientRect = () => assert.fail('a wide row must expand from its photo');
+  }
   const props = { profileId: 'one', prewarm: true, profile: null, onClose() {},
     loadingIdentity: { id: 'one', stageName: 'Demo Aria', photoUrl: 'https://example.invalid/aria.jpg', sourceCard,
       venueName: 'Example Club', city: 'Las Vegas', workingNow: true, rosterStatus: 'Affiliated',

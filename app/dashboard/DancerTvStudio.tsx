@@ -43,6 +43,7 @@ import "./dancer-upload-queue.css";
 
 type Workspace = {
   profile: {
+    id: string;
     stageName: string;
     slug: string;
   };
@@ -672,7 +673,7 @@ export default function DancerTvStudio({ embedded = false, uploadOnly = false, o
               {workspace?.profile ? (
                 <>
                   {" — "}
-                  <Link href={dancerDashboardProfileHref(workspace.profile.slug, "studio")}>
+                  <Link prefetch={false} data-profile-id={workspace.profile.id} data-profile-name={workspace.profile.stageName} href={dancerDashboardProfileHref(workspace.profile.slug, "studio")}>
                     {workspace.profile.stageName}
                   </Link>
                 </>

@@ -4,6 +4,7 @@ import { confirmDashboardAction } from "../components/dashboard-dialog";
 import StableVideo from "../components/StableVideo";
 
 import Link from "next/link";
+import { DashboardProfileViewer } from "../dashboard/CustomerProfileViewer";
 import { useEffect, useRef, useState } from "react";
 import { requestAdminJson } from "./admin-session";
 
@@ -232,7 +233,7 @@ export default function AdminTvPanel({ selectedVideo, onReviewed, onActionConfir
   const pendingCount = videos.filter((video) => video.status === "submitted").length;
 
   return (
-    <div className="admin-tv-panel">
+    <DashboardProfileViewer><div className="admin-tv-panel">
       <AdminTvPanelStyles />
       <div className="admin-tv-head" hidden={Boolean(selectedVideo)}>
         <div>
@@ -270,7 +271,7 @@ export default function AdminTvPanel({ selectedVideo, onReviewed, onActionConfir
               </small>
               <p>{video.clubReviewedAt ? "Club approved · MyDancr final review" : "Waiting for club review"}</p>
               {video.caption ? <p>Caption: {video.caption}</p> : null}
-              {video.dancer ? <Link href={`/dancers/${video.dancer.slug}`}>Open dancer profile</Link> : null}
+              {video.dancer ? <Link prefetch={false} data-profile-id={video.dancer.id} data-profile-name={video.dancer.stageName} data-profile-city={video.dancer.city} href={`/dancers/${video.dancer.slug}`}>Open dancer profile</Link> : null}
               {video.status === "submitted" ? (
                 <>
                   <p>Watch the full video with sound and check its caption against MyDancr guidelines before publishing.</p>
@@ -346,7 +347,7 @@ export default function AdminTvPanel({ selectedVideo, onReviewed, onActionConfir
           </div>
         ) : null}
       </div>
-    </div>
+    </div></DashboardProfileViewer>
   );
 }
 

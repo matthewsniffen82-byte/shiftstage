@@ -26,11 +26,12 @@ export type InternalProfile = {
 
 export type InternalRequestAction = { tableLabel: string; busy: boolean; confirmed?: boolean; message: string };
 export type VipProfileIntent = { id: string; venueId: string; previewPhotoIds?: string[] };
+export type ProfileIntent = VipProfileIntent | { id: string; slug: string };
 export type PublicProfileActions = { following: boolean; notificationsEnabled: boolean; going: boolean };
 export type VipProfileRequestAction = { added: boolean; disabled: boolean; message: string };
 
 /** Host the actual discovery profile viewer; the parent retains roster authorization/polling. */
-export function InternalFullProfile({ hidden = false, initialPhotoUrl, prefetchProfile, publicSlug, vipVenueId, publicActions, vipRequest, onVipRequest, profile, profileId = profile?.id || "", token, request, onRequest, onCancel, onReady, onError, onClose }: { hidden?: boolean; initialPhotoUrl?: string; prefetchProfile?: VipProfileIntent; publicSlug?: string; vipVenueId?: string; publicActions?: PublicProfileActions; vipRequest?: VipProfileRequestAction; onVipRequest?: () => void; profile: InternalProfile | null; profileId?: string; token?: string; request?: InternalRequestAction; onRequest?: () => void; onCancel?: () => void; onReady?: () => void; onError?: () => void; onClose: () => void }) {
+export function InternalFullProfile({ hidden = false, initialPhotoUrl, prefetchProfile, publicSlug, vipVenueId, publicActions, vipRequest, onVipRequest, profile, profileId = profile?.id || "", token, request, onRequest, onCancel, onReady, onError, onClose }: { hidden?: boolean; initialPhotoUrl?: string; prefetchProfile?: ProfileIntent; publicSlug?: string; vipVenueId?: string; publicActions?: PublicProfileActions; vipRequest?: VipProfileRequestAction; onVipRequest?: () => void; profile: InternalProfile | null; profileId?: string; token?: string; request?: InternalRequestAction; onRequest?: () => void; onCancel?: () => void; onReady?: () => void; onError?: () => void; onClose: () => void }) {
   const frame = useRef<HTMLIFrameElement>(null);
   const latest = useRef({ profileId, profile, initialPhotoUrl, prefetchProfile, token, request, vipRequest, onVipRequest, onRequest, onCancel, onReady, onError, onClose });
   latest.current = { profileId, profile, initialPhotoUrl, prefetchProfile, token, request, vipRequest, onVipRequest, onRequest, onCancel, onReady, onError, onClose };
@@ -41,7 +42,7 @@ export function InternalFullProfile({ hidden = false, initialPhotoUrl, prefetchP
     }
     if (publicSlug || vipVenueId) {
       const intent = latest.current.prefetchProfile;
-      const previewPhotoIds = intent?.id === profileId && intent.venueId === vipVenueId ? intent.previewPhotoIds : undefined;
+      const previewPhotoIds = intent?.id === profileId && "venueId" in intent && intent.venueId === vipVenueId ? intent.previewPhotoIds : undefined;
       frame.current?.contentWindow?.postMessage({ type: "mydancr:public-profile-open", profileId, slug: publicSlug, vipVenueId, previewPhotoIds, initialPhotoUrl: latest.current.initialPhotoUrl, actions: publicActions, vipRequest: latest.current.vipRequest }, window.location.origin);
       return;
     }
@@ -52,9 +53,21 @@ export function InternalFullProfile({ hidden = false, initialPhotoUrl, prefetchP
   }, [profileId, publicSlug, vipVenueId, publicActions]);
   const prefetch = useCallback(() => {
     const intent = latest.current.prefetchProfile;
-    if (intent) frame.current?.contentWindow?.postMessage({ type: "mydancr:vip-profile-prefetch", profileId: intent.id, vipVenueId: intent.venueId, previewPhotoIds: intent.previewPhotoIds }, window.location.origin);
+    if (!intent) return;
+    if ("slug" in intent) {
+      frame.current?.contentWindow?.postMessage({ type: "mydancr:public-profile-prefetch", profileId: intent.id, slug: intent.slug }, window.location.origin);
+      return;
+    }
+    frame.current?.contentWindow?.postMessage({ type: "mydancr:vip-profile-prefetch", profileId: intent.id, vipVenueId: intent.venueId, previewPhotoIds: intent.previewPhotoIds }, window.location.origin);
   }, []);
-  useEffect(() => { prefetch(); }, [prefetchProfile, prefetch]);
+  useEffect(() => {
+    prefetch();
+    if (!prefetchProfile || !("slug" in prefetchProfile)) return;
+    const viewer = frame.current?.contentWindow;
+    return () => {
+      if (!latest.current.profileId) viewer?.postMessage({ type: "mydancr:public-profile-cancel" }, window.location.origin);
+    };
+  }, [prefetchProfile, prefetch]);
   useEffect(() => {
     const timer = profileId ? window.setTimeout(() => { if (latest.current.profileId === profileId) latest.current.onError?.(); }, 20000) : undefined;
     const receive = (event: MessageEvent) => {
@@ -94,7 +107,10 @@ export function InternalFullProfile({ hidden = false, initialPhotoUrl, prefetchP
     window.addEventListener("message", receive);
     return () => { window.clearTimeout(timer); window.removeEventListener("message", receive); };
   }, [profileId, publicSlug, vipVenueId, send, prefetch]);
-  useEffect(() => { send(); }, [profile, token, request, vipRequest, send]);
+  // Polling and clock ticks can recreate action objects while a portrait is opening.
+  // Only post a new viewer message when the displayed action actually changes.
+  useEffect(() => { send(); }, [profile, token, request?.tableLabel, request?.busy, request?.confirmed, request?.message,
+    vipRequest?.added, vipRequest?.disabled, vipRequest?.message, send]);
   return <iframe style={hidden ? { visibility: "hidden" } : undefined} ref={frame} className="ir-full-profile-frame" title={profile ? `${profile.stage_name}’s full profile` : "Dancer profile"}
     src="/internal/profile-viewer?internal_profile=viewer" referrerPolicy="no-referrer" allow="autoplay; fullscreen" />;
 }

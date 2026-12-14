@@ -55,6 +55,36 @@ test("all customer cards use one warm viewer and keep the dashboard mounted", ()
   assert.equal(f.render().props.children[0].props.children, f.children);
 });
 
+test("dashboard public links animate in place from a disappearing activation link", () => {
+  const owner = { id, stageName: "Star", city: "Miami", photoUrl: "https://example.invalid/main.jpg" };
+  const f = fixture({ owner });
+  f.link.href = "https://example.invalid/dancers/star?return_to=%2Fdashboard%2Fdancer";
+  f.link.querySelector = () => null;
+  f.link.closest = () => null;
+  const rect = { left: 12, top: 30, width: 70, height: 48 };
+  f.link.getBoundingClientRect = () => rect;
+  const controls = () => f.render().props.children[0].props;
+  const viewer = () => f.render().props.children[2].props;
+  controls().onPointerDownCapture(f.event({ isPrimary: true, ctrlKey: true }));
+  assert.equal(viewer().prefetchProfile, undefined);
+  controls().onPointerDownCapture(f.event({ isPrimary: true }));
+  assert.equal(viewer().prefetchProfile.slug, "star");
+  assert.equal(viewer().profileId, "");
+  controls().onPointerCancelCapture();
+  assert.equal(viewer().prefetchProfile, undefined);
+  controls().onPointerDownCapture(f.event({ isPrimary: true }));
+  const click = f.event();
+  controls().onClickCapture(click);
+  assert.equal(click.defaultPrevented, true);
+  assert.equal(viewer().prefetchProfile, undefined);
+  assert.equal(viewer().publicSlug, "star");
+  assert.equal(viewer().loadingIdentity.photoUrl, owner.photoUrl);
+  assert.equal(viewer().loadingIdentity.sourceRect, rect);
+  assert.equal(viewer().loadingIdentity.city, "Miami");
+  viewer().onClose();
+  assert.equal(viewer().profileId, "");
+});
+
 test("the plan's text link opens from its matching portrait, just like the photo link", () => {
   const f = fixture();
   const portrait = {};

@@ -740,6 +740,7 @@ export async function getDancerMyDancrTvWorkspace(admin: AdminClient, userId: st
 
   return {
     profile: {
+      id: dancer.id,
       stageName: dancer.stage_name,
       slug: dancer.slug,
     },
