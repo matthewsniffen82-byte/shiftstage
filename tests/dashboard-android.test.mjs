@@ -304,11 +304,27 @@ test("dimmed VIP sign-in matches the regular sign-in surface and keeps recovery 
   assert.match(paint.toString(), /--dancr-color-text-secondary: rgb\(255 255 255 \/ 76%\)/);
   assert.doesNotMatch(paint.toString(), /--dancr-color-success:/);
   const vip = postcss.parse(read("app/vip/vip-premium.css"));
-  const button = vip.nodes.find(rule => rule.selector === ".vip-auth-shell .vip-auth-help .vip-text-button");
+  const button = vip.nodes.find(rule => rule.selectors?.includes(".vip-auth-shell .vip-auth-help .vip-text-button"));
+  assert.ok(button.selectors.includes(".vip-auth-shell .vip-email-step .vip-text-button"));
   const props = Object.fromEntries(button.nodes.map(node => [node.prop, node.value]));
   assert.equal(props["justify-content"], "center");
   assert.equal(props["text-align"], "center");
   assert.equal(props["min-height"], "44px");
+});
+
+test("VIP email confirmation preserves the light violet envelope, wraps long addresses and fills both action rows", () => {
+  const vip = postcss.parse(read("app/vip/vip-premium.css"));
+  const value = (selector, property) => vip.nodes.find(rule => rule.selectors?.includes(selector))
+    .nodes.find(node => node.prop === property).value;
+  assert.equal(value(".vip-email-mark", "color"), "var(--dancr-color-section-label)");
+  const android = vip.nodes.find(rule => rule.params === "screen and (forced-colors: none)" &&
+    rule.nodes.some(child => child.selector?.endsWith(" .vip-email-mark")));
+  const icon = android.nodes.find(rule => rule.selector?.endsWith(" .vip-email-mark"));
+  assert.match(icon.selector, /\[data-android-dimmed\].*\.is-samsung-browser/);
+  assert.equal(icon.nodes.find(node => node.prop === "filter").value, 'url("#profile-label-violet")');
+  assert.equal(value(".vip-email-address", "display"), "block");
+  assert.equal(value(".vip-email-address", "overflow-wrap"), "anywhere");
+  assert.equal(value(".vip-email-step > button:not(.vip-text-button)", "width"), "100%");
 });
 
 test("dimmed sign-in uses the standard surface color and leaves the active tab alone", async () => {

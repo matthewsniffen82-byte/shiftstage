@@ -113,12 +113,22 @@ body.dancr-button-system #vip-dashboard .vip-dancer-follow[aria-busy=true] { opa
 .vip-avatar img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .vip-account-choice, .vip-email-step, .vip-password-setup { display: grid; gap: var(--dancr-action-gap); }
 .vip-password-setup .vip-primary { display: flex; align-items: center; justify-content: center; min-height: 48px; text-decoration: none; }
-.vip-account-choice .vip-primary, .vip-email-step > .vip-primary { width: 100%; min-height: 48px; }
-.vip-email-step strong { overflow-wrap: anywhere; }
-.vip-email-mark { color: var(--vip-gold); font-size: 30px; line-height: 1; }
-.vip-email-step .vip-actions { gap: 8px; }
+.vip-account-choice .vip-primary, .vip-email-step > button:not(.vip-text-button) { width: 100%; min-height: 48px; }
+.vip-email-step { grid-template-columns: minmax(0, 1fr); }
+.vip-email-step h2 { display: flex; align-items: center; gap: var(--dancr-action-gap); }
+.vip-email-mark { flex: none; color: var(--dancr-color-section-label); }
+@media screen and (forced-colors: none) {
+  html:is([data-android-dimmed], .is-samsung-browser) .vip-email-mark { filter: url("#profile-label-violet"); }
+}
+.vip-email-address {
+  display: block;
+  margin-top: 4px;
+  color: var(--dancr-color-text-primary);
+  overflow-wrap: anywhere;
+}
 .vip-auth-help { display: grid; gap: 6px; margin-top: 14px; }
-.vip-auth-shell .vip-auth-help .vip-text-button {
+.vip-auth-shell .vip-auth-help .vip-text-button,
+.vip-auth-shell .vip-email-step .vip-text-button {
   --dancr-action-outline: transparent;
   display: flex;
   align-items: center;

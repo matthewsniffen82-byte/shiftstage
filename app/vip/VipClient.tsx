@@ -168,12 +168,25 @@ export default function VipClient({ token = "", initialVenueId = "" }: { token?:
       {inviteError && <p>Open the latest link from your club. If it has expired, ask the club for a new invitation.</p>}
       <Link href="/vip">Go to VIP sign in</Link></section>
     : !session?.accessToken && emailStep ? <section className="vip-entry-content vip-email-step" aria-labelledby="vip-email-heading">
-      <span className="vip-email-mark" aria-hidden="true">✉</span><h2 id="vip-email-heading">Check your email</h2>
-      <p>{emailStep === "signup" ? "If this email matches your invitation, a confirmation link is on the way to" : "If you have a MyDancr account, a reset link is on the way to"} <strong>{email}</strong>.</p>
-      {emailStep === "signup" && <p>Tap Confirm email in the latest message, then follow the steps to activate VIP access.</p>}
-      <small>{token && emailStep !== "reset_password" ? invitation?.expiresAt ? `Your invitation expires ${new Date(invitation.expiresAt).toLocaleDateString()}. Resending doesn’t extend the deadline.` : "Your invitation stays available until VIP access is activated, unless the club revokes or replaces it. Use the latest email link to continue." : "After choosing a new password, you’ll return here to finish VIP access."} Check your spam folder too.</small>
+      <h2 id="vip-email-heading">
+        <svg className="vip-email-mark" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <rect x="2" y="4.5" width="20" height="15" rx="3" />
+          <path d="m3 7 9 6.5L21 7" />
+        </svg>
+        Check your email
+      </h2>
+      <p>
+        {emailStep === "signup" ? "If this address matches your invitation, we’ll send a confirmation link to" : "If you have a MyDancr account, we’ll send a reset link to"}{" "}
+        <strong className="vip-email-address" dir="ltr">{email}</strong>
+      </p>
+      {emailStep === "signup" ? <>
+        <p>Tap <strong>Confirm email</strong> in the latest message to finish setting up your VIP account.</p>
+        {invitation?.expiresAt && <small>Your invitation expires {new Date(invitation.expiresAt).toLocaleDateString()}. Resending doesn’t extend the deadline.</small>}
+      </> : <p>After choosing a new password, you’ll return here to finish VIP access.</p>}
+      <small>Didn’t receive it? Check your spam folder.</small>
       <button type="button" className="vip-primary" disabled={busy || resendSeconds > 0} onClick={resendEmail}>{busy ? "Sending…" : resendSeconds ? `Resend email in ${resendSeconds}s` : "Resend email"}</button>
-      <div className="vip-actions"><button type="button" disabled={busy} onClick={() => chooseMode("login")}>I already have a password</button><button type="button" disabled={busy} onClick={() => { setEmail(""); chooseMode(emailStep); }}>Use a different email</button></div>
+      <button type="button" data-dancr-action="secondary" disabled={busy} onClick={() => chooseMode("login")}>Sign in instead</button>
+      <button type="button" className="vip-text-button" data-dancr-action="tertiary" disabled={busy} onClick={() => { setEmail(""); chooseMode(emailStep); }}>Use a different email</button>
     </section>
     : !session?.accessToken && invitation && mode === "choose" ? <section className="vip-entry-content vip-account-choice">
       <h2>Get VIP access</h2>

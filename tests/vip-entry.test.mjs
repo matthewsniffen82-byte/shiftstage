@@ -164,12 +164,24 @@ test('a fresh invitation uses email verification instead of repeating password s
   ui.nodes().find(n => n.type === 'input' && n.props.type === 'email').props.onChange({ target: { value: guest.email } });
   ui.nodes().find(n => n.props.type === 'checkbox').props.onChange({ target: { checked: true } }); ui.render();
   ui.nodes().find(n => n.type === 'form').props.onSubmit({ preventDefault() {} }); await ui.settle();
-  assert.match(ui.html(), /Check your email/); assert.match(ui.html(), /Use the latest email link to continue/);
+  assert.match(ui.html(), /Check your email/);
+  assert.match(ui.html(), /If this address matches your invitation/);
+  assert.equal(ui.nodes().find(n => n.props.className === 'vip-email-address').props.children, guest.email);
+  assert.ok(ui.nodes().some(n => n.type === 'svg' && n.props.className === 'vip-email-mark' && n.props['aria-hidden'] === 'true'));
+  assert.match(ui.html(), /Tap <strong>Confirm email<\/strong> in the latest message/);
+  assert.match(ui.html(), /Didn’t receive it\? Check your spam folder/);
+  assert.doesNotMatch(ui.html(), /Your invitation stays available|Your invitation expires/);
   assert.doesNotMatch(ui.html(), /Sign in to continue|Unable to authenticate|Already chose a password/);
   assert.equal(ui.calls.filter(c => c.url === '/api/auth').length, 0);
   assert.equal(ui.calls.filter(c => c.url === '/api/vip/confirmation').length, 1);
   assert.equal(ui.navigations.length, 0);
   assert.match(ui.html(), /You’re invited to <span class="vip-invited-club">Velvet Room<\/span>/);
+  const changeEmail = ui.nodes().find(n => n.props.children === 'Use a different email');
+  assert.equal(changeEmail.props['data-dancr-action'], 'tertiary');
+  changeEmail.props.onClick(); ui.render();
+  assert.equal(ui.nodes().find(n => n.props.type === 'email').props.value, '');
+  assert.equal(ui.nodes().find(n => n.props.type === 'checkbox').props.checked, false);
+  assert.match(ui.html(), /Send confirmation link/);
   ui.close();
 });
 
@@ -284,7 +296,13 @@ test('VIP password recovery asks only for email and uses the password-reset call
   assert.equal(body.mode, 'reset_password'); assert.equal(body.role, 'customer'); assert.equal(body.email, guest.email);
   const callback = new URL(body.emailRedirectTo);
   assert.equal(callback.searchParams.get('type'), 'recovery'); assert.equal(callback.searchParams.get('return_to'), '/account/reset-password');
-  assert.match(ui.html(), /Check your email/); assert.equal(callback.searchParams.get("vip_return_to"), "/vip/invite/private-invitation"); ui.close();
+  assert.match(ui.html(), /Check your email/); assert.equal(callback.searchParams.get("vip_return_to"), "/vip/invite/private-invitation");
+  assert.match(ui.html(), /send a reset link/);
+  assert.doesNotMatch(ui.html(), /Confirm email|Your invitation expires/);
+  ui.nodes().find(n => n.props.children === 'Use a different email').props.onClick(); ui.render();
+  assert.match(ui.html(), /Send reset link/);
+  assert.equal(ui.nodes().find(n => n.props.type === 'email').props.value, '');
+  ui.close();
 });
 
 test('the lounge shortcut requires confirmed access and disappears after revocation or a failed refresh', async () => {
@@ -322,6 +340,9 @@ test('signup shows a dedicated verification step and throttles repeated setup li
   const requests = ui.calls.filter(c => c.url === '/api/vip/confirmation'); assert.equal(requests.length, 2);
   const body = JSON.parse(requests[1].options.body);
   assert.deepEqual(body, { token, email: guest.email, action: 'start', userTermsAccepted: true, userTermsVersion: userTerms.USER_TERMS_VERSION }); assert.equal(resend().props.disabled, true);
-  ui.nodes().find(n => n.props.children === 'I already have a password').props.onClick(); ui.render();
+  const signIn = ui.nodes().find(n => n.props.children === 'Sign in instead');
+  assert.equal(signIn.props['data-dancr-action'], 'secondary');
+  signIn.props.onClick(); ui.render();
+  assert.equal(ui.nodes().find(n => n.props.type === 'email').props.value, guest.email);
   assert.equal(ui.nodes().find(n => n.type === 'password-field').props.value, ''); ui.close();
 });
