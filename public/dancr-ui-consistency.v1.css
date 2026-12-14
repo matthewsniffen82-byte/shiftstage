@@ -1541,6 +1541,9 @@ html body.dancr-button-system > .app main.stack > .hero.reference-hero.uploaded-
 
 /* City stays visible; the existing filter toggle reveals the advanced controls. */
 html body.dancr-button-system > .app main.stack > .home-discovery-controls {
+  --discovery-control-radius: 10px;
+  --city-picker-inset: 12px;
+  --city-picker-label-gap: 7px;
   grid-template-columns: minmax(0, 1fr) auto !important;
   align-items: center !important;
   gap: 4px 8px !important;
@@ -1565,15 +1568,15 @@ html body.dancr-button-system > .app main.stack > .home-discovery-controls :is(#
   height: 44px !important;
   min-height: 44px !important;
   max-height: 44px !important;
-  border-radius: 10px !important;
+  border-radius: var(--discovery-control-radius) !important;
   font-size: 14px !important;
   font-weight: 600 !important;
   line-height: 18px !important;
 }
 html body.dancr-button-system > .app main.stack > .home-discovery-controls #citySelectButton {
   grid-template-columns: 18px minmax(0, 1fr) 12px !important;
-  gap: 7px !important;
-  padding: 0 12px !important;
+  gap: var(--city-picker-label-gap) !important;
+  padding: 0 var(--city-picker-inset) !important;
   color: #fff !important;
 }
 html body.dancr-button-system > .app main.stack > .home-discovery-controls #citySelectButton > .city-picker-trigger-icon,
@@ -3916,6 +3919,11 @@ body.dancr-button-system :is(
     padding: 10px 12px !important;
     border-radius: 0 !important;
   }
+  #citySelectOptions .city-picker-option {
+    /* Account for the panel's 1px border so the check aligns with the pin. */
+    padding-inline-start: calc(var(--city-picker-inset) - 1px) !important;
+    column-gap: var(--city-picker-label-gap) !important;
+  }
   .discovery-option-check {
     display: block;
     width: 18px;
@@ -3952,6 +3960,9 @@ body.dancr-button-system :is(
       background: var(--dancr-color-surface-card) !important;
       border: 1px solid rgb(255 255 255 / 13%) !important;
       border-radius: 14px !important;
+    }
+    #citySelectPanel.is-open {
+      border-radius: var(--discovery-control-radius) !important;
     }
     :is(#homeAdvancedFilters .field > label, .dancer-venue-picker-label) {
       color: var(--dancr-color-section-label) !important;
