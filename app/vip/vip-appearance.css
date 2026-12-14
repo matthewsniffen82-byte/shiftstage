@@ -26,6 +26,16 @@
     white-space: nowrap;
   }
   .vip-dashboard-footer > small { text-wrap: balance; }
+  /* Give the semibold My dancers label room without moving the icon on selection. */
+  @media (max-width: 375px) {
+    .vip-dashboard-nav > button[aria-controls="vip-panel-plan"] {
+      padding-inline: 0 !important;
+      letter-spacing: -.025em !important;
+    }
+  }
+  @media (max-width: 349px) {
+    .vip-dashboard-nav > button { font-size: 12px !important; }
+  }
   @media (max-width: 600px) {
     .vip-dashboard-footer {
       flex-direction: column;
