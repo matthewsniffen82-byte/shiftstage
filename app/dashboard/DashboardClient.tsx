@@ -23,7 +23,7 @@ import CustomerAccountPanel from "./CustomerAccountPanel";
 import { loadCustomerDashboard } from "./customer-dashboard-loader";
 import { loadDancerDashboard } from "./dancer-dashboard-loader";
 import { DEVICE_SAVED_DEALS_KEY, DEVICE_SAVED_DEALS_CHANGED_EVENT, mergeCustomerSavedClubDeals, readDeviceSavedClubDeals, type DeviceSavedClubDeal } from "@/src/lib/dancr/customer-device-deals";
-import { DASHBOARD_SESSION_KEY as SESSION_KEY, DashboardDataRequestError, dashboardLoadErrorMessage, persistDashboardSession, readSession, requestAccountJson, requestDashboardJson, requestOptionalDashboardJson, requestVenueDashboardJson, storedSessionAccount, storedSessionIsFresh, type DashboardSessionAccount } from "./dashboard-session";
+import { DASHBOARD_SESSION_KEY as SESSION_KEY, DashboardDataRequestError, dashboardLoadErrorMessage, persistDashboardSession, readSession, redirectVipFromGuestDashboard, requestAccountJson, requestDashboardJson, requestOptionalDashboardJson, requestVenueDashboardJson, storedSessionAccount, storedSessionIsFresh, type DashboardSessionAccount } from "./dashboard-session";
 import type { CustomerView } from "./customer-dashboard-view";
 import type { DashboardRole, CustomerDashboardSection, LoadState, CustomerSavedState } from "./dashboard-types";
 import { dashboardName, SupportInboxPanel, DashboardLoadingState, InfoPanel, DashboardSection, NotificationPanel, AccountControlsPanel, AccountSummaryPanel } from "./DashboardShared";
@@ -157,9 +157,10 @@ export default function DashboardClient({
         return;
       }
 
+      if (role === "customer" && redirectVipFromGuestDashboard()) return;
       const cachedAccount = storedSessionAccount(session);
       warmDashboardRoleTools(role);
-      if (cachedAccount) {
+      if (cachedAccount && role !== "customer") {
         setState((current) => ({ ...current, account: cachedAccount }));
       }
 
@@ -170,10 +171,18 @@ export default function DashboardClient({
             if (panel === "redirect") {
               window.location.replace(data);
             } else if (panel === "account") {
+              const current = readSession();
+              if (redirectVipFromGuestDashboard()) { controller.abort(); return; }
+              if (!current?.accessToken || data?.role !== "customer" || !data.id || current.account?.id !== data.id) {
+                controller.abort();
+                setState({ error: "Sign in to open this dashboard.", signInRequired: true });
+                setIsLoading(false);
+                return;
+              }
               setState((current) => ({ ...current, account: data, accountError: undefined }));
               setIsLoading(false);
             } else if (panel === "accountError") {
-              setState((current) => ({ ...current, accountError: data }));
+              setState({ error: data });
               setIsLoading(false);
             } else if (panel === "saved" || panel === "savedError") {
               setState((current) => ({ ...current, ...(panel === "saved" ? { savedError: undefined } : {}), [panel]: data }));
@@ -295,8 +304,15 @@ export default function DashboardClient({
     const leaveDeletedSessionDashboard = () => {
       const currentSession = readSession();
       if (!currentSession?.accessToken) {
-        if (!signedOutEntry) window.location.replace("/");
-      } else if (signedOutEntry || currentSession.account?.id !== initialAccountId) window.location.reload();
+        if (signedOutEntry) return;
+        if (role === "customer") setIsLoading(true);
+        window.location.replace("/");
+      } else if (signedOutEntry || currentSession.account?.id !== initialAccountId || currentSession.account?.role !== initialSession?.account?.role) {
+        if (role === "customer") setIsLoading(true);
+        window.location.reload();
+      } else if (role === "customer" && currentSession.vipNavigation !== undefined && !initialSession?.vipNavigation && redirectVipFromGuestDashboard()) {
+        setIsLoading(true);
+      }
     };
     const handleSessionStorage = (event: StorageEvent) => {
       if (event.key === SESSION_KEY || event.key === null) leaveDeletedSessionDashboard();
@@ -444,6 +460,19 @@ export default function DashboardClient({
     if (role === "venue") return "Club dashboard";
     return "My Night";
   }, [role]);
+
+  // Don't render the Guest identity, tabs or saved activity from a cached session.
+  if (role === "customer" && (isLoading || state.error || state.signInRequired || state.account?.role !== "customer" || !state.account.id)) {
+    return <main className="dashboard-shell" aria-busy={isLoading}>
+      <DashboardStyles />
+      {isLoading ? <p role="status">Checking your account…</p> : <section className="dashboard-identity-header">
+        <DashboardCloseButton label="Back to MyDancr" fallbackHref={homeDiscoveryHref("tonight")} />
+        <p role="alert">{state.error || "Sign in to open this dashboard."}</p>
+        {state.signInRequired ? <DashboardSignInRecovery role={role} onSignedIn={retryDashboard} />
+          : <button className="dashboard-retry" type="button" onClick={retryDashboard}>Try again</button>}
+      </section>}
+    </main>;
+  }
 
   const accountDisplayName = String(state.account?.displayName || "").trim();
   const profileDisplayName = String((role === "venue" ? state.profile?.name : dashboardName(state.profile, role)) || "").trim();

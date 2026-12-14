@@ -27,13 +27,18 @@ export async function loadCustomerDashboard(
       update("redirect", accountRole === "admin" ? "/admin" : `/dashboard/${accountRole}`);
       return;
     }
+    if (accountRole !== "customer" || !account.account.id) {
+      update("accountError", "We couldn't verify your account. Please try again.");
+      return;
+    }
     update("account", account.account);
   } catch (error) {
     if (signal.aborted || (error instanceof DashboardDataRequestError && [401, 403, 404].includes(error.status))) throw error;
-    // A slow account lookup does not invalidate the stored session. Each panel
-    // still verifies its credentials on the server before returning private data.
+    // Preserve the session for retry, but wait for a verified Guest before loading panels.
     update("accountError", "We couldn't refresh your account right now. Please try again.");
+    return;
   }
+  if (signal.aborted) return;
 
   const optional = async (path: string, panel: CustomerPanel, key: string) => {
     const data = await requestOptionalDashboardJson(path, {}, { signal, timeoutMs: 8000 });

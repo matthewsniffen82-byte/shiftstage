@@ -28,7 +28,7 @@ test("customer alert preferences use independent auto-saving switches under Aler
     assert.doesNotMatch(panel, new RegExp(removed));
     assert.doesNotMatch(liveShell, new RegExp(removed));
   }
-  assert.match(liveShell, /href="\/dashboard\/customer#customer-alerts">Manage notification preferences/);
+  assert.match(liveShell, /settings.href = customerNotificationPreferencesHref\(\);\s*settings.textContent = "Manage notification preferences"/);
   assert.doesNotMatch(liveShell, /One switch controls/);
 });
 

@@ -56923,7 +56923,10 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         hint.textContent = `Follow to get notified when ${profile.name} is working.`;
         return;
       }
-      hint.innerHTML = '<a href="/dashboard/customer#customer-alerts">Enable notifications</a>';
+      const settings = document.createElement("a");
+      settings.href = customerNotificationPreferencesHref();
+      settings.textContent = "Enable notifications";
+      hint.replaceChildren(settings);
       try {
         const moduleUrl = document.querySelector("script[data-device-module]")?.dataset.deviceModule;
         if (!moduleUrl) return;
@@ -58728,6 +58731,13 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       return typeof returnTo === "string" && (returnTo === "/vip" || /^\/vip\/invite\/vip_[A-Za-z0-9_-]{48}$/.test(returnTo)) ? returnTo : "";
     }
 
+    function customerNotificationPreferencesHref() {
+      const vip = vipDashboardHref();
+      if (!vip) return "/dashboard/customer#customer-notification-preferences";
+      // Preserve the selected club without copying an invitation into a settings link.
+      return (vip.startsWith("/vip?") ? vip : "/vip") + "#vip-notification-preferences";
+    }
+
     function updateAccountHeader() {
       const loggedIn = isCustomerLoggedIn || isDancerLoggedIn || isVenueLoggedIn;
       const sessionRole = authSession?.account?.role;
@@ -58942,9 +58952,10 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         openAuthRole(dashboardRole);
         return false;
       }
-      const vipDestination = dashboardRole === "customer" && !section ? vipDashboardHref() : "";
+      const vipDestination = dashboardRole === "customer" ? vipDashboardHref() : "";
       if (vipDestination) {
-        window.location.assign(vipDestination);
+        const preferences = section === "customer-alerts" || section === "customer-notification-preferences";
+        window.location.assign(preferences ? customerNotificationPreferencesHref() : vipDestination + (section ? "#vip-account" : ""));
         return true;
       }
       const sectionHash = section && role === dashboardRole ? `#${encodeURIComponent(section)}` : "";
@@ -61741,7 +61752,11 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
     }
 
     function renderNotificationSettings() {
-      notificationSettings.innerHTML = '<a class="action-btn secondary" href="/dashboard/customer#customer-alerts">Manage notification preferences</a>';
+      const settings = document.createElement("a");
+      settings.className = "action-btn secondary";
+      settings.href = customerNotificationPreferencesHref();
+      settings.textContent = "Manage notification preferences";
+      notificationSettings.replaceChildren(settings);
     }
 
     function allProfiles() {

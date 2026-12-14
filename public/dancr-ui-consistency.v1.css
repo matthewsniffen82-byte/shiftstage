@@ -3860,6 +3860,7 @@ body.dancr-button-system :is(
   }
   .profile-split-layout[data-profile-layout="portrait-details"] :is(.modal-identity, .profile-titlebar-identity)::before {
     content: "Dancer" / "";
+    color: var(--dancr-color-icon-feature);
     text-shadow: 0 1px 4px #000;
   }
   .discovery-section-head > #tabTitle {
@@ -4176,6 +4177,10 @@ body.dancr-button-system :is(
       }
 
       & :is(#profileBackdrop #profileModal, .public-profile-shell):not(:where(.ir-shell *, .venue-embed-profile-page *)) {
+        &[data-profile-layout="portrait-details"] :is(.modal-identity, .profile-titlebar-identity)::before {
+          text-shadow: none;
+          filter: url("#auth-brand-violet") drop-shadow(0 1px 4px #000) !important;
+        }
         &[data-profile-layout="portrait-details"] [data-profile-metric] dd::before,
         & :is(.profile-modal-media-tabs, .profile-media-tabs) > button:is(.active, [aria-selected="true"]) .profile-media-tab-icon,
         & :is(.profile-modal-media-tabs, .profile-media-tabs)::after {

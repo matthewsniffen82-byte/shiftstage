@@ -12,7 +12,8 @@ import * as deviceDeals from '../src/lib/dancr/customer-device-deals.ts';
 
 const require = createRequire(import.meta.url);
 
-function renderCustomerDashboard(initialState = {}, deviceSavedDeals = []) {
+const verifiedGuest = { id: 'customer-a', role: 'customer' };
+function renderCustomerDashboard(initialState = {}, deviceSavedDeals = [], loading = false) {
   const source = readFileSync(new URL('../app/dashboard/DashboardClient.tsx', import.meta.url), 'utf8');
   const code = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022 } }).outputText;
   const exports = {};
@@ -20,7 +21,7 @@ function renderCustomerDashboard(initialState = {}, deviceSavedDeals = []) {
   vm.runInNewContext(code, { exports, require: (name) => {
     if (name === 'react') return { ...React, useState: (value) => {
       const index = stateIndex++;
-      return React.useState(index === 0 ? initialState : index === 3 ? deviceSavedDeals : value);
+      return React.useState(index === 0 ? initialState : index === 1 ? loading : index === 3 ? deviceSavedDeals : value);
     } };
     if (name.endsWith('/customer-device-deals')) return deviceDeals;
     if (name.endsWith('/customer-night')) return require('../src/lib/dancr/customer-night.ts');
@@ -35,18 +36,25 @@ function renderCustomerDashboard(initialState = {}, deviceSavedDeals = []) {
   return renderToStaticMarkup(React.createElement(exports.default, { role: 'customer' })).replace(/<style>[\s\S]*?<\/style>/g, '');
 }
 
-test('customer dashboard renders its real sections before any authenticated request completes', () => {
-  const html = renderCustomerDashboard();
+test('a cached account, missing role or different role cannot show Guest controls', () => {
+  for (const html of [renderCustomerDashboard({ account: verifiedGuest }, [], true), renderCustomerDashboard(),
+    renderCustomerDashboard({ account: { role: 'venue', id: 'club' } }), renderCustomerDashboard({ account: { role: 'customer' } })]) {
+    assert.doesNotMatch(html, /My Night|Guest|customer-dashboard-grid|customer-workspace-nav/);
+  }
+});
+
+test('verified guests see their sections while saved data is loading', () => {
+  const html = renderCustomerDashboard({ account: verifiedGuest });
   for (const section of ['My Night', 'Saved', 'Deals', 'Alerts', 'Account']) assert.ok(html.includes(section), section);
   assert.match(html, /Loading followed dancers/);
   assert.match(html, /Loading your saved deals/);
   assert.doesNotMatch(html, /venue-dashboard-loading-pill|No followed dancers yet|No saved club deals/);
 });
 
-test('an account timeout keeps the customer dashboard and retry available without suggesting sign-in', () => {
-  const html = renderCustomerDashboard({ account: { displayName: 'Customer QA' }, accountError: "We couldn't refresh your account right now. Please try again." });
-  for (const text of ['Guest', 'Customer QA', 'My Night', 'Saved', 'Deals', 'Try again']) assert.ok(html.includes(text), text);
-  assert.doesNotMatch(html, /Guest dashboard|href="\/account\?role=customer"/);
+test('an account timeout offers retry without exposing Guest content', () => {
+  const html = renderCustomerDashboard({ error: "We couldn't refresh your account right now. Please try again." });
+  assert.match(html, /Try again/);
+  assert.doesNotMatch(html, /Guest|My Night|customer-workspace-nav|data-sign-in-action/);
 });
 
 test('an expired session still offers sign-in and hides protected dashboard sections', () => {
@@ -56,13 +64,13 @@ test('an expired session still offers sign-in and hides protected dashboard sect
 });
 
 test('cached Agent access cannot expose the removed dashboard shortcut', () => {
-  const html = renderCustomerDashboard({ account: { role: 'customer' }, agentAccess: { active: true } });
+  const html = renderCustomerDashboard({ account: verifiedGuest, agentAccess: { active: true } });
   assert.doesNotMatch(html, /dashboard\/agent|agent-dashboard-shortcut|Open agent dashboard/);
   assert.match(html, /My Night/);
 });
 
 test('a followed profile becoming unavailable retains its saved follow and removal control', () => {
-  const html = renderCustomerDashboard({ saved: { follows: [{ dancerId: 'temporarily-unavailable', dancer: null }] } });
+  const html = renderCustomerDashboard({ account: verifiedGuest, saved: { follows: [{ dancerId: 'temporarily-unavailable', dancer: null }] } });
   assert.match(html, /Unavailable dancer/);
   assert.match(html, /Your follow is saved/);
   assert.match(html, />Unfollow<\/button>/);
@@ -81,7 +89,7 @@ for (const [label, state] of [
   ['saved activity unavailable', { savedError: 'Saved activity is temporarily unavailable.' }],
 ]) {
   test(`device bookmarks render in the dashboard with an ${label}`, () => {
-    const html = renderCustomerDashboard(state, localBookmarks);
+    const html = renderCustomerDashboard({ account: verifiedGuest, ...state }, localBookmarks);
     assert.match(html, /Half-off admission/);
     assert.match(html, /Skip the line/);
     assert.equal((html.match(/Saved on this device/g) || []).length, 2);
@@ -114,7 +122,7 @@ test('account and saved activity publish while support is still pending', async 
   const ready = new Promise(resolve => { savedReady = resolve; });
   globalThis.fetch = async (path, { signal }) => {
     assert.ok(!String(path).startsWith('/api/agent/'), 'removed Agent dashboard must not load referral access');
-    if (path === '/api/account') return response({ account: { role: 'customer' } });
+    if (path === '/api/account') return response({ account: verifiedGuest });
     if (path === '/api/customer/saved') return response({ saved: { follows: [{ dancerId: 'test-dancer' }] } });
     return new Promise((_resolve, reject) => signal.addEventListener('abort', () => reject(signal.reason), { once: true }));
   };
@@ -134,15 +142,24 @@ test('saved activity failure leaves account available and reports an explicit pa
   const updates = [];
   globalThis.fetch = async (path) => path === '/api/customer/saved'
     ? new Response(JSON.stringify({ ok: false, error: 'Saved activity is temporarily unavailable.' }), { status: 503 })
-    : response(path === '/api/account' ? { account: { role: 'customer' } } : {});
+    : response(path === '/api/account' ? { account: verifiedGuest } : {});
   await loadCustomerDashboard(new AbortController().signal, (panel, data) => updates.push({ panel, data }));
   assert.ok(updates.some(update => update.panel === 'account'));
   assert.ok(updates.some(update => update.panel === 'savedError' && /temporarily unavailable/.test(update.data)));
   assert.ok(!updates.some(update => update.panel === 'saved'));
 });
 
+test('an incomplete account response cannot start loading saved Guest activity', async t => {
+  setup(t);
+  const paths = [], panels = [];
+  globalThis.fetch = async path => { paths.push(path); return response({ account: { id: 'unverified' } }); };
+  await loadCustomerDashboard(new AbortController().signal, panel => panels.push(panel));
+  assert.deepEqual(paths, ['/api/account']);
+  assert.deepEqual(panels, ['accountError']);
+});
+
 for (const failure of ['timeout', 'unavailable', 'network']) {
-  test(`an account ${failure} preserves the session and still loads independently authenticated saved activity`, async (t) => {
+  test(`an account ${failure} preserves the session for retry without loading Guest activity`, async (t) => {
     setup(t);
     t.mock.timers.enable({ apis: ['setTimeout'] });
     const updates = [];
@@ -153,13 +170,13 @@ for (const failure of ['timeout', 'unavailable', 'network']) {
         if (failure === 'unavailable') return new Response(JSON.stringify({ ok: false }), { status: 503 });
         return new Promise((_resolve, reject) => signal.addEventListener('abort', () => reject(signal.reason), { once: true }));
       }
-      return response(path === '/api/customer/saved' ? { saved: { follows: [{ dancerId: 'still-followed' }] } } : {});
+      assert.fail('No private panels should load before account verification');
     };
     const loading = loadCustomerDashboard(new AbortController().signal, (panel, data) => updates.push({ panel, data }));
     if (failure === 'timeout') t.mock.timers.tick(15000);
     await loading;
     assert.ok(updates.some(update => update.panel === 'accountError'));
-    assert.deepEqual(updates.find(update => update.panel === 'saved').data.follows, [{ dancerId: 'still-followed' }]);
+    assert.deepEqual(updates.map(update => update.panel), ['accountError']);
     assert.equal(window.localStorage.getItem(DASHBOARD_SESSION_KEY), sessionBefore);
   });
 }

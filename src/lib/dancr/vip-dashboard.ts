@@ -32,6 +32,7 @@ export function vipRequestDraft(request: VipRequest, timeZone = request.timezone
 
 export function vipDestination(hash: string): VipDashboardView {
   const id = hash.replace(/^#vip-/, "");
+  if (id === "notification-preferences") return "account";
   if (id === "dancers") return "plan";
   return VIP_DESTINATIONS.find(destination => destination.id === id)?.id || "overview";
 }

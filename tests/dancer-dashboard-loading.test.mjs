@@ -30,6 +30,7 @@ const header = compile('export function Header({state, isLoading, role = "dancer
   useMemo: fn => fn(), dashboardName: profile => profile?.stage_name || "", homeDiscoveryHref: () => "/", effectiveDancerProfileStatus, dancerAvatarPreview,
   DancerDashboardAvatar: identity.DancerDashboardAvatar, DashboardCloseButton: () => React.createElement("button", null, "Close"),
   CustomerDashboardAvatar: guestIdentity.CustomerDashboardAvatar,
+  DashboardHelp: () => null,
   DashboardStyles: () => null,
   VenueDashboardIcon: () => null,
   DashboardSignInRecovery: () => React.createElement("button", null, "Sign in"), retryDashboard: () => {},
@@ -172,7 +173,7 @@ test("club identity uses its saved name and city instead of the manager's accoun
 });
 
 test("guest identity keeps My Night stable and uses the guest name for the subtitle and initials", () => {
-  const html = renderHeader({ account: { displayName: "Alex Rivera" } }, false, "customer");
+  const html = renderHeader({ account: { id: "guest-1", role: "customer", displayName: "Alex Rivera" } }, false, "customer");
   assert.match(html, /<h1>My Night<\/h1>/); assert.match(html, />Alex Rivera<\/p>/); assert.match(html, />AR<\/span>/);
   assert.match(html, />Guest<\/span>/); assert.doesNotMatch(html, /Explore MyDancr|Your night, privately organized/);
 });

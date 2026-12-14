@@ -1079,9 +1079,11 @@ function customerShiftLabel(shift: Pick<SavedShiftSummary, "startsAt" | "endsAt"
 export function CustomerPreferencesPanel({
   onProfileChange,
   profile,
+  vipMode = false,
 }: {
   onProfileChange?: (profile: Record<string, unknown> | null | undefined) => void;
   profile?: LoadState["profile"];
+  vipMode?: boolean;
 }) {
   const [settings, setSettings] = useState(() => customerNotificationSettings(profile?.notificationSettings));
   const [status, setStatus] = useState("");
@@ -1163,7 +1165,7 @@ export function CustomerPreferencesPanel({
 
   async function savePreference(key: CustomerNotificationKey, nextEnabled: boolean) {
     const session = readSession();
-    if (!session?.accessToken) {
+    if (!session?.accessToken || (userId && session.account?.id !== userId)) {
       setStatus("Sign in required.");
       return;
     }
@@ -1227,8 +1229,8 @@ export function CustomerPreferencesPanel({
     <article className="info-panel customer-settings-panel customer-notification-preferences">
       <div className="customer-alert-preferences-heading">
         <div>
-          <h2>Notification preferences</h2>
-          <p>Choose updates from dancers and clubs you follow or subscribe to.</p>
+          {!vipMode && <h2>Notification preferences</h2>}
+          <p>{vipMode ? "These settings apply across all your clubs and the dancers you follow." : "Choose updates from dancers and clubs you follow or subscribe to."}</p>
         </div>
       </div>
       <div className="customer-preference-row customer-preference-master">
@@ -1244,8 +1246,8 @@ export function CustomerPreferencesPanel({
           </div>
         ))}
       </div>
-      <div className="customer-delivery-heading"><h3>Delivery options</h3><p>Your alerts appear here. Email and push are optional.</p></div>
-      <p className="customer-alert-preferences-copy">Club offers appear in Alerts. Manage daily offer summaries under Account → Email updates → Offers &amp; newsletters.</p>
+      <div className="customer-delivery-heading"><h3>Delivery options</h3><p>{vipMode ? "Find your alerts in Overview." : "Your alerts appear here."} Email and push are optional.</p></div>
+      {!vipMode && <p className="customer-alert-preferences-copy">Club offers appear in Alerts. Manage daily offer summaries under Account → Email updates → Offers &amp; newsletters.</p>}
       <div className="customer-preference-list">
         <div className="customer-preference-row">
           <span><strong>Follow emails</strong><small>{delivery.emailAvailable ? CUSTOMER_FOLLOW_EMAIL_CONSENT_TEXT : "Email subscriptions are not available yet. You can still unsubscribe."}</small></span>

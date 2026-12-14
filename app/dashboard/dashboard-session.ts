@@ -6,6 +6,7 @@ import {
   persistRefreshedBrowserAuthSession,
   readBrowserAuthSession,
   revokeBrowserAuthSession,
+  vipDashboardHref,
 } from "../../src/lib/dancr/browser-session.ts";
 import { safeErrorMetadata } from "../../src/lib/security/safe-error-metadata.ts";
 import { connectionFailureMessage, isReadRequest, responseFailureMessage, unconfirmedChangeMessage } from "../../src/lib/dancr/request-feedback.ts";
@@ -39,6 +40,28 @@ export function readDancerMediaEditorVenue() {
 
 export function readSession(): StoredDashboardSession | null {
   return readBrowserAuthSession() as StoredDashboardSession | null;
+}
+
+// Older bookmarks and notification links can still target the Guest dashboard.
+export function redirectVipFromGuestDashboard() {
+  const session = readBrowserAuthSession();
+  const vip = vipDashboardHref(session);
+  if (!vip) return false;
+  const { pathname, search, hash } = window.location;
+  const preferences = hash === "#customer-notification-preferences" || (hash === "#customer-alerts" && !search);
+  const account = hash.startsWith("#customer-account") || hash.startsWith("#customer-support") || hash === "#customer-settings";
+  const target = vip + (preferences ? "#vip-notification-preferences" : account ? "#vip-account" : "");
+  // A private email link is completed only after its recipient reaches the dashboard.
+  try {
+    const key = "mydancr:email-arrival";
+    const marker = window.sessionStorage.getItem(key);
+    const arrival = marker && JSON.parse(marker);
+    if (arrival?.accountId === session?.account?.id && arrival?.to === pathname + search + hash) {
+      window.sessionStorage.setItem(key, JSON.stringify({ ...arrival, to: target }));
+    }
+  } catch { /* Storage may be disabled. Keep the visitor in VIP. */ }
+  window.location.replace(target);
+  return true;
 }
 
 export function storedSessionAccount(session: StoredDashboardSession | null): DashboardSessionAccount | null {

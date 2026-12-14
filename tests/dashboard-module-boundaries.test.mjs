@@ -75,12 +75,13 @@ async function renderDashboard(role, initialState = {}, loading = true) {
   while (pending.length) await Promise.all(pending.splice(0));
   return renderToStaticMarkup(React.createElement(root.default, { role })).replace(/<style>[\s\S]*?<\/style>/g, '');
 }
-test('customer dashboard renders through real module imports before data arrives', async () => {
+test('customer dashboard stays hidden until the account is verified', async () => {
   const html = await renderDashboard('customer');
-  for (const text of ['My Night', 'Saved', 'Alerts', 'Account']) assert.ok(html.includes(text), text);
+  assert.match(html, /Checking your account/);
+  assert.doesNotMatch(html, /Guest|My Night|Saved|Alerts|customer-dashboard-grid/);
 });
 test('session recovery still hides protected content through the new module graph', async () => {
-  const html = await renderDashboard('customer', { error: 'Sign in again', signInRequired: true });
+  const html = await renderDashboard('customer', { error: 'Sign in again', signInRequired: true }, false);
   assert.match(html, /<button[^>]*data-sign-in-action[^>]*>Sign in<\/button>/);
   assert.doesNotMatch(html, /Followed Dancers/);
 });
@@ -97,7 +98,7 @@ for (const scenario of ['active', 'cancelled', 'empty']) test('guest dashboard p
     },
   }];
   const html = await renderDashboard('customer', {
-    account: { role: 'customer', displayName: 'Sample guest' },
+    account: { id: 'guest-1', role: 'customer', displayName: 'Sample guest' },
     saved: { follows: [], venueFollows: [], dealSaves: [], goingSignals },
   }, false);
   assert.match(html, /id="customer-view-night"[^>]*aria-label="My Night"/);

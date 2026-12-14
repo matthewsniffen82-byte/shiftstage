@@ -463,7 +463,11 @@
     }
 
     function renderNotificationSettings() {
-      notificationSettings.innerHTML = '<a class="action-btn secondary" href="/dashboard/customer#customer-alerts">Manage notification preferences</a>';
+      const settings = document.createElement("a");
+      settings.className = "action-btn secondary";
+      settings.href = customerNotificationPreferencesHref();
+      settings.textContent = "Manage notification preferences";
+      notificationSettings.replaceChildren(settings);
     }
 
     function allProfiles() {

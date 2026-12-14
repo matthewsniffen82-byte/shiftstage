@@ -294,6 +294,13 @@
       return typeof returnTo === "string" && (returnTo === "/vip" || /^\/vip\/invite\/vip_[A-Za-z0-9_-]{48}$/.test(returnTo)) ? returnTo : "";
     }
 
+    function customerNotificationPreferencesHref() {
+      const vip = vipDashboardHref();
+      if (!vip) return "/dashboard/customer#customer-notification-preferences";
+      // Preserve the selected club without copying an invitation into a settings link.
+      return (vip.startsWith("/vip?") ? vip : "/vip") + "#vip-notification-preferences";
+    }
+
     function updateAccountHeader() {
       const loggedIn = isCustomerLoggedIn || isDancerLoggedIn || isVenueLoggedIn;
       const sessionRole = authSession?.account?.role;
@@ -508,9 +515,10 @@
         openAuthRole(dashboardRole);
         return false;
       }
-      const vipDestination = dashboardRole === "customer" && !section ? vipDashboardHref() : "";
+      const vipDestination = dashboardRole === "customer" ? vipDashboardHref() : "";
       if (vipDestination) {
-        window.location.assign(vipDestination);
+        const preferences = section === "customer-alerts" || section === "customer-notification-preferences";
+        window.location.assign(preferences ? customerNotificationPreferencesHref() : vipDestination + (section ? "#vip-account" : ""));
         return true;
       }
       const sectionHash = section && role === dashboardRole ? `#${encodeURIComponent(section)}` : "";

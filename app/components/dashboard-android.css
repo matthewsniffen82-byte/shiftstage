@@ -270,6 +270,7 @@
       & > svg { filter: url("#auth-brand-violet") !important; }
     }
     html[data-android-dimmed] .dashboard-shell-venue .venue-notification-switch[aria-checked="false"] > .venue-switch-track,
+    html[data-android-dimmed] .vip-notification-preferences [aria-checked="false"] > .customer-switch-track,
     html[data-android-dimmed] #dancer-dashboard #dancer-destination-account
       .dancer-notification-switch[aria-checked="false"] > .dancer-switch-track,
     html[data-android-dimmed] #dancer-dashboard #dancer-destination-account #dancer-connected-clubs .dancer-club-menu[open] summary,
@@ -375,6 +376,7 @@
       .dashboard-shell-venue .venue-team-role-card.is-selected,
       :where(#dancer-dashboard #dancer-destination-account) .dancer-notification-switch[aria-checked="true"] > .dancer-switch-track,
       .vip-dashboard-shell .vip-roster-filters button[aria-pressed="true"],
+      .vip-notification-preferences [aria-checked="true"] > .customer-switch-track,
       .dashboard-shell-venue .venue-roster-filters button[aria-pressed="true"],
       .dashboard-shell-venue .venue-guest-toolbar .venue-search-form button[type="submit"],
       .dashboard-shell-venue .venue-contacts .venue-search-form button[type="submit"]:enabled,

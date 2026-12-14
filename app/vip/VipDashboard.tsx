@@ -7,7 +7,6 @@ import "../components/dashboard-surfaces.css";
 import "../components/dashboard-header.css";
 import "./vip-appearance.css";
 
-import Link from "next/link";
 import { DashboardCloseButton } from "../components/DashboardCloseButton";
 import DashboardHelp from "../components/DashboardHelp";
 import dynamic from "next/dynamic";
@@ -20,6 +19,7 @@ import { rememberVipDashboard } from "@/src/lib/dancr/browser-session";
 import VipRequests from "./VipRequests";
 import { VipWorkingFollowing } from "./VipMyDancers";
 import VipAccountPanel from "./VipAccountPanel";
+import VipNotificationPreferences from "./VipNotificationPreferences";
 import { NotificationPanel } from "@/app/dashboard/DashboardShared";
 import EmailNotificationGuidance from "@/app/components/EmailNotificationGuidance";
 import { useVipElementHeight } from "./useVipElementHeight";
@@ -485,7 +485,7 @@ export default function VipDashboard({ account, onSignOut, signingOut, accountEr
             <div><dt>Current club</dt><dd>{venue?.name || "—"}</dd></div>
             <div><dt>VIP name at this club</dt><dd>{venue?.guestName || "—"}</dd></div>
           </dl>
-          <Link className="dashboard-settings-link" href="/dashboard/customer#customer-notification-preferences">Notification preferences <span aria-hidden="true">→</span></Link>
+          <VipNotificationPreferences key={account.id} accountId={account.id} />
         </section>
         <VipAccountPanel account={account} onAccountChange={() => refresh()} onSignOut={onSignOut} signingOut={signingOut} disabled={disabled} />
         <section className="vip-panel vip-clubs">

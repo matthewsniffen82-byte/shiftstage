@@ -15,12 +15,32 @@ export type BrowserAuthSession = {
 };
 
 export const BROWSER_AUTH_SESSION_KEY = "dancrAuthSessionV1";
+const vipVenueId = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+export function vipDashboardHref(session: BrowserAuthSession | null) {
+  const vip = session?.vipNavigation as { accountId?: unknown; venueId?: unknown; returnTo?: unknown } | undefined;
+  if (session?.accessToken && session.account?.role === "customer" && session.account.id && vip && vip.accountId === session.account.id) {
+    if (typeof vip.venueId === "string" && vipVenueId.test(vip.venueId)) {
+      return `/vip?venueId=${vip.venueId}`;
+    }
+    // A pending invitation is private. Never copy its token into a settings link.
+    if (vip.returnTo === "/vip" || (typeof vip.returnTo === "string" && /^\/vip\/invite\/vip_[A-Za-z0-9_-]{48}$/.test(vip.returnTo))) {
+      return "/vip";
+    }
+  }
+  return "";
+}
+
+export function customerNotificationPreferencesHref(session: BrowserAuthSession | null) {
+  const vip = vipDashboardHref(session);
+  return vip ? vip + "#vip-notification-preferences" : "/dashboard/customer#customer-notification-preferences";
+}
 
 // Navigation preference only. VIP APIs still verify current venue membership.
 // Save it after a successful VIP read, without replacing refreshed credentials.
 export function rememberVipDashboard(accountId: unknown, venueId: unknown) {
   if (typeof window === "undefined" || typeof accountId !== "string" || !accountId) return false;
-  if (venueId !== "" && (typeof venueId !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(venueId))) return false;
+  if (venueId !== "" && (typeof venueId !== "string" || !vipVenueId.test(venueId))) return false;
   try {
     const snapshot = window.localStorage.getItem(BROWSER_AUTH_SESSION_KEY);
     const current = parseBrowserAuthSession(snapshot);

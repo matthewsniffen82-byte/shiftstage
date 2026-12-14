@@ -16,7 +16,7 @@ import { createPortal } from "react-dom";
 import Link from "next/link";
 import profileActionFeedback from "@/public/profile-action-feedback";
 import { PublicReportReasonDialog, type PublicReportReason } from "@/app/components/PublicReportReasonDialog";
-import { readBrowserAccessToken, readBrowserAuthSession } from "@/src/lib/dancr/browser-session";
+import { customerNotificationPreferencesHref, readBrowserAccessToken, readBrowserAuthSession } from "@/src/lib/dancr/browser-session";
 import { customerWorkingNowAlertsEnabled } from "@/src/lib/dancr/customer-push";
 import { currentDashboardAuthHeaders, persistResponseSession } from "@/app/dashboard/dashboard-session";
 
@@ -144,7 +144,7 @@ export function DancerGoingCount() {
 
 export function DancerWorkingAlertHint({ stageName, preview = false }: { stageName: string; preview?: boolean }) {
   const { followedBy } = useDancerFollowState();
-  const [state, setState] = useState({ following: false, enabled: false });
+  const [state, setState] = useState({ following: false, enabled: false, href: "" });
   useEffect(() => {
     if (preview) return;
     let currentRequest: AbortController | null = null;
@@ -155,7 +155,8 @@ export function DancerWorkingAlertHint({ stageName, preview = false }: { stageNa
       const session = readBrowserAuthSession();
       const userId = String(session?.account?.id || "");
       const following = Boolean(session?.accessToken && session.account?.role === "customer" && userId && followedBy === userId);
-      setState({ following, enabled: false });
+      const href = customerNotificationPreferencesHref(session);
+      setState({ following, enabled: false, href });
       if (!following) return;
       try {
         const headers = currentDashboardAuthHeaders("customer");
@@ -167,7 +168,7 @@ export function DancerWorkingAlertHint({ stageName, preview = false }: { stageNa
         const enabled = await customerWorkingNowAlertsEnabled(data.profile, userId);
         if (controller.signal.aborted || readBrowserAuthSession()?.account?.id !== userId) return;
         persistResponseSession(data, headers);
-        setState({ following: true, enabled });
+        setState({ following: true, enabled, href });
       } catch { /* Keep the settings link when delivery cannot be confirmed. */ }
     }
     void refresh();
@@ -187,7 +188,7 @@ export function DancerWorkingAlertHint({ stageName, preview = false }: { stageNa
       <span>{!state.following
         ? `Follow to get notified when ${stageName} is working.`
         : state.enabled ? `You’ll be notified when ${stageName} is working.`
-          : <Link href="/dashboard/customer#customer-alerts">Enable notifications</Link>}
+          : <Link href={state.href}>Enable notifications</Link>}
       </span>
     </span>
   );

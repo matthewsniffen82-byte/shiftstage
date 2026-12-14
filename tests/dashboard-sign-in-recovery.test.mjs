@@ -62,6 +62,8 @@ for (const [role, href] of [
   function mount(loadAttempt) {
     vm.runInNewContext(effectCode, {
       role, loadAttempt, SESSION_KEY: 'session', readSession: () => session,
+      setIsLoading(value) { assert.equal(value, true); },
+      redirectVipFromGuestDashboard() { location.replace('/vip'); return true; },
       window: { location, addEventListener: (type, fn) => events.set(type, fn), removeEventListener: type => events.delete(type) },
       useEffect(effect, deps) {
         assert.ok(deps.includes(loadAttempt), 'successful inline sign-in re-arms session removal handling');
@@ -80,6 +82,11 @@ for (const [role, href] of [
   mount(1);
   events.get('pageshow')();
   assert.deepEqual(navigations, [], 'the current club session can open approvals');
+  if (role === 'customer') {
+    session = { ...session, vipNavigation: { accountId: 'manager', returnTo: '/vip' } };
+    events.get('storage')({key: 'session'});
+    assert.deepEqual(navigations.splice(0), ['/vip'], 'entering VIP elsewhere retires the same account’s Guest dashboard');
+  }
   session = {accessToken: 'other', account: {id: 'other-manager'}};
   events.get('storage')({key: 'session'});
   assert.deepEqual(navigations.splice(0), [location.href], 'account switches reload private data');

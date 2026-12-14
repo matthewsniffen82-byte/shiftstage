@@ -105,6 +105,19 @@ test("the dashboard, public and branded Back arrows match the homepage through t
   assert.match(glyphs.toString(), /contrast\(0\) brightness\(2\)/);
 });
 
+test("Dancer uses the activity icon violet on both profile layouts and keeps the shadow dark on dimmed Android", () => {
+  const shared = postcss.parse(read("public/dancr-ui-consistency.v1.css"));
+  let label, dimmed;
+  shared.walkRules(/:is\(\.modal-identity, \.profile-titlebar-identity\)::before/, rule => {
+    if (rule.nodes.some(node => node.prop === "content" && node.value === '"Dancer" / ""')) label = rule;
+    if (rule.nodes.some(node => node.prop === "filter")) dimmed = rule;
+  });
+  assert.equal(value(label, "color"), "var(--dancr-color-icon-feature)");
+  assert.match(dimmed.parent.selector, /#profileModal, \.public-profile-shell/);
+  assert.match(dimmed.parent.parent.selector, /html\[data-android-dimmed\]/);
+  assert.match(value(dimmed, "filter"), /^url\("#auth-brand-violet"\) drop-shadow\(/);
+});
+
 test("the activity panel sits below the portrait and uses masked violet icons", () => {
   const metrics = findRule(/:is\(\.profile-activity-metrics, \.profile-header-metrics\)$/);
   assert.equal(value(metrics, "grid-area"), "3 / 1 / 4 / -1");

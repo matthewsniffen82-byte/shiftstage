@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
-import { BROWSER_AUTH_SESSION_KEY, rememberVipDashboard, persistBrowserAuthSession, persistRefreshedBrowserAuthSession, clearBrowserAuthSession, readBrowserAuthSession } from '../src/lib/dancr/browser-session.ts';
+import { BROWSER_AUTH_SESSION_KEY, customerNotificationPreferencesHref, rememberVipDashboard, persistBrowserAuthSession, persistRefreshedBrowserAuthSession, clearBrowserAuthSession, readBrowserAuthSession } from '../src/lib/dancr/browser-session.ts';
+import { redirectVipFromGuestDashboard } from '../app/dashboard/dashboard-session.ts';
+import { vipDestination } from '../src/lib/dancr/vip-dashboard.ts';
 import { dashboardHarness, state, guest, venues } from './helpers/vip-dashboard-fixture.mjs';
 
 const venueId = '97000000-0000-4000-8000-000000000020';
@@ -30,7 +32,7 @@ function shell(currentSession) {
     openAuthRole: role => signIns.push(role), loadAuthSession: () => readBrowserAuthSession(),
     window: { location: { assign: href => navigations.push(href), reload: () => assert.fail('Same-account VIP navigation must not reload the page') } },
   });
-  for (const name of ['vipDashboardHref', 'updateAccountHeader', 'openUnifiedDashboard', 'openDashboard', 'browserAccountIdentity', 'refreshBrowserAccountView']) {
+  for (const name of ['vipDashboardHref', 'customerNotificationPreferencesHref', 'updateAccountHeader', 'openUnifiedDashboard', 'openDashboard', 'browserAccountIdentity', 'refreshBrowserAccountView']) {
     const source = home.match(new RegExp(`    function ${name}\\([\\s\\S]*?\\n    }`))?.[0];
     assert.ok(source, name); vm.runInContext(source, context);
   }
@@ -66,12 +68,75 @@ test('a verified VIP visit survives the main site, token refresh and Back with a
   assert.deepEqual(oldHome.navigations, [`/vip?venueId=${venueId}`]);
   const newHome = shell(readBrowserAuthSession()); newHome.context.openUnifiedDashboard('customer');
   assert.deepEqual(newHome.navigations, [`/vip?venueId=${venueId}`]);
-  // Explicit guest account features remain reachable from VIP account settings.
+  // Section shortcuts also stay inside the selected VIP club.
   newHome.context.openUnifiedDashboard('customer', 'customer-support');
-  assert.equal(newHome.navigations.at(-1), '/dashboard/customer#customer-support');
+  assert.equal(newHome.navigations.at(-1), `/vip?venueId=${venueId}#vip-account`);
+  newHome.context.openUnifiedDashboard('customer', 'customer-alerts');
+  assert.equal(newHome.navigations.at(-1), `/vip?venueId=${venueId}#vip-notification-preferences`);
   rememberVipDashboard(guest.id, secondVenueId);
   oldHome.context.refreshBrowserAccountView(); oldHome.context.openDashboard();
   assert.equal(oldHome.navigations.at(-1), `/vip?venueId=${secondVenueId}`);
+}));
+
+test('Enable notifications on home and standalone profiles keeps VIP context and never exposes invitation tokens', () => {
+  const guestPath = '/dashboard/customer#customer-notification-preferences';
+  for (const [vipNavigation, expected] of [
+    [undefined, guestPath],
+    [{ accountId: guest.id, venueId }, `/vip?venueId=${venueId}#vip-notification-preferences`],
+    [{ accountId: guest.id, returnTo: '/vip/invite/vip_' + 'a'.repeat(48) }, '/vip#vip-notification-preferences'],
+    [{ accountId: 'other', venueId }, guestPath],
+    [{ accountId: guest.id, venueId: 'invalid', returnTo: '//invalid.test' }, guestPath],
+  ]) {
+    const current = { ...session(), vipNavigation };
+    assert.equal(shell(current).context.customerNotificationPreferencesHref(), expected);
+    assert.equal(customerNotificationPreferencesHref(current), expected);
+  }
+  assert.match(home, /settings.href = customerNotificationPreferencesHref\(\);\s*settings.textContent = "Enable notifications"/);
+  const direct = readFileSync('app/dancers/[slug]/DancerProfileActions.tsx', 'utf8');
+  assert.match(direct, /const href = customerNotificationPreferencesHref\(session\)/);
+  assert.match(direct, /href=\{state.href\}>Enable notifications/);
+  assert.equal(vipDestination('#vip-notification-preferences'), 'account');
+});
+
+test('a followed dancer who is not working links to VIP notification preferences before device checks finish', async () => {
+  const current = { ...session(), vipNavigation: { accountId: guest.id, venueId } };
+  const { context } = shell(current);
+  const hint = { dataset: { profileWorkingAlert: 'sample' }, replaceChildren(link) { this.link = link; } };
+  Object.assign(context, {
+    profileModal: { querySelector: () => hint }, findProfile: () => ({ city: 'Las Vegas', name: 'Sample' }),
+    synchronizeAuthSession: () => current, isCustomerSession: () => true, isFollowingProfile: () => true,
+    document: { createElement: type => ({ type }), querySelector: () => null },
+  });
+  vm.runInContext(home.match(/    async function refreshOpenProfileWorkingAlert\(\)[\s\S]*?\n    }/)[0], context);
+  await context.refreshOpenProfileWorkingAlert();
+  assert.equal(hint.link.textContent, 'Enable notifications');
+  assert.equal(hint.link.href, `/vip?venueId=${venueId}#vip-notification-preferences`);
+});
+
+test('direct Guest URLs return VIPs to their lounge and preserve pending email completion', () => withStorage(() => {
+  const navigations = [];
+  const location = window.location = { pathname: '/dashboard/customer', search: '', hash: '', replace: path => navigations.push(path) };
+  const markers = new Map();
+  window.sessionStorage = { getItem: key => markers.get(key), setItem: (key, value) => markers.set(key, value) };
+  assert.equal(redirectVipFromGuestDashboard(), false);
+  persistBrowserAuthSession(session());
+  assert.equal(redirectVipFromGuestDashboard(), false);
+  assert.deepEqual(navigations, []);
+  rememberVipDashboard(guest.id, venueId);
+  const base = `/vip?venueId=${venueId}`;
+  for (const [hash, target] of [['', base], ['#customer-support', base + '#vip-account'],
+    ['#customer-alerts', base + '#vip-notification-preferences'], ['#customer-notification-preferences', base + '#vip-notification-preferences']]) {
+    location.hash = hash;
+    assert.equal(redirectVipFromGuestDashboard(), true);
+    assert.equal(navigations.at(-1), target);
+  }
+  location.search = '?alert=example';
+  location.hash = '#customer-alerts';
+  const arrival = { id: 'pending', accountId: guest.id, to: location.pathname + location.search + location.hash };
+  markers.set('mydancr:email-arrival', JSON.stringify(arrival));
+  assert.equal(redirectVipFromGuestDashboard(), true);
+  assert.equal(navigations.at(-1), base);
+  assert.deepEqual(JSON.parse(markers.get('mydancr:email-arrival')), { ...arrival, to: base });
 }));
 
 test('confirmation and password sign-in keep the menu on VIP before the dashboard has loaded', () => withStorage(() => {

@@ -22,7 +22,7 @@ function fixture() {
   globalThis.window = window;
   globalThis.fetch = async () => new Response('{"ok":true}');
   const context = {
-    ...sessions, window, deleteConfirmation: "DELETE", PUBLIC_DISCOVERY_REFRESH_KEY: "synthetic-publication-key",
+    ...sessions, window, showDashboardMessage: async () => {}, deleteConfirmation: "DELETE", PUBLIC_DISCOVERY_REFRESH_KEY: "synthetic-publication-key",
     readSession: sessions.readBrowserAuthSession, clearDashboardSession: sessions.clearBrowserAuthSession, revokeDashboardSession: sessions.revokeBrowserAuthSession,
     requestAccountJson: () => new Promise((resolve, reject) => { settleDelete = { resolve, reject }; }),
     disableCustomerPush: () => new Promise(resolve => { settlePush = resolve; }),

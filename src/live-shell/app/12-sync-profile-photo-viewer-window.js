@@ -646,7 +646,10 @@
         hint.textContent = `Follow to get notified when ${profile.name} is working.`;
         return;
       }
-      hint.innerHTML = '<a href="/dashboard/customer#customer-alerts">Enable notifications</a>';
+      const settings = document.createElement("a");
+      settings.href = customerNotificationPreferencesHref();
+      settings.textContent = "Enable notifications";
+      hint.replaceChildren(settings);
       try {
         const moduleUrl = document.querySelector("script[data-device-module]")?.dataset.deviceModule;
         if (!moduleUrl) return;

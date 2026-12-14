@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import vm from 'node:vm';
 import ts from 'typescript';
+import { compileVip } from './helpers/vip-dashboard-fixture.mjs';
 
 const require = createRequire(import.meta.url);
 const source = readFileSync(new URL('../app/vip/VipAccountPanel.tsx', import.meta.url), 'utf8');
@@ -289,14 +290,75 @@ test('late failure cannot sign out a newer session for the same account', async 
 });
 });
 
-test('VIP credentials stay in the VIP dashboard with only notification preferences shared', () => {
+test('VIP credentials and notification preferences stay in the VIP dashboard', () => {
   const dashboard = readFileSync(new URL('../app/vip/VipDashboard.tsx', import.meta.url), 'utf8');
   const guestDashboard = readFileSync(new URL('../app/dashboard/DashboardClient.tsx', import.meta.url), 'utf8');
   const shell = readFileSync(new URL('../src/live-shell/shell.html', import.meta.url), 'utf8');
   assert.match(dashboard, /<VipAccountPanel/);
-  assert.deepEqual([...dashboard.matchAll(/href="(\/dashboard\/customer[^"]*)"/g)].map(match => match[1]),
-    ['/dashboard/customer#customer-notification-preferences']);
+  assert.match(dashboard, /<VipNotificationPreferences key=\{account.id\} accountId=\{account.id\}/);
+  assert.doesNotMatch(dashboard, /\/dashboard\/customer/);
   assert.doesNotMatch(guestDashboard, /CustomerVipShortcut/);
   assert.doesNotMatch(shell, /id="vipDashboardLink"/);
   assert.match(shell, /id="vipSignInLink" href="\/vip">VIP sign in/);
+});
+
+test('VIP preferences load on demand, retry safely and keep the form mounted through collapse', async () => {
+  const slots = [], requests = [];
+  let cursor, onHashChange;
+  const panel = { id: 'vip-notification-preferences', open: false, querySelector: () => null, scrollIntoView() {} };
+  const window = { location: { hash: '#vip-account' }, addEventListener(_, callback) { onHashChange = callback; }, removeEventListener() {} };
+  const react = {
+    useRef: () => ({ current: panel }),
+    useState(initial) {
+      const i = cursor++;
+      if (!(i in slots)) slots[i] = initial;
+      return [slots[i], next => { slots[i] = typeof next === 'function' ? next(slots[i]) : next; }];
+    },
+    useEffect(effect, deps) {
+      const i = cursor++;
+      const previous = slots[i]?.deps;
+      if (previous && deps.every((dep, i) => dep === previous[i])) return;
+      slots[i]?.cleanup?.();
+      slots[i] = { deps, cleanup: effect() };
+    },
+  };
+  const Panel = compileVip('app/vip/VipNotificationPreferences.tsx', {
+    react,
+    'next/dynamic': { __esModule: true, default: () => 'shared-preferences' },
+    '@/app/dashboard/dashboard-session': {
+      readSession: () => ({ account: { id: 'vip-1' } }),
+      requestCustomerProfileJson: options => new Promise(resolve => requests.push({ options, resolve })),
+    },
+  }, { window }).default;
+  const render = () => { cursor = 0; return Panel({ accountId: 'vip-1' }); };
+  const toggle = open => render().props.onToggle({ currentTarget: { open } });
+  const content = () => render().props.children[1];
+  assert.equal(render().type, 'details');
+  assert.equal(render().props.children[0].type, 'summary');
+  assert.equal(requests.length, 0);
+  assert.equal(panel.open, false);
+  window.location.hash = '#vip-notification-preferences';
+  onHashChange();
+  assert.equal(panel.open, true);
+  toggle(true);
+  assert.equal(content().props.role, 'status');
+  assert.equal(requests[0].options.cache, 'no-store');
+  requests[0].resolve({ profile: { userId: 'other' } });
+  await Promise.resolve();
+  assert.equal(content().props.children[0].props.role, 'alert');
+  content().props.children[1].props.onClick();
+  assert.equal(content().props.role, 'status');
+  const profile = { userId: 'vip-1', notificationSettings: { workingNow: false } };
+  requests[1].resolve({ profile });
+  await Promise.resolve();
+  assert.equal(content().type, 'shared-preferences');
+  assert.equal(content().props.vipMode, true);
+  assert.equal(content().props.profile, profile);
+  toggle(false);
+  assert.equal(content().type, 'shared-preferences');
+  toggle(true);
+  assert.equal(content().props.profile, profile);
+  assert.equal(requests.length, 2);
+  slots.forEach(slot => slot?.cleanup?.());
+  assert.equal(requests[1].options.signal.aborted, true);
 });
