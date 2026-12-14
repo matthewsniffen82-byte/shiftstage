@@ -35838,8 +35838,15 @@
             -webkit-appearance: none !important;
             -webkit-tap-highlight-color: transparent;
           }
-          #discoveryTabs .home-bottom-tv:focus-visible .home-bottom-tv-icon {
-            filter: none !important;
+          /* The dock clips an outer tab outline into vertical lines. Keep focus on the icon. */
+          #discoveryTabs .tab:focus-visible {
+            outline: 0 !important;
+          }
+          #discoveryTabs .tab:focus-visible > .home-nav-icon,
+          #discoveryTabs .home-bottom-tv:focus-visible > .home-bottom-tv-icon {
+            border-radius: 50% !important;
+            outline: 2px solid var(--dancr-color-text-primary) !important;
+            outline-offset: -1px;
           }
           #discoveryTabs .tab.active .home-nav-label,
           #discoveryTabs .home-bottom-tv.active > span:last-child {

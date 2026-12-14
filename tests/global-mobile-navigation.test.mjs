@@ -109,6 +109,17 @@ test("iPhone uses direct touch navigation without extending the dock", () => {
   );
 });
 
+test("the mobile discovery dock shows focus on icons without clipped tab dividers", () => {
+  assert.match(
+    homeSource,
+    /#discoveryTabs \.tab:focus-visible \{\s*outline: 0 !important;/,
+  );
+  assert.match(
+    homeSource,
+    /#discoveryTabs \.tab:focus-visible > \.home-nav-icon,\s*#discoveryTabs \.home-bottom-tv:focus-visible > \.home-bottom-tv-icon \{[^}]*outline: 2px solid var\(--dancr-color-text-primary\) !important;\s*outline-offset: -1px;/,
+  );
+});
+
 test("mobile destinations use prominent, consistent controls on every app surface", () => {
   assert.match(
     navigationSource,
