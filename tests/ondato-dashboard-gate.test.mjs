@@ -35,6 +35,13 @@ test('pending and unconfigured required checks do not render dancer tools', () =
     const html = render(verification); assert.ok(!html.includes('PRIVATE_DANCER_TOOLS')); assert.ok(html.includes('Verify you’re 18+'));
   }
 });
+test('the guided identity step retains the age requirement without a duplicate heading', () => {
+  const html = render({ required: true, configured: true, status: 'not_started' }, { profileSubmitted: true, helpContext: 'setup-age' });
+  assert.match(html, /aria-labelledby="dancer-onboarding-heading"/);
+  assert.match(html, /You must be 18 or older\. Have your photo ID ready\./);
+  assert.doesNotMatch(html, /<h2/);
+});
+
 test('only verified adults retain access', () => {
   assert.ok(render({ required:true, configured:true, status:'verified' }).includes('PRIVATE_DANCER_TOOLS'));
   assert.ok(!render({ required:false, configured:false, status:'not_started' }).includes('PRIVATE_DANCER_TOOLS'));

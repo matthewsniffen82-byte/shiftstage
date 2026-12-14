@@ -717,7 +717,7 @@ export function DancerOnboardingCommand({
   }
 
   const heading = renewingAgreement ? "Dancer Agreement" : checking ? "Checking your profile…"
-    : showClub ? "Profile setup complete" : showProfile ? "Build your profile" : "Verify you’re 18+";
+    : showClub ? "Profile setup complete" : showProfile ? "Build your profile" : "Verify your identity";
   const agreementForm = <div className="dancer-onboarding-agreement" id="dancer-onboarding-agreement">
     <DancerProfileAgreementReview key={String(profile?.id)} profileId={String(profile?.id)} busy={isSubmitting}
       disabled={!renewingAgreement && !media?.ready} onSubmit={submitProfile}
@@ -730,7 +730,7 @@ export function DancerOnboardingCommand({
         {!renewingAgreement && !checking && !showClub && <span className="eyebrow">Step {currentStep} of 3</span>}
         <h2 id="dancer-onboarding-heading" tabIndex={-1}>{heading}</h2>
         {!renewingAgreement && !checking && <div className="dancer-onboarding-progress-track" role="progressbar" aria-label="Dancer signup"
-          aria-valuemin={1} aria-valuemax={3} aria-valuenow={currentStep} aria-valuetext={showClub ? "Setup complete" : `Step ${currentStep} of 3`}>
+          aria-valuemin={1} aria-valuemax={3} aria-valuenow={currentStep} aria-valuetext={showClub ? "Setup complete" : `Step ${currentStep} of 3 · ${heading}`}>
           {[1, 2, 3].map(step => <span key={step} className={showClub || step < currentStep ? "is-complete" : step === currentStep ? "is-current" : ""}>
             {!showClub && step === currentStep ? <SamsungBrandFill /> : null}
           </span>)}

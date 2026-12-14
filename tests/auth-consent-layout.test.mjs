@@ -101,9 +101,22 @@ test('guest privacy and optional choices have matching headings and no nested no
   assert.equal(choices['margin-top'].value, 'var(--dancr-content-gap)');
 });
 
+test('dancer signup separates guidance, credentials and a full-width action at the standard gap', () => {
+  assert.equal(authRule('#dancerSignupForm').gap.value, 'var(--dancr-content-gap)');
+  assert.equal(authRule('& .dancer-signup-card').display.value, 'grid');
+  assert.equal(authRule('#dancerSignupForm button[type="submit"]').width.value, '100%');
+  assert.equal(authRule('.account-grid[data-dancer-signup] .submit').width.value, '100%');
+  const input = authRule('.dancer-signup-card input:is([type="email"], [type="password"], [type="text"])');
+  assert.equal(input.background.value, 'var(--dancr-action-glass)');
+});
+
 test('the password checklist gives long rules more room and stacks in narrow cards', () => {
   let checklist;
-  authStyles.walkRules('& #customerPasswordRequirements', rule => { checklist = rule; });
+  authStyles.walkRules(rule => {
+    if (rule.selectors.includes('& #customerPasswordRequirements')) checklist = rule;
+  });
+  assert.ok(checklist.selectors.includes('& #dancerPasswordRequirements'));
+  assert.equal(authRule('.dancer-signup-card')['container-type'].value, 'inline-size');
   const columns = [];
   checklist.walkDecls('grid-template-columns', decl => columns.push([decl.parent.params, decl.value]));
   assert.deepEqual(columns, [

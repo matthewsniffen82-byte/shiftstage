@@ -460,6 +460,51 @@ export default function AccountClient() {
 
   const nfcReturnHref = venueNfcToken ? `/nfc/${venueNfcToken}` : "/";
   const nfcVenueName = nfcAccountContext?.venue.name || "this club";
+  const resumeSignup = mode === "signup" && (
+    <button className="signup-resume" type="button" disabled={isSubmitting} onClick={() => chooseMode("login")}>
+      Already started? Sign in to continue
+    </button>
+  );
+  const credentials = (
+    <>
+      <label>
+        Email
+        <input ref={customerEmailRef} type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} required />
+      </label>
+      <label>
+        Password
+        <span className="password-control">
+          <input
+            type={showPassword ? "text" : "password"}
+            autoComplete={mode === "signup" ? "new-password" : "current-password"}
+            minLength={mode === "signup" ? 6 : undefined}
+            maxLength={1024}
+            placeholder="Enter password"
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            required
+          />
+          <button
+            aria-label={showPassword ? "Hide password" : "Show password"}
+            aria-pressed={showPassword}
+            type="button"
+            onClick={() => setShowPassword((value) => !value)}
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
+              <circle cx="12" cy="12" r="3" />
+            </svg>
+          </button>
+        </span>
+      </label>
+      <PasswordRequirements password={password} />
+      {mode === "signup" && (
+        <PasswordField label="Confirm password" autoComplete="new-password" minLength={6} maxLength={1024}
+          placeholder="Re-enter password" value={confirmPassword} matchPassword={password}
+          onChange={event => setConfirmPassword(event.target.value)} required />
+      )}
+    </>
+  );
 
   return (
     <main className={`account-shell${isNfcAuth ? " nfc-account-shell" : ""}`}>
@@ -471,7 +516,7 @@ export default function AccountClient() {
         </header>
       ) : null}
 
-      <section className={`account-grid${isNfcAuth ? " nfc-account-grid" : " account-entry-card"}`}>
+      <section className={`account-grid${isNfcAuth ? " nfc-account-grid" : " account-entry-card"}`} data-dancer-signup={isDancerSignup || undefined}>
         {!isNfcAuth && (
           <nav className="top-nav" aria-label="Primary">
             <DashboardCloseButton />
@@ -550,9 +595,7 @@ export default function AccountClient() {
             </>
           ) : null}
 
-          {mode === "signup" && <button className="signup-resume" type="button" disabled={isSubmitting} onClick={() => chooseMode("login")}>
-            Already started? Sign in to continue
-          </button>}
+          {!isDancerSignup && resumeSignup}
           {mode === "login" ? <p>VIP member? <Link href="/vip">Use VIP sign in</Link>.</p> : null}
 
           {mode === "login" && role === "dancer" && existingSessionRole === "admin" ? (
@@ -593,50 +636,21 @@ export default function AccountClient() {
             </>
           ) : null}
 
-          {isDancerSignup ? (
-            <section className="dancer-signup-note" aria-label="Dancer signup">
-              <div className="eyebrow">Step 1 of 3 · Next, build your profile</div>
-              <div className="signup-track" role="progressbar" aria-label="Dancer signup" aria-valuemin={1} aria-valuemax={3} aria-valuenow={1}><i /><i /><i /></div>
-              <p>{venueNfcToken && "No club request has been sent yet. "}Confirm your email to build your profile. It stays private until approved. You’ll verify your identity and age before your profile goes live.</p>
-            </section>
-          ) : null}
-
-          <label>
-            Email
-            <input ref={customerEmailRef} type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} required />
-          </label>
-          <label>
-            Password
-            <span className="password-control">
-              <input
-                type={showPassword ? "text" : "password"}
-                autoComplete={mode === "signup" ? "new-password" : "current-password"}
-                minLength={mode === "signup" ? 6 : undefined}
-                maxLength={1024}
-                placeholder="Enter password"
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-                required
-              />
-              <button
-                aria-label={showPassword ? "Hide password" : "Show password"}
-                aria-pressed={showPassword}
-                type="button"
-                onClick={() => setShowPassword((value) => !value)}
-              >
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
-                  <circle cx="12" cy="12" r="3" />
-                </svg>
-              </button>
-            </span>
-          </label>
-          <PasswordRequirements password={password} />
-          {mode === "signup" && (
-            <PasswordField label="Confirm password" autoComplete="new-password" minLength={6} maxLength={1024}
-              placeholder="Re-enter password" value={confirmPassword} matchPassword={password}
-              onChange={event => setConfirmPassword(event.target.value)} required />
+          {isDancerSignup && (
+            <>
+              <div className="dancer-signup-progress" role="progressbar" aria-label="Dancer signup"
+                aria-valuemin={1} aria-valuemax={3} aria-valuenow={1} aria-valuetext="Step 1 of 3 · Email &amp; password">
+                <strong className="dancer-signup-progress-copy">Step 1 of 3 · Email &amp; password</strong>
+                <div className="signup-track" aria-hidden="true"><i /><i /><i /></div>
+              </div>
+              <section className="auth-signup-guidance" aria-label="Profile privacy">
+                <p>{venueNfcToken && "No club request has been sent yet. "}Confirm your email to build your profile. It stays private until approved. You’ll verify your identity and age before your profile goes live.</p>
+                <Link href="/privacy" target="_blank" rel="noopener">Privacy Policy</Link>
+              </section>
+            </>
           )}
+
+          {isDancerSignup ? <div className="dancer-signup-card">{credentials}</div> : credentials}
           {mode === "login" ? (
             <div className="auth-help-row">
               <button className="forgot-password" type="button" aria-haspopup="dialog" aria-expanded={recoveryView === "password"} onClick={(event) => openRecovery("password", event)}>
@@ -654,9 +668,10 @@ export default function AccountClient() {
             </label>
           ) : null}
           <button className="submit" data-sign-in-action={mode === "login" || undefined} type="submit" aria-busy={isSubmitting} disabled={isSubmitting}>
-            {isSubmitting ? (mode === "login" ? "Signing in..." : "Creating account...") : mode === "login" ? "Sign in" : "Create account"}
+            {isSubmitting ? (mode === "login" ? "Signing in..." : "Creating account...") : mode === "login" ? "Sign in" : isDancerSignup ? "Create dancer account" : "Create account"}
           </button>
           {status ? <p className="status" role="status" aria-live="polite" aria-atomic="true">{status}</p> : null}
+          {isDancerSignup && resumeSignup}
         </form>
         {mode === "login" && recoveryView === "password" ? (
           <section className="recovery-popover" role="dialog" aria-modal="true" aria-labelledby="password-recovery-title" onKeyDown={keepFocusInRecovery} onClick={(event) => { if (event.target === event.currentTarget) closeRecovery(); }}>
@@ -805,11 +820,9 @@ function AccountStyles() {
       .customer-benefit-tile { display: grid; gap: 5px; min-width: 0; padding: 12px; border: 1px solid rgba(255,255,255,.1); border-radius: 8px; background: rgba(255,255,255,.045); box-shadow: inset 0 0 16px rgba(255,255,255,.025); }
       .customer-benefit-tile strong { color: #fff; font-size: 13px; line-height: 1.2; }
       .customer-benefit-tile span { color: #d8cfeb; font-size: 12px; font-weight: 700; line-height: 1.35; }
-      .dancer-signup-note { display: grid; gap: 10px; padding: 14px; border: 1px solid rgba(139,92,246,.34); border-radius: 8px; background: linear-gradient(135deg, rgba(139,92,246,.14), rgba(5,5,9,.72)); box-shadow: 0 0 24px rgba(139,92,246,.12); }
       .signup-track { display: flex; gap: 6px; }
-      .signup-track i { flex: 1; height: 4px; border-radius: 999px; background: #958fa833; }
-      .signup-track i:first-child { background: linear-gradient(90deg,#6d28d9,#a855f7); }
-      .dancer-signup-note p { font-size: 14px; line-height: 1.45; }
+      .signup-track i { flex: 1; height: 6px; border-radius: 999px; background: #958fa833; }
+      .signup-track i:first-child { background: var(--dancr-color-brand-primary); }
       .nfc-account-shell { padding-top: max(18px, env(safe-area-inset-top)); padding-bottom: max(112px, calc(96px + env(safe-area-inset-bottom))); background: radial-gradient(circle at 50% -8%, rgba(109,40,255,.3), transparent 26rem), radial-gradient(circle at 82% 30%, rgba(34,211,238,.08), transparent 22rem), #050507; }
       .nfc-account-header { width: min(100%, 920px); min-height: 60px; margin: 0 auto clamp(24px,5vw,52px); display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 0 2px 14px; border-bottom: 1px solid rgba(248,250,252,.1); }
       .nfc-brand { position: relative; color: #f8fafc; font-size: 25px; letter-spacing: -.055em; text-transform: lowercase; text-shadow: 0 0 20px rgba(109,40,255,.4); }

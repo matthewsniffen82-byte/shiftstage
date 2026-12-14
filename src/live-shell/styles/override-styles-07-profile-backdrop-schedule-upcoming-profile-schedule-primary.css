@@ -969,26 +969,6 @@
           gap: 10px;
         }
 
-        .dancer-signup-progress-copy {
-          display: flex;
-          align-items: baseline;
-          justify-content: space-between;
-          gap: 12px;
-        }
-
-        .dancer-signup-progress-copy span {
-          color: #b895ff;
-          font-size: 12px;
-          font-weight: 700;
-          letter-spacing: .08em;
-          text-transform: uppercase;
-        }
-
-        .dancer-signup-progress-copy strong {
-          color: #fff;
-          font-size: 14px;
-        }
-
         .dancer-signup-progress-track {
           display: grid;
           grid-template-columns: repeat(3, minmax(0, 1fr));

@@ -3,9 +3,10 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { PASSWORD_REQUIREMENTS } from "../src/lib/dancr/password-policy.ts";
 
-const [liveApp, authRoute] = await Promise.all([
+const [liveApp, authRoute, account] = await Promise.all([
   readFile(new URL("../outputs/index.html", import.meta.url), "utf8"),
   readFile(new URL("../app/api/auth/route.ts", import.meta.url), "utf8"),
+  readFile(new URL("../app/account/AccountClient.tsx", import.meta.url), "utf8"),
 ]);
 
 test("public sign-in resolves the real database role while admin remains strict", () => {
@@ -98,8 +99,13 @@ test("confirmation cooldowns begin only after a successful email send", () => {
 });
 
 test("dancer and venue signups explain their real approval requirements", () => {
-  assert.match(liveApp, /class="dancer-signup-progress"[\s\S]*?aria-valuemax="3"[\s\S]*?Step 1 of 3[\s\S]*?Next · Build your profile/);
-  assert.match(liveApp, /Dancer signup, step 1 of 3, create account/);
+  for (const source of [liveApp, account]) {
+    const step = source.match(/<div class(?:Name)?="dancer-signup-progress"[\s\S]*?<\/strong>\s*<div class(?:Name)?="[^"]*track"/)?.[0] || "";
+    assert.match(step, /role="progressbar" aria-label="Dancer signup"/);
+    assert.match(step, /aria-valuetext="Step 1 of 3 · Email &amp; password"/);
+    assert.match(step, />Step 1 of 3 · Email &amp; password<\/strong>/);
+    assert.match(step, /aria-valuemax=(?:"3"|\{3\})/);
+  }
   assert.match(liveApp, /id="dancerPassword"[^>]*autocomplete="new-password"[^>]*minlength="6"/);
   assert.match(liveApp, /Confirm your email to build your profile\. It stays private until approved\./);
   assert.doesNotMatch(liveApp, /Your account is free\. Your public profile goes live only after/);
@@ -109,7 +115,7 @@ test("dancer and venue signups explain their real approval requirements", () => 
 
 test("dancer signup keeps a concise privacy note without duplicating later setup instructions", () => {
   const form = liveApp.match(/<form class="auth-form" id="dancerSignupForm">[\s\S]*?<\/form>/)?.[0] || "";
-  const guidance = form.match(/<div class="auth-signup-guidance">[\s\S]*?<\/div>/)?.[0] || "";
+  const guidance = form.match(/<section class="auth-signup-guidance"[^>]*>[\s\S]*?<\/section>/)?.[0] || "";
   assert.equal((guidance.match(/<p>/g) || []).length, 1);
   assert.match(guidance, /Confirm your email to build your profile\. It stays private until approved\./);
   assert.match(guidance, /href="\/privacy"[^>]*>Privacy Policy<\/a>/);
@@ -118,6 +124,7 @@ test("dancer signup keeps a concise privacy note without duplicating later setup
   for (const requirement of PASSWORD_REQUIREMENTS) {
     assert.ok(form.includes(requirement), requirement);
   }
-  assert.match(form, /type="submit">Create dancer account<\/button>/);
+  assert.match(form, /<\/section>\s*<div class="auth-card dancer-signup-card">[\s\S]*?id="dancerEmail"[\s\S]*?id="dancerPassword"[\s\S]*?id="dancerConfirmPassword"/);
+  assert.match(form, /<\/div>\s*<\/div>\s*<\/div>\s*<button class="action-btn" type="submit">Create dancer account<\/button>/);
   assert.match(liveApp, /setDancerSignupStatus\("Confirmation sent"\)/);
 });

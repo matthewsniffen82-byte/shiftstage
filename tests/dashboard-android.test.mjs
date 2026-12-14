@@ -343,6 +343,8 @@ test("signup restores account choices, form fields and current steps without col
   assert.equal(important(cards, "background"), "var(--dancr-color-surface-card) var(--android-dialog, none)");
   assert.equal(important(violetIcons, "filter"), 'url("#auth-brand-violet")');
   assert.equal(important(rules.get("& #vipInviteOnly .auth-account-choice-icon"), "filter"), 'url("#auth-vip-gold")');
+  const dancerFields = rules.get('& .dancer-signup-card input:is([type="email"], [type="text"], [type="password"])');
+  assert.equal(important(dancerFields, "background"), "transparent var(--android-glass)");
   assert.equal(important(rules.get("& .dancer-signup-progress-track > i.active"), "filter"), 'url("#auth-brand-violet")');
   assert.equal(important(rules.get("& .dancer-signup-progress-track > i:not(.active)"), "background"), "var(--android-control)");
   assert.equal(important(rules.get("& #clubStepProgress::-webkit-progress-value"), "filter"), 'url("#auth-brand-violet")');

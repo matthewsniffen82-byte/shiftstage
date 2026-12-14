@@ -116,7 +116,7 @@ test("one save commits details, confirms the batch, records consent, then unlock
   assert.equal(f.revision, 1);
   assert.equal(f.heading(), "Checking your profile…");
   f.mediaSubmission(true);
-  assert.equal(f.heading(), "Verify you’re 18+");
+  assert.equal(f.heading(), "Verify your identity");
   assert.equal(f.mediaActive, false);
   assert.equal(f.render().find(n => n.props.role === "progressbar").props["aria-valuenow"], 3);
   assert.equal(f.helpContext, "setup-age");
@@ -134,14 +134,14 @@ test("one save commits details, confirms the batch, records consent, then unlock
 
 test("returning setup and media links respect saved receipts and cannot bypass required updates", () => {
   const f = fixture({ effectiveStatus: "pending_review", agreementReviewRequired: false });
-  assert.equal(f.heading(), "Verify you’re 18+");
+  assert.equal(f.heading(), "Verify your identity");
   f.navigate("#dancer-main-photo");
   assert.equal(f.heading(), "Build your profile");
   f.mediaSubmission(false);
   f.navigate("#dancer-onboarding-nfc");
   assert.equal(f.heading(), "Build your profile");
   f.mediaSubmission(true);
-  assert.equal(f.heading(), "Verify you’re 18+");
+  assert.equal(f.heading(), "Verify your identity");
   f.navigate("#dancer-profile-videos");
   assert.equal(f.mediaActive, true);
 });

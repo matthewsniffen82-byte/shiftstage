@@ -800,19 +800,16 @@
           <button class="dancr-home-back" id="dancerSignupClose" type="button"><span aria-hidden="true">‹</span> Back to account types</button>
           <h2 tabindex="-1">Create dancer account</h2>
         </div>
-        <div class="dancer-signup-progress" role="progressbar" aria-label="Dancer signup, step 1 of 3, create account" aria-valuetext="Step 1 of 3. Next, build your profile and verify you’re 18+." aria-valuemin="1" aria-valuemax="3" aria-valuenow="1">
-          <div class="dancer-signup-progress-copy">
-            <span>Step 1 of 3</span>
-            <strong>Next · Build your profile</strong>
-          </div>
+        <div class="dancer-signup-progress" role="progressbar" aria-label="Dancer signup" aria-valuetext="Step 1 of 3 · Email &amp; password" aria-valuemin="1" aria-valuemax="3" aria-valuenow="1">
+          <strong class="dancer-signup-progress-copy">Step 1 of 3 · Email &amp; password</strong>
           <div class="dancer-signup-progress-track" aria-hidden="true"><i class="active"></i><i></i><i></i></div>
         </div>
-        <div class="auth-card dancer-signup-card">
-          <form class="auth-form" id="dancerSignupForm">
-            <div class="auth-signup-guidance">
-              <p>Confirm your email to build your profile. It stays private until approved. You’ll verify your identity and age before your profile goes live.</p>
-              <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a>
-            </div>
+        <form class="auth-form" id="dancerSignupForm">
+          <section class="auth-signup-guidance" aria-label="Profile privacy">
+            <p>Confirm your email to build your profile. It stays private until approved. You’ll verify your identity and age before your profile goes live.</p>
+            <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a>
+          </section>
+          <div class="auth-card dancer-signup-card">
             <input id="dancerStageName" type="hidden" value="">
             <input id="dancerLegalName" type="hidden" value="">
             <input id="dancerCity" type="hidden" value="">
@@ -844,10 +841,10 @@
                 </button>
               </div>
             </div>
-            <button class="action-btn" type="submit">Create dancer account</button>
-            <div class="rule-note auth-status" id="dancerSignupStatus" role="status" aria-live="polite" hidden></div>
-          </form>
-        </div>
+          </div>
+          <button class="action-btn" type="submit">Create dancer account</button>
+          <div class="rule-note auth-status" id="dancerSignupStatus" role="status" aria-live="polite" hidden></div>
+        </form>
         <button type="button" class="signup-resume" id="dancerResumeSignup">Already started? Sign in to continue</button>
       </div>
     </section>

@@ -51,6 +51,7 @@ test('a draft opens the combined profile with no age or club controls', () => {
   const html = render('draft', { status: 'verified' });
   assert.match(html, /Build your profile/);
   assert.match(html, /aria-valuenow="2"/);
+  assert.match(html, /aria-valuetext="Step 2 of 3 · Build your profile"/);
   assert.match(html, /PROFILE_SETUP_TOOLS.*PROFILE_AGREEMENT_REVIEW/);
   assert.doesNotMatch(html, /FIRST_TAP_TOOLS|data-profile-submitted|Edit profile/);
 });
@@ -79,7 +80,8 @@ test('first-tap tools wait for a verified result, even with a legacy optional re
   for (const required of [true, false]) {
     for (const status of [null, 'not_started', 'pending', 'review', 'failed', 'rejected', 'expired']) {
       const html = render('pending_review', status && { status, required });
-      assert.match(html, /Verify you’re 18\+/);
+      assert.match(html, /Verify your identity/);
+      assert.match(html, /aria-valuetext="Step 3 of 3 · Verify your identity"/);
       assert.match(html, /aria-valuenow="3"/);
       assert.match(html, /data-profile-submitted="true"/);
       assert.doesNotMatch(html, /FIRST_TAP_TOOLS|Profile setup complete/);

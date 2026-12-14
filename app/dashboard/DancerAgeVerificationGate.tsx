@@ -147,7 +147,7 @@ export default function DancerAgeVerificationGate({ children, profileSubmitted =
         <span className="dancer-age-eyebrow">Dancer account</span>
         <h2 id="dancer-age-heading">Verify you’re 18+</h2>
       </div>}
-      <p className="dancer-age-intro">{!profileSubmitted ? "Finish and submit your dancer profile first, then verify you are 18 or older before your first club tap."
+      <p className="dancer-age-intro">{helpContext === "setup-age" && "You must be 18 or older. "}{!profileSubmitted ? "Finish and submit your dancer profile first, then verify you are 18 or older before your first club tap."
         : !verification.configured ? "Age verification is being connected. Please check back shortly. Account settings and support remain available."
         : reviewing ? "Your verification needs review. Check your status again later or contact MyDancr support."
         : pending ? "Your verification is unfinished. Continue in Ondato to finish your ID photos and live selfie."
