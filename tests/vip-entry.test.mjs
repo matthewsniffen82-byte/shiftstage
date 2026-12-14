@@ -64,6 +64,7 @@ function entryFixture({ shortcut = false, token = '', session = null, request = 
 
 test('VIP entry uses its own sign-in; account creation is available only from an invitation', async () => {
   const entry = entryFixture(); await entry.settle();
+  assert.match(entry.html(), /<span class="vip-eyebrow">Private access<\/span><h1>VIP sign in<\/h1>/);
   assert.match(entry.html(), /invited VIP account/);
   assert.doesNotMatch(entry.html(), /Create account|Set up your VIP account/); entry.close();
   const invite = entryFixture({ token: 'private-invitation' }); await invite.settle();

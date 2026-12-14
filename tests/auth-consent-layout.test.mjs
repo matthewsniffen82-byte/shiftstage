@@ -195,9 +195,14 @@ test('the password checklist gives long rules more room and stacks in narrow car
   });
   assert.ok(checklist.selectors.includes('& #dancerPasswordRequirements'));
   assert.ok(checklist.selectors.includes('& #venueRequestPasswordHelp'));
+  assert.ok(checklist.selectors.includes('& > [aria-label="Password requirements"]'));
+  assert.equal(authRule('.vip-auth-shell .vip-auth form')['container-type'].value, 'inline-size');
   assert.equal(authRule('.dancer-signup-card')['container-type'].value, 'inline-size');
   const columns = [];
-  checklist.walkDecls('grid-template-columns', decl => columns.push([decl.parent.params, decl.value]));
+  checklist.walkDecls('grid-template-columns', decl => {
+    assert.equal(decl.important, true, 'VIP needs to override the inline grid on the shared checklist');
+    columns.push([decl.parent.params, decl.value]);
+  });
   assert.deepEqual(columns, [
     [undefined, 'minmax(0, 1fr) minmax(0, 1.3fr)'],
     ['(width < 252px)', 'minmax(0, 1fr)'],

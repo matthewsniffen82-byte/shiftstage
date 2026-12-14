@@ -846,11 +846,13 @@ html body.dancr-button-system :is(
     color: var(--dancr-color-text-primary) !important;
   }
   #guestTerms a { white-space: nowrap; }
+  .vip-auth-shell .vip-auth form,
   .dancer-signup-card,
   #venueRequestForm .venue-request-section,
   #authPage[data-registration="guest"] .guest-credentials {
     container-type: inline-size;
     /* The longer rules are both in the right column. */
+    & > [aria-label="Password requirements"],
     & #dancerPasswordRequirements,
     & #venueRequestPasswordHelp,
     & #customerPasswordRequirements {
@@ -858,6 +860,13 @@ html body.dancr-button-system :is(
       @container (width < 252px) {
         grid-template-columns: minmax(0, 1fr) !important;
       }
+    }
+  }
+  .vip-auth-shell .vip-auth form > [aria-label="Password requirements"] {
+    column-gap: var(--dancr-action-gap) !important;
+    & > li {
+      grid-template-columns: 12px minmax(0, 1fr) !important;
+      column-gap: 4px !important;
     }
   }
 }
@@ -923,11 +932,14 @@ html body.dancr-button-system :is(
 @layer dancr-palette.auth {
   html[data-android-dimmed] body.dancr-button-system .vip-auth-shell {
     @media screen and (forced-colors: none) {
-      & .vip-entry-card, & .vip-auth input:is([type="email"], [type="password"], [type="text"]) {
+      & .vip-entry-card {
         background-image: var(--android-surface) !important;
-        &:not(:focus, :user-invalid, [aria-invalid="true"]) {
-          border-color: rgb(255 255 255 / 13%) !important;
-        }
+        border-color: rgb(255 255 255 / 13%) !important;
+      }
+      & .vip-auth input:is([type="email"], [type="password"], [type="text"]) {
+        background-image: var(--android-surface) !important;
+        /* The shared field rule applies this only outside focus and validation states. */
+        --dancr-action-outline: rgb(255 255 255 / 32%);
       }
       & .vip-entry-content {
         /* Password requirements use the secondary token until each rule is met. */

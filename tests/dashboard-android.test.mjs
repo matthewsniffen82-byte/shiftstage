@@ -289,10 +289,18 @@ test("dimmed VIP sign-in matches the regular sign-in surface and keeps recovery 
   assert.equal(important(status, "color"), "rgb(255 255 255 / 86%)");
   const paint = shell.nodes.find(node => node.name === "media");
   assert.equal(paint.params, "screen and (forced-colors: none)");
-  const surface = paint.nodes.find(node => node.selector?.includes(".vip-entry-card"));
-  assert.match(surface.selector, /\.vip-auth input:is\(\[type="email"\], \[type="password"\], \[type="text"\]\)/);
-  assert.equal(important(surface, "background-image"), "var(--android-surface)");
-  assert.match(surface.toString(), /:not\(:focus, :user-invalid, \[aria-invalid="true"\]\)/);
+  const card = paint.nodes.find(node => node.selector === "& .vip-entry-card");
+  const fields = paint.nodes.find(node => node.selector === '& .vip-auth input:is([type="email"], [type="password"], [type="text"])');
+  assert.equal(important(card, "background-image"), "var(--android-surface)");
+  assert.equal(important(card, "border-color"), "rgb(255 255 255 / 13%)");
+  assert.equal(important(fields, "background-image"), "var(--android-surface)");
+  assert.equal(fields.nodes.find(node => node.prop === "--dancr-action-outline").value, "rgb(255 255 255 / 32%)");
+  assert.equal(important(fields, "border-color"), undefined);
+  let idleBorder;
+  auth.walkRules('&:not(:focus, :user-invalid, [aria-invalid="true"])', rule => {
+    if (rule.parent.parent.selector?.includes(".vip-auth-shell")) idleBorder = important(rule, "border-color");
+  });
+  assert.equal(idleBorder, "var(--dancr-action-outline)");
   assert.match(paint.toString(), /--dancr-color-text-secondary: rgb\(255 255 255 \/ 76%\)/);
   assert.doesNotMatch(paint.toString(), /--dancr-color-success:/);
   const vip = postcss.parse(read("app/vip/vip-premium.css"));
