@@ -1098,7 +1098,7 @@ test("mobile dancer headings keep the selected city on one clean line", () => {
   );
   assert.match(
     homeSource,
-    /cityTitle\.className = "tab-title-city";[\s\S]*?cityTitle\.textContent = city;[\s\S]*?tabTitle\.replaceChildren\(document\.createTextNode\(city === ALL_CITIES \? "Dancers across " : "Dancers in "\), cityTitle\);/,
+    /cityTitle\.className = "tab-title-city";[\s\S]*?cityTitle\.textContent = city === ALL_CITIES \? "all cities" : city;[\s\S]*?tabTitle\.replaceChildren\(document\.createTextNode\("Dancers in "\), cityTitle\);/,
   );
   assert.match(
     homeSource,

@@ -51454,7 +51454,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
     }
 
     function discoveryLocationPhrase(city = selectedCity()) {
-      if (city === ALL_CITIES) return "across all cities";
+      if (city === ALL_CITIES) return "in all cities";
       return userLocationOutsideMarkets ? "near you" : `in ${city}`;
     }
 
@@ -64436,8 +64436,8 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       if (keepDancerCityOnOneLine) {
         const cityTitle = document.createElement("span");
         cityTitle.className = "tab-title-city";
-        cityTitle.textContent = city;
-        tabTitle.replaceChildren(document.createTextNode(city === ALL_CITIES ? "Dancers across " : "Dancers in "), cityTitle);
+        cityTitle.textContent = city === ALL_CITIES ? "all cities" : city;
+        tabTitle.replaceChildren(document.createTextNode("Dancers in "), cityTitle);
       } else {
         tabTitle.textContent = selectedVenue ? `${selectedVenue.name}` : titles[activeTab];
       }

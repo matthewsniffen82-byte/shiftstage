@@ -41,7 +41,7 @@ test("empty cities show a neutral club message without promising future inventor
 
 test("club empty states preserve all-city, nearby and escaped location wording", () => {
   const state = clubFixture();
-  assert.match(state.homeClubEmptyStateMarkup("All cities"), /No clubs across all cities yet/);
+  assert.match(state.homeClubEmptyStateMarkup("All cities"), /No clubs in all cities yet/);
   assert.match(state.homeClubEmptyStateMarkup('City <name> & "region"'), /No clubs in City &lt;name> &amp; &quot;region&quot; yet/);
   state.userLocationOutsideMarkets = true;
   assert.match(state.homeClubEmptyStateMarkup("Las Vegas"), /No MyDancr clubs near you/);

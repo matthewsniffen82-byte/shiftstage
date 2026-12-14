@@ -77,8 +77,8 @@
       if (keepDancerCityOnOneLine) {
         const cityTitle = document.createElement("span");
         cityTitle.className = "tab-title-city";
-        cityTitle.textContent = city;
-        tabTitle.replaceChildren(document.createTextNode(city === ALL_CITIES ? "Dancers across " : "Dancers in "), cityTitle);
+        cityTitle.textContent = city === ALL_CITIES ? "all cities" : city;
+        tabTitle.replaceChildren(document.createTextNode("Dancers in "), cityTitle);
       } else {
         tabTitle.textContent = selectedVenue ? `${selectedVenue.name}` : titles[activeTab];
       }

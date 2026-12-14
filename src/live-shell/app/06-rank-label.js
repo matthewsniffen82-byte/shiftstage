@@ -734,7 +734,7 @@
     }
 
     function discoveryLocationPhrase(city = selectedCity()) {
-      if (city === ALL_CITIES) return "across all cities";
+      if (city === ALL_CITIES) return "in all cities";
       return userLocationOutsideMarkets ? "near you" : `in ${city}`;
     }
 

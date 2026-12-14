@@ -29,7 +29,7 @@ function fixture() {
     URL, tabTitle: element(), viewAllBtn: element(), results: element(), ALL_CITIES: "All cities",
     selectedHomeTvVenueFilter: () => context.homeTvFeedVenueId ? { id: context.homeTvFeedVenueId, name: "Fixture Club" } : null,
     selectedHomeTvVideoId: () => context.homeTvFeedSelectedVideoId,
-    discoveryLocationPhrase: city => `in ${city}`,
+    userLocationOutsideMarkets: false,
     setHomeTvFeedCount() {}, syncHomeTvPageSnapState() {}, settleHomeTvFeedLanding() {},
     syncHomeTvFeedSoundButtons() {}, loadPublicMediaLikes() {}, setupHomeTvFeedObserver() {},
     homeTvFeedActiveSlide: () => null,
@@ -38,11 +38,25 @@ function fixture() {
   context.document.createElement = element;
   context.window.location = { href: "https://www.mydancr.com/?city=Vegas&view=tv#results", replace: url => navigations.push(url) };
   context.window.requestAnimationFrame = callback => callback();
-  vm.runInContext(renderSource, context);
+  const locationPhrase = source.match(/    function discoveryLocationPhrase\([^\n]*\) \{[\s\S]*?\n    \}/)[0];
+  vm.runInContext(locationPhrase + "\n" + renderSource, context);
   const load = () => context.loadHomeTvFeed("Vegas", context.homeTvFeedVenueId, context.homeTvFeedSelectedVideoId);
   const button = () => context.results.children.find(child => child.listeners?.click);
   return { context, navigations, load, button };
 }
+
+test("TV uses the compact all-cities heading and preserves city and club titles", () => {
+  const { context } = fixture();
+  context.homeTvFeedStatus = "loading";
+  for (const [city, expected] of [["All cities", "MyDancr TV in all cities"], ["Las Vegas", "MyDancr TV in Las Vegas"]]) {
+    context.homeTvFeedCity = city;
+    context.renderHomeTvFeed(city);
+    assert.equal(context.tabTitle.textContent, expected);
+  }
+  context.homeTvFeedVenueId = "fixture-club";
+  context.renderHomeTvFeed("Las Vegas");
+  assert.equal(context.tabTitle.textContent, "MyDancr TV at Fixture Club");
+});
 
 test("a challenged TV request offers document verification instead of replaying the blocked API", async () => {
   const f = fixture(); let calls = 0;

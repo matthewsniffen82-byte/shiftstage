@@ -21,7 +21,7 @@ function directoryFixture(profiles) {
   const classes = { add() {}, remove() {}, toggle() {} };
   const element = () => ({
     classList: classes, textContent: "", attributes: {}, setAttribute(name, value) { this.attributes[name] = value; },
-    closest: () => null, replaceChildren() {},
+    closest: () => null, replaceChildren(...children) { this.textContent = children.map(child => child.textContent).join(""); },
   });
   let markup = "";
   let writes = 0;
@@ -56,7 +56,6 @@ function directoryFixture(profiles) {
     resolveVenueByName: () => null, liveDiscoveryIsLoading: () => state.loading,
     hasMoreDiscovery: () => false, discoveryMarket: () => null, discoveryDancerCount: () => null,
     discoveryPaginationMarkup: () => "",
-    discoveryLocationPhrase: (city) => `in ${city}`,
     isWorkingTonight: (profile) => Boolean(profile.now),
     shiftStartMinutes: () => 0, dailyRotationScore: () => 0, upcomingSortValue: () => 0,
     homeDiscoveryFeedUsesInlineLayout: () => false,
@@ -72,6 +71,7 @@ function directoryFixture(profiles) {
     "queueHomeTvPageScrollIndicatorSync",
   ]) state[name] = () => {};
   const functions = [
+    "discoveryLocationPhrase",
     "dancerGridPosition", "dancerDirectoryGroups", "dancerDirectorySections", "discoveryWorkingNowCount", "dancerDirectoryFilterMarkup",
     "spreadDancerGridPhotos", "homeDancerGridSectionMarkup", "homeDancerGridContentKey", "renderHomeDancerGrid", "render",
   ].map((name) => {
@@ -82,6 +82,20 @@ function directoryFixture(profiles) {
   vm.runInNewContext(functions, state);
   return { state, get markup() { return markup; }, get writes() { return writes; } };
 }
+
+test("all-city headings use the same preposition as single-city headings", () => {
+  const { state } = directoryFixture([]);
+  state.loading = true;
+  for (const [city, location] of [["All cities", "in all cities"], ["Las Vegas", "in Las Vegas"]]) {
+    state.citySelect.value = city;
+    state.homeTvLaunchScope = `${city}:`;
+    for (const [tab, label] of [["dancers", "Dancers"], ["venues", "Clubs"]]) {
+      state.activeTab = tab;
+      state.render();
+      assert.equal(state.tabTitle.textContent, `${label} ${location}`);
+    }
+  }
+});
 
 test("the grid and Working Now count include all 237 loaded dancers", () => {
   const profiles = Array.from({ length: 237 }, (_, index) => ({ name: `Dancer ${index}`, now: true }));

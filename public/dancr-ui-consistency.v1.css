@@ -2784,6 +2784,10 @@ html body.dancr-button-system > .app main.stack > section.stack
   word-spacing: 0.08em !important;
   white-space: normal;
   overflow-wrap: anywhere;
+  /* Leave room for the refresh button on 320px screens. */
+  @media (max-width: 330px) {
+    word-spacing: normal !important;
+  }
 }
 /* All three result counts share a caption. Keep TV's Clear action interactive. */
 html body.dancr-button-system > .app main.stack > section.stack
