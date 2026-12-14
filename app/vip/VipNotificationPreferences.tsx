@@ -19,7 +19,6 @@ export default function VipNotificationPreferences({ accountId }: { accountId?: 
       const panel = disclosure.current;
       if (!panel || window.location.hash !== "#" + panel.id) return;
       panel.open = true;
-      panel.querySelector("summary")?.focus({ preventScroll: true });
       panel.scrollIntoView({ block: "start" });
     }
     revealPreferences();

@@ -305,7 +305,12 @@ test('VIP credentials and notification preferences stay in the VIP dashboard', (
 test('VIP preferences load on demand, retry safely and keep the form mounted through collapse', async () => {
   const slots = [], requests = [];
   let cursor, onHashChange;
-  const panel = { id: 'vip-notification-preferences', open: false, querySelector: () => null, scrollIntoView() {} };
+  const scrolls = [];
+  const panel = {
+    id: 'vip-notification-preferences', open: false,
+    querySelector: () => ({ focus: () => assert.fail('Opening a link should not focus the heading') }),
+    scrollIntoView: options => scrolls.push(options.block),
+  };
   const window = { location: { hash: '#vip-account' }, addEventListener(_, callback) { onHashChange = callback; }, removeEventListener() {} };
   const react = {
     useRef: () => ({ current: panel }),
@@ -337,9 +342,11 @@ test('VIP preferences load on demand, retry safely and keep the form mounted thr
   assert.equal(render().props.children[0].type, 'summary');
   assert.equal(requests.length, 0);
   assert.equal(panel.open, false);
+  assert.deepEqual(scrolls, []);
   window.location.hash = '#vip-notification-preferences';
   onHashChange();
   assert.equal(panel.open, true);
+  assert.deepEqual(scrolls, ['start']);
   toggle(true);
   assert.equal(content().props.role, 'status');
   assert.equal(requests[0].options.cache, 'no-store');
