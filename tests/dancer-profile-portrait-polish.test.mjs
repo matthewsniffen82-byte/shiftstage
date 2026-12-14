@@ -22,14 +22,22 @@ function value(rule, property) {
   return declaration.value;
 }
 
-test("dimmed Android restores the Working now fill without filtering the text or dot", async () => {
+test("dimmed Android restores the same Working now fill on profiles and TV without filtering the text or dot", async () => {
   const badge = findRule(/\.schedule-live > \.profile-schedule-primary, \.profile-working-destination > \.profile-live-state\)$/);
-  assert.match(value(badge, "background"), /var\(--dancr-color-background\) linear-gradient/);
-  const media = badge.nodes.find(node => node.params === "screen and (forced-colors: none)");
-  const correction = media.nodes.find(node => node.selector.includes("html[data-android-dimmed]"));
-  assert.match(correction.selector, /\.venue-embed-profile-page\[data-guest-dimmed\]/);
-  assert.deepEqual(correction.nodes.map(node => node.prop), ["background-image"]);
-  const png = value(correction, "background-image").match(/base64,([^"]+)/)[1];
+  const feed = postcss.parse(read("public/profile-media-card-feed.css"));
+  const tv = feed.nodes.find(node => node.selector?.endsWith(".home-tv-feed-schedule.is-now"));
+  assert.match(tv.selector, /\.profile-media-schedule\.is-now/);
+  for (const rule of [badge, tv]) {
+    assert.match(value(rule, "background"), /var\(--dancr-color-background\) linear-gradient/);
+    const media = rule.nodes.find(node => node.params === "screen and (forced-colors: none)");
+    const correction = media.nodes.find(node => node.selector.includes("html[data-android-dimmed]"));
+    assert.match(correction.selector, /\.venue-embed-profile-page\[data-guest-dimmed\]/);
+    assert.deepEqual(correction.nodes.map(node => node.prop), ["background-image"]);
+    assert.equal(value(correction, "background-image"), "var(--android-working-now)");
+  }
+  const shared = postcss.parse(read("public/dancr-ui-consistency.v1.css"));
+  let png;
+  shared.walkDecls("--android-working-now", decl => { png = decl.value.match(/base64,([^"]+)/)[1]; });
   const pixel = await sharp(Buffer.from(png, "base64")).raw().toBuffer();
   const tokens = read("public/dancr-brand-tokens.v1.css");
   const rgb = name => Buffer.from(tokens.match(new RegExp("--dancr-color-" + name + ": #([a-f0-9]{6});"))[1], "hex");

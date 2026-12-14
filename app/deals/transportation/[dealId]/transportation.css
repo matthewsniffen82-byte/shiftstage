@@ -374,3 +374,77 @@ body.dancr-button-system .is-free-entry .club-transport-card :is(input,textarea,
     outline-color: currentColor !important;
   }
 }
+
+/* Use the same dimming correction as the discovery picker for the admission
+   card, its closed controls and the 14% violet selection tint. */
+@media screen and (forced-colors: none) {
+  @layer dancr-nightlife {
+    html[data-android-dimmed] .club-transport-page {
+      --dancr-color-text-muted: rgb(255 255 255 / 72%) !important;
+      background-image: var(--android-base) !important;
+      & :is(.club-transport-card, .club-transport-options label:not(.selected), .club-transport-booking, .club-transport-ready) {
+        background-image: var(--android-dialog) !important;
+        border-color: rgb(255 255 255 / 14%) !important;
+      }
+      & .club-entry-brand > img { filter: brightness(1.42); }
+      & .club-entry-toggle[aria-expanded=false],
+      & .club-transport-fields input:not([type=checkbox], [type=radio], [type=hidden]) {
+        background: transparent var(--android-glass) !important;
+      }
+      & .club-entry-toggle[aria-expanded=true],
+      & .club-transport-options label.selected {
+        background-image: var(--android-picker-selected) !important;
+      }
+      & .club-entry-toggle .club-entry-icon,
+      & .club-entry-toggle[aria-expanded=true] .club-entry-chevron {
+        filter: url("#auth-brand-violet") !important;
+      }
+
+      /* Draw only the checked dot over the dark center of the native radio. */
+      & .club-transport-options input[type=radio] {
+        display: grid;
+        place-items: center;
+        background: transparent var(--android-base) !important;
+        &:not(:checked) { border-color: rgb(255 255 255 / 68%); }
+        &:checked::before {
+          content: "";
+          width: 10px;
+          height: 10px;
+          border-radius: 50%;
+          background: var(--dancr-color-brand-primary);
+          filter: url("#auth-brand-violet");
+        }
+      }
+    }
+  }
+  @layer dancr-actions {
+    html[data-android-dimmed] .club-transport-page {
+      & .dancr-home-back {
+        color: #fff !important;
+        border-color: var(--dancr-action-outline) !important;
+      }
+      & .club-transport-submit:disabled {
+        background-image: var(--android-dialog) !important;
+      }
+      /* Keep the number and button label white above the corrected violet. */
+      & .club-entry-steps [aria-current=step] > span,
+      & .club-transport-submit:not(:disabled, [aria-disabled=true], [aria-busy=true]) {
+        position: relative;
+        isolation: isolate;
+        background: transparent !important;
+        border-color: transparent !important;
+        color: #fff !important;
+        &::before {
+          content: "";
+          position: absolute;
+          inset: -1px;
+          z-index: -1;
+          pointer-events: none;
+          border-radius: inherit;
+          background: var(--dancr-color-brand-primary);
+          filter: url("#auth-brand-violet");
+        }
+      }
+    }
+  }
+}

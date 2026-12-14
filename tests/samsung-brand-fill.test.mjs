@@ -103,6 +103,8 @@ test('Android sign-in keeps its fill behind the label and inside enabled control
   assert.match(control.selector, /^html:is\(\.is-android, \.is-samsung-browser\)/);
   assert.match(control.selector, /#authPage \.auth-entry-tab\.active/);
   assert.match(control.selector, /#authForm #authSubmit/);
+  assert.match(control.selector, /#dancerSignupForm button\[type="submit"\]/);
+  assert.match(control.selector, /#venueJoinNowBtn, #venueRequestSubmit/);
   assert.match(control.selector, /\.account-auth-tabs button\.active/);
   assert.match(control.selector, /button\[type="submit"\]\[data-sign-in-action\]/);
   assert.match(control.selector, /:enabled:not\(\[aria-disabled="true"\], \[aria-busy="true"\]\)/);

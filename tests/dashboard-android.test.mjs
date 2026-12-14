@@ -83,6 +83,36 @@ function dancerRule(selector) {
 
 const important = (rule, prop) => rule.nodes.find(node => node.prop === prop && node.important)?.value;
 
+test("Free Entry and ride forms restore dimmed cards, violet controls and distinct radio states", () => {
+  const paint = read("app/components/DashboardAndroidPaint.tsx");
+  assert.ok(paint.includes("deals\\/transportation"));
+  assert.match(paint, /\|rides\|/);
+  const css = postcss.parse(read("app/deals/transportation/[dealId]/transportation.css"));
+  const rules = new Map();
+  css.walkRules(rule => {
+    if (rule.selector !== "html[data-android-dimmed] .club-transport-page") return;
+    assert.equal(rule.parent.parent.params, "screen and (forced-colors: none)");
+    rule.walkRules(child => {
+      for (const name of child.selectors) rules.set(name, child);
+    });
+  });
+  const card = [...rules.values()].find(rule => rule.selector.includes(".club-transport-card"));
+  assert.equal(important(card, "background-image"), "var(--android-dialog)");
+  assert.equal(important(rules.get("& .club-entry-toggle[aria-expanded=false]"), "background"), "transparent var(--android-glass)");
+  assert.equal(important(rules.get("& .club-entry-toggle[aria-expanded=true]"), "background-image"), "var(--android-picker-selected)");
+  for (const icon of [".club-entry-toggle .club-entry-icon", ".club-entry-toggle[aria-expanded=true] .club-entry-chevron"]) {
+    assert.equal(important(rules.get("& " + icon), "filter"), 'url("#auth-brand-violet")');
+  }
+  const radio = rules.get("& .club-transport-options input[type=radio]");
+  assert.equal(important(radio, "background"), "transparent var(--android-base)");
+  assert.equal(rules.get("&:checked::before").parent, radio);
+  const step = rules.get("& .club-entry-steps [aria-current=step] > span");
+  assert.match(step.selector, /club-transport-submit:not\(:disabled, \[aria-disabled=true\], \[aria-busy=true\]\)/);
+  for (const face of [rules.get("&:checked::before"), step.nodes.find(node => node.selector === "&::before")]) {
+    assert.ok(face.nodes.some(node => node.prop === "filter" && node.value === 'url("#auth-brand-violet")'));
+  }
+});
+
 test("check-in keeps disabled, selected and active controls visually distinct on dimmed screens", () => {
   assert.match(read("app/components/DashboardAndroidPaint.tsx"), /\|nfc\)/);
   const tap = postcss.parse(read("app/nfc/[token]/nfc-tap.css"));
@@ -238,10 +268,65 @@ test("dimmed sign-in uses the standard surface color and leaves the active tab a
   assert.equal(surface.parent.parent.params, "screen and (forced-colors: none)");
   assert.match(surface.parent.parent.parent.selector, /^html\[data-android-dimmed\].*#authSignInTab\.active/);
   assert.match(surface.parent.selector, /\.auth-choice-card.*\.auth-entry-tab:not\(\.active\).*#customerPassword/);
-  const encoded = surface.value.match(/base64,([^"]+)/)[1];
+  assert.equal(surface.value, "var(--android-surface)");
+  let encoded;
+  shared.walkDecls("--android-surface", decl => { encoded = decl.value.match(/base64,([^"]+)/)[1]; });
   const pixel = await sharp(Buffer.from(encoded, "base64")).raw().toBuffer();
   const expected = read("public/dancr-brand-tokens.v1.css").match(/--dancr-color-surface: #([0-9a-f]{6});/)[1];
   assert.equal(pixel.map(channel => channel / 2).toString("hex"), expected);
+});
+
+test("signup restores account choices, form fields and current steps without coloring future steps", () => {
+  const auth = postcss.parse(read("public/dancr-auth.v1.css"));
+  const rules = new Map();
+  auth.walkRules(rule => {
+    if (rule.selector.includes("#authPage:has(#authCreateTab.active)")) {
+      assert.match(rule.selector, /^html\[data-android-dimmed\]/);
+      assert.ok(rule.selector.includes("#dancerSignupPage"));
+      assert.equal(rule.parent.parent.params, "screen and (forced-colors: none)");
+      rule.walkRules(child => {
+        for (const selector of child.selectors) rules.set(selector, child);
+      });
+    }
+  });
+  assert.equal(important(rules.get("& .auth-account-choice:not(:hover, :active, :focus-visible)"), "background"), "transparent var(--android-glass)");
+  assert.equal(important(rules.get("& .dancer-signup-progress-track > i.active"), "filter"), 'url("#auth-brand-violet")');
+  assert.equal(important(rules.get("& .dancer-signup-progress-track > i:not(.active)"), "background"), "var(--android-control)");
+  assert.equal(important(rules.get("& #clubStepProgress::-webkit-progress-value"), "filter"), 'url("#auth-brand-violet")');
+  const fields = [...rules.values()].find(rule => rule.selector.includes("#venueRequestForm"));
+  assert.equal(important(fields, "background-image"), "var(--android-surface)");
+  assert.equal(important(fields, "border-color"), undefined);
+});
+
+test("guest prompts and popup actions restore the card and button independently of text and media", () => {
+  const cards = [], actions = [];
+  shared.walkRules(rule => {
+    if (!rule.selector.startsWith("html[data-android-dimmed]")) return;
+    if (["var(--android-surface)", "var(--android-dialog)"].includes(important(rule, "background-image"))) {
+      cards.push(rule.selector);
+    }
+    if (rule.nodes.some(node => node.selector === "&::before" && important(node, "filter") === 'url("#auth-brand-violet")')) {
+      actions.push(rule.selector);
+      if (rule.selector.includes(".guest-account-primary")) {
+        const edge = rule.nodes.find(node => node.selector?.includes(".guest-account-primary"));
+        assert.equal(important(edge, "inset"), "-1px");
+        assert.doesNotMatch(edge.selector, /venueSelectDone|distanceSelectApply/);
+        assert.equal(important(rule.nodes.find(node => node.selector === "&::before"), "inset"), "0");
+      }
+    }
+  });
+  for (const panel of [".guest-account-prompt", ".profile-qr-sheet", ".profile-share-dialog", ".content-report-sheet",
+    ".public-contact-sheet", ".recovery-popover-surface", ".dancer-identity-explanation", "#signupEmailConfirmation"]) {
+    assert.ok(cards.some(selector => selector.includes(panel)), panel);
+  }
+  for (const button of [".guest-account-primary", "#venueSelectDone", "#distanceSelectApply", ".profile-qr-action.primary",
+    ".dancer-identity-explanation button", "#contentReportSubmit", "#passwordRecoverySubmit", ".public-contact-actions"]) {
+    assert.ok(actions.some(selector => selector.includes(button) && selector.includes(':not(:disabled, [aria-disabled="true"], [aria-busy="true"])')), button);
+  }
+  assert.doesNotMatch(cards.join(" "), /media-card-feed|profile-tv-viewer|profile-photo-viewer/);
+  for (const file of ["src/live-shell/shell.html", "app/dancers/[slug]/DancerProfileActions.tsx"]) {
+    assert.match(read(file), /guest-account-prompt[\s\S]*?guest-account-primary/);
+  }
 });
 
 test("Help & Messages restores the secondary fill on dimmed dashboards without filtering the label or badge", () => {

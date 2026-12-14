@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import vm from "node:vm";
 import test from "node:test";
+import postcss from "postcss";
 import mediaProgress from "../public/profile-media-progress.js";
 
 function fixture() {
@@ -92,4 +93,25 @@ test("both gallery renderers mount the shared bar while MyDancr TV keeps its own
   assert.match(carousel, /item\.kind === "video" \? <ProfileVideoProgress \/> : null/);
   assert.match(carousel, /if \(container && video\) return mediaProgress\.mount\(video, container\)/);
   assert.match(fs.readFileSync("src/live-shell/shell.html", "utf8"), /src="\/profile-media-progress\.js/);
+});
+
+test("Android playback preserves the public or club accent and a separate translucent remaining track", () => {
+  const css = postcss.parse(fs.readFileSync("public/profile-media-card-feed.css", "utf8"));
+  const rules = new Map();
+  css.walkRules(rule => { rules.set(rule.selector, rule); });
+  const value = (rule, prop) => rule.nodes.find(node => node.prop === prop)?.value;
+  const fill = rules.get("html body.dancr-button-system .profile-media-card-feed .profile-media-video-track::after");
+  assert.equal(value(fill, "width"), "var(--profile-video-played, 0%)");
+  assert.match(value(fill, "background"), /--internal-profile-accent.*--embed-accent.*--dancr-color-brand-primary/);
+  const track = rules.get('html:is(.is-android, .is-samsung-browser) body.dancr-button-system .profile-media-card-feed .profile-media-video-track');
+  assert.equal(track.parent.params, "screen and (forced-colors: none)");
+  assert.equal(value(track, "filter"), undefined);
+  const remaining = track.nodes.find(node => node.selector === "&::before");
+  assert.equal(value(remaining, "inset"), "0 0 0 var(--profile-video-played, 0%)");
+  assert.equal(value(remaining, "background"), "rgb(255 255 255 / 35%)");
+  assert.equal(value(remaining, "filter"), "brightness(0) invert(1)");
+  const played = track.nodes.find(node => node.selector === "&::after");
+  assert.equal(value(played, "filter"), 'var(--profile-playback-filter, url("#auth-brand-violet"))');
+  assert.equal(value(rules.get("html.internal-profile-embed #profileTvViewer"), "--profile-playback-filter"), 'url("#internal-profile-brand")');
+  assert.equal(value(rules.get(".venue-embed-profile-page .profile-media-card-feed"), "--profile-playback-filter"), 'url("#venue-profile-accent")');
 });

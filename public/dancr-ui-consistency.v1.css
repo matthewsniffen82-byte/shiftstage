@@ -530,23 +530,65 @@ body.dancr-button-system .profile-share-dialog-status:empty { display: none; }
          14% violet tint composited over the card before doubling. */
       --android-glass: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADUlEQVQImWNISCiYAgAEGQHFHW/bDQAAAABJRU5ErkJggg==");
       --android-picker-selected: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADElEQVQImWNw0CsDAAGWAOX46P+CAAAAAElFTkSuQmCC");
+      --android-surface: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADElEQVQImWMwMnAAAAE6AKMPFFHbAAAAAElFTkSuQmCC");
       --android-control: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADElEQVQImWNISCgAAAJUATE+I5BzAAAAAElFTkSuQmCC");
     }
     html[data-android-dimmed], .venue-embed-profile-page[data-guest-dimmed] {
+      --android-working-now: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADElEQVQImWPgcpADAADAAGnM5Lx7AAAAAElFTkSuQmCC");
       --android-dialog: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADElEQVQImWPQ0DADAAECAIcgM6UCAAAAAElFTkSuQmCC");
     }
-    html[data-android-dimmed] body.dancr-button-system :is(#profileShareChoiceOverlay .profile-qr-sheet, .profile-share-dialog) {
+    /* Paint the actual sheet only. Media viewers, QR artwork and the page
+       behind the dialog keep their own colors. */
+    html[data-android-dimmed] body.dancr-button-system :is(
+      .profile-qr-sheet, .profile-share-dialog, .dancer-identity-explanation,
+      #signupEmailConfirmation, .mydancr-third-party-social-dialog,
+      .club-deal-dialog, .deal-pass-sheet, .dancer-agreement-dialog
+    ) {
       background-image: var(--android-dialog) !important;
-      --dancr-color-text-muted: rgb(255 255 255 / 66%);
+      --dancr-color-text-muted: rgb(255 255 255 / 72%);
     }
-    html[data-android-dimmed] body.dancr-button-system :is(#profileShareChoiceOverlay .profile-qr-action, .profile-share-dialog-actions > button) {
+    html[data-android-dimmed] body.dancr-button-system :is(
+      .guest-account-prompt, .admin-preview-sheet, .public-contact-sheet,
+      .recovery-popover-surface, .profile-report-dialog, .profile-schedule-dialog,
+      .customer-quick-panel, .profile-media-control-options-panel
+    ) {
+      background-image: var(--android-surface) !important;
+      --dancr-color-text-muted: rgb(255 255 255 / 72%);
+      --dancr-color-text-secondary: rgb(255 255 255 / 82%);
+    }
+    html[data-android-dimmed] body.dancr-button-system .guest-account-prompt
+      :is(.guest-account-eyebrow, .guest-account-message, .guest-account-signin) {
+      color: rgb(255 255 255 / 72%) !important;
+      -webkit-text-fill-color: currentColor !important;
+      & > span { -webkit-text-fill-color: #fff !important; }
+    }
+    html[data-android-dimmed] body.dancr-button-system :is(
+      .public-contact-sheet, .recovery-popover-surface, .content-report-sheet, .profile-report-dialog
+    ) :is(input:not([type=hidden], [type=checkbox], [type=radio], [type=submit]), textarea) {
+      background-image: var(--android-surface) !important;
+    }
+    html[data-android-dimmed] body.dancr-button-system :is(
+      .content-report-quick-option, .public-report-reason-options > button
+    ):enabled:not(:focus-visible, :active)::before {
+      background-image: var(--android-surface) !important;
+    }
+    html[data-android-dimmed] body.dancr-button-system :is(#profileShareChoiceOverlay .profile-qr-action, #profileQrOverlay .profile-qr-action, .profile-share-dialog-actions > button) {
       &:not(.primary) { background-image: var(--android-control) !important; }
       & svg { filter: brightness(1.42) !important; }
     }
     /* The SVG filter in both document shells supplies the original violet.
        Apply it behind the label, leaving icons and focus outlines alone. */
     html[data-android-dimmed] body.dancr-button-system :is(
-      #profileShareChoiceOverlay .profile-qr-action.primary, .profile-share-dialog-actions > button.primary,
+      #profileShareChoiceOverlay .profile-qr-action.primary, #profileQrOverlay .profile-qr-action.primary,
+      .profile-share-dialog-actions > button.primary,
+      #venueSelectDialog #venueSelectDone, #distanceSelectDialog #distanceSelectApply,
+      .guest-account-prompt .guest-account-primary, .dancer-identity-explanation button,
+      #signupEmailConfirmation button[type="submit"], .public-contact-actions button[type="submit"],
+      .content-report-sheet #contentReportSubmit, .mydancr-third-party-social-continue,
+      .recovery-popover:not([data-state="success"]) .recovery-popover-surface:not([data-state="success"])
+        :is(.recovery-submit, #passwordRecoverySubmit, #loginRecoverySubmit),
+      .deal-pass-sheet .deal-pass-action.primary:not([aria-pressed="true"]),
+      .club-deal-dialog .club-deal-checkout-action:not(.is-ready, .is-confirmed, .is-sent, .is-unavailable),
       .dancer-profile-workspace:not([data-onboarding]) > .dancer-workspace-footer > .dancer-workspace-save,
       .nfc-page .nfc-primary, .dancer-activation-actions > a:first-child
     ):not(:disabled, [aria-disabled="true"], [aria-busy="true"]) {
@@ -563,6 +605,13 @@ body.dancr-button-system .profile-share-dialog-status:empty { display: none; }
         border-radius: inherit !important;
         background: var(--dancr-color-brand-primary) !important;
         filter: url("#auth-brand-violet") !important;
+      }
+      /* Cover the 1px edge on bordered actions. Pickers already draw the
+         whole button in ::before and need no extra inset. */
+      &:is(.guest-account-primary, .profile-qr-action, .profile-share-dialog-actions > button,
+        .public-contact-actions > button, #contentReportSubmit, #signupEmailConfirmation button,
+        .mydancr-third-party-social-continue, .account-form-primary)::before {
+        inset: -1px !important;
       }
     }
   }

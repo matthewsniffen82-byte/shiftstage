@@ -603,6 +603,78 @@ html body.dancr-button-system :is(
   content: none !important;
 }
 
+/* Account selection, guest and dancer signup, and the three club steps
+   use the same surfaces on dimmed Android as on the other devices. */
+@media screen and (forced-colors: none) {
+  @layer dancr-nightlife {
+    html[data-android-dimmed] body.dancr-button-system :is(
+      #authPage:has(#authCreateTab.active), #dancerSignupPage, .account-shell
+    ) {
+      & :is(.auth-choice-card, .dancer-signup-card, .account-entry-card, .account-panel-nfc,
+        .auth-signup-note, .venue-request-section, .signup-benefits) {
+        background-image: var(--android-dialog) !important;
+      }
+      & :is(.auth-entry-tab, .account-auth-tabs button):not(.active),
+      & .auth-account-choice:not(:hover, :active, :focus-visible),
+      & .club-step-secondary,
+      & #venueRequestStateButton,
+      & #authForm input:is([type="email"], [type="text"], [type="password"]) {
+        background: transparent var(--android-glass) !important;
+      }
+      & :is(.dancer-signup-card, .account-panel, #venueRequestForm, #venueLoginForm)
+        :is(input:not([type="hidden"], [type="checkbox"], [type="radio"], [type="submit"]), textarea) {
+        background-image: var(--android-surface) !important;
+      }
+      /* Keep the club city select native. The arrow shares its grid cell so
+         Samsung can only recolor the arrow, never the selected city text. */
+      & .field:has(> #venueRequestCity) {
+        & > #venueRequestCity {
+          grid-area: 2 / 1;
+          background: transparent var(--android-glass) !important;
+        }
+        &::after {
+          content: "";
+          grid-area: 2 / 1;
+          place-self: center end;
+          z-index: 1;
+          margin-inline-end: 15px;
+          width: 6px;
+          height: 6px;
+          border: solid var(--dancr-color-brand-primary);
+          border-width: 0 2px 2px 0;
+          transform: translateY(-2px) rotate(45deg);
+          filter: url("#auth-brand-violet");
+          pointer-events: none;
+        }
+      }
+      & :is(.auth-account-choice small, .auth-vip-invite-label, .auth-account-choice-arrow,
+        .auth-signup-note-copy, .auth-signup-guidance p, .dancer-signup-progress-copy > span,
+        .venue-request-section > p, .venue-request-grid small, .auth-admin-entry) {
+        color: rgb(255 255 255 / 76%) !important;
+        -webkit-text-fill-color: currentColor !important;
+      }
+      & .password-toggle svg { filter: brightness(1.42) !important; }
+
+      /* Only the progress ink gets the violet filter. Keep the inactive
+         segments visible and let the native progress element size its fill. */
+      & .dancer-signup-progress-track > i.active,
+      & .signup-track > i:first-child {
+        filter: url("#auth-brand-violet") !important;
+      }
+      & .dancer-signup-progress-track > i:not(.active),
+      & .signup-track > i:not(:first-child) {
+        background: var(--android-control) !important;
+      }
+      & #clubStepProgress {
+        -webkit-appearance: none;
+        appearance: none;
+      }
+      & #clubStepProgress::-webkit-progress-bar { background: var(--android-control) !important; }
+      & #clubStepProgress::-webkit-progress-value { filter: url("#auth-brand-violet") !important; }
+    }
+  }
+}
+
 /* Samsung can recolor solid fills even when photos keep their original colors.
    Restore #6d28ff on the button face alone, leaving labels and focus rings intact. */
 @layer dancr-palette.auth {
@@ -611,7 +683,7 @@ html body.dancr-button-system :is(
   html[data-android-dimmed] body.dancr-button-system #authPage:has(#authSignInTab.active) {
     @media screen and (forced-colors: none) {
       & .auth-choice-card, & .auth-entry-tab:not(.active), & #authForm :is(#customerEmail, #customerPassword) {
-        background-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADElEQVQImWMwMnAAAAE6AKMPFFHbAAAAAElFTkSuQmCC") !important;
+        background-image: var(--android-surface) !important;
       }
       & :is(#authRoleSubtitle, .forgot-password-link:not(:hover, :focus-visible)) {
         color: rgb(255 255 255 / 76%) !important;
@@ -630,6 +702,9 @@ html body.dancr-button-system :is(
   html:is(.is-android, .is-samsung-browser) body.dancr-button-system :is(
     #authPage .auth-entry-tab.active,
     #authForm #authSubmit,
+    #dancerSignupForm button[type="submit"],
+    #venueJoinNowBtn, #venueRequestSubmit,
+    .account-shell :is(.submit, .continue-signup),
     .account-shell .account-auth-tabs button.active,
     button[type="submit"][data-sign-in-action]
   ):enabled:not([aria-disabled="true"], [aria-busy="true"]) {
