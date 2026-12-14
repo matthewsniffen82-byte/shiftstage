@@ -3645,14 +3645,14 @@ html body.dancr-button-system #results.venue-profile-overlay .venue-detail .venu
     button.profile-media-viewer-delete,
     .photo-card-actions .photo-order-action,
     .profile-media-socials :is(.social-link, .social-list > a)
-  ):not([data-close-control]):not(.dancr-home-back) :is(.action-icon, .profile-action-icon-frame, svg, svg *, .club-brand-pin-paint) {
+  ):not([data-close-control]):not(.dancr-home-back) :is(.action-icon, .profile-action-icon-frame, svg, svg *) {
     color: #fff !important;
     -webkit-text-fill-color: currentColor !important;
-    /* Apply white to the artwork after Android recolors it. Filtering only
-       the shapes preserves the SVG's shadow and the button's like count. */
+    /* Avoid turning strokes black before inversion in Android dark mode.
+       Map dimmed strokes to mid-gray then white, preserving their alpha. */
     @media screen and (forced-colors: none) {
-      &:is(svg > *, .club-brand-pin-paint):where(.is-android *, .is-samsung-browser *) {
-        filter: var(--dancr-circle-icon-filter, brightness(0) invert(1)) !important;
+      &:is(svg > *):where(html[data-android-dimmed] *) {
+        filter: var(--dancr-circle-icon-filter, contrast(0) brightness(2)) !important;
       }
     }
   }
