@@ -159,6 +159,12 @@ export async function getVenueVipState(client: SupabaseClient, userId: string, s
     membersHasMore: members.data?.membersHasMore || false, requests: requestCards, hasMore: (requests.data?.length || 0) > 50, requestCount: requests.count || 0 };
 }
 
+// Reuse the roster's existing approved photos query. Only opaque IDs travel
+// with the card. Each preview still needs a fresh, authenticated media read.
+function vipCardPhotos(client: SupabaseClient, ids: string[], venueId: string) {
+  return internalMainPhotos(client, ids, venueId, undefined, true);
+}
+
 async function vipOverviewDancers(client: SupabaseClient, venueId: string, follows: Set<string>, requested: VipRequest["dancers"]) {
   const portraits = new Map<string, string | null>();
   if (!follows.size && !requested.length) return { dancers: [], portraits };
@@ -173,17 +179,17 @@ async function vipOverviewDancers(client: SupabaseClient, venueId: string, follo
   const [profiles, mainPhotos] = await Promise.all([
     client.from("dancer_profiles").select("id,slug,is_public,avatar_storage_path,avatar_source_photo_id,avatar_source_storage_path")
       .in("id", ids).eq("status", "approved").eq("verification_status", "approved").eq("is_incognito", false).is("disabled_at", null),
-    internalMainPhotos(client, ids, venueId),
+    vipCardPhotos(client, ids, venueId),
   ]);
   if (profiles.error) throw profiles.error;
-  const cards = new Map<string, Pick<VipDancer, "photoUrl" | "profileHref">>();
+  const cards = new Map<string, Pick<VipDancer, "photoUrl" | "profileHref" | "previewPhotoIds">>();
   for (const profile of profiles.data || []) {
     const main = mainPhotos.get(profile.id);
     if (!main) continue;
     const privateUrl = `/api/internal/avatar/${profile.id}?width=320&vipVenueId=${venueId}`;
     const photoUrl = main.storage_path && !/^https?:\/\//i.test(main.storage_path)
       ? profile.is_public ? dancerPhotoDeliveryUrl(main.storage_path, 320) : privateUrl : null;
-    cards.set(profile.id, { photoUrl, profileHref: profile.slug ? `/dancers/${encodeURIComponent(profile.slug)}?venue=${venueId}` : null });
+    cards.set(profile.id, { photoUrl, previewPhotoIds: main.previewPhotoIds, profileHref: profile.slug ? `/dancers/${encodeURIComponent(profile.slug)}?venue=${venueId}` : null });
     // Match the scoped avatar crop only when it belongs to this club's current main photo.
     const crop = profile.avatar_storage_path;
     portraits.set(profile.id, photoUrl && profile.is_public && crop && !/^https?:\/\//i.test(crop)
@@ -213,12 +219,12 @@ async function vipMyDancers(client: SupabaseClient, userId: string, venueId: str
     if (error) throw error;
     for (const profile of data || []) profiles.set(profile.id, profile);
   }
-  const mainPhotos = await internalMainPhotos(client, ids, venueId);
+  const mainPhotos = await vipCardPhotos(client, ids, venueId);
   return ids.filter(id => profiles.has(id) && mainPhotos.has(id)).map(id => {
     const profile = profiles.get(id), dancer = eligible.get(id), path = mainPhotos.get(id)?.storage_path;
     return { id, stage_name: profile?.stage_name || dancer?.stage_name || history.get(id) || "Unavailable dancer",
       working_now: dancer?.working_now === true, canRequest: dancer?.working_now === true,
-      following: follows.has(id), previouslyRequested: history.has(id),
+      following: follows.has(id), previouslyRequested: history.has(id), previewPhotoIds: mainPhotos.get(id)?.previewPhotoIds,
       // Compatibility for cached VIP clients; Follow is the only subscription.
       workingAlertsEnabled: follows.has(id),
       profileHref: profile?.slug ? `/dancers/${encodeURIComponent(profile.slug)}?venue=${venueId}` : null,
@@ -260,14 +266,14 @@ async function vipDancerCards(client: SupabaseClient, dancers: VipDancer[], user
     previouslyRequestedDancers(client, userId, venueId, new Set(ids)),
   ]);
   if (profiles.error) throw profiles.error;
-  const mainPhotos = await internalMainPhotos(client, dancers.map(dancer => dancer.id), venueId);
+  const mainPhotos = await vipCardPhotos(client, dancers.map(dancer => dancer.id), venueId);
   const authorizedProfiles = new Map((profiles.data || []).map(row => [row.id, row]));
   return dancers.filter(dancer => authorizedProfiles.has(dancer.id) && mainPhotos.has(dancer.id)).map(dancer => {
     const profile = authorizedProfiles.get(dancer.id), path = mainPhotos.get(dancer.id)?.storage_path;
     // Public images use anonymous RLS; Internal-only images require the invited VIP session.
     return { ...dancer, canRequest: dancer.working_now === true, photoUrl: path && !/^https?:\/\//i.test(path) ? profile?.is_public ? dancerPhotoDeliveryUrl(path, 320) : `/api/internal/avatar/${dancer.id}?width=320&vipVenueId=${venueId}` : null,
       profileHref: profile?.slug ? `/dancers/${encodeURIComponent(profile.slug)}?venue=${venueId}` : null,
-      following: follows.has(dancer.id), previouslyRequested: previous.has(dancer.id) };
+      previewPhotoIds: mainPhotos.get(dancer.id)?.previewPhotoIds, following: follows.has(dancer.id), previouslyRequested: previous.has(dancer.id) };
   });
 }
 

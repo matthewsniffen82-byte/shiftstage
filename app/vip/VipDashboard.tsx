@@ -24,7 +24,7 @@ import { NotificationPanel } from "@/app/dashboard/DashboardShared";
 import EmailNotificationGuidance from "@/app/components/EmailNotificationGuidance";
 import { useVipElementHeight } from "./useVipElementHeight";
 import { ClubProfileDialog, type ProfileSelection } from "../internal/FullProfileDialog";
-import type { PublicProfileActions } from "../internal/InternalFullProfile";
+import type { PublicProfileActions, VipProfileIntent } from "../internal/InternalFullProfile";
 import "./vip-premium.css";
 import "./vip-working-alerts.css";
 
@@ -64,7 +64,7 @@ export default function VipDashboard({ account, onSignOut, signingOut, accountEr
   const [optimisticFollows, setOptimisticFollows] = useState<Record<string, boolean>>({});
   const [profileSelection, setProfileSelection] = useState<(ProfileSelection & { slug?: string; requestId?: string; accountId: string; venueId: string; actions?: PublicProfileActions }) | null>(null);
   const [profileRequestError, setProfileRequestError] = useState("");
-  const [profileIntent, setProfileIntent] = useState<{ id: string; venueId: string } | null>(null);
+  const [profileIntent, setProfileIntent] = useState<VipProfileIntent | null>(null);
   const [actionFeedback, setActionFeedback] = useState<{ message: string } | null>(null);
   const followRequests = useRef(new Map<string, AbortController>());
   const confirmedFollows = useRef({ revision: 0, values: new Map<string, { revision: number; following: boolean }>() });
@@ -281,8 +281,10 @@ export default function VipDashboard({ account, onSignOut, signingOut, accountEr
     navigate("plan");
   }
   function prepareProfile(dancer: VipDancer) {
-    if (!venue || disabled || readSession()?.account?.id !== account.id || !data?.dancers.some(item => item.id === dancer.id)) return;
-    setProfileIntent(previous => previous?.id === dancer.id && previous.venueId === venue.id ? previous : { id: dancer.id, venueId: venue.id });
+    const current = data?.dancers.find(item => item.id === dancer.id);
+    if (!venue || disabled || readSession()?.account?.id !== account.id || !current) return;
+    setProfileIntent(previous => previous?.id === current.id && previous.venueId === venue.id ? previous
+      : { id: current.id, venueId: venue.id, ...(current.previewPhotoIds && { previewPhotoIds: current.previewPhotoIds }) });
   }
   function prepareRequestedDancer(request: VipRequest, memberId: string) {
     if (disabled || !venue || !data || request.venue_id !== venue.id || readSession()?.account?.id !== account.id
@@ -293,6 +295,7 @@ export default function VipDashboard({ account, onSignOut, signingOut, accountEr
     const current = data?.dancers.find(item => item.id === dancer.id);
     const slug = current && vipProfileSlug(current);
     if (!venue || !current || !slug || disabled || readSession()?.account?.id !== account.id) return false;
+    prepareProfile(current);
     setProfileRequestError("");
     setProfileSelection({ sourceCard, id: current.id, slug, stageName: current.stage_name, photoUrl: photoUrl || (current.photoUrl?.startsWith("/api/internal/") ? "" : current.photoUrl) || "",
       accountId: String(account.id), venueId: venue.id,

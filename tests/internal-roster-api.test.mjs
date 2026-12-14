@@ -207,6 +207,26 @@ test('VIP profile reads only query the selected eligible dancer for identity and
   assert.equal(queries.length, 0, 'ineligible dancer does not trigger additional reads');
   assert.equal((await vip.vipProfileMembers(client, id(2), id(5)))[0].id, id(5));
   assert.deepEqual(queries, [['dancer_profiles', 'id', id(5)], ['shifts', 'dancer_id', id(5)]]);
+  queries.length = 0;
+  assert.equal((await vip.vipProfileMembers(client, id(2), id(5), false))[0].id, id(5));
+  assert.deepEqual(queries, [['dancer_profiles', 'id', id(5)]], 'media needs current eligibility and privacy but no shift details');
+});
+
+test('VIP cards get at most three club-approved photo IDs in gallery order without changing the portrait', async () => {
+  const main = {};
+  vm.runInNewContext(compile('src/lib/dancr/internal-main-photo.ts'), { exports: main, require: () => ({}) });
+  const photos = [6, 7, 8, 9, 10].map(n => ({
+    id: id(n), dancer_id: id(5), storage_path: 'private/' + n, is_primary: n === 7, is_pinned: n === 10 || n === 6, sort_order: n,
+  }));
+  const client = { from: () => ({
+    select() { return this; }, in() { return this; },
+    eq(column, value) { assert.equal(column, 'review_status'); assert.equal(value, 'approved'); return { data: photos }; },
+  }) };
+  const permissions = new Map([[id(5), { photoIds: new Set([7, 8, 9, 10].map(id)), mainPhotoId: id(9) }]]);
+  const selected = (await main.internalMainPhotos(client, [id(5)], id(2), permissions, true)).get(id(5));
+  assert.equal(selected.id, id(9));
+  assert.deepEqual(Array.from(selected.previewPhotoIds), [id(10), id(7), id(8)]);
+  assert.equal((await main.internalMainPhotos(client, [id(5)], id(2), permissions)).get(id(5)).previewPhotoIds, undefined);
 });
 
 test('profile photo and shift selection run together before the remaining authorized details', async () => {
@@ -554,6 +574,9 @@ test('VIP profile and media reads require current membership and privacy, and ca
  const payload=await response.json();assert.equal(payload.profile.requestsTonight,0);assert.equal(payload.profile.internalAccent,null);
  assert.doesNotMatch(JSON.stringify(payload),/PRIVATE NAME|PRIVATE EMAIL/);
  assert.equal((await f.get(['photo',id(6)],query,'vip')).status,200);
+ assert.equal((await f.get(['photo',id(6)],query+'&dancerId='+id(5),'vip')).status,200);
+ assert.equal((await f.get(['photo',id(6)],query+'&dancerId='+id(99),'vip')).status,404);
+ assert.equal((await f.get(['photo',id(6)],query+'&dancerId=invalid','vip')).status,404);
  assert.equal((await f.get(['photo',id(7)],query,'vip')).status,404);
  assert.equal((await f.get(['profile',id(5)],query)).status,403);
  assert.equal((await f.get(['profile',id(5)],'?vipVenueId='+id(99),'vip')).status,403);

@@ -6,7 +6,7 @@ import { vipProfileSlug } from '../src/lib/dancr/vip-dashboard.ts';
 import { VIP_DRAFT_PREFIX } from '../src/lib/dancr/vip-draft-storage.ts';
 
 const dancers = [
-  { id: '00000000-0000-4000-8000-000000000001', stage_name: 'Aria', profileHref: '/dancers/aria', canRequest: true, working_now: true, following: true },
+  { id: '00000000-0000-4000-8000-000000000001', stage_name: 'Aria', profileHref: '/dancers/aria', canRequest: true, working_now: true, following: true, previewPhotoIds: ['one', 'two'] },
   { id: '00000000-0000-4000-8000-000000000002', stage_name: 'Nova', profileHref: '/dancers/nova', canRequest: true, working_now: true },
 ];
 const harness = () => dashboardHarness({ hash: '#vip-plan', initialVenueId: venues[0].id,
@@ -37,7 +37,7 @@ test('VIP card intent prepares the profile and opening hands off the already dis
   const link = planner.nodes().find(node => node.type === 'a');
   for (const event of ['onPointerEnter', 'onPointerDown', 'onFocus']) link.props[event]();
   ui.render();
-  assert.deepEqual({ ...ui.profileViewer().props.prefetchProfile }, { id: dancers[0].id, venueId: venues[0].id });
+  assert.deepEqual({ ...ui.profileViewer().props.prefetchProfile }, { id: dancers[0].id, venueId: venues[0].id, previewPhotoIds: dancers[0].previewPhotoIds });
   assert.equal(ui.profileViewer().props.profileId, '', 'intent must not open the dialog');
   const photo = 'blob:https://example.test/already-loaded-roster-photo';
   const sourceCard = { querySelector: () => ({ currentSrc: photo }) };

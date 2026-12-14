@@ -16,7 +16,7 @@ export async function vipProfileScope(client: SupabaseClient, request: Request, 
     userId: auth.user.id, role: null, session: auth.session || null, link: null };
 }
 
-export async function vipProfileMembers(client: SupabaseClient, venueId: string, targetId?: string): Promise<InternalMember[]> {
+export async function vipProfileMembers(client: SupabaseClient, venueId: string, targetId?: string, includeShift = true): Promise<InternalMember[]> {
   const { data, error } = await client.rpc("vip_eligible_dancers", { p_venue: venueId });
   if (error) throw error;
   if (!data?.length) return [];
@@ -24,9 +24,9 @@ export async function vipProfileMembers(client: SupabaseClient, venueId: string,
   if (!ids.length) return [];
   const [profiles, shifts] = await Promise.all([
     client.from("dancer_profiles").select("id,stage_name,avatar_storage_path").in("id", ids).eq("is_incognito", false),
-    client.from("shifts").select("dancer_id,location_verification_expires_at").in("dancer_id", ids).eq("venue_id", venueId)
+    includeShift ? client.from("shifts").select("dancer_id,location_verification_expires_at").in("dancer_id", ids).eq("venue_id", venueId)
       .eq("status", "posted").not("checked_in_at", "is", null).is("checked_out_at", null)
-      .eq("location_status", "club_confirmed").gt("location_verification_expires_at", new Date().toISOString()),
+      .eq("location_status", "club_confirmed").gt("location_verification_expires_at", new Date().toISOString()) : { data: [], error: null },
   ]);
   if (profiles.error) throw profiles.error;
   if (shifts.error) throw shifts.error;

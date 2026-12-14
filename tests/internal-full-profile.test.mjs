@@ -406,6 +406,83 @@ test('VIP intent and opening share one authorized read and reuse the grid photo 
   f.bridge.closeInternalProfileFrame();
 });
 
+test('VIP first row overlaps the profile read, reuses matching downloads and excludes stale photos', async () => {
+  let release;
+  const gate = new Promise(resolve => { release = resolve; });
+  const f = fixture({ generic: true, staff: true, publicPayload: { ok: true, profile },
+    mediaGate: url => url.startsWith('/api/internal/profile/') ? gate : null });
+  const photos = () => f.fetches.filter(item => item.url.startsWith('/api/internal/photo/'));
+  const warm = f.bridge.requestVipProfile(profile.id, id(20), [id(2), id(3), id(8), id(9)]);
+  const opening = f.bridge.openPublicProfileMessage(f.event({ data: {
+    type: 'mydancr:public-profile-open', profileId: profile.id, vipVenueId: id(20),
+  } }));
+  try {
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(photos().length, 3);
+    for (const { url, options } of photos()) {
+      const query = new URL(url, 'https://example.invalid').searchParams;
+      assert.equal(query.get('vipVenueId'), id(20));
+      assert.equal(query.get('dancerId'), profile.id);
+      assert.equal(options.headers.authorization, 'Bearer test-venue-session');
+      assert.equal(options.cache, 'no-store');
+    }
+    assert.deepEqual(f.opens, []);
+    assert.equal(f.bridge.profile(), null);
+  } finally { release(); }
+  await Promise.all([warm, opening]);
+  assert.equal(photos().length, 3);
+  assert.deepEqual(Array.from(f.bridge.profile().galleryPhotoIds), [id(2), id(3)]);
+  f.bridge.closeInternalProfileFrame();
+});
+
+test('VIP video posters load during a slow photo request and only playback fetches the clip', async () => {
+  let release;
+  const gate = new Promise(resolve => { release = resolve; });
+  const f = fixture({ generic: true, staff: true, publicPayload: { ok: true, profile },
+    mediaGate: url => url.startsWith('/api/internal/photo/') ? gate : null });
+  const opening = f.bridge.openPublicProfileMessage(f.event({ data: {
+    type: 'mydancr:public-profile-open', profileId: profile.id, vipVenueId: id(20), previewPhotoIds: [id(2)],
+  } }));
+  const downloads = () => f.fetches.filter(item => item.url.startsWith('/api/internal/video/'));
+  try {
+    await new Promise(resolve => setImmediate(resolve));
+    assert.deepEqual(f.opens, [profile.id]);
+    const [clip] = f.bridge.profile().internalVideos;
+    assert.equal(clip.posterUrl, 'blob:protected-media');
+    assert.equal(downloads().length, 0);
+    let played = 0;
+    const video = { dataset: {}, profileLoadUrl: clip.loadVideoUrl, muted: true, setAttribute() {}, play: async () => { played++; } };
+    f.context.activeProfileTvViewerVideo = () => video;
+    f.context.attachDeferredVideoSource = node => assert.equal(node.dataset.videoUrl, 'blob:protected-media');
+    vm.runInNewContext(modalSource.slice(modalSource.indexOf('    async function playProfileTvViewerVideo('),
+      modalSource.indexOf('    function showRelativeProfileTvVideo(')), f.context);
+    await f.context.playProfileTvViewerVideo(video);
+    assert.equal(played, 1);
+    assert.equal(await clip.loadVideoUrl(), 'blob:protected-media');
+    assert.equal(downloads().length, 1);
+    f.bridge.closeInternalProfileFrame();
+    assert.equal(await clip.loadVideoUrl(), '');
+    assert.equal(downloads().length, 1);
+  } finally { release(); await opening; }
+  assert.equal(f.bridge.profile(), null);
+});
+
+test('switching VIP cards cancels previous photo requests and respects data saver', async () => {
+  let release;
+  const gate = new Promise(resolve => { release = resolve; });
+  const f = fixture({ generic: true, staff: true, publicPayload: { ok: true, profile },
+    mediaGate: url => url.startsWith('/api/internal/photo/') ? gate : null });
+  try {
+    await f.bridge.requestVipProfile(profile.id, id(20), [id(2)]);
+    const photo = f.fetches.find(item => item.url.startsWith('/api/internal/photo/'));
+    assert.equal(photo.options.signal.aborted, false);
+    f.context.window.navigator = { connection: { saveData: true } };
+    await assert.rejects(f.bridge.requestVipProfile(id(7), id(20), [id(8)]), /Profile unavailable/);
+    assert.equal(photo.options.signal.aborted, true);
+    assert.equal(f.fetches.filter(item => item.url.startsWith('/api/internal/photo/')).length, 1);
+  } finally { release(); f.bridge.closeInternalProfileFrame(); }
+});
+
 test('the guest summary reserves the city line until the full profile fills it in without reopening', async () => {
   const f = fixture();
   const city = { style: {} };

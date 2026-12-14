@@ -675,8 +675,8 @@
     }
 
     function setModalVideo(item, profileName, videos, index) {
-      if (!item?.videoUrl) return false;
-      if (profileModal.classList.contains("profile-split-layout")) {
+      if (!item?.videoUrl && !item?.loadVideoUrl) return false;
+      if (item.loadVideoUrl || profileModal.classList.contains("profile-split-layout")) {
         openProfileTvViewer(item, profileName, videos, index);
         return true;
       }

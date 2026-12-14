@@ -65,6 +65,10 @@ export async function GET(request: Request, context: Context) {
     if (media && width !== null && (![320, 480, 640, 1280].includes(width) || !["avatar", "photo"].includes(path[0]))) return json({ ok: false, error: "Invalid image size." }, 400);
     const poster = path[0] === "video-poster";
     const video = path[0] === "video" || poster;
+    // A VIP gallery can narrow the roster lookup to one dancer. The media
+    // ownership check below must still match that dancer and the club.
+    const vipDancer = vipVenueId !== null && media && path[0] !== "avatar" ? url.searchParams.get("dancerId") : null;
+    if (vipDancer !== null && !isInternalUuid(vipDancer)) return json({ ok: false, error: "Media unavailable." }, 404);
     let mediaQuery = null;
     if (media && path[0] !== "avatar") {
       if (!isInternalUuid(path[1])) return json({ ok: false, error: "Media unavailable." }, 404);
@@ -76,7 +80,7 @@ export async function GET(request: Request, context: Context) {
     }
     // Media ownership and current roster eligibility can be read together after scope authorization.
     const [rawMembers, mediaResult] = await Promise.all([
-      vipVenueId !== null ? vipProfileMembers(admin, scope.venueId, path[0] === "profile" || path[0] === "avatar" ? path[1] : undefined)
+      vipVenueId !== null ? vipProfileMembers(admin, scope.venueId, path[0] === "profile" || path[0] === "avatar" ? path[1] : vipDancer ?? undefined, !media)
         : scope.link ? internalMembers(admin, scope.venueId) : venueRosterMembers(admin, scope.venueId),
       mediaQuery?.maybeSingle() ?? null,
     ]);
@@ -85,6 +89,7 @@ export async function GET(request: Request, context: Context) {
     // Still check fresh roster membership before looking up its approved media.
     const targetDancer = media && path[0] !== "avatar" ? mediaResult?.data?.dancer_id
       : media || path[0] === "profile" ? path[1] : null;
+    if (vipDancer && vipDancer !== targetDancer) return json({ ok: false, error: "Media unavailable." }, 404);
     const scopedMembers = media || path[0] === "profile" ? rawMembers.filter(member => member.id === targetDancer) : rawMembers;
     if ((media || path[0] === "profile") && !scopedMembers.length) return json({ ok: false, error: "Profile or media unavailable." }, 404);
     const ids = scopedMembers.map(member => member.id);

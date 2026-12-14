@@ -27,7 +27,7 @@
       matrix.setAttribute("values", `0 0 0 0 ${r}  0 0 0 0 ${g}  0 0 0 0 ${b}  0 0 0 1 0`);
     }
 
-    function requestVipProfile(profileId, venueId) {
+    function requestVipProfile(profileId, venueId, previewPhotoIds) {
       const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
       const session = authSession;
       if (!uuid.test(profileId || "") || !uuid.test(venueId || "") || !session?.accessToken) return Promise.reject(new Error("Profile unavailable."));
@@ -38,16 +38,29 @@
       const controller = new AbortController();
       const headers = { authorization: `Bearer ${session.accessToken}` };
       if (session.refreshToken) headers["x-dancr-refresh-token"] = session.refreshToken;
+      const entry = { profileId, venueId, accessToken: session.accessToken, controller, previews: new Map(), expiresAt: Date.now() + 15000 };
       const timeout = window.setTimeout(() => controller.abort(), 15000);
-      const entry = { profileId, venueId, accessToken: session.accessToken, controller, expiresAt: Date.now() + 15000 };
-      entry.promise = fetch(`/api/internal/profile/${encodeURIComponent(profileId)}?vipVenueId=${encodeURIComponent(venueId)}`, { headers, cache: "no-store", signal: controller.signal })
+      controller.signal.addEventListener("abort", () => {
+        window.clearTimeout(timeout);
+        entry.previews.clear();
+      }, { once: true });
+      entry.promise = fetch(`/api/internal/profile/${encodeURIComponent(profileId)}?vipVenueId=${encodeURIComponent(venueId)}`, { headers, cache: "no-store", signal: controller.signal, priority: "high" })
         .then(response => response.ok ? response.json() : null)
         .then(payload => {
           if (controller.signal.aborted || authSession?.accessToken !== session.accessToken || payload?.profile?.id !== profileId) throw new Error("Profile unavailable.");
           return payload.profile;
-        }).catch(error => { if (vipProfilePrefetch === entry) vipProfilePrefetch = null; throw error; })
-        .finally(() => window.clearTimeout(timeout));
+        }).catch(error => { controller.abort(); if (vipProfilePrefetch === entry) vipProfilePrefetch = null; throw error; })
+        .finally(() => { if (!entry.previews.size) window.clearTimeout(timeout); });
       vipProfilePrefetch = entry;
+      // Start the tapped card's first row alongside the profile. Only the
+      // fresh profile response can promote a matching preview to a visible URL.
+      if (Array.isArray(previewPhotoIds) && !window.navigator?.connection?.saveData) {
+        for (const id of new Set(previewPhotoIds.slice(0, 3))) {
+          if (!uuid.test(id)) continue;
+          const path = profileMediaPath("photo", id, 640, venueId, profileId);
+          entry.previews.set(path, fetchProfileBlob(path, session, controller.signal, "auto").catch(() => null));
+        }
+      }
       return entry.promise;
     }
 
@@ -64,33 +77,59 @@
         .includes(String(reference || "").trim()) ? internalRosterProfile : null;
     }
 
-    async function internalProfileMediaUrl(kind, id, token, revision = "", width = 0) {
-      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) return "";
+    function profileMediaPath(kind, id, width, venueId, dancerId) {
       const params = new URLSearchParams();
       if (width) params.set("width", String(width));
-      if (internalVipVenueId) params.set("vipVenueId", internalVipVenueId);
-      const path = `/api/internal/${kind}/${id}${params.size ? `?${params}` : ""}`;
+      if (venueId) {
+        params.set("vipVenueId", venueId);
+        if (kind !== "avatar") params.set("dancerId", dancerId);
+      }
+      return `/api/internal/${kind}/${id}${params.size ? `?${params}` : ""}`;
+    }
+
+    async function fetchProfileBlob(path, session, signal, priority) {
+      const headers = { authorization: `Bearer ${session.accessToken}` };
+      if (session.refreshToken) headers["x-dancr-refresh-token"] = session.refreshToken;
+      const controller = new AbortController();
+      const cancel = () => controller.abort();
+      signal.addEventListener("abort", cancel, { once: true });
+      const timeout = window.setTimeout(cancel, 15000);
+      try {
+        const response = await fetch(path, { headers, cache: "no-store", signal: controller.signal, priority });
+        if (!response.ok) throw new Error("Media unavailable.");
+        const blob = await response.blob();
+        if (controller.signal.aborted || authSession?.accessToken !== session.accessToken) throw new Error("Media unavailable.");
+        return blob;
+      } finally {
+        window.clearTimeout(timeout);
+        signal.removeEventListener("abort", cancel);
+      }
+    }
+
+    async function internalProfileMediaUrl(kind, id, token, revision = "", width = 0) {
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) return "";
+      const path = profileMediaPath(kind, id, width, internalVipVenueId, internalProfileTargetId);
       if (token) {
-        params.set("token", token); params.set("revision", revision);
-        return new URL(`/api/internal/${kind}/${id}?${params}`, window.location.origin).toString();
+        const url = new URL(path, window.location.origin);
+        url.searchParams.set("token", token); url.searchParams.set("revision", revision);
+        return url.toString();
       }
       // Staff media uses their existing venue session, never a public storage URL.
       const key = `${path}:${revision}`;
       if (!internalProfileMedia.has(key)) {
         const session = authSession;
         if (!session?.accessToken) return "";
-        const headers = { authorization: `Bearer ${session.accessToken}` };
-        if (session.refreshToken) headers["x-dancr-refresh-token"] = session.refreshToken;
         const scope = internalProfileMediaController;
-        const controller = new AbortController();
-        const cancel = () => controller.abort();
-        scope.signal.addEventListener("abort", cancel, { once: true });
-        const timeout = window.setTimeout(cancel, 15000);
-        const request = fetch(path, { headers, cache: "no-store", signal: controller.signal, priority: kind === "avatar" ? "high" : "auto" })
-          .then(response => { if (!response.ok) throw new Error("Media unavailable."); return response.blob(); })
-          .then(blob => !controller.signal.aborted && authSession?.accessToken === session.accessToken ? URL.createObjectURL(blob) : "")
-          .catch(() => { if (internalProfileMedia.get(key) === request) internalProfileMedia.delete(key); return ""; })
-          .finally(() => { window.clearTimeout(timeout); scope.signal.removeEventListener("abort", cancel); });
+        const preview = vipProfilePrefetch?.accessToken === session.accessToken && vipProfilePrefetch.previews.get(path);
+        if (preview) vipProfilePrefetch.previews.delete(path);
+        const fresh = () => fetchProfileBlob(path, session, scope.signal, kind === "avatar" ? "high" : "auto");
+        const download = preview ? preview.then(blob => {
+          if (scope.signal.aborted || authSession?.accessToken !== session.accessToken) return null;
+          return blob || fresh();
+        }) : fresh();
+        const request = download
+          .then(blob => blob && !scope.signal.aborted && authSession?.accessToken === session.accessToken ? URL.createObjectURL(blob) : "")
+          .catch(() => { if (internalProfileMedia.get(key) === request) internalProfileMedia.delete(key); return ""; });
         internalProfileMedia.set(key, request);
       }
       return internalProfileMedia.get(key);
@@ -108,7 +147,8 @@
       const nextVipRequest = vipRequest && typeof vipRequest.added === "boolean" && typeof vipRequest.disabled === "boolean"
         ? { added: vipRequest.added, disabled: vipRequest.disabled, message: String(vipRequest.message || "").slice(0, 500) } : null;
       if (vipVenueId) {
-        if (internalProfileTargetId && (internalProfileTargetId !== profileId || internalVipVenueId !== vipVenueId)) closeInternalProfileFrame(false);
+        if (internalProfileTargetId && (internalProfileTargetId !== profileId || internalVipVenueId !== vipVenueId
+          || vipProfilePrefetch?.accessToken !== authSession?.accessToken)) closeInternalProfileFrame(false);
         // Queue updates retain the open media and do not repeat the profile read.
         if (internalRosterProfile?.id === profileId && internalVipVenueId === vipVenueId && !internalProfileMediaIncomplete
           && vipProfilePrefetch?.accessToken === authSession?.accessToken) {
@@ -120,7 +160,7 @@
         internalProfileTargetId = profileId;
         internalVipVenueId = vipVenueId;
         const target = ++internalProfileLoadSequence;
-        const profile = await requestVipProfile(profileId, vipVenueId);
+        const profile = await requestVipProfile(profileId, vipVenueId, event.data.previewPhotoIds);
         if (target !== internalProfileLoadSequence) return;
         return openInternalProfileMessage({ origin: event.origin, source: event.source, data: { type: "mydancr:internal-profile-open",
           profile: { ...profile, initialPhotoUrl: profileInitialPhotoUrl(event.data.initialPhotoUrl) }, vipVenueId, vipRequest: nextVipRequest } });
@@ -190,6 +230,42 @@
       } finally {
         window.clearTimeout(timeout);
       }
+    }
+
+    // VIP video tiles need only an authorized poster. Keep the full files
+    // off the gallery's connection until a clip is actually selected.
+    async function prepareVipProfileVideos(viewed, clips, sequence) {
+      const session = authSession;
+      const current = () => sequence === internalProfileLoadSequence && authSession?.accessToken === session?.accessToken;
+      const videos = clips.map(clip => ({
+        id: clip.id, caption: clip.caption, durationSeconds: clip.duration_seconds || 0, likeCount: clip.like_count || 0,
+        isPinned: clip.is_pinned === true, publishedAt: clip.published_at, posterUrl: "", hasPoster: clip.has_poster,
+        loadVideoUrl: async () => {
+          if (!current()) return "";
+          const url = await internalProfileMediaUrl("video", clip.id, "");
+          return current() ? url : "";
+        },
+      })).sort((a, b) => Number(b.isPinned) - Number(a.isPinned));
+      viewed.internalVideos = videos;
+      viewed.internalVideosRequest = Promise.resolve({ ok: true, videos });
+      const posters = videos.filter(video => video.hasPoster);
+      let next = 0;
+      const loadPoster = async () => {
+        while (current() && next < posters.length) {
+          const video = posters[next++];
+          video.posterUrl = await internalProfileMediaUrl("video-poster", video.id, "");
+          if (!current()) return;
+          if (video.posterUrl && modalGallery.profileTvVideos?.includes(video)) {
+            renderProfileMediaLibrary();
+            window.requestAnimationFrame(observeProfileMediaSentinel);
+            const viewer = document.getElementById("profileTvViewer");
+            if (viewer && !viewer.hidden && viewer.profileTvVideos?.includes(video)) {
+              syncProfileTvVideoLoading(viewer, Number(viewer.dataset.videoIndex || 0));
+            }
+          }
+        }
+      };
+      await Promise.all([loadPoster(), loadPoster()]);
     }
 
     async function openInternalProfileMessage(event) {
@@ -411,18 +487,25 @@
         mainPhoto ? loadPhoto(mainPhoto) : null,
         ...(token ? gallery.map(loadPhoto) : Array.from({ length: Math.min(gallery.length, 3) }, loadGallery)),
       ]).then(() => { photosLoading = false; publishPhotos(); });
-      // Finish images before staff video downloads compete for the connection.
-      viewed.internalVideosRequest = Promise.all([avatarReady, photosReady]).then(() => sequence !== internalProfileLoadSequence ? [] : Promise.all(source.videos.map(async video => ({
-        id: video.id, videoUrl: await internalProfileMediaUrl("video", video.id, token),
-        posterUrl: video.has_poster ? await internalProfileMediaUrl("video-poster", video.id, token) : "",
-        caption: video.caption, durationSeconds: video.duration_seconds || 0, likeCount: video.like_count || 0,
-        isPinned: video.is_pinned === true, publishedAt: video.published_at,
-      })))).then(videos => {
-        if (sequence !== internalProfileLoadSequence) return { ok: false, videos: [] };
-        internalProfileMediaIncomplete ||= videos.some((video, index) => !video.videoUrl || (source.videos[index].has_poster && !video.posterUrl));
-        viewed.internalVideos = videos.filter(video => video.videoUrl).sort((a, b) => Number(b.isPinned) - Number(a.isPinned));
-        return { ok: true, videos: viewed.internalVideos };
-      });
+      const imagesReady = Promise.all([avatarReady, photosReady]);
+      let mediaReady;
+      if (viewed.vipProfile) {
+        mediaReady = Promise.all([imagesReady, prepareVipProfileVideos(viewed, source.videos, sequence)]);
+      } else {
+        // Finish images before staff video downloads compete for the connection.
+        viewed.internalVideosRequest = imagesReady.then(() => sequence !== internalProfileLoadSequence ? [] : Promise.all(source.videos.map(async video => ({
+          id: video.id, videoUrl: await internalProfileMediaUrl("video", video.id, token),
+          posterUrl: video.has_poster ? await internalProfileMediaUrl("video-poster", video.id, token) : "",
+          caption: video.caption, durationSeconds: video.duration_seconds || 0, likeCount: video.like_count || 0,
+          isPinned: video.is_pinned === true, publishedAt: video.published_at,
+        })))).then(videos => {
+          if (sequence !== internalProfileLoadSequence) return { ok: false, videos: [] };
+          internalProfileMediaIncomplete ||= videos.some((video, index) => !video.videoUrl || (source.videos[index].has_poster && !video.posterUrl));
+          viewed.internalVideos = videos.filter(video => video.videoUrl).sort((a, b) => Number(b.isPinned) - Number(a.isPinned));
+          return { ok: true, videos: viewed.internalVideos };
+        });
+        mediaReady = viewed.internalVideosRequest;
+      }
       citySelect.value = city;
       if (!previous) {
         openProfileModal(source.id);
@@ -450,7 +533,7 @@
       if (!external) void loadInternalProfilePublicMetrics(viewed, sequence);
       document.documentElement.classList.add("internal-profile-ready");
       window.parent.postMessage({ type: "mydancr:internal-profile-shown", profileId: source.id }, window.location.origin);
-      await viewed.internalVideosRequest;
+      await mediaReady;
     }
 
     function syncInternalProfileDetails(previous, profile) {
@@ -688,7 +771,7 @@
       window.addEventListener("message", event => {
         if (event.origin !== window.location.origin || event.source !== window.parent) return;
         if (event.data?.type === "mydancr:vip-profile-prefetch" && internalProfileFrameId === "viewer") {
-          if (!internalProfileTargetId) void requestVipProfile(event.data.profileId, event.data.vipVenueId).catch(() => {});
+          if (!internalProfileTargetId) void requestVipProfile(event.data.profileId, event.data.vipVenueId, event.data.previewPhotoIds).catch(() => {});
           return;
         }
         if (event.data?.type === "mydancr:internal-profile-clear") {

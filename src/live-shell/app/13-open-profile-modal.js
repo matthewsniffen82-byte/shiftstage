@@ -384,6 +384,7 @@
         video.className = "profile-tv-viewer-video";
         video.dataset.videoUrl = homeTvPlaybackVideoUrl(item);
         video.dataset.fullVideoUrl = String(item.videoUrl || "").trim();
+        if (item.loadVideoUrl) video.profileLoadUrl = item.loadVideoUrl;
         video.loop = true;
         video.muted = profileTvViewerMuted;
         video.defaultMuted = profileTvViewerMuted;
@@ -586,6 +587,18 @@
 
     async function playProfileTvViewerVideo(video) {
       if (document.visibilityState === "hidden" || video !== activeProfileTvViewerVideo() || video.dataset.userPaused === "true") return;
+      if (video.profileLoadUrl && !video.dataset.videoUrl) {
+        const url = await video.profileLoadUrl();
+        if (document.visibilityState === "hidden" || video !== activeProfileTvViewerVideo() || video.dataset.userPaused === "true" || video.dataset.videoUrl) return;
+        const status = document.getElementById("profileTvViewerStatus");
+        if (!url) {
+          if (status) status.textContent = "Video couldn't load. Tap to retry.";
+          return;
+        }
+        if (status) status.textContent = "";
+        video.dataset.videoUrl = video.dataset.fullVideoUrl = url;
+        attachDeferredVideoSource(video, "auto");
+      }
       video.autoplay = true;
       video.setAttribute("autoplay", "");
       video.playsInline = true;
@@ -753,6 +766,10 @@
       if (video.paused) {
         delete video.dataset.userPaused;
         showProfileTvPlaybackFeedback(false);
+        if (video.profileLoadUrl && !video.dataset.videoUrl) {
+          void playProfileTvViewerVideo(video);
+          return;
+        }
         void video.play().catch(() => {
           showProfileTvPlaybackFeedback(true);
           document.getElementById("profileTvViewerStatus").textContent = "Tap the video again to start it.";

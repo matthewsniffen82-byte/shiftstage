@@ -2,27 +2,35 @@ import { clubMediaPermissions, type ClubMedia } from "./club-media-permissions";
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-type MainPhoto = { id: string; storage_path: string };
+type MainPhoto = { id: string; storage_path: string; previewPhotoIds?: string[] };
 
 /** Only approved photos belonging to the currently authorized roster can be selected. */
-export async function internalMainPhotos(client: SupabaseClient, dancerIds: string[], venueId?: string, approvedMedia?: Map<string, ClubMedia> | Promise<Map<string, ClubMedia>>) {
+export async function internalMainPhotos(client: SupabaseClient, dancerIds: string[], venueId?: string, approvedMedia?: Map<string, ClubMedia> | Promise<Map<string, ClubMedia>>, includeFirstRow = false) {
   const result = new Map<string, MainPhoto>();
   if (!dancerIds.length) return result;
   // The main photo is shared with public cards; legacy roster-only choices are ignored.
   const [photos, permissions] = await Promise.all([
-    client.from("dancer_photos").select("id,dancer_id,storage_path,is_primary,sort_order")
+    client.from("dancer_photos").select("id,dancer_id,storage_path,is_primary,is_pinned,sort_order")
       .in("dancer_id", dancerIds).eq("review_status", "approved"),
     approvedMedia ?? (venueId ? clubMediaPermissions(client, venueId, dancerIds) : null),
   ]);
   if (photos.error) throw photos.error;
   // Stable fallback using only media permitted at this club.
-  const ordered = (photos.data || []).sort((a, b) =>
+  const ordered = (photos.data || []).filter(photo => photo.storage_path && (!permissions || permissions.get(photo.dancer_id)?.photoIds.has(photo.id))).sort((a, b) =>
     Number(permissions?.get(b.dancer_id)?.mainPhotoId === b.id) - Number(permissions?.get(a.dancer_id)?.mainPhotoId === a.id)
     || Number(b.is_primary) - Number(a.is_primary) || a.sort_order - b.sort_order || a.id.localeCompare(b.id));
   for (const photo of ordered) {
-    if (!photo.storage_path || permissions && !permissions.get(photo.dancer_id)?.photoIds.has(photo.id)) continue;
-    if (!result.has(photo.dancer_id)) {
-      result.set(photo.dancer_id, { id: photo.id, storage_path: photo.storage_path });
+    if (!result.has(photo.dancer_id)) result.set(photo.dancer_id, { id: photo.id, storage_path: photo.storage_path });
+  }
+  if (includeFirstRow) {
+    // The profile gallery places pinned photos first, independently of the club's card photo.
+    ordered.sort((a, b) => Number(b.is_pinned) - Number(a.is_pinned)
+      || Number(b.is_primary) - Number(a.is_primary) || a.sort_order - b.sort_order || a.id.localeCompare(b.id));
+    for (const photo of ordered) {
+      const main = result.get(photo.dancer_id);
+      if (!main) continue;
+      const ids = main.previewPhotoIds ??= [];
+      if (ids.length < 3) ids.push(photo.id);
     }
   }
   return result;

@@ -25,7 +25,7 @@ export type InternalProfile = {
 };
 
 export type InternalRequestAction = { tableLabel: string; busy: boolean; confirmed?: boolean; message: string };
-export type VipProfileIntent = { id: string; venueId: string };
+export type VipProfileIntent = { id: string; venueId: string; previewPhotoIds?: string[] };
 export type PublicProfileActions = { following: boolean; notificationsEnabled: boolean; going: boolean };
 export type VipProfileRequestAction = { added: boolean; disabled: boolean; message: string };
 
@@ -40,7 +40,9 @@ export function InternalFullProfile({ hidden = false, initialPhotoUrl, prefetchP
       return;
     }
     if (publicSlug || vipVenueId) {
-      frame.current?.contentWindow?.postMessage({ type: "mydancr:public-profile-open", profileId, slug: publicSlug, vipVenueId, initialPhotoUrl: latest.current.initialPhotoUrl, actions: publicActions, vipRequest: latest.current.vipRequest }, window.location.origin);
+      const intent = latest.current.prefetchProfile;
+      const previewPhotoIds = intent?.id === profileId && intent.venueId === vipVenueId ? intent.previewPhotoIds : undefined;
+      frame.current?.contentWindow?.postMessage({ type: "mydancr:public-profile-open", profileId, slug: publicSlug, vipVenueId, previewPhotoIds, initialPhotoUrl: latest.current.initialPhotoUrl, actions: publicActions, vipRequest: latest.current.vipRequest }, window.location.origin);
       return;
     }
     if (latest.current.profile?.id !== profileId) return;
@@ -50,7 +52,7 @@ export function InternalFullProfile({ hidden = false, initialPhotoUrl, prefetchP
   }, [profileId, publicSlug, vipVenueId, publicActions]);
   const prefetch = useCallback(() => {
     const intent = latest.current.prefetchProfile;
-    if (intent) frame.current?.contentWindow?.postMessage({ type: "mydancr:vip-profile-prefetch", profileId: intent.id, vipVenueId: intent.venueId }, window.location.origin);
+    if (intent) frame.current?.contentWindow?.postMessage({ type: "mydancr:vip-profile-prefetch", profileId: intent.id, vipVenueId: intent.venueId, previewPhotoIds: intent.previewPhotoIds }, window.location.origin);
   }, []);
   useEffect(() => { prefetch(); }, [prefetchProfile, prefetch]);
   useEffect(() => {
