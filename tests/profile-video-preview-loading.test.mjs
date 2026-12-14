@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import vm from "node:vm";
+import postcss from "postcss";
 
 const shell = await readFile(new URL("../outputs/index.html", import.meta.url), "utf8");
 const carousel = await readFile(new URL("../app/dancers/[slug]/DancerPhotoCarousel.tsx", import.meta.url), "utf8");
@@ -28,6 +29,31 @@ test("missing posters retain their playable placeholder without an empty image r
   assert.doesNotMatch(markup, /<img/);
   assert.match(markup, /data-profile-tv-index="0"/);
   assert.match(markup, /profile-media-thumb-play/);
+});
+
+test("dimmed Android restores ready video thumbnails and play triangles without filtering the player", async () => {
+  const layout = postcss.parse(await readFile(new URL("../public/dancer-profile-layout.css", import.meta.url), "utf8"));
+  const markup = context.profileVideoThumbMarkup({ posterUrl: "/preview.webp" }, 0, 1, "Dancer");
+  assert.match(markup, /profile-media-thumb is-video[^>]*>\s*<img [^>]*data-image-state="loading"/);
+  assert.match(markup, /class="profile-media-thumb-play"/);
+  assert.match(carousel, /profile-media-grid-item is-\$\{item.kind\}[\s\S]*?src=\{item.posterUrl\}[\s\S]*?className="profile-media-play"/);
+
+  const filters = new Map();
+  layout.walkRules(/\.profile-media-thumb-play/, rule => {
+    const scope = rule.parent;
+    assert.match(scope.selector, /html\[data-android-dimmed\]/);
+    assert.match(scope.selector, /\.venue-embed-profile-page\[data-guest-dimmed\]/);
+    assert.equal(scope.parent.parent.params, "screen and (forced-colors: none)");
+    scope.walkDecls("filter", decl => {
+      assert.ok(decl.important);
+      filters.set(decl.parent.selector, decl.value);
+    });
+  });
+  assert.deepEqual(filters, new Map([
+    ['& #modalGallery .profile-media-thumb.is-video > img[data-image-state="ready"]', "brightness(1.43)"],
+    ['& .profile-media-grid-item.is-video > img[data-image-state="ready"]', "brightness(1.77) contrast(1.03)"],
+    ["& :is(.profile-media-thumb-play, .profile-media-play)::after", "brightness(0) invert(1)"],
+  ]));
 });
 
 test("direct profiles preload only the first six poster images across media tabs", () => {

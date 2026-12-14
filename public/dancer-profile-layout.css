@@ -701,6 +701,26 @@ html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profil
   box-shadow: none !important;
 }
 
+/* Android can dim foreground images to 70%. Restore only the decoded video
+   thumbnails. The gallery normally shows the original image, while the
+   standalone and embedded grids already use a 1.24 brightness adjustment. */
+@media screen and (forced-colors: none) {
+  @layer dancr-palette {
+    :is(html[data-android-dimmed], .venue-embed-profile-page[data-guest-dimmed]) {
+      & #modalGallery .profile-media-thumb.is-video > img[data-image-state="ready"] {
+        filter: brightness(1.43) !important;
+      }
+      & .profile-media-grid-item.is-video > img[data-image-state="ready"] {
+        filter: brightness(1.77) contrast(1.03) !important;
+      }
+      /* Restore the white triangle independently of its translucent circle. */
+      & :is(.profile-media-thumb-play, .profile-media-play)::after {
+        filter: brightness(0) invert(1) !important;
+      }
+    }
+  }
+}
+
 /* Keep the profile report action in a bare three-dot disclosure. */
 html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profile-shell).profile-split-layout :is(.profile-titlebar, .profile-modal-summary):has(.profile-options[open]) { z-index: 3; }
 html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profile-shell).profile-split-layout .profile-options { position: relative; flex: 0 0 44px; width: 44px; height: 44px; }
