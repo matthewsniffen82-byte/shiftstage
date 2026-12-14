@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "./helpers/dashboard-test-fs-promises.mjs";
 import test from "node:test";
+import postcss from "postcss";
 
 const [liveShell, aesthetic, profilePage, profileCarousel, dashboard] = await Promise.all([
   readFile(new URL("../outputs/index.html", import.meta.url), "utf8"),
@@ -22,7 +23,7 @@ test("the critical hero reserves its final box and paints without waiting for ap
   assert.doesNotMatch(heroTag, /onload=|onerror=|data-image-state="loading"/);
   assert.match(
     liveShell,
-    /Final hero fit:[\s\S]*?aspect-ratio: 1672 \/ 941 !important;[\s\S]*?radial-gradient\(circle at 74% 22%[\s\S]*?linear-gradient\(145deg,#101018,#050507\)/,
+    /Final hero fit:[\s\S]*?aspect-ratio: 1590 \/ 889 !important;[\s\S]*?radial-gradient\(circle at 74% 22%[\s\S]*?linear-gradient\(145deg,#101018,#050507\)/,
   );
   assert.match(
     liveShell,
@@ -34,8 +35,28 @@ test("the critical hero reserves its final box and paints without waiting for ap
   );
   assert.match(
     aesthetic,
-    /Image readiness is the final general-media paint layer[\s\S]*?body > \.app main\.stack > \.hero\.reference-hero \{[\s\S]*?radial-gradient[\s\S]*?hero\.reference-hero > \.hero-art\[data-image-state="loading"\][\s\S]*?opacity: 0 !important;/,
+    /hero\.reference-hero > \.hero-art\[data-image-state="loading"\][\s\S]*?opacity: 0 !important;/,
   );
+});
+
+test("the responsive hero fits its image without exposing the placeholder along the edges", () => {
+  const hero = "body > .app main.stack > .hero.reference-hero";
+  const styles = postcss.parse(aesthetic);
+  const frame = {};
+  const image = {};
+  const gradients = [];
+  styles.walkDecls(decl => {
+    const selector = decl.parent.selector;
+    if (selector === hero) frame[decl.prop] = decl.value;
+    if (selector === hero + " > .hero-art") image[decl.prop] = decl.value;
+    if (selector?.includes(".hero.reference-hero") && decl.value.includes("radial-gradient")) gradients.push(selector);
+  });
+  assert.equal(frame["aspect-ratio"], "auto");
+  assert.equal(frame.background, "transparent");
+  assert.equal(image.position, "static");
+  assert.equal(image.height, "auto");
+  assert.equal(image["object-fit"], "contain");
+  assert.deepEqual(gradients, [hero + ':has(> .hero-art:is([data-image-state="loading"], [data-image-state="error"]))']);
 });
 
 test("home card photography keeps final geometry and never exposes an empty rectangle", () => {
