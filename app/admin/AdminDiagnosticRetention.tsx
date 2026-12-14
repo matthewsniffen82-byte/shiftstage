@@ -1,4 +1,5 @@
 "use client";
+import RefreshButton from "../components/RefreshButton";
 import { useEffect, useState } from "react";
 import { requestAdminJson } from "./admin-session";
 
@@ -11,6 +12,7 @@ const blockers: Record<string, string> = { paused: "Paused by an owner", policy_
 const date = (s: string) => new Date(s).toLocaleString();
 
 export default function AdminDiagnosticRetention() {
+  const [refreshing, setRefreshing] = useState(false);
   const [data, setData] = useState<Data | null>(null);
   const [refresh, setRefresh] = useState(0);
   const [error, setError] = useState("");
@@ -23,10 +25,12 @@ export default function AdminDiagnosticRetention() {
   const [note, setNote] = useState("");
   useEffect(() => {
     const controller = new AbortController();
+    setRefreshing(true);
     setError("");
     requestAdminJson("/api/admin/diagnostic-retention", { cache: "no-store", signal: controller.signal })
       .then(value => { if (!controller.signal.aborted) setData(value as Data); })
-      .catch(e => { if (!controller.signal.aborted) setError(e instanceof Error ? e.message : "Unable to load cleanup."); });
+      .catch(e => { if (!controller.signal.aborted) setError(e instanceof Error ? e.message : "Unable to load cleanup."); })
+      .finally(() => { if (!controller.signal.aborted) setRefreshing(false); });
     return () => controller.abort();
   }, [refresh]);
   const hold = data?.preview.holds.find(h => h.id === holdId);
@@ -42,7 +46,7 @@ export default function AdminDiagnosticRetention() {
     <h3>Diagnostic cleanup</h3>
     <p>Runs hourly. Account-recovery diagnostics expire after 90 days. Request-limit counters are removed when their active window expires because their purpose has ended. Each run handles up to 500 records per source; remaining records and failures are retried hourly.</p>
     <p>This phase covers these two sources only. Email delivery records, cases, business activity, media, vendor copies and backups require separate handling.</p>
-    <button type="button" disabled={busy} onClick={() => setRefresh(v => v + 1)}>Refresh cleanup preview</button>
+    <RefreshButton label="Refresh cleanup preview" busy={refreshing} disabled={busy} onClick={() => setRefresh(v => v + 1)} />
     {error && <p role="alert">{error}</p>}
     {!data && !error && <p role="status">Loading cleanup preview…</p>}
     {data && <>

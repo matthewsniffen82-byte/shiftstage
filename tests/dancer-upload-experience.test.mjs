@@ -21,7 +21,7 @@ function load(file, dependencies = {}, globals = {}) {
     module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX,
   } }).outputText;
   vm.runInNewContext(code, { exports, File, Blob, FormData, DOMException, Error, ...globals,
-    require: name => dependencies[name] || require(name) });
+    require: name => name === "../components/dashboard-dialog" ? { confirmDashboardAction: async () => true } : dependencies[name] || require(name) });
   return exports;
 }
 const feedback = load('app/dashboard/DancerUploadFeedback.tsx');
@@ -153,7 +153,7 @@ function photoPanelFixture({ crop, profile = { id: 'profile' } } = {}) {
     compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022 },
   }).outputText;
   vm.runInNewContext(source, { exports, File, FormData, URL, AbortController, DOMException, Error, Event,
-    crypto: globalThis.crypto, window: Object.assign(new EventTarget(), { confirm: () => true }), require: name => dependencies[name] || { default: name } });
+    crypto: globalThis.crypto, window: new EventTarget(), require: name => name === "../components/dashboard-dialog" ? { confirmDashboardAction: async () => true } : dependencies[name] || { default: name } });
   const props = { profile, deletedPhotoIds: [], deletedPhotoStoragePaths: [] };
   const walk = node => React.isValidElement(node) ? [node, ...React.Children.toArray(node.props.children).flatMap(walk)] : [];
   function draw() {

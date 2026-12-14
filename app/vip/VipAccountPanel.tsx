@@ -1,5 +1,6 @@
 "use client";
 
+import { showDashboardMessage } from "../components/dashboard-dialog";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { passwordValidationMessage } from "@/src/lib/dancr/password-policy";
 import { PasswordRequirements } from "@/app/components/PasswordRequirements";
@@ -9,7 +10,8 @@ import { isCurrentBrowserSession } from "@/src/lib/dancr/browser-session";
 type Credential = "email" | "password";
 type Feedback = { error: boolean; message: string } | null;
 
-export default function VipAccountPanel({ account, onAccountChange }: {
+export default function VipAccountPanel({ account, onAccountChange, onSignOut, signingOut, disabled }: {
+  onSignOut: () => Promise<void>; signingOut: boolean; disabled: boolean;
   account: DashboardSessionAccount;
   onAccountChange: (account: DashboardSessionAccount) => void;
 }) {
@@ -93,8 +95,8 @@ export default function VipAccountPanel({ account, onAccountChange }: {
       // A late failure must never sign out a newer session or a different user.
       if (isCurrentBrowserSession(session) || (deleted && readSession()?.account?.id === account.id)) {
         clearDashboardSession();
-        if (!deleted) window.alert(`${failure} You have been signed out; sign in again to check your account before retrying.`);
-        window.location.replace("/");
+        if (!deleted) await showDashboardMessage(`${failure} You have been signed out. Please sign in again to check your account before retrying.`);
+        if (!readSession()?.account?.id) window.location.replace("/");
       }
     }
   }
@@ -176,6 +178,8 @@ export default function VipAccountPanel({ account, onAccountChange }: {
         ))}
       </div>
       {feedback ? <p className={`vip-credentials-credential-feedback${feedback.error ? " is-error" : ""}`} role={feedback.error ? "alert" : "status"}>{feedback.message}</p> : null}
+      <details className="dashboard-account-controls"><summary>Account controls</summary>
+      <div className="vip-actions"><button type="button" disabled={disabled || busy} onClick={() => void onSignOut()}>{signingOut ? "Signing out…" : "Sign out"}</button></div>
       <section className="vip-account-deletion" aria-labelledby="vip-delete-heading">
         <h3 id="vip-delete-heading">Delete account</h3>
         <p>Permanently delete your MyDancr login and end VIP access at every club. This also ends access to your customer dashboard.</p>
@@ -193,6 +197,7 @@ export default function VipAccountPanel({ account, onAccountChange }: {
           </div>
         </form> : null}
       </section>
+      </details>
       <style>{`
         .info-panel.vip-credentials-account-details { min-width: 0; gap: 16px; }
         .vip-credentials-account-details .vip-credentials-account-details-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }

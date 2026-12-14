@@ -1,4 +1,5 @@
 "use client";
+import { dashboardBadge, dashboardIconPaths, switchDashboardTab } from "../components/dashboard-ui";
 import { useNotificationEmailArrival } from "../dashboard/useNotificationEmailArrival";
 import RefreshButton from "../components/RefreshButton";
 
@@ -432,8 +433,8 @@ export default function VipDashboard({ account, onSignOut, signingOut, accountEr
     </header>
     <EmailNotificationGuidance accountId={String(account.id || "")} accountRole="vip" />
     <nav ref={navigation} className="vip-dashboard-nav" aria-label="VIP dashboard">
-      {VIP_DESTINATIONS.map(item => <button type="button" key={item.id} aria-current={view === item.id ? "page" : undefined} aria-controls={`vip-panel-${item.id}`} disabled={disabled} onClick={() => navigate(item.id)}>
-        <VipIcon kind={item.id === "plan" ? "dancers" : item.id} /><span>{item.label}</span>{item.id === "plan" && draft.selected.length > 0 && <span className="vip-draft-dot" aria-label="Unsubmitted visit draft" />}
+      {VIP_DESTINATIONS.map(item => <button type="button" key={item.id} aria-current={view === item.id ? "page" : undefined} aria-controls={`vip-panel-${item.id}`} disabled={disabled} onClick={() => { switchDashboardTab(navigation.current, view, item.id, `vip-panel-${item.id}`); navigate(item.id); }}>
+        <VipIcon kind={item.id === "plan" ? "dancers" : item.id} /><span>{item.label}</span>{item.id === "plan" && draft.selected.length > 0 && <span className="dashboard-nav-count" aria-label={`${draft.selected.length} selected for an unsubmitted visit`}>{dashboardBadge(draft.selected.length)}</span>}
       </button>)}
     </nav>
     {status && <div ref={confirmation} id="vip-confirmation" className="vip-feedback vip-confirmation" data-tone={status.tone} data-request-sent={status.sent} role="status" tabIndex={-1} aria-atomic="true">
@@ -443,16 +444,16 @@ export default function VipDashboard({ account, onSignOut, signingOut, accountEr
       </span>
       <button type="button" className="vip-dismiss" onClick={() => setStatus(null)} data-close-control="" aria-label="Dismiss confirmation"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 6 12 12M18 6 6 18" /></svg></button>
     </div>}
-    {accountError && <p className="vip-feedback vip-error" role="alert">{accountError}</p>}
-    {error && <div className="vip-feedback vip-error" role="alert"><p>{error}</p><RefreshButton label="Refresh VIP dashboard" busy={loading} type="button" disabled={disabled || loading} onClick={refresh} /></div>}
+    {accountError && <p className="vip-feedback vip-error dashboard-error" role="alert">{accountError}</p>}
+    {error && <div className="vip-feedback vip-error dashboard-error" role="alert"><p>{error}</p><button type="button" className="dashboard-retry" disabled={disabled || loading} onClick={refresh}>Try again</button></div>}
     {loading && data && <p className="vip-updating" role="status">Updating your lounge…</p>}
-    {VIP_DESTINATIONS.map(item => <section key={item.id} id={`vip-panel-${item.id}`} className="vip-destination" aria-label={item.label} hidden={view !== item.id}>
+    {VIP_DESTINATIONS.map(item => <section key={item.id} id={`vip-panel-${item.id}`} className="vip-destination" tabIndex={-1} aria-label={item.label} hidden={view !== item.id}>
       {view === item.id && (view === "account" ? <div className="vip-account-grid">
-        <section className="vip-panel"><div className="vip-section-heading"><VipIcon kind="account" /><div><h2>Your account</h2><p>One sign-in for your private VIP access.</p></div></div><dl className="vip-account-details"><div><dt>VIP name at this club</dt><dd>{venue?.guestName || "—"}</dd></div><div><dt>Email</dt><dd>{account.email || "Your VIP account"}</dd></div><div><dt>Access</dt><dd>By private club invitation</dd></div></dl><div className="vip-actions"><button type="button" disabled={disabled} onClick={() => void onSignOut()}>{signingOut ? "Signing out…" : "Sign out"}</button></div></section>
-        <VipAccountPanel account={account} onAccountChange={() => refresh()} />
-        <div className="vip-actions"><Link href="/dashboard/customer#customer-alerts">Notification settings</Link></div>
+        <section className="vip-panel"><div className="vip-section-heading"><VipIcon kind="account" /><div><h2>Account details</h2><p>One sign-in for your private VIP access.</p></div></div><dl className="vip-account-details"><div><dt>VIP name at this club</dt><dd>{venue?.guestName || "—"}</dd></div><div><dt>Access</dt><dd>By private club invitation</dd></div></dl></section>
+        <VipAccountPanel account={account} onAccountChange={() => refresh()} onSignOut={onSignOut} signingOut={signingOut} disabled={disabled} />
+        <Link className="dashboard-settings-link" href="/dashboard/customer#customer-notification-preferences">Notification preferences <span aria-hidden="true">→</span></Link>
         <section className="vip-panel"><h2>Your VIP clubs</h2><p>Each invitation unlocks access to that club’s dancers and visit requests.</p>{loading && !venues.length ? <p role="status">Loading clubs…</p> : <ul className="vip-memberships">{venues.map(member => <li key={member.id}><div><strong>{member.name}</strong><small>{member.timezone.replaceAll("_", " ")}</small></div><span className="vip-badge">VIP access</span></li>)}</ul>}{!loading && !venues.length && <p>Open a private invitation from your club to get started.</p>}</section>
-      </div> : !data ? loading ? <VipLoading label={view === "plan" ? "Loading your club’s dancers…" : view === "requests" ? "Loading your requests…" : "Opening your lounge…"} /> : linkedRequest ? <button data-dancr-action="tertiary" type="button" onClick={() => navigate("requests")}>View all requests</button> : <p className="vip-empty">This section couldn’t be loaded. Use Refresh to try again.</p>
+      </div> : !data ? loading ? <VipLoading label={view === "plan" ? "Loading your club’s dancers…" : view === "requests" ? "Loading your requests…" : "Opening your lounge…"} /> : linkedRequest ? <button data-dancr-action="tertiary" type="button" onClick={() => navigate("requests")}>View all requests</button> : <p className="vip-empty">This section couldn’t be loaded.</p>
       : !venue ? <section className="vip-panel vip-empty-access"><VipIcon kind="overview" /><h2>Your invitation opens the door.</h2><p>Ask your club for a private VIP link. Open it to activate your access and start planning a visit.</p></section>
       : view === "overview" ? <>
         <div className="vip-welcome"><h2>Welcome, {venue.guestName}.</h2></div>
@@ -505,7 +506,7 @@ export default function VipDashboard({ account, onSignOut, signingOut, accountEr
 
 export function VipIcon({ kind }: { kind: string }) {
   return <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    {kind === "dancers" ? <><circle cx="9" cy="7" r="3" /><path d="M3 21v-3a6 6 0 0 1 12 0v3M16 4a3 3 0 0 1 0 6m3 11v-3a6 6 0 0 0-2-4.5" /></> : kind === "overview" ? <><path d="m3 7 4 11h10l4-11-6 4-3-7-3 7-6-4ZM7 21h10" /></> : kind === "plan" ? <><rect x="4" y="5" width="16" height="16" rx="3" /><path d="M8 3v4m8-4v4M4 10h16m-8 3v5m-2.5-2.5h5" /></> : kind === "requests" ? <><rect x="4" y="5" width="16" height="16" rx="3" /><path d="M8 3v4m8-4v4M4 10h16m-11 5 2 2 4-4" /></> : kind === "account" ? <><circle cx="12" cy="8" r="4" /><path d="M5 21v-2a7 7 0 0 1 14 0v2" /></> : kind === "clock" ? <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></> : kind === "refresh" ? <><path d="M20 7v5h-5M4 17v-5h5" /><path d="M6 7a7 7 0 0 1 12-2l2 3M4 16l2 3a7 7 0 0 0 12-2" /></> : <><path d="M4 21V7l8-4 8 4v14M2 21h20M9 21v-5h6v5M8 9h1m6 0h1m-8 3h1m6 0h1" /></>}
+    {kind === "dancers" ? <><circle cx="9" cy="7" r="3" /><path d="M3 21v-3a6 6 0 0 1 12 0v3M16 4a3 3 0 0 1 0 6m3 11v-3a6 6 0 0 0-2-4.5" /></> : kind === "overview" ? <><path d="m3 7 4 11h10l4-11-6 4-3-7-3 7-6-4ZM7 21h10" /></> : kind === "plan" ? <><rect x="4" y="5" width="16" height="16" rx="3" /><path d="M8 3v4m8-4v4M4 10h16m-8 3v5m-2.5-2.5h5" /></> : kind === "requests" ? <><rect x="4" y="5" width="16" height="16" rx="3" /><path d="M8 3v4m8-4v4M4 10h16m-11 5 2 2 4-4" /></> : kind === "account" ? <path d={dashboardIconPaths.account} /> : kind === "clock" ? <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></> : kind === "refresh" ? <><path d="M20 7v5h-5M4 17v-5h5" /><path d="M6 7a7 7 0 0 1 12-2l2 3M4 16l2 3a7 7 0 0 0 12-2" /></> : <><path d="M4 21V7l8-4 8 4v14M2 21h20M9 21v-5h6v5M8 9h1m6 0h1m-8 3h1m6 0h1" /></>}
   </svg>;
 }
 function VipLoading({ label }: { label: string }) {

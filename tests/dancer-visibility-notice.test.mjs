@@ -120,7 +120,7 @@ test('the check-in and profile use the same audience and keep actionable blocker
  props.clubMedia.statuses = [row({submissionState:'draft'})];
  props.clubMedia.requirements = [{...requirement,hasApprovedMain:false,eligible:false}];
  const hidden = inline();
- assert.match(hidden, /Hidden from the internal roster and the public grid · Incognito is on/);
+ assert.match(hidden, /Hidden from the club roster and the public grid · Incognito is on/);
  assert.equal(hidden.match(/Incognito is on/g).length, 1);
  assert.match(hidden, /href="#dancer-visibility"/);
  assert.match(hidden, /main photo is saved as a draft/);
@@ -133,11 +133,11 @@ test('working audiences use each club’s actual lists and distinguish failed re
  for (const name of ['Club A', 'Club B']) {
    for (const [internal, publicGrid, title] of [
      [true, true, 'Visible on the club roster and public grid'],
-     [true, false, 'Visible on the club’s internal roster only'],
+     [true, false, 'Visible on the club roster only'],
      [false, true, 'Visible on the public dancer grid only'],
-     [false, false, 'Hidden from the internal roster and the public grid'],
-     [null, true, 'Visible on the public dancer grid · Internal roster status unconfirmed'],
-     [false, null, 'Hidden from the internal roster · Public grid status unconfirmed'],
+     [false, false, 'Hidden from the club roster and the public grid'],
+     [null, true, 'Visible on the public dancer grid · Club roster status unconfirmed'],
+     [false, null, 'Hidden from the club roster · Public grid status unconfirmed'],
    ]) {
      const props = input({presence: {venueId: name, workingUntil: until, mode: 'both'}});
      props.clubMedia.activeClub = {id: name, name, workingUntil: until, audience: {internal, publicGrid}};

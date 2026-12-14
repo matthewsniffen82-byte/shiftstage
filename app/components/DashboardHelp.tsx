@@ -1,5 +1,6 @@
 "use client";
 
+import { dashboardBadge } from "./dashboard-ui";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { HELP_ROLE_LABELS, helpSupportRole, helpTopicsFor, matchHelpQuestion, type HelpContext, type HelpRole } from "../../src/lib/dancr/dashboard-help";
@@ -128,7 +129,7 @@ export default function DashboardHelp({ role, context: fallbackContext = "suppor
         else openDashboardHelp(accountId || readSession()?.account?.id || "", unreadCount ? "messages" : "assistant");
       }}>
       <svg className={styles.messageIcon} viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H7l-5 3V11.5a9.5 9.5 0 0 1 19 0Z" /><path d="M7 10h10M7 14h6" /></svg>
-      Help &amp; Messages {Boolean(unreadCount) && <span className={styles.unreadBadge} aria-hidden="true">{unreadCount! > 99 ? "99+" : unreadCount}</span>}
+      Help &amp; Messages {Boolean(unreadCount) && <span className={styles.unreadBadge} aria-hidden="true">{dashboardBadge(unreadCount)}</span>}
     </button>
     {opened && createPortal(<HelpDialog key={`${role}:${identity}`} role={role} context={context} accountId={identity} initialView={initialView} openRevision={openRevision} renderMessages={renderMessages} onClose={close} />, document.body)}
   </>;

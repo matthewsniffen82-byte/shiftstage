@@ -1,5 +1,6 @@
 "use client";
 
+import { showDashboardMessage, confirmDashboardAction } from "../components/dashboard-dialog";
 import { formatWeeklyVenueHours } from "@/src/lib/dancr/venue-weekly-hours";
 import { createContext, useCallback, useEffect, useRef, useState, type MouseEvent, type ReactNode, type SyntheticEvent } from "react";
 import Link from "next/link";
@@ -280,7 +281,7 @@ export function NotificationPanel({
           </h2>
           {!customerMode && !dancerMode && (preferencesHref ? <a className="notification-settings-button" href={preferencesHref} onClick={event => openDashboardSection(event, preferencesHref.slice(1))}>Notification preferences</a> : <button type="button" data-push-settings>Notification settings</button>)}
         </div>
-        {dancerMode ? <a className="notification-settings-button" href="#dancer-notification-settings" onClick={event => openDashboardSection(event, "dancer-notification-settings")}>Preferences</a> : null}
+        {dancerMode ? <a className="notification-settings-button" href="#dancer-notification-settings" onClick={event => openDashboardSection(event, "dancer-notification-settings")}>Notification preferences</a> : null}
         {!dancerMode && (!vipMode || unreadCount > 0) ? <div className="notification-toolbar">
           <span ref={unreadBadge} className="notification-unread-pill">{unreadCount} unread</span>
           <button className="notification-mark-read-button" type="button" onClick={markAllRead} disabled={!unreadCount}>
@@ -525,7 +526,7 @@ export function AccountControlsPanel({
     } catch (error) {
       if (isCurrentAccountAction(requestId, controller) && isCurrentBrowserSession(session)) {
         const message = error instanceof Error ? error.message : "Unable to delete account.";
-        window.alert(`${message} You have been signed out; sign in again to retry.`);
+        await showDashboardMessage(`${message} Sign in again to check your account before retrying.`);
       }
     } finally {
       finishAccountAction(requestId);
@@ -583,7 +584,7 @@ export function AccountControlsPanel({
               : ownsVenueWorkspace ? "Immediately make the club private and pause access for the entire club team without deleting saved data." : isVenueAccount ? "Pause your login without deleting the shared club." : "Pause access and keep your saved data."}</small>
             </span>
           </span>
-          <button className="account-action-button" type="button" onClick={() => { if (!isVenueAccount || state === "disabled" || window.confirm(ownsVenueWorkspace ? "Disable this club account? The club will become private and team access will pause. Saved data is kept." : "Disable your team login? The shared club will stay intact.")) void updateAccount(state === "disabled" ? "active" : "disabled"); }} disabled={isWorking}>
+          <button className="account-action-button" type="button" onClick={async () => { if (!isVenueAccount || state === "disabled" || await confirmDashboardAction(ownsVenueWorkspace ? "Disable this club account? The club will become private and team access will pause. Saved data is kept." : "Disable your team login? The shared club will stay intact.", "Disable account", true)) void updateAccount(state === "disabled" ? "active" : "disabled"); }} disabled={isWorking}>
             {state === "disabled" ? "Reactivate" : "Disable"}
           </button>
         </div>

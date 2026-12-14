@@ -73,6 +73,7 @@ test("live roster cards retain photos, shift details and permission-scoped profi
   const state = []; let cursor = 0;
   vm.runInNewContext(ts.transpileModule(panel, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX } }).outputText, {
     exports, Date, Intl, require(name) {
+      if (name === "../components/dashboard-dialog") return { confirmDashboardAction: async () => true };
       if (name === 'react/jsx-runtime') return require(name);
       if (name === 'react') return {
         useState(initial) { const index = cursor++; if (!(index in state)) state[index] = initial; return [state[index], value => { state[index] = typeof value === 'function' ? value(state[index]) : value; }]; },
@@ -102,8 +103,8 @@ test("live roster cards retain photos, shift details and permission-scoped profi
   const cards = tree.filter(node => node.props.className === 'venue-dancer-card');
   assert.equal(cards.length, 2);
   assert.equal(nodes(cards[0]).find(node => node.type === 'ProfileButton').props.dancerId, 'one');
-  assert.equal(nodes(cards[0]).find(node => node.type === 'ProfileButton').props.rosterStatus, 'Internal + External');
-  for (const [internalVisible, externalVisible, expected] of [[true, false, 'Internal only'], [false, true, 'External only'], [false, false, 'Affiliated']]) {
+  assert.equal(nodes(cards[0]).find(node => node.type === 'ProfileButton').props.rosterStatus, 'Both');
+  for (const [internalVisible, externalVisible, expected] of [[true, false, 'Club roster only'], [false, true, 'Public MyDancr only'], [false, false, 'Affiliated']]) {
     Object.assign(fixture[0], { internalVisible, externalVisible });
     const updated = render({ canManageRoster: true });
     const button = updated.find(node => node.type === 'ProfileButton');
@@ -114,7 +115,7 @@ test("live roster cards retain photos, shift details and permission-scoped profi
   assert.equal(nodes(cards[0]).find(node => node.type === 'img').props.src, '/bella-full.jpg');
   assert.equal(nodes(cards[0]).find(node => node.type === 'img').props.srcSet, undefined, 'avatar variants must not override the full main image');
   assert.equal(nodes(cards[1]).find(node => node.type === 'img').props.src, '/ivy.jpg', 'an unavailable main image retains the existing fallback');
-  assert.ok(nodes(cards[0]).some(node => node.props.children === 'Internal + External'));
+  assert.ok(nodes(cards[0]).some(node => node.props.children === 'Both'));
   const caption = nodes(cards[0]).find(node => node.props.className === 'venue-card-caption');
   assert.ok(nodes(caption).some(node => node.props.children === '● Working now'));
   const menu = nodes(cards[0]).find(node => node.type === 'details');
@@ -140,7 +141,7 @@ function removalFixture({ canManageRoster = true, confirmed = true } = {}) {
   const requests = [], removed = [];
   const context = vm.createContext({
     AbortController, Error, canManageRoster,
-    window: { confirm: () => confirmed }, readDashboardAccessToken: () => "fixture",
+    confirmDashboardAction: () => confirmed, readDashboardAccessToken: () => "fixture",
     mountedRef: { current: true }, savingRef: { current: false },
     actionSequenceRef: { current: 0 }, actionAbortRef: { current: null },
     loadSequenceRef: { current: 0 }, loadAbortRef: { current: new AbortController() }, loadInFlightRef: { current: null },
@@ -158,6 +159,7 @@ test("removal waits for persistence then revokes only the selected dancer and sy
   const fixture = removalFixture();
   const oldLoad = fixture.context.loadAbortRef.current;
   const action = fixture.context.removeAccess(affiliations[1]);
+  await new Promise(resolve => setImmediate(resolve));
   assert.equal(oldLoad.signal.aborted, true);
   assert.equal(fixture.saved()[1].status, "active");
   assert.equal(fixture.requests[0].options.method, "DELETE");
@@ -175,6 +177,7 @@ test("removal waits for persistence then revokes only the selected dancer and sy
 test("failed removal preserves access and allows retry without changing dashboard counts", async () => {
   const fixture = removalFixture();
   const action = fixture.context.removeAccess(affiliations[0]);
+  await new Promise(resolve => setImmediate(resolve));
   fixture.requests[0].reject(new Error("Please try again."));
   await action;
   assert.equal(fixture.saved()[0].status, "active");
@@ -191,6 +194,7 @@ test("staff, cancelled confirmations, and abandoned responses cannot remove rost
   }
   const fixture = removalFixture();
   const action = fixture.context.removeAccess(affiliations[0]);
+  await new Promise(resolve => setImmediate(resolve));
   fixture.context.mountedRef.current = false;
   fixture.requests[0].resolve({ ok: true });
   await action;

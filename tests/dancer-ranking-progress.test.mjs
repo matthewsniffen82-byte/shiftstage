@@ -76,14 +76,14 @@ test('Overview retains visibility controls and hours without ranking disclosures
   const internal=renderShift({visibility:'internal',externalHours:0});
   assert.match(internal,/Switch to Both/);assert.match(internal,/makes your approved profile public/);assert.match(internal,/End Working Now/);
   const both=renderShift({visibility:'both',externalHours:2.25});
-  assert.match(both,/External time this shift: <strong>2h 15m/);assert.match(both,/#dancer-performance/);
-  assert.match(both,/External time is recording/);assert.doesNotMatch(both,/Switch to Both|benefit active/);
+  assert.match(both,/Public working time · <strong>2h 15m/);assert.doesNotMatch(both,/#dancer-performance/);
+  assert.doesNotMatch(both,/External time is recording/);assert.doesNotMatch(both,/Switch to Both|benefit active/);
   for (const html of [internal,both,renderShift(null,'nfc_presence',false)]) {
     assert.doesNotMatch(html.replace(/<[^>]*>/g, ""), /rank|score|weight|benefit|Starts after 5 min/i);
   }
   const unknown=renderShift({visibility:'both',externalHours:null});
   assert.match(unknown,/not recorded for this shift/);assert.doesNotMatch(unknown,/time is counting|Switch to Both/);
-  assert.doesNotMatch(renderShift({visibility:'internal',externalHours:0},'demo_locked'),/Switch to Both|External time this shift/);
+  assert.doesNotMatch(renderShift({visibility:'internal',externalHours:0},'demo_locked'),/Switch to Both|Public working time/);
 });
 const switchCode=ts.transpileModule(source.slice(source.indexOf('  async function switchToBoth('),source.indexOf('  async function endWorkingNow('))+'\nthis.run=switchToBoth;', {compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
 function switchFixture({refreshFails=false}={}){

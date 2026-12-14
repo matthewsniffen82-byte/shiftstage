@@ -63,7 +63,7 @@ function photoHarness({ uploadOnly = false, profile = {}, crop = async file => f
     requestDancerProfileJson: options => { reads.push(options); return read(options); },
     URL: { createObjectURL: () => { const url = `blob:fixture-${previews.length}`; previews.push(url); return url; }, revokeObjectURL: url => revoked.push(url) },
     FormData, AbortController, DOMException, Event, Error, crypto: globalThis.crypto,
-    window: { dispatchEvent() {}, confirm: () => true },
+    window: { dispatchEvent() {} }, confirmDashboardAction: async () => true,
   });
   function render() {
     for (let count = 0; dirty && count < 20; count++) {

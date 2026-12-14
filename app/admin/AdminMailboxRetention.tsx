@@ -1,4 +1,5 @@
 "use client";
+import RefreshButton from "../components/RefreshButton";
 import { useEffect, useState } from "react";
 import { requestAdminJson } from "./admin-session";
 
@@ -9,6 +10,7 @@ type Message = { messageId: string; folderId: string; subject: string; receivedA
 const date = (value: string) => new Date(value).toLocaleString();
 
 export default function AdminMailboxRetention() {
+  const [refreshing, setRefreshing] = useState(false);
   const [data, setData] = useState<Data | null>(null);
   const [refresh, setRefresh] = useState(0), [busy, setBusy] = useState(false);
   const [error, setError] = useState(""), [notice, setNotice] = useState("");
@@ -19,9 +21,11 @@ export default function AdminMailboxRetention() {
   const [confirmed, setConfirmed] = useState(false), [earlier, setEarlier] = useState(""), [reason, setReason] = useState("");
   useEffect(() => {
     let current = true;
+    setRefreshing(true); setError("");
     requestAdminJson("/api/admin/mailbox-retention", { cache: "no-store" })
       .then(value => { if (current) setData(value as Data); })
-      .catch(() => { if (current) setError("Unable to load mailbox retention."); });
+      .catch(() => { if (current) setError("Unable to load mailbox retention."); })
+      .finally(() => { if (current) setRefreshing(false); });
     return () => { current = false; };
   }, [refresh]);
   const chosen = data?.cases.find(c => `${c.source}:${c.id}` === caseKey);
@@ -42,7 +46,7 @@ export default function AdminMailboxRetention() {
     {!data ? <p>Loading mailbox controls…</p> : <>
       <p>Mailbox: {data.mailbox || "Dedicated Zoho connection required"}. Automatic deletion: {data.configured ? data.preview.enabled ? "Enabled" : "Paused" : "Not connected"}.</p>
       <button type="button" disabled={busy || !data.configured} onClick={() => void act(data.preview.enabled ? "pause" : "enable")}>{data.preview.enabled ? "Pause mailbox deletion" : "Enable mailbox deletion"}</button>{" "}
-      <button type="button" disabled={busy} onClick={() => setRefresh(n => n + 1)}>Refresh mailbox status</button>
+      <RefreshButton label="Refresh mailbox status" busy={refreshing} disabled={busy} onClick={() => setRefresh(n => n + 1)} />
       <p>At the due date, reviewed messages and their attachments move to Trash, then the next successful worker pass removes those same messages from Trash. Both stages have receipts. Provider recovery expiry is separate. “Absent” means the message was not found in the case search; it does not certify provider erasure. Restored messages are checked again during the recorded recovery window.</p>
       <details><summary>Link a closed case’s emails</summary>
         <fieldset disabled={busy || !data.configured}>

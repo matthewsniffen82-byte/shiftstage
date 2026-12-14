@@ -1,4 +1,5 @@
 "use client";
+import { dashboardBadge, switchDashboardTab } from "../components/dashboard-ui";
 import { useDashboardHelpArea } from "../components/dashboard-help-scope";
 import { useVisibleAutoRefresh } from "../components/useVisibleAutoRefresh";
 
@@ -108,7 +109,7 @@ export function CustomerDashboardNav({ active, onNavigate, alertCount = 0 }: {
     {links.map(item => <button key={item.id} type="button" aria-current={active === item.id ? "page" : undefined}
       aria-controls={`customer-view-${item.id}`} onClick={() => onNavigate(item.id)}>
       <CustomerDashboardIcon section={item.icon} /><span>{item.label}</span>
-      {item.id === "alerts" && alertCount > 0 ? <span className="customer-nav-count" aria-label={`${alertCount} unread alerts`}>{alertCount > 99 ? "99+" : alertCount}</span> : null}
+      {item.id === "alerts" && alertCount > 0 ? <span className="customer-nav-count" aria-label={`${alertCount} unread alerts`}>{dashboardBadge(alertCount)}</span> : null}
     </button>)}
   </nav>;
 }
@@ -209,7 +210,7 @@ export function CustomerPanel({
     setView(next);
     const savedId = savedFilter === "dancers" ? "customer-followed-dancers" : savedFilter === "clubs" ? "customer-followed-clubs" : "customer-saved-deals";
     window.history.replaceState(null, "", `#${next === "saved" ? savedId : `customer-${next}`}`);
-    focusDestination(`customer-view-${next}`, true);
+    switchDashboardTab(workspaceRef.current?.querySelector<HTMLElement>(".customer-workspace-nav") ?? null, view, next, `customer-view-${next}`);
   }
   function chooseSaved(next: CustomerSavedFilter) {
     setSavedFilter(next);

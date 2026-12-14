@@ -1,4 +1,5 @@
 "use client";
+import { confirmDashboardAction } from "../components/dashboard-dialog";
 import RefreshButton from "../components/RefreshButton";
 import { useDashboardHelpArea } from "../components/dashboard-help-scope";
 
@@ -176,7 +177,7 @@ export default function VenueVipPanel({ refreshKey, active = true }: { refreshKe
           <span><strong>{member.nickname || member.display_name}</strong>{member.nickname && <small>{member.display_name}</small>}</span>
           <details className="venue-vip-menu" data-compact-menu><summary className="dashboard-menu-trigger" aria-label={`More options for ${member.nickname || member.display_name}`}><span className="dashboard-menu-dots" aria-hidden="true">•••</span></summary><div>
             <button type="button" disabled={busy || loading} aria-label={`${member.nickname ? "Edit" : "Add"} nickname for ${member.display_name}`} onClick={event => { event.currentTarget.closest("details")?.removeAttribute("open"); setEditingMember({ id: member.id, nickname: member.nickname || "" }); }}>{member.nickname ? "Edit nickname" : "Add nickname"}</button>
-            <button data-dancr-action="danger" type="button" disabled={busy || loading} onClick={event => { if (window.confirm(`Remove VIP access for ${member.nickname || member.display_name}? Existing requests will remain available for review.`)) { event.currentTarget.closest("details")?.removeAttribute("open"); void action({ action: "revoke_member", id: member.id }, "VIP access removed. Existing requests are still available in Requests."); } }}>Remove VIP access</button>
+            <button data-dancr-action="danger" type="button" disabled={busy || loading} onClick={async event => { const details = event.currentTarget.closest("details"); if (await confirmDashboardAction(`Remove VIP access for ${member.nickname || member.display_name}? Existing requests will remain available for review.`, "Remove VIP access", true)) { details?.removeAttribute("open"); void action({ action: "revoke_member", id: member.id }, "VIP access removed. Existing requests are still available in Requests."); } }}>Remove VIP access</button>
           </div></details>
           {editingMember?.id === member.id && <form className="vip-nickname-form" onSubmit={saveNickname}>
             <label>Private nickname for {member.display_name}<input autoFocus type="text" maxLength={80} value={editingMember.nickname} onChange={event => setEditingMember({ id: member.id, nickname: event.target.value })} disabled={busy} /></label>

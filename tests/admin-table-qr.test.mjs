@@ -178,6 +178,7 @@ function componentFixture(handler, component = "AdminTableQrCodes") {
   const { default: Component } = compile(`app/admin/${component}.tsx`, {
     react: hooks, "react/jsx-runtime": { jsx, jsxs: jsx }, "./admin-table-qr.css": {},
     "../components/RefreshButton": refreshButtonModule,
+    "../components/dashboard-dialog": { confirmDashboardAction: async () => true },
     "./admin-table-qr-range": { existingTableNumbers, readTableQrRange },
     "@/src/lib/dancr/table-label": { numberedTableLabel },
     "./admin-table-qr-print": { loadTableQrPrintImages },
@@ -185,7 +186,7 @@ function componentFixture(handler, component = "AdminTableQrCodes") {
     "./admin-session": { isAdminAuthenticationError: error => error.status === 401, requestAdminJson: async (url, options) => {
       requests.push({ url, options }); return handler(url, options, requests.length);
     } },
-  }, { crypto: { randomUUID: () => id(nextId++) }, location: new URL("https://www.mydancr.com"), document: new EventTarget(), window: { confirm: () => true, location: { origin: "https://www.mydancr.com" }, open: () => {
+  }, { crypto: { randomUUID: () => id(nextId++) }, location: new URL("https://www.mydancr.com"), document: new EventTarget(), window: { location: { origin: "https://www.mydancr.com" }, open: () => {
     printWindows.push(true); return null; // Mobile popup blockers must not prevent previews.
   } },
     navigator: { userAgent: "Android", clipboard: { writeText: async () => {} } } });

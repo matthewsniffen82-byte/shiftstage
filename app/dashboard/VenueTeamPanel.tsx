@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmDashboardAction } from "../components/dashboard-dialog";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { VENUE_TEAM_OWNER_ACCESS_NOTE, VENUE_TEAM_ROLE_DESCRIPTIONS } from "@/src/lib/dancr/venue-team-role-descriptions";
 import {
@@ -154,7 +155,7 @@ export default function VenueTeamPanel({ initialAccess }: { initialAccess?: Acce
   }
 
   async function updateMember(memberId: string, update: { role?: "manager" | "staff"; remove?: boolean }) {
-    if (update.remove && !window.confirm("Remove this person's club dashboard access?")) return;
+    if (update.remove && !await confirmDashboardAction("Remove this person's club dashboard access?", "Remove access", true)) return;
     if (!readDashboardAccessToken("venue")) return setStatus("Sign in required.");
     const action = beginAction();
     if (!action) return;

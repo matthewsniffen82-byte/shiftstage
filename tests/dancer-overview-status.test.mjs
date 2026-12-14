@@ -13,7 +13,7 @@ vm.runInNewContext(ts.transpileModule(readFileSync('app/dashboard/DancerOverview
   compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX},
 }).outputText,{exports,require:name=>name==='@/src/lib/dancr/club-media-status'?clubMediaHelpers:require(name)});
 const props={photos:[],videos:[],avatarPending:false,avatarRejected:false,videoError:'',videosLoading:false,clubMedia:{statuses:[],error:'',loading:false,clubs:[],selection:''}};
-const render=overrides=>exports.DancerOverviewAttention({...props,...overrides});
+const render=overrides=>exports.DancerOverviewAttention({notices:exports.dancerMediaNotices({...props,...overrides}),clubMedia:overrides.clubMedia||props.clubMedia});
 const html=overrides=>renderToStaticMarkup(render(overrides));
 const nodes=node=>node&&typeof node==='object'?[node,...[node.props?.children].flat(Infinity).filter(Boolean).flatMap(nodes)]:[];
 const row=(overrides={})=>({id:'review',photoId:'photo',kind:'photo',venueId:'a',venueName:'Club A',status:'pending',...overrides});
@@ -70,11 +70,13 @@ test('an unapproved main photo stays explicit even when a batch of other photos 
    statuses:[row({isMain:true,submissionState:'pending'}),row({id:'other',photoId:null})]};
  const result=html({clubMedia});
  assert.match(result,/Club A: Your main photo is awaiting approval/);
- assert.match(result,/data-needs-attention="true"/);assert.match(result,/View main photo review/);
+ assert.doesNotMatch(result,/data-needs-attention|Needs attention/);assert.match(result,/View main photo review/);
  for(const [submissionState,phrase,action] of [['draft',/has not been submitted/,/Review &amp; submit main photo/],['needs_changes',/needs changes/,/Review main photo/]]) {
    const changed=html({clubMedia:{...clubMedia,statuses:[row({isMain:true,submissionState})]}});
    assert.match(changed,phrase);assert.match(changed,action);assert.doesNotMatch(changed,/View main photo review/);
  }
+ const finalPhoto=html({clubMedia:{...clubMedia,requirements:[{...clubMedia.requirements[0],approvedPhotos:2}],statuses:[row({isMain:true,submissionState:'pending'})]}});
+ assert.match(finalPhoto,/Media updates/);assert.doesNotMatch(finalPhoto,/Needs attention|2\/3 photos approved/);
  const onlyMain=html({clubMedia:{...clubMedia,statuses:[row({isMain:true,submissionState:'pending'})]}});
  assert.doesNotMatch(onlyMain,/1 photo awaiting club approval/,'the main photo is not repeated in the generic batch notice');
  const approved=html({clubMedia:{...clubMedia,requirements:[{...clubMedia.requirements[0],hasApprovedMain:true,eligible:true}]}});

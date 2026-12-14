@@ -77,8 +77,8 @@ function fixture({ profile = {}, automaticMain = true, uploadOnly = true, failFi
   };
   const exports = {};
   vm.runInNewContext(code, { exports, FormData, AbortController, DOMException, Event, Error, crypto: globalThis.crypto,
-    URL: { createObjectURL: () => 'blob:fixture', revokeObjectURL() {} }, window: { dispatchEvent() {}, confirm: () => true },
-    require: name => dependencies[name] || (name === 'react/jsx-runtime' ? require(name) : { default: name }),
+    URL: { createObjectURL: () => 'blob:fixture', revokeObjectURL() {} }, window: { dispatchEvent() {} },
+    require: name => name === "../components/dashboard-dialog" ? { confirmDashboardAction: async () => true } : dependencies[name] || (name === 'react/jsx-runtime' ? require(name) : { default: name }),
   });
   const props = { profile, uploadOnly, automaticMain, mainPhotoAccessory: 'Avatar control', deletedPhotoIds: [], deletedPhotoStoragePaths: [] };
   function draw() {

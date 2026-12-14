@@ -132,8 +132,8 @@ export default function VenueDemoDashboard({ workingNow, affiliations = [], onVi
       <section id="venue-dancer-roster" className="venue-card-region" tabIndex={-1}><h2>Dancers</h2>
         <div className="venue-performance-tools"><label>Find a dancer<input type="search" value={rosterSearch} onChange={event => setRosterSearch(event.target.value)} /></label>
           <label>Roster<select value={workingOnly ? "working" : "all"} onChange={event => setWorkingOnly(event.target.value === "working")}><option value="all">All affiliated dancers</option><option value="working">Working now</option></select></label></div>
-        <ul className="venue-dancer-grid" aria-label="Dancer roster cards">{roster.map(row => <li className="venue-dancer-card" key={row.id}><DemoDancerIdentity dancer={row} rosterStatus={row.working ? "Internal + External" : "Affiliated"}>
-          <small>{row.working ? "Internal + External" : "Affiliated"}</small>
+        <ul className="venue-dancer-grid" aria-label="Dancer roster cards">{roster.map(row => <li className="venue-dancer-card" key={row.id}><DemoDancerIdentity dancer={row} rosterStatus={row.working ? "Both" : "Affiliated"}>
+          <small>{row.working ? "Both" : "Affiliated"}</small>
           <span className="venue-card-status" data-state={row.working ? "working" : "inactive"}>{row.working ? "● Working now" : "Not working now"}</span>
         </DemoDancerIdentity>
         </li>)}</ul>

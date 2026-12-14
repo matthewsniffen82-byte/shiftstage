@@ -36,7 +36,7 @@ vm.runInNewContext(ts.transpileModule(readFileSync(new URL("../app/dashboard/Dan
 const staticHooks = { ...React, useState: initial => [typeof initial === "function" ? initial() : initial, () => {}], useRef: initial => ({ current: initial }), useEffect() {} };
 function loadUploads({ hooks = staticHooks, api = {}, confirm = () => false, announce = () => {} } = {}) {
   const exports = {};
-  vm.runInNewContext(code, { exports, AbortController, Error, window: { confirm }, require: name => name === "./DancerMediaPreparationProgress" ? preparationComponent : name === "./media-preparation-progress" ? preparationProgress : name === "@/src/lib/dancr/club-media-status" ? clubMedia : name === "@/src/lib/dancr/media-limits" ? mediaLimits : name === "./DancerMediaRetryButton" ? retryButton : name === "@/src/lib/dancr/media-review-label" ? mediaReview : name === "react" ? hooks : name === "./dashboard-session" ? { requestDashboardJson: async () => ({statuses: []}), ...api } : name === "./DancerPhotoPreview" ? { default: "img" } : name === "./DancerVideoThumbnail" ? thumbnail : name === "./DancerMediaPinButton" ? pinButton : name === "./DancerMediaViewer" ? viewer : name === "./dancer-profile-media-sync" ? { announceDancerProfileVideosChanged: announce } : requireTest(name) });
+  vm.runInNewContext(code, { exports, AbortController, Error, require: name => name === "../components/dashboard-dialog" ? { confirmDashboardAction: confirm } : name === "./DancerMediaPreparationProgress" ? preparationComponent : name === "./media-preparation-progress" ? preparationProgress : name === "@/src/lib/dancr/club-media-status" ? clubMedia : name === "@/src/lib/dancr/media-limits" ? mediaLimits : name === "./DancerMediaRetryButton" ? retryButton : name === "@/src/lib/dancr/media-review-label" ? mediaReview : name === "react" ? hooks : name === "./dashboard-session" ? { requestDashboardJson: async () => ({statuses: []}), ...api } : name === "./DancerPhotoPreview" ? { default: "img" } : name === "./DancerVideoThumbnail" ? thumbnail : name === "./DancerMediaPinButton" ? pinButton : name === "./DancerMediaViewer" ? viewer : name === "./dancer-profile-media-sync" ? { announceDancerProfileVideosChanged: announce } : requireTest(name) });
   return exports;
 }
 const exports = loadUploads();
@@ -400,7 +400,7 @@ test("signup keeps edits in the preview and hides pinning while the regular edit
   }
 });
 
-test("signup failures have direct retries and confirm removal without a menu", () => {
+test("signup failures have direct retries and confirm removal without a menu", async () => {
   for (const kind of ["photo", "video"]) {
     let confirmed = false, retries = 0, removals = 0;
     const section = kind + "s";
@@ -421,10 +421,10 @@ test("signup failures have direct retries and confirm removal without a menu", (
     ui.controls.find(b => b.props.children === "Retry upload").props.onClick();
     assert.equal(retries, 1);
     const remove = ui.controls.find(b => b.props["aria-label"] === `Remove ${kind} 1`);
-    remove.props.onClick();
+    await remove.props.onClick();
     assert.equal(removals, 0);
     confirmed = true;
-    remove.props.onClick();
+    await remove.props.onClick();
     assert.equal(removals, 1);
     ui.unmount();
   }
@@ -824,7 +824,7 @@ test("stale parent photos never restore a confirmed deleted preview", async () =
 test("closing a preview aborts its request and ignores late results", async () => {
   let release;
   const ui = deletionHarness({ remove: () => new Promise(resolve => { release = resolve; }) });
-  ui.deleteButton.props.onClick(); ui.unmount();
+  ui.deleteButton.props.onClick(); await ui.settle(); ui.unmount();
   release({ ok: true }); await ui.settle();
   assert.equal(ui.requests[0].signal.aborted, true);
   assert.equal(ui.requests.length, 1);
@@ -866,7 +866,7 @@ test("cancelled or failed video deletion keeps the preview without claiming succ
 test("closing during video deletion aborts and ignores late responses", async () => {
   let release;
   const ui = deletionHarness({ section: "videos", remove: () => new Promise(resolve => { release = resolve; }) });
-  ui.deleteButton.props.onClick(); ui.unmount();
+  ui.deleteButton.props.onClick(); await ui.settle(); ui.unmount();
   release({ ok: true }); await ui.settle();
   assert.equal(ui.requests[0].signal.aborted, true);
   assert.equal(ui.changes.length, 0);

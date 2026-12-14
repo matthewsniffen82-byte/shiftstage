@@ -1,3 +1,4 @@
+import * as dashboardUI from '../app/components/dashboard-ui.ts';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -81,6 +82,7 @@ function fixture(role = 'customer', { messages = false, hash = '', unreadCount =
   const context = {
     AbortController, crypto, Error, CustomEvent, HTMLElement: class {}, document: page.document, window,
     require(name) {
+      if (name === "./dashboard-ui") return dashboardUI;
       if (name === 'react') return hooks;
       if (name === 'react-dom') return { createPortal: node => node };
       if (name === 'react/jsx-runtime') return require(name);

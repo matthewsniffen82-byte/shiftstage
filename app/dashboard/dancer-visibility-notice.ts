@@ -25,7 +25,7 @@ export type DancerVisibilityInput = {
 export function workingAudienceNotice(input: DancerVisibilityInput, now = Date.now()) {
   const { presence, clubMedia } = input;
   if (input.presenceError || !presence || !(Date.parse(presence.workingUntil) > now)) return null;
-  if (input.isIncognito) return { state: "blocked", title: "Hidden from the internal roster and the public grid · Incognito is on" };
+  if (input.isIncognito) return { state: "blocked", title: "Hidden from the club roster and the public grid · Incognito is on" };
 
   const club = clubMedia.activeClub;
   const sameCheckIn = club?.id === presence.venueId && Date.parse(club.workingUntil) === Date.parse(presence.workingUntil);
@@ -34,13 +34,13 @@ export function workingAudienceNotice(input: DancerVisibilityInput, now = Date.n
   const publicGrid = audience?.publicGrid;
   if (typeof internal === "boolean" && typeof publicGrid === "boolean") {
     if (internal && publicGrid) return { state: "visible", title: "Visible on the club roster and public grid" };
-    if (internal) return { state: "visible", title: "Visible on the club’s internal roster only" };
+    if (internal) return { state: "visible", title: "Visible on the club roster only" };
     if (publicGrid) return { state: "visible", title: "Visible on the public dancer grid only" };
-    return { state: "blocked", title: "Hidden from the internal roster and the public grid" };
+    return { state: "blocked", title: "Hidden from the club roster and the public grid" };
   }
-  if (typeof internal === "boolean") return { state: "unknown", title: `${internal ? "Visible on" : "Hidden from"} the internal roster · Public grid status unconfirmed` };
-  if (typeof publicGrid === "boolean") return { state: "unknown", title: `${publicGrid ? "Visible on" : "Hidden from"} the public dancer grid · Internal roster status unconfirmed` };
-  return { state: "unknown", title: "Internal roster and public grid visibility unconfirmed" };
+  if (typeof internal === "boolean") return { state: "unknown", title: `${internal ? "Visible on" : "Hidden from"} the club roster · Public grid status unconfirmed` };
+  if (typeof publicGrid === "boolean") return { state: "unknown", title: `${publicGrid ? "Visible on" : "Hidden from"} the public dancer grid · Club roster status unconfirmed` };
+  return { state: "unknown", title: "Club roster and public grid visibility unconfirmed" };
 }
 
 export function dancerVisibilityNotice(input: DancerVisibilityInput, now = Date.now()): DancerVisibilityNoticeState {

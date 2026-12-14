@@ -1,4 +1,5 @@
 "use client";
+import { confirmDashboardAction } from "../components/dashboard-dialog";
 import DancerCheckInHelp from "../components/DancerCheckInHelp";
 import RefreshButton from "../components/RefreshButton";
 
@@ -122,7 +123,7 @@ export default function DancerNfcPanel({
   async function removeAffiliation(affiliation: Affiliation) {
     if (!affiliation.id) return;
     const venueName = affiliation.venue?.name || "this club";
-    if (!window.confirm(`Remove club access for ${venueName}? You will need to tap its dancer check-in tag again before going Working Now there.`)) return;
+    if (!await confirmDashboardAction(`Remove club access for ${venueName}? You will need to tap its dancer check-in tag again before going Working Now there.`, "Remove club access", true)) return;
     if (!mountedRef.current) return;
     const requestId = ++actionSequenceRef.current;
     actionAbortRef.current?.abort();
@@ -208,7 +209,7 @@ export default function DancerNfcPanel({
           <li>Each new club reviews your profile and media. When your profile, required media and club approval are ready, your saved tap checks you in for the time left in its six-hour window. After that, tap again. Media permissions are separate at each club.</li>
           <li>Working Now lasts <strong>6 hours</strong>. You can check in again at the same club <strong>12 hours after your original tap</strong>, even if you check out early. Tapping again won&apos;t extend the current session.</li>
           <li><strong>Switching clubs?</strong> Check out of your current club, then tap the dancer check-in tag when you arrive at your next approved club. You can check in there right away unless that club has its own cooldown from an earlier visit.</li>
-          <li>Choose Internal only, External only, or Both at each tap. Internal only includes this club’s invited VIP guests, who may be viewing remotely.</li>
+          <li>Choose Club roster only, Public MyDancr only, or Both at each tap. The club roster includes this club’s invited VIP guests, who may be viewing remotely.</li>
         </ul>
         {checkIn.stage === "no_tap" ? <p>Your first tap will request access and send pending media to the club for review.</p> : null}
       </div>
@@ -272,7 +273,7 @@ export default function DancerNfcPanel({
         {!onboarding ? <ol className="dancer-nfc-guide">
           {!authorized ? <li><strong>Activate once</strong><span>Your first tap requests club approval. Your profile and required media must be approved within six hours of that tap to complete its saved check-in. Otherwise, tap again once approved.</span></li> : null}
           <li><strong>Check in at any club</strong><span>Each club approves you separately. Once approved, tap its dancer check-in tag to show Working Now there.</span></li>
-          <li><strong>Choose where you appear</strong><span>Select Internal only, External only, or Both. Your full profile is required for every choice.</span></li>
+          <li><strong>Choose where you appear</strong><span>Select Club roster only, Public MyDancr only, or Both. Your full profile is required for every choice.</span></li>
         </ol> : null}
         {visibilitySummary}
         {affiliationRoster}

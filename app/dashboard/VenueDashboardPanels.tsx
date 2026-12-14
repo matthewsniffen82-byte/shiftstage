@@ -1,4 +1,6 @@
 "use client";
+import { dashboardBadge, switchDashboardTab } from "../components/dashboard-ui";
+import { confirmDashboardAction } from "../components/dashboard-dialog";
 import RefreshButton from "../components/RefreshButton";
 import { DashboardHelpArea, useDashboardHelpArea } from "../components/dashboard-help-scope";
 import VenueNotificationSettings from "./VenueNotificationSettings";
@@ -209,7 +211,7 @@ export function VenuePanel({
   }, []);
 
   async function submitVenueReview(decision: "approved" | "changes_requested") {
-    if (decision === "approved" && !window.confirm("Approve this club information and commercial package and make the club live on MyDancr?")) return;
+    if (decision === "approved" && !await confirmDashboardAction("Approve this club information and commercial package and make the club live on MyDancr?", "Approve and publish")) return;
     if (!mountedRef.current || publicationInFlightRef.current) return;
     publicationInFlightRef.current = true;
     const requestId = ++publicationSequenceRef.current;
@@ -251,6 +253,7 @@ export function VenuePanel({
   }
 
   function selectVenueWorkspace(workspace: VenueWorkspace) {
+    switchDashboardTab(document.querySelector(".venue-workspace-tabs"), activeWorkspace, workspace, `venue-workspace-${workspace}`);
     setActiveWorkspace(workspace);
     if (window.location.hash) window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}`);
   }
@@ -372,7 +375,7 @@ export function VenuePanel({
             >
               <span className="venue-workspace-tab-heading">
                 <VenueDashboardIcon section={workspace === "business" ? "analytics" : workspace} />
-                {workspace === "roster" && Number(operations?.tablePending || 0) + (approvalCount ?? 0) > 0 && <span className="venue-tab-count" data-attention="true" aria-label={`${Number(operations?.tablePending || 0)} table requests and ${approvalCount ?? "loading"} dancers awaiting review`}>{Number(operations?.tablePending || 0) + (approvalCount ?? 0)}</span>}
+                {workspace === "roster" && Number(operations?.tablePending || 0) + (approvalCount ?? 0) > 0 && <span className="venue-tab-count" data-attention="true" aria-label={`${Number(operations?.tablePending || 0)} table requests and ${approvalCount ?? "loading"} dancers awaiting review`}>{dashboardBadge(Number(operations?.tablePending || 0) + (approvalCount ?? 0))}</span>}
               </span>
               <strong>{label}</strong>
             </button>
@@ -697,14 +700,16 @@ export function VenuePanel({
             </article>
             <NotificationPanel refreshKey={`${refreshedAt}:${notificationRevision}`} preferencesHref="#venue-notification-settings" onVenueReview={event => openVenueSection(event, "venue-publication")} />
             <VenueNotificationSettings onSaved={() => setNotificationRevision(value => value + 1)} />
-            <AccountControlsPanel
-              accountRole="venue"
-              accountState={String(account?.accountState || "active")}
-              venueAccessRole={venueRole}
-              venueName={venueName}
-              venueParticipation={venueRole === "owner" && profile?.id ? <VenueParticipationPanel key={String(profile.id)} venueId={String(profile.id)} venueName={venueName}
-              onEnded={() => { notifyPublicVenuePublication(); onRefresh(); }} /> : null}
-            />
+            <details className="dashboard-account-controls"><summary>Account controls</summary>
+              <AccountControlsPanel
+                accountRole="venue"
+                accountState={String(account?.accountState || "active")}
+                venueAccessRole={venueRole}
+                venueName={venueName}
+                venueParticipation={venueRole === "owner" && profile?.id ? <VenueParticipationPanel key={String(profile.id)} venueId={String(profile.id)} venueName={venueName}
+                  onEnded={() => { notifyPublicVenuePublication(); onRefresh(); }} /> : null}
+              />
+            </details>
           </div>
         </DashboardSection>
         <details id="venue-tools" tabIndex={-1} className="venue-optional-tools" onToggle={event => { if (event.target !== event.currentTarget) return; setToolsOpened(event.currentTarget.open); if (event.currentTarget.open) setToolsVisited(true); }}>

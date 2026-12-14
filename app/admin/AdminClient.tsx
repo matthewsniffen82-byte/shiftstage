@@ -1,4 +1,6 @@
 "use client";
+import { dashboardBadge } from "../components/dashboard-ui";
+import { confirmDashboardAction, promptDashboardAction } from "../components/dashboard-dialog";
 import dynamic from "next/dynamic";
 import { useVisibleAutoRefresh } from "../components/useVisibleAutoRefresh";
 import { mergeLiveRows } from "@/src/lib/merge-live-rows";
@@ -470,8 +472,8 @@ function AdminClientContent() {
     try { sessionStorage.setItem(`admin-workspace:${access?.userId}`, nextWorkspace); } catch {}
     void loadWorkspaceData(nextWorkspace, workspace === "home" && Boolean(panel) && nextWorkspace === "clubs");
     window.requestAnimationFrame(() => {
-      if (!panel && scrollPositions.current[nextWorkspace] != null) window.scrollTo({ top: scrollPositions.current[nextWorkspace]!, behavior: "instant" });
-      else document.querySelector(".admin-workspace-nav")?.scrollIntoView({ block: "start", behavior: "smooth" });
+      if (!panel && workspace !== nextWorkspace && scrollPositions.current[nextWorkspace] != null) window.scrollTo({ top: scrollPositions.current[nextWorkspace]!, behavior: "instant" });
+      else if (!panel) window.scrollTo({ top: 0, behavior: "instant" });
     });
   }
 
@@ -868,7 +870,7 @@ function AdminClientContent() {
       ? "Unavailable" : `${adminCountLabel(pendingClubCount)} awaiting approval`
   }>
     {(state.warnings || []).some(warning => warning.startsWith("Club signup requests:"))
-      ? <p role="status">Club requests could not be loaded. Refresh the dashboard to try again.</p>
+      ? <p className="dashboard-error" role="alert">Club requests could not be loaded. <button className="dashboard-retry" type="button" onClick={() => loadAdmin()}>Try again</button></p>
       : <VenueSignupRequestQueue
       requests={state.venueSignupRequests || []}
       venues={state.venues || []}
@@ -930,7 +932,7 @@ function AdminClientContent() {
           <div className="admin-dashboard-session" style={{ flexWrap: "wrap" }}>
             <span><i aria-hidden="true" />Admin session active</span>
             <button className="admin-logout" type="button" onClick={signOut} disabled={isSigningOut}>
-              {isSigningOut ? "Logging out..." : "Log out"}
+              {isSigningOut ? "Signing out…" : "Sign out"}
             </button>
           </div>
         ) : null}
@@ -1012,11 +1014,11 @@ function AdminClientContent() {
                   {dashboardWarnings.map((warning) => <li key={warning}>{warning}</li>)}
                 </ul>
               </div>
-              <button type="button" onClick={() => loadAdmin()}>Retry unavailable sections</button>
+              <button type="button" onClick={() => loadAdmin()} className="dashboard-retry" aria-label="Try again to load unavailable sections">Try again</button>
             </aside>
           ) : null}
           {access && <div className={`admin-context-bar${showClubScope ? "" : " is-search-only"}`}>
-            {showClubScope && <label>Club<select value={requestedClubId} onChange={event => { if (!document.querySelector('.admin-review-detail[data-admin-unsaved="true"]') || window.confirm("Discard unsaved review notes and change clubs?")) setRequestedClubId(event.target.value); }}><option value="">All clubs</option>{access.venues.map(venue => <option key={String(venue.id)} value={String(venue.id)}>{String(venue.name)}</option>)}</select></label>}
+            {showClubScope && <label>Club<select value={requestedClubId} onChange={async event => { const nextClub = event.currentTarget.value; if (!document.querySelector('.admin-review-detail[data-admin-unsaved="true"]') || await confirmDashboardAction("Discard unsaved review notes and change clubs?", "Discard notes", true)) setRequestedClubId(nextClub); }}><option value="">All clubs</option>{access.venues.map(venue => <option key={String(venue.id)} value={String(venue.id)}>{String(venue.name)}</option>)}</select></label>}
             {(access.role === "owner" || access.role === "support") && <AdminGlobalSearch onAccount={access.role === "owner" ? openLinkedAccount : undefined} onOpen={result => {
               if (access.role !== "owner") return;
               if (result.type === "dancer") openDancerManagement(result.id);
@@ -1049,12 +1051,12 @@ function AdminClientContent() {
                 <AdminDashboardIcon section={item.id} />
                 {item.label}
                 {showCount ? <span className="admin-workspace-count" aria-label={count == null ? "Count unavailable" : `${adminCountLabel(count)} ${item.id === "clubs" ? "club tasks need attention" : workspaceCounts[item.id].label}`}>
-                  {adminCountLabel(count)}
+                  {dashboardBadge(count)}
                 </span> : null}
               </button>
             ); })}
           </nav>
-          {countRefreshError ? <p role="status">{countRefreshError} <button type="button" onClick={() => window.dispatchEvent(new Event(ADMIN_DATA_CHANGED))}>Retry counts</button></p> : null}
+          {countRefreshError ? <p className="dashboard-error" role="alert">{countRefreshError} <button type="button" onClick={() => window.dispatchEvent(new Event(ADMIN_DATA_CHANGED))} className="dashboard-retry" aria-label="Try again to load counts">Try again</button></p> : null}
           {loadedWorkspaces.home || workspace === "home" ? (
             <section hidden={workspace !== "home"} className="admin-retained-workspace">
               <AdminAttentionInbox operations={state.operations || null} refreshing={refreshingCounts} stalledFiles={stalledFiles} onOpenWorkspace={openWorkspace} onRefresh={() => window.dispatchEvent(new Event(ADMIN_DATA_CHANGED))} />
@@ -1542,7 +1544,7 @@ function AdminClubDealManager({
     if (!targetVenueId || !targetDealId) return setStatus("Choose a saved Club Deal first.");
     const removesLastLiveDeal = deal.isActive === true && !clubDeals.some((candidate) => candidate.venueId === targetVenueId && candidate.id !== targetDealId && candidate.isActive === true);
     const visibilityNote = removesLastLiveDeal ? " This is the last live deal, so the club will be hidden from public listings until another deal is published." : "";
-    if (!window.confirm(`Remove ${asText(deal.dealTitle) || "this Club Deal"}? Guests will no longer be able to claim it. Past redemptions and payment records will be kept.${visibilityNote}`)) return;
+    if (!await confirmDashboardAction(`Remove ${asText(deal.dealTitle) || "this Club Deal"}? Guests will no longer be able to claim it. Past redemptions and payment records will be kept.${visibilityNote}`, "Remove deal", true)) return;
     const request = beginDealAction();
     if (!request) return;
     setIsSaving(true);
@@ -1571,7 +1573,7 @@ function AdminClubDealManager({
   }
 
   async function rejectDealRequest(dealRequest: Record<string, unknown>) {
-    const reason = window.prompt("Why is this Club Deal request not approved? This note will be visible to the club.")?.trim();
+    const reason = (await promptDashboardAction("Why is this Club Deal request not approved? This note will be visible to the club.", { field: "Reason for the club", action: "Reject request", danger: true }))?.trim();
     if (!reason) return;
     const request = beginDealAction();
     if (!request) return;
@@ -2364,7 +2366,7 @@ function ImageModerationQueue({
   }
 
   async function decide(recordId: string, decision: "approved" | "rejected") {
-    if (decision === "approved" && !window.confirm("Approve this photo and publish it?")) return;
+    if (decision === "approved" && !await confirmDashboardAction("Approve this photo and publish it?", "Approve and publish")) return;
     const request = beginImageModerationAction();
     if (!request) return;
 
@@ -2519,7 +2521,7 @@ function ReportManager({
   async function updateReport(reportId: string, action: "resolved" | "removed") {
     const notes = (notesById[reportId] || "").trim();
     if (notes.length < 10) { setStatusById(current => ({ ...current, [reportId]: "Record the decision, notification or follow-up before closing." })); return; }
-    if (action === "removed" && !window.confirm("Restrict this reported item and linked stored-file copies from display? Profile or club reports restrict the entire profile or club.")) return;
+    if (action === "removed" && !await confirmDashboardAction("Restrict this reported item and linked stored-file copies from display? Profile or club reports restrict the entire profile or club.", "Restrict item", true)) return;
     const request = beginReportAction();
     if (!request) return;
     setBusyReportId(reportId);
@@ -2739,7 +2741,7 @@ function VenueSignupRequestQueue({
       setStatusByRequest((current) => ({ ...current, [requestId]: "Enter a message for the club explaining what to correct." }));
       return;
     }
-    if (decision === "rejected" && !window.confirm(`Reject ${asText(request.venueName) || "this club"}'s access request?`)) return;
+    if (decision === "rejected" && !await confirmDashboardAction(`Reject ${asText(request.venueName) || "this club"}'s access request?`, "Reject request", true)) return;
     const review = beginVenueSignupReview();
     if (!review) return;
 
@@ -3134,7 +3136,7 @@ function VenueManager({
 
   async function removeVenueImage(venue: Record<string, unknown>, kind: "logo" | "cover") {
     const venueId = asText(venue.id);
-    if (!window.confirm(`Remove this club ${kind}?`)) return;
+    if (!await confirmDashboardAction(`Remove this club ${kind}?`, "Remove image", true)) return;
     const action = beginVenueAction();
     if (!action) return;
     try {
@@ -3222,9 +3224,9 @@ function VenueManager({
   async function changeVenueVisibility(venue: Record<string, unknown>, visible: boolean) {
     const venueId = asText(venue.id);
     const name = asText(venue.name) || "this club";
-    if (!window.confirm(visible
+    if (!await confirmDashboardAction(visible
       ? `Restore ${name} to the public site using its existing approval?`
-      : `Hide ${name} from the public site? Its approval, dancers and setup will be kept.`)) return;
+      : `Hide ${name} from the public site? Its approval, dancers and setup will be kept.`, visible ? "Restore club" : "Hide club", !visible)) return;
     const action = beginVenueAction();
     if (!action) return;
     try {
@@ -3253,7 +3255,7 @@ function VenueManager({
   async function deleteClub(venue: Record<string, unknown>) {
     const venueId = asText(venue.id);
     const name = asText(venue.name).trim();
-    const typedName = window.prompt(`Permanently delete ${name} in ${asText(venue.city)}? This closes the club workspace, ends dancer check-ins and disables its tags and roster links. Dancers keep their accounts and media. Billing history is retained.\n\nType the club name to confirm: ${name}`);
+    const typedName = await promptDashboardAction(`Permanently delete ${name} in ${asText(venue.city)}? This closes the club workspace, ends dancer check-ins and disables its tags and roster links. Dancers keep their accounts and media. Billing history is retained.\n\nType the club name to confirm deletion of ${name}`, { field: "Club name", action: "Delete club", danger: true });
     if (typedName === null) return;
     if (typedName.trim() !== name) {
       setVenueStatus(venueId, "The name did not match. The club is still here.");
@@ -3287,7 +3289,7 @@ function VenueManager({
   }
 
   async function revokeAccessCode(venueId: string, claimCode: Record<string, unknown>) {
-    if (!window.confirm("Revoke this access code? It will stop working immediately.")) return;
+    if (!await confirmDashboardAction("Revoke this access code? It will stop working immediately.", "Revoke code", true)) return;
     const action = beginVenueAction();
     if (!action) return;
     try {
@@ -3657,9 +3659,7 @@ function ApprovalQueue({
   async function deleteProfileContent(kind: "photo" | "social-link", targetId: string, label: string) {
     if (!selectedProfile) return;
     const dancerId = asText(selectedProfile.id);
-    const confirmed = window.confirm(
-      `Permanently delete ${label} from ${asText(selectedProfile.stageName || selectedProfile.stage_name) || "this dancer"}'s profile? This cannot be undone.`,
-    );
+    const confirmed = await confirmDashboardAction(`Permanently delete ${label} from ${asText(selectedProfile.stageName || selectedProfile.stage_name) || "this dancer"}'s profile? This cannot be undone.`, "Delete permanently", true);
     if (!confirmed) return;
     const action = beginApprovalAction();
     if (!action) return;
@@ -4487,9 +4487,7 @@ function DancerDirectory({
     if (!profile) return;
     const dancerId = asText(profile.id);
     const stageName = asText(profile.stageName || profile.stage_name) || "this dancer";
-    const confirmed = window.confirm(
-      `Permanently delete ${label} from ${stageName}'s profile? This cannot be undone.`,
-    );
+    const confirmed = await confirmDashboardAction(`Permanently delete ${label} from ${stageName}'s profile? This cannot be undone.`, "Delete permanently", true);
     if (!confirmed) return;
 
     const key = `${kind}:${targetId}`;
@@ -4524,11 +4522,9 @@ function DancerDirectory({
     const stageName = asText(item.stageName || item.stage_name) || "this dancer";
     if (!dancerId) return;
 
-    const confirmed = window.confirm(
-      `Permanently delete ${stageName}'s dancer profile, profile photos, any legacy identity files, schedules, and profile activity? Their login account will remain. This cannot be undone.`,
-    );
+    const confirmed = await confirmDashboardAction(`Permanently delete ${stageName}'s dancer profile, profile photos, any legacy identity files, schedules, and profile activity? Their login account will remain. This cannot be undone.`, "Delete profile", true);
     if (!confirmed) return;
-    const typedName = window.prompt(`Type ${stageName} to permanently delete this profile.`);
+    const typedName = await promptDashboardAction(`Type ${stageName} to permanently delete this profile.`, { field: "Stage name", action: "Delete permanently", danger: true });
     if (typedName !== stageName) {
       setStatus("Permanent deletion canceled because the stage name did not match.");
       return;

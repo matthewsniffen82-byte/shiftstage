@@ -1,4 +1,5 @@
 "use client";
+import { confirmDashboardAction } from "../components/dashboard-dialog";
 import RefreshButton from "../components/RefreshButton";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -569,7 +570,7 @@ export function DancerPhotoPanel({
 
   async function deletePhoto(photo: DancerPhotoItem) {
     if (actionInFlightRef.current) return;
-    if (!window.confirm("Delete this photo from your profile?")) return;
+    if (!await confirmDashboardAction("Delete this photo from your profile?", "Delete photo", true)) return;
     const session = readSession();
     if (!session?.accessToken) return setStatus("Sign in required.");
     const action = beginPhotoAction();

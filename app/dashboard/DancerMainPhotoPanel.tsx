@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmDashboardAction } from "../components/dashboard-dialog";
 import { useEffect, useRef, useState } from "react";
 import { dancerPhotoItemsFromProfile } from "./DancerPhotoPanel";
 import type { LoadState } from "./dashboard-types";
@@ -116,7 +117,7 @@ export function DancerMainPhotoPanel({ inline = false, onboarding = false, profi
     const message = photoState === "draft" ? "Remove this main photo? It hasn’t been submitted for approval."
       : pending ? main ? "Remove this pending main photo? Your approved photo will stay in use." : "Remove this pending main photo?"
       : "Remove your main photo? An approved main photo is required to complete your profile.";
-    if (!cancelPending && !window.confirm(message)) return;
+    if (!cancelPending && !await confirmDashboardAction(message, "Remove photo", true)) return;
     const owner = readSession()?.account?.id;
     if (!owner) { setStatus("Sign in again to remove your photo."); return; }
     const controller = new AbortController();

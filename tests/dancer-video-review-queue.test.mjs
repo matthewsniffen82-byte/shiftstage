@@ -41,8 +41,9 @@ function harness(initial = [], { maxVideos = 50, upload = async options => optio
   vm.runInNewContext(code, { exports, Error, AbortController, DOMException, crypto: globalThis.crypto, performance,
     URL: { createObjectURL: () => `blob:${crypto.randomUUID()}`, revokeObjectURL: url => revoked.push(url) },
     document: { visibilityState: 'visible', addEventListener() {}, removeEventListener() {} },
-    window: { confirm: () => true, requestAnimationFrame: fn => fn(), setInterval: fn => { intervals.add(fn); return fn; }, clearInterval: fn => intervals.delete(fn) },
+    window: { requestAnimationFrame: fn => fn(), setInterval: fn => { intervals.add(fn); return fn; }, clearInterval: fn => intervals.delete(fn) },
     require(name) {
+      if (name === "../components/dashboard-dialog") return { confirmDashboardAction: async () => true };
       if (name === 'react') return hooks;
       if (name === 'react/jsx-runtime') return { jsx: (type, props) => ({ type, props }), jsxs: (type, props) => ({ type, props }) };
       if (name === '@/src/lib/dancr/media-review-label') return mediaReview;

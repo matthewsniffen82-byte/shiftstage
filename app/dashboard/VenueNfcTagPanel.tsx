@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmDashboardAction } from "../components/dashboard-dialog";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { InternalRoster, VenueRosterProfileButton } from "../internal/InternalRoster";
 import { VenueDashboardIcon } from "./VenueDashboardIdentity";
@@ -228,7 +229,7 @@ export default function VenueNfcTagPanel({
   async function removeAccess(affiliation: DancerAffiliation) {
     if (!canManageRoster || savingRef.current) return;
     const dancerName = affiliation.dancer?.stageName || "this dancer";
-    if (!window.confirm(`Remove ${dancerName} from this club? Their affiliation and current appearances at this club will end on Internal and External. Their account and media stay intact. Your club must allow a new tap before they can reconnect.`)) return;
+    if (!await confirmDashboardAction(`Remove ${dancerName} from this club? Their affiliation and current appearances at this club will end on the club roster and public MyDancr. Their account and media stay intact. Your club must allow a new tap before they can reconnect.`, "Remove dancer", true)) return;
     if (!readDashboardAccessToken("venue")) return setStatus("Sign in required.");
     if (!mountedRef.current) return;
     const requestId = ++actionSequenceRef.current;
@@ -253,7 +254,7 @@ export default function VenueNfcTagPanel({
       if (!mountedRef.current || controller.signal.aborted || requestId !== actionSequenceRef.current) return;
       setAffiliations((current) => current.map((item) => item.id === affiliation.id ? { ...item, status: "revoked", reentryBlocked: true } : item));
       onAccessRemoved?.(affiliation);
-      setStatus(`${dancerName}'s Internal and External affiliation with this club ended. Their account is preserved. Your club must allow a new tap before they can reconnect.`);
+      setStatus(`${dancerName}'s affiliation with this club ended. Their account is preserved. Your club must allow a new tap before they can reconnect.`);
     } catch (error) {
       if (!mountedRef.current || controller.signal.aborted || requestId !== actionSequenceRef.current) return;
       setStatus(error instanceof Error ? error.message : "Unable to remove check-in access.");
@@ -268,7 +269,7 @@ export default function VenueNfcTagPanel({
 
   async function allowNewTap(affiliation: DancerAffiliation) {
     if (!canManageRoster || savingRef.current) return;
-    if (!window.confirm(`Allow ${affiliation.dancer?.stageName || "this dancer"} to reconnect using a new dancer check-in tap?`)) return;
+    if (!await confirmDashboardAction(`Allow ${affiliation.dancer?.stageName || "this dancer"} to reconnect using a new dancer check-in tap?`, "Allow new tap")) return;
     savingRef.current = true; setIsSaving(true);
     try {
       await requestVenueDancerVerificationsJson("", { method: "PATCH", headers: { "content-type": "application/json" },
@@ -364,14 +365,14 @@ export default function VenueNfcTagPanel({
           <button type="button" aria-pressed={workingOnly} onClick={() => { onWorkingOnlyChange(true); setVisibleCount(50); }}>Working now <b>{workingCount}</b></button>
         </div>
         <div className="venue-roster-filters" role="group" aria-label="Filter by current shift visibility">
-          {(["all", "internal", "external"] as const).map(value => <button key={value} type="button" aria-pressed={channel === value} onClick={() => { setChannel(value); setVisibleCount(50); }}>{value === "all" ? "All channels" : value === "internal" ? "Internal" : "External"}</button>)}
+          {(["all", "internal", "external"] as const).map(value => <button key={value} type="button" aria-pressed={channel === value} onClick={() => { setChannel(value); setVisibleCount(50); }}>{value === "all" ? "All channels" : value === "internal" ? "Club roster" : "Public MyDancr"}</button>)}
         </div>
-        <small>Internal and External filters include dancers who chose Both for their active shift.</small>
+        <small>Dancers who choose Both appear in each list.</small>
         <p className="venue-roster-results" role="status">{isRosterLoading ? "Loading dancers…" : `${rosterEntries.length} ${rosterEntries.length === 1 ? "dancer" : "dancers"}${search.trim() ? " matching your search" : workingOnly ? " working now" : " affiliated"}`}</p>
         <div className="venue-dancer-grid" aria-label="Dancer roster cards">
         {rosterEntries.slice(0, visibleCount).map(({ id, affiliation, dancer, checkIn }, index) => {
           const visibility = rosterChannelVisibility(affiliation);
-          const rosterStatus = visibility.internal && visibility.external ? "Internal + External" : visibility.internal ? "Internal only" : visibility.external ? "External only" : affiliation?.status === "active" ? "Affiliated" : null;
+          const rosterStatus = visibility.internal && visibility.external ? "Both" : visibility.internal ? "Club roster only" : visibility.external ? "Public MyDancr only" : affiliation?.status === "active" ? "Affiliated" : null;
           const checkedInAt = typeof checkIn?.checkedInAt === "string" && Number.isFinite(Date.parse(checkIn.checkedInAt)) ? checkIn.checkedInAt : null;
           const identity = <span className="venue-card-portrait">
               <span className="venue-card-photo" aria-hidden="true">
@@ -399,7 +400,7 @@ export default function VenueNfcTagPanel({
             <div className="venue-card-actions">
               {canManageRoster && affiliation ? (
                 <button className="venue-nfc-remove-access" type="button" disabled={isSaving}
-                  aria-label={`Remove ${affiliation.dancer?.stageName || "dancer"} affiliation from Internal and External`} onClick={() => removeAccess(affiliation)}>
+                  aria-label={`Remove ${affiliation.dancer?.stageName || "dancer"} from the club roster and public MyDancr at this club`} onClick={() => removeAccess(affiliation)}>
                   Remove access
                 </button>
               ) : null}

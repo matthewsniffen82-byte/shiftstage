@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmDashboardAction } from "../components/dashboard-dialog";
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { requestAdminJson } from "./admin-session";
 
@@ -125,7 +126,7 @@ export default function AdminNfcInventoryPanel({ scopedVenueId = "" }: { scopedV
   }
 
   async function update(tag: AdminNfcTag, action: "enable" | "disable" | "rotate") {
-    if (action === "rotate" && !window.confirm(`Revoke ${tag.venue.name} · ${tag.label} and issue a replacement programming URL?`)) return;
+    if (action === "rotate" && !await confirmDashboardAction(`Revoke ${tag.venue.name} · ${tag.label} and issue a replacement programming URL?`, "Replace URL", true)) return;
     if (!mountedRef.current || actionInFlightRef.current) return;
     actionInFlightRef.current = true;
     loadSequenceRef.current += 1;

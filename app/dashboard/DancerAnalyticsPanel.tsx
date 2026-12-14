@@ -161,14 +161,14 @@ export function DancerAnalyticsPanel({ initialAnalytics, compact = false, presen
 
   if (compact) return <section className="dancer-daily-card dancer-activity-summary" aria-label="Recent activity" aria-busy={loading}>
     <header><div><h2>{period === "shift" ? "Your shift" : "Recent activity"}</h2><p>{periodLabel} · {current?.period === "shift" ? current.activeShift?.venueName : "all clubs"}</p></div><a href="#dancer-results">View results</a></header>
-    {loading ? <p role="status">Loading activity…</p> : error ? <p role="alert">{error} <button type="button" onClick={() => setRetry(value => value + 1)}>Retry</button></p> : current && performance ? <>
+    {loading ? <p role="status">Loading activity…</p> : error ? <p role="alert" className="dashboard-error">{error} <button type="button" className="dashboard-retry" onClick={() => setRetry(value => value + 1)}>Try again</button></p> : current && performance ? <>
       <dl className="dancer-activity-counts">
         <div><dt>Table requests</dt><dd>{number(performance.current.tableRequests)}</dd></div>
         <div><dt>VIP requests</dt><dd>{number(performance.current.vipRequests)}</dd></div>
         <div><dt>Returning VIP requesters</dt><dd>{number(performance.current.repeatVips)}</dd></div>
         <div><dt>Verified entries</dt><dd>{number(performance.external.admissions)}</dd></div>
       </dl>
-      <p className="dancer-results-note">Requests show interest; they do not confirm a visit.</p>
+      <p className="dancer-results-note">A request shows interest. It doesn’t confirm a visit.</p>
     </> : null}
   </section>;
 
@@ -191,7 +191,7 @@ export function DancerAnalyticsPanel({ initialAnalytics, compact = false, presen
     </div>
     {current && <p className="dancer-results-range"><span className="dancer-results-range-dates">{period === "shift" ? <>Since check-in · {new Date(current.periodStart).toLocaleString("en-US", { timeZone: current.timezone, month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</> : dateRangeLabel(current.periodStart, current.periodEnd, current.timezone)}</span><span title={current.timezone.replaceAll("_", " ")}>{timezoneLabel(current.periodEnd, current.timezone)}{period === "tonight" || period === "shift" ? " · so far" : ""}</span></p>}
     {loading && <p role="status">Loading results…</p>}
-    {error && <div className="dancer-analytics-error" role="alert"><p>{error}</p><button type="button" onClick={() => setRetry(value => value + 1)}>Try again</button></div>}
+    {error && <div className="dancer-analytics-error dashboard-error" role="alert"><p>{error}</p><button type="button" className="dashboard-retry" onClick={() => setRetry(value => value + 1)}>Try again</button></div>}
     {current && performance && selected && <>
       <p className="dancer-results-period-label">{activityLabel}</p>
       <div className="dancer-analytics-metrics" aria-label={`Your results: ${periodLabel}`}>

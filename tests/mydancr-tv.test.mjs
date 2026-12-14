@@ -346,7 +346,7 @@ test("administrator moderation persists decisions and venue TV is schedule-deriv
   assert.match(adminPanel, /className="admin-tv-result is-working" role="status" aria-live="polite"/);
   assert.match(adminPanel, /className="admin-tv-result is-error" role="alert"/);
   assert.match(adminPanel, /pendingCount[\s\S]*?videos\.length[\s\S]*?total/);
-  assert.match(adminPanel, /window\.confirm/);
+  assert.match(adminPanel, /await confirmDashboardAction/);
   assert.match(tvSource, /export async function retrySubmittedMyDancrTvAutomatedModeration/);
   assert.match(tvSource, /RETRYABLE_VIDEO_MODERATION_REASON_CODES/);
   assert.match(tvSource, /event: "mydancr_tv\.admin_automated_review_restarted"/);

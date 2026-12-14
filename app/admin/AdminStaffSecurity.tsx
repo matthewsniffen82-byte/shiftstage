@@ -1,4 +1,5 @@
 "use client";
+import { confirmDashboardAction } from "../components/dashboard-dialog";
 import { useCallback, useEffect, useRef, useState, type ReactNode, type FormEvent } from "react";
 import Link from "next/link";
 import { BROWSER_AUTH_SESSION_KEY } from "@/src/lib/dancr/browser-session";
@@ -90,8 +91,8 @@ export default function AdminStaffSecurity({ accountId, children }: { accountId:
       </form>}
       {!enrollment && security.factors.length > 0 && <ul>{security.factors.map(f => <li key={f.id}>
         <span>{f.name} — {f.verified ? "Verified" : "Unfinished setup"}</span>
-        {(!f.verified || (security.mfaVerified && verified.length > 1)) && <button type="button" disabled={busy} onClick={() => {
-          if (!f.verified || window.confirm(`Remove ${f.name}? Keep access to your other verified authenticator.`)) void act({ action: "remove", factorId: f.id });
+        {(!f.verified || (security.mfaVerified && verified.length > 1)) && <button type="button" disabled={busy} onClick={async () => {
+          if (!f.verified || await confirmDashboardAction(`Remove ${f.name}? Keep access to your other verified authenticator.`, "Remove authenticator", true)) void act({ action: "remove", factorId: f.id });
         }}>{f.verified ? "Remove" : "Remove unfinished setup"}</button>}
       </li>)}</ul>}
       {enrollment && <button type="button" disabled={busy} onClick={() => void act({ action: "remove", factorId: enrollment.id })}>Cancel unfinished setup</button>}

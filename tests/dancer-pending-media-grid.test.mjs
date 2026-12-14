@@ -16,7 +16,7 @@ function load(file, dependencies, globals = {}, exportName = 'default') {
   vm.runInNewContext(ts.transpileModule(readFileSync(file, 'utf8'), { compilerOptions: {
     module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX,
   } }).outputText, { exports, AbortController, Error, DOMException, ...globals,
-    require: name => dependencies[name] || (name === 'react/jsx-runtime' ? require(name) : { default: name }) });
+    require: name => name === "../components/dashboard-dialog" ? { confirmDashboardAction: async () => true } : dependencies[name] || (name === 'react/jsx-runtime' ? require(name) : { default: name }) });
   return exports[exportName];
 }
 const Preview = load('app/dashboard/DancerVideoPreview.tsx', {
@@ -82,8 +82,13 @@ test('photo uploads retain their source label and Gallery and Camera without a d
     const nodes = walk(tree);
     const form = nodes.find(node => node.props.className === 'dancer-photo-upload-form');
     const heading = walk(form).filter(node => node.props.className === 'photo-source-heading');
-    assert.equal(heading.length, 1); assert.equal(heading[0].type, 'strong');
-    assert.equal(heading[0].props.children, uploadOnly ? 'More photos' : 'Add photos');
+    const disclosure = nodes.find(node => node.type === './DancerUploadDisclosure');
+    assert.equal(disclosure.props.label, uploadOnly ? 'More photos' : 'Add photos');
+    assert.equal(heading.length, uploadOnly ? 0 : 1, 'avoid a second heading inside the upload picker');
+    if (!uploadOnly) {
+      assert.equal(heading[0].type, 'strong');
+      assert.equal(heading[0].props.children, 'Add photos');
+    }
     const inputs = walk(form).filter(node => node.type === 'input');
     const buttons = walk(form).filter(node => node.type === 'button');
     assert.equal(buttons.length, 2);
@@ -132,7 +137,7 @@ function videoFixture(initial) {
       requestDancerTvVideoJson: async (id, options) => { calls.push([id, options.method]); rows = rows.filter(row => row.id !== id); return {}; },
     },
   }, { URL, document: { visibilityState: 'visible', addEventListener() {}, removeEventListener() {} },
-    window: { confirm: () => true, setInterval() { return 1; }, clearInterval() {} } });
+    window: { setInterval() { return 1; }, clearInterval() {} } });
   const props = { embedded: true, uploadOnly: true };
   function draw() {
     for (let pass = 0; dirty && pass < 20; pass++) {

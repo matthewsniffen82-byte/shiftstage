@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmDashboardAction } from "../components/dashboard-dialog";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { requestDashboardJson, requestDancerPhotosJson, requestDancerTvVideoJson, requestDancerMediaPin } from "./dashboard-session";
 import { announceDancerProfileVideosChanged } from "./dancer-profile-media-sync";
@@ -242,9 +243,12 @@ export default function DancerProfileMediaUploads({
 
   async function deletePreviewPhoto(photoId: string) {
     if (deleteRequestRef.current || deletedPhotoIds.has(photoId)) return;
-    if (!window.confirm(clubMedia?.filterToClub ? `Remove this photo from ${clubMedia.selectedClub?.name}?` : "Delete this photo from your profile?")) return;
     const controller = new AbortController();
     deleteRequestRef.current = controller;
+    if (!await confirmDashboardAction(clubMedia?.filterToClub ? `Remove this photo from ${clubMedia.selectedClub?.name}?` : "Delete this photo from your profile?", "Remove photo", true) || controller.signal.aborted) {
+      if (deleteRequestRef.current === controller) deleteRequestRef.current = null;
+      return;
+    }
     onDeleteBusyChange?.(true);
     const isCurrent = () => deleteRequestRef.current === controller && !controller.signal.aborted;
     setDeletingPhotoId(photoId);
@@ -282,9 +286,12 @@ export default function DancerProfileMediaUploads({
 
   async function deletePreviewVideo(videoId: string) {
     if (deleteRequestRef.current || deletedVideoIds.has(videoId)) return;
-    if (!window.confirm(clubMedia?.filterToClub ? `Remove this video from ${clubMedia.selectedClub?.name}?` : "Delete this video from your profile?")) return;
     const controller = new AbortController();
     deleteRequestRef.current = controller;
+    if (!await confirmDashboardAction(clubMedia?.filterToClub ? `Remove this video from ${clubMedia.selectedClub?.name}?` : "Delete this video from your profile?", "Remove video", true) || controller.signal.aborted) {
+      if (deleteRequestRef.current === controller) deleteRequestRef.current = null;
+      return;
+    }
     onDeleteBusyChange?.(true);
     const isCurrent = () => deleteRequestRef.current === controller && !controller.signal.aborted;
     setDeletingVideoId(videoId);
@@ -424,10 +431,10 @@ export default function DancerProfileMediaUploads({
                       </>) : null}
                       <button type="button" className="dancer-media-slot-remove" data-close-control=""
                         aria-label={`${item.upload.error || rejection(item, isPhoto ? "photo" : "video") ? "Remove" : "Cancel"} ${label.toLowerCase()} ${index + 1}`} disabled={item.upload.removing}
-                        onClick={() => {
+                        onClick={async () => {
                           // Saved rejections already confirm in the uploader's delete handler.
-                          if (inlineMedia && item.status !== "rejected" && !window.confirm(item.upload?.error
-                            ? `Remove this ${label.toLowerCase()}?` : `Cancel this ${label.toLowerCase()} upload?`)) return;
+                          if (inlineMedia && item.status !== "rejected" && !await confirmDashboardAction(item.upload?.error
+                            ? `Remove this ${label.toLowerCase()}?` : `Cancel this ${label.toLowerCase()} upload?`, "Remove upload", true)) return;
                           item.upload?.onRemove();
                         }}>
                         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>

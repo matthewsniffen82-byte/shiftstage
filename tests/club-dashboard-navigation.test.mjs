@@ -1,3 +1,4 @@
+import * as dashboardUI from '../app/components/dashboard-ui.ts';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
@@ -35,7 +36,7 @@ function fixture(name, props, { hash = '', fail = '' } = {}) {
     matchMedia: () => ({ matches: true }),
   };
   class Details { open = false; }
-  const document = { visibilityState: 'visible', addEventListener() {}, removeEventListener() {}, getElementById(id) {
+  const document = { querySelector() { return null; }, visibilityState: 'visible', addEventListener() {}, removeEventListener() {}, getElementById(id) {
     const node = nodes(tree).find(n => n.props?.id === id); if (!node) return null;
     if (!elements.has(id)) elements.set(id, Object.assign(node.type === 'details' ? new Details() : {}, {
       scrollIntoView() {}, focus: () => focused.push(id), querySelector: () => null, parentElement: null,
@@ -44,6 +45,7 @@ function fixture(name, props, { hash = '', fail = '' } = {}) {
   } };
   const request = async kind => { calls.push(kind); if (fail === kind) throw new Error(`${kind} unavailable`); return kind === 'tags' ? { tags: [] } : { affiliations: [] }; };
   const imports = {
+    '../components/dashboard-ui': dashboardUI,
     '../components/dashboard-help-scope': { useDashboardHelpArea() {}, DashboardHelpArea: 'HelpArea' },
     react, 'react/jsx-runtime': { jsx, jsxs: jsx },
     'next/dynamic': { default: loader => loader.toString().match(/\.\/(\w+)/)[1] }, 'next/link': { default: 'a' },

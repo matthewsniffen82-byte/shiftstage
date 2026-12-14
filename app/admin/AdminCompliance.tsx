@@ -1,4 +1,6 @@
 "use client";
+import RefreshButton from "../components/RefreshButton";
+import { confirmDashboardAction } from "../components/dashboard-dialog";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { useVisibleAutoRefresh } from "../components/useVisibleAutoRefresh";
 import { mergeLiveRows } from "@/src/lib/merge-live-rows";
@@ -84,7 +86,7 @@ function ComplianceWorkspace({ visible }: { visible: boolean }) {
       <li>Record the actual action, notices, evidence reference, retention trigger and follow-up before closure. Use a linked follow-up for an appeal.</li>
       <li>Complete a harmless tabletop exercise with the owner and record training completion in the coverage register. Reading this checklist does not mark training complete.</li>
     </ol></details>
-    <button type="button" disabled={busy} onClick={() => { setEntry(null); setRefresh(v => v + 1); }}>Refresh records</button>
+    <RefreshButton label="Refresh records" busy={!data && !error} disabled={busy} onClick={() => { setEntry(null); setRefresh(v => v + 1); }} />
     {error && <p role="alert" className={styles.error}>{error}</p>}
     {message && <p role="status">{message}</p>}
     {!data && !error && <p role="status">Loading private operations…</p>}
@@ -128,8 +130,8 @@ function CaseEditor({ record, reviewers, busy, save }: { record: Case; reviewers
   const [value, setValue] = useState<Fields>({ jurisdiction: String(record.intake.jurisdiction || ""), authority: String(record.intake.authority || ""), verification: record.intake.verificationStatus === "not_required" ? "not_required" : "pending", nextDue: record.next_action_due_at, ...record.workflow });
   const [notes, setNotes] = useState("");
   const closed = record.status !== "open";
-  const act = (action: string) => {
-    if (action === "restrict" && !window.confirm("Restrict this reported target now? A profile or club target disables the whole profile or club. The case will stay open for review and follow-up.")) return;
+  const act = async (action: string) => {
+    if (action === "restrict" && !await confirmDashboardAction("Restrict this reported target now? A profile or club target disables the whole profile or club. The case will stay open for review and follow-up.", "Restrict access", true)) return;
     void save({ action, id: record.id, notes }).catch(() => {});
   };
   return <section className={styles.editor}>

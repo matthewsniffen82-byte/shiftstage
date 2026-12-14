@@ -1,4 +1,5 @@
 "use client";
+import { confirmDashboardAction } from "../components/dashboard-dialog";
 import { subscribeDancerMediaStatus } from "./dancer-media-status";
 
 import StableVideo from "../components/StableVideo";
@@ -553,7 +554,7 @@ export default function DancerTvStudio({ embedded = false, uploadOnly = false, o
 
   async function removeVideo(videoId: string) {
     if (actionInFlightRef.current) return;
-    if (!window.confirm("Remove this video from your profile?")) return;
+    if (!await confirmDashboardAction("Remove this video from your profile?", "Remove video", true)) return;
     if (!readDashboardAccessToken("dancer")) return setStatus("Sign in required.");
     const action = beginVideoAction();
     if (!action) return;
@@ -825,10 +826,10 @@ export default function DancerTvStudio({ embedded = false, uploadOnly = false, o
             progress: item.stage === "uploading" ? item.progress : item.stage === "queued" ? 0 : undefined,
             error: failed ? item.error || video?.reviewNotes || "Choose another video." : undefined,
             removing: cancelingIds.has(item.id),
-            onRemove: () => {
+            onRemove: async () => {
               if (video?.status === "rejected") return void removeVideo(video.id);
               if (item.stage !== "rejected") return void cancelVideoUpload(item, video);
-              if (!inlineLibrary || window.confirm("Remove this video?")) dismissRejectedVideo(item.uploadId);
+              if (!inlineLibrary || await confirmDashboardAction("Remove this video?", "Remove video", true)) dismissRejectedVideo(item.uploadId);
             },
             onRetry: item.error && item.stage !== "rejected" && video?.status !== "rejected" ? () => void uploadVideoBatch([{ ...item, stage: "queued", progress: 0, error: undefined }]) : undefined,
           } : undefined,

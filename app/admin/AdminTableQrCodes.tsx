@@ -1,4 +1,5 @@
 "use client";
+import { confirmDashboardAction } from "../components/dashboard-dialog";
 import RefreshButton from "../components/RefreshButton";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -75,7 +76,7 @@ export default function AdminTableQrCodes({ venueId, name }: { venueId: string; 
     if (!links || loading || inFlight.current || !lifetime.current) return;
     const nextLabel = (action === "create" ? label : editLabel).trim();
     if (action !== "disable" && (!nextLabel || nextLabel.length > 60)) return;
-    if (action === "disable" && !window.confirm(`Disable ${code?.label}? Its printed QR code will stop working and its open requests will be cancelled.`)) return;
+    if (action === "disable" && !await confirmDashboardAction(`Disable ${code?.label}? Its printed QR code will stop working and its open requests will be cancelled.`, "Disable code", true)) return;
     const controller = lifetime.current;
     inFlight.current = true; setBusy(true); setStatus(""); setFailed(false); setPreview(null);
     try {

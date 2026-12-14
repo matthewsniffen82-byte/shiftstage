@@ -1,5 +1,6 @@
 "use client";
 
+import RefreshButton from "../components/RefreshButton";
 import { useEffect, useState } from "react";
 import { requestAdminJson } from "./admin-session";
 import { ADMIN_DATA_CHANGED } from "./admin-data-events";
@@ -55,7 +56,7 @@ export default function AdminClubDealRequests({ visible, onOpen, onCountChange }
   if (!visible) return null;
   return <section id="admin-deal-requests" tabIndex={-1} className={styles.queue} aria-label="Club deal requests" aria-busy={loading}>
     <header><h2>Club deal requests {total !== null && <span>{total}</span>}</h2>
-      <button type="button" disabled={loading} onClick={() => setRevision(value => value + 1)}>Refresh requests</button></header>
+      <RefreshButton label="Refresh club deal requests" busy={loading} onClick={() => setRevision(value => value + 1)} /></header>
     {error && <p role="alert">{error} {total !== null ? "Showing the last confirmed requests." : ""}</p>}
     {total === null && loading ? <p role="status">Checking deal requests…</p> : total === 0 && !error ? <p>No club deal requests are waiting for review.</p> : null}
     <AdminInboxActions items={requests.map(request => ({ kind: "deal_request", id: request.id, version: request.updated_at, title: `${request.venues?.name || "Club"} · ${request.offer_title}` }))} onComplete={archived => {

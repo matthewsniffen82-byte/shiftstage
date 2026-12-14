@@ -19,8 +19,8 @@ test("signed-in full-profile grids and viewers have no owner media management co
 });
 
 test("dashboard previews retain confirmed deletion and visible pins enabled after approval", () => {
-  assert.match(uploads, /window\.confirm\("Delete this photo from your profile\?"\)/);
-  assert.match(uploads, /window\.confirm\("Delete this video from your profile\?"\)/);
+  assert.match(uploads, /await confirmDashboardAction\([^\n]*"Delete this photo from your profile\?", "Remove (photo|video)", true\)/);
+  assert.match(uploads, /await confirmDashboardAction\([^\n]*"Delete this video from your profile\?", "Remove (photo|video)", true\)/);
   assert.match(uploads, /className="profile-upload-delete"/);
   assert.match(uploads, /onMediaPinned \? <DancerMediaPinButton available=\{item\.status === "approved"\}/);
   assert.match(dancer, /\.eq\("id", photoId\)[\s\S]*?\.eq\("dancer_id", profile\.id\)/);

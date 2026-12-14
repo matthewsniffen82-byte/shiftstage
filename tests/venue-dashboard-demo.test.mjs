@@ -361,6 +361,7 @@ test('demo renders the real report, score and queue components without network a
     vm.runInNewContext(ts.transpileModule(read(`app/dashboard/${name}.tsx`), { compilerOptions: {
       target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX,
     } }).outputText, { exports, Date, require(path) {
+      if (path === '../components/dashboard-ui') return require('../app/components/dashboard-ui.ts');
       if (path === 'react') return React;
       if (path === 'react/jsx-runtime') return jsx;
       if (path.endsWith('.css')) return {};

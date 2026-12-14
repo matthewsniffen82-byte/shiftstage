@@ -120,7 +120,7 @@
     overflow-wrap: normal !important;
     transition: background-color var(--dash-speed), color var(--dash-speed), scale var(--dash-speed) !important;
   }
-  :is(.customer-workspace-nav, .dancer-dashboard-nav, .venue-workspace-tabs, .vip-dashboard-nav, .admin-workspace-nav) > button > :is(strong, span:not(.customer-nav-count, .admin-workspace-count, .vip-draft-dot)) {
+  :is(.customer-workspace-nav, .dancer-dashboard-nav, .venue-workspace-tabs, .vip-dashboard-nav, .admin-workspace-nav) > button > :is(strong, span:not(.customer-nav-count, .admin-workspace-count, .dashboard-nav-count)) {
     font: inherit !important;
     color: inherit !important;
     text-wrap: balance;
@@ -138,7 +138,7 @@
     color: #fff !important;
     font-weight: 600 !important;
   }
-  :is(.customer-nav-count, .admin-workspace-count, .venue-tab-count, .notification-unread-pill, .customer-count, .dancer-media-tab-count) {
+  :is(.customer-nav-count, .admin-workspace-count, .dashboard-nav-count, .venue-tab-count, .notification-unread-pill, .customer-count, .dancer-media-tab-count) {
     display: inline-flex !important;
     align-items: center;
     justify-content: center;
@@ -154,15 +154,23 @@
     font-variant-numeric: tabular-nums;
     box-shadow: none !important;
   }
-  .venue-tab-count[data-attention="true"] {
+  :is(.dancer-dashboard-nav, .vip-dashboard-nav) button:has(.dashboard-nav-count) { position: relative; }
+  .dashboard-nav-count {
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    pointer-events: none;
+  }
+  .dashboard-nav-count, .venue-tab-count[data-attention="true"] {
     color: var(--dash-waiting) !important;
     background: #382e1b !important;
   }
   /* Allow three digits alongside the icon without shifting the label. */
   @media (max-width: 420px) {
+    :is(.vip-dashboard-nav, .dancer-dashboard-nav) button:has(.dashboard-nav-count) svg,
     .customer-workspace-nav button:has(.customer-nav-count) svg,
     .venue-workspace-tabs button:has(.venue-tab-count) svg { translate: -11px 0; }
-    .customer-workspace-nav .customer-nav-count, .venue-workspace-tabs .venue-tab-count {
+    .dashboard-nav-count, .customer-workspace-nav .customer-nav-count, .venue-workspace-tabs .venue-tab-count {
       padding-inline: 3px !important;
       right: 3px !important;
     }
@@ -479,5 +487,137 @@
   @keyframes dashboard-appear {
     from { opacity: 0; translate: 0 3px; }
     to { opacity: 1; translate: 0 0; }
+  }
+}
+
+@layer dancr-dashboard {
+  body:has(dialog.dashboard-decision[open]) { overflow: hidden; }
+  dialog.dashboard-decision {
+    position: fixed;
+    inset: 0;
+    box-sizing: border-box;
+    width: min(420px, calc(100vw - 32px));
+    max-height: calc(100dvh - 48px);
+    overflow: auto;
+    overscroll-behavior: contain;
+    margin: auto;
+    padding: clamp(16px, 5vw, 24px);
+    color: var(--dash-main);
+    background: var(--dash-card);
+    border: 1px solid var(--dash-edge);
+    border-radius: var(--dash-radius);
+    color-scheme: dark;
+  }
+  dialog.dashboard-decision::backdrop { background: rgb(0 0 0 / 72%); }
+  .dashboard-decision form, .dashboard-decision label { display: grid; gap: 14px; }
+  .dashboard-decision :is(h2, p, label) { margin: 0; overflow-wrap: anywhere; }
+  .dashboard-decision h2 { font: 600 21px/1.25 var(--font-ui); }
+  .dashboard-decision p { white-space: pre-line; font: 400 16px/1.45 var(--font-ui); color: var(--dash-copy); }
+  .dashboard-decision label { gap: 6px; font: 500 14px/1.4 var(--font-ui); }
+  .dashboard-decision input {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    padding: 12px;
+    font-size: 16px;
+    color: var(--dash-main);
+    background: var(--dash-field);
+    border: 1px solid var(--dash-edge);
+    border-radius: var(--dash-inset);
+  }
+  .dashboard-decision form > div { display: flex; flex-wrap: wrap; gap: 8px; }
+  .dashboard-decision button {
+    flex: 1 1 120px;
+    min-height: 46px !important;
+    padding: 10px !important;
+    white-space: normal !important;
+    font: 600 15px/1.3 var(--font-ui) !important;
+    border: 0 !important;
+    color: #fff !important;
+    background: var(--dash-button) !important;
+    border-radius: var(--dash-inset) !important;
+  }
+  .dashboard-decision button.decision-primary { background: var(--dash-violet) !important; }
+  .dashboard-decision button.decision-danger { background: #ac2543 !important; }
+  .dashboard-decision :focus-visible { outline: 2px solid var(--dash-main) !important; outline-offset: 2px; }
+}
+
+@layer dancr-dashboard {
+  /* Keep section controls reachable without a second, nested account menu. */
+  .dashboard-account-stack, .dashboard-account-stack > .venue-dashboard-account-grid {
+    min-width: 0;
+    display: grid;
+    gap: 12px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .dashboard-account-controls, a.dashboard-settings-link {
+    color: var(--dash-main) !important;
+    background: var(--dash-card) !important;
+    border: 1px solid var(--dash-divider) !important;
+    border-radius: var(--dash-radius) !important;
+    padding: 0 !important;
+  }
+  .dashboard-account-controls > summary, a.dashboard-settings-link {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 48px;
+    padding: var(--dash-pad) !important;
+    font: 600 16px/1.35 var(--font-ui) !important;
+    list-style: none;
+    cursor: pointer;
+    text-decoration: none;
+  }
+  .dashboard-account-controls summary::-webkit-details-marker { display: none; }
+  .dashboard-account-controls > summary::after {
+    content: "" !important;
+    width: 8px; height: 8px;
+    margin: 0 4px;
+    border: solid var(--dash-secondary);
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg) !important;
+  }
+  .dashboard-account-controls[open] > summary::after { transform: rotate(225deg) !important; }
+  .dashboard-account-controls > :is(article, section) { margin: 0 var(--dash-pad) var(--dash-pad); }
+  :is(.venue-workspace-toolbar > .venue-analytics-period, .dancer-analytics-toolbar > .dancer-analytics-period) {
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 4px !important;
+    border: 1px solid var(--dash-divider) !important;
+    border-radius: var(--dash-radius) !important;
+    background-color: var(--dash-card) !important;
+    padding: 4px !important;
+  }
+  :is(.venue-workspace-toolbar > .venue-analytics-period, .dancer-analytics-toolbar > .dancer-analytics-period) > button {
+    padding-inline: 2px !important;
+    white-space: normal !important;
+  }
+  :is(.venue-workspace-toolbar > .venue-analytics-period, .dancer-analytics-toolbar > .dancer-analytics-period) > button[aria-pressed="true"] {
+    background-color: var(--dash-violet) !important;
+    border-color: transparent !important;
+    color: #fff !important;
+  }
+  :is(.dashboard-shell, .admin-shell, .vip-dashboard-shell, .ir-staff, .pickup-inbox) .dashboard-retry {
+    font: 600 14px/1.3 var(--font-ui) !important;
+    background: var(--dash-button) !important;
+    color: var(--dash-main) !important;
+    min-height: 44px !important;
+    padding: 8px 14px !important;
+    border-radius: var(--dash-inset) !important;
+  }
+  :is(.dashboard-shell, .admin-shell, .vip-dashboard-shell, .ir-staff, .pickup-inbox) .dashboard-error {
+    color: var(--dash-error) !important;
+    overflow-wrap: anywhere;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  :is(.dashboard-shell, .admin-shell, .vip-dashboard-shell, .ir-staff) :is(.vip-confirmation, .customer-action-status, .admin-action-toast, .ir-notice, .visibility-status):not(:empty) {
+    border-radius: var(--dash-inset) !important;
+    padding: 10px 12px !important;
+    overflow-wrap: anywhere;
   }
 }

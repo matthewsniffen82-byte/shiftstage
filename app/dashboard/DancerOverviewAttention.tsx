@@ -3,7 +3,7 @@ import type { DancerPhotoItem, DancerPreviewVideo } from "./dashboard-types";
 
 type Notice = { id: string; text: string; href: string; action: string; attention?: boolean; venueId?: string };
 
-export function DancerOverviewAttention({ photos, videos, avatarPending, avatarRejected, videoError, videosLoading, clubMedia }: {
+export function dancerMediaNotices({ photos, videos, avatarPending, avatarRejected, videoError, videosLoading, clubMedia }: {
   photos: DancerPhotoItem[]; videos: DancerPreviewVideo[];
   avatarPending: boolean; avatarRejected: boolean; videoError: string; videosLoading: boolean;
   clubMedia: ClubMediaViewState;
@@ -54,7 +54,7 @@ export function DancerOverviewAttention({ photos, videos, avatarPending, avatarR
     for (const [key, group] of groups) {
       const row = group[0], kind = row.kind === "video" ? "video" : "photo";
       const rejected = row.status === "rejected";
-      notices.push({ id: key, text: `${row.venueName}: ${group.length} ${kind}${group.length === 1 ? "" : "s"} ${rejected ? "not approved" : "awaiting club approval"}.`,
+      notices.push({ id: `club:${key}`, text: `${row.venueName}: ${group.length} ${kind}${group.length === 1 ? "" : "s"} ${rejected ? "not approved" : "awaiting club approval"}.`,
         href: kind === "photo" ? photoLink : videoLink, action: `Review ${kind}s`, attention: rejected, venueId: row.venueId });
     }
     for (const requirement of clubMedia.requirements || []) {
@@ -68,9 +68,12 @@ export function DancerOverviewAttention({ photos, videos, avatarPending, avatarR
         const rejected = state === "needs_changes" || state === "rejected";
         const draft = state === "draft";
         notices.unshift({ id: `${club.id}:main-needed`, text: `${club.name}: ${draft ? "Your main photo has not been submitted for approval." : rejected ? "Your main photo needs changes before approval." : pending ? "Your main photo is awaiting approval." : "An approved main photo is required."}`,
-          href: photoLink, action: draft ? "Review & submit main photo" : pending ? "View main photo review" : "Review main photo", attention: true, venueId: club.id });
+          href: photoLink, action: draft ? "Review & submit main photo" : pending ? "View main photo review" : "Review main photo", attention: !pending, venueId: club.id });
       }
-      if (requirement.approvedPhotos < 3 && !notices.some(notice => notice.venueId === club.id && notice.href === photoLink && notice.id !== `${club.id}:main-needed`)) {
+      const mainNotice = notices.find(notice => notice.id === `${club.id}:main-needed`);
+      if (requirement.approvedPhotos < 3 && mainNotice?.attention) {
+        mainNotice.text += ` ${requirement.approvedPhotos}/3 photos approved.`;
+      } else if (requirement.approvedPhotos + (mainNotice ? 1 : 0) < 3 && !notices.some(notice => notice.venueId === club.id && notice.href === photoLink && notice !== mainNotice)) {
         notices.push({ id: `${club.id}:photos-needed`, text: `${club.name}: ${requirement.approvedPhotos}/3 photos approved.`,
           href: photoLink, action: "Review photos", attention: true, venueId: club.id });
       }
@@ -79,6 +82,10 @@ export function DancerOverviewAttention({ photos, videos, avatarPending, avatarR
       }
     }
   }
+  return notices;
+}
+
+export function DancerOverviewAttention({ notices, clubMedia }: { notices: Notice[]; clubMedia: ClubMediaViewState }) {
   if (!notices.length) return null;
   const needsAttention = notices.some(notice => notice.attention);
   return <section className="dancer-attention-note dancer-overview-attention" aria-label="Media review status" data-needs-attention={needsAttention || undefined}>

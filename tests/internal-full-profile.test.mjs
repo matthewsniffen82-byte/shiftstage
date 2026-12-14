@@ -987,7 +987,7 @@ test('staff roster visibility matches the card and updates without reloading med
   event.data.profile = { ...profile, rosterStatus: 'Internal only' };
   await f.bridge.openInternalProfileMessage(event);
   const reads = f.fetches.length;
-  for (const rosterStatus of ['Internal only', 'External only', 'Internal + External', 'Affiliated']) {
+  for (const rosterStatus of ['Club roster only', 'Public MyDancr only', 'Both', 'Affiliated', 'Internal only', 'External only', 'Internal + External']) {
     event.data.profile = { ...profile, rosterStatus };
     await f.bridge.openInternalProfileMessage(event);
     assert.match(statusNode.outerHTML, /role="status"/);

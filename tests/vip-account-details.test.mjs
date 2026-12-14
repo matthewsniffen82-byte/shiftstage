@@ -22,9 +22,10 @@ function fixture(role = 'customer') {
   const exports = {};
   vm.runInNewContext(code, {
     exports, AbortController, Error,
-    window: { alert: message => alerts.push(message), location: { replace: url => navigations.push(url) } },
+    window: { location: { replace: url => navigations.push(url) } },
     FormData: class { constructor(fields) { this.fields = fields; } get(key) { return this.fields[key] ?? null; } },
     require(name) {
+      if (name === "../components/dashboard-dialog") return { showDashboardMessage: async message => alerts.push(message) };
       if (name === '@/src/lib/dancr/password-policy') return passwordPolicy;
       if (name === '@/app/components/PasswordRequirements') return { PasswordRequirements: () => null };
       if (name === 'react') return hooks;
@@ -294,7 +295,7 @@ test('VIP credentials stay in the VIP dashboard with only notification preferenc
   const shell = readFileSync(new URL('../src/live-shell/shell.html', import.meta.url), 'utf8');
   assert.match(dashboard, /<VipAccountPanel/);
   assert.deepEqual([...dashboard.matchAll(/href="(\/dashboard\/customer[^"]*)"/g)].map(match => match[1]),
-    ['/dashboard/customer#customer-alerts']);
+    ['/dashboard/customer#customer-notification-preferences']);
   assert.doesNotMatch(guestDashboard, /CustomerVipShortcut/);
   assert.doesNotMatch(shell, /id="vipDashboardLink"/);
   assert.match(shell, /id="vipSignInLink" href="\/vip">VIP sign in/);

@@ -286,13 +286,14 @@ test("expanded profile status stays visible and uses compact non-repeating contr
   assert.match(dashboard, /<DancerNfcPanel\s+compactAuthorized/);
 });
 
-test("profile visibility is one compact control and tap access stays behind Manage", () => {
+test("profile visibility is one compact control and tap access stays behind Manage", async () => {
   assert.match(dashboard, /aria-label="Profile visibility controls"/);
-  assert.match(dashboard, /className="visibility-state"[\s\S]*?"Incognito" : isPublic \? "Public" : "Internal only"[\s\S]*?aria-hidden="true">·[\s\S]*?"Hidden" : "Visible"/);
+  assert.match(dashboard, /className="visibility-state"[\s\S]*?"Incognito" : isPublic \? "Public" : "Club roster only"[\s\S]*?aria-hidden="true">·[\s\S]*?"Hidden" : "Visible"/);
   assert.match(dashboard, /Saved\. Profile is public\./);
   assert.match(dashboard, /Saved\. Hidden from guests, including invited VIPs\./);
   assert.match(dashboard, /className="visibility-toggle"[\s\S]*?"Restore visibility" : "Go incognito"/);
-  assert.match(dashboard, /\.visibility-panel button\.visibility-toggle \{ width: fit-content; min-height: 44px;[^}]*border-radius: 999px; font-size: 11px;/);
+  const css = await readFile(new URL("../app/dashboard/dancer-visibility-sharing.css", import.meta.url), "utf8");
+  assert.match(css, /#dancer-visibility-sharing \.visibility-toggle\s*\{[^}]+width: 100%;[^}]+min-height: 44px !important;/);
   assert.doesNotMatch(dashboard, /Profile is live\. Press Go incognito/);
   assert.doesNotMatch(dashboard, /<Metric label="Public profile"/);
 

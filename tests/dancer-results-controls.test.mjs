@@ -1,3 +1,4 @@
+import * as dashboardUI from '../app/components/dashboard-ui.ts';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import vm from 'node:vm';
@@ -66,7 +67,7 @@ test('opening Results from navigation or a link requests fresh data, except whil
       addEventListener:(name,listener)=>listeners.set(name,listener),removeEventListener:name=>listeners.delete(name)};
     const exports={};vm.runInNewContext(ts.transpileModule(readFileSync(new URL('../app/dashboard/DancerDashboardWorkspace.tsx',import.meta.url),'utf8'),{
       compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX},
-    }).outputText,{exports,window,require:name=>name==='react'?react:name==='../components/dashboard-help-scope'?{DashboardHelpArea:({children})=>children}:name==='./DancerDashboardIdentity'?{DancerDashboardIcon:()=>null}:name.endsWith('.css')?{}:require(name)});
+    }).outputText,{exports,window,require:name=>name==='../components/dashboard-ui'?dashboardUI:name==='react'?react:name==='../components/dashboard-help-scope'?{DashboardHelpArea:({children})=>children}:name==='./DancerDashboardIdentity'?{DancerDashboardIcon:()=>null}:name.endsWith('.css')?{}:require(name)});
     const tree=exports.default({busy,onResultsOpen:()=>refreshes++});
     const cleanup=effects.map(effect=>effect());
     const buttons=tree.props.children[0].props.children;
@@ -323,7 +324,7 @@ for (const compact of [false, true]) test(`independent ${compact ? 'overview' : 
     await ui.settle();
     assert.match(ui.html(), /Unable to load results/);
     assert.doesNotMatch(ui.html(), /Sign in|Table requests|>0</);
-    ui.button(compact ? 'Retry' : 'Try again').props.onClick(); ui.render();
+    ui.button('Try again').props.onClick(); ui.render();
     assert.equal(ui.calls.length, 2);
     ui.calls[1].resolve({ analytics: data('7d') });
     await ui.settle();
@@ -549,4 +550,21 @@ test('Results keeps the four primary metrics visible and secondary reports in na
   const headline=ui.nodes().find(node=>node.props?.className==='dancer-analytics-metrics');
   assert.equal(headline.props.children.length,4);
   assert.ok(details.every(detail=>!ui.nodes(detail).includes(headline)));ui.close();
+});
+
+test('Dancer requests and profile tasks share one heading with requests first and independent counts',async()=>{
+  const counts=[];
+  const ui=fixture(null,{mediaActions:'Replace your photo',onCount:n=>counts.push(n)},'DancerRequestAttention');
+  ui.calls[0].resolve({summary:pendingSummary});await ui.settle();
+  const html=ui.html();
+  assert.equal((html.match(/Needs attention/g)||[]).length,1);
+  assert.ok(html.indexOf('pending VIP request')<html.indexOf('Replace your photo'));
+  assert.deepEqual(counts,[3]);
+  ui.tick();ui.calls.at(-1).resolve({summary:{...pendingSummary,table:0,vip:0}});await ui.settle();
+  assert.deepEqual(counts,[3,0]);
+  assert.match(ui.html(),/Replace your photo/);
+  assert.doesNotMatch(ui.html(),/pending VIP request/);
+  ui.setProps({mediaActions:null});
+  assert.equal(ui.html(),'');
+  ui.close();
 });

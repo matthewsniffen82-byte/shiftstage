@@ -1,4 +1,5 @@
 "use client";
+import RefreshButton from "../components/RefreshButton";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { readAdminSession, requestAdminJson } from "./admin-session";
 import { ADMIN_DATA_CHANGED } from "./admin-data-events";
@@ -71,7 +72,7 @@ export default function AdminClubApprovalHistory({ onActionConfirmed }: { onActi
         <option value="all">All decisions</option><option value="approved">Approved</option><option value="rejected">Rejected</option>
       </select></label>
       <button type="submit" disabled={Boolean(sending)}>Search</button>
-      <button type="button" className="secondary" disabled={loading || Boolean(sending)} onClick={() => setRevision(value => value + 1)}>Refresh history</button>
+      <RefreshButton label="Refresh approval history" busy={loading} disabled={Boolean(sending)} onClick={() => setRevision(value => value + 1)} />
     </form>
     {notice && <p role="status" aria-live="polite">{notice}</p>}
     {error ? <p role="alert">{error}</p> : loading ? <p role="status">Loading approval history…</p> : <>

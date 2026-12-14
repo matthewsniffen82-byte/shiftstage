@@ -82,6 +82,6 @@ test('individual admin photo and video review screens do not prompt for rejectio
   for(const source of [photo,video]){
     assert.doesNotMatch(source,/<textarea|Enter a rejection reason|Reviewer notes|Required when rejecting/);
     assert.match(source,/notes: ""/);
-    assert.match(source,/decision === "approved" && !window\.confirm/);
+    assert.match(source,/decision === "approved" && !await confirmDashboardAction/);
   }
 });

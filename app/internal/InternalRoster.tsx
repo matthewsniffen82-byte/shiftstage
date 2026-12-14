@@ -646,7 +646,7 @@ export function InternalRoster({ token, operationsOnly = false, sampleTableReque
       {venueLogoUrl && snapshot ? <VenueBrandLogo key={venueLogoUrl} url={venueLogoUrl} name={snapshot.venueName} /> : <h1 className={staff ? undefined : "ir-venue-identity"}>{snapshot?.venueName || "Club roster"}</h1>}
       <p>Your floor. Your team. One live roster.</p>
     </div>{staff ? <div className="ir-actions"><a className="ir-secondary" href="/dashboard/venue">Club dashboard</a>{snapshot && <InternalDashboardHelp />}</div> : null}</header> : null}
-    {error ? <section className="ir-panel" role="alert"><h2>Roster unavailable</h2><p>{error}</p>{staff ? <a className="ir-button" data-sign-in-action href="/account?role=venue&mode=login&return_to=%2Finternal">Sign in to MyDancr</a> : null}<button onClick={() => void refresh()}>Try again</button></section> : !snapshot && !operationsOnly ? <p role="status">Loading the live roster…</p> : null}
+    {error ? <section className="ir-panel" role="alert"><h2>Roster unavailable</h2><p className={staff ? "dashboard-error" : undefined}>{error}</p>{staff ? <a className="ir-button" data-sign-in-action href="/account?role=venue&mode=login&return_to=%2Finternal">Sign in to MyDancr</a> : null}<button type="button" className={staff ? "dashboard-retry" : undefined} onClick={() => void refresh()}>Try again</button></section> : !snapshot && !operationsOnly ? <p role="status">Loading the live roster…</p> : null}
     {notice ? <p className="ir-notice" role="status">{notice}</p> : null}
     {snapshot ? <>
       {!staff ? <div className="ir-table-context"><details className="ir-terms"><summary>View terms</summary><div>

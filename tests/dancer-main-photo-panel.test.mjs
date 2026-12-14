@@ -31,8 +31,9 @@ function fixture(profile = {}, result, { confirm = true, removeFails = false, cl
     useEffect() {},
   };
   runInNewContext(code, {
-    exports, AbortController, Error, crypto: globalThis.crypto, window: { confirm: () => confirm },
+    exports, AbortController, Error, crypto: globalThis.crypto, window: {},
     require(name) {
+      if (name === "../components/dashboard-dialog") return { confirmDashboardAction: async () => confirm };
       if (name === "react") return hooks;
       if (name === "@/src/lib/dancr/club-media-status") return clubMedia;
       if (name === "react/jsx-runtime") return { jsx: (type, props) => ({ type, props }), jsxs: (type, props) => ({ type, props }) };

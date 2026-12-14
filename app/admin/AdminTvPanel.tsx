@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmDashboardAction } from "../components/dashboard-dialog";
 import StableVideo from "../components/StableVideo";
 
 import Link from "next/link";
@@ -102,7 +103,7 @@ export default function AdminTvPanel({ selectedVideo, onReviewed, onActionConfir
 
   async function review(video: AdminTvVideo, decision: "approved" | "rejected") {
     if (!mountedRef.current || actionInFlightRef.current) return;
-    if (decision === "approved" && !window.confirm(`Approve and publish ${video.dancer?.stageName || "this dancer"}’s video?`)) return;
+    if (decision === "approved" && !await confirmDashboardAction(`Approve and publish ${video.dancer?.stageName || "this dancer"}’s video?`, "Approve and publish")) return;
 
     actionInFlightRef.current = true;
     loadSequenceRef.current += 1;
@@ -168,7 +169,7 @@ export default function AdminTvPanel({ selectedVideo, onReviewed, onActionConfir
 
   async function retryAutomatedReview(video: AdminTvVideo) {
     if (!mountedRef.current || actionInFlightRef.current) return;
-    if (!window.confirm(`Retry the file preparation for ${video.dancer?.stageName || "this dancer"}’s video?`)) {
+    if (!await confirmDashboardAction(`Retry the file preparation for ${video.dancer?.stageName || "this dancer"}’s video?`, "Retry preparation")) {
       return;
     }
     actionInFlightRef.current = true;

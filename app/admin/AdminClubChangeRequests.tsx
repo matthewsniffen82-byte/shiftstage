@@ -1,5 +1,6 @@
 "use client";
 
+import RefreshButton from "../components/RefreshButton";
 import { useEffect, useState } from "react";
 import { requestAdminJson } from "./admin-session";
 import { ADMIN_DATA_CHANGED } from "./admin-data-events";
@@ -61,7 +62,7 @@ export default function AdminClubChangeRequests({ visible, onOpen, onCountChange
   if (!visible) return null;
   return <section id="admin-club-page-changes" tabIndex={-1} className={styles.queue} aria-label="Club page change requests" aria-busy={loading}>
     <header><h2>Club page change requests {total !== null && <span>{total}</span>}</h2>
-      <button type="button" disabled={loading} onClick={() => setRevision(value => value + 1)}>Refresh requests</button></header>
+      <RefreshButton label="Refresh club change requests" busy={loading} onClick={() => setRevision(value => value + 1)} /></header>
     {error && <p role="alert">{error} {total !== null ? "Showing the last confirmed requests." : ""}</p>}
     {total === null && loading ? <p role="status">Checking club requests…</p> : total === 0 && !error ? <p>No club page changes are waiting for review.</p> : null}
     <AdminInboxActions items={requests.map(request => ({ kind: "page_change", id: request.id, version: request.page_reviewed_at || request.updated_at, title: request.name }))} onComplete={archived => {

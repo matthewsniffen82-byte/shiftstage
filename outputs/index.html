@@ -44061,7 +44061,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       const { requestsTonight, requestStatus, requestId, tableRequest, rosterStatus, performanceScore, ...profileContent } = source;
       const requestContext = !token && tableRequest && ["pending", "acknowledged", "arrived", "closed"].includes(tableRequest.state)
         ? { id: String(tableRequest.id || ""), state: tableRequest.state, tableLabel: String(tableRequest.tableLabel || "Table").slice(0, 60), sample: tableRequest.sample === true } : null;
-      const rosterContext = !token && ["Internal only", "External only", "Internal + External", "Affiliated"].includes(rosterStatus) ? rosterStatus : null;
+      const rosterContext = !token && ["Club roster only", "Public MyDancr only", "Both", "Affiliated", "Internal only", "External only", "Internal + External"].includes(rosterStatus) ? rosterStatus : null;
       const scoreContext = !token ? internalProfileScoreContext(performanceScore) : null;
       internalProfileActivity = { requestsTonight, requestStatus, requestId, tableRequest: requestContext, rosterStatus: rosterContext, performanceScore: scoreContext };
       const revision = JSON.stringify([profileContent, token, internalVipVenueId, Date.parse(source.workingUntil || "") > Date.now()]);
@@ -44370,7 +44370,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
 
     function internalProfileRosterStatusMarkup(profile) {
       const label = profile?.internalRoster && !profile.internalGuestProfile ? profile.rosterStatus : null;
-      if (!["Internal only", "External only", "Internal + External", "Affiliated"].includes(label)) return "";
+      if (!["Club roster only", "Public MyDancr only", "Both", "Affiliated", "Internal only", "External only", "Internal + External"].includes(label)) return "";
       return `<div class="internal-profile-roster-status" role="status">${escapeHtml(label)}</div>`;
     }
 

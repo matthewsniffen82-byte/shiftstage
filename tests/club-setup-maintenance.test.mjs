@@ -68,7 +68,7 @@ function visibilityAction(confirm, receipt) {
   let fn; const visit=n=>{if(ts.isFunctionDeclaration(n)&&n.name?.text==='changeVenueVisibility')fn=n; ts.forEachChild(n,visit);}; visit(ast);
   const calls=[],states=[],exports={};
   vm.runInNewContext(ts.transpileModule(fn.getText(ast)+'\nexport {changeVenueVisibility};',{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText, {
-    exports,window:{confirm:()=>confirm},asText:String,Error,beginVenueAction:()=>{calls.push('begin');return {controller:new AbortController()};},
+    exports,confirmDashboardAction:async()=>confirm,asText:String,Error,beginVenueAction:()=>{calls.push('begin');return {controller:new AbortController()};},
     setBusyVenueId(){},setVenueStatus:(id,message)=>states.push(message),finishVenueAction(){},isCurrentVenueAction:()=>true,
     requestAdminJson:async(path,options)=>{calls.push(JSON.parse(options.body));return {venue:receipt};},
     venues:[{id:'club'}],onVenuesChange:rows=>calls.push(rows),

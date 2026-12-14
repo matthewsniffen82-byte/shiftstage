@@ -1,4 +1,6 @@
 "use client";
+import RefreshButton from "../components/RefreshButton";
+import { promptDashboardAction, confirmDashboardAction } from "../components/dashboard-dialog";
 import { useEffect, useRef, useState } from "react";
 import { requestAdminJson } from "./admin-session";
 import { existingTableNumbers, readTableQrRange } from "./admin-table-qr-range";
@@ -9,6 +11,7 @@ type Tag = { id: string; uid: string; status: string; generation: string; verifi
 type Table = { id: string; venue_id: string; label: string; active: boolean; updated_at: string; tag: Tag | null };
 type Programming = { uid: string; url: string; ndefHex: string; adminKey: string; metaKey: string; fileKey: string; piccOffset: number; macOffset: number; macInputOffset: number; fileOption: string; accessRights: string; sdmOptions: string; sdmAccessRights: string };
 export default function AdminInternalNfcTables({ venueId, name }: { venueId: string; name: string }) {
+  const [refreshing, setRefreshing] = useState(false);
   const [opened, setOpened] = useState(false), [revision, setRevision] = useState(0);
   const [links, setLinks] = useState<Table[] | null>(null), [busy, setBusy] = useState(false), [message, setMessage] = useState("");
   const [label, setLabel] = useState(""), [rangeMode, setRangeMode] = useState(false), [first, setFirst] = useState("1"), [last, setLast] = useState("20");
@@ -26,12 +29,14 @@ export default function AdminInternalNfcTables({ venueId, name }: { venueId: str
   useEffect(() => { const controller = new AbortController(); lifetime.current = controller; return () => controller.abort(); }, [venueId]);
   useEffect(() => {
     if (!opened) return;
+    setRefreshing(true);
     const controller = new AbortController();
     void requestAdminJson(`${base}?venueId=${encodeURIComponent(venueId)}`, { cache: "no-store", signal: controller.signal }).then(data => {
       if (controller.signal.aborted) return;
       if (data.venueId !== venueId || !Array.isArray(data.links)) throw new Error("Unable to confirm table setup.");
       setLinks(data.links);
-    }).catch(reason => { if (!controller.signal.aborted) { setLinks(null); setMessage(reason.message); } });
+    }).catch(reason => { if (!controller.signal.aborted) { setLinks(null); setMessage(reason.message); } })
+      .finally(() => { if (!controller.signal.aborted) setRefreshing(false); });
     return () => controller.abort();
   }, [venueId, opened, revision]);
   async function run(work: () => Promise<void>) {
@@ -68,7 +73,7 @@ export default function AdminInternalNfcTables({ venueId, name }: { venueId: str
   return <details className="admin-table-qr" onToggle={event => { if (event.currentTarget.open) setOpened(true); else { setProgramming(null); setSelected(""); } }}>
     <summary><strong>Customer roster NFC stickers</strong></summary>
     {opened ? <div className="admin-table-qr-body" aria-label={`${name} table NFC stickers`}>
-      <div className="admin-table-qr-heading"><h3>{name}</h3><button type="button" disabled={busy} onClick={() => setRevision(value => value + 1)}>Refresh</button></div>
+      <div className="admin-table-qr-heading"><h3>{name}</h3><RefreshButton label="Refresh table assignments" busy={refreshing} disabled={busy} onClick={() => setRevision(value => value + 1)} /></div>
       <p>Assign an NTAG 424 DNA sticker to each table, then program, test and activate it. Customers tap the sticker to see who’s working and send table requests.</p>
       {message ? <p role="status">{message}</p> : null}
       {!links ? <p>Loading table assignments…</p> : <>
@@ -86,7 +91,7 @@ export default function AdminInternalNfcTables({ venueId, name }: { venueId: str
               <button type="button" disabled={busy} onClick={() => void run(() => action(table, "preview"))}>Preview grid</button>
               {table.tag?.status === "active" ? <button type="button" disabled={busy} onClick={() => void run(() => action(table, "disable"))}>Disable sticker</button> : table.tag?.verified_at ? <button type="button" disabled={busy} onClick={() => void run(() => action(table, "activate"))}>Activate sticker</button> : null}
               <button type="button" disabled={busy} onClick={() => void run(async () => {
-                const input = window.prompt("Table number", table.label.slice(6));
+                const input = await promptDashboardAction("Choose a new table number.", { field: "Table number", action: "Rename table", initial: table.label.slice(6) });
                 if (input === null) return;
                 const next = numberedTableLabel(input);
                 if (!next) throw new Error("Enter a positive whole table number.");
@@ -95,7 +100,7 @@ export default function AdminInternalNfcTables({ venueId, name }: { venueId: str
                 setMessage("Table number saved.");
               })}>Rename table</button>
               <button type="button" disabled={busy} onClick={() => void run(async () => {
-                if (!window.confirm(`Disable ${table.label}, revoke its access and cancel its open requests?`)) return;
+                if (!await confirmDashboardAction(`Disable ${table.label}, revoke its access and cancel its open requests?`, "Disable table", true)) return;
                 await post(`${base}/tables`, { venueId, id: table.id, action: "disable" }); setProgramming(null); setMessage("Table disabled.");
               })}>Disable table</button>
             </div>

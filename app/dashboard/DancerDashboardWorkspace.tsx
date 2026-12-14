@@ -1,4 +1,5 @@
 "use client";
+import { dashboardBadge, switchDashboardTab } from "../components/dashboard-ui";
 import { DashboardHelpArea } from "../components/dashboard-help-scope";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -6,7 +7,7 @@ import { DancerDashboardIcon } from "./DancerDashboardIdentity";
 import "./dancer-account.css";
 
 const destinations = [
-  { id: "overview", label: "Overview", icon: "status" },
+  { id: "overview", label: "Overview", icon: "overview" },
   { id: "profile", label: "Profile", icon: "profile" },
   { id: "results", label: "Results", icon: "performance" },
   { id: "account", label: "Account", icon: "account" },
@@ -20,13 +21,13 @@ export function dancerDashboardDestination(hash: string): Destination {
   return "overview";
 }
 
-export default function DancerDashboardWorkspace({ overview, profile, results, account, busy = false, onResultsOpen, onDestinationChange }: {
+export default function DancerDashboardWorkspace({ overview, profile, results, account, busy = false, requestCount = 0, profileCount = 0, onResultsOpen, onDestinationChange }: {
   overview: ReactNode; profile: ReactNode | ((active: boolean) => ReactNode); results: ReactNode; account: ReactNode;
+  requestCount?: number; profileCount?: number;
   busy?: boolean; onResultsOpen?: () => void; onDestinationChange?: (id: Destination) => void;
 }) {
   const [active, setActive] = useState<Destination>("overview");
   const [visited, setVisited] = useState<Destination[]>(["overview"]);
-  const panel = useRef<HTMLDivElement>(null);
   const navigation = useRef<HTMLElement>(null);
   const activeRef = useRef(active);
   const busyRef = useRef(busy);
@@ -62,11 +63,14 @@ export default function DancerDashboardWorkspace({ overview, profile, results, a
       select(dancerDashboardDestination(window.location.hash));
       const targetId = window.location.hash.slice(1);
       window.requestAnimationFrame(() => {
-        const target = document.getElementById(targetId);
+        const target = document.getElementById(targetId === "dancer-results" ? "dancer-performance" : targetId);
         for (let section = target?.closest("details"); section; section = section.parentElement?.closest("details")) {
           section.open = true;
         }
-        if (target && targetId !== `dancer-${activeRef.current}`) target.scrollIntoView({ block: "start", behavior: "smooth" });
+        if (target && targetId !== `dancer-${activeRef.current}`) {
+          const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+          target.scrollIntoView({ block: "start", behavior: reduceMotion ? "instant" : "smooth" });
+        }
       });
     };
     sync();
@@ -77,13 +81,16 @@ export default function DancerDashboardWorkspace({ overview, profile, results, a
     <nav ref={navigation} className="dancer-dashboard-nav" aria-label="Dancer dashboard" aria-describedby={busy ? "dancer-navigation-busy" : undefined}>
       {destinations.map(item => <button key={item.id} type="button" aria-current={active === item.id ? "page" : undefined} aria-controls={`dancer-destination-${item.id}`} disabled={busy} onClick={() => {
         if (busyRef.current) return;
+        switchDashboardTab(navigation.current, active, item.id, `dancer-destination-${item.id}`);
         select(item.id);
         window.history.replaceState(null, "", `#dancer-${item.id}`);
-        window.requestAnimationFrame(() => panel.current?.querySelector<HTMLElement>(`#dancer-destination-${item.id}`)?.focus({ preventScroll: true }));
-      }}><DancerDashboardIcon section={item.icon} /><span>{item.label}</span></button>)}
+      }}><DancerDashboardIcon section={item.icon} /><span>{item.label}</span>
+        {item.id === "overview" && requestCount > 0 && <span className="dashboard-nav-count" aria-label={`${requestCount} pending requests`}>{dashboardBadge(requestCount)}</span>}
+        {item.id === "profile" && profileCount > 0 && <span className="dashboard-nav-count" aria-label={`${profileCount} profile tasks`}>{dashboardBadge(profileCount)}</span>}
+      </button>)}
     </nav>
     {busy ? <p id="dancer-navigation-busy" role="status">Finish the current action before switching dashboard sections.</p> : null}
-    <div ref={panel} className="dancer-dashboard-destinations">
+    <div className="dancer-dashboard-destinations">
       {destinations.map(item => <section key={item.id} id={`dancer-destination-${item.id}`} hidden={active !== item.id} aria-label={item.label} tabIndex={-1}>
         <DashboardHelpArea context={`dancer-${item.id}`} active={active === item.id}>{visited.includes(item.id) ? content[item.id] : null}</DashboardHelpArea>
       </section>)}

@@ -17,8 +17,8 @@ function mount(children){
  };
  const events={addEventListener:(n,f)=>listeners.set(n,f),removeEventListener:(n,f)=>{if(listeners.get(n)===f)listeners.delete(n);}},doc={...events,visibilityState:'visible'};
  const exports={},jsx=(type,props)=>({type,props});
- const deps={'react':hooks,'react/jsx-runtime':{jsx,jsxs:jsx},'next/link':{},'./AdminStaffSecurity.module.css':{default:{}},'@/src/lib/dancr/browser-session':{BROWSER_AUTH_SESSION_KEY:'session'},'./admin-session':{readAdminSession:()=>({account:{id:account}}),requestAdminJson:(url,options)=>new Promise((resolve,reject)=>pending.push({url,options,resolve,reject}))}};
- vm.runInNewContext(ts.transpileModule(readFileSync('app/admin/AdminStaffSecurity.tsx','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText,{exports,AbortController,Error,document:doc,window:{...events,confirm:()=>true},require:n=>{assert.ok(n in deps,n);return deps[n];}});
+ const deps={'../components/dashboard-dialog':{confirmDashboardAction:async()=>true},'react':hooks,'react/jsx-runtime':{jsx,jsxs:jsx},'next/link':{},'./AdminStaffSecurity.module.css':{default:{}},'@/src/lib/dancr/browser-session':{BROWSER_AUTH_SESSION_KEY:'session'},'./admin-session':{readAdminSession:()=>({account:{id:account}}),requestAdminJson:(url,options)=>new Promise((resolve,reject)=>pending.push({url,options,resolve,reject}))}};
+ vm.runInNewContext(ts.transpileModule(readFileSync('app/admin/AdminStaffSecurity.tsx','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText,{exports,AbortController,Error,document:doc,window:events,require:n=>{assert.ok(n in deps,n);return deps[n];}});
  function render(){cursor=0;tree=exports.default({accountId:'staff',children});while(effects.length)effects.shift()();return nodes(tree);}
  render();return {pending,render,text:()=>text(tree),all:()=>nodes(tree),
   submit(index=0){nodes(tree).filter(n=>n.type==='form')[index].props.onSubmit({preventDefault(){}});render();},

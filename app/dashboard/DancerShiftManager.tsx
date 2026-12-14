@@ -99,6 +99,7 @@ export default function DancerShiftManager({ onPresenceChange, onVisibilityChang
     [shifts, presenceClock],
   );
   const activeUntil = activeShift?.location_verification_expires_at || activeShift?.locationVerificationExpiresAt;
+  const nextTap = nfcNextTapAllowedAt(activeShift);
   const demoManagedActiveShift = activeShift?.shift_source === "demo_locked";
   const rhinoShift = ["260a8cc4-e7d9-46b8-8ef3-a041fd4fe2af", "11fd5e46-d24f-4a02-87f6-2aa18b0876ae"].includes(activeShift?.venue_id);
   const progress = activeShift?.rankingProgress;
@@ -161,7 +162,7 @@ export default function DancerShiftManager({ onPresenceChange, onVisibilityChang
       setShifts(current => current.map(shift => shift.id === activeShift.id
         ? { ...shift, rankingProgress: { ...shift.rankingProgress, visibility: "both" } } : shift));
       setWorkingNowStatusKind("success");
-      setWorkingNowStatus("Both is on. External time is now recording. Your shift still ends at the same time.");
+      setWorkingNowStatus("Both is on. Public working time is recording. Your shift ends at the same time.");
       try {
         await Promise.all([load(), onVisibilityChange?.()]);
       } catch {
@@ -242,15 +243,12 @@ export default function DancerShiftManager({ onPresenceChange, onVisibilityChang
             </span>
             {visibilityNotice}
             {!demoManagedActiveShift ? <div className="shift-ranking-progress">
-              <small>External time this shift: <strong>{formatExternalHours(progress?.externalHours)}</strong></small>
+              {hasRecordedExternalTime && <small>Public working time · <strong>{formatExternalHours(progress?.externalHours)}</strong></small>}
               {progress?.visibility === "internal" && hasRecordedExternalTime ? <>
-                <p>Choose Both to appear on the club roster and in public MyDancr discovery. This makes your approved profile public.</p>
+                <p>Choosing Both makes your approved profile public and keeps you on the club roster.</p>
                 <button type="button" disabled={saving || switching} onClick={() => void switchToBoth()}>{switching ? "Switching…" : "Switch to Both"}</button>
-              </> : hasRecordedExternalTime && (progress?.visibility === "external" || progress?.visibility === "both")
-                ? <small>External time is recording while you work.</small>
-                : progress && !hasRecordedExternalTime ? <small>External time is not recorded for this shift. Choose External or Both at your next verified club check-in.</small>
-                : <small>Refresh to check your current visibility and recorded time.</small>}
-              <a href="#dancer-performance">View activity</a>
+              </> : hasRecordedExternalTime ? null
+                : progress ? <small>Public working time is not recorded for this shift. Choose Public MyDancr only or Both at your next check-in.</small> : <small>Public working time is unavailable.</small>}
             </div> : null}
             {demoManagedActiveShift ? (
               <small className="shift-managed-note">{rhinoShift ? "This shift stays active automatically." : "This demo shift stays active automatically."}</small>
@@ -267,7 +265,9 @@ export default function DancerShiftManager({ onPresenceChange, onVisibilityChang
               <div className="shift-end-confirmation" role="alertdialog" aria-labelledby="shift-end-confirmation-heading" aria-describedby="shift-end-confirmation-description">
                 <span>
                   <strong id="shift-end-confirmation-heading">End Working Now?</strong>
-                  <small id="shift-end-confirmation-description">Guests will stop seeing you in Working Now immediately. This club’s cooldown still applies. You can tap into another approved club.</small>
+                  <small id="shift-end-confirmation-description">Guests will stop seeing you in Working Now immediately. {nextTap
+                    ? <>You can check in here again on <time dateTime={nextTap.toISOString()}>{nextTap.toLocaleString("en-US", { weekday: "short", hour: "numeric", minute: "2-digit" })}</time>.</>
+                    : "This club’s cooldown still applies."} You can tap into another approved club.</small>
                 </span>
                 <div>
                   <button autoFocus className="shift-end-cancel" type="button" disabled={saving} onClick={() => setEndConfirmationOpen(false)}>Keep working</button>

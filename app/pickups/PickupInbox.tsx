@@ -88,7 +88,7 @@ function Inbox({ role }: { role: "venue" | "admin" }) {
       {period === "custom" ? <><label>From date (UTC)<input disabled={loading} type="date" value={from} onChange={event => setFrom(event.target.value)} /></label>
       <label>Through date (UTC)<input disabled={loading} type="date" value={to} onChange={event => setTo(event.target.value)} /></label></> : null}
     </div>
-    {error && <p className="pickup-inbox-state" role="alert">{error}</p>}{loading && <p className="pickup-inbox-state" role="status">Loading pickup requests…</p>}
+    {error && <p className="pickup-inbox-state dashboard-error" role="alert">{error} <button className="dashboard-retry" type="button" disabled={loading} onClick={() => setRevision(value => value + 1)}>Try again</button></p>}{loading && <p className="pickup-inbox-state" role="status">Loading pickup requests…</p>}
     {!loading && !error && !requests.length && <p className="pickup-inbox-state">No pickup requests found.</p>}
     <div className="pickup-list">{requests.map(request => <article className="pickup-list-item" key={request.id}>
       <div className="pickup-request-heading"><strong>{request.name}</strong><span>{request.venue_name}</span></div>

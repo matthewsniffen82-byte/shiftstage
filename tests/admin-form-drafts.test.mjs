@@ -1,3 +1,4 @@
+import { clubStages, clubStage, clubNextStep } from '../app/admin/admin-club-stage.ts';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
@@ -80,7 +81,8 @@ function fixture(name, s, { fail = false, accountId = 'admin-a', club = venue, d
     findAvailableMyDancrCity: value => value === 'Las Vegas' ? value : null,
     clubPreviewVersion: () => 'saved', MYDANCR_AVAILABLE_CITIES: ['Las Vegas'], venuePagePreviewHref: () => '/preview', formatDate: String,
     FormData: class { constructor(values) { return new Map(Object.entries(values)); } },
-    window: { confirm: () => true, requestAnimationFrame: () => 1, cancelAnimationFrame() {} },
+    clubStages, clubStage, clubNextStep, confirmDashboardAction: async () => true,
+    window: { requestAnimationFrame: () => 1, cancelAnimationFrame() {} },
     document: { getElementById: () => ({ reset() { form().props.onReset(); } }) },
     async requestAdminJson(url, options) {
       requests.push({ url, body: JSON.parse(options.body) });

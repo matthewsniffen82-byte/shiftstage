@@ -1,3 +1,4 @@
+import * as dashboardUI from '../app/components/dashboard-ui.ts';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
@@ -35,6 +36,7 @@ function shell(overrides = {}) {
   };
   const exports = {}, fallback = new Proxy({}, {get: (_target,key) => key === '__esModule' ? false : String(key)});
   vm.runInNewContext(compiled,{exports,Date,window:{},require(name) {
+    if(name==='../components/dashboard-ui')return dashboardUI;
     if(name==='react')return {
       useState(initial,key) { if(!(key in values)) values[key] = typeof initial==='function'?initial():initial;
         return [values[key],next=>{values[key]=typeof next==='function'?next(values[key]):next;}]; },

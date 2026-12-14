@@ -110,5 +110,5 @@ test("venue logos are trimmed, centered, and stored on one consistent canvas", a
 });
 
 test("removing saved venue media requires an explicit confirmation", () => {
-  assert.match(adminClient, /window\.confirm\(`Remove this venue \$\{kind\}\?`\)/);
+  assert.match(adminClient, /await confirmDashboardAction\(`Remove this club \$\{kind\}\?`, "Remove image", true\)/);
 });

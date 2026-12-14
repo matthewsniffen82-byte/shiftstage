@@ -24,7 +24,7 @@ import { dancerDashboardProfileHref } from "@/src/lib/dancr/safe-return-path";
 import { useDancerClubMedia } from "./useDancerClubMedia";
 import { useDancerMediaClubSelection } from "./useDancerMediaClubSelection";
 import { useDancerProfileVideos } from "./useDancerProfileVideos";
-import { DancerOverviewAttention } from "./DancerOverviewAttention";
+import { dancerMediaNotices, DancerOverviewAttention } from "./DancerOverviewAttention";
 import { DancerRequestAttention } from "./DancerRequestAttention";
 import DancerVisibilityNotice from "./DancerVisibilityNotice";
 import type { DancerWorkingPresence } from "./dancer-visibility-notice";
@@ -81,6 +81,10 @@ export function DancerPanel({
   }, [profile?.id]);
   const presence = workingPresence?.profileId === profile?.id ? workingPresence?.value : undefined;
   const presenceError = workingPresence?.profileId === profile?.id && workingPresence?.error;
+  const [requests, setRequests] = useState<{ id: unknown; count: number }>();
+  const reportRequestCount = useCallback((count: number) => {
+    setRequests(previous => previous && previous.id === profile?.id && previous.count === count ? previous : { id: profile?.id, count });
+  }, [profile?.id]);
   const [destination, setDestination] = useState<Destination>("overview");
   const onboarding = !isApproved || agreementReviewRequired;
   const profileActive = onboarding || destination === "profile";
@@ -211,6 +215,13 @@ export function DancerPanel({
     <DashboardSection id="dancer-visibility" title="Profile visibility" description="Show or hide your public profile." icon={<DancerDashboardIcon section="status" />} toggleAffordance="chevron"><DancerVisibilityPanel profile={profile} onProfileChange={onProfileChange} /></DashboardSection>
     <DashboardSection id="dancer-share" title="Share profile" description="Copy your public profile link." icon={<DancerDashboardIcon section="profile" />} toggleAffordance="chevron"><DancerSharePanel profile={profile} /></DashboardSection>
   </section>;
+  const mediaNotices = onboarding ? [] : dancerMediaNotices({
+    photos: attentionPhotos, videos: overviewVideos.uploadedVideos, avatarPending: hasPendingAvatar,
+    avatarRejected: hasRejectedAvatar, videoError: overviewVideos.mediaError, videosLoading: overviewVideos.isMediaLoading, clubMedia,
+  });
+  const mediaTasks = mediaNotices.filter(notice => notice.attention);
+  const verified = workspaceProps.identityVerification?.status === "verified";
+  const mediaUpdates = mediaNotices.filter(notice => !notice.attention);
   const accountTools = <>
     <DashboardSection id="dancer-connected-clubs" title="Connected clubs" description="Your club access and check-in tags." icon={<DancerDashboardIcon section="schedule" />} toggleAffordance="chevron">
       <DancerNfcPanel compactAuthorized initialAffiliations={affiliations} initialNfcState={nfc || null} onAuthorizationChange={refreshDancerProfile} />
@@ -225,15 +236,21 @@ export function DancerPanel({
         profileMediaContent={controls => <DancerProfileWorkspace {...workspaceProps} onboarding {...controls} />}
         venueVerificationContent={<DancerNfcPanel onboarding initialAffiliations={affiliations} initialNfcState={nfc || null} onAuthorizationChange={refreshDancerProfile} />} />
       {accountContent}
-    </> : <DancerDashboardWorkspace onDestinationChange={setDestination} busy={editorBusy} onResultsOpen={refreshResults}
+    </> : <DancerDashboardWorkspace requestCount={verified && requests?.id === profile?.id ? requests?.count : 0}
+      profileCount={mediaTasks.length} onDestinationChange={setDestination} busy={editorBusy} onResultsOpen={refreshResults}
       overview={<>
         <DancerAgeVerificationGate onVerificationChange={reportIdentityVerification}>
-          {overviewActive && <DancerRequestAttention key={String(profile?.id)} />}
+          <DancerRequestAttention key={String(profile?.id)} onCount={reportRequestCount}
+            mediaActions={verified && mediaTasks.length ? mediaTasks.map(notice => (
+              <a key={notice.id} href={notice.href} onClick={() => { if (notice.venueId) clubMedia.onSelectClub?.(notice.venueId); }}>
+                <span>{notice.text}</span><strong>{notice.action} →</strong>
+              </a>
+            )) : null} />
           <section className="dancer-daily-card" id="dancer-schedule"><header><h2 id="dancer-overview">Working Now</h2><DancerDashboardIcon section="schedule" /></header><DancerShiftManager key={String(profile?.id)} isPublic={isPublic} isIncognito={isIncognito} onPresenceChange={handlePresenceChange} onPresenceStateChange={reportWorkingPresence} visibilityNotice={presence || presenceError ? <DancerVisibilityNotice {...visibilityNoticeProps} inline /> : null} onVisibilityChange={refreshDancerProfile} /></section>
         </DancerAgeVerificationGate>
         <DancerAgeVerificationGate loadingLabel="Loading results…"><DancerAnalyticsPanel compact initialAnalytics={analytics} presenceKey={presenceKey} active={overviewActive} /></DancerAgeVerificationGate>
-        <DancerOverviewAttention photos={attentionPhotos} videos={overviewVideos.uploadedVideos} avatarPending={hasPendingAvatar} avatarRejected={hasRejectedAvatar}
-          videoError={overviewVideos.mediaError} videosLoading={overviewVideos.isMediaLoading} clubMedia={clubMedia} />
+        {!verified && <DancerOverviewAttention notices={mediaTasks} clubMedia={clubMedia} />}
+        <DancerOverviewAttention notices={mediaUpdates} clubMedia={clubMedia} />
       </>}
       profile={active => <DancerProfileWorkspace key={String(profile?.id || "profile")} {...workspaceProps} active={active} visibilityContent={visibilityAndSharing} />}
       results={<DancerAgeVerificationGate loadingLabel="Loading results…"><section className="dancer-daily-card" id="dancer-performance"><header><div><h2>Results</h2><p>See your requests, returning VIPs and audience growth.</p></div><DancerDashboardIcon section="performance" /></header><DancerAnalyticsPanel initialAnalytics={analytics} presenceKey={presenceKey} refreshKey={resultsRefreshKey} active={destination === "results"} /></section></DancerAgeVerificationGate>}
@@ -410,8 +427,8 @@ function DancerVisibilityPanel({
   return (
     <article className={`info-panel visibility-panel ${isIncognito ? "is-incognito" : ""}`} aria-label="Profile visibility controls">
       <div className="visibility-controls">
-        <div className="visibility-state" aria-label={`Profile visibility: ${isIncognito ? "Incognito, hidden" : isPublic ? "Public, visible" : "Internal only"}`}>
-          <strong>{isIncognito ? "Incognito" : isPublic ? "Public" : "Internal only"}</strong>
+        <div className="visibility-state" aria-label={`Profile visibility: ${isIncognito ? "Incognito, hidden" : isPublic ? "Public, visible" : "Club roster only"}`}>
+          <strong>{isIncognito ? "Incognito" : isPublic ? "Public" : "Club roster only"}</strong>
           <span aria-hidden="true">·</span>
           <b>{isIncognito ? "Hidden" : "Visible"}</b>
         </div>

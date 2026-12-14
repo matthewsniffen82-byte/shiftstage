@@ -473,15 +473,8 @@ export default function DashboardClient({
     && state.profile?.isPublic !== false;
   const dancerAvatar = dancerAvatarPreview(role === "dancer" ? state.profile : undefined);
 
-  const dancerAccountContent = <DashboardSection
-    description={dancerOnboarding ? "Sign-in details and account controls." : "Messages, notifications, and account settings."}
-    emphasis="utility"
-    id="dancer-account"
-    helpContext={dancerOnboarding ? "setup-account" : "dancer-account"}
-    icon={<DancerDashboardIcon section="account" />}
-    title={dancerOnboarding ? "Account settings" : "Account & support"}
-    toggleAffordance="chevron"
-  >
+  const dancerControls = <AccountControlsPanel accountRole="dancer" accountState={String(state.account?.accountState || "active")} />;
+  const dancerSettings = (
     <div className="venue-dashboard-inner-grid venue-dashboard-account-grid">
       <CustomerAccountPanel account={state.account || {}} accountRole="dancer" onAccountChange={updateAccountDetails} />
       {!dancerOnboarding ? <>
@@ -494,9 +487,15 @@ export default function DashboardClient({
           <DancerAgreementLink className="secondary-action">Read agreement</DancerAgreementLink>
         </article>
       </> : null}
-      <AccountControlsPanel accountRole="dancer" accountState={String(state.account?.accountState || "active")} />
+      {dancerOnboarding ? dancerControls : <details className="dashboard-account-controls"><summary>Account controls</summary>{dancerControls}</details>}
     </div>
-  </DashboardSection>;
+  );
+  const dancerAccountContent = dancerOnboarding ? (
+    <DashboardSection id="dancer-account" title="Account settings" description="Sign-in details and account controls."
+      emphasis="utility" icon={<DancerDashboardIcon section="account" />} helpContext="setup-account" toggleAffordance="chevron">
+      {dancerSettings}
+    </DashboardSection>
+  ) : <section id="dancer-account" className="dashboard-account-stack" tabIndex={-1} aria-label="Account">{dancerSettings}</section>;
 
   if (role === "dancer" && isLoading && !state.error) {
     return <main className="dashboard-shell dashboard-shell-dancer" aria-busy="true">
@@ -548,18 +547,18 @@ export default function DashboardClient({
             <span className="dashboard-identity-label">{dashboardEyebrow}</span>
             <div className="dashboard-identity-title-row">
               <h1>{dashboardHeading}</h1>
-              {dancerProfileIsLive ? <span className="dashboard-identity-status is-live"><i aria-hidden="true" />Public</span> : null}
+              {dancerProfileIsLive ? <span className="dashboard-identity-status is-live"><i aria-hidden="true" />Public profile</span> : null}
               {!isLoading && !state.error && (dancerAccountPaused || venueAccountPaused) ? <span className="dashboard-identity-status">Paused</span> : null}
             </div>
             {dashboardSubtitle ? <p className="dashboard-identity-subtitle">{dashboardSubtitle}</p> : null}
           </div>
         </div>
-        {dashboardDescription ? <p className="dashboard-identity-error">{dashboardDescription}</p> : null}
+        {dashboardDescription ? <p className="dashboard-identity-error dashboard-error" role="alert">{dashboardDescription}</p> : null}
         {state.error && state.signInRequired ? (
           <DashboardSignInRecovery role={role} onSignedIn={retryDashboard} />
         ) : state.error || state.accountError ? (
           <div className="action-row">
-            <button className="primary-link" type="button" onClick={retryDashboard}>Try again</button>
+            <button className="dashboard-retry" type="button" onClick={retryDashboard}>Try again</button>
           </div>
         ) : null}
       </section>
@@ -590,7 +589,7 @@ export default function DashboardClient({
                 alertCount={customerAlertCount}
                 alertsContent={<div id="customer-alerts" tabIndex={-1}>
                   <details className="customer-manage-alerts" id="customer-notification-preferences" tabIndex={-1}>
-                    <summary>Manage alerts <span>Preferences & delivery</span></summary>
+                    <summary>Notification preferences <span>Alerts & delivery</span></summary>
                     {state.profile ? <CustomerPreferencesPanel profile={state.profile} onProfileChange={updateProfile} /> : <p role="status">{state.profile === null ? "Notification preferences are unavailable right now." : "Loading your notification preferences…"}</p>}
                   </details>
                   {isLoading ? <p role="status">Loading your alerts…</p> : <NotificationPanel saved={state.saved} customerMode panelId="customer-alerts-panel" onCountChange={setCustomerAlertCount} />}
@@ -599,12 +598,13 @@ export default function DashboardClient({
                   <div className="customer-view-heading"><h2>Account</h2><p>Your account and activity stay private.</p></div>
                   {isLoading ? <p role="status">Loading your account…</p> : <div className="customer-account-stack">
                     <CustomerAccountPanel account={state.account || {}} onAccountChange={updateAccountDetails} />
+                    <a className="dashboard-settings-link" href="#customer-notification-preferences">Notification preferences <span aria-hidden="true">→</span></a>
                     {state.profile ? <CustomerEmailPreferencesPanel key={String(state.account?.id || "")} profile={state.profile} onProfileChange={updateProfile} /> : <p role="status">{state.profile === null ? "Email preferences are unavailable right now." : "Loading your email preferences…"}</p>}
                     <CustomerClubPrivacyPanel key={String(state.account?.id || "")} accountId={String(state.account?.id || "")} />
                     <div id="customer-support-section">
                       <SupportInboxPanel initialThreads={state.supportThreads || []} panelId="customer-support" />
                     </div>
-                    <details className="customer-account-disclosure"><summary>Account controls</summary><AccountControlsPanel accountState={String(state.account?.accountState || "active")} /></details>
+                    <details className="customer-account-disclosure dashboard-account-controls"><summary>Account controls</summary><AccountControlsPanel accountState={String(state.account?.accountState || "active")} /></details>
                   </div>}
                 </div>}
               />
