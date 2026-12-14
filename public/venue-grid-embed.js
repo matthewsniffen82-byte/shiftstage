@@ -90,7 +90,7 @@
       document.getElementById("venue-profile-name").textContent = card?.dataset.profile || "Dancer";
       document.getElementById("venue-profile-city").textContent = document.getElementById("venue-city").textContent;
       document.getElementById("venue-profile-club").textContent = document.getElementById("venue-name").textContent;
-      for (const id of ["venue-profile-photo", "venue-profile-avatar-photo"]) {
+      for (const id of ["venue-profile-photo", "venue-profile-avatar-photo", "venue-profile-thumbnail"]) {
         const target = document.getElementById(id);
         if (photo) target.src = photo;
         else target.removeAttribute("src");
@@ -118,6 +118,7 @@
       loading.hidden = true;
       document.getElementById("venue-profile-photo").removeAttribute("src");
       document.getElementById("venue-profile-avatar-photo").removeAttribute("src");
+      document.getElementById("venue-profile-thumbnail").removeAttribute("src");
       current.frame.remove(); // Stop playback and release profile listeners.
     }
     function close(updateHistory = true) {

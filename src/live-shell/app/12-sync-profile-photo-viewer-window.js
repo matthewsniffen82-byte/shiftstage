@@ -460,7 +460,7 @@
       if (tab === "video") {
         return Number(modalGallery.profileVisibleVideoCount || 0) < (modalGallery.profileTvVideos?.length || 0);
       }
-      return Number(modalGallery.profileVisiblePhotoCount || 0) < (modalGallery.profilePhotoItems?.length || 0);
+      return Number(modalGallery.profileVisiblePhotoCount || 0) < (modalGallery.profilePendingPhotoIds || modalGallery.profilePhotoItems || []).length;
     }
 
     function appendNextProfileMediaBatch(tab = modalGallery.dataset.mediaTab, options = {}) {
@@ -474,7 +474,7 @@
           appended = true;
         }
       } else {
-        const items = Array.isArray(modalGallery.profilePhotoItems) ? modalGallery.profilePhotoItems : [];
+        const items = modalGallery.profilePendingPhotoIds || modalGallery.profilePhotoItems || [];
         const start = Number(modalGallery.profileVisiblePhotoCount || 0);
         const end = Math.min(items.length, start + PROFILE_MEDIA_PAGE_SIZE);
         if (end > start) {
@@ -522,10 +522,21 @@
     function renderProfileMediaLibrary() {
       const photos = modalGallery.profilePhotoItems || [];
       const videos = modalGallery.profileTvVideos || [];
+      const pending = modalGallery.profilePendingPhotoIds;
+      // Leave gaps for slow images without making them clickable or adding
+      // empty slides to the photo viewer. The grid always starts with the hero.
+      const byId = pending && new Map(photos.map((photo, index) => [photo.id, index]));
+      const photoMarkup = pending
+        ? pending.slice(0, modalGallery.profileVisiblePhotoCount).map(id => {
+            const index = byId.get(id);
+            return index === undefined
+              ? `<span class="profile-media-grid-item" aria-hidden="true" data-stable-media-key="pending:${escapeOptionValue(id)}"></span>`
+              : profilePhotoThumbMarkup(photos[index], pending.length, index);
+          }).join("")
+        : photos.slice(0, modalGallery.profileVisiblePhotoCount)
+          .map((item, index) => profilePhotoThumbMarkup(item, photos.length, index)).join("");
       renderStableMediaMarkup(modalGallery,
-        photos.slice(0, modalGallery.profileVisiblePhotoCount)
-          .map((item, index) => profilePhotoThumbMarkup(item, photos.length, index)).join("") +
-        videos.slice(0, modalGallery.profileVisibleVideoCount)
+        photoMarkup + videos.slice(0, modalGallery.profileVisibleVideoCount)
           .map((item, index) => profileVideoThumbMarkup(item, index, videos.length, modalGallery.profileTvProfileName || "Dancer")).join("")
       );
       profileMediaSentinel();
@@ -540,7 +551,8 @@
       modalGallery.profileMediaScope = scope;
       modalGallery.profileTvLoadRequest = null;
       modalGallery.profilePhotoItems = profilePhotoGalleryItems(profile, baseIndex, options);
-      modalGallery.profileVisiblePhotoCount = Math.min(modalGallery.profilePhotoItems.length, PROFILE_MEDIA_PAGE_SIZE);
+      if (!profile.internalRoster) modalGallery.profilePendingPhotoIds = null;
+      modalGallery.profileVisiblePhotoCount = Math.min(modalGallery.profilePendingPhotoIds?.length || modalGallery.profilePhotoItems.length, PROFILE_MEDIA_PAGE_SIZE);
       if (!retainVideos) modalGallery.profileTvVideos = [];
       modalGallery.profileVisibleVideoCount = Math.min(modalGallery.profileTvVideos.length, PROFILE_MEDIA_PAGE_SIZE);
       renderProfileMediaLibrary();

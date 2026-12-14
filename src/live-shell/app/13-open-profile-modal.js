@@ -130,7 +130,7 @@
       }
       modalProfileAvatar.setAttribute("aria-label", `${profile.name} profile photo${modalIsWorkingNow ? ", working now" : modalHasUpcomingShift ? ", upcoming shift posted" : ""}`);
       initializeProfileMediaLibrary(profile, profileIndex, { preview: isPrivatePreview });
-      const photoCount = modalGallery.profilePhotoItems?.length || 0;
+      const photoCount = modalGallery.profilePendingPhotoIds?.length || modalGallery.profilePhotoItems?.length || 0;
       syncProfileMediaTabCounts(photoCount, modalGallery.profileTvVideos.length);
       // Apply the main photo once, even if the first gallery item is pinned.
       setProfileMediaTab("photo", false);
@@ -905,7 +905,7 @@
         modalGallery.profileTvVideos = videos;
         modalGallery.profileVisibleVideoCount = Math.min(videos.length, Math.max(PROFILE_MEDIA_PAGE_SIZE, modalGallery.profileVisibleVideoCount || 0));
         renderProfileMediaLibrary();
-        const photoCount = modalGallery.profilePhotoItems?.length || 0;
+        const photoCount = modalGallery.profilePendingPhotoIds?.length || modalGallery.profilePhotoItems?.length || 0;
         syncProfileMediaTabCounts(photoCount, videos.length);
         window.requestAnimationFrame(observeProfileMediaSentinel);
       } catch {
@@ -913,7 +913,7 @@
         modalGallery.profileTvVideos = [];
         modalGallery.profileVisibleVideoCount = 0;
         renderProfileMediaLibrary();
-        syncProfileMediaTabCounts(modalGallery.profilePhotoItems?.length || 0, 0);
+        syncProfileMediaTabCounts(modalGallery.profilePendingPhotoIds?.length || modalGallery.profilePhotoItems?.length || 0, 0);
         const retry = document.createElement("button");
         retry.type = "button";
         retry.className = "action-btn secondary";

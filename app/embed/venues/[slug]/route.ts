@@ -96,6 +96,25 @@ export async function GET(request: Request, context: { params: Promise<{ slug: s
             <div data-profile-metric="going"><dd>—</dd><dt>I’m Going</dt></div>
             <div data-profile-metric="views"><dd>—</dd><dt>Views today</dt></div>
           </dl>
+          <div class="profile-media-section profile-opening-media" aria-hidden="true" inert>
+            <div class="profile-media-tabs">
+              <button type="button" class="active" tabindex="-1">
+                <svg class="profile-media-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9" r="1.5"/><path d="m5 17 4.5-4.5 3.2 3.2 2.2-2.2L19 17"/>
+                </svg>
+                <span class="profile-media-tab-label">Photos</span><span class="profile-media-tab-count"></span>
+              </button>
+              <button type="button" tabindex="-1">
+                <svg class="profile-media-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3Z" fill="currentColor" stroke="none"/>
+                </svg>
+                <span class="profile-media-tab-label">Videos</span><span class="profile-media-tab-count"></span>
+              </button>
+            </div>
+            <div class="profile-media-grid">
+              <img class="profile-media-grid-item" id="venue-profile-thumbnail" data-image-state="ready" alt="">
+            </div>
+          </div>
         </div>
         <div class="venue-profile-notice">
           <p id="venue-profile-status" role="status"></p>

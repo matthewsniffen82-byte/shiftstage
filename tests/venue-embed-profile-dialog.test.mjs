@@ -137,6 +137,8 @@ test("a card opens over the preserved grid and Back restores scroll and keyboard
   assert.equal(f.styles.get("--venue-profile-scroll-y"), "-940px");
   assert.equal(f.node("venue-profile-photo").src, "https://www.mydancr.com/kelly.jpg");
   assert.equal(f.node("venue-profile-avatar-photo").src, f.node("venue-profile-photo").src);
+  assert.equal(f.node("venue-profile-thumbnail").src, f.node("venue-profile-photo").src);
+  assert.match(read("app/embed/venues/[slug]/route.ts"), /profile-opening-media[^]*?Photos[^]*?Videos[^]*?id="venue-profile-thumbnail"/);
   assert.equal(f.node("venue-profile-name").textContent, "Kelly");
   assert.equal(f.node("venue-profile-city").textContent, "Las Vegas");
   assert.equal(f.node("venue-profile-club").textContent, "Rhino");

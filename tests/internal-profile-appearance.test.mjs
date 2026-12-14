@@ -163,6 +163,10 @@ for (const audience of ['VIP', 'customer dashboard', 'club dashboard', 'internal
     assert.ok(initial.includes(label), label);
   }
   assert.doesNotMatch(initial, /"DA"|spinner/, 'no initials or spinner');
+  const media = opening(pending).props.children.find(node => node?.props?.className?.includes('profile-opening-media'));
+  assert.equal(media.props.inert, true);
+  assert.equal(media.props.children[1].props.children.props.src, props.loadingIdentity.photoUrl);
+  assert.deepEqual(Array.from(media.props.children[0].props.children, tab => tab.props.children[1].props.children), ['Photos', 'Videos']);
   assert.equal(initial.includes('Followers'), ['VIP', 'customer dashboard'].includes(audience));
   assert.equal(initial.includes('Requests tonight'), audience !== 'customer dashboard');
   assert.equal(initial.includes('Going'), audience === 'customer dashboard');

@@ -44226,6 +44226,10 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       };
       const viewed = internalRosterProfile;
       const loadedPhotos = new Map(photos.map(photo => [photo.id, photo]));
+      // The homepage has the full gallery at open. Reserve the same positions
+      // from the authorized list while individual private pictures arrive.
+      const photoOrder = mainPhoto ? [mainPhoto.id, ...source.photos.filter(photo => photo.id !== mainPhoto.id).map(photo => photo.id)] : [];
+      modalGallery.profilePendingPhotoIds = photoOrder.length ? photoOrder : null;
       let photosLoading = source.photos.length > 0;
       let photoRenderQueued = false;
       const publishPhotos = () => {
@@ -44239,9 +44243,11 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         viewed.galleryPhotoPins = gallery.map(photo => photo.isPinned);
         viewed.galleryPhotoSrcSets = gallery.map(photo => photo.imageSrcSet || "");
         modalGallery.profilePhotoItems = profilePhotoGalleryItems(viewed, -1);
-        modalGallery.profileVisiblePhotoCount = Math.min(modalGallery.profilePhotoItems.length, Math.max(PROFILE_MEDIA_PAGE_SIZE, modalGallery.profileVisiblePhotoCount || 0));
+        if (!photosLoading) modalGallery.profilePendingPhotoIds = null;
+        const count = modalGallery.profilePendingPhotoIds?.length || modalGallery.profilePhotoItems.length;
+        modalGallery.profileVisiblePhotoCount = Math.min(count, Math.max(PROFILE_MEDIA_PAGE_SIZE, modalGallery.profileVisiblePhotoCount || 0));
         renderProfileMediaLibrary();
-        syncProfileMediaTabCounts(modalGallery.profilePhotoItems.length, modalGallery.profileTvVideos?.length || 0);
+        syncProfileMediaTabCounts(count, modalGallery.profileTvVideos?.length || 0);
         const empty = document.getElementById("modalMediaEmpty");
         if (empty && modalGallery.dataset.mediaTab !== "video") {
           empty.hidden = gallery.length > 0;
@@ -44288,6 +44294,23 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         const isPrimary = photo.id === mainPhoto?.id;
         const result = await (isPrimary ? primaryRequest : photoMedia(photo));
         if (sequence !== internalProfileLoadSequence) return;
+        // Keep the tapped portrait and its thumbnail painted while the browser
+        // decodes the protected replacement. Other tiles never wait for it.
+        if (isPrimary && avatarPreview && result?.imageUrl !== avatarPreview && result?.imageUrl?.startsWith("blob:") && window.Image) {
+          const image = new window.Image();
+          image.src = result.imageUrl;
+          try {
+            await image.decode?.();
+          } catch {
+            // Keep the card image if the larger version cannot be decoded.
+            if (sequence === internalProfileLoadSequence) {
+              internalProfileMediaIncomplete = true;
+              primaryPending = false;
+            }
+            return;
+          }
+          if (sequence !== internalProfileLoadSequence) return;
+        }
         internalProfileMediaIncomplete ||= !result?.imageUrl;
         if (isPrimary) primaryPending = false;
         if (!result?.imageUrl) {
@@ -44299,7 +44322,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
           viewed.mainPhotoUrl = result.imageUrl;
           viewed.mainPhotoSrcSet = result.imageSrcSet || "";
           if (!viewed.avatarPhotoUrl) syncAvatar();
-          setModalPhoto(portraitClass(-1), viewed.mainPhotoUrl);
+          if (!avatarPreview) setModalPhoto(portraitClass(-1), viewed.mainPhotoUrl);
           setProfileMainPhoto(viewed.mainPhotoUrl, viewed.mainPhotoSrcSet);
         }
         // Several images can resolve together. Paint the portrait immediately,
@@ -44558,6 +44581,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       modalGallery.dataset.profileMediaProfile = "";
       modalGallery.profileMediaScope = "";
       modalGallery.profilePhotoItems = [];
+      modalGallery.profilePendingPhotoIds = null;
       modalGallery.profileTvVideos = [];
       if (profileId && notifyParent) window.parent.postMessage({ type: "mydancr:internal-profile-close", profileId }, window.location.origin);
     }
@@ -56669,7 +56693,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       if (tab === "video") {
         return Number(modalGallery.profileVisibleVideoCount || 0) < (modalGallery.profileTvVideos?.length || 0);
       }
-      return Number(modalGallery.profileVisiblePhotoCount || 0) < (modalGallery.profilePhotoItems?.length || 0);
+      return Number(modalGallery.profileVisiblePhotoCount || 0) < (modalGallery.profilePendingPhotoIds || modalGallery.profilePhotoItems || []).length;
     }
 
     function appendNextProfileMediaBatch(tab = modalGallery.dataset.mediaTab, options = {}) {
@@ -56683,7 +56707,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
           appended = true;
         }
       } else {
-        const items = Array.isArray(modalGallery.profilePhotoItems) ? modalGallery.profilePhotoItems : [];
+        const items = modalGallery.profilePendingPhotoIds || modalGallery.profilePhotoItems || [];
         const start = Number(modalGallery.profileVisiblePhotoCount || 0);
         const end = Math.min(items.length, start + PROFILE_MEDIA_PAGE_SIZE);
         if (end > start) {
@@ -56731,10 +56755,21 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
     function renderProfileMediaLibrary() {
       const photos = modalGallery.profilePhotoItems || [];
       const videos = modalGallery.profileTvVideos || [];
+      const pending = modalGallery.profilePendingPhotoIds;
+      // Leave gaps for slow images without making them clickable or adding
+      // empty slides to the photo viewer. The grid always starts with the hero.
+      const byId = pending && new Map(photos.map((photo, index) => [photo.id, index]));
+      const photoMarkup = pending
+        ? pending.slice(0, modalGallery.profileVisiblePhotoCount).map(id => {
+            const index = byId.get(id);
+            return index === undefined
+              ? `<span class="profile-media-grid-item" aria-hidden="true" data-stable-media-key="pending:${escapeOptionValue(id)}"></span>`
+              : profilePhotoThumbMarkup(photos[index], pending.length, index);
+          }).join("")
+        : photos.slice(0, modalGallery.profileVisiblePhotoCount)
+          .map((item, index) => profilePhotoThumbMarkup(item, photos.length, index)).join("");
       renderStableMediaMarkup(modalGallery,
-        photos.slice(0, modalGallery.profileVisiblePhotoCount)
-          .map((item, index) => profilePhotoThumbMarkup(item, photos.length, index)).join("") +
-        videos.slice(0, modalGallery.profileVisibleVideoCount)
+        photoMarkup + videos.slice(0, modalGallery.profileVisibleVideoCount)
           .map((item, index) => profileVideoThumbMarkup(item, index, videos.length, modalGallery.profileTvProfileName || "Dancer")).join("")
       );
       profileMediaSentinel();
@@ -56749,7 +56784,8 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       modalGallery.profileMediaScope = scope;
       modalGallery.profileTvLoadRequest = null;
       modalGallery.profilePhotoItems = profilePhotoGalleryItems(profile, baseIndex, options);
-      modalGallery.profileVisiblePhotoCount = Math.min(modalGallery.profilePhotoItems.length, PROFILE_MEDIA_PAGE_SIZE);
+      if (!profile.internalRoster) modalGallery.profilePendingPhotoIds = null;
+      modalGallery.profileVisiblePhotoCount = Math.min(modalGallery.profilePendingPhotoIds?.length || modalGallery.profilePhotoItems.length, PROFILE_MEDIA_PAGE_SIZE);
       if (!retainVideos) modalGallery.profileTvVideos = [];
       modalGallery.profileVisibleVideoCount = Math.min(modalGallery.profileTvVideos.length, PROFILE_MEDIA_PAGE_SIZE);
       renderProfileMediaLibrary();
@@ -57260,7 +57296,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       }
       modalProfileAvatar.setAttribute("aria-label", `${profile.name} profile photo${modalIsWorkingNow ? ", working now" : modalHasUpcomingShift ? ", upcoming shift posted" : ""}`);
       initializeProfileMediaLibrary(profile, profileIndex, { preview: isPrivatePreview });
-      const photoCount = modalGallery.profilePhotoItems?.length || 0;
+      const photoCount = modalGallery.profilePendingPhotoIds?.length || modalGallery.profilePhotoItems?.length || 0;
       syncProfileMediaTabCounts(photoCount, modalGallery.profileTvVideos.length);
       // Apply the main photo once, even if the first gallery item is pinned.
       setProfileMediaTab("photo", false);
@@ -58035,7 +58071,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         modalGallery.profileTvVideos = videos;
         modalGallery.profileVisibleVideoCount = Math.min(videos.length, Math.max(PROFILE_MEDIA_PAGE_SIZE, modalGallery.profileVisibleVideoCount || 0));
         renderProfileMediaLibrary();
-        const photoCount = modalGallery.profilePhotoItems?.length || 0;
+        const photoCount = modalGallery.profilePendingPhotoIds?.length || modalGallery.profilePhotoItems?.length || 0;
         syncProfileMediaTabCounts(photoCount, videos.length);
         window.requestAnimationFrame(observeProfileMediaSentinel);
       } catch {
@@ -58043,7 +58079,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         modalGallery.profileTvVideos = [];
         modalGallery.profileVisibleVideoCount = 0;
         renderProfileMediaLibrary();
-        syncProfileMediaTabCounts(modalGallery.profilePhotoItems?.length || 0, 0);
+        syncProfileMediaTabCounts(modalGallery.profilePendingPhotoIds?.length || modalGallery.profilePhotoItems?.length || 0, 0);
         const retry = document.createElement("button");
         retry.type = "button";
         retry.className = "action-btn secondary";

@@ -394,6 +394,10 @@
       };
       const viewed = internalRosterProfile;
       const loadedPhotos = new Map(photos.map(photo => [photo.id, photo]));
+      // The homepage has the full gallery at open. Reserve the same positions
+      // from the authorized list while individual private pictures arrive.
+      const photoOrder = mainPhoto ? [mainPhoto.id, ...source.photos.filter(photo => photo.id !== mainPhoto.id).map(photo => photo.id)] : [];
+      modalGallery.profilePendingPhotoIds = photoOrder.length ? photoOrder : null;
       let photosLoading = source.photos.length > 0;
       let photoRenderQueued = false;
       const publishPhotos = () => {
@@ -407,9 +411,11 @@
         viewed.galleryPhotoPins = gallery.map(photo => photo.isPinned);
         viewed.galleryPhotoSrcSets = gallery.map(photo => photo.imageSrcSet || "");
         modalGallery.profilePhotoItems = profilePhotoGalleryItems(viewed, -1);
-        modalGallery.profileVisiblePhotoCount = Math.min(modalGallery.profilePhotoItems.length, Math.max(PROFILE_MEDIA_PAGE_SIZE, modalGallery.profileVisiblePhotoCount || 0));
+        if (!photosLoading) modalGallery.profilePendingPhotoIds = null;
+        const count = modalGallery.profilePendingPhotoIds?.length || modalGallery.profilePhotoItems.length;
+        modalGallery.profileVisiblePhotoCount = Math.min(count, Math.max(PROFILE_MEDIA_PAGE_SIZE, modalGallery.profileVisiblePhotoCount || 0));
         renderProfileMediaLibrary();
-        syncProfileMediaTabCounts(modalGallery.profilePhotoItems.length, modalGallery.profileTvVideos?.length || 0);
+        syncProfileMediaTabCounts(count, modalGallery.profileTvVideos?.length || 0);
         const empty = document.getElementById("modalMediaEmpty");
         if (empty && modalGallery.dataset.mediaTab !== "video") {
           empty.hidden = gallery.length > 0;
@@ -456,6 +462,23 @@
         const isPrimary = photo.id === mainPhoto?.id;
         const result = await (isPrimary ? primaryRequest : photoMedia(photo));
         if (sequence !== internalProfileLoadSequence) return;
+        // Keep the tapped portrait and its thumbnail painted while the browser
+        // decodes the protected replacement. Other tiles never wait for it.
+        if (isPrimary && avatarPreview && result?.imageUrl !== avatarPreview && result?.imageUrl?.startsWith("blob:") && window.Image) {
+          const image = new window.Image();
+          image.src = result.imageUrl;
+          try {
+            await image.decode?.();
+          } catch {
+            // Keep the card image if the larger version cannot be decoded.
+            if (sequence === internalProfileLoadSequence) {
+              internalProfileMediaIncomplete = true;
+              primaryPending = false;
+            }
+            return;
+          }
+          if (sequence !== internalProfileLoadSequence) return;
+        }
         internalProfileMediaIncomplete ||= !result?.imageUrl;
         if (isPrimary) primaryPending = false;
         if (!result?.imageUrl) {
@@ -467,7 +490,7 @@
           viewed.mainPhotoUrl = result.imageUrl;
           viewed.mainPhotoSrcSet = result.imageSrcSet || "";
           if (!viewed.avatarPhotoUrl) syncAvatar();
-          setModalPhoto(portraitClass(-1), viewed.mainPhotoUrl);
+          if (!avatarPreview) setModalPhoto(portraitClass(-1), viewed.mainPhotoUrl);
           setProfileMainPhoto(viewed.mainPhotoUrl, viewed.mainPhotoSrcSet);
         }
         // Several images can resolve together. Paint the portrait immediately,
@@ -726,6 +749,7 @@
       modalGallery.dataset.profileMediaProfile = "";
       modalGallery.profileMediaScope = "";
       modalGallery.profilePhotoItems = [];
+      modalGallery.profilePendingPhotoIds = null;
       modalGallery.profileTvVideos = [];
       if (profileId && notifyParent) window.parent.postMessage({ type: "mydancr:internal-profile-close", profileId }, window.location.origin);
     }

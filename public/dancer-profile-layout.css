@@ -864,6 +864,29 @@ html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profil
   }
 }
 
+/* The temporary card uses the same tab and grid dimensions as the full profile. */
+.profile-opening-media {
+  pointer-events: none;
+  font-weight: 700;
+}
+.profile-opening-media .profile-media-grid-item {
+  object-fit: cover;
+  object-position: center top;
+}
+#modalGallery[data-media-tab="video"] > .profile-media-grid-item[aria-hidden="true"] {
+  display: none !important;
+}
+#modalGallery > .profile-media-grid-item[aria-hidden="true"] {
+  visibility: hidden;
+}
+html.internal-profile-embed #profileBackdrop #modalGallery > .thumb:first-child[data-profile-photo-index="0"]:has(img[data-image-state="loading"]) {
+  background: var(--profile-opening-photo, none) center top / cover no-repeat !important;
+}
+.venue-profile-loading[data-has-card="false"] .profile-opening-media,
+.venue-profile-loading[data-has-photo="false"] .profile-opening-media img {
+  visibility: hidden;
+}
+
 /* Keep the sliding underline anchored to the tab row as it scrolls with the gallery. */
 @layer dancr-palette {
   html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profile-shell) :is(.profile-modal-media-tabs, .profile-media-tabs) {

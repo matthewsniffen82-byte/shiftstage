@@ -192,6 +192,62 @@ function loadRealGallery(context) {
   }
 }
 
+test('VIP opening keeps the card painted and reserves the final positions of out-of-order photos', async () => {
+  let finishDecode, finishPinned;
+  const decoding = new Promise(resolve => { finishDecode = resolve; });
+  const pinned = new Promise(resolve => { finishPinned = resolve; });
+  const current = { ...profile, photos: [profile.photos[1], profile.photos[0], { id: id(6) }], videos: [] };
+  const f = fixture({ generic: true, staff: true, publicPayload: { ok: true, profile: current },
+    mediaGate: url => url.startsWith('/api/internal/photo/' + id(3)) ? pinned : null });
+  loadRealGallery(f.context);
+  const library = readFileSync(new URL('../src/live-shell/app/12-sync-profile-photo-viewer-window.js', import.meta.url), 'utf8');
+  vm.runInNewContext(library.match(/    function renderProfileMediaLibrary\([^]*?\n    \}/)[0], f.context);
+  const counts = [], swaps = [];
+  let markup, objectIndex = 0;
+  f.context.URL.createObjectURL = () => 'blob:https://example.invalid/media-' + ++objectIndex;
+  f.context.window.Image = class { decode() { return decoding; } };
+  f.context.renderStableMediaMarkup = (_, html) => { markup = html; };
+  f.context.profileMediaSentinel = () => {};
+  f.context.syncProfileMediaTabCounts = value => counts.push(value);
+  f.context.setProfileMainPhoto = url => swaps.push(url);
+  const card = 'https://example.invalid/card.jpg';
+  const opening = f.bridge.openPublicProfileMessage(f.event({ data: {
+    type: 'mydancr:public-profile-open', profileId: profile.id, vipVenueId: id(20), initialPhotoUrl: card,
+  } }));
+  const cells = () => Array.from(markup.matchAll(/data-stable-media-key="([^"]+)"/g), match => match[1]);
+  try {
+    await new Promise(resolve => setImmediate(resolve));
+    assert.deepEqual(f.opens, [profile.id]);
+    assert.equal(f.bridge.profile().mainPhotoUrl, card);
+    assert.deepEqual(swaps, []);
+    assert.deepEqual(cells(), ['photo:' + id(2), 'pending:' + id(3), 'photo:' + id(6)]);
+    assert.equal(f.context.modalGallery.profilePhotoItems.length, 2, 'reserved space cannot open as a blank slide');
+    finishPinned();
+    await new Promise(resolve => setImmediate(resolve));
+    assert.deepEqual(cells(), [2, 3, 6].map(n => 'photo:' + id(n)));
+    assert.ok(markup.includes(card));
+  } finally { finishPinned(); finishDecode(); await opening; }
+  assert.deepEqual(swaps, [f.bridge.profile().mainPhotoUrl]);
+  assert.ok(!markup.includes(card));
+  assert.deepEqual([...new Set(counts)], [3]);
+  assert.equal(f.context.modalGallery.profilePendingPhotoIds, null);
+  assert.deepEqual(f.opens, [profile.id]);
+  f.bridge.closeInternalProfileFrame();
+});
+
+test('an undecodable portrait keeps the approved card photo in the viewer and gallery', async () => {
+  const f = fixture({ staff: true });
+  f.context.window.Image = class { async decode() { throw new Error('bad image'); } };
+  const card = 'https://example.invalid/portrait.jpg';
+  const event = f.event();
+  event.data.profile = { ...profile, initialPhotoUrl: card };
+  await f.bridge.openInternalProfileMessage(event);
+  assert.equal(f.bridge.profile().mainPhotoUrl, card);
+  assert.equal(f.bridge.profile().submittedPhotos[0].imageUrl, card);
+  assert.equal(f.context.modalGallery.profilePendingPhotoIds, null);
+  f.bridge.closeInternalProfileFrame();
+});
+
 test('authorized staff object URLs render real gallery images instead of black fallback tiles', async () => {
   const f = fixture({ staff: true });
   let objectIndex = 0;
