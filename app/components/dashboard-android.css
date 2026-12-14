@@ -152,6 +152,21 @@
     html[data-android-dimmed] #dancer-dashboard .dancer-visibility-notice:not([data-inline], [data-state="blocked"], [data-state="unavailable"]) {
       background-image: var(--android-dialog) !important;
     }
+    /* These disclosures paint their summaries and expanded content separately.
+       Restore each surface without filtering status colors or controls inside. */
+    html[data-android-dimmed] #dancer-dashboard :is(#dancer-visibility-sharing, #dancer-destination-account)
+      :is(.dashboard-section > summary, .dancer-dashboard-section-icon, .venue-dashboard-section-body,
+        .info-panel, .share-link-row, .dancer-preference-master, .dashboard-account-controls) {
+      background-image: var(--android-card) !important;
+    }
+    html[data-android-dimmed] #dancer-dashboard :is(#dancer-visibility-sharing, #dancer-destination-account)
+      :is(.dancer-dashboard-section-icon, .venue-dashboard-section-toggle, .share-open-profile-button) svg {
+      filter: brightness(1.42) !important;
+    }
+    html[data-android-dimmed] #dancer-dashboard #dancer-destination-account
+      .dancer-notification-switch[aria-checked="false"] > .dancer-switch-track {
+      background-image: var(--android-button) !important;
+    }
     html[data-android-dimmed] #dancer-dashboard :is(
       #dancer-visibility-sharing > .dashboard-section,
       .dancer-analytics-toolbar, .dancer-analytics-toolbar > .dancer-analytics-period, .dancer-results-club,
@@ -172,10 +187,12 @@
       border-color: transparent !important;
       filter: brightness(2) !important;
     }
-    html[data-android-dimmed] #dancer-dashboard .dancer-results-disclosure > summary::after {
+    html[data-android-dimmed] #dancer-dashboard :is(.dancer-results-disclosure, .dashboard-account-controls) > summary::after {
       filter: contrast(0) brightness(2);
     }
     html[data-android-dimmed] #dancer-dashboard :is(
+      .customer-account-email > span, .dancer-preferences-heading > p,
+      .dancer-preference-row small, .dancer-preferences-essential,
       .dancer-profile-identity-form > label, .dancer-club-media-summary, .dancer-results-club > span:first-child,
       .dancer-analytics-audience dt, .dancer-results-shifts time, .dancer-analytics-content-copy > small, .dancer-results-info > summary,
       .dancer-analytics-metric > small:not(.positive, .negative), .dancer-results-range > span[title]
@@ -222,6 +239,7 @@
     html[data-android-dimmed] :is(
       :is(.customer-workspace-nav, .dancer-dashboard-nav, .venue-workspace-tabs, .vip-dashboard-nav, .admin-workspace-nav)
         > button:is([aria-current="page"], [aria-selected="true"]),
+      :where(#dancer-dashboard #dancer-destination-account) .dancer-notification-switch[aria-checked="true"] > .dancer-switch-track,
       .vip-dashboard-shell .vip-roster-filters button[aria-pressed="true"],
       .dashboard-shell-venue .venue-roster-filters button[aria-pressed="true"],
       .dashboard-shell-venue .venue-guest-toolbar .venue-search-form button[type="submit"],
@@ -262,6 +280,12 @@
     ):not([aria-disabled="true"], [aria-busy="true"]) {
       background-image: var(--android-control) !important;
       border-color: transparent !important;
+    }
+    html[data-android-dimmed] #dancer-dashboard :is(
+      #dancer-visibility-sharing .share-actions > :is(button, a),
+      #dancer-destination-account :is(#dancer-notifications > button, .dancer-preferences-action, .info-panel > a.secondary-action)
+    ):not(:disabled, [aria-disabled="true"], [aria-busy="true"]) {
+      background-image: var(--android-control) !important;
     }
   }
 }

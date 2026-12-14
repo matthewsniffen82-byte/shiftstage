@@ -104,6 +104,38 @@ test("dimmed Profile uses the same gray for all shortcuts, media actions and edi
   assert.match(sheet.toString(), /\.dancer-workspace-card:not\(\.dancer-workspace-media\)/);
 });
 
+test("dimmed Visibility & sharing and Account restore nested surfaces and secondary actions", () => {
+  const panels = dancerRule(".dashboard-section > summary");
+  assert.ok(panels.selector.includes(":is(#dancer-visibility-sharing, #dancer-destination-account)"));
+  for (const selector of [".dancer-dashboard-section-icon", ".venue-dashboard-section-body", ".info-panel",
+    ".share-link-row", ".dancer-preference-master", ".dashboard-account-controls"]) {
+    assert.ok(panels.selector.includes(selector), selector);
+  }
+  assert.equal(important(panels, "background-image"), "var(--android-card)");
+  assert.ok(!panels.nodes.some(node => node.prop === "filter"));
+
+  const actions = dancerRule("#dancer-visibility-sharing .share-actions");
+  assert.equal(actions.parent.params, "dancr-actions");
+  assert.equal(important(actions, "background-image"), "var(--android-control)");
+  for (const selector of ["#dancer-notifications > button", ".dancer-preferences-action", ".info-panel > a.secondary-action",
+    ':not(:disabled, [aria-disabled="true"], [aria-busy="true"])']) {
+    assert.ok(actions.selector.includes(selector), selector);
+  }
+});
+
+test("dimmed Account keeps switch labels separate from the active and inactive tracks", () => {
+  const labels = dancerRule(".dancer-preference-row small");
+  assert.ok(labels.selector.includes(".dancer-preferences-essential"));
+  assert.equal(important(labels, "color"), "var(--dash-secondary)");
+  const track = checked => dancerRule(`.dancer-notification-switch[aria-checked="${checked}"] > .dancer-switch-track`);
+  assert.equal(important(track(false), "background-image"), "var(--android-button)");
+  const on = track(true);
+  const face = on.nodes.find(node => node.selector === "&::before");
+  assert.equal(important(face, "background"), "var(--android-brand)");
+  assert.equal(important(face, "filter"), "brightness(2)");
+  assert.ok(!on.nodes.some(node => node.prop === "filter"));
+});
+
 test("dimmed Results highlights just the selected date range and keeps data cards neutral", () => {
   const period = ".dancer-analytics-toolbar > .dancer-analytics-period > button";
   const active = dancerRule(period + '[aria-pressed="true"]::before');
