@@ -59,6 +59,7 @@ test('off-shift portraits keep the avatar beside the name and activity below the
   assert.equal(copy.some(node => node.props?.['data-profile-metric']), false);
   const person = copy.find(node => node.props?.className === 'profile-titlebar-person');
   assert.equal(walk(person).filter(node => node.props?.['data-dancer-avatar'] === '').length, 1);
+  assert.ok(walk(person).some(node => node.props?.className === 'profile-titlebar-city'));
   assert.equal(copy.filter(node => node.type === 'DancerProfileActions').length, 1);
   assert.equal(copy.filter(node => node.props?.['data-dancer-avatar'] === '').length, 1);
   assert.equal(content.filter(node => node.type === 'DancerProfileActions').length, 1);
@@ -73,6 +74,10 @@ test('working profiles place the single cropped avatar inside the live label and
     const nodes = walk(tree);
     const avatars = nodes.filter(node => node.props?.['data-dancer-avatar'] === '');
     const badge = nodes.find(node => node.props?.className === 'profile-live-state');
+    const shiftCard = nodes.find(node => node.props?.className?.includes('profile-shift-card'));
+    assert.deepEqual(walk(shiftCard).filter(node => ['profile-live-state', 'profile-working-copy', 'profile-titlebar-city'].includes(node.props?.className))
+      .map(node => node.props.className), ['profile-live-state', 'profile-working-copy', 'profile-titlebar-city']);
+    assert.equal(nodes.filter(node => node.props?.className === 'profile-titlebar-city').length, 1);
     assert.equal(avatars.length, 1);
     assert.equal(badge.props.children[0], avatars[0]);
     assert.equal(badge.props.children[1], 'Working now');

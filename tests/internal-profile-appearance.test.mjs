@@ -160,6 +160,9 @@ for (const audience of ['customer dashboard', 'club dashboard', 'internal roster
   const avatars = nodes.filter(node => node.props.className === 'profile-titlebar-avatar has-photo');
   assert.equal(avatars.length, 1);
   assert.equal(nodes.find(node => node.props.className === 'profile-live-state').props.children[0], avatars[0]);
+    const shift = pendingNodes(nodes.find(node => node.props.className === 'profile-shift-card'));
+    assert.deepEqual(shift.filter(node => ['profile-live-state', 'profile-working-copy', 'profile-titlebar-city'].includes(node.props.className))
+      .map(node => node.props.className), ['profile-live-state', 'profile-working-copy', 'profile-titlebar-city']);
   assert.equal(portrait.props.fetchPriority, 'high');
   const initial = JSON.stringify(opening(pending));
   assert.equal(pending.props['aria-busy'], true);

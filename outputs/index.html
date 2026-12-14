@@ -44120,7 +44120,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       if (photo) document.body.style.setProperty("--profile-opening-photo", `url('${safeCssUrl(photo)}')`);
       openProfileModal(profileId);
       setVipCardPending(true, card.summary);
-      // Show the authorized roster's city with the name. A request without
+      // Show the authorized roster's city. A request without
       // roster details must never flash the viewer's default city.
       const city = typeof card.city === "string" && card.city.trim();
       if (city) modalCity.textContent = city;
@@ -44678,7 +44678,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         if (shift && (shift.style.visibility === "hidden" || previous.scheduled !== profile.scheduled || previous.venue !== profile.venue)) {
           shift.outerHTML = shiftsMarkup(profile, shiftStatus(profile), { city: profile.city });
           const portraitCopy = modal?.querySelector(".profile-portrait-copy");
-          if (portraitCopy) syncProfilePortraitAvatar(portraitCopy);
+          if (portraitCopy) syncProfilePortraitIdentity(portraitCopy);
         } else if (profile.scheduled) {
           const destination = shift?.querySelector("[data-open-venue]");
           if (destination) destination.dataset.openVenue = profile.venueSlug || profile.venue;
@@ -57728,13 +57728,18 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       }
     }
 
-    // The avatar carries the selected crop and can finish loading after the shift changes.
-    // Keep that same node and let the live label announce the status once.
-    function syncProfilePortraitAvatar(portraitCopy) {
-      const badge = portraitCopy.querySelector(":scope > .schedule-live")?.querySelector(".profile-schedule-primary");
+    // Reuse both nodes across shift replacements, including the cropped avatar
+    // and the city line that can be filled in after a VIP profile opens.
+    function syncProfilePortraitIdentity(portraitCopy) {
+      const liveShift = portraitCopy.querySelector(":scope > .schedule-live");
+      const badge = liveShift?.querySelector(".profile-schedule-primary");
       const host = badge || portraitCopy.querySelector(".profile-portrait-person");
       if (host && modalProfileAvatar.parentElement !== host) host.prepend(modalProfileAvatar);
       modalProfileAvatar.ariaHidden = badge ? "true" : null;
+
+      const cityLine = modalCity.parentElement;
+      const cityHost = liveShift || portraitCopy.querySelector(".modal-identity");
+      if (cityHost && cityLine.parentElement !== cityHost) cityHost.append(cityLine);
     }
 
     function syncProfilePortraitDetails() {
@@ -57768,7 +57773,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         portraitCopy.querySelector(`:scope > ${selector}`)?.remove();
         portraitCopy.append(next);
       }
-      syncProfilePortraitAvatar(portraitCopy);
+      syncProfilePortraitIdentity(portraitCopy);
       const requestStatus = portraitCopy.querySelector(":scope > .internal-profile-request")?.querySelector(".internal-profile-request-status");
       if (requestStatus) {
         profileModal.querySelector(":scope > .internal-profile-request-status")?.remove();

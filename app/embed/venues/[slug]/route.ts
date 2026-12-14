@@ -76,15 +76,18 @@ export async function GET(request: Request, context: { params: Promise<{ slug: s
           <div class="profile-portrait-info"><div class="profile-portrait-copy">
             <div class="profile-titlebar-person">
               <span id="venue-profile-avatar" class="profile-titlebar-avatar has-photo" data-working-now="true" aria-hidden="true"><img id="venue-profile-avatar-photo" fetchpriority="high" loading="eager" alt=""></span>
-              <div class="profile-titlebar-identity"><h1 id="venue-profile-name"></h1><span id="venue-profile-city" class="profile-titlebar-city"></span></div>
+              <div class="profile-titlebar-identity"><h1 id="venue-profile-name"></h1></div>
             </div>
-            <div class="profile-shift-card"><div class="profile-working-destination">
-              <span class="profile-live-state">Working now</span>
-              <span class="profile-working-copy">
-                <svg class="profile-venue-pin" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s7-6.1 7-12A7 7 0 1 0 5 9c0 5.9 7 12 7 12Z"/><circle cx="12" cy="9" r="2.4"/></svg>
-                <strong id="venue-profile-club"></strong>
-              </span>
-            </div></div>
+            <div class="profile-shift-card">
+              <div class="profile-working-destination">
+                <span class="profile-live-state">Working now</span>
+                <span class="profile-working-copy">
+                  <svg class="profile-venue-pin" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s7-6.1 7-12A7 7 0 1 0 5 9c0 5.9 7 12 7 12Z"/><circle cx="12" cy="9" r="2.4"/></svg>
+                  <strong id="venue-profile-club"></strong>
+                </span>
+              </div>
+              <div class="profile-titlebar-context"><span id="venue-profile-city" class="profile-titlebar-city"></span></div>
+            </div>
             <div id="venue-profile-deal" class="profile-tonight-deal" hidden>
               <button id="venue-profile-entry" class="club-deal-profile-action club-deal-active-action free-entry-cta" type="button">
                 <span id="venue-profile-entry-label" class="free-entry-label">Free Entry</span>

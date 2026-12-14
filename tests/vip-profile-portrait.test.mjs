@@ -4,7 +4,7 @@ import test from 'node:test';
 import vm from 'node:vm';
 
 const source = readFileSync('src/live-shell/app/13-open-profile-modal.js', 'utf8');
-const mount = source.match(/    function syncProfilePortrait(?:Avatar|Details)\([^]*?\n    \}/g).join('\n');
+const mount = source.match(/    function syncProfilePortrait(?:Identity|Details)\([^]*?\n    \}/g).join('\n');
 
 class Element {
   constructor(className = '') { this.className = className; this.children = []; this.dataset = {}; }
@@ -28,6 +28,10 @@ function fixture() {
   const profileModal = new Element('profile-modal');
   profileModal.dataset.profileLayout = 'portrait-details';
   const identity = new Element('modal-identity');
+  const cityLine = new Element('profile-modal-context');
+  const modalCity = new Element('pill');
+  cityLine.append(modalCity);
+  identity.append(cityLine);
   const modalProfileAvatar = new Element('profile-modal-avatar');
   const modalBody = new Element('modal-body');
   const modalProfileMetrics = new Element('profile-modal-header-metrics');
@@ -37,7 +41,7 @@ function fixture() {
   request.onClick = () => 'add to VIP queue';
   modalProfileMetrics.append(metrics); modalBody.append(shift, request);
   profileModal.append(identity, modalProfileAvatar, modalProfileMetrics, modalBody);
-  const context = { profileModal, modalProfileAvatar, modalProfileMetrics, modalBody, document: { createElement: () => new Element() } };
+  const context = { profileModal, modalCity, modalProfileAvatar, modalProfileMetrics, modalBody, document: { createElement: () => new Element() } };
   vm.runInNewContext(mount, context);
   return { ...context, identity, metrics, shift, request, sync: context.syncProfilePortraitDetails };
 }
@@ -61,18 +65,23 @@ test('guest profiles, VIP, staff, table and private previews share the portrait 
   }
 });
 
-test('one avatar moves between the live pill and name on shift changes without resetting the request', () => {
+test('live shifts put the avatar in the pill and the city below the club without resetting the request', () => {
   const f = fixture();
+  const cityLine = f.modalCity.parentElement;
   f.sync();
   const person = f.profileModal.querySelector('.profile-portrait-person');
   assert.equal(person.firstElementChild, f.modalProfileAvatar);
+  assert.equal(cityLine.parentElement, f.identity);
   for (let update = 0; update < 2; update++) {
     const shift = new Element('profile-shift-card schedule-live');
     const badge = new Element('profile-schedule-primary');
-    shift.append(badge);
+    const club = new Element('schedule-stack');
+    shift.append(badge, club);
     f.modalBody.append(shift);
     f.sync();
     assert.equal(person.firstElementChild, f.identity);
+    assert.equal(f.identity.querySelector('.profile-modal-context'), null);
+    assert.deepEqual(shift.children, [badge, club, cityLine]);
     assert.equal(badge.firstElementChild, f.modalProfileAvatar);
     assert.equal(f.modalProfileAvatar.ariaHidden, 'true');
     assert.equal(f.profileModal.querySelector('.profile-tonight-deal'), f.request);
@@ -82,6 +91,7 @@ test('one avatar moves between the live pill and name on shift changes without r
   assert.equal(person.firstElementChild, f.modalProfileAvatar);
   assert.equal(f.modalProfileAvatar.ariaHidden, null);
   assert.equal(person.children[1], f.identity);
+  assert.equal(cityLine.parentElement, f.identity);
 });
 
 test('staff context and table actions stay with the identity and bottom analytics across refreshes', () => {

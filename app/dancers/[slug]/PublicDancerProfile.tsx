@@ -134,6 +134,17 @@ export default function PublicDancerProfile({ profile, tvVideos, activeDeals = [
       {activeShift ? <span aria-hidden="true" data-working-now-indicator="">NOW</span> : null}
     </span>
   );
+  const cityLine = (
+    <div className="profile-titlebar-context">
+      {directionsHref ? (
+        <a className="profile-titlebar-city" href={directionsHref} target="_blank" rel="noopener noreferrer"
+          aria-label={`Directions to ${activeShift?.venueName || profile.venueName}`}>
+          <VenuePinIcon />
+          {profile.city}
+        </a>
+      ) : <span className="profile-titlebar-city">{embedded ? <VenuePinIcon /> : null}{profile.city}</span>}
+    </div>
+  );
   const profileIdentity = (
     <div className="profile-titlebar-person">
       {!activeShift && profileAvatar}
@@ -142,15 +153,7 @@ export default function PublicDancerProfile({ profile, tvVideos, activeDeals = [
           <h1>{profile.stageName}</h1>
           <DancerIdentityBadge verified={profile.identityVerified} />
         </div>
-        <div className="profile-titlebar-context">
-          {directionsHref ? (
-            <a className="profile-titlebar-city" href={directionsHref} target="_blank" rel="noopener noreferrer"
-              aria-label={`Directions to ${activeShift?.venueName || profile.venueName}`}>
-              <VenuePinIcon />
-              {profile.city}
-            </a>
-          ) : <span className="profile-titlebar-city">{embedded ? <VenuePinIcon /> : null}{profile.city}</span>}
-        </div>
+        {!activeShift && cityLine}
       </div>
     </div>
   );
@@ -176,6 +179,7 @@ export default function PublicDancerProfile({ profile, tvVideos, activeDeals = [
           <span aria-hidden="true" className="profile-working-cue">›</span>
         </Link>
       </div>
+      {cityLine}
     </div>
   ) : (
     <div className="profile-shift-card profile-schedule-empty is-empty has-working-alert" aria-label="Schedule status">
