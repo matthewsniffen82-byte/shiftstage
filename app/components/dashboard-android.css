@@ -394,6 +394,23 @@
       background-image: var(--android-control) !important;
       border-color: transparent !important;
     }
+    /* Samsung darkens the thin View all / Show less edge against black.
+       Restore its white component at the original opacity, leaving the
+       center transparent and the keyboard focus outline independent. */
+    html[data-android-dimmed] #dancer-dashboard .dancer-setup-media-actions
+      > .dancer-setup-view-all:enabled:not([aria-disabled="true"], [aria-busy="true"]) {
+      position: relative;
+      border-color: transparent !important;
+      &::before {
+        content: "";
+        position: absolute;
+        inset: -1px;
+        border: 1px solid var(--dancr-action-outline);
+        border-radius: inherit;
+        filter: contrast(0) brightness(2);
+        pointer-events: none;
+      }
+    }
     html[data-android-dimmed] #dancer-dashboard :is(
       #dancer-visibility-sharing .share-actions > :is(button, a),
       .shift-checkin-card.ready > button,

@@ -162,11 +162,27 @@ test("dimmed Profile uses the same gray for all shortcuts, media actions and edi
   const shortcuts = dancerRule(".dancer-profile-shortcuts > a");
   assert.equal(shortcuts.parent.params, "dancr-actions");
   assert.ok(shortcuts.selector.includes(".dancer-setup-media-actions > .dancer-media-slot-add:enabled"));
-  assert.doesNotMatch(sheet.toString(), /dancer-profile-public-link|dancer-setup-view-all/);
+  assert.doesNotMatch(sheet.toString(), /dancer-profile-public-link/);
+  assert.doesNotMatch(shortcuts.selector, /dancer-setup-view-all/);
   const editor = dancerRule(".dancer-media-club-picker");
   assert.ok(editor.selector.includes(".dancer-media-identity-controls"));
   for (const rule of [shortcuts, editor]) assert.equal(important(rule, "background-image"), "var(--android-control)");
   assert.match(sheet.toString(), /\.dancer-workspace-card:not\(\.dancer-workspace-media\)/);
+});
+
+test("View all and Show less restore only the outline on dimmed Android media strips", () => {
+  const toggle = dancerRule(".dancer-setup-view-all");
+  assert.equal(toggle.parent.params, "dancr-actions");
+  assert.match(toggle.selector, /\.dancer-setup-media-actions\s+> \.dancer-setup-view-all:enabled/);
+  assert.doesNotMatch(toggle.selector, /aria-expanded/);
+  assert.equal(important(toggle, "border-color"), "transparent");
+  const edge = toggle.nodes.find(node => node.selector === "&::before");
+  const paint = Object.fromEntries(edge.nodes.map(node => [node.prop, node.value]));
+  assert.equal(paint.border, "1px solid var(--dancr-action-outline)");
+  assert.equal(paint.filter, "contrast(0) brightness(2)");
+  assert.equal(paint["pointer-events"], "none");
+  assert.doesNotMatch(toggle.toString(), /(?:background[\w-]*|outline)\s*:/);
+  assert.ok(!toggle.nodes.some(node => node.prop === "filter"));
 });
 
 test("dimmed Visibility & sharing and Account restore nested surfaces and secondary actions", () => {
