@@ -42204,15 +42204,13 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
 
     <section class="page-panel" id="authPage" aria-hidden="true">
       <div class="page-inner">
+        <div class="page-head">
+          <button class="dancr-home-back" id="authClose" type="button">
+            <span aria-hidden="true">‹</span> Back to MyDancr
+          </button>
+          <h2 id="authPageTitle">Sign in</h2>
+        </div>
         <div class="auth-card auth-choice-card">
-          <div class="page-head">
-            <button class="dancr-home-back" id="authClose" type="button">
-              <span aria-hidden="true">‹</span> Back to MyDancr
-            </button>
-            <div>
-              <h2 id="authPageTitle">Sign in</h2>
-            </div>
-          </div>
           <div class="auth-entry-tabs" role="tablist" aria-label="Account access">
             <button class="auth-entry-tab active" id="authSignInTab" type="button" role="tab" aria-selected="true">Sign in</button>
             <button class="auth-entry-tab" id="authCreateTab" type="button" role="tab" aria-selected="false">Create account</button>
@@ -42265,13 +42263,13 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
             <div class="field">
               <label for="customerPassword">Password</label>
               <div class="password-wrap">
-                <input id="customerPassword" type="password" autocomplete="current-password" placeholder="Enter password" aria-describedby="customerPasswordRequirements" required>
+                <input id="customerPassword" type="password" autocomplete="current-password" placeholder="Enter password" required>
                 <button class="password-toggle" type="button" data-password-toggle="customerPassword" aria-label="Show password" aria-pressed="false">
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"></path><circle cx="12" cy="12" r="3"></circle></svg>
                 </button>
               </div>
             </div>
-            <ul class="field-note" id="customerPasswordRequirements" data-password-requirements="customerPassword" aria-label="Password requirements" style="margin:0;padding-left:20px;line-height:1.6">
+            <ul class="field-note" id="customerPasswordRequirements" data-password-requirements="customerPassword" aria-label="Password requirements" style="margin:0;padding-left:20px;line-height:1.6" hidden>
               <li>6+ characters</li>
               <li>1 uppercase letter</li>
               <li>1 number</li>
@@ -42309,7 +42307,6 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
             <div class="auth-help-row" id="customerSignupHint" hidden>
               <span>New to MyDancr? <button class="forgot-password-link" id="customerCreateAccountFromSignIn" type="button">Create an account</button></span>
             </div>
-            <a class="auth-vip-entry" id="vipSignInLink" href="/vip">VIP sign in</a>
           </form>
           <form class="auth-form" id="venueLoginForm" data-auth-view="venue" novalidate hidden>
             <div class="venue-auth-mode-copy">
@@ -42632,6 +42629,10 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
             </div>
           </section>
         </div>
+        <nav class="auth-access-links" aria-label="Other sign-in options">
+          <a class="auth-vip-entry" id="vipSignInLink" href="/vip">VIP sign in</a>
+          <a class="auth-admin-entry" id="platformAdminAuthLink" href="/admin" aria-label="Open Platform admin sign in or signup">Platform admin</a>
+        </nav>
       </div>
     </section>
 
@@ -59108,11 +59109,16 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       const passwordInput = document.getElementById("customerPassword");
       if (passwordInput) {
         passwordInput.autocomplete = isSignup ? "new-password" : "current-password";
-        if (isSignup) passwordInput.setAttribute("minlength", "6");
-        else passwordInput.removeAttribute("minlength");
+        if (isSignup) {
+          passwordInput.setAttribute("minlength", "6");
+          passwordInput.setAttribute("aria-describedby", "customerPasswordRequirements");
+        } else {
+          passwordInput.removeAttribute("minlength");
+          passwordInput.removeAttribute("aria-describedby");
+        }
       }
       const passwordRequirements = document.getElementById("customerPasswordRequirements");
-      if (passwordRequirements) passwordRequirements.hidden = false;
+      if (passwordRequirements) passwordRequirements.hidden = !isSignup;
       updatePasswordRequirements();
       const confirmField = document.getElementById("customerConfirmPasswordField");
       const confirmInput = document.getElementById("customerConfirmPassword");

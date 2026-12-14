@@ -2,12 +2,12 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 
-const [adminRoute, operationsRoute, adminClient, liveApp, homeRoute] = await Promise.all([
+const [adminRoute, operationsRoute, adminClient, liveApp, authStyles] = await Promise.all([
   readFile(new URL("../app/admin/page.tsx", import.meta.url), "utf8"),
   readFile(new URL("../app/admin/operations/page.tsx", import.meta.url), "utf8"),
   readFile(new URL("../app/admin/AdminClient.tsx", import.meta.url), "utf8"),
   readFile(new URL("../outputs/index.html", import.meta.url), "utf8"),
-  readFile(new URL("../app/route.ts", import.meta.url), "utf8"),
+  readFile(new URL("../public/dancr-auth.v1.css", import.meta.url), "utf8"),
 ]);
 
 test("/admin opens the routed production admin workspace", () => {
@@ -76,15 +76,14 @@ test("admin login inputs prevent iPhone focus zoom without disabling user zoom",
   assert.doesNotMatch(`${adminClient}\n${liveApp}`, /maximum-scale\s*=\s*1|user-scalable\s*=\s*no/);
 });
 
-test("Login / Join visibly links to separate platform admin access", () => {
-  assert.match(
-    homeRoute,
-    /id=\"platformAdminAuthLink\" href=\"\/admin\" aria-label=\"Open Platform admin sign in or signup\"/,
-  );
-  assert.match(homeRoute, /aria-label="Open Platform admin sign in or signup">Platform admin<\/a>/);
-  assert.match(homeRoute, /#authPage\.venue-request-succeeded \.auth-admin-entry\{display:none\}/);
-  assert.match(
-    homeRoute,
-    /const withAdminAuthEntry = \w+\.replace\([\s\S]*?passwordRecoveryCard[\s\S]*?ADMIN_AUTH_ENTRY_HTML/,
-  );
+test("public sign-in groups VIP and platform admin access below the form card", () => {
+  const auth = liveApp.slice(liveApp.indexOf('id="authPage"'), liveApp.indexOf('id="dancerSignupPage"'));
+  assert.match(auth, /id="authClose"[\s\S]*?id="authPageTitle">Sign in<\/h2>\s*<\/div>\s*<div class="auth-card auth-choice-card">/);
+  const links = auth.match(/<\/div>\s*<nav class="auth-access-links"[^>]*>([\s\S]*?)<\/nav>/)?.[1];
+  assert.ok(links);
+  assert.match(links, /id="vipSignInLink" href="\/vip">VIP sign in<\/a>/);
+  assert.match(links, /id="platformAdminAuthLink" href="\/admin" aria-label="Open Platform admin sign in or signup">Platform admin<\/a>/);
+  assert.doesNotMatch(auth.match(/<form[^>]*id="authForm"[\s\S]*?<\/form>/)[0], /vipSignInLink|platformAdminAuthLink/);
+  assert.match(authStyles, /#authPage > \.page-inner \{[^}]*gap: var\(--dancr-content-gap\)/);
+  assert.match(authStyles, /#authPage\.venue-request-succeeded \.auth-access-links \{ display: none !important;/);
 });

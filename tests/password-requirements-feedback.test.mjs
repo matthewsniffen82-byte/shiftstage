@@ -53,7 +53,7 @@ function liveFixture(prefilled = {}) {
     result: id => lists.find(list => list.dataset.passwordRequirements === id).items.map(item => item.met()) };
 }
 
-test('every primary homepage account password has a linked four-rule live checklist', () => {
+test('homepage password checklists match the four rules and public sign-in starts without guidance', () => {
   assert.deepEqual(checklists.map(list => list.input).sort(), [...inputs].sort());
   const primary = [...shell.matchAll(/<input\b[^>]*type="password"[^>]*>/g)].map(match => match[0])
     .filter(input => !/autocomplete="one-time-code"|id="[^"]*[Cc]onfirm/.test(input));
@@ -61,13 +61,41 @@ test('every primary homepage account password has a linked four-rule live checkl
   for (const list of checklists) {
     assert.equal(list.labels.length, policy.PASSWORD_REQUIREMENTS.length);
     assert.deepEqual(list.labels, [...policy.PASSWORD_REQUIREMENTS]);
-    assert.ok(primary.some(input => input.includes('id="' + list.input + '"') && input.includes('aria-describedby="' + list.id + '"')));
+    const input = primary.find(input => input.includes('id="' + list.input + '"'));
+    assert.ok(input);
+    assert.equal(input.includes('aria-describedby="' + list.id + '"'), list.input !== 'customerPassword');
   }
-  assert.doesNotMatch(shell.match(/<ul[^>]*id="customerPasswordRequirements"[^>]*>/)[0], /\bhidden\b/);
-  assert.match(functionSource(authFile, 'setCustomerAuthMode'), /passwordRequirements.hidden = false/);
+  assert.match(shell.match(/<ul[^>]*id="customerPasswordRequirements"[^>]*>/)[0], /\bhidden\b/);
   const css = read('src/live-shell/styles/base-styles-04-auth-role-grid.css');
   assert.match(css, /\[data-password-requirements\] li.is-met\s*\{\s*color: #4ade80/);
   assert.match(css, /\[data-password-requirements\] li.is-met::marker/);
+});
+
+test('switching to guest signup and back toggles password guidance and recovery links', () => {
+  const { context, fields } = liveFixture();
+  const input = fields.get('customerPassword');
+  const attributes = new Map();
+  input.setAttribute = (key, value) => attributes.set(key, value);
+  input.removeAttribute = key => attributes.delete(key);
+  context.document.querySelector = () => null;
+  context.document.getElementById = id => {
+    if (!fields.has(id)) fields.set(id, { closest: () => null });
+    return fields.get(id);
+  };
+  context.confirmationResendTimers = new Map();
+  context.stopConfirmationResendCooldown = () => {};
+  vm.runInContext(functionSource(authFile, 'setCustomerAuthMode'), context);
+  for (const mode of ['login', 'signup', 'login']) {
+    context.setCustomerAuthMode(mode);
+    const signup = mode === 'signup';
+    assert.equal(fields.get('customerPasswordRequirements').hidden, !signup);
+    assert.equal(attributes.get('aria-describedby'), signup ? 'customerPasswordRequirements' : undefined);
+    assert.equal(attributes.get('minlength'), signup ? '6' : undefined);
+    assert.equal(input.autocomplete, signup ? 'new-password' : 'current-password');
+    for (const id of ['customerForgotPasswordBtn', 'customerForgotLoginBtn', 'vipSignInLink']) {
+      assert.equal(fields.get(id).hidden, signup, id);
+    }
+  }
 });
 
 for (const id of inputs) test(id + ' highlights fulfilled rules and clears them again without affecting other fields', () => {

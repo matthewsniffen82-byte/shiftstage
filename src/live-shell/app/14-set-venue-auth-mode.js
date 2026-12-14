@@ -400,11 +400,16 @@
       const passwordInput = document.getElementById("customerPassword");
       if (passwordInput) {
         passwordInput.autocomplete = isSignup ? "new-password" : "current-password";
-        if (isSignup) passwordInput.setAttribute("minlength", "6");
-        else passwordInput.removeAttribute("minlength");
+        if (isSignup) {
+          passwordInput.setAttribute("minlength", "6");
+          passwordInput.setAttribute("aria-describedby", "customerPasswordRequirements");
+        } else {
+          passwordInput.removeAttribute("minlength");
+          passwordInput.removeAttribute("aria-describedby");
+        }
       }
       const passwordRequirements = document.getElementById("customerPasswordRequirements");
-      if (passwordRequirements) passwordRequirements.hidden = false;
+      if (passwordRequirements) passwordRequirements.hidden = !isSignup;
       updatePasswordRequirements();
       const confirmField = document.getElementById("customerConfirmPasswordField");
       const confirmInput = document.getElementById("customerConfirmPassword");

@@ -19,15 +19,6 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
-const ADMIN_AUTH_ENTRY_STYLES = `<style>
-#authPage .auth-admin-entry{justify-self:center;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 8px;color:#aeb0bc;font-size:12px;font-weight:500;text-decoration:none;border:0;border-radius:8px;background:transparent;box-shadow:none}
-#authPage .auth-admin-entry:hover{color:#fff;text-decoration:underline;text-underline-offset:3px}
-#authPage .auth-admin-entry:focus-visible{outline:2px solid #c4b5fd;outline-offset:3px}
-#authPage.venue-request-succeeded .auth-admin-entry{display:none}
-</style>`;
-
-const ADMIN_AUTH_ENTRY_HTML = `<a class="auth-admin-entry" id="platformAdminAuthLink" href="/admin" aria-label="Open Platform admin sign in or signup">Platform admin</a>`;
-
 let productionShell: ReturnType<typeof renderLiveShell> | undefined;
 
 export async function GET() {
@@ -62,17 +53,13 @@ async function renderLiveShell() {
   const withBase = withCompactStyles.replace("<head>", `<head><base href="/outputs/">${activeEditProfileMarker}`);
   const withLiveProfileAssets = withBase.replace(
     "</head>",
-    `<link rel="stylesheet" href="/mobile-social-strip.css?v=4"><link rel="stylesheet" href="/third-party-social-link-warning.css?v=3"><link rel="stylesheet" href="/profile-video-scroll-controls.css?v=4"><script src="/profile-video-progress-line.js?v=1" defer></script><script src="/video-sound-preference.js?v=2" defer></script><script src="/video-autoplay-recovery.js?v=5" defer></script><script src="/third-party-social-link-warning.js?v=1" defer></script>${ADMIN_AUTH_ENTRY_STYLES}</head>`,
+    `<link rel="stylesheet" href="/mobile-social-strip.css?v=4"><link rel="stylesheet" href="/third-party-social-link-warning.css?v=3"><link rel="stylesheet" href="/profile-video-scroll-controls.css?v=4"><script src="/profile-video-progress-line.js?v=1" defer></script><script src="/video-sound-preference.js?v=2" defer></script><script src="/video-autoplay-recovery.js?v=5" defer></script><script src="/third-party-social-link-warning.js?v=1" defer></script></head>`,
   );
   const withPushInvitations = withLiveProfileAssets.replace("</head>", `<link rel="stylesheet" href="/mydancr-push-invitations.css"><script defer src="/mydancr-push-invitations.js" data-device-module="${versionedStaticAssetUrl("/mydancr-push-device.js")}"></script></head>`);
-  const withAdminAuthEntry = withPushInvitations.replace(
-    '<section class="recovery-popover" id="passwordRecoveryCard"',
-    `${ADMIN_AUTH_ENTRY_HTML}<section class="recovery-popover" id="passwordRecoveryCard"`,
-  );
   const release = process.env.VERCEL_GIT_COMMIT_SHA || '';
   const withPerformance = process.env.NODE_ENV === 'production' && /^[a-f0-9]{40}$/.test(release)
-    ? withAdminAuthEntry.replace('</head>', `<script defer src="/mydancr-performance.js" data-release="${release}"></script></head>`)
-    : withAdminAuthEntry;
+    ? withPushInvitations.replace('</head>', `<script defer src="/mydancr-performance.js" data-release="${release}"></script></head>`)
+    : withPushInvitations;
   const withVersionedAssets = versionStaticAssetReferences(withPerformance);
   const shellRelease = createHash("sha256").update(withVersionedAssets).digest("hex");
   const withRecovery = withVersionedAssets.replace("<head>",
