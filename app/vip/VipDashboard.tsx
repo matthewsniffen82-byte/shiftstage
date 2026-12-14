@@ -40,6 +40,14 @@ function requestedProfileMember(state: VipState, requestId: string, dancerId: st
   if (visit?.venue_id === state.selectedVenueId) return visit.dancers.find(member => member.id === dancerId);
 }
 
+function vipProfileOrigin(sourceCard?: HTMLElement) {
+  // Capture viewport coordinates at tap time. A roster refresh or scroll
+  // can move the portrait before the shared viewer starts its expansion.
+  const portrait = sourceCard?.querySelector?.(".vip-avatar, .vip-library-photo, img")?.getBoundingClientRect?.();
+  const sourceRect = portrait?.width && portrait.height ? portrait : sourceCard?.getBoundingClientRect?.();
+  return sourceRect?.width && sourceRect.height ? { sourceRect } : { sourceCard };
+}
+
 export default function VipDashboard({ account, onSignOut, signingOut, accountError = "", initialVenueId = "" }: {
   account: DashboardSessionAccount; onSignOut: () => Promise<void>; signingOut: boolean; accountError?: string; initialVenueId?: string;
 }) {
@@ -300,9 +308,10 @@ export default function VipDashboard({ account, onSignOut, signingOut, accountEr
     const current = data?.dancers.find(item => item.id === dancer.id);
     const slug = current && vipProfileSlug(current);
     if (!venue || !current || !slug || disabled || readSession()?.account?.id !== account.id) return false;
+    const origin = vipProfileOrigin(sourceCard);
     prepareProfile(current);
     setProfileRequestError("");
-    setProfileSelection({ sourceCard, id: current.id, slug, stageName: current.stage_name, photoUrl: photoUrl || (current.photoUrl?.startsWith("/api/internal/") ? "" : current.photoUrl) || "",
+    setProfileSelection({ ...origin, id: current.id, slug, stageName: current.stage_name, photoUrl: photoUrl || (current.photoUrl?.startsWith("/api/internal/") ? "" : current.photoUrl) || "",
       accountId: String(account.id), venueId: venue.id,
       actions: { following: isVipFollowing(current), notificationsEnabled: current.workingAlertsEnabled === true, going: false } });
     return true;
@@ -311,8 +320,9 @@ export default function VipDashboard({ account, onSignOut, signingOut, accountEr
     if (disabled || !venue || !data || request.venue_id !== venue.id || readSession()?.account?.id !== account.id) return;
     const member = requestedProfileMember(data, request.id, dancer.id);
     if (!member) return;
+    const origin = vipProfileOrigin(sourceCard);
     setProfileRequestError("");
-    setProfileSelection({ sourceCard, id: member.id, stageName: member.stageName, photoUrl, requestId: request.id, accountId: String(account.id), venueId: venue.id });
+    setProfileSelection({ ...origin, id: member.id, stageName: member.stageName, photoUrl, requestId: request.id, accountId: String(account.id), venueId: venue.id });
   }
   function toggleProfileRequest() {
     if (!selectedProfile || selectedProfile.requestId || view === "requests" || !venue || profileRequestDisabled

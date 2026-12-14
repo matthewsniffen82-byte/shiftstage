@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import feedback from '../public/profile-action-feedback.js';
 import { dashboardHarness, guest, venues, state } from './helpers/vip-dashboard-fixture.mjs';
 import { plannerHarness } from './helpers/vip-planner-fixture.mjs';
 import { vipProfileSlug } from '../src/lib/dancr/vip-dashboard.ts';
@@ -52,6 +53,40 @@ test('VIP card intent prepares the profile and opening hands off the already dis
   ui.unmount();
 });
 
+test('VIP grid and Overview expand from the tapped portrait even if the row moves before the viewer opens', async () => {
+  const ui = harness(); await ui.settle();
+  const dialog = {
+    ownerDocument: { defaultView: { matchMedia: () => ({ matches: false }) } },
+    getBoundingClientRect: () => ({ left: 0, top: 0, right: 390, bottom: 800, width: 390, height: 800 }),
+    animate: (frames, options) => ({ frames, options }),
+  };
+  for (const view of ['plan', 'overview']) {
+    if (view === 'overview') { ui.navigate(view); await ui.settle(); }
+    const link = view === 'plan' ? ui.planner() : ui.workingFollowing();
+    const portrait = view === 'plan'
+      ? { left: 245, top: 630, right: 353, bottom: 822, width: 108, height: 192 }
+      : { left: 18, top: 300, right: 66, bottom: 360, width: 48, height: 60 };
+    let position = portrait;
+    const row = {
+      isConnected: true,
+      querySelector: () => ({ getBoundingClientRect: () => position }),
+      getBoundingClientRect: () => assert.fail('use the portrait, not the entire row'),
+    };
+    assert.equal(link.props.onOpenProfile(dancers[0], '/aria.jpg', row), true);
+    position = { ...portrait, top: -300, bottom: -100 };
+    ui.render();
+    const { sourceRect, sourceCard } = ui.profileViewer().props.loadingIdentity;
+    assert.equal(sourceRect, portrait);
+    assert.equal(sourceCard, undefined, 'a later layout read must not override the tap');
+    const animation = feedback.profileTransition(dialog, sourceRect);
+    assert.equal(animation.options.duration, 240);
+    assert.equal(animation.frames[0].translate, view === 'plan' ? '104px 326px' : '-153px -70px');
+    assert.equal(animation.frames[1].scale, '1');
+    ui.profileViewer().props.onClose(); ui.render();
+  }
+  ui.unmount();
+});
+
 test('pending request cards open from the displayed portrait and stay open through a requests refresh', async () => {
   const member = { id: dancers[0].id, stageName: 'Aria' };
   const pending = { id: 'visit', venue_id: venues[0].id, dancers: [member], status: 'pending' };
@@ -66,15 +101,18 @@ test('pending request cards open from the displayed portrait and stay open throu
   assert.equal(ui.profileViewer().props.profileId, '');
   open(pending, { id: dancers[1].id, stageName: 'Other' }); ui.render();
   assert.equal(ui.profileViewer().props.profileId, '');
-  open(pending, member, '/aria.jpg'); ui.render();
+  const bounds = { left: 20, top: 440, right: 119, bottom: 616, width: 99, height: 176 };
+  open(pending, member, '/aria.jpg', { getBoundingClientRect: () => bounds }); ui.render();
   const viewer = ui.profileViewer().props;
   assert.equal(viewer.profileId, member.id);
   assert.equal(viewer.vipVenueId, pending.venue_id);
   assert.equal(viewer.loadingIdentity.photoUrl, '/aria.jpg');
+  assert.equal(viewer.loadingIdentity.sourceRect, bounds);
   assert.equal(viewer.publicSlug, undefined);
   assert.equal(viewer.vipRequest, undefined);
   ui.event('focus'); await ui.settle();
   assert.equal(ui.profileViewer().props.profileId, member.id);
+  assert.equal(ui.profileViewer().props.loadingIdentity.sourceRect, bounds);
   ui.profileViewer().props.onClose(); ui.render();
   assert.equal(ui.profileViewer().props.profileId, '');
   ui.unmount();
@@ -91,9 +129,11 @@ test('Overview opens the confirmed visit’s dancers even when the requests list
   const visit = card.requests[0];
   card.onOpenDancer(visit, { id: dancers[1].id, stageName: 'Other' }); ui.render();
   assert.equal(ui.profileViewer().props.profileId, '');
-  card.onOpenDancer(visit, member, '/aria.jpg'); ui.render();
+  const bounds = { left: 145, top: 260, right: 244, bottom: 436, width: 99, height: 176 };
+  card.onOpenDancer(visit, member, '/aria.jpg', { querySelector: () => ({ getBoundingClientRect: () => bounds }) }); ui.render();
   assert.equal(ui.profileViewer().props.profileId, member.id);
   assert.equal(ui.profileViewer().props.loadingIdentity.photoUrl, '/aria.jpg');
+  assert.equal(ui.profileViewer().props.loadingIdentity.sourceRect, bounds);
   assert.equal(ui.profileViewer().props.vipRequest, undefined);
   ui.event('focus'); await ui.settle();
   assert.equal(ui.profileViewer().props.profileId, member.id);

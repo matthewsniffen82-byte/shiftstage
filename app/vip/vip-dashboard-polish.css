@@ -4,6 +4,11 @@ body.dancr-button-system #vip-dashboard {
   --vip-line: var(--dancr-color-border); --vip-muted: var(--dancr-color-text-muted);
   background: radial-gradient(ellipse 780px 260px at 20% 0, rgba(20, 20, 27, 0.2196), transparent), var(--dancr-color-surface-card);
 }
+/* The fullscreen profile supplies its own background as it expands. Keep the
+   tapped card visible underneath, just like the discovery grid. */
+@layer dancr-palette {
+  #vip-dashboard dialog.ir-full-profile-dialog::backdrop { background: transparent !important; }
+}
 body.dancr-button-system #vip-dashboard :is(h2, h3, p) { overflow-wrap: anywhere; letter-spacing: 0; }
 body.dancr-button-system #vip-dashboard .dashboard-identity-header h1 { letter-spacing: 0 !important; }
 body.dancr-button-system #vip-dashboard h2 { font-size: 20px; line-height: 1.3; }
