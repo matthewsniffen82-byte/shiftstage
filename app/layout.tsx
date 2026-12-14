@@ -71,6 +71,13 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           id="dancr-android-device-classes"
         />
         {children}
+        <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden="true" focusable="false">
+          <defs>
+            <filter id="auth-brand-violet" colorInterpolationFilters="sRGB">
+              <feColorMatrix type="matrix" values="0 0 0 0 .427451  0 0 0 0 .156863  0 0 0 0 1  0 0 0 1 0" />
+            </filter>
+          </defs>
+        </svg>
         <DashboardAndroidPaint />
         <GlobalMobileBottomNav />
         <script defer src={versionedStaticAssetUrl("/dancer-identity-badge.js")} />

@@ -602,3 +602,31 @@ html body.dancr-button-system :is(
 )::after {
   content: none !important;
 }
+
+/* Samsung can recolor solid fills even when photos keep their original colors.
+   Restore #6d28ff on the button face alone, leaving labels and focus rings intact. */
+@layer dancr-palette.auth {
+  html:is(.is-android, .is-samsung-browser) body.dancr-button-system :is(
+    #authPage .auth-entry-tab.active,
+    #authForm #authSubmit,
+    .account-shell .account-auth-tabs button.active,
+    button[type="submit"][data-sign-in-action]
+  ):enabled:not([aria-disabled="true"], [aria-busy="true"]) {
+    @media screen and (forced-colors: none) {
+      position: relative !important;
+      isolation: isolate !important;
+      &::before {
+        content: "" !important;
+        display: block !important;
+        position: absolute !important;
+        inset: -1px !important;
+        z-index: -1 !important;
+        border: 0 !important;
+        border-radius: inherit !important;
+        background: var(--dancr-color-brand-primary) !important;
+        filter: url("#auth-brand-violet") !important;
+        pointer-events: none !important;
+      }
+    }
+  }
+}

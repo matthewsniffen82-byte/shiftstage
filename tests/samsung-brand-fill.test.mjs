@@ -72,3 +72,43 @@ test('Android signup protects only the current step with an opaque brand violet 
   assert.deepEqual([info.width, info.height], [1, 1]);
   assert.equal(data.toString('hex'), violet + 'ff');
 });
+
+test('Android sign-in uses the same opaque brand violet on the shell and account pages', () => {
+  const tokens = readFileSync('public/dancr-brand-tokens.v1.css', 'utf8');
+  const violet = tokens.match(/--dancr-color-brand-primary:\s*#([\da-f]{6});/i)[1];
+  for (const file of ['src/live-shell/shell.html', 'app/layout.tsx']) {
+    const source = readFileSync(file, 'utf8');
+    const filter = source.match(/<filter id="auth-brand-violet"[^>]*="sRGB">\s*<feColorMatrix type="matrix" values="([^"]+)"/);
+    assert.ok(filter, file);
+    const matrix = filter[1].split(/\s+/).map(Number);
+    const paint = pixel => [0, 5, 10, 15].map(start =>
+      [...pixel, 1].reduce((sum, value, i) => sum + value * matrix[start + i], 0));
+    for (const rgb of [[0, 0, 0], [1, 1, 1], [0.13, 0, 0.6]]) {
+      const output = paint([...rgb, 1]);
+      assert.equal(Buffer.from(output.map(channel => Math.round(channel * 255))).toString('hex'), violet + 'ff', file);
+      assert.equal(paint([...rgb, 0])[3], 0, 'rounded corners stay transparent');
+    }
+  }
+});
+
+test('Android sign-in keeps its fill behind the label and inside enabled controls', () => {
+  const styles = postcss.parse(readFileSync('public/dancr-auth.v1.css', 'utf8'));
+  let face;
+  styles.walkDecls('filter', decl => {
+    if (decl.value === 'url("#auth-brand-violet")') face = decl.parent;
+  });
+  assert.equal(face.selector, '&::before');
+  assert.equal(face.parent.params, 'screen and (forced-colors: none)');
+  const control = face.parent.parent;
+  assert.match(control.selector, /^html:is\(\.is-android, \.is-samsung-browser\)/);
+  assert.match(control.selector, /#authPage \.auth-entry-tab\.active/);
+  assert.match(control.selector, /#authForm #authSubmit/);
+  assert.match(control.selector, /\.account-auth-tabs button\.active/);
+  assert.match(control.selector, /button\[type="submit"\]\[data-sign-in-action\]/);
+  assert.match(control.selector, /:enabled:not\(\[aria-disabled="true"\], \[aria-busy="true"\]\)/);
+  const important = (rule, prop) => rule.nodes.find(node => node.prop === prop && node.important)?.value;
+  assert.equal(important(face.parent, 'position'), 'relative', 'override the legacy static submit position');
+  assert.equal(important(face.parent, 'isolation'), 'isolate');
+  assert.equal(important(face, 'pointer-events'), 'none');
+  assert.equal(important(face, 'z-index'), '-1');
+});
