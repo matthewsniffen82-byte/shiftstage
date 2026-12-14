@@ -3952,8 +3952,8 @@ body.dancr-button-system :is(
   .venue-activity-section.is-working {
     margin-top: 0 !important;
     row-gap: var(--dancr-heading-gap) !important;
-    border-top: 1px solid rgb(255 255 255 / 10%) !important;
-    padding-top: calc(var(--dancr-section-gap) - var(--dancr-content-gap)) !important;
+    /* Keep the former divider's pixel in the gap above Working Now. */
+    padding-top: calc(var(--dancr-section-gap) - var(--dancr-content-gap) + 1px) !important;
   }
   .venue-activity-section .roster-participation-note {
     margin-block: 0 calc(var(--dancr-content-gap) - var(--dancr-heading-gap)) !important;
