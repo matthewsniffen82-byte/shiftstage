@@ -226,7 +226,7 @@
       if (photo) document.body.style.setProperty("--profile-opening-photo", `url('${safeCssUrl(photo)}')`);
       openProfileModal(profileId);
       setVipCardPending(true, card.summary);
-      // Show the authorized roster's city. A request without
+      // Show the authorized roster's city with the name. A request without
       // roster details must never flash the viewer's default city.
       const city = typeof card.city === "string" && card.city.trim();
       if (city) modalCity.textContent = city;
@@ -784,7 +784,7 @@
         if (shift && (shift.style.visibility === "hidden" || previous.scheduled !== profile.scheduled || previous.venue !== profile.venue)) {
           shift.outerHTML = shiftsMarkup(profile, shiftStatus(profile), { city: profile.city });
           const portraitCopy = modal?.querySelector(".profile-portrait-copy");
-          if (portraitCopy) syncProfilePortraitIdentity(portraitCopy);
+          if (portraitCopy) syncProfilePortraitAvatar(portraitCopy);
         } else if (profile.scheduled) {
           const destination = shift?.querySelector("[data-open-venue]");
           if (destination) destination.dataset.openVenue = profile.venueSlug || profile.venue;

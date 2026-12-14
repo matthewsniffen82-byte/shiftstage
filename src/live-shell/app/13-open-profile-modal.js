@@ -176,18 +176,13 @@
       }
     }
 
-    // Reuse both nodes across shift replacements, including the cropped avatar
-    // and the city line that can be filled in after a VIP profile opens.
-    function syncProfilePortraitIdentity(portraitCopy) {
-      const liveShift = portraitCopy.querySelector(":scope > .schedule-live");
-      const badge = liveShift?.querySelector(".profile-schedule-primary");
+    // The avatar carries the selected crop and can finish loading after the shift changes.
+    // Keep that same node and let the live label announce the status once.
+    function syncProfilePortraitAvatar(portraitCopy) {
+      const badge = portraitCopy.querySelector(":scope > .schedule-live")?.querySelector(".profile-schedule-primary");
       const host = badge || portraitCopy.querySelector(".profile-portrait-person");
       if (host && modalProfileAvatar.parentElement !== host) host.prepend(modalProfileAvatar);
       modalProfileAvatar.ariaHidden = badge ? "true" : null;
-
-      const cityLine = modalCity.parentElement;
-      const cityHost = liveShift || portraitCopy.querySelector(".modal-identity");
-      if (cityHost && cityLine.parentElement !== cityHost) cityHost.append(cityLine);
     }
 
     function syncProfilePortraitDetails() {
@@ -221,7 +216,7 @@
         portraitCopy.querySelector(`:scope > ${selector}`)?.remove();
         portraitCopy.append(next);
       }
-      syncProfilePortraitIdentity(portraitCopy);
+      syncProfilePortraitAvatar(portraitCopy);
       const requestStatus = portraitCopy.querySelector(":scope > .internal-profile-request")?.querySelector(".internal-profile-request-status");
       if (requestStatus) {
         profileModal.querySelector(":scope > .internal-profile-request-status")?.remove();

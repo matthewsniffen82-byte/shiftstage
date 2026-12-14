@@ -74,9 +74,8 @@ test('working profiles place the single cropped avatar inside the live label and
     const nodes = walk(tree);
     const avatars = nodes.filter(node => node.props?.['data-dancer-avatar'] === '');
     const badge = nodes.find(node => node.props?.className === 'profile-live-state');
-    const shiftCard = nodes.find(node => node.props?.className?.includes('profile-shift-card'));
-    assert.deepEqual(walk(shiftCard).filter(node => ['profile-live-state', 'profile-working-copy', 'profile-titlebar-city'].includes(node.props?.className))
-      .map(node => node.props.className), ['profile-live-state', 'profile-working-copy', 'profile-titlebar-city']);
+    const identity = nodes.find(node => node.props?.className === 'profile-titlebar-identity');
+    assert.ok(walk(identity).some(node => node.props?.className === 'profile-titlebar-city'));
     assert.equal(nodes.filter(node => node.props?.className === 'profile-titlebar-city').length, 1);
     assert.equal(avatars.length, 1);
     assert.equal(badge.props.children[0], avatars[0]);

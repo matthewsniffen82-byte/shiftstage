@@ -45,7 +45,7 @@ test('VIP inherits the public Dancer label while saved club colors also apply on
     assert.equal(decl.value, 'var(--internal-profile-accent)');
   });
   profile.walkDecls('filter', decl => {
-    if (decl.parent.selector.includes('.profile-modal-context::after')) labels.push(decl.parent.selector);
+    if (decl.parent.selector.includes('.modal-identity::before')) labels.push(decl.parent.selector);
   });
   assert.equal(labels.length, 2);
   for (const selector of labels) assert.match(selector, /body\[data-internal-profile-branded\] #profileModal/);

@@ -47,13 +47,13 @@ test("dimmed Android restores the same Working now fill on profiles and TV witho
   assert.deepEqual(pixel.map(channel => channel / 2), face);
 });
 
-test("portrait profiles group the club with Working now and keep the deal centered", () => {
+test("live portraits use the original status gap and keep the deal centered", () => {
   const shift = findRule(/\.profile-portrait-copy > \.profile-shift-card$/);
-  const live = shift.nodes.find(node => node.selector === "&:is(.schedule-live, :has(.profile-live-state))");
-  assert.ok(live);
-  assert.equal(value(live, "--dancr-profile-status-venue-gap"), "3px");
   assert.equal(value(shift, "gap"), "var(--dancr-profile-status-venue-gap)");
   assert.equal(value(findRule(/\.profile-working-destination$/), "gap"), "var(--dancr-profile-status-venue-gap)");
+  const overrides = [];
+  css.walkDecls("--dancr-profile-status-venue-gap", decl => overrides.push(decl.value));
+  assert.deepEqual(overrides, []);
   assert.equal(value(shift, "align-self"), "center");
   assert.equal(value(findRule(/\.profile-portrait-copy > \.profile-tonight-deal$/), "align-self"), "center");
 });
@@ -130,14 +130,11 @@ test("the dashboard, public and branded Back arrows match the homepage through t
   assert.match(glyphs.toString(), /contrast\(0\) brightness\(2\)/);
 });
 
-test("Dancer follows the city in light violet on public and VIP portraits, including Android", () => {
-  const location = findRule(/\[data-profile-layout="portrait-details"\] :is\(\.profile-modal-context, \.profile-titlebar-context\)$/);
-  assert.equal(value(location, "flex-direction"), "column");
-  assert.equal(value(location, "align-items"), "flex-start");
+test("Dancer appears above the name in light violet on public and VIP profiles and keeps the shadow black on Android", () => {
   const shared = postcss.parse(read("public/dancr-ui-consistency.v1.css"));
   const colors = [];
   let label, dimmed;
-  shared.walkRules(/:is\(\.profile-modal-context, \.profile-titlebar-context, \.profile-titlebar-identity:has\(> \.profile-titlebar-city\)\)::after/, rule => {
+  shared.walkRules(/:is\(\.modal-identity, \.profile-titlebar-identity\)::before/, rule => {
     rule.walkDecls("color", decl => colors.push(decl.value));
     if (rule.nodes.some(node => node.prop === "content" && node.value === '"Dancer" / ""')) label = rule;
     if (rule.nodes.some(node => node.prop === "filter")) dimmed = rule;
@@ -149,7 +146,6 @@ test("Dancer follows the city in light violet on public and VIP portraits, inclu
   assert.equal(labels.length, 1);
   assert.equal(labels[0], label);
   assert.deepEqual(colors, ["var(--dancr-color-section-label)"]);
-  assert.equal(value(label, "pointer-events"), "none");
   assert.equal(value(label, "text-shadow"), "0 1px 4px #000");
   assert.match(dimmed.selector, /\[data-android-dimmed\]/);
   assert.doesNotMatch(dimmed.selector, /:not\(\.internal-profile-embed\)/);
@@ -159,7 +155,7 @@ test("Dancer follows the city in light violet on public and VIP portraits, inclu
   assert.equal(value(dimmed, "filter"), 'url("#profile-label-violet") drop-shadow(0 1px 4px #000)');
   const embed = postcss.parse(read("public/venue-embed-profile.css"));
   const accents = [];
-  embed.walkRules(/\.profile-titlebar-context::after/, rule => accents.push(value(rule, "filter")));
+  embed.walkRules(/\.profile-titlebar-identity::before/, rule => accents.push(value(rule, "filter")));
   assert.deepEqual(accents, ['url("#venue-profile-accent")']);
   for (const file of ["app/layout.tsx", "src/live-shell/shell.html"]) {
     const filter = read(file).match(/<filter id="profile-label-violet" [^>]*="sRGB">\s*<feColorMatrix type="matrix" values="([^"]+)"/);

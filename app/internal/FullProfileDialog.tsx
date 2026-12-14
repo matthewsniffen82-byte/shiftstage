@@ -40,7 +40,6 @@ export function ClubProfileDialog({ prewarm = false, prefetchProfile, publicSlug
   const venueName = selected?.venueName || card?.venueName;
   const working = selected?.workingUntil !== undefined && !selected.summaryOnly
     ? Date.parse(selected.workingUntil || "") > Date.now() : card?.workingNow;
-  const cityLine = <span className="profile-titlebar-city">{city || "\u00a0"}</span>;
   const staff = !token && !vipVenueId && !publicSlug;
   const score = staff ? card?.performanceScore : null;
   const table = staff ? card?.tableRequest : null;
@@ -104,7 +103,7 @@ export function ClubProfileDialog({ prewarm = false, prefetchProfile, publicSlug
             {working !== true && avatar}
             <div className="profile-titlebar-identity">
               <h1>{name}</h1>
-              {working !== true && cityLine}
+              <span className="profile-titlebar-city">{city || "\u00a0"}</span>
             </div>
             {(rosterStatus || score || table) && <div className="ir-opening-context">
               {rosterStatus}
@@ -123,7 +122,6 @@ export function ClubProfileDialog({ prewarm = false, prefetchProfile, publicSlug
                 <strong>{venueName}</strong>
               </span>}
             </div>
-            {working === true && <div className="profile-titlebar-context">{cityLine}</div>}
           </div>
         </div></div>
         <dl className={customer ? "profile-activity-metrics" : "profile-activity-metrics is-internal-roster"} aria-label="Profile activity">

@@ -4,7 +4,7 @@ import test from 'node:test';
 import vm from 'node:vm';
 
 const source = readFileSync('src/live-shell/app/13-open-profile-modal.js', 'utf8');
-const mount = source.match(/    function syncProfilePortrait(?:Identity|Details)\([^]*?\n    \}/g).join('\n');
+const mount = source.match(/    function syncProfilePortrait(?:Avatar|Details)\([^]*?\n    \}/g).join('\n');
 
 class Element {
   constructor(className = '') { this.className = className; this.children = []; this.dataset = {}; }
@@ -65,7 +65,7 @@ test('guest profiles, VIP, staff, table and private previews share the portrait 
   }
 });
 
-test('live shifts put the avatar in the pill and the city below the club without resetting the request', () => {
+test('live shifts move the avatar into the pill while keeping the city with the name and the request intact', () => {
   const f = fixture();
   const cityLine = f.modalCity.parentElement;
   f.sync();
@@ -80,8 +80,8 @@ test('live shifts put the avatar in the pill and the city below the club without
     f.modalBody.append(shift);
     f.sync();
     assert.equal(person.firstElementChild, f.identity);
-    assert.equal(f.identity.querySelector('.profile-modal-context'), null);
-    assert.deepEqual(shift.children, [badge, club, cityLine]);
+    assert.equal(cityLine.parentElement, f.identity);
+    assert.deepEqual(shift.children, [badge, club]);
     assert.equal(badge.firstElementChild, f.modalProfileAvatar);
     assert.equal(f.modalProfileAvatar.ariaHidden, 'true');
     assert.equal(f.profileModal.querySelector('.profile-tonight-deal'), f.request);

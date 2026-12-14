@@ -5,7 +5,6 @@
 html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profile-shell).profile-split-layout.profile-split-layout.profile-split-layout[data-profile-layout="portrait-details"] {
   --dancr-profile-copy-gap: 12px;
   /* Adjacent floating controls are one 46px button and one gap apart. */
-  --profile-action-base: 84px;
   --profile-action-step: calc(46px + var(--dancr-action-gap));
   grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
   grid-template-rows: var(--dancr-scroll-card-height) repeat(11, auto) !important;
@@ -123,11 +122,6 @@ html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profil
   padding: 0 var(--dancr-profile-copy-inset);
   min-width: 0;
   pointer-events: auto;
-
-  /* Allow for the city and Dancer label beside the centered deal. */
-  &:has(> .profile-shift-card > :is(.profile-modal-context, .profile-titlebar-context)) {
-    --profile-action-base: 106px;
-  }
 }
 
 html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profile-shell).profile-split-layout.profile-split-layout.profile-split-layout[data-profile-layout="portrait-details"] :is(.profile-portrait-person, .profile-titlebar-person) {
@@ -211,13 +205,6 @@ html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profil
   overflow-wrap: anywhere !important;
 }
 
-html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profile-shell).profile-split-layout.profile-split-layout.profile-split-layout[data-profile-layout="portrait-details"] :is(.profile-modal-context, .profile-titlebar-context) {
-  display: flex !important;
-  flex-direction: column !important;
-  align-items: flex-start !important;
-  gap: var(--dancr-profile-name-city-gap) !important;
-}
-
 html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profile-shell).profile-split-layout.profile-split-layout.profile-split-layout[data-profile-layout="portrait-details"] :is(#modalCity, .profile-titlebar-city) {
   font-family: var(--dancr-profile-copy-font) !important;
   font-size: var(--dancr-profile-city-size) !important;
@@ -255,18 +242,6 @@ html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profil
   /* This is unboxed text over the photo, not the original rounded status card. */
   border-radius: 0 !important;
   overflow: visible !important;
-
-  &:is(.schedule-live, :has(.profile-live-state)) {
-    --dancr-profile-status-venue-gap: 3px;
-  }
-
-  /* Align the city with the club name, leaving the pin on the club row. */
-  & > :is(.profile-modal-context, .profile-titlebar-context) {
-    box-sizing: border-box !important;
-    max-width: 100% !important;
-    padding-inline-start: calc(var(--dancr-profile-icon-size) + var(--dancr-profile-icon-gap)) !important;
-    text-align: start !important;
-  }
 }
 
 html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profile-shell).profile-split-layout.profile-split-layout.profile-split-layout[data-profile-layout="portrait-details"] .profile-portrait-copy > .profile-shift-card::before,
@@ -670,11 +645,11 @@ html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profil
 }
 
 html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profile-shell).profile-split-layout.profile-split-layout.profile-split-layout[data-profile-layout="portrait-details"] .profile-actions-compact :is(.profile-action-going, .going-btn) {
-  --profile-action-bottom: calc(var(--profile-action-base) + var(--profile-action-step));
+  --profile-action-bottom: calc(84px + var(--profile-action-step));
 }
 
 html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profile-shell).profile-split-layout.profile-split-layout.profile-split-layout[data-profile-layout="portrait-details"] .profile-actions-compact > :is(.profile-action-share-slot, .profile-share-action) {
-  --profile-action-bottom: var(--profile-action-base);
+  --profile-action-bottom: 84px;
 }
 
 html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profile-shell).profile-split-layout.profile-split-layout.profile-split-layout[data-profile-layout="portrait-details"] .profile-actions-compact :is(.profile-action-share-slot, .profile-share) {
@@ -757,7 +732,7 @@ html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profil
 
 /* End the rail beside the identity, above the admission row. */
 html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profile-shell).profile-split-layout.profile-split-layout.profile-split-layout[data-profile-layout="portrait-details"] .profile-actions-compact :is(#followBtn, [data-follow-control]) {
-  --profile-action-bottom: calc(var(--profile-action-base) + 2 * var(--profile-action-step));
+  --profile-action-bottom: calc(84px + 2 * var(--profile-action-step));
 }
 
 /* VIP links have Follow and Share without a calendar between them. Anchor
