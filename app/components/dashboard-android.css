@@ -25,9 +25,31 @@
        live counts or refresh controls alongside the heading. */
     html[data-android-dimmed] :is(.dashboard-shell, .admin-shell, .vip-dashboard-shell)
       :is(.venue-icon-heading, .venue-dashboard-section-icon, .dancer-dashboard-section-icon,
-        .admin-panel-icon, .vip-calendar-mark, .dancer-nfc-next-step-icon, .nfc-symbol,
+        .admin-panel-icon, .dancer-nfc-next-step-icon, .nfc-symbol,
         .account-controls-heading, .customer-surface-heading) > svg {
       filter: url("#auth-brand-violet") !important;
+    }
+
+    /* Restore only lounge artwork. Navigation, status marks and photos keep
+       their own colors and exposure. */
+    html[data-android-dimmed] #vip-dashboard :is(.vip-identity-mark, .vip-calendar-mark,
+        .vip-next-visit .vip-section-heading, .vip-summary-card) > svg,
+    html[data-android-dimmed] #vip-dashboard :is(.vip-credentials-credential-icon, .dashboard-identity-label) {
+      filter: url("#vip-champagne") !important;
+    }
+    html[data-android-dimmed] #vip-dashboard .vip-selection-icon {
+      filter: brightness(1.42) !important;
+    }
+    html[data-android-dimmed] #vip-dashboard :is(.vip-mobile-continue, .vip-selected-summary,
+        .vip-request-count, .dashboard-account-controls, .dashboard-settings-link),
+    html[data-android-dimmed] #vip-dashboard .vip-roster-header::before {
+      background-image: var(--android-card) !important;
+    }
+    html[data-android-dimmed] #vip-dashboard :is(.vip-step-heading small, .vip-request-time small,
+        .vip-account-details dt, .vip-memberships small, .vip-roster-note, .vip-submit-area small,
+        .vip-plan-heading p, .vip-next-empty p, .vip-working-empty, .vip-clubs > p) {
+      color: rgb(255 255 255 / 76%) !important;
+      -webkit-text-fill-color: currentColor !important;
     }
 
     /* White stays legible in forced dark. Use alpha to retain the hierarchy
@@ -338,7 +360,7 @@
       .ir-staff .ir-consent-dialog .ir-consent-actions button:not(.ir-secondary),
       dialog:has([data-dashboard-messages]) nav button[aria-pressed="true"],
       :is(.dashboard-shell, .admin-shell, .vip-dashboard-shell, .pickup-inbox)
-        :is(.dashboard-primary-action, .primary-action, .account-form-primary, .vip-primary, .customer-empty-state > a,
+        :is(.dashboard-primary-action, .primary-action, .account-form-primary, .vip-primary:where(:enabled, [aria-busy="true"]), .customer-empty-state > a,
           .dancer-profile-save-action, .venue-team-invite-submit, .pickup-contact-actions a[href^="tel:"],
           .venue-ride-actions a[href^="tel:"], .dancer-media-submit[data-state="ready"]:not([data-secondary]))
     ) {
@@ -364,6 +386,14 @@
   /* Match the shared action layer so its normal gradient cannot cover
      the compensated face. View all keeps its outlined treatment. */
   @layer dancr-actions {
+    html[data-android-dimmed] #vip-dashboard :is(
+      .vip-library-heading > button, .vip-next-visit > button, .vip-empty > button,
+      .vip-request-actions > :is(a, button), .vip-pagination > button,
+      .vip-memberships button, .vip-credentials-credential-option, .vip-selected-summary > button,
+      .vip-actions > button, .vip-requests-empty > button
+    ):not(:disabled, .vip-primary, .vip-delete-button, [data-dancr-action="tertiary"], [data-dancr-action="danger"]) {
+      background-image: var(--android-glass) !important;
+    }
     /* Leave the full face to the dashboard's violet layer above. */
     html[data-android-dimmed] #venue-customers .venue-search-form button[type="submit"]:enabled {
       border: 0 !important;

@@ -408,6 +408,27 @@ test("dimmed Club dashboard keeps the correct section surfaces, icons and select
   }
 });
 
+test("the dimmed VIP lounge keeps champagne accents, charcoal controls and separate photo corrections", () => {
+  const rules = [];
+  sheet.walkRules(rule => { if (rule.selector.includes("#vip-dashboard")) rules.push(rule); });
+  const matches = (selector, prop, value) => rules.some(rule =>
+    rule.selector.includes(selector) && important(rule, prop) === value);
+  for (const selector of [".vip-identity-mark", ".vip-calendar-mark", ".vip-summary-card", ".vip-credentials-credential-icon"]) {
+    assert.ok(matches(selector, "filter", 'url("#vip-champagne")'), selector);
+  }
+  const matrix = read("app/vip/VipDashboard.tsx").match(/id="vip-champagne"[^>]*>\s*<feColorMatrix type="matrix" values="([^"]+)"/);
+  const values = matrix[1].split(/\s+/).map(Number);
+  assert.deepEqual([4, 9, 14].map(i => Math.round(values[i] * 255)), [216, 186, 122]);
+  assert.deepEqual(values.slice(15), [0, 0, 0, 1, 0]);
+  assert.ok(matches(".vip-selection-icon", "filter", "brightness(1.42)"));
+  for (const selector of [".vip-mobile-continue", ".vip-roster-header::before", ".vip-selected-summary", ".dashboard-settings-link"]) {
+    assert.ok(matches(selector, "background-image", "var(--android-card)"), selector);
+  }
+  for (const selector of [".vip-request-actions", ".vip-credentials-credential-option", ".vip-memberships button"]) {
+    assert.ok(matches(selector, "background-image", "var(--android-glass)"), selector);
+  }
+});
+
 test("all dashboard routes share the Android layer without changing native high contrast or media layout", () => {
   assert.match(read("app/layout.tsx"), /<DashboardAndroidPaint \/>/);
   assert.match(read("app/components/dashboard-surfaces.css"), /@import "\.\/dashboard-android.css"/);

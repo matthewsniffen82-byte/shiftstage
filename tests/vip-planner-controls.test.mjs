@@ -191,6 +191,46 @@ test('removing a selected photo card updates the queue, preserves visit time, an
   assert.equal(ui.nodes().find(node => node.props?.type === 'submit').props.disabled, true);
 });
 
+test('a search outside the active filter can be opened without losing the query or selection', () => {
+  const ui = plannerHarness({ draft: { ...helpers.emptyVipDraft(), selected: ['dancer-1'] } });
+  ui.filter('Selected');
+  ui.search('sapp');
+  ui.button('Show matching dancers').props.onClick();
+  ui.render();
+  assert.equal(ui.button('Working now').props['aria-pressed'], true);
+  assert.equal(ui.nodes().find(node => node.props?.type === 'search').props.value, 'sapp');
+  assert.deepEqual(ui.nodes().filter(node => node.type === 'article').map(node => node.key), ['dancer-3']);
+  assert.deepEqual(ui.props.draft.selected, ['dancer-1']);
+});
+
+test('review beside Send keeps club wall time, reflects removals and recovers an empty selection', () => {
+  const ui = plannerHarness({ draft: { selected: ['dancer-1', 'dancer-3'], date: '2027-01-15', time: '' } });
+  ui.filter('Selected');
+  const formEnd = () => ui.nodes().find(node => node.props?.className === 'vip-submit-area');
+  const review = () => ui.nodes(formEnd()).find(node => node.props?.className === 'vip-visit-review');
+  ui.details();
+  assert.equal(review(), undefined);
+  ui.nodes().find(node => node.props?.type === 'time').props.onChange({ target: { value: '00:30' } });
+  ui.render();
+  const time = ui.nodes(review()).find(node => node.type === 'time');
+  assert.equal(time.props.dateTime, '2027-01-15T00:30');
+  assert.match(time.props.children, /Jan 15, 2027.*12:30\s*AM/);
+  assert.equal(ui.nodes(review()).find(node => node.type === 'strong').props.children, ui.props.venue.name);
+  const count = () => ui.nodes(review()).find(node => node.type === 'small').props.children.join('');
+  assert.match(count(), /2 dancers/);
+  const remove = () => ui.nodes().find(node => node.props?.className === 'vip-dancer-remove').props.onClick();
+  remove(); ui.props.submitError = 'Check the date'; ui.render();
+  assert.match(count(), /1 dancer$/);
+  assert.equal(ui.nodes(formEnd()).find(node => node.props?.role === 'alert').props.children, 'Check the date');
+  remove(); ui.render();
+  assert.equal(review(), undefined);
+  assert.ok(ui.nodes(formEnd()).find(node => node.props?.type === 'submit').props.disabled);
+  ui.button('Choose dancers').props.onClick(); ui.render();
+  assert.equal(ui.focused.at(-1), 'vip-choose-dancers');
+  assert.equal(ui.props.draft.time, '00:30');
+  assert.equal(ui.button('Working now').props['aria-pressed'], true);
+});
+
 test('every dancer filter counts its matching results and updates with search, eligibility, follows and selection', () => {
   const roster=[
     {id:'aria',stage_name:'Aria',canRequest:true,working_now:true,following:true,previouslyRequested:true},

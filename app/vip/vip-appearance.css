@@ -43,6 +43,8 @@
     border-radius: 50% !important;
   }
   .vip-dashboard-shell .vip-identity-mark svg { width: 24px; height: 24px; stroke-width: 1.75; }
+  .vip-dashboard-shell .dashboard-identity-label { --dancr-color-section-label: var(--vip-champagne); }
+  .vip-dashboard-shell .vip-calendar-mark { --dancr-color-icon-feature: var(--vip-champagne); }
   .vip-dashboard-shell .dashboard-identity-label,
   .vip-dashboard-shell .vip-next-visit .vip-section-heading > svg,
   .vip-dashboard-shell .vip-calendar-mark { color: var(--vip-champagne) !important; }
@@ -52,7 +54,7 @@
   .vip-dashboard-shell .vip-overview-content { gap: 20px !important; align-items: start; }
   .vip-dashboard-shell .vip-overview-visit { gap: 16px !important; }
   .vip-dashboard-shell .vip-next-visit {
-    padding: clamp(16px, 4vw, 24px) !important;
+    padding: var(--vip-next-visit-inset) !important;
     border: 1px solid rgb(216 186 122 / 25%) !important;
     border-top: 2px solid var(--vip-champagne) !important;
   }
@@ -95,7 +97,23 @@
   .vip-summary-card > svg { color: var(--vip-champagne) !important; }
   .vip-dashboard-shell .vip-working-list li { border-color: var(--dash-divider) !important; padding-block: 12px; }
   .vip-working-list h3 { font-size: 16px !important; overflow-wrap: anywhere; }
-  .vip-working-list small { color: var(--dash-live) !important; }
+  .vip-working-list small { color: var(--dash-live) !important; font-size: 13px !important; }
+  .vip-dashboard-shell :is(.vip-step-heading small, .vip-request-time small, .vip-account-details dt,
+      .vip-memberships small, .vip-roster-note, .vip-submit-area small) {
+    font-size: 13px !important;
+    line-height: 1.45 !important;
+    color: var(--dash-secondary) !important;
+  }
+  .vip-dashboard-shell :is(.vip-working-empty, .vip-visit-panel .vip-date-grid label, .vip-account-details dd,
+      .vip-memberships strong, .vip-plan-heading p, .vip-next-empty p, .vip-clubs > p) {
+    font-size: 15px !important;
+    line-height: 1.45;
+  }
+  .vip-dashboard-shell :is(.vip-request-actions > *, .vip-credentials-credential-option, .vip-memberships button) {
+    min-height: 44px;
+    padding: 10px 12px;
+    overflow-wrap: anywhere;
+  }
   .vip-dashboard-shell .vip-confirmation[data-tone="success"] {
     border-color: rgb(50 213 131 / 25%) !important;
     background: #12231c !important;

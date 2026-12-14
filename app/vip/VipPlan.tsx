@@ -3,7 +3,7 @@ import VipDancerPhoto from "./VipDancerPhoto";
 
 import { useEffect, useRef, useState } from "react";
 import { filterVipDancers, isVipFollowing, isVipRequestable, vipProfileSlug, type VipDraft, type VipDancerFilter } from "@/src/lib/dancr/vip-dashboard";
-import { vipLocalDate, type VipDancer, type VipVenue } from "@/src/lib/dancr/vip-types";
+import { formatVipDate, vipLocalDate, type VipDancer, type VipVenue } from "@/src/lib/dancr/vip-types";
 import { useVipElementHeight } from "./useVipElementHeight";
 
 const dancerFilters: Array<{ id: VipDancerFilter; label: string }> = [
@@ -18,8 +18,8 @@ const selectionIcons = {
   "selected": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFQAAABUCAYAAAAcaxDBAAAACXBIWXMAAAsTAAALEwEAmpwYAAADuUlEQVR4nO2cz0pbQRTG3egrHDB5gnhJrl3Ydl20+9p1WxpcmYiuCq4KKW798wy2EtDspaUPoW4Cuva/Xletq6+ccAticq8mM3Nn5t7zwUEDIZnz48ydOUPmGxsTiUQikUgkEmUlABMAXgN4D2AJwBdPoglgHsArAOMugHwLYAdABP91C+AHgDkbIF8A+I386heA6axgfgZwj/zrnnM1DfMbiqeWKZifUFwtmHhmpk7zq6sr7O7uYmNjA61Wy4vgse7t7fXG/oT+Agh1Ak1cgE5PT9FoNDA5OQki8jJ47M1mE2dnZ2lQf+rcGg3UwcEBqtWqdSCkKWq1Gg4PD9OgzuoAupNUmXmCSXGEYYjz8/MkoN9VYY7HG94+LS4uWk+eDMXSEjd7A8UNzIQKUG7J+nR5een1M5OeCM7t+vo6CeqMClDuzfvEq7ntpMlwdDqdJKDzKkAH1v76+rr1hMlwbG5uJgFtqgBdHfSJa2tr1hMmw8E5JmhVgJIAhVSow1Eul1Gv13vtJv/l1zLlaTSY3Hw87n74daVSkWcojdBKHh8fD1xZ2u22ACVNMFlRFAlQ0gRTgJK+ypQpT/ph8ntkUaJ0mEEQoNvtPgnz5OSkd0Qn2ybKDmahW8/AAMzCAg0MwSwk0MAgzMIBDQzDLBTQIAOYTgItj3DCo3Ofye9V+S6ngFYqlb4TnqOjI6Uks4TpHNB2u6012axhOgc0iiJtSduA6RXQYZK3BdObKT8MBJswnQM6NTWlBMM2TOeAksJ+Mat9pndAaQQ4rsB0FigNOX1tT3MvgNIQlepCZXoBlDRAzRKmF0BJAWrWML0BSiNAtQHTK6DkyD4zV0DpGZVqqzK9BUoplWqzMr0GSvHZKff+d3d3veD/uXW1CdNroORoCFASoLBdhVKhJEBhu9KkQsk+TFmUyB+g7GvUJ762Z7uCyHBsbW0lAW1ovzzLthK2EyZ7l2ffab/ezR4deb7eXSqVcHNzY+R6NxsQDPxk9uiwnTgZipWVlSSYt8qWbrF9WZ/Y8MT2AQZlb5GxrQQzBjqX9On8g7A8QQ3DsPejthS9UQYaQ2UvOCRVKnt0+PxMLZVKWF5exsXFRRrMfS0wY6DTsRlUotijo9Pp9LZUtg2unhs8Vh5zygL0X38AVLUBjaF+QHFV1wrzAdQWiqevRmA+MhVMnf45Eef40SjMB1Br7AWH/Gpf+zPzmWBn2b4syX3MM/HKtK1ta6QIljuql9znxgcqPpla85hnnDC1FolEIpFIJBorjP4BIA8ilvwHJXAAAAAASUVORK5CYII="
 };
 
-export default function VipPlan({ venue, dancers, draft, onChange, onSubmit, onFollow, onOpenProfile, onPrepareProfile, onFeedback, followPending, busy, submitting = false, editing = false, unavailableSelections = false, onCancelEdit, onRequests }: {
-  venue: VipVenue; dancers: VipDancer[]; draft: VipDraft; onChange: (draft: VipDraft) => void; onSubmit: () => Promise<void>; busy: boolean;
+export default function VipPlan({ venue, dancers, draft, onChange, onSubmit, submitError, onFollow, onOpenProfile, onPrepareProfile, onFeedback, followPending, busy, submitting = false, editing = false, unavailableSelections = false, onCancelEdit, onRequests }: {
+  venue: VipVenue; dancers: VipDancer[]; draft: VipDraft; onChange: (draft: VipDraft) => void; onSubmit: () => Promise<void>; submitError?: string; busy: boolean;
   onFollow: (dancer: VipDancer) => Promise<void>; followPending: string[];
   onOpenProfile?: (dancer: VipDancer, photoUrl?: string, sourceCard?: HTMLElement) => boolean;
   onPrepareProfile?: (dancer: VipDancer) => void;
@@ -35,9 +35,16 @@ export default function VipPlan({ venue, dancers, draft, onChange, onSubmit, onF
   const rosterHeader = useRef<HTMLDivElement | null>(null);
   useVipElementHeight(rosterHeader, roster, "--vip-roster-header-height", !detailsOpen);
   const filterResults = dancerFilters.map(item => ({ ...item, dancers: filterVipDancers(dancers, search, item.id, draft.selected) }));
-  const visible = filterResults.find(item => item.id === filter)!.dancers;
+  const activeFilter = filterResults.find(item => item.id === filter)!;
+  const visible = activeFilter.dancers;
+  const matchesOutsideFilter = !visible.length && !!search.trim() && filterResults.some(item => item.dancers.length > 0);
   const selected = dancers.filter(dancer => isVipRequestable(dancer) && draft.selected.includes(dancer.id));
   const working = dancers.filter(isVipRequestable).length;
+  // These are club wall-clock fields. Parse and format in the same zone so a
+  // traveling guest sees the exact time they chose, even across a date boundary.
+  const localStart = `${draft.date}T${draft.time}`;
+  const visitTime = detailsOpen && draft.date && draft.time && Number.isFinite(Date.parse(localStart + "Z"))
+    ? formatVipDate(localStart + "Z", "UTC") : null;
   const remove = (id: string) => onChange({ ...draft, selected: draft.selected.filter(item => item !== id) });
   function profileLink(dancer: VipDancer) {
     const slug = vipProfileSlug(dancer);
@@ -59,7 +66,7 @@ export default function VipPlan({ venue, dancers, draft, onChange, onSubmit, onF
     <div className="vip-plan-grid">
       <section className="vip-panel vip-roster-panel" ref={roster} id="vip-choose-dancers" tabIndex={-1} hidden={detailsOpen} aria-label="Choose your dancers">
         <div ref={rosterHeader} className="vip-roster-header">
-          <div className="vip-step-heading"><span>1</span><div><h3>Choose your dancers</h3><small>{working} working now at this club</small></div></div>
+          <div className="vip-step-heading"><span>1</span><div><h3>Choose your dancers</h3><small>{selected.length === 10 ? "Limit reached. Remove a dancer to add another." : `${working} working now at this club`}</small></div></div>
           <div className="vip-library-toolbar"><label className="vip-search"><span className="vip-sr-only">Search dancers by stage name</span><input type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="Search my dancers" disabled={busy} /></label>
           </div>
           <div className="vip-roster-filters" role="group" aria-label="Dancer filters">{filterResults.map(({ id, label, dancers: matches }) => <button key={id} type="button" aria-label={`${label}, ${matches.length} ${matches.length === 1 ? "dancer" : "dancers"}`} aria-pressed={filter === id} onClick={() => setFilter(id)} disabled={busy}><span className="vip-filter-label">{label}</span><span className="vip-filter-count" aria-hidden="true">{matches.length}</span></button>)}</div>
@@ -83,7 +90,18 @@ export default function VipPlan({ venue, dancers, draft, onChange, onSubmit, onF
             <button type="button" className="vip-dancer-follow" aria-pressed={following} aria-busy={followPending.includes(dancer.id)} aria-label={`${following ? "Unfollow" : "Follow"} ${dancer.stage_name}`} title={following ? "Following · Unfollow" : "Follow"} disabled={busy || followPending.includes(dancer.id) || (!dancer.profileHref && !following)} onClick={() => void onFollow(dancer)}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="8" r="5" /><path d="M2 21a8 8 0 0 1 13.3-6" /><path d={following ? "m16 19 2 2 4-4" : "M19 16v6m-3-3h6"} /></svg></button>
           </article>;
         })}</fieldset></div>
-        {!visible.length && <div className="vip-empty"><p>{!working ? "No dancers are working now at this club." : search ? "No working dancers match your search." : filter === "following" ? "None of your followed dancers are working now at this club." : filter === "previous" ? "None of your previously requested dancers are working now at this club." : filter === "selected" ? "No working dancers selected." : "No dancers match these filters."}</p>{working > 0 && <button type="button" onClick={() => { setSearch(""); setFilter("all"); }}>Show working dancers</button>}</div>}
+        {!visible.length && <div className="vip-empty">
+          <p>{!working ? "No dancers are working now at this club."
+            : matchesOutsideFilter ? `No matches in ${activeFilter.label}. Try the full roster.`
+            : search.trim() ? "No working dancers match your search."
+            : filter === "following" ? "None of your followed dancers are working now at this club."
+            : filter === "previous" ? "None of your previously requested dancers are working now at this club."
+            : filter === "selected" ? "No working dancers selected." : "No dancers match these filters."}</p>
+          {working > 0 && <button type="button" disabled={busy} onClick={() => {
+            if (!matchesOutsideFilter) setSearch("");
+            setFilter("all");
+          }}>{matchesOutsideFilter ? "Show matching dancers" : "Show working dancers"}</button>}
+        </div>}
         <small className="vip-roster-note">Only dancers working now at this club can be requested. Club confirmation required.</small>
       </section>
       <section className="vip-panel vip-visit-panel" ref={details} id="vip-visit-details" tabIndex={-1} hidden={!detailsOpen} aria-label="Your visit details"><div className="vip-actions vip-back-to-dancers"><button type="button" disabled={busy} aria-controls="vip-choose-dancers" onClick={() => setDetailsOpen(false)}>← Back to dancers</button></div><div className="vip-step-heading"><span>2</span><div><h3>Your visit details</h3><small>{venue.timezone.replaceAll("_", " ")} time</small></div></div>
@@ -95,8 +113,16 @@ export default function VipPlan({ venue, dancers, draft, onChange, onSubmit, onF
               if (busy) return;
               remove(dancer.id); onFeedback?.(`${dancer.stage_name} removed from your visit`);
             }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg></button>
-          </li>)}</ul></div> : <p>Go back to dancers to choose at least one.</p>}</div>
+          </li>)}</ul></div> : <button type="button" disabled={busy} aria-controls="vip-choose-dancers" onClick={() => {
+            setSearch(""); setFilter("all"); setDetailsOpen(false);
+          }}>Choose dancers</button>}</div>
           <div className="vip-submit-area">
+            {visitTime && selected.length > 0 && <div className="vip-visit-review">
+              <strong>{venue.name}</strong>
+              <time dateTime={localStart}>{visitTime}</time>
+              <small>Club time · {selected.length} {selected.length === 1 ? "dancer" : "dancers"}</small>
+            </div>}
+            {submitError && <p className="vip-error dashboard-error" role="alert">{submitError}</p>}
             <button type="submit" className="vip-primary" disabled={busy || !selected.length} aria-busy={submitting || undefined} data-sending={submitting && !editing || undefined}>
               {submitting ? editing ? "Saving changes…" : "Sending request…" : editing ? "Save changes" : "Send request to club"}
               <span aria-hidden="true">→</span>

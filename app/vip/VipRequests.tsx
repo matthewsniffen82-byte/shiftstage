@@ -68,9 +68,9 @@ function RequestCard({ request, highlight, onReview, busy = false, venueName, fe
     {request.status === "pending" && !onReview && <small>Awaiting club review. Dancer availability is subject to confirmation.</small>}
     {!onReview && <div className="vip-request-actions">
       {request.status === "pending" && onEdit && <button type="button" disabled={busy} onClick={() => onEdit(request)}>Edit request</button>}
-      {request.status === "confirmed" && venueName && <a className="vip-link-action" download={`mydancr-visit-${request.id}.ics`} href={`data:text/calendar;charset=utf-8,${encodeURIComponent(vipCalendar(request, venueName))}`}>Add to calendar <span aria-hidden="true">↗</span></a>}
+      {request.status === "confirmed" && venueName && <a className="vip-link-action" data-dancr-action="secondary" download={`mydancr-visit-${request.id}.ics`} href={`data:text/calendar;charset=utf-8,${encodeURIComponent(vipCalendar(request, venueName))}`}>Add to calendar <span aria-hidden="true">↗</span></a>}
       {onRepeat && <button type="button" disabled={busy} onClick={() => onRepeat(request)}>Request these dancers again</button>}
-      {request.status === "pending" && onWithdraw && !confirmWithdrawal && <button type="button" disabled={busy} onClick={() => setConfirmWithdrawal(true)}>Withdraw request</button>}
+      {request.status === "pending" && onWithdraw && !confirmWithdrawal && <button type="button" data-dancr-action="tertiary" disabled={busy} onClick={() => setConfirmWithdrawal(true)}>Withdraw request</button>}
     </div>}
     {request.status === "pending" && onWithdraw && confirmWithdrawal && <div className="vip-withdraw-confirm" role="group" aria-label="Confirm withdrawal"><p>Withdraw this pending request? Your club will be notified.</p><div className="vip-actions"><button data-dancr-action="danger" type="button" disabled={busy} onClick={async () => { if (await onWithdraw(request)) setConfirmWithdrawal(false); }}>{busy ? "Withdrawing…" : "Yes, withdraw"}</button><button data-dancr-action="tertiary" type="button" disabled={busy} onClick={() => setConfirmWithdrawal(false)}>Keep request</button></div></div>}
     {onReview && ["pending", "confirmed"].includes(request.status) && <div className="vip-review">

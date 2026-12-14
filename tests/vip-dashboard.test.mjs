@@ -180,6 +180,8 @@ test('failed submissions preserve the draft and retry identity; successful retry
   const draft = { selected: ['dancer-1'], date: '2027-01-15', time: '21:30' };
   ui.planner().props.onChange(draft); ui.render(); await ui.planner().props.onSubmit(); await ui.settle();
   assert.match(renderToStaticMarkup(ui.tree()), /Response lost/); assert.deepEqual(ui.planner().props.draft, draft);
+  assert.equal(ui.planner().props.submitError, 'Response lost. Please try again.');
+  assert.ok(!ui.nodes().some(node => node.props?.className === 'dashboard-retry'), 'a failed send should not offer a data refresh');
   assert.equal(ui.nodes().some(node => node.props?.id === 'vip-confirmation'), false);
   assert.equal(ui.feedbackEvents.length, 0);
   await ui.planner().props.onSubmit(); await ui.settle();
@@ -279,6 +281,7 @@ test('planner labels current availability honestly, shows venue-local time, and 
   assert.match(html, /America\/Los Angeles time/); assert.doesNotMatch(html, /Affiliated · off shift/);
   assert.match(html, /Only dancers working now at this club can be requested/);
   assert.match(html, /Send request to club/); assert.match(html, /Club confirmation required/);
+  assert.match(html, /Limit reached. Remove a dancer to add another/);
   assert.equal((html.match(/type="checkbox" disabled=""/g) || []).length, 1);
   assert.match(html, /aria-label="Remove Dancer 0 from request"/);
   assert.match(html, /src="\/api\/media\/dancer-photo\?path=approved.jpg"/);

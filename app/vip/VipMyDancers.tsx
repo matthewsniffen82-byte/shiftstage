@@ -12,7 +12,10 @@ export function VipWorkingFollowing({ dancers, onOpenProfile, onPrepareProfile, 
 }) {
   const working = dancers.filter(dancer => isVipFollowing(dancer) && dancer.working_now && dancer.canRequest).slice(0, 4);
   return <section className="vip-working-following" aria-labelledby="vip-working-title">
-    <div className="vip-library-heading"><h2 id="vip-working-title">Dancers you follow working now</h2><button type="button" disabled={busy} onClick={onBrowse}>All club dancers <span aria-hidden="true">→</span></button></div>
+    <div className="vip-library-heading">
+      <div><span className="vip-following-label">Dancers you follow</span><h2 id="vip-working-title">Working now</h2></div>
+      <button type="button" disabled={busy} onClick={onBrowse}>All club dancers <span aria-hidden="true">→</span></button>
+    </div>
     {working.length ? <ul className="vip-working-list">{working.map(dancer => {
       const slug = vipProfileSlug(dancer);
       const identity = <><LibraryPhoto key={`${dancer.id}:${dancer.photoUrl || ""}`} dancer={dancer} />
@@ -22,7 +25,7 @@ export function VipWorkingFollowing({ dancers, onOpenProfile, onPrepareProfile, 
           if (!event.defaultPrevented && event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey &&
             onOpenProfile(dancer, event.currentTarget.querySelector("img")?.currentSrc, event.currentTarget)) event.preventDefault();
         }}>{identity}</a> : identity}
-        <button type="button" disabled={busy} aria-label={`Request ${dancer.stage_name}`} onClick={() => onRequest(dancer)}>Request <span aria-hidden="true">→</span></button>
+        <button type="button" className="vip-primary" disabled={busy} aria-label={`Request ${dancer.stage_name}`} onClick={() => onRequest(dancer)}>Request <span aria-hidden="true">→</span></button>
       </li>;
     })}</ul> : <p className="vip-working-empty">No dancers you follow are working at this club right now.</p>}
   </section>;

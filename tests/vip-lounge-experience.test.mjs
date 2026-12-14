@@ -93,6 +93,44 @@ test('refresh errors retain retryable content, but revoked access removes it', a
   assert.doesNotMatch(renderToStaticMarkup(ui.tree()), /Welcome, Jordan/); ui.unmount();
 });
 
+test('VIP club list switches the active account context and the overview resumes only that club draft', async () => {
+  const ui = dashboardHarness({ hash: '#vip-plan' });
+  await ui.settle();
+  ui.planner().props.onChange(draft); ui.render();
+  ui.navigate('account'); await ui.settle();
+  const switchTo = async index => {
+    const button = ui.nodes().find(node => node.props?.['aria-label'] === 'Switch to ' + venues[index].name);
+    button.props.onClick(); await ui.settle();
+    assert.equal(ui.nodes().find(node => node.type === 'select').props.value, venues[index].id);
+    assert.match(ui.calls.at(-1).url, new RegExp('view=account&venueId=' + venues[index].id));
+    assert.equal(ui.nodes().filter(node => node.props?.['aria-current'] === 'true').length, 1);
+    ui.navigate('overview'); await ui.settle();
+  };
+  await switchTo(1);
+  assert.match(renderToStaticMarkup(ui.tree()), /Start a request/);
+  ui.navigate('account'); await ui.settle();
+  await switchTo(0);
+  ui.nodes().find(node => node.type === 'button' && renderToStaticMarkup(node).includes('Continue request')).props.onClick();
+  await ui.settle();
+  assert.deepEqual([...ui.planner().props.draft.selected], draft.selected);
+  assert.equal(ui.planner().props.draft.time, draft.time);
+  assert.ok(!ui.calls.some(call => call.options.method));
+  ui.unmount();
+});
+
+test('a confirmed visit still leaves a separate way back to an unsent draft', async () => {
+  const ui = dashboardHarness({ hash: '#vip-plan', request: async () => state(venues[0].id, {
+    summary: { nextVisit: visit, pending: 0, upcoming: 1 },
+  }) });
+  await ui.settle();
+  ui.planner().props.onChange(draft); ui.render();
+  ui.navigate('overview'); await ui.settle();
+  const html = renderToStaticMarkup(ui.tree());
+  assert.match(html, /View confirmed requests/);
+  assert.match(html, /Continue unsent request/);
+  ui.unmount();
+});
+
 test('confirmed summary opens its filter and repeat requests merge selections without sending a request', async () => {
   const ui = dashboardHarness({ request: async () => state('venue-1', { requests: [visit] }) }); await ui.settle();
   ui.nodes().find(node => node.props?.className === 'vip-summary-card' && renderToStaticMarkup(node).includes('Upcoming visits')).props.onClick();

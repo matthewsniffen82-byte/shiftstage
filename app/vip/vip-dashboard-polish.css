@@ -127,7 +127,7 @@ body.dancr-button-system #vip-dashboard .vip-dashboard-footer { margin-top: 24px
 body.dancr-button-system #vip-dashboard .vip-venue-count { color: var(--dancr-color-text-muted); font-size: 11px; line-height: 1.5; }
 body.dancr-button-system #vip-dashboard .vip-updating { margin: -10px 0 14px; font-size: 12px; color: var(--vip-muted); }
 body.dancr-button-system #vip-dashboard .vip-panel.vip-next-visit {
-  --vip-next-visit-inset: 24px;
+  --vip-next-visit-inset: clamp(16px, 4vw, 24px);
   padding: var(--vip-next-visit-inset);
   border-color: #574c3d;
   background: linear-gradient(135deg, #231e21, var(--dancr-color-surface-card) 70%);
@@ -156,6 +156,19 @@ body.dancr-button-system #vip-dashboard .vip-request-featured time > span { font
 body.dancr-button-system #vip-dashboard .vip-request-featured time > strong { font-size: clamp(30px, 5vw, 40px); color: var(--vip-gold); font-weight: 500; line-height: 1.2; }
 body.dancr-button-system #vip-dashboard .vip-request-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
 body.dancr-button-system #vip-dashboard .vip-request-actions:empty { display: none; }
+#vip-dashboard .vip-request-actions > * { flex: 1 1 12rem; }
+#vip-dashboard .vip-request-actions > [data-dancr-action="tertiary"] { flex-basis: 100%; }
+#vip-dashboard .vip-request:not(.vip-request-featured) > .vip-row { flex-wrap: wrap; gap: 8px; }
+#vip-dashboard .vip-request .vip-note { white-space: pre-wrap; }
+#vip-dashboard .vip-visit-review {
+  display: grid;
+  gap: 4px;
+  border-top: 1px solid var(--dash-divider);
+  padding: 14px 0 8px;
+  overflow-wrap: anywhere;
+}
+#vip-dashboard .vip-visit-review time { color: var(--vip-champagne); font-variant-numeric: tabular-nums; }
+#vip-dashboard .vip-selected-summary > button { margin-top: 12px; width: 100%; }
 body.dancr-button-system #vip-dashboard .vip-withdraw-confirm { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--vip-line); }
 body.dancr-button-system #vip-dashboard .vip-withdraw-confirm p { margin-bottom: 12px; }
 body.dancr-button-system #vip-dashboard .vip-visit-panel { scroll-margin-top: 100px; }
@@ -220,12 +233,14 @@ body.dancr-button-system #vip-dashboard .vip-mobile-continue strong { color: var
 @media (max-width: 600px) {
   html:is(.is-android, .android-rendering, .is-samsung-browser, .samsung-rendering) body.dancr-button-system #vip-dashboard .vip-roster-filters { gap: 6px; margin: 6px 0; }
   html:is(.is-android, .android-rendering, .is-samsung-browser, .samsung-rendering) body.dancr-button-system #vip-dashboard .vip-roster-filters button { min-height: 44px !important; padding: 6px 8px !important; gap: 6px; }
+  #vip-dashboard .vip-next-visit > button { width: 100%; }
+  #vip-dashboard .vip-mobile-continue > span { min-width: 0; }
+  body.dancr-button-system #vip-dashboard .vip-mobile-continue > button { flex-shrink: 0; max-width: 65%; }
   body.dancr-button-system #vip-dashboard .vip-venue-count { display: none; }
   body.dancr-button-system #vip-dashboard .dashboard-identity-header { gap: 4px; padding-bottom: 10px; margin-bottom: 10px; }
   body.dancr-button-system #vip-dashboard .vip-dashboard-nav { padding: 4px; margin-bottom: 16px; }
   body.dancr-button-system #vip-dashboard .vip-destination { gap: 16px; }
   body.dancr-button-system #vip-dashboard .vip-panel { --vip-panel-padding: 18px; }
-  body.dancr-button-system #vip-dashboard .vip-panel.vip-next-visit { --vip-next-visit-inset: 18px; }
   body.dancr-button-system #vip-dashboard .vip-roster-panel { --vip-panel-padding: 12px; }
   body.dancr-button-system #vip-dashboard .vip-summary-card { padding: 12px; gap: 8px; }
   body.dancr-button-system #vip-dashboard .vip-summary-card > svg { display: none; }

@@ -216,6 +216,7 @@ test('working follows expose requests, disabled refresh state, and a useful empt
   let prevented = false;
   link.props.onClick({ button: 0, currentTarget: { querySelector: () => ({ currentSrc: '/aria.jpg' }) }, preventDefault: () => { prevented = true; } });
   assert.equal(prevented, true); assert.deepEqual(opened, [['aria', '/aria.jpg']]); assert.deepEqual(requested, []);
+  assert.equal(request.props.className, 'vip-primary');
   request.props.onClick(); assert.deepEqual(requested, ['aria']);
   assert.match(renderToStaticMarkup(React.createElement(VipWorkingFollowing, { ...props, busy: true })), /disabled="" aria-label="Request Aria"/);
   assert.match(renderToStaticMarkup(React.createElement(VipWorkingFollowing, { ...props, dancers: [] })), /No dancers you follow are working at this club/);

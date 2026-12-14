@@ -197,7 +197,8 @@ body.dancr-button-system #vip-dashboard .vip-dancer-follow[aria-busy=true] { opa
 .vip-dashboard-shell .vip-status-pending { background: var(--dancr-color-warning-surface); }
 .vip-dashboard-shell .vip-status-declined, .vip-dashboard-shell .vip-status-cancelled { background: #38232b55; }
 .vip-pagination { display: flex; justify-content: space-between; align-items: center; gap: 12px; color: var(--vip-muted); font-size: 12px; }
-.vip-account-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; }
+.vip-account-grid { display: grid; align-items: start; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; }
+.vip-account-grid .vip-clubs { grid-column: 1 / -1; }
 .vip-account-details { display: grid; gap: 18px; margin: 24px 0; }
 .vip-account-details div { min-width: 0; }
 .vip-account-details dt { color: var(--vip-muted); font-size: 11px; margin-bottom: 5px; }
@@ -205,6 +206,8 @@ body.dancr-button-system #vip-dashboard .vip-dancer-follow[aria-busy=true] { opa
 .vip-dashboard-shell .vip-link-action { display: inline-flex; align-items: center; gap: 12px; min-height: 42px; padding: 10px 15px; border: 1px solid var(--dancr-color-border); border-radius: 9px; color: var(--dancr-color-text-body); text-decoration: none; background: var(--dancr-color-control-secondary); }
 .vip-memberships { list-style: none; padding: 0; margin: 18px 0 0; }
 .vip-memberships li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 0; border-top: 1px solid var(--dancr-color-border); }
+.vip-memberships li > div { min-width: 0; overflow-wrap: anywhere; }
+.vip-memberships button { flex: none; max-width: 50%; }
 .vip-memberships strong { font-size: 13px; overflow-wrap: anywhere; }
 .vip-memberships small { font-size: 10px; margin-top: 5px; }
 .vip-memberships .vip-badge { color: var(--vip-gold); border-color: #665039; white-space: nowrap; }
@@ -266,7 +269,17 @@ body.dancr-button-system #vip-dashboard .vip-dancer-follow[aria-busy=true] { opa
 .vip-credentials-account-details-heading { justify-content:space-between; }
 .vip-credentials-account-email { display:grid; gap:6px; margin:18px 0; overflow-wrap:anywhere; }
 .vip-credentials-account-email>span { color:var(--vip-muted,var(--dancr-color-text-muted)); }
-.vip-credentials-credential-option { display:flex; align-items:center; gap:8px; }
+.vip-credentials-credential-options { display: grid; gap: 10px; }
+.vip-credentials-credential-option {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+}
+.vip-credentials-credential-option span { text-align: start; }
+.vip-credentials-credential-icon { color: var(--vip-champagne); }
+.vip-credentials-account-details .dashboard-account-controls { margin-top: 16px; }
 .vip-credentials-credential-icon,.vip-credentials-credential-chevron { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.5; }
 .vip-credentials-credential-form { display:grid; gap:16px; margin-top:20px; }
 .vip-credentials-credential-field { display:grid; gap:8px; }

@@ -54,6 +54,7 @@ export default function VipDashboard({ account, onSignOut, signingOut, accountEr
   const seenRequests = useRef(new Map<string, VipRequest["status"]>());
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [submitError, setSubmitError] = useState("");
   const [status, setStatus] = useState<{ tone: "success" | "info"; message: string; sent?: boolean } | null>(null);
   const confirmation = useRef<HTMLDivElement | null>(null);
   const [busy, setBusy] = useState(false);
@@ -87,6 +88,7 @@ export default function VipDashboard({ account, onSignOut, signingOut, accountEr
   const venue = venues.find(item => item.id === (linkedRequest ? data?.selectedVenueId || lastVenue.current : venueId || lastVenue.current));
   const activeEdit = editing && editing.accountId === account.id && editing.request.venue_id === venue?.id ? editing : null;
   const draft = activeEdit?.draft || (venue ? drafts[venue.id] || emptyVipDraft() : emptyVipDraft());
+  const hasDraft = draft.selected.length > 0 || !!draft.date || !!draft.time;
   const selectedProfile = profileSelection && profileSelection.accountId === account.id && profileSelection.venueId === venue?.id ? profileSelection : null;
   const profileDancer = data?.dancers.find(dancer => dancer.id === selectedProfile?.id);
   const disabled = busy || signingOut;
@@ -102,6 +104,7 @@ export default function VipDashboard({ account, onSignOut, signingOut, accountEr
     confirmation.current?.focus({ preventScroll: true });
   }, [status]);
   useEffect(() => { setEditing(previous => view !== "plan" || previous?.request.venue_id !== venue?.id || previous?.accountId !== account.id ? null : previous); }, [view, venue?.id, account.id]);
+  useEffect(() => { setSubmitError(""); }, [requestScope, activeEdit?.request.id]);
   useEffect(() => { setProfileSelection(null); setProfileIntent(null); setProfileRequestError(""); setActionFeedback(null); }, [account.id, venue?.id, view]);
   useEffect(() => {
     if (!actionFeedback) return;
@@ -238,8 +241,15 @@ export default function VipDashboard({ account, onSignOut, signingOut, accountEr
     }
   }
   function refresh() { if (!locked.current) setRevision(value => value + 1); }
+  function switchClub(id: string) {
+    if (linkedRequest) navigate("requests", id);
+    setVenueId(id);
+    setPage(0);
+    setStatus(null);
+  }
   function updateDraft(next: VipDraft) {
     if (!venue || locked.current || signingOut || readSession()?.account?.id !== account.id || next.selected.length > 10) return;
+    setSubmitError("");
     if (activeEdit) { setEditing({ ...activeEdit, draft: next }); return; }
     setDrafts(previous => ({ ...previous, [venue.id]: next }));
   }
@@ -371,10 +381,10 @@ export default function VipDashboard({ account, onSignOut, signingOut, accountEr
     const currentDraft = reconcileVipDraft(draft, data?.dancers || []);
     if (!currentDraft.selected.length || currentDraft.selected.length !== draft.selected.length) {
       updateDraft(currentDraft);
-      setError("Only dancers working now at this club can be requested. Review your selection.");
+      setSubmitError("Only dancers working now at this club can be requested. Review your selection.");
       return;
     }
-    locked.current = true; setBusy(true); setError(""); setStatus(null);
+    locked.current = true; setBusy(true); setError(""); setSubmitError(""); setStatus(null);
     const controller = new AbortController(); submitAbort.current = controller;
     const expectedAccount = account.id;
     try {
@@ -408,11 +418,19 @@ export default function VipDashboard({ account, onSignOut, signingOut, accountEr
       setStatus({ tone: "success", sent: true, message: `Request sent to ${venue.name}. Awaiting club confirmation.` });
       setFilter("pending"); setPage(0); setView("requests"); setRevision(value => value + 1);
       window.history.replaceState(null, "", "#vip-requests");
-    } catch (failure) { if (mounted.current && !controller.signal.aborted && readSession()?.account?.id === expectedAccount) setError(message(failure)); }
+    } catch (failure) { if (mounted.current && !controller.signal.aborted && readSession()?.account?.id === expectedAccount) setSubmitError(message(failure)); }
     finally { locked.current = false; submitAbort.current = null; if (mounted.current) setBusy(false); }
   }
 
   return <main ref={dashboardSurface} className="vip-shell vip-dashboard-shell" id="vip-dashboard" data-global-navigation-swipe="ignore"><div className="vip-container">
+    {/* Match the lounge champagne (#d8ba7a) when Android repaints inline icons. */}
+    <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden="true" focusable="false">
+      <defs>
+        <filter id="vip-champagne" colorInterpolationFilters="sRGB">
+          <feColorMatrix type="matrix" values="0 0 0 0 .847059  0 0 0 0 .729412  0 0 0 0 .478431  0 0 0 1 0" />
+        </filter>
+      </defs>
+    </svg>
     <header className="dashboard-identity-header" data-account-kind="vip">
       <div className="dashboard-identity-back-row" style={{ flexWrap: "wrap", gap: 12 }}>
         <DashboardCloseButton />
@@ -423,10 +441,7 @@ export default function VipDashboard({ account, onSignOut, signingOut, accountEr
         <div className="dashboard-identity-avatar"><span className="vip-identity-mark" aria-hidden="true"><VipIcon kind="overview" /></span></div>
         <div className="dashboard-identity-copy">
           <span className="dashboard-identity-label">VIP · Private access</span><h1>VIP Lounge</h1>
-          {venues.length > 1 ? <label className="vip-venue-select"><span className="vip-sr-only">Choose your VIP club</span><select value={venue?.id || ""} disabled={disabled || loading} onChange={event => {
-            if (linkedRequest) navigate("requests", event.target.value);
-            setVenueId(event.target.value); setPage(0); setStatus(null);
-          }}>{venues.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label> : <p className="dashboard-identity-subtitle">{venue?.name || (loading ? "Loading your access…" : "Private invitations")}</p>}
+          {venues.length > 1 ? <label className="vip-venue-select"><span className="vip-sr-only">Choose your VIP club</span><select value={venue?.id || ""} disabled={disabled || loading} onChange={event => switchClub(event.target.value)}>{venues.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label> : <p className="dashboard-identity-subtitle">{venue?.name || (loading ? "Loading your access…" : "Private invitations")}</p>}
           {venues.length > 0 && <span className="vip-venue-count">{venues.length} private {venues.length === 1 ? "club" : "clubs"}</span>}
         </div>
       </div>
@@ -449,10 +464,28 @@ export default function VipDashboard({ account, onSignOut, signingOut, accountEr
     {loading && data && <p className="vip-updating" role="status">Updating your lounge…</p>}
     {VIP_DESTINATIONS.map(item => <section key={item.id} id={`vip-panel-${item.id}`} className="vip-destination" tabIndex={-1} aria-label={item.label} hidden={view !== item.id}>
       {view === item.id && (view === "account" ? <div className="vip-account-grid">
-        <section className="vip-panel"><div className="vip-section-heading"><VipIcon kind="account" /><div><h2>Account details</h2><p>One sign-in for your private VIP access.</p></div></div><dl className="vip-account-details"><div><dt>VIP name at this club</dt><dd>{venue?.guestName || "—"}</dd></div><div><dt>Access</dt><dd>By private club invitation</dd></div></dl></section>
+        <section className="vip-panel">
+          <div className="vip-section-heading"><VipIcon kind="account" /><h2>Account details</h2></div>
+          <dl className="vip-account-details">
+            <div><dt>Current club</dt><dd>{venue?.name || "—"}</dd></div>
+            <div><dt>VIP name at this club</dt><dd>{venue?.guestName || "—"}</dd></div>
+          </dl>
+          <Link className="dashboard-settings-link" href="/dashboard/customer#customer-notification-preferences">Notification preferences <span aria-hidden="true">→</span></Link>
+        </section>
         <VipAccountPanel account={account} onAccountChange={() => refresh()} onSignOut={onSignOut} signingOut={signingOut} disabled={disabled} />
-        <Link className="dashboard-settings-link" href="/dashboard/customer#customer-notification-preferences">Notification preferences <span aria-hidden="true">→</span></Link>
-        <section className="vip-panel"><h2>Your VIP clubs</h2><p>Each invitation unlocks access to that club’s dancers and visit requests.</p>{loading && !venues.length ? <p role="status">Loading clubs…</p> : <ul className="vip-memberships">{venues.map(member => <li key={member.id}><div><strong>{member.name}</strong><small>{member.timezone.replaceAll("_", " ")}</small></div><span className="vip-badge">VIP access</span></li>)}</ul>}{!loading && !venues.length && <p>Open a private invitation from your club to get started.</p>}</section>
+        <section className="vip-panel vip-clubs">
+          <h2>Your VIP clubs</h2>
+          <p>Each invitation unlocks access to that club’s dancers and visit requests.</p>
+          {loading && !venues.length ? <p role="status">Loading clubs…</p> : <ul className="vip-memberships">
+            {venues.map(member => <li key={member.id}>
+              <div><strong>{member.name}</strong><small>{member.timezone.replaceAll("_", " ")}</small></div>
+              {member.id === venue?.id
+                ? <span className="vip-badge" aria-current="true">Current club</span>
+                : <button type="button" data-dancr-action="secondary" disabled={disabled || loading} onClick={() => switchClub(member.id)} aria-label={`Switch to ${member.name}`}>Switch club</button>}
+            </li>)}
+          </ul>}
+          {!loading && !venues.length && <p>Open a private invitation from your club to get started.</p>}
+        </section>
       </div> : !data ? loading ? <VipLoading label={view === "plan" ? "Loading your club’s dancers…" : view === "requests" ? "Loading your requests…" : "Opening your lounge…"} /> : linkedRequest ? <button data-dancr-action="tertiary" type="button" onClick={() => navigate("requests")}>View all requests</button> : <p className="vip-empty">This section couldn’t be loaded.</p>
       : !venue ? <section className="vip-panel vip-empty-access"><VipIcon kind="overview" /><h2>Your invitation opens the door.</h2><p>Ask your club for a private VIP link. Open it to activate your access and start planning a visit.</p></section>
       : view === "overview" ? <>
@@ -461,12 +494,17 @@ export default function VipDashboard({ account, onSignOut, signingOut, accountEr
         <section className="vip-panel vip-next-visit"><div className="vip-section-heading"><VipIcon kind="requests" /><div><h2>Your next visit</h2><p>{venue.name}</p></div></div>
           {data.summary?.nextVisit ? <>
             <VipRequests requests={[data.summary.nextVisit]} confirmed={response?.confirmed} venueName={venue.name} featured busy={disabled} onPrepareDancer={prepareRequestedDancer} onOpenDancer={openRequestedDancer} />
-            <button type="button" onClick={() => { setFilter("confirmed"); setPage(0); navigate("requests"); }}>View your requests →</button>
+            <button type="button" onClick={() => { setFilter("confirmed"); setPage(0); navigate("requests"); }}>View confirmed requests →</button>
           </> : <div className="vip-next-empty">
             <span className="vip-calendar-mark" aria-hidden="true"><VipIcon kind="requests" /></span>
-            <div><h3>Your next night starts here.</h3><p>Choose your dancers and a time. We’ll show your visit here once the club confirms.</p><button className="vip-primary" type="button" onClick={() => navigate("plan")}>Start a request →</button></div>
+            <div>
+              <h3>{hasDraft ? "Your request is in progress" : "Plan a visit"}</h3>
+              <p>{hasDraft ? "Review your dancers and visit time before sending your request." : "Choose dancers and a time. Your visit will appear here once the club confirms."}</p>
+              <button className="vip-primary" type="button" onClick={() => navigate("plan")}>{hasDraft ? "Continue request" : "Start a request"} <span aria-hidden="true">→</span></button>
+            </div>
           </div>}
         </section>
+        {data.summary?.nextVisit && hasDraft && <button type="button" className="vip-primary" onClick={() => navigate("plan")}>Continue unsent request <span aria-hidden="true">→</span></button>}
         <div className="vip-summary-grid">
           <button type="button" className="vip-summary-card" onClick={() => { setFilter("pending"); setPage(0); navigate("requests"); }}><VipIcon kind="clock" /><span><strong>{data.summary?.pending ?? "—"}</strong><small>Awaiting club review</small></span><span aria-hidden="true">→</span></button>
           <button type="button" className="vip-summary-card" onClick={() => { setFilter("confirmed"); setPage(0); navigate("requests"); }}><VipIcon kind="requests" /><span><strong>{data.summary?.upcoming ?? "—"}</strong><small>Upcoming visits</small></span><span aria-hidden="true">→</span></button>
@@ -475,7 +513,15 @@ export default function VipDashboard({ account, onSignOut, signingOut, accountEr
         <VipWorkingFollowing dancers={data.dancers} onPrepareProfile={prepareProfile} onOpenProfile={openProfile} onRequest={requestDancer} onBrowse={() => navigate("dancers")} busy={disabled || loading} />
         </div>
         <div className="vip-updates"><NotificationPanel key={account.id} customerMode vipMode panelId="vip-updates" refreshKey={revision} /></div>
-      </> : view === "plan" ? <VipPlan key={`${venue.id}:${activeEdit?.request.id || "new"}`} editing={!!activeEdit} unavailableSelections={activeEdit?.request.dancers.some(selected => !data.dancers.some(dancer => dancer.id === selected.id && isVipRequestable(dancer)))} onCancelEdit={cancelEditing} venue={venue} dancers={data.dancers} draft={draft} onChange={updateDraft} onSubmit={submit} onFollow={toggleFollow} onOpenProfile={openProfile} onPrepareProfile={prepareProfile} onFeedback={message => setActionFeedback({ message })} followPending={followPending} onRequests={() => { setFilter("all"); setPage(0); navigate("requests"); }} busy={disabled || loading} submitting={busy} />
+      </> : view === "plan" ? <VipPlan
+        key={`${venue.id}:${activeEdit?.request.id || "new"}`} editing={!!activeEdit}
+        unavailableSelections={activeEdit?.request.dancers.some(selected => !data.dancers.some(dancer => dancer.id === selected.id && isVipRequestable(dancer)))}
+        onCancelEdit={cancelEditing} venue={venue} dancers={data.dancers} draft={draft} onChange={updateDraft} onSubmit={submit} submitError={submitError}
+        onFollow={toggleFollow} onOpenProfile={openProfile} onPrepareProfile={prepareProfile}
+        onFeedback={message => setActionFeedback({ message })} followPending={followPending}
+        onRequests={() => { setFilter("all"); setPage(0); navigate("requests"); }}
+        busy={disabled || loading} submitting={busy}
+      />
       : <>
         <div className="vip-section-heading"><VipIcon kind="requests" /><div><h2>{linkedRequest ? "Your visit request" : "Your requests"}</h2><p>{linkedRequest ? venue.name : "View plans and club responses."}</p></div></div>
         {linkedRequest ? <button data-dancr-action="tertiary" type="button" onClick={() => navigate("requests")}>View all requests</button> : <div className="vip-request-toolbar">
