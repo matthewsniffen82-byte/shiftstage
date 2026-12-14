@@ -69,10 +69,9 @@ body.dancr-button-system main#venue-dashboard.dashboard-shell.dashboard-shell-ve
 .venue-guest-record small { color: var(--dancr-color-text-muted); font-size: 11px; }
 @media(max-width:360px) { .venue-guest-record dl { grid-template-columns: minmax(0,1fr); } }
 
-/* Guest tools share one compact spacing scale. Keep the 16px
-   horizontal inset used by the VIP portrait grid, and leave media controls alone. */
+/* The VIP portrait grid offsets this same inset to keep its full width. */
 body.dancr-button-system main#venue-dashboard.dashboard-shell.dashboard-shell-venue .venue-guests-workspace .venue-guest-tab-panel {
-  padding: 12px 16px !important;
+  padding: var(--dash-pad) !important;
 }
 body.dancr-button-system main#venue-dashboard.dashboard-shell.dashboard-shell-venue .venue-guests-workspace :is(.venue-guest-list, .venue-pickup-preview, .venue-contacts) {
   display: grid;

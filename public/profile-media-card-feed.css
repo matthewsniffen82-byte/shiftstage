@@ -295,7 +295,7 @@ body.dancr-button-system :is(#profilePhotoViewer, #profileTvViewer, .profile-med
   max-width: 46px !important;
   display: grid !important;
   grid-template-columns: 46px !important;
-  gap: 6px !important;
+  gap: var(--dancr-action-gap) !important;
   pointer-events: auto;
 }
 

@@ -28,7 +28,7 @@ body.dancr-button-system main#venue-dashboard.dashboard-shell.dashboard-shell-ve
     display: grid !important;
     grid-column: 1 / -1;
     grid-template-columns: minmax(0, 1fr);
-    gap: 12px !important;
+    gap: var(--dancr-card-gap) !important;
     background: transparent !important;
   }
   #venue-workspace-venue > :is(.venue-publication-panel, .dashboard-section) {
@@ -41,7 +41,7 @@ body.dancr-button-system main#venue-dashboard.dashboard-shell.dashboard-shell-ve
   }
   #venue-workspace-venue > .venue-publication-panel {
     padding: var(--dash-pad) !important;
-    gap: var(--dancr-heading-gap) !important;
+    gap: var(--dancr-content-gap) !important;
   }
   #venue-workspace-venue > .dashboard-section { padding: 0 !important; }
   #venue-workspace-venue > .dashboard-section > summary {
@@ -97,7 +97,7 @@ body.dancr-button-system main#venue-dashboard.dashboard-shell.dashboard-shell-ve
 /* Both previews belong to one card, even when only one is available. */
 .venue-page-previews { container: venue-previews / inline-size; }
 .venue-page-preview-grid { display:grid; gap:var(--dash-pad); min-width:0; }
-.venue-page-preview { display:grid; align-content:start; gap:12px; min-width:0; }
+.venue-page-preview { display:grid; align-content:start; gap:var(--dancr-content-gap); min-width:0; }
 .venue-page-preview + .venue-page-preview { padding-top:var(--dash-pad); border-top:1px solid var(--dash-divider); }
 @container venue-previews (min-width: 560px) {
   .venue-page-preview-grid { grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); }
@@ -107,8 +107,8 @@ body.dancr-button-system main#venue-dashboard.dashboard-shell.dashboard-shell-ve
   }
 }
 body.dancr-button-system main#venue-dashboard.dashboard-shell.dashboard-shell-venue .venue-page-preview h3 { margin:0; font-size:15px; line-height:1.4; }
-body.dancr-button-system main#venue-dashboard.dashboard-shell.dashboard-shell-venue .venue-page-preview p { margin:6px 0 0; }
-body.dancr-button-system main#venue-dashboard.dashboard-shell.dashboard-shell-venue .venue-page-preview .venue-publication-actions { display:flex; flex-wrap:wrap; gap:8px; margin:0; }
+body.dancr-button-system main#venue-dashboard.dashboard-shell.dashboard-shell-venue .venue-page-preview p { margin:var(--dancr-heading-gap) 0 0; }
+body.dancr-button-system main#venue-dashboard.dashboard-shell.dashboard-shell-venue .venue-page-preview .venue-publication-actions { display:flex; flex-wrap:wrap; gap:var(--dancr-action-gap); margin:0; }
 .venue-page-preview .venue-publication-actions>a { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:44px; padding:8px 12px; text-decoration:none; }
 .venue-page-preview :is(a,button):focus-visible { outline:2px solid currentColor; outline-offset:3px; }
 .venue-page-preview textarea { box-sizing:border-box; width:100%; min-width:0; }
@@ -138,7 +138,7 @@ body.dancr-button-system main#venue-dashboard.dashboard-shell.dashboard-shell-ve
 }
 #venue-workspace-roster>[role="tabpanel"][hidden] { display:none!important; }
 #venue-workspace-roster>[role="tabpanel"]:focus { outline:none; }
-.venue-tools-content { display:grid; gap:12px; min-width:0; }
+.venue-tools-content { display:grid; gap:var(--dancr-card-gap); min-width:0; }
 .venue-attention { display:grid; gap:6px; padding:12px; border:1px solid var(--dancr-color-border); border-radius:12px; background:var(--dancr-color-surface-card); }
 .venue-attention h3 { margin:0 0 4px; font-size:15px; }
 .venue-attention>a { display:flex; justify-content:space-between; align-items:center; gap:10px; min-height:44px; padding:5px 0; color:var(--dancr-color-text-primary); text-decoration:none; border-bottom:1px solid #ffffff12; }
@@ -237,7 +237,7 @@ body.dancr-button-system main#venue-dashboard .venue-attention>a:focus-visible {
 
 /* Compact the phone header and queues while retaining the original workspace tabs. */
 @media(max-width:600px) {
-  body.dancr-button-system main#venue-dashboard.dashboard-shell.dashboard-shell-venue { --mydancr-dashboard-gap:10px; }
+  body.dancr-button-system main#venue-dashboard.dashboard-shell.dashboard-shell-venue { --mydancr-dashboard-gap:var(--dancr-card-gap); }
   body.dancr-button-system main#venue-dashboard.dashboard-shell.dashboard-shell-venue .dashboard-identity-header {
     gap:2px; margin-bottom:6px; padding-bottom:8px;
   }

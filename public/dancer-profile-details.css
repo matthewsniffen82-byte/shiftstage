@@ -4,6 +4,8 @@
 @layer dancr-palette {
 html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profile-shell).profile-split-layout.profile-split-layout.profile-split-layout[data-profile-layout="portrait-details"] {
   --dancr-profile-copy-gap: 12px;
+  /* Adjacent floating controls are one 46px button and one gap apart. */
+  --profile-action-step: calc(46px + var(--dancr-action-gap));
   grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
   grid-template-rows: var(--dancr-scroll-card-height) repeat(11, auto) !important;
   background: var(--dancr-color-background, #000) !important;
@@ -361,7 +363,7 @@ html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profil
   width: auto !important;
   max-width: none !important;
   gap: 0 !important;
-  margin: 12px var(--dancr-page-inset, 16px) 0 !important;
+  margin: var(--dancr-content-gap) var(--dancr-page-inset, 16px) 0 !important;
   padding: 12px 0 !important;
   height: auto !important;
   min-height: 0 !important;
@@ -619,7 +621,7 @@ html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profil
 }
 
 html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profile-shell).profile-split-layout.profile-split-layout.profile-split-layout[data-profile-layout="portrait-details"] .profile-actions-compact :is(.profile-action-going, .going-btn) {
-  --profile-action-bottom: 136px;
+  --profile-action-bottom: calc(84px + var(--profile-action-step));
 }
 
 html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profile-shell).profile-split-layout.profile-split-layout.profile-split-layout[data-profile-layout="portrait-details"] .profile-actions-compact > :is(.profile-action-share-slot, .profile-share-action) {
@@ -706,7 +708,7 @@ html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profil
 
 /* End the rail beside the identity, above the admission row. */
 html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profile-shell).profile-split-layout.profile-split-layout.profile-split-layout[data-profile-layout="portrait-details"] .profile-actions-compact :is(#followBtn, [data-follow-control]) {
-  --profile-action-bottom: 188px;
+  --profile-action-bottom: calc(84px + 2 * var(--profile-action-step));
 }
 
 /* VIP links have Follow and Share without a calendar between them. Anchor
@@ -716,7 +718,7 @@ html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profil
 }
 
 html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profile-shell).profile-split-layout.profile-split-layout.profile-split-layout[data-profile-layout="portrait-details"] .profile-portrait-copy:has(.is-vip-profile) .profile-actions-compact :is(#followBtn, [data-follow-control]) {
-  --profile-action-bottom: calc(100% + 16px);
+  --profile-action-bottom: calc(100% - 36px + var(--profile-action-step));
 }
 
 html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profile-shell).profile-split-layout.profile-split-layout.profile-split-layout[data-profile-layout="portrait-details"] .profile-actions-compact .profile-action-icon-control:focus-visible {
@@ -744,7 +746,7 @@ html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profil
 
 html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profile-shell).profile-split-layout.profile-split-layout.profile-split-layout[data-profile-layout="portrait-details"] > :is(.profile-modal-media, .profile-media-section) {
   grid-area: 10 / 1 / 11 / -1 !important;
-  margin: 12px 0 0 !important;
+  margin: var(--dancr-content-gap) 0 0 !important;
   padding: 0 !important;
   border-top: 0 !important;
 }

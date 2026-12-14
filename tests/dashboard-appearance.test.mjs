@@ -9,6 +9,32 @@ const css = file => postcss.parse(read(file), { from: file });
 const tokens = css("components/dashboard-tokens.css");
 const shared = css("components/dashboard-surfaces.css");
 const common = css("../public/dancr-ui-consistency.v1.css");
+
+test("cards, section breaks and fields use separate spacing across dashboards and discovery", () => {
+  const spacing = {};
+  css("../public/dancr-brand-tokens.v1.css").walkDecls(/^--dancr-/, decl => {
+    spacing[decl.prop] = decl.value;
+  });
+  for (const [name, pixels] of Object.entries({
+    "page-inset": 16, "section-gap": 32, "card-gap": 16, "card-padding": 20, "heading-gap": 8,
+    "content-gap": 16, "action-gap": 10, "grid-gap": 5, "form-gap": 20,
+  })) {
+    assert.equal(spacing["--dancr-" + name], pixels + "px", name);
+  }
+  const rows = new Map();
+  for (const sheet of [shared, common]) {
+    sheet.walkDecls("row-gap", decl => {
+      if (decl.parent.parent.params === "dancr-nightlife") rows.set(decl.parent.selector, decl.value);
+    });
+  }
+  for (const [selector, gap] of [
+    [".customer-view", "card"], [".venue-workspace-panel", "card"], [".vip-account-grid", "card"],
+    [".dancer-profile-workspace", "section"], [".customer-credential-form", "form"],
+  ]) {
+    assert.ok([...rows].some(([rule, value]) => rule.includes(selector) && value === "var(--dancr-" + gap + "-gap)"), selector);
+  }
+});
+
 const roles = ["dashboard/customer", "dashboard/dancer", "dashboard/venue", "admin/admin", "vip/vip"];
 const styles = [tokens, shared, ...roles.map(name => css(name + "-appearance.css")),
   css("internal/internal-dashboard.css"), css("pickups/pickup-inbox.css"), css("components/dashboard-help.module.css")];
@@ -165,7 +191,7 @@ test("Club separates peer cards with consistent insets and divides the two previ
     styles.walkRules(selector, rule => rule.walkDecls(prop, decl => { result = decl.value; }));
     return result;
   };
-  assert.equal(value("#venue-workspace-venue:not([hidden])", "gap"), "12px");
+  assert.equal(value("#venue-workspace-venue:not([hidden])", "gap"), "var(--dancr-card-gap)");
   assert.equal(value("#venue-workspace-venue > .venue-publication-panel", "padding"), "var(--dash-pad)");
   assert.equal(value("#venue-workspace-venue > .dashboard-section > summary", "padding"), "var(--dash-pad)");
   assert.equal(value(".venue-page-preview", "border"), undefined);

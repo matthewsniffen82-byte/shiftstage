@@ -26,7 +26,7 @@
     --dash-muted: var(--dancr-color-text-muted);
     --dash-radius: 16px;
     --dash-inset: 12px;
-    --dash-pad: clamp(16px, 4vw, 20px);
+    --dash-pad: var(--dancr-card-padding);
     --dash-nav-height: 52px;
     --dash-speed: 170ms;
     --dancr-palette-surface: var(--dash-card) !important;

@@ -28,7 +28,7 @@
     border-radius: var(--dash-radius) !important;
     box-shadow: none !important;
     gap: 16px !important;
-    padding: 16px !important;
+    padding: var(--dash-pad) !important;
   }
   .customer-pass-icon {
     height: auto !important;
@@ -63,7 +63,7 @@
   .customer-pass-help { border: 0 !important; margin: 0 !important; padding: 0 !important; }
   .customer-pass-help > summary { padding-block: 10px; }
   .customer-night-disclosure > summary {
-    padding: 16px !important;
+    padding: var(--dash-pad) !important;
     font: 600 17px/1.3 var(--font-display) !important;
   }
   .customer-night-card, .customer-plan-group, .saved-deal-item {

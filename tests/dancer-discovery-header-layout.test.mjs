@@ -183,7 +183,9 @@ test("TV shares the directory spacing while its player stays outside the header 
   const rules = [];
   consistency.walkRules(rule => rules.push(rule));
   const heading = rules.find(rule => rule.selector === "main.stack > section.stack:has(> .discovery-section-head)");
-  assert.equal(heading.nodes.find(d => d.prop === "margin-top").value, "20px");
+  const stack = rules.find(rule => rule.selector === "main.stack:has(> section.stack > .discovery-section-head)");
+  assert.equal(stack.nodes.find(d => d.prop === "row-gap").value, "var(--dancr-heading-gap)");
+  assert.equal(heading.nodes.find(d => d.prop === "margin-top").value, "calc(var(--dancr-section-gap) - var(--dancr-heading-gap))");
   assert.equal(heading.nodes.find(d => d.prop === "row-gap").value, "var(--dancr-heading-gap)");
   const tv = rules.find(rule => rule.selector.includes("> :is(.tv-section-head, .venue-directory-roster-note)"));
   assert.equal(tv.parent.params, "(max-width: 720px)");
@@ -209,11 +211,16 @@ test("the participation note is centered on Dancers, TV, Clubs and the open club
   assert.ok(note);
   assert.ok(filters);
   const margin = note.nodes.find((node) => node.prop === "margin");
-  assert.equal(margin.value, "calc(8px - var(--dancr-media-grid-gap, 6px)) 0");
+  assert.equal(margin.value.replace(/\s+/g, " "), "calc(var(--dancr-heading-gap) - var(--dancr-media-grid-gap, 5px)) 0 calc(var(--dancr-content-gap) - var(--dancr-media-grid-gap, 5px))");
   assert.ok(margin.important);
   const filterMargin = filters.nodes.find((node) => node.prop === "margin-bottom");
   assert.equal(filterMargin.value, "0", "avoid adding the old filter margin above the disclaimer");
   assert.ok(filterMargin.important);
+  consistency.walkRules(rule => {
+    if (rule.selector.endsWith(".dancer-directory-filters")) {
+      rule.walkDecls("margin-bottom", decl => assert.equal(decl.value, "0"));
+    }
+  });
 });
 
 test("bottom navigation keeps the working dancer and club counts visible", () => {

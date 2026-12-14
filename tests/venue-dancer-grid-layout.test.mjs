@@ -64,7 +64,7 @@ test("live venue grids recover the panel inset without moving headings or filter
   let panelInset, gridWidth, gridMargin;
   premium.walkRules(rule => {
     if (rule.selector.includes(":is(.info-panel, .venue-workspace-summary,")) {
-      rule.walkDecls("padding", ({ value }) => { panelInset = parseFloat(value); });
+      rule.walkDecls("padding", ({ value }) => { panelInset = value; });
     }
     if (rule.selector.includes(".venue-roster-content > .venue-dancer-grid")) {
       assert.ok(rule.selector.includes("#table-requests.ir-panel > .venue-dancer-grid"));
@@ -79,9 +79,9 @@ test("live venue grids recover the panel inset without moving headings or filter
       });
     }
   });
-  assert.ok(panelInset > 0);
-  assert.equal(gridWidth, `calc(100% + ${panelInset * 2}px)`);
-  assert.equal(gridMargin, `-${panelInset}px`);
+  assert.equal(panelInset, "var(--dash-pad)");
+  assert.equal(gridWidth, `calc(100% + 2 * ${panelInset})`);
+  assert.equal(gridMargin, `calc(0px - ${panelInset})`);
 });
 
 test("club approvals use the full review width from opening, and admin portraits retain the same width", () => {

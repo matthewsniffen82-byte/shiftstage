@@ -149,7 +149,7 @@ body.dancr-button-system .dashboard-shell .customer-settings-panel button.custom
 
 /* Dashboards share surfaces and typography while retaining their role-specific grids. */
 body.dancr-button-system .dashboard-shell:is(.dashboard-shell-customer,.dashboard-shell-dancer,.dashboard-shell-venue) {
-  --mydancr-dashboard-gap: 18px;
+  --mydancr-dashboard-gap: var(--dancr-card-gap);
   --mydancr-dashboard-panel: #111118;
   --mydancr-dashboard-panel-raised: #16161f;
   --mydancr-dashboard-border: rgba(196,181,253,.18);
@@ -220,7 +220,7 @@ body.dancr-button-system :is(#passwordRecoverySurface,#loginRecoverySurface,#con
   color: #f8fafc; background: #111118 !important;
   box-shadow: 0 20px 60px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.04) !important;
 }
-body.dancr-button-system :is(#contentReportPopover .content-report-sheet,.public-report-reason-dialog) { padding: clamp(20px,5vw,28px) !important; gap: 18px; }
+body.dancr-button-system :is(#contentReportPopover .content-report-sheet,.public-report-reason-dialog) { padding: var(--dancr-card-padding) !important; gap: var(--dancr-content-gap); }
 body.dancr-button-system :is(#contentReportPopover .content-report-header,.public-report-reason-header,#dancer-profile-builder-panel > header) { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
 body.dancr-button-system :is(#contentReportTitle,.public-report-reason-header h2,#dancer-profile-builder-panel > header h2) { margin: 0; color: #f8fafc !important; font-size: 22px !important; font-weight: 600 !important; line-height: 1.25 !important; letter-spacing: -.025em !important; }
 body.dancr-button-system :is(#contentReportMessage) { color: #b8b5c6 !important; font-size: 13px !important; font-weight: 400 !important; line-height: 1.6 !important; }
@@ -244,7 +244,7 @@ body.dancr-button-system #dancer-profile-builder-panel { padding: 0 !important; 
 body.dancr-button-system #dancer-profile-builder-panel > header { padding: 20px; border-bottom: 1px solid rgba(196,181,253,.14); background: #111118; }
 body.dancr-button-system #dancer-profile-builder-panel > :is(.dancer-profile-editor-modal-body,div) { padding: 20px; }
 body.dancr-button-system #dancer-profile-builder-panel .dancer-profile-editor-modal-actions { gap: 12px; padding: 16px 20px max(16px,env(safe-area-inset-bottom)); background: #111118; border-top-color: rgba(196,181,253,.14); }
-body.dancr-button-system :is(.content-report-form-actions,.dancer-profile-form-actions,.customer-credential-form-actions,.venue-deal-form-actions) { gap: 12px; }
+body.dancr-button-system :is(.content-report-form-actions,.dancer-profile-form-actions,.customer-credential-form-actions,.venue-deal-form-actions) { gap: var(--dancr-action-gap); }
 body.dancr-button-system :is(#contentReportForm,#dancer-profile-builder-panel,.dashboard-shell form) button[type="submit"]:not(.secondary):not(.danger):not(.is-sent):not([data-action-state="success"]),
 body.dancr-button-system #dancer-profile-builder-panel .dancer-profile-editor-modal-actions > button {
   min-height: 50px !important; padding: 12px 16px !important; border: 1px solid var(--dancr-color-control-border) !important; border-radius: 12px !important;
@@ -318,13 +318,13 @@ body.dancr-button-system :is(#contentReportPopover.is-quick-reason,.public-repor
   :is(.content-report-sheet,.public-report-reason-dialog) {
   box-sizing: border-box; width: min(400px,100%); min-width: 0;
   max-height: calc(100dvh - 32px); overflow-y: auto; overscroll-behavior: contain;
-  gap: 0 !important; padding: 16px !important;
+  gap: 0 !important; padding: var(--dancr-card-padding) !important;
   border: 1px solid #34343c !important; border-radius: 18px !important;
   background: #08080b !important; box-shadow: 0 18px 48px rgba(0,0,0,.5) !important;
 }
 body.dancr-button-system :is(#contentReportPopover.is-quick-reason,.public-report-reason-gate)
   :is(.content-report-header,.public-report-reason-header) {
-  min-height: 44px; align-items: center; gap: 8px; margin: 0 0 12px; padding: 0 !important;
+  min-height: 44px; align-items: center; gap: var(--dancr-heading-gap); margin: 0 0 var(--dancr-content-gap); padding: 0 !important;
 }
 body.dancr-button-system :is(#contentReportPopover.is-quick-reason,.public-report-reason-gate)
   :is(.content-report-header h3,.public-report-reason-header h2) {
@@ -333,7 +333,7 @@ body.dancr-button-system :is(#contentReportPopover.is-quick-reason,.public-repor
   letter-spacing: -.02em !important; text-transform: none !important;
 }
 body.dancr-button-system :is(#contentReportPopover.is-quick-reason,.public-report-reason-gate)
-  :is(.content-report-quick-options,.public-report-reason-options) { gap: 8px; }
+  :is(.content-report-quick-options,.public-report-reason-options) { gap: var(--dancr-action-gap); }
 body.dancr-button-system :is(#contentReportPopover.is-quick-reason,.public-report-reason-gate)
   :is(.content-report-quick-option,.public-report-reason-options > button) {
   --dancr-report-face: #060608; --dancr-report-edge: #34343c;
@@ -373,7 +373,7 @@ body.dancr-button-system :is(:is(#profileShareChoiceOverlay,#profileQrOverlay),.
 body.dancr-button-system :is(:is(#profileShareChoiceOverlay,#profileQrOverlay) .profile-qr-sheet,.profile-share-dialog) {
   box-sizing: border-box; width: min(400px,100%); min-width: 0; min-height: 0;
   max-height: calc(100dvh - 32px); overflow-y: auto; overscroll-behavior: contain;
-  display: grid; gap: 8px; padding: 16px; scroll-padding: 16px;
+  display: grid; gap: var(--dancr-heading-gap); padding: var(--dancr-card-padding); scroll-padding: var(--dancr-card-padding);
   border: 1px solid var(--dancr-color-control-border); border-radius: 18px; text-align: left;
   background: #0b0a10; box-shadow: 0 18px 48px rgba(0,0,0,.5);
 }
@@ -386,10 +386,13 @@ body.dancr-button-system :is(:is(#profileShareChoiceOverlay,#profileQrOverlay) .
   font-weight: 700; line-height: 1.3; letter-spacing: -.02em; overflow-wrap: anywhere;
 }
 body.dancr-button-system :is(:is(#profileShareChoiceOverlay,#profileQrOverlay) .profile-qr-subtitle,.profile-share-dialog > p) {
-  max-width: none; margin: 4px 0; color: #b8b5c6;
+  max-width: none; margin: 0; color: #b8b5c6;
   font-size: 14px; font-weight: 400; line-height: 1.45;
 }
-body.dancr-button-system :is(:is(#profileShareChoiceOverlay,#profileQrOverlay) .profile-share-choice-actions,.profile-share-dialog-actions) { gap: 8px; margin-top: 4px; }
+body.dancr-button-system :is(:is(#profileShareChoiceOverlay,#profileQrOverlay) .profile-share-choice-actions,.profile-share-dialog-actions) {
+  gap: var(--dancr-action-gap);
+  margin-top: calc(var(--dancr-content-gap) - var(--dancr-heading-gap));
+}
 body.dancr-button-system :is(:is(#profileShareChoiceOverlay,#profileQrOverlay) .profile-qr-action,.profile-share-dialog-actions > button) {
   --profile-share-face: #100b18; --profile-share-edge: var(--dancr-color-control-border);
   position: relative; isolation: isolate; box-sizing: border-box;
@@ -447,8 +450,8 @@ body.dancr-button-system .profile-share-dialog-status:empty { display: none; }
     width: min(360px, 100%) !important;
     max-height: calc(100dvh - 32px) !important;
     display: grid !important;
-    gap: 8px !important;
-    padding: 16px !important;
+    gap: var(--dancr-heading-gap) !important;
+    padding: var(--dancr-card-padding) !important;
     overflow-y: auto !important;
     border: 1px solid var(--dancr-color-border) !important;
     border-radius: 16px !important;
@@ -486,8 +489,8 @@ body.dancr-button-system .profile-share-dialog-status:empty { display: none; }
   }
   html body.dancr-button-system :is(#profileShareChoiceOverlay .profile-share-choice-actions, .profile-share-dialog-actions) {
     display: grid !important;
-    gap: 8px !important;
-    margin-top: 4px !important;
+    gap: var(--dancr-action-gap) !important;
+    margin-top: calc(var(--dancr-content-gap) - var(--dancr-heading-gap)) !important;
   }
   html body.dancr-button-system :is(#profileShareChoiceOverlay .profile-qr-action, .profile-share-dialog-actions > button) {
     --profile-share-face: var(--dancr-color-control-secondary) !important;
@@ -1862,7 +1865,7 @@ html body.dancr-button-system #venueSelectDialog {
   max-height: min(560px, calc(100dvh - 24px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)));
 }
 html body.dancr-button-system #venueSelectDialog .venue-picker-header {
-  padding: 6px 12px;
+  padding: var(--dancr-heading-gap) var(--dancr-card-padding);
   border-bottom-color: #25252d;
 }
 html body.dancr-button-system :is(#venueSelectDialog, #distanceSelectDialog) h2 {
@@ -1897,11 +1900,14 @@ html body.dancr-button-system #venueSelectDialog .venue-picker-option[aria-selec
   --picker-edge: #594271;
 }
 html body.dancr-button-system #venueSelectDone {
-  margin: 8px 12px 12px;
+  margin: var(--dancr-content-gap) var(--dancr-card-padding) var(--dancr-card-padding);
 }
 html body.dancr-button-system #distanceSelectDialog .distance-picker-panel {
-  gap: 10px;
-  padding: 10px 12px 12px;
+  gap: var(--dancr-heading-gap);
+  padding: var(--dancr-card-padding);
+}
+html body.dancr-button-system #distanceSelectDialog .distance-picker-options {
+  margin-block: calc(var(--dancr-content-gap) - var(--dancr-heading-gap));
 }
 html body.dancr-button-system #distanceSelectOrigin {
   font-size: 13px;
@@ -2360,8 +2366,9 @@ html body.dancer-directory-active.dancr-button-system > .app main.stack > sectio
 }
 html body.dancer-directory-active.dancr-button-system > .app main.stack > section.stack
   > #results.home-dancer-grid > .roster-participation-note {
-  /* Include the existing grid gap in the 8px space on either side. */
-  margin: calc(8px - var(--dancr-media-grid-gap, 6px)) 0 !important;
+  /* The note is inside the photo grid, so each side already has one grid gap. */
+  margin: calc(var(--dancr-heading-gap) - var(--dancr-media-grid-gap, 5px)) 0
+    calc(var(--dancr-content-gap) - var(--dancr-media-grid-gap, 5px)) !important;
   color: #b3b5c2;
   font-size: 12px;
   font-weight: 400;
@@ -3874,37 +3881,60 @@ body.dancr-button-system :is(
     white-space: normal !important;
   }
 
-  /* The hero, video snap points, and full-screen club overlay keep their geometry. */
+  /* The stack already contributes one gap before the filters and results. */
+  main.stack:has(> section.stack > .discovery-section-head) {
+    row-gap: var(--dancr-heading-gap) !important;
+  }
   main.stack:has(> section.stack > .discovery-section-head) > .home-discovery-controls {
     gap: var(--dancr-action-gap) !important;
-    margin-top: 12px !important;
+    margin-block: calc(var(--dancr-content-gap) - var(--dancr-heading-gap)) 0 !important;
+  }
+  main.stack:has(> section.stack > .discovery-section-head) > .home-live-summary {
+    margin-block: 0 !important;
   }
   main.stack > section.stack:has(> .discovery-section-head) {
-    margin-top: 20px !important;
+    margin-top: calc(var(--dancr-section-gap) - var(--dancr-heading-gap)) !important;
     row-gap: var(--dancr-heading-gap) !important;
+  }
+  section.stack:has(> .discovery-section-head) > .venue-directory-roster-note {
+    margin-block: 0 calc(var(--dancr-content-gap) - var(--dancr-heading-gap)) !important;
   }
   #results.home-dancer-grid .dancer-directory-filters {
     gap: var(--dancr-action-gap) !important;
-    margin-bottom: 4px !important;
   }
   #results .dancer-directory-filter[role="tab"],
   #results .dancer-directory-filter[role="tab"]::before {
     border-radius: 999px !important;
   }
   #results.venue-card-grid, .customer-favorite-club-grid:has(.club-brand-card) {
-    gap: 16px !important;
+    gap: var(--dancr-card-gap) !important;
   }
   :is(.club-brand-card, .club-brand-hero) {
-    padding: 16px !important;
-    row-gap: 10px !important;
+    padding: var(--dancr-card-padding) !important;
+    row-gap: var(--dancr-content-gap) !important;
+  }
+  .club-brand-card .club-card-information, .club-brand-hero .club-card-copy {
+    row-gap: var(--dancr-heading-gap) !important;
+  }
+  .club-brand-card .club-card-information :is(.club-lineup, .club-card-entry) {
+    margin-top: calc(var(--dancr-content-gap) - var(--dancr-heading-gap)) !important;
+  }
+  :is(.club-brand-card, .club-brand-hero) .club-secondary-actions,
+  #results.home-tv-feed .home-tv-feed-actions { gap: var(--dancr-action-gap) !important; }
+  .venue-detail:has(> .club-brand-hero) {
+    row-gap: var(--dancr-content-gap) !important;
+  }
+  .club-brand-hero + .venue-detail-exploration {
+    padding-top: 0 !important;
   }
   .venue-activity-section.is-working {
-    margin-top: 12px !important;
+    margin-top: 0 !important;
+    row-gap: var(--dancr-heading-gap) !important;
     border-top: 1px solid rgb(255 255 255 / 10%) !important;
-    padding-top: 20px !important;
+    padding-top: calc(var(--dancr-section-gap) - var(--dancr-content-gap)) !important;
   }
   .venue-activity-section .roster-participation-note {
-    margin-block: 8px var(--dancr-heading-gap) !important;
+    margin-block: 0 calc(var(--dancr-content-gap) - var(--dancr-heading-gap)) !important;
   }
 
   /* Align all three headers. Keep TV's inset on the heading and note
@@ -3937,27 +3967,45 @@ body.dancr-button-system :is(
     border-radius: 18px !important;
   }
   #moreMenuPanel .utility-menu-section-label { padding: 8px 12px 4px !important; }
-  #authPage .auth-choice-card {
-    padding: var(--dancr-page-inset) !important;
+  .guest-account-prompt {
+    padding: var(--dancr-card-padding) !important;
     gap: var(--dancr-heading-gap) !important;
   }
-  #authPage .page-head { row-gap: var(--dancr-heading-gap) !important; }
+  .guest-account-prompt .guest-account-actions {
+    gap: var(--dancr-action-gap) !important;
+    margin-top: calc(var(--dancr-content-gap) - var(--dancr-heading-gap)) !important;
+  }
+  :is(#authPage, #dancerSignupPage, .venue-team-invite-shell) > .page-inner {
+    padding-inline: var(--dancr-page-inset) !important;
+  }
+  :is(#authPage .auth-choice-card, #dancerSignupPage .dancer-signup-card, .vip-auth-shell .vip-panel,
+    .recovery-popover-surface, .reset-card) {
+    padding: var(--dancr-card-padding) !important;
+    gap: var(--dancr-content-gap) !important;
+  }
+  :is(#authPage .page-head, .venue-request-section-head, .venue-signup-step-head) {
+    row-gap: var(--dancr-heading-gap) !important;
+  }
   #authPage #authPageTitle {
     margin: 0 !important;
     font-size: clamp(28px, 7.5vw, 32px) !important;
   }
-  #authPage .auth-entry-tabs { gap: 8px !important; }
+  #authPage .auth-entry-tabs { gap: var(--dancr-action-gap) !important; }
   #authPage .auth-selected-role { padding-inline: 0 !important; }
-  :is(.auth-form, .account-form-surface form, .customer-credential-form, .dancer-profile-identity-form,
-    .nfc-action-copy, .nfc-visibility, .dashboard-decision form) {
+  :is(.auth-form:not(:where(#publicContactForm)), .public-contact-fields, .account-form-surface form,
+    .account-form-fields, .vip-auth-shell form, .reset-card form, .venue-request-grid, .venue-account-fields,
+    .customer-credential-form, .dancer-profile-identity-form, .nfc-action-copy, .nfc-visibility) {
     row-gap: var(--dancr-form-gap) !important;
+  }
+  :is(.customer-terms-consent, .venue-request-consent, .vip-terms-consent) {
+    column-gap: var(--dancr-action-gap) !important;
   }
   :is(.auth-card, .account-form-surface, .reset-card, .nfc-card, .dashboard-shell, .admin-shell, .vip-dashboard-shell)
     :is(input:not([type]), input:is([type="text"], [type="password"], [type="email"], [type="tel"], [type="search"]), select:not([multiple])) {
     min-height: var(--dancr-target) !important;
   }
   :is(.account-form-actions, .customer-credential-form-actions, .dancer-profile-shortcuts, .nfc-actions,
-    .dashboard-decision-actions, .ir-consent-actions, .vip-actions, .media-batch-toolbar) {
+    .public-contact-actions, .venue-publication-actions, .ir-consent-actions, .vip-actions, .media-batch-toolbar) {
     gap: var(--dancr-action-gap) !important;
   }
   :is(.ir-section-title, .dancer-builder-heading, .profile-section-heading, .customer-view-heading) {

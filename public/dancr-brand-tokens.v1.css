@@ -105,11 +105,14 @@
   --dancr-action-glass: rgba(48, 48, 56, .58);
   --dancr-action-outline: rgba(255, 255, 255, .20);
   --dancr-page-inset: 16px;
-  --dancr-section-gap: clamp(28px, 4vw, 32px);
-  --dancr-heading-gap: 12px;
+  --dancr-section-gap: 32px;
+  --dancr-card-gap: 16px;
+  --dancr-card-padding: 20px;
+  --dancr-heading-gap: 8px;
+  --dancr-content-gap: 16px;
   --dancr-action-gap: 10px;
-  --dancr-grid-gap: clamp(4px, 1.3vw, 6px);
-  --dancr-form-gap: 16px;
+  --dancr-grid-gap: 5px;
+  --dancr-form-gap: 20px;
   --dancr-target: 44px;
   --dancr-color-control-secondary: #303038;
   /* Paint dark control faces directly; tiny SVG fills can be recolored as

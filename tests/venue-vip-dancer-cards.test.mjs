@@ -121,7 +121,14 @@ test('VIP request grids recover nested padding and retain the shared three-colum
     return found;
   };
   assert.equal(values('.venue-vip-requests .vip-request-list')['grid-template-columns'], 'minmax(0, 1fr)');
-  assert.equal(values('.venue-vip-requests .vip-request-list').width, 'calc(100% + 32px)');
+  const panels = postcss.parse(readFileSync('app/dashboard/venue-guests.css', 'utf8'));
+  let inset;
+  panels.walkRules(/\.venue-guests-workspace \.venue-guest-tab-panel$/, rule => {
+    rule.walkDecls('padding', decl => { inset = decl.value; });
+  });
+  assert.equal(inset, 'var(--dash-pad)');
+  assert.equal(values('.venue-vip-requests .vip-request-list').width, `calc(100% + 2 * ${inset})`);
+  assert.equal(values('.venue-vip-requests .vip-request-list')['margin-inline'], `calc(0px - ${inset})`);
   assert.equal(values('.venue-vip-requested-dancers .venue-dancer-grid').width, 'calc(100% + 26px)');
   assert.equal(values('.venue-dancer-grid button.venue-card-profile').padding, '0');
   const source = readFileSync('app/dashboard/VenueVipDancerCards.tsx', 'utf8');

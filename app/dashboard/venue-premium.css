@@ -110,7 +110,7 @@ body.dancr-button-system main#venue-dashboard.dashboard-shell.dashboard-shell-ve
 body.dancr-button-system main#venue-dashboard.dashboard-shell.dashboard-shell-venue :is(.info-panel, .venue-workspace-summary, .venue-publication-panel, .venue-tv-panel, .venue-nfc-roster, .venue-roster-stickers, .ir-panel, .venue-value-breakdown, .venue-supporting-disclosure, .venue-value-methodology) {
   box-sizing: border-box;
   min-width: 0;
-  padding: 16px !important;
+  padding: var(--dash-pad) !important;
   border: 1px solid var(--venue-card-edge) !important;
   border-radius: 16px !important;
   background: linear-gradient(var(--dancr-color-surface-card), var(--dancr-color-surface-card)) !important;
@@ -127,13 +127,13 @@ body.dancr-button-system main#venue-dashboard.dashboard-shell.dashboard-shell-ve
    retaining the existing inset for headings, filters and staff instructions. */
 body.dancr-button-system main#venue-dashboard.dashboard-shell.dashboard-shell-venue .venue-nfc-roster .venue-roster-content > .venue-dancer-grid,
 body.dancr-button-system main#venue-dashboard.dashboard-shell.dashboard-shell-venue #table-requests.ir-panel > .venue-dancer-grid {
-  width: calc(100% + 32px) !important;
-  margin-inline: -16px !important;
+  width: calc(100% + 2 * var(--dash-pad)) !important;
+  margin-inline: calc(0px - var(--dash-pad)) !important;
 }
 body.dancr-button-system main#venue-dashboard.dashboard-shell.dashboard-shell-venue #venue-account .info-panel {
   border: 1px solid var(--dancr-color-border) !important;
   background: var(--dancr-color-surface-card) !important;
-  padding: 16px !important;
+  padding: var(--dash-pad) !important;
   border-radius: 12px !important;
 }
 body.dancr-button-system main#venue-dashboard.dashboard-shell.dashboard-shell-venue .venue-roster-workspace { min-width: 0; }
@@ -193,7 +193,7 @@ body.dancr-button-system main#venue-dashboard.dashboard-shell.dashboard-shell-ve
 body.dancr-button-system main#venue-dashboard.dashboard-shell.dashboard-shell-venue .venue-dashboard-section[data-section-icon] > summary { min-height: 72px !important; padding: 16px !important; gap: 10px; }
 body.dancr-button-system main#venue-dashboard.dashboard-shell.dashboard-shell-venue .venue-dashboard-section[data-section-icon][open] > summary { background: var(--dancr-color-surface-card) !important; border-bottom: 1px solid var(--dancr-color-border); }
 body.dancr-button-system main#venue-dashboard.dashboard-shell.dashboard-shell-venue .venue-dashboard-section-copy > strong { font-size: 17px !important; font-weight: 600 !important; }
-body.dancr-button-system main#venue-dashboard.dashboard-shell.dashboard-shell-venue .venue-dashboard-section-body { padding: 16px !important; gap: 16px !important; }
+body.dancr-button-system main#venue-dashboard.dashboard-shell.dashboard-shell-venue .venue-dashboard-section-body { padding: var(--dash-pad) !important; gap: var(--dancr-card-gap) !important; }
 body.dancr-button-system main#venue-dashboard.dashboard-shell.dashboard-shell-venue .dancer-dashboard-section-icon { color: var(--venue-accent) !important; }
 body.dancr-button-system main#venue-dashboard.dashboard-shell.dashboard-shell-venue :is(.venue-nfc-roster, .venue-roster-stickers, .venue-supporting-disclosure, .venue-value-methodology) > summary { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0; cursor: pointer; list-style: none; color: var(--dancr-color-text-primary); font-size: 15px; font-weight: 600; }
 body.dancr-button-system main#venue-dashboard.dashboard-shell.dashboard-shell-venue :is(.venue-nfc-roster, .venue-roster-stickers, .venue-supporting-disclosure, .venue-value-methodology) > summary::-webkit-details-marker { display: none; }
