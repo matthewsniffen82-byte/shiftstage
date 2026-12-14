@@ -58,19 +58,26 @@ test("live portraits use the original status gap and keep the deal centered", ()
   assert.equal(value(findRule(/\.profile-portrait-copy > \.profile-tonight-deal$/), "align-self"), "center");
 });
 
-test("the live avatar replaces the dot and extends evenly above and below the working pill", () => {
-  const combined = findRule(/^&:has\(> :is\(\.profile-modal-avatar, \.profile-titlebar-avatar\)\)$/);
-  const avatar = combined.nodes.find(rule => rule.selector?.startsWith("& > :is("));
-  const dot = combined.nodes.find(rule => rule.selector === "&::before");
+test("the live avatar sits 8px outside the centered Working now pill and replaces the dot", () => {
+  const pill = findRule(/^&:has\(> :is\(\.profile-modal-avatar, \.profile-titlebar-avatar\)\)$/);
+  const avatar = pill.nodes.find(rule => rule.selector?.startsWith("& > :is("));
+  const dot = pill.nodes.find(rule => rule.selector === "&::before");
   assert.equal(value(dot, "display"), "none");
-  assert.equal(value(combined, "gap"), "8px");
-  assert.equal(value(combined, "overflow"), "visible");
+  assert.equal(value(pill, "--avatar-size"), "36px");
+  assert.equal(value(pill, "--avatar-gap"), "8px");
+  assert.equal(value(pill, "--avatar-space"), "calc(var(--avatar-size) + var(--avatar-gap))");
+  assert.equal(value(pill, "margin-inline-start"), "var(--avatar-space)");
+  assert.equal(value(pill, "max-width"), "calc(100% - var(--avatar-space))");
+  assert.equal(value(pill, "position"), "relative");
+  assert.equal(value(pill, "overflow"), "visible");
+  assert.equal(value(avatar, "position"), "absolute");
+  assert.equal(value(avatar, "inset-inline-end"), "calc(100% + 1px + var(--avatar-gap))");
+  assert.equal(value(avatar, "top"), "50%");
+  assert.equal(value(avatar, "translate"), "0 -50%");
   assert.equal(value(avatar, "border-color"), "var(--dancr-color-live)");
-  assert.equal(value(avatar, "width"), value(avatar, "height"));
-  const overlap = (parseFloat(value(avatar, "height")) - parseFloat(value(combined, "min-height"))) / 2;
-  assert.ok(overlap > 0);
-  assert.equal(value(combined, "margin-block"), overlap + "px");
-  assert.equal(value(avatar, "margin"), '-' + (overlap + 1) + 'px 0 -' + (overlap + 1) + 'px -1px');
+  assert.equal(value(avatar, "width"), "var(--avatar-size)");
+  assert.equal(value(avatar, "height"), "var(--avatar-size)");
+  assert.equal(parseFloat(value(pill, "min-height")) + 2 * parseFloat(value(pill, "margin-block")), 36);
 });
 
 test("Going keeps both the calendar and saved check icon-only between confirmations", () => {

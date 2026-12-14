@@ -311,23 +311,30 @@ html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profil
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06) !important;
   text-shadow: none !important;
 
-  /* The 36px portrait overlaps the 28px pill by 4px on each side.
-     Reserve that space so the photo clears the club link underneath. */
+  /* Reserve space beside the pill for the avatar and keep the row 36px tall. */
   &:has(> :is(.profile-modal-avatar, .profile-titlebar-avatar)) {
-    gap: 8px !important;
+    --avatar-size: 36px;
+    --avatar-gap: 8px;
+    --avatar-space: calc(var(--avatar-size) + var(--avatar-gap));
+    position: relative !important;
+    margin-inline-start: var(--avatar-space) !important;
+    max-width: calc(100% - var(--avatar-space)) !important;
     min-height: 28px !important;
     margin-block: 4px !important;
-    padding: 0 11px 0 0 !important;
+    padding: 0 11px !important;
     overflow: visible !important;
     &::before { content: none !important; display: none !important; }
 
     & > :is(.profile-modal-avatar, .profile-titlebar-avatar) {
+      position: absolute !important;
+      /* Measure the gap from the outside of the pill's 1px border. */
+      inset-inline-end: calc(100% + 1px + var(--avatar-gap)) !important;
+      top: 50% !important;
+      translate: 0 -50% !important;
       box-sizing: border-box !important;
-      flex: none !important;
-      width: 36px !important;
-      min-width: 36px !important;
-      height: 36px !important;
-      margin: -5px 0 -5px -1px !important;
+      width: var(--avatar-size) !important;
+      min-width: var(--avatar-size) !important;
+      height: var(--avatar-size) !important;
       border-color: var(--dancr-color-live) !important;
       box-shadow: 0 0 0 1px rgb(0 0 0 / 45%) !important;
     }
