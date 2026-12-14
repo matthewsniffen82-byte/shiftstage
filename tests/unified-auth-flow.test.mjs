@@ -118,7 +118,7 @@ test("both dancer signup forms put a single privacy note below the password fiel
     const notes = source.match(/<section class(?:Name)?="auth-signup-guidance"[^>]*>[\s\S]*?<\/section>/g) || [];
     assert.equal(notes.length, 1);
     assert.equal((notes[0].match(/<p>/g) || []).length, 1);
-    assert.match(notes[0], /Your profile stays private until your identity and age are verified and your profile is approved\./);
+    assert.match(notes[0], /Your profile stays private until verified and approved\./);
     assert.match(notes[0], /href="\/privacy"[^>]*>Privacy Policy<\/(?:a|Link)>/);
     assert.doesNotMatch(notes[0], /confirm your email|Dancer Agreement|before submitting|upload photos/i);
   }

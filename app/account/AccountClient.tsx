@@ -646,7 +646,7 @@ export default function AccountClient() {
               <div className="dancer-signup-card">
                 {credentials}
                 <section className="auth-signup-guidance" aria-label="Profile privacy">
-                  <p>{venueNfcToken && "No club request has been sent yet. "}Your profile stays private until your identity and age are verified and your profile is approved.</p>
+                  <p>{venueNfcToken && "No club request has been sent yet. "}Your profile stays private until verified and approved.</p>
                   <Link href="/privacy" target="_blank" rel="noopener">Privacy Policy</Link>
                 </section>
               </div>
