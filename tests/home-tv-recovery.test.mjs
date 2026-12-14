@@ -56,6 +56,13 @@ test("TV uses the compact all-cities heading and preserves city and club titles"
   context.homeTvFeedVenueId = "fixture-club";
   context.renderHomeTvFeed("Las Vegas");
   assert.equal(context.tabTitle.textContent, "MyDancr TV at Fixture Club");
+  context.results.dataset.tvFeed = "following";
+  context.selectedHomeTvVideoId = () => "direct-link";
+  const loads = [];
+  context.loadHomeTvFeed = (...args) => loads.push(args);
+  context.renderHomeTvFeed("Las Vegas");
+  assert.equal(context.tabTitle.textContent, "MyDancr TV in all cities");
+  assert.deepEqual(loads, [["Las Vegas", "", ""]]);
 });
 
 test("a challenged TV request offers document verification instead of replaying the blocked API", async () => {

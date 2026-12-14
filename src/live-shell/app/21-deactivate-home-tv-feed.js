@@ -1,6 +1,7 @@
 
 
     function deactivateHomeTvFeed(cancelPendingRequest = true) {
+      if (cancelPendingRequest && document.getElementById("homeTvFeeds")) homeTvFeeds.leave();
       homeTvFeedPageAbort?.abort();
       homeTvFeedPageAbort = null;
       if (cancelPendingRequest && homeTvFeedAbort) {
@@ -590,7 +591,8 @@
         void shareHomeTvFeedVideo(item, slide, share);
       });
 
-      const isFollowed = isFollowingProfile(dancerCity, dancerName);
+      const isFollowed = results.dataset.tvFeed === "following" || (item.dancer?.id
+        ? followedDancerIds.has(item.dancer.id) : isFollowingProfile(dancerCity, dancerName));
       const follow = document.createElement("button");
       const followLabel = isFollowed ? `Following ${dancerName}` : `Follow ${dancerName}`;
       follow.className = `home-tv-feed-action home-tv-feed-follow-action feed-card-action ${isFollowed ? "is-active" : ""}`;
@@ -1032,6 +1034,10 @@
         do {
           const cursor = homeTvFeedNextCursor;
           const params = new URLSearchParams({ city, limit: "24", paging: "1", cursor });
+          if (results.dataset.tvFeed === "following") {
+            params.set("filter", "following");
+            params.set("city", ALL_CITIES);
+          }
           if (homeTvFeedSelectedVideoId && cursor.startsWith("rank1:")) params.set("video",homeTvFeedSelectedVideoId);
           if (venueId) params.set("venue", venueId);
           const payload = await fetchJson(`/api/public/tv?${params}`, {
@@ -1089,10 +1095,13 @@
       results.classList.add("home-tv-feed");
       syncHomeTvPageSnapState();
 
-      const venueFilter = selectedHomeTvVenueFilter(city);
+      if (document.getElementById("homeTvFeeds")) homeTvFeeds.sync();
+      const following = results.dataset.tvFeed === "following";
+      const venueFilter = following ? null : selectedHomeTvVenueFilter(city);
       const venueId = venueFilter?.id || "";
-      const selectedVideoId = selectedHomeTvVideoId();
-      tabTitle.textContent = venueFilter ? `MyDancr TV at ${venueFilter.name}` : `MyDancr TV ${discoveryLocationPhrase(city)}`;
+      const selectedVideoId = following ? "" : selectedHomeTvVideoId();
+      if (following) tabTitle.textContent = `MyDancr TV ${discoveryLocationPhrase(ALL_CITIES)}`;
+      else tabTitle.textContent = venueFilter ? `MyDancr TV at ${venueFilter.name}` : `MyDancr TV ${discoveryLocationPhrase(city)}`;
       if (
         homeTvFeedCity !== city ||
         homeTvFeedVenueId !== venueId ||
@@ -1114,6 +1123,19 @@
         return;
       }
       results.removeAttribute("aria-busy");
+      if (homeTvFeedStatus === "sign-in") {
+        setHomeTvFeedCount("Following");
+        renderHomeTvFeedMessage("Sign in to watch videos from dancers you follow.");
+        const signIn = document.createElement("button");
+        signIn.type = "button";
+        signIn.className = "view-all";
+        signIn.dataset.accountAction = "tv-following";
+        signIn.textContent = "Sign in";
+        signIn.addEventListener("click", () => openAccountRequiredPrompt(signIn));
+        results.appendChild(signIn);
+        settleHomeTvFeedLanding({ complete: true });
+        return;
+      }
       if (homeTvFeedStatus === "verification-required") {
         setHomeTvFeedCount("Reload needed", venueFilter);
         renderHomeTvFeedMessage("Complete a quick browser check to continue watching.", city, true);
@@ -1135,14 +1157,14 @@
       if (!homeTvFeedVideos.length) {
         homeTvLandingPreload.clear();
         setHomeTvFeedCount("0 videos", venueFilter);
-        renderHomeTvFeedMessage(venueFilter
+        renderHomeTvFeedMessage(following ? "No videos yet. New videos from dancers you follow will appear here." : venueFilter
           ? `No videos from dancers working now at ${venueFilter.name}.`
           : `No videos ${discoveryLocationPhrase(city)} yet.`);
         settleHomeTvFeedLanding({ complete: true });
         return;
       }
 
-      const feedScope = venueFilter ? `at ${venueFilter.name}` : discoveryLocationPhrase(city);
+      const feedScope = following ? "from dancers you follow across all cities" : venueFilter ? `at ${venueFilter.name}` : discoveryLocationPhrase(city);
       setHomeTvFeedCount(
         `${homeTvFeedVideos.length} video${homeTvFeedVideos.length === 1 ? "" : "s"}`,
         venueFilter,

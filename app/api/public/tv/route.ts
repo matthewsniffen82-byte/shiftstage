@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { randomUUID } from "node:crypto";
 import { DISCOVERY_UUID, discoveryContext, parseRankedCursor } from "@/src/lib/dancr/discovery-service";
-import { getRankedTvPage } from "@/src/lib/dancr/discovery-tv";
+import { getFollowingTvStatus, getRankedTvPage } from "@/src/lib/dancr/discovery-tv";
 import { apiError } from "@/src/lib/api";
 import { getPublicMyDancrTvFeed, parseTvFeedCursor, MYDANCR_TV_FILTERS } from "@/src/lib/dancr/tv";
 import { MAX_DANCER_PROFILE_VIDEOS } from "@/src/lib/dancr/media-limits";
@@ -17,11 +17,12 @@ export async function GET(request: Request) {
   try {
     const url = new URL(request.url);
     const requestedCity = (url.searchParams.get("city") || "").trim().slice(0, 80);
-    const city = requestedCity || "Las Vegas";
     const requestedFilter = url.searchParams.get("filter") || "for-you";
     const filter = MYDANCR_TV_FILTERS.has(requestedFilter) ? requestedFilter : "for-you";
-    const selectedVideoId = cleanUuid(url.searchParams.get("video"));
     const dancerId = cleanUuid(url.searchParams.get("dancer"));
+    const following = filter === "following" && !dancerId;
+    const city = requestedCity || "Las Vegas";
+    const selectedVideoId = cleanUuid(url.searchParams.get("video"));
     const venueId = cleanUuid(url.searchParams.get("venue"));
     const preferredVenueId = cleanUuid(url.searchParams.get("preferredVenue"));
     // Pagination is opt-in for the homepage. Existing profile and curated
@@ -39,8 +40,14 @@ export async function GET(request: Request) {
     const anonymousSession = cookieSession && DISCOVERY_UUID.test(cookieSession) ? cookieSession : randomUUID();
     const ranking = !dancerId ? await discoveryContext(admin, request, anonymousSession) : null;
     if (ranking) {
-      const feed = await getRankedTvPage(admin,ranking,{city,filter,venueId,selectedVideoId,cursor,limit});
-      const response = NextResponse.json({ok:true,city,filter,...feed,requiresAccount:filter === "following" && !ranking.userId},
+      if (following && url.searchParams.get("status") === "1") {
+        const status = ranking.userId ? await getFollowingTvStatus(admin, ranking.userId) : {};
+        return NextResponse.json({ ok: true, requiresAccount: !ranking.userId, ...status },
+          { headers: { "Cache-Control": "private, no-store" } });
+      }
+      const scope = following ? { city: "All cities" } : { city, venueId, selectedVideoId };
+      const feed = await getRankedTvPage(admin, ranking, { ...scope, filter, cursor, limit });
+      const response = NextResponse.json({ok:true,city:scope.city,filter,...feed,requiresAccount:following && !ranking.userId},
         {headers:{"Cache-Control":"private, no-store","Server-Timing":`tv;dur=${(performance.now()-started).toFixed(1)}`}});
       if (!request.headers.has("x-discovery-session") && !request.headers.has("x-discovery-visit")) {
         response.headers.append("Set-Cookie", `md_tv_placement=${anonymousSession}; Path=/api/public/tv; Max-Age=7200; HttpOnly; SameSite=Lax; Secure`);

@@ -33026,6 +33026,45 @@
             linear-gradient(145deg,#111118,#030305 70%);
           pointer-events: none;
         }
+        #homeTvFeeds[hidden], #homeTvFeeds .tv-new-dot[hidden] { display: none !important; }
+        #homeTvFeeds:not([hidden]) {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 4px;
+          box-sizing: border-box;
+          width: min(100%, calc(100vw - 2 * var(--dancr-page-inset, 16px)));
+          margin: 4px auto 8px;
+          padding: 4px;
+          border: 1px solid #34343b;
+          border-radius: 16px;
+          background: #17171c;
+          color-scheme: only dark;
+        }
+        html body.dancr-button-system #homeTvFeeds button[data-tv-mode] {
+          position: relative;
+          min-height: 44px;
+          border: 0 !important;
+          border-radius: 12px !important;
+          background: transparent !important;
+          color: #d6d6dc !important;
+          font: 600 14px/1.3 var(--font-ui, system-ui);
+          cursor: pointer;
+        }
+        html body.dancr-button-system #homeTvFeeds button[data-tv-mode][aria-pressed="true"] {
+          background: linear-gradient(#6d28ff, #6d28ff) !important;
+          color: #fff !important;
+        }
+        #homeTvFeeds button:focus-visible { outline: 2px solid #fff; outline-offset: -3px; }
+        #homeTvFeeds .tv-new-dot {
+          display: inline-block;
+          position: absolute;
+          top: 7px;
+          right: 9px;
+          width: 8px;
+          height: 8px;
+          border-radius: 50%;
+          background: #45e49b;
+        }
         .home-tv-feed-loading::before {
           content: "";
           position: absolute;
@@ -42140,6 +42179,10 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
           <button class="mydancr-refresh-button" id="discoveryRefresh" type="button" data-discovery-refresh aria-label="Refresh dancers" title="Refresh dancers" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 12a9 9 0 1 1-9-9c2.5 0 4.9 1 6.7 2.8L21 8"></path><path d="M21 3v5h-5"></path></svg></button>
         </div>
         <p class="roster-participation-note venue-directory-roster-note">Only participating MyDancr dancers are shown.</p>
+        <div id="homeTvFeeds" role="group" aria-label="MyDancr TV feeds" hidden>
+          <button type="button" data-tv-mode="for-you" aria-pressed="true">For You</button>
+          <button type="button" data-tv-mode="following" data-account-action="tv-following" aria-pressed="false">Following<span class="tv-new-dot" aria-hidden="true" hidden></span></button>
+        </div>
         <div class="list" id="results"></div>
         <button
           class="home-feed-return-home"
@@ -45910,6 +45953,9 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
     let restoreAccountMediaPosition;
 
     function profileActionAccountMessage(actionButton) {
+      if (actionButton?.dataset?.accountAction === "tv-following") {
+        return "Sign in or create a free guest account to watch videos from dancers you follow across all cities.";
+      }
       if (actionButton?.dataset?.accountAction === "venue-follow") {
         return "Create a free account to follow clubs and get updates.";
       }
@@ -45921,7 +45967,8 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       accountRequiredReturnTarget = actionButton || null;
       restoreAccountMediaPosition = window.MyDancrActionFeedback?.captureMediaPosition?.(actionButton);
       if (accountRequiredTitle) {
-        accountRequiredTitle.textContent = actionButton?.dataset?.accountAction === "venue-follow"
+        accountRequiredTitle.textContent = actionButton?.dataset?.accountAction === "tv-following" ? "Watch dancers you follow"
+          : actionButton?.dataset?.accountAction === "venue-follow"
           ? "Follow clubs"
           : "Follow dancers";
       }
@@ -50581,11 +50628,11 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       return profile?.id ? followedDancerIds.has(profile.id) : (followedByCity[city] || []).includes(profileName);
     }
 
-    function setProfileFollowed(city, profileName, following) {
-      const profile = discoveryMarket(city)?.dancers.find((item) => item.name === profileName || item.id === profileName);
-      if (profile?.id) {
-        if (following) followedDancerIds.add(profile.id);
-        else followedDancerIds.delete(profile.id);
+    function setProfileFollowed(city, profileName, following, dancerId) {
+      const id = dancerId || discoveryMarket(city)?.dancers.find((item) => item.name === profileName || item.id === profileName)?.id;
+      if (id) {
+        if (following) followedDancerIds.add(id);
+        else followedDancerIds.delete(id);
       }
       const followed = followedByCity[city] || (followedByCity[city] = []);
       const index = followed.indexOf(profileName);
@@ -65506,6 +65553,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
 
 
     function deactivateHomeTvFeed(cancelPendingRequest = true) {
+      if (cancelPendingRequest && document.getElementById("homeTvFeeds")) homeTvFeeds.leave();
       homeTvFeedPageAbort?.abort();
       homeTvFeedPageAbort = null;
       if (cancelPendingRequest && homeTvFeedAbort) {
@@ -66095,7 +66143,8 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         void shareHomeTvFeedVideo(item, slide, share);
       });
 
-      const isFollowed = isFollowingProfile(dancerCity, dancerName);
+      const isFollowed = results.dataset.tvFeed === "following" || (item.dancer?.id
+        ? followedDancerIds.has(item.dancer.id) : isFollowingProfile(dancerCity, dancerName));
       const follow = document.createElement("button");
       const followLabel = isFollowed ? `Following ${dancerName}` : `Follow ${dancerName}`;
       follow.className = `home-tv-feed-action home-tv-feed-follow-action feed-card-action ${isFollowed ? "is-active" : ""}`;
@@ -66537,6 +66586,10 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         do {
           const cursor = homeTvFeedNextCursor;
           const params = new URLSearchParams({ city, limit: "24", paging: "1", cursor });
+          if (results.dataset.tvFeed === "following") {
+            params.set("filter", "following");
+            params.set("city", ALL_CITIES);
+          }
           if (homeTvFeedSelectedVideoId && cursor.startsWith("rank1:")) params.set("video",homeTvFeedSelectedVideoId);
           if (venueId) params.set("venue", venueId);
           const payload = await fetchJson(`/api/public/tv?${params}`, {
@@ -66594,10 +66647,13 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       results.classList.add("home-tv-feed");
       syncHomeTvPageSnapState();
 
-      const venueFilter = selectedHomeTvVenueFilter(city);
+      if (document.getElementById("homeTvFeeds")) homeTvFeeds.sync();
+      const following = results.dataset.tvFeed === "following";
+      const venueFilter = following ? null : selectedHomeTvVenueFilter(city);
       const venueId = venueFilter?.id || "";
-      const selectedVideoId = selectedHomeTvVideoId();
-      tabTitle.textContent = venueFilter ? `MyDancr TV at ${venueFilter.name}` : `MyDancr TV ${discoveryLocationPhrase(city)}`;
+      const selectedVideoId = following ? "" : selectedHomeTvVideoId();
+      if (following) tabTitle.textContent = `MyDancr TV ${discoveryLocationPhrase(ALL_CITIES)}`;
+      else tabTitle.textContent = venueFilter ? `MyDancr TV at ${venueFilter.name}` : `MyDancr TV ${discoveryLocationPhrase(city)}`;
       if (
         homeTvFeedCity !== city ||
         homeTvFeedVenueId !== venueId ||
@@ -66619,6 +66675,19 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         return;
       }
       results.removeAttribute("aria-busy");
+      if (homeTvFeedStatus === "sign-in") {
+        setHomeTvFeedCount("Following");
+        renderHomeTvFeedMessage("Sign in to watch videos from dancers you follow.");
+        const signIn = document.createElement("button");
+        signIn.type = "button";
+        signIn.className = "view-all";
+        signIn.dataset.accountAction = "tv-following";
+        signIn.textContent = "Sign in";
+        signIn.addEventListener("click", () => openAccountRequiredPrompt(signIn));
+        results.appendChild(signIn);
+        settleHomeTvFeedLanding({ complete: true });
+        return;
+      }
       if (homeTvFeedStatus === "verification-required") {
         setHomeTvFeedCount("Reload needed", venueFilter);
         renderHomeTvFeedMessage("Complete a quick browser check to continue watching.", city, true);
@@ -66640,14 +66709,14 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       if (!homeTvFeedVideos.length) {
         homeTvLandingPreload.clear();
         setHomeTvFeedCount("0 videos", venueFilter);
-        renderHomeTvFeedMessage(venueFilter
+        renderHomeTvFeedMessage(following ? "No videos yet. New videos from dancers you follow will appear here." : venueFilter
           ? `No videos from dancers working now at ${venueFilter.name}.`
           : `No videos ${discoveryLocationPhrase(city)} yet.`);
         settleHomeTvFeedLanding({ complete: true });
         return;
       }
 
-      const feedScope = venueFilter ? `at ${venueFilter.name}` : discoveryLocationPhrase(city);
+      const feedScope = following ? "from dancers you follow across all cities" : venueFilter ? `at ${venueFilter.name}` : discoveryLocationPhrase(city);
       setHomeTvFeedCount(
         `${homeTvFeedVideos.length} video${homeTvFeedVideos.length === 1 ? "" : "s"}`,
         venueFilter,
@@ -66879,17 +66948,22 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       const controller = typeof AbortController === "function" ? new AbortController() : null;
       homeTvFeedAbort = controller;
       const requestId = ++homeTvFeedRequest;
+      const following = results.dataset?.tvFeed === "following";
       try {
         const params = new URLSearchParams({ city, limit: "24" });
         params.set("paging", "1");
+        if (following) {
+          params.set("filter", "following");
+          params.set("city", ALL_CITIES);
+        }
         if (venueId) params.set("venue", venueId);
         if (selectedVideoId) params.set("video", selectedVideoId);
         if (options.refresh) params.set("refresh", String(Date.now()));
-        const prepared = homeTvLandingPreload.takePayload(city, venueId, selectedVideoId, options, controller?.signal);
+        const prepared = !following && homeTvLandingPreload.takePayload(city, venueId, selectedVideoId, options, controller?.signal);
         const requestPayload = () => fetchJson(`/api/public/tv?${params.toString()}`, {
           headers: discoveryRequestHeaders(),
           retries: PUBLIC_DISCOVERY_REQUEST_RETRIES,
-          cache: options.refresh ? "no-store" : "default",
+          cache: following || options.refresh ? "no-store" : "default",
           signal: controller?.signal
         });
         let [payload] = await Promise.all([
@@ -66919,7 +66993,8 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
             ))
           : [];
         homeTvFeedNextCursor = payload.nextCursor || null;
-        homeTvFeedStatus = "ready";
+        homeTvFeedStatus = following && payload.requiresAccount ? "sign-in" : "ready";
+        if (following && !payload.requiresAccount) homeTvFeeds.received(payload);
       } catch (error) {
         if (
           requestId !== homeTvFeedRequest ||
@@ -67985,7 +68060,8 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         if (button.dataset.profile !== profile.name && button.dataset.profile !== profile.id) return;
         const action = button.dataset.feedAction;
         if (action === "follow") {
-          const active = feedback ? feedback.following : isFollowingProfile(city, profile.name);
+          const active = feedback ? feedback.following : button.dataset.homeTvVideoId
+            ? followedDancerIds.has(profile.id) : isFollowingProfile(city, profile.name);
           // Keep a drawing check mounted while the server syncs the same state.
           const keepCheck = active && button.querySelector?.('[data-action-icon="check"]');
           button.classList.toggle("is-active", active);
@@ -68035,7 +68111,9 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       const notificationsEnabled = following && state?.notificationsEnabled === true;
       profile.followerCount = Math.max(0, Number(state?.followerCount) || 0);
       profile.notificationCount = Math.max(0, Number(state?.notificationCount) || 0);
-      setProfileFollowed(city, profile.name, following);
+      // A TV dancer can be outside the city or the loaded directory page.
+      // Key those changes by ID, including when two stage names match.
+      setProfileFollowed(city, profile.name, following, profile.id);
       if (notificationsEnabled) enableProfileNotifications(city, profile.name);
       else disableProfileNotifications(city, profile.name);
 
@@ -68054,7 +68132,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
 
     function applyConfirmedProfileFollow(profile, city, data) {
       if (typeof data?.following !== "boolean") throw new Error("Could not confirm follow status.");
-      return applyProfileFollowState(profile, city, {
+      const state = applyProfileFollowState(profile, city, {
         following: data?.following === true,
         notificationsEnabled: data?.notificationsEnabled === true,
         followerCount: confirmedFollowerCount(
@@ -68066,6 +68144,8 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
           "The preference was saved, but the notification count could not be confirmed."
         )
       });
+      if (document.getElementById("homeTvFeeds")) homeTvFeeds.followsChanged();
+      return state;
     }
 
     const pendingProfileFollows = new Set();
@@ -68074,7 +68154,9 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       if (actionButton.disabled) return;
       const profileName = actionButton.dataset.profile;
       let city = citySelect.value;
-      const profile = findProfile(profileName);
+      const tvDancer = actionButton.dataset.homeTvVideoId && homeTvFeedVideos.find(item =>
+        item.id === actionButton.dataset.homeTvVideoId && item.dancer?.id === profileName)?.dancer;
+      const profile = findProfile(profileName) || (tvDancer && { id: tvDancer.id, name: tvDancer.stageName, city: tvDancer.city });
       if (!profile?.id) {
         showToast("This dancer profile is not available to follow.");
         return;
@@ -68084,6 +68166,10 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       if (pendingProfileFollows.has(profile.id)) return;
       pendingProfileFollows.add(profile.id);
       const snapshot = profileFollowSnapshot(profile, city);
+      if (tvDancer) {
+        snapshot.following = actionButton.getAttribute("aria-pressed") === "true";
+        if (snapshot.following) followedDancerIds.add(profile.id);
+      }
       const requestedFollowing = !snapshot.following;
       window.MyDancrActionFeedback?.dismiss();
       actionButton.disabled = true;
@@ -70535,6 +70621,131 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
     });
 
     const homeBottomTv = document.getElementById("homeBottomTv");
+    function createHomeTvFeeds(control) {
+      if (!control) return null;
+      const followingButton = control.querySelector('[data-tv-mode="following"]');
+      const dot = followingButton.querySelector(".tv-new-dot");
+      let account = "", version = "", seen = 0, lastCheck = 0, timer = 0, pending = null;
+      const accountId = () => isCustomerSession() ? String(authSession.account.id || "") : "";
+      const seenKey = () => "mydancrTvFollowingSeen:" + account;
+      const isFollowing = () => results.dataset.tvFeed === "following";
+
+      function indicator(show) {
+        dot.hidden = !show;
+        followingButton.setAttribute("aria-label", show ? "Following, new videos available" : "Following");
+      }
+
+      function stopChecking() {
+        window.clearTimeout(timer);
+        pending?.abort();
+        pending = null;
+      }
+
+      function leave() {
+        stopChecking();
+        control.hidden = true;
+        if (isFollowing()) {
+          homeTvFeedCity = "";
+          homeTvFeedVideos = [];
+          homeTvFeedNextCursor = null;
+          delete results.dataset.tvFeed;
+        }
+      }
+
+      function select(mode) {
+        if (activeTab !== "tv") return;
+        if (mode === "following" && !requireCustomerAccountForProfileAction(followingButton)) return;
+        deactivateHomeTvFeed();
+        results.dataset.tvFeed = mode;
+        homeTvFeedCity = "";
+        renderHomeTvFeed(citySelect.value);
+      }
+
+      function received(payload) {
+        if (!isFollowing() || account !== accountId()) return;
+        // Ignore a status request started before this page was loaded.
+        stopChecking();
+        lastCheck = Date.now();
+        version = payload.followingVersion || "";
+        const latest = Date.parse(payload.videos?.[0]?.publishedAt);
+        if (latest > seen) {
+          seen = latest;
+          try { localStorage.setItem(seenKey(), String(seen)); } catch {}
+        }
+        indicator(false);
+      }
+
+      // A new post only lights the dot. Never replace a video mid-playback
+      // for a poll. A changed follow list does invalidate the personal feed.
+      async function check() {
+        if (!account || control.hidden || document.hidden || pending || activeTab !== "tv") return;
+        window.clearTimeout(timer);
+        const request = new AbortController();
+        pending = request;
+        lastCheck = Date.now();
+        try {
+          const status = await fetchJson("/api/public/tv?filter=following&status=1", {
+            headers: discoveryRequestHeaders(), cache: "no-store", retries: 0, signal: request.signal
+          });
+          if (!status.ok || request.signal.aborted || account !== accountId()) return;
+          if (status.requiresAccount) {
+            indicator(false);
+            if (isFollowing()) select("for-you");
+            return;
+          }
+          const changed = version && version !== status.followingVersion;
+          version = status.followingVersion;
+          indicator(Date.parse(status.publishedAt) > seen);
+          if (changed && isFollowing() && homeTvFeedStatus === "ready") select("following");
+        } catch { /* A failed indicator check must not affect playback. */ }
+        finally {
+          if (pending === request) {
+            pending = null;
+            timer = window.setTimeout(check, 60000);
+          }
+        }
+      }
+
+      function sync() {
+        const current = accountId();
+        if (account !== current) {
+          if (isFollowing() && (account || !current)) leave();
+          else stopChecking();
+          account = current;
+          version = "";
+          lastCheck = seen = 0;
+          try { if (account) seen = Number(localStorage.getItem(seenKey())) || 0; } catch {}
+          indicator(false);
+        }
+        control.hidden = false;
+        for (const button of control.querySelectorAll("[data-tv-mode]")) {
+          button.setAttribute("aria-pressed", String(button.dataset.tvMode === (results.dataset.tvFeed || "for-you")));
+        }
+        if (current && !pending) {
+          window.clearTimeout(timer);
+          timer = window.setTimeout(check, Math.max(0, 60000 - (Date.now() - lastCheck)));
+        }
+      }
+
+      control.addEventListener("click", event => {
+        const button = event.target.closest("[data-tv-mode]");
+        if (!button || button.getAttribute("aria-pressed") === "true" && dot.hidden) return;
+        if (button === followingButton || isFollowing()) select(button.dataset.tvMode);
+      });
+      document.addEventListener("visibilitychange", () => document.hidden ? stopChecking() : void check());
+      window.addEventListener("pageshow", () => void check());
+      window.addEventListener("focus", () => { if (Date.now() - lastCheck > 5000) void check(); });
+      return { sync, leave, received, followsChanged() {
+        if (control.hidden) return;
+        stopChecking();
+        version = "";
+        lastCheck = 0;
+        if (isFollowing()) select("following");
+        else void check();
+      } };
+    }
+
+    const homeTvFeeds = createHomeTvFeeds(document.getElementById("homeTvFeeds"));
     const homeDestinationOrder = ["dancers", "tv", "venues"];
     const dancerDirectoryFilters = ["now", "not_now"];
 

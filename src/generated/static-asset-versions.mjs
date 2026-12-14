@@ -40,7 +40,7 @@ export const staticAssetVersions = {
   "/outputs/dancr-hero.webp": "04a290c3af4ad444",
   "/outputs/live-shell.css": "b06b96e5cdf886e9",
   "/outputs/dancr-aesthetic.css": "3a7a63e95f68c68c",
-  "/outputs/live-shell-overrides.css": "8f785de9a24cb04e",
+  "/outputs/live-shell-overrides.css": "977f2ac57e17c09c",
   "/outputs/saved-venue-cards.css": "f6667e90d04f7518",
   "/outputs/mydancr-logo-current.png": "e7f5af001692cb08",
   "/outputs/mydancr-logo.png": "4b6b66793bf7a63d",

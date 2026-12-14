@@ -26,7 +26,7 @@ test("successful follow and unfollow responses update the visible follower count
     actionsSource.match(/async function updateFollow[\s\S]*?\r?\n  }\r?\n\r?\n  async function updateGoing/)?.[0] || "";
 
   assert.match(followHandler, /const data = await postAction\("\/api\/customer\/follows"/);
-  assert.match(followHandler, /const following = typeof data\.following === "boolean" \? data\.following : requestedFollowing/);
+  assert.match(followHandler, /if \(typeof data\.following !== "boolean"\) throw[\s\S]*?const following = data\.following;/);
   assert.match(followHandler, /const confirmedFollowerCount = readConfirmedFollowerCount\(data\)/);
   assert.match(followHandler, /setFollowerCount\(confirmedFollowerCount\)/);
   assert.match(actionsSource, /Number\.isSafeInteger\(count\)/);
@@ -53,7 +53,7 @@ test("the signed-in live profile changes follow metrics only after database conf
   const followHandler =
     mobileSource.match(/async function saveProfileFollow[\s\S]*?\r?\n    }\r?\n\r?\n    async function saveProfileNotifications/)?.[0] || "";
   const confirmedState =
-    mobileSource.match(/function applyConfirmedProfileFollow[\s\S]*?\r?\n    }\r?\n\r?\n    async function saveProfileFollow/)?.[0] || "";
+    mobileSource.match(/function applyConfirmedProfileFollow[\s\S]*?\r?\n    }/)?.[0] || "";
 
   assert.match(mobileSource, /id="modalFollowerCount" aria-live="polite"/);
   assert.match(mobileSource, /id="modalFollowerLabel">\$\{followerCount === 1 \? "Follower" : "Followers"\}/);

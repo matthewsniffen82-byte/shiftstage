@@ -28,7 +28,7 @@ test("the homepage TV tab applies and clears an exact selected-club filter", () 
   );
   assert.match(
     homeSource,
-    /const venueFilter = selectedHomeTvVenueFilter\(city\);[\s\S]*?homeTvFeedCity !== city[\s\S]*?homeTvFeedVenueId !== venueId[\s\S]*?loadHomeTvFeed\(city, venueId, selectedVideoId\)/,
+    /const venueFilter = following \? null : selectedHomeTvVenueFilter\(city\);[\s\S]*?homeTvFeedCity !== city[\s\S]*?homeTvFeedVenueId !== venueId[\s\S]*?loadHomeTvFeed\(city, venueId, selectedVideoId\)/,
   );
   assert.match(
     homeSource,

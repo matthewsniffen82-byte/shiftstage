@@ -992,6 +992,9 @@
     let restoreAccountMediaPosition;
 
     function profileActionAccountMessage(actionButton) {
+      if (actionButton?.dataset?.accountAction === "tv-following") {
+        return "Sign in or create a free guest account to watch videos from dancers you follow across all cities.";
+      }
       if (actionButton?.dataset?.accountAction === "venue-follow") {
         return "Create a free account to follow clubs and get updates.";
       }
@@ -1003,7 +1006,8 @@
       accountRequiredReturnTarget = actionButton || null;
       restoreAccountMediaPosition = window.MyDancrActionFeedback?.captureMediaPosition?.(actionButton);
       if (accountRequiredTitle) {
-        accountRequiredTitle.textContent = actionButton?.dataset?.accountAction === "venue-follow"
+        accountRequiredTitle.textContent = actionButton?.dataset?.accountAction === "tv-following" ? "Watch dancers you follow"
+          : actionButton?.dataset?.accountAction === "venue-follow"
           ? "Follow clubs"
           : "Follow dancers";
       }

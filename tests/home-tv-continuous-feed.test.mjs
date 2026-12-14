@@ -6,6 +6,21 @@ const source = readFileSync('outputs/index.html', 'utf8');
 const fn = name => source.match(new RegExp('    (?:async )?function ' + name + '\\([^]*?\\n    \\}'))[0];
 const clip = id => ({ id: String(id), videoUrl: `/video-${id}`, dancer: { stageName: 'Dancer' } });
 
+test('Following keeps its all-city scope when swiping through a page boundary', async () => {
+  const f = fixture(8, 'rank1:session:8');
+  f.context.results.dataset.tvFeed = 'following';
+  f.context.ALL_CITIES = 'All cities';
+  const pending = f.context.loadNextHomeTvFeedPage();
+  const [request] = f.requests;
+  const params = new URL(request.url, 'https://example.test').searchParams;
+  assert.equal(params.get('filter'), 'following');
+  assert.equal(params.get('city'), 'All cities');
+  assert.equal(params.get('cursor'), 'rank1:session:8');
+  request.resolve({ ok: true, videos: [clip(9)], nextCursor: null });
+  await pending;
+  assert.equal(f.context.homeTvFeedVideos.at(-1).id, '9');
+});
+
 function fixture(count, cursor = null) {
   let slides = [], scroll = 0, now = 0;
   const requests = [], likes = [];

@@ -16,6 +16,12 @@ export function compile(file,deps={}) {
  return exports;
 }
 export const ranking=compile('src/lib/dancr/discovery-ranking.ts');
+export const publication=video=>({
+ id:video.id,dancer_id:video.dancerId,duration_seconds:video.duration,status:'approved',
+ published_at:video.freshAt || '2025-01-01T00:00:00.000Z',expires_at:null,
+ 'dancer_profiles.status':'approved','dancer_profiles.verification_status':'approved',
+ 'dancer_profiles.is_public':true,'dancer_profiles.disabled_at':null,
+});
 export const row=(n,extra={})=>({id:id(n),dancerId:id(n),city:'Vegas',venueId:null,cardEligible:true,availableUntil:null,nextShiftAt:null,nextShiftEndsAt:null,freshAt:null,duration:20,
  buckets:Array.from({length:3},()=>({impressions:0,actions:0,engaged:0,completed:0})),...extra});
 export function fixture(candidates=[row(1),row(2)]) {
@@ -41,6 +47,12 @@ export function fixture(candidates=[row(1),row(2)]) {
     rows=rows.slice(0,limit);return {data:structuredClone(single?rows[0]||null:rows),error:null};
    };
    const query={select(){return query;},eq(k,v){filters.push(row=>row[k]===v);return query;},in(k,v){filters.push(row=>v.includes(row[k]));return query;},
+    is(k,v){return query.eq(k,v);},
+    or(condition){
+     const prefix='expires_at.is.null,expires_at.gt.';
+     assert.ok(condition.startsWith(prefix));
+     filters.push(row=>row.expires_at===null || row.expires_at>condition.slice(prefix.length));return query;
+    },
     like(k,v){assert.match(v,/^[a-f0-9-]{36}:%$/);filters.push(row=>row[k].startsWith(v.slice(0,-1)));return query;},
     gt(k,v){filters.push(row=>row[k]>v);return query;},gte(k,v){filters.push(row=>row[k]>=v);return query;},lte(k,v){filters.push(row=>row[k]<=v);return query;},
     limit(n){limit=n;return query;},order(...args){order=args;return query;},maybeSingle(){single=true;return query;},single(){single=true;return query;},

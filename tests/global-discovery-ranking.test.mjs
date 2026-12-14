@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { randomUUID } from 'node:crypto';
-import { fixture, compile, row, id } from './helpers/discovery-fixture.mjs';
+import { fixture, compile, row, id, publication } from './helpers/discovery-fixture.mjs';
 import * as pagination from '../src/lib/dancr/discovery-pagination.ts';
 
 function directoryFixture(candidates) {
@@ -298,6 +298,7 @@ test('TV following includes accounts past the first 1,000 follows', async () => 
   const candidates = Array.from({ length: 1205 }, (_, i) => row(i + 1, { performanceScore: i }));
   const f = fixture(candidates), context = await f.service.discoveryContext(f.admin, f.request(id(50), id(51), 'valid'));
   f.data.follows.push(...candidates.map(r => ({ customer_id: id(99), dancer_id: r.id })));
+  f.data.mydancr_tv_videos.push(...candidates.map(publication));
   const { snapshot } = await f.service.discoverySnapshot(f.admin, context, { surface: 'tv', city: 'Vegas', filter: 'following' });
   assert.equal(snapshot.ordered_ids.length, 1205); assert.equal(snapshot.ordered_ids[0], id(1205));
 });

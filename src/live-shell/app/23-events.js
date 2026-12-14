@@ -123,7 +123,8 @@
         if (button.dataset.profile !== profile.name && button.dataset.profile !== profile.id) return;
         const action = button.dataset.feedAction;
         if (action === "follow") {
-          const active = feedback ? feedback.following : isFollowingProfile(city, profile.name);
+          const active = feedback ? feedback.following : button.dataset.homeTvVideoId
+            ? followedDancerIds.has(profile.id) : isFollowingProfile(city, profile.name);
           // Keep a drawing check mounted while the server syncs the same state.
           const keepCheck = active && button.querySelector?.('[data-action-icon="check"]');
           button.classList.toggle("is-active", active);
@@ -173,7 +174,9 @@
       const notificationsEnabled = following && state?.notificationsEnabled === true;
       profile.followerCount = Math.max(0, Number(state?.followerCount) || 0);
       profile.notificationCount = Math.max(0, Number(state?.notificationCount) || 0);
-      setProfileFollowed(city, profile.name, following);
+      // A TV dancer can be outside the city or the loaded directory page.
+      // Key those changes by ID, including when two stage names match.
+      setProfileFollowed(city, profile.name, following, profile.id);
       if (notificationsEnabled) enableProfileNotifications(city, profile.name);
       else disableProfileNotifications(city, profile.name);
 
@@ -192,7 +195,7 @@
 
     function applyConfirmedProfileFollow(profile, city, data) {
       if (typeof data?.following !== "boolean") throw new Error("Could not confirm follow status.");
-      return applyProfileFollowState(profile, city, {
+      const state = applyProfileFollowState(profile, city, {
         following: data?.following === true,
         notificationsEnabled: data?.notificationsEnabled === true,
         followerCount: confirmedFollowerCount(
@@ -204,6 +207,8 @@
           "The preference was saved, but the notification count could not be confirmed."
         )
       });
+      if (document.getElementById("homeTvFeeds")) homeTvFeeds.followsChanged();
+      return state;
     }
 
     const pendingProfileFollows = new Set();
@@ -212,7 +217,9 @@
       if (actionButton.disabled) return;
       const profileName = actionButton.dataset.profile;
       let city = citySelect.value;
-      const profile = findProfile(profileName);
+      const tvDancer = actionButton.dataset.homeTvVideoId && homeTvFeedVideos.find(item =>
+        item.id === actionButton.dataset.homeTvVideoId && item.dancer?.id === profileName)?.dancer;
+      const profile = findProfile(profileName) || (tvDancer && { id: tvDancer.id, name: tvDancer.stageName, city: tvDancer.city });
       if (!profile?.id) {
         showToast("This dancer profile is not available to follow.");
         return;
@@ -222,6 +229,10 @@
       if (pendingProfileFollows.has(profile.id)) return;
       pendingProfileFollows.add(profile.id);
       const snapshot = profileFollowSnapshot(profile, city);
+      if (tvDancer) {
+        snapshot.following = actionButton.getAttribute("aria-pressed") === "true";
+        if (snapshot.following) followedDancerIds.add(profile.id);
+      }
       const requestedFollowing = !snapshot.following;
       window.MyDancrActionFeedback?.dismiss();
       actionButton.disabled = true;

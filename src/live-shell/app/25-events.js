@@ -542,6 +542,131 @@
     });
 
     const homeBottomTv = document.getElementById("homeBottomTv");
+    function createHomeTvFeeds(control) {
+      if (!control) return null;
+      const followingButton = control.querySelector('[data-tv-mode="following"]');
+      const dot = followingButton.querySelector(".tv-new-dot");
+      let account = "", version = "", seen = 0, lastCheck = 0, timer = 0, pending = null;
+      const accountId = () => isCustomerSession() ? String(authSession.account.id || "") : "";
+      const seenKey = () => "mydancrTvFollowingSeen:" + account;
+      const isFollowing = () => results.dataset.tvFeed === "following";
+
+      function indicator(show) {
+        dot.hidden = !show;
+        followingButton.setAttribute("aria-label", show ? "Following, new videos available" : "Following");
+      }
+
+      function stopChecking() {
+        window.clearTimeout(timer);
+        pending?.abort();
+        pending = null;
+      }
+
+      function leave() {
+        stopChecking();
+        control.hidden = true;
+        if (isFollowing()) {
+          homeTvFeedCity = "";
+          homeTvFeedVideos = [];
+          homeTvFeedNextCursor = null;
+          delete results.dataset.tvFeed;
+        }
+      }
+
+      function select(mode) {
+        if (activeTab !== "tv") return;
+        if (mode === "following" && !requireCustomerAccountForProfileAction(followingButton)) return;
+        deactivateHomeTvFeed();
+        results.dataset.tvFeed = mode;
+        homeTvFeedCity = "";
+        renderHomeTvFeed(citySelect.value);
+      }
+
+      function received(payload) {
+        if (!isFollowing() || account !== accountId()) return;
+        // Ignore a status request started before this page was loaded.
+        stopChecking();
+        lastCheck = Date.now();
+        version = payload.followingVersion || "";
+        const latest = Date.parse(payload.videos?.[0]?.publishedAt);
+        if (latest > seen) {
+          seen = latest;
+          try { localStorage.setItem(seenKey(), String(seen)); } catch {}
+        }
+        indicator(false);
+      }
+
+      // A new post only lights the dot. Never replace a video mid-playback
+      // for a poll. A changed follow list does invalidate the personal feed.
+      async function check() {
+        if (!account || control.hidden || document.hidden || pending || activeTab !== "tv") return;
+        window.clearTimeout(timer);
+        const request = new AbortController();
+        pending = request;
+        lastCheck = Date.now();
+        try {
+          const status = await fetchJson("/api/public/tv?filter=following&status=1", {
+            headers: discoveryRequestHeaders(), cache: "no-store", retries: 0, signal: request.signal
+          });
+          if (!status.ok || request.signal.aborted || account !== accountId()) return;
+          if (status.requiresAccount) {
+            indicator(false);
+            if (isFollowing()) select("for-you");
+            return;
+          }
+          const changed = version && version !== status.followingVersion;
+          version = status.followingVersion;
+          indicator(Date.parse(status.publishedAt) > seen);
+          if (changed && isFollowing() && homeTvFeedStatus === "ready") select("following");
+        } catch { /* A failed indicator check must not affect playback. */ }
+        finally {
+          if (pending === request) {
+            pending = null;
+            timer = window.setTimeout(check, 60000);
+          }
+        }
+      }
+
+      function sync() {
+        const current = accountId();
+        if (account !== current) {
+          if (isFollowing() && (account || !current)) leave();
+          else stopChecking();
+          account = current;
+          version = "";
+          lastCheck = seen = 0;
+          try { if (account) seen = Number(localStorage.getItem(seenKey())) || 0; } catch {}
+          indicator(false);
+        }
+        control.hidden = false;
+        for (const button of control.querySelectorAll("[data-tv-mode]")) {
+          button.setAttribute("aria-pressed", String(button.dataset.tvMode === (results.dataset.tvFeed || "for-you")));
+        }
+        if (current && !pending) {
+          window.clearTimeout(timer);
+          timer = window.setTimeout(check, Math.max(0, 60000 - (Date.now() - lastCheck)));
+        }
+      }
+
+      control.addEventListener("click", event => {
+        const button = event.target.closest("[data-tv-mode]");
+        if (!button || button.getAttribute("aria-pressed") === "true" && dot.hidden) return;
+        if (button === followingButton || isFollowing()) select(button.dataset.tvMode);
+      });
+      document.addEventListener("visibilitychange", () => document.hidden ? stopChecking() : void check());
+      window.addEventListener("pageshow", () => void check());
+      window.addEventListener("focus", () => { if (Date.now() - lastCheck > 5000) void check(); });
+      return { sync, leave, received, followsChanged() {
+        if (control.hidden) return;
+        stopChecking();
+        version = "";
+        lastCheck = 0;
+        if (isFollowing()) select("following");
+        else void check();
+      } };
+    }
+
+    const homeTvFeeds = createHomeTvFeeds(document.getElementById("homeTvFeeds"));
     const homeDestinationOrder = ["dancers", "tv", "venues"];
     const dancerDirectoryFilters = ["now", "not_now"];
 

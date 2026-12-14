@@ -69,6 +69,8 @@ export async function discoverySnapshot(admin: SupabaseClient, context: Discover
   const scopeHash = createHash("sha256").update(JSON.stringify([PLACEMENT_VERSION, scope.surface, scope.city.toLowerCase(), scope.venueId || "", scope.filter || "for-you", scope.selectedVideoId || "", ...(scope.directory || scope.surface === "tv" ? ["global-discovery-v1"] : []), ...(scope.gridPage ? [scope.gridPage] : []), ...(scope.surface === "grid" ? ["grid-star-pin-v1"] : []), ...(workingNow ? ["working-now-demo-v1"] : [])])).digest("hex");
   const parsed = cursor ? parseRankedCursor(cursor) : null;
   if (cursor && !parsed) throw new PublicApiError("INVALID_REQUEST", "Invalid discovery cursor.", 400);
+  const followingTv = scope.surface === "tv" && scope.filter === "following";
+  const followed = followingTv && context.userId ? await getFollowingDancers(admin, context.userId) : [];
   // Refresh membership on every opening-page request, including background polls.
   // Keep old snapshots immutable so in-flight pages and analytics retain their positions.
   const directoryCandidates = scope.directory && !parsed
@@ -76,43 +78,29 @@ export async function discoverySnapshot(admin: SupabaseClient, context: Discover
     : null;
   const now = Date.now();
   const directoryEligible = directoryCandidates ? directoryEligibleCandidates(directoryCandidates, scope, now) : null;
-  const visitId = directoryEligible
-    ? `${context.visitId}:${createHash("sha256").update(JSON.stringify(directoryEligible.map(row => row.id).sort())).digest("hex").slice(0, 40)}`
+  // New posts and changed follows must take effect on a fresh first page even
+  // during the same visit. Existing cursors retain their original positions.
+  const followingIds = followingTv && !parsed
+    ? (await getFollowingTvPublications(admin, followed)).map(row => row.id) : null;
+  const membership = followingIds ?? directoryEligible?.map(row => row.id).sort();
+  const visitId = membership
+    ? `${context.visitId}:${createHash("sha256").update(JSON.stringify(membership)).digest("hex").slice(0, 40)}`
     : context.visitId;
   let query = admin.from("discovery_sessions").select("id,ordered_ids,expires_at")
     .eq("viewer_hash", context.viewerHash).eq("scope_hash", scopeHash);
   // A continuation can use an older membership, but only within this exact visit and scope.
-  query = scope.directory && parsed ? query.like("visit_id", `${context.visitId}:%`) : query.eq("visit_id", visitId);
+  query = (scope.directory || followingTv) && parsed ? query.like("visit_id", `${context.visitId}:%`) : query.eq("visit_id", visitId);
   if (parsed) query = query.eq("id", parsed.id);
   const existing = await query.maybeSingle();
   if (existing.error) throw existing.error;
   if (existing.data && Date.parse(existing.data.expires_at) > Date.now()) {
     if (parsed && parsed.offset > existing.data.ordered_ids.length) throw new PublicApiError("INVALID_REQUEST", "Invalid discovery cursor.", 400);
-    return { snapshot: existing.data as Snapshot, offset: parsed?.offset || 0, directoryCandidates };
+    return { snapshot: existing.data as Snapshot, offset: parsed?.offset || 0, directoryCandidates, followed };
   }
   if (parsed) throw new PublicApiError("INVALID_REQUEST", "This feed has expired. Refresh to continue browsing.", 409);
   await enforcePublicRequestRateLimit(admin,{namespace:"discovery_snapshot",request:context.request,subject:context.viewerHash,
     windowSeconds:60,ipLimit:90,subjectLimit:30});
-  const [candidateResult, dancerFollows] = await Promise.all([
-    directoryCandidates ? Promise.resolve({ data: directoryCandidates, error: null }) : scope.surface === "tv" ? getTvRankingCandidates(admin, scope.city, scope.venueId).then(data => ({ data, error: null })) : admin.rpc("get_discovery_candidates", { p_surface: scope.surface, p_city: isAllMyDancrCities(scope.city) ? "" : scope.city,
-      p_venue: scope.venueId || null, p_dancer_ids: scope.dancerIds || null, p_seed: PLACEMENT_VERSION,
-      p_selected_video: scope.selectedVideoId || null }),
-    context.userId && scope.filter === "following" ? getFollowingDancers(admin, context.userId) : Promise.resolve({ data: [], error: null }),
-  ]);
-  for (const result of [candidateResult,dancerFollows]) if (result.error) throw result.error;
-  const candidates = scope.directory || scope.surface === "tv" ? candidateResult.data as RankingCandidate[] : readRankingCandidates(candidateResult.data);
-  const followingDancers = new Set((dancerFollows.data || []).map(row=>row.dancer_id));
-  const eligible = (directoryEligible || candidates)
-    .filter(row => scope.filter !== "following" || followingDancers.has(row.dancerId))
-    .filter(row => scope.filter !== "tonight" || Date.parse(row.availableUntil || "") > now
-      || (Date.parse(row.nextShiftEndsAt || "") > now && Date.parse(row.nextShiftAt || "") <= now + 86400000));
-  const scores = await getPerformancePlacementScores(admin, eligible, now);
-  const ranked = rankDiscovery(eligible.map((row, index) => ({ ...row, performanceScore: scores[index] })),
-    { surface: scope.surface, selectedId: scope.selectedVideoId, workingNow });
-  let orderedIds = ranked.map(row=>row.id);
-  // Explicit newest sorting and direct links retain their meaning.
-  if (scope.filter === "new") orderedIds = [...ranked].sort((a,b)=>Date.parse(b.freshAt || "1970-01-01")-Date.parse(a.freshAt || "1970-01-01")).map(row=>row.id);
-  if (scope.filter === "new" && scope.selectedVideoId && orderedIds.includes(scope.selectedVideoId)) orderedIds = [scope.selectedVideoId,...orderedIds.filter(id=>id!==scope.selectedVideoId)];
+  const orderedIds = followingIds ?? await rankedDiscoveryIds(admin, scope, directoryEligible, workingNow, now);
   const expiresAt = new Date(now + 2*3600000).toISOString();
   // Concurrent preloads share the first committed snapshot rather than replace it.
   if (existing.data) {
@@ -126,7 +114,29 @@ export async function discoverySnapshot(admin: SupabaseClient, context: Discover
   const saved = await admin.from("discovery_sessions").select("id,ordered_ids,expires_at")
     .eq("viewer_hash",context.viewerHash).eq("visit_id",visitId).eq("scope_hash",scopeHash).single();
   if (saved.error) throw saved.error;
-  return { snapshot: saved.data as Snapshot, offset: 0, directoryCandidates };
+  return { snapshot: saved.data as Snapshot, offset: 0, directoryCandidates, followed };
+}
+
+async function rankedDiscoveryIds(admin: SupabaseClient, scope: Scope, directoryEligible: RankingCandidate[] | null, workingNow: boolean, now: number) {
+  let candidates = directoryEligible;
+  if (!candidates && scope.surface === "tv") candidates = await getTvRankingCandidates(admin, scope.city, scope.venueId);
+  if (!candidates) {
+    const result = await admin.rpc("get_discovery_candidates", { p_surface: scope.surface, p_city: isAllMyDancrCities(scope.city) ? "" : scope.city,
+      p_venue: scope.venueId || null, p_dancer_ids: scope.dancerIds || null, p_seed: PLACEMENT_VERSION,
+      p_selected_video: scope.selectedVideoId || null });
+    if (result.error) throw result.error;
+    candidates = readRankingCandidates(result.data);
+  }
+  const eligible = candidates.filter(row => scope.filter !== "tonight" || Date.parse(row.availableUntil || "") > now
+    || (Date.parse(row.nextShiftEndsAt || "") > now && Date.parse(row.nextShiftAt || "") <= now + 86400000));
+  const scores = await getPerformancePlacementScores(admin, eligible, now);
+  const ranked = rankDiscovery(eligible.map((row, index) => ({ ...row, performanceScore: scores[index] })),
+    { surface: scope.surface, selectedId: scope.selectedVideoId, workingNow });
+  let orderedIds = ranked.map(row=>row.id);
+  // Explicit newest sorting and direct links retain their meaning.
+  if (scope.filter === "new") orderedIds = [...ranked].sort((a,b)=>Date.parse(b.freshAt || "1970-01-01")-Date.parse(a.freshAt || "1970-01-01")).map(row=>row.id);
+  if (scope.filter === "new" && scope.selectedVideoId && orderedIds.includes(scope.selectedVideoId)) orderedIds = [scope.selectedVideoId,...orderedIds.filter(id=>id!==scope.selectedVideoId)];
+  return orderedIds;
 }
 
 export function readRankingCandidates(value: unknown): RankingCandidate[] {
@@ -141,8 +151,12 @@ export function readRankingCandidates(value: unknown): RankingCandidate[] {
   });
 }
 
-async function getFollowingDancers(admin: SupabaseClient, userId: string) {
-  const data: { dancer_id: string }[] = [];
+export function followingVersion(ids: string[]) {
+  return createHash("sha256").update(ids.join(",")).digest("hex").slice(0, 24);
+}
+
+export async function getFollowingDancers(admin: SupabaseClient, userId: string) {
+  const ids: string[] = [];
   let after: string | null = null;
   for (;;) {
     let query = admin.from("follows").select("dancer_id").eq("customer_id", userId)
@@ -150,10 +164,39 @@ async function getFollowingDancers(admin: SupabaseClient, userId: string) {
     if (after) query = query.gt("dancer_id", after);
     const result = await query;
     if (result.error) throw result.error;
-    if (!result.data?.length) return { data, error: null };
-    data.push(...result.data);
+    if (!result.data?.length) return ids;
+    ids.push(...result.data.map(row => row.dancer_id));
+    if (result.data.length < 1000) return ids;
     after = result.data.at(-1)!.dancer_id;
   }
+}
+
+// Following needs no performance scores or shift joins. Read just the public
+// video IDs and dates for this account, in batches small enough for PostgREST.
+export async function getFollowingTvPublications(admin: SupabaseClient, ids: string[], latestOnly = false) {
+  const now = new Date().toISOString();
+  const rows: { id: string; published_at: string }[] = [];
+  for (let i = 0; i < ids.length; i += 100) {
+    let after: string | undefined;
+    for (;;) {
+      let query = admin.from("mydancr_tv_videos")
+        .select("id,published_at,dancer_profiles!inner(id)").in("dancer_id", ids.slice(i, i + 100))
+        .eq("status", "approved").gte("duration_seconds", 1).lte("duration_seconds", 30)
+        .lte("published_at", now).or(`expires_at.is.null,expires_at.gt.${now}`)
+        .eq("dancer_profiles.status", "approved").eq("dancer_profiles.verification_status", "approved")
+        .eq("dancer_profiles.is_public", true).is("dancer_profiles.disabled_at", null);
+      if (after) query = query.gt("id", after);
+      const { data, error } = await (latestOnly
+        ? query.order("published_at", { ascending: false }).limit(1)
+        : query.order("id").limit(1000));
+      if (error) throw error;
+      if (!data?.length) break;
+      rows.push(...data);
+      if (latestOnly || data.length < 1000) break;
+      after = data.at(-1)!.id;
+    }
+  }
+  return rows.sort((a, b) => Date.parse(b.published_at) - Date.parse(a.published_at) || b.id.localeCompare(a.id));
 }
 
 export async function rankPublicGrid<T extends { id: string; venueId?: string | null }>(admin: SupabaseClient, context: DiscoveryContext | null, city: string, rows: T[], pageKey?: string): Promise<(T & { discovery?: DiscoveryPlacement })[]> {

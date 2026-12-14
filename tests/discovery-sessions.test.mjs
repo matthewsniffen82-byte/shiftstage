@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {randomUUID,createHash} from 'node:crypto';
-import {fixture,row,id,compile} from './helpers/discovery-fixture.mjs';
+import {fixture,row,id,compile,publication} from './helpers/discovery-fixture.mjs';
 import {DANCER_PLACEMENT_PERIOD,DANCER_SCORE_VERSION} from '../src/lib/dancr/venue-dancer-scores.ts';
 
 test('Star is pinned for guest and account grids without changing scores or TV order', async () => {
@@ -75,6 +75,7 @@ test('cursors cannot cross visitors, cities, filters or expiry; a fresh request 
 test('following scope is preserved and retired hide preferences cannot exclude grid profiles',async()=>{
  const f=fixture(),c=await f.service.discoveryContext(f.admin,f.request(id(50),id(51),'valid'));
  f.data.follows.push({customer_id:id(99),dancer_id:id(2)});
+ f.data.mydancr_tv_videos.push(publication(row(1)),publication(row(2)));
  assert.deepEqual(Array.from((await f.service.discoverySnapshot(f.admin,c,{surface:'tv',city:'Vegas',filter:'following'})).snapshot.ordered_ids),[id(2)]);
  const grid=await f.service.rankPublicGrid(f.admin,c,'Vegas',[{id:id(1)},{id:id(2)}]);assert.equal(grid.length,2);
  f.data.discovery_events.push({viewer_hash:c.viewerHash,dancer_id:id(1),entity_id:id(1),event_type:'show_less',occurred_at:new Date().toISOString()});
@@ -182,4 +183,16 @@ test('the public TV route opts browsers into private ranked pages and preserves 
  const response=await route.GET(new Request(url,{headers:f.request().headers}));
  assert.equal(response.status,200);assert.equal(response.headers.get('cache-control'),'private, no-store');
  assert.equal(calls[0].options.selectedVideoId,id(1));assert.equal(calls[0].options.cursor,`rank1:${id(80)}:24`);
+
+ const followingUrl=`https://example.test/api/public/tv?filter=following&city=Vegas&venue=${id(2)}&video=${id(1)}`;
+ const personal=await route.GET(new Request(followingUrl,{headers:f.request(id(50),id(51),'valid').headers}));
+ assert.equal(personal.status,200);
+ assert.equal(personal.headers.get('cache-control'),'private, no-store');
+ assert.equal(calls[1].context.userId,id(99));
+ assert.equal(calls[1].options.city,'All cities');
+ assert.equal(calls[1].options.venueId,undefined);
+ assert.equal(calls[1].options.selectedVideoId,undefined);
+ const anonymous=await route.GET(new Request(followingUrl+'&status=1',{headers:f.request().headers}));
+ assert.deepEqual(await anonymous.json(),{ok:true,requiresAccount:true});
+ assert.equal(calls.length,2);
 });

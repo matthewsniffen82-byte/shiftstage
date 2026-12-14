@@ -189,17 +189,22 @@
       const controller = typeof AbortController === "function" ? new AbortController() : null;
       homeTvFeedAbort = controller;
       const requestId = ++homeTvFeedRequest;
+      const following = results.dataset?.tvFeed === "following";
       try {
         const params = new URLSearchParams({ city, limit: "24" });
         params.set("paging", "1");
+        if (following) {
+          params.set("filter", "following");
+          params.set("city", ALL_CITIES);
+        }
         if (venueId) params.set("venue", venueId);
         if (selectedVideoId) params.set("video", selectedVideoId);
         if (options.refresh) params.set("refresh", String(Date.now()));
-        const prepared = homeTvLandingPreload.takePayload(city, venueId, selectedVideoId, options, controller?.signal);
+        const prepared = !following && homeTvLandingPreload.takePayload(city, venueId, selectedVideoId, options, controller?.signal);
         const requestPayload = () => fetchJson(`/api/public/tv?${params.toString()}`, {
           headers: discoveryRequestHeaders(),
           retries: PUBLIC_DISCOVERY_REQUEST_RETRIES,
-          cache: options.refresh ? "no-store" : "default",
+          cache: following || options.refresh ? "no-store" : "default",
           signal: controller?.signal
         });
         let [payload] = await Promise.all([
@@ -229,7 +234,8 @@
             ))
           : [];
         homeTvFeedNextCursor = payload.nextCursor || null;
-        homeTvFeedStatus = "ready";
+        homeTvFeedStatus = following && payload.requiresAccount ? "sign-in" : "ready";
+        if (following && !payload.requiresAccount) homeTvFeeds.received(payload);
       } catch (error) {
         if (
           requestId !== homeTvFeedRequest ||

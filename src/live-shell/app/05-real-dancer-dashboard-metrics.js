@@ -1060,11 +1060,11 @@
       return profile?.id ? followedDancerIds.has(profile.id) : (followedByCity[city] || []).includes(profileName);
     }
 
-    function setProfileFollowed(city, profileName, following) {
-      const profile = discoveryMarket(city)?.dancers.find((item) => item.name === profileName || item.id === profileName);
-      if (profile?.id) {
-        if (following) followedDancerIds.add(profile.id);
-        else followedDancerIds.delete(profile.id);
+    function setProfileFollowed(city, profileName, following, dancerId) {
+      const id = dancerId || discoveryMarket(city)?.dancers.find((item) => item.name === profileName || item.id === profileName)?.id;
+      if (id) {
+        if (following) followedDancerIds.add(id);
+        else followedDancerIds.delete(id);
       }
       const followed = followedByCity[city] || (followedByCity[city] = []);
       const index = followed.indexOf(profileName);
