@@ -5147,13 +5147,9 @@
     }
 @layer dancr-palette.club-signup {
   body.dancr-button-system #venueRequestForm :is([data-club-step], #clubStepBack)[hidden] { display: none !important; }
-  #clubStepHeader { display: grid; gap: 9px; scroll-margin-top: 16px; outline: none; }
-  #clubStepHeader strong { font-size: 14px; color: #ded5ff; }
-  #clubStepProgress { width: 100%; height: 6px; border: 0; border-radius: 12px; overflow: hidden; background: #34343e; accent-color: #9259ff; }
-  #clubStepProgress::-webkit-progress-bar { background: #34343e; }
-  #clubStepProgress::-webkit-progress-value { background: #9259ff; border-radius: 12px; }
-  #venueRequestForm .club-step-actions { display: flex; gap: 10px; }
-  #venueRequestForm .club-step-actions #venueRequestSubmit { flex: 1; min-width: 0; width: auto !important; }
+  #clubStepHeader { scroll-margin-top: 16px; outline: none; }
+  #venueRequestForm .club-step-actions { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  #venueRequestForm .club-step-actions #venueRequestSubmit { min-width: 0; width: 100% !important; }
   #venueRequestForm .club-step-secondary {
     min-height: 44px !important; padding: 10px 14px !important; border: 1px solid #41414a !important;
     border-radius: 12px !important; color: #f4f4fa !important; background: #282830 !important; white-space: normal !important;
@@ -5162,6 +5158,8 @@
   #venueRequestForm :is(small, #clubAddressResults) { color: #bdbdc9 !important; line-height: 1.45; font-size: 13px; }
   #venueRequestForm .club-auto-address { display: flex; align-items: center; min-height: 44px; gap: 8px; font-size: 13px !important; }
   #venueRequestForm .club-auto-address input { width: 18px !important; height: 18px !important; min-height: 0 !important; padding: 0 !important; }
+  /* Leave the live region available to screen readers without reserving a grid row. */
+  #clubAddressResults:empty { position: absolute; }
   #clubAddressResults:not(:empty) { display: grid; gap: 6px; }
   #venueRequestForm small a { color: #ceb7ff !important; text-decoration: underline; }
 }
@@ -42372,21 +42370,23 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
             <div class="rule-note auth-status" id="venueAuthStatus" role="status" aria-live="polite" aria-atomic="true" hidden></div>
           </form>
           <form class="auth-form venue-request-form" id="venueRequestForm" data-auth-view="venue-request" novalidate hidden>
-            <button class="venue-request-back" id="venueRequestBackBtn" type="button" data-club-step="1">Have an access code? Continue</button>
+            <button id="venueRequestBackBtn" type="button" data-club-step="1">Have an access code?</button>
             <div class="club-steps" tabindex="-1" id="clubStepHeader">
               <strong id="clubStepLabel" aria-live="polite">Step 1 of 3 · Club details</strong>
-              <progress id="clubStepProgress" aria-labelledby="clubStepLabel" value="1" max="3"></progress>
+              <div class="dancer-signup-progress-track" id="clubStepProgress" role="progressbar" aria-labelledby="clubStepLabel" aria-valuemin="1" aria-valuemax="3" aria-valuenow="1">
+                <i class="active"></i><i></i><i></i>
+              </div>
             </div>
             <section class="venue-request-section" data-club-step="1" aria-labelledby="venueRequestVenueHeading">
               <div class="venue-request-section-head">
-                <strong id="venueRequestVenueHeading">Public club details</strong>
+                <strong id="venueRequestVenueHeading">Club details</strong>
               </div>
-              <p>We’ll verify your club and prepare your page. You approve it before it goes live.</p>
+              <p>You approve your page before it goes live.</p>
               <div class="venue-request-grid">
                 <div class="field wide">
                   <label for="venueRequestCity">Club city</label>
                   <select id="venueRequestCity" name="city" autocomplete="address-level2" required>
-                    <option value="" disabled selected>Choose a supported city</option>
+                    <option value="" disabled selected>Select city</option>
                     <option data-state="NV">Las Vegas</option>
                     <option data-state="FL">Miami</option>
                     <option data-state="GA">Atlanta</option>
@@ -42401,7 +42401,6 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
                 <div class="field wide">
                   <label for="venueRequestPublicPhone">Public club phone</label>
                   <input id="venueRequestPublicPhone" name="publicPhone" type="tel" inputmode="tel" autocomplete="work tel" minlength="7" maxlength="40" required>
-                  <small>Shown to customers on the club page.</small>
                 </div>
                 <div class="field wide">
                   <label for="venueRequestWebsite">Club website <span aria-hidden="true">·</span> optional</label>
@@ -42411,13 +42410,13 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
             </section>
             <section class="venue-request-section" data-club-step="1" aria-labelledby="clubAddressHeading">
               <div class="venue-request-section-head"><strong id="clubAddressHeading">Public address</strong></div>
-              <div class="venue-request-grid">
+              <div class="venue-request-grid club-address-grid">
                 <div class="field wide">
-                  <label for="venueRequestAddress">Public street address</label>
+                  <label for="venueRequestAddress">Street address</label>
                   <input id="venueRequestAddress" name="streetAddress" type="text" autocomplete="street-address" minlength="5" maxlength="240" placeholder="Enter or paste address" required>
-                  <button type="button" class="club-step-secondary" id="clubFindAddress">Find address &amp; ZIP</button>
-                  <small>Lookup sends only the public street, city and state to the U.S. Census Bureau.</small>
-                  <label class="club-auto-address"><input id="clubSuggestAutomatically" type="checkbox"> Suggest as I type</label>
+                  <button type="button" class="club-step-secondary" id="clubFindAddress" aria-describedby="clubLookupNote">Find address &amp; ZIP</button>
+                  <small id="clubLookupNote">Lookup shares street, city and state with the U.S. Census Bureau.</small>
+                  <label class="club-auto-address"><input id="clubSuggestAutomatically" type="checkbox" aria-describedby="clubLookupNote"> Suggest as I type</label>
                   <div id="clubAddressResults" role="status"></div>
                 </div>
                 <div class="field" id="venueRequestStateField">
@@ -42477,7 +42476,6 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
                   </select>
                   <button id="venueRequestStateButton" type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" aria-controls="venueRequestStateOptions" aria-labelledby="venueRequestStateLabel venueRequestStateText" aria-required="true" hidden>
                     <span id="venueRequestStateText">Select state</span>
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>
                   </button>
                   <div id="venueRequestStateOptions" role="listbox" aria-labelledby="venueRequestStateLabel" hidden></div>
                   <span id="venueRequestStateError" role="alert" hidden>Select a state.</span>
@@ -42504,10 +42502,10 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
                 <div class="field">
                   <label for="venueRequestContactPhone">Private verification phone</label>
                   <input id="venueRequestContactPhone" name="contactPhone" type="tel" inputmode="tel" autocomplete="off" minlength="7" maxlength="40" required>
-                  <small>Only for MyDancr to verify your request. This field stays private.</small>
+                  <small>Used only to verify your request.</small>
                 </div>
                 <div class="field wide">
-                  <label for="venueRequestMessage">Anything the review team should know <span aria-hidden="true">·</span> optional</label>
+                  <label for="venueRequestMessage">Notes for the review team <span aria-hidden="true">·</span> optional</label>
                   <textarea id="venueRequestMessage" name="message" maxlength="1500"></textarea>
                 </div>
               </div>
@@ -42516,7 +42514,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
               <div class="venue-request-section-head">
                 <strong id="venueRequestLoginHeading">Manager login</strong>
               </div>
-              <p>Confirm your email, then wait for club approval. Sign in here to review your page before it goes live.</p>
+              <p>Confirm your email, then wait for club approval.</p>
               <div class="venue-request-grid">
                 <div class="field wide">
                   <label for="venueRequestLoginEmail">Email</label>
@@ -42568,8 +42566,8 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
               <span>I’m authorized to represent this club, and the details above are accurate.</span>
             </label>
             <div class="club-step-actions">
-              <button type="button" id="clubStepBack" class="club-step-secondary" hidden>Back</button>
               <button class="action-btn venue-request-submit" id="venueRequestSubmit" type="submit">Continue</button>
+              <button type="button" id="clubStepBack" class="club-step-secondary" hidden>Back</button>
             </div>
             <div class="venue-request-privacy">Only approved public club details appear on your listing. <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a></div>
             <a class="venue-request-back" href="/venue/confirm-email">Need another confirmation email?</a>
@@ -69274,7 +69272,11 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         section.hidden = Number(section.dataset.clubStep) !== step;
       }
       document.getElementById("clubStepLabel").textContent = "Step " + step + " of 3 · " + ["Club details", "Authorized contact", "Manager login"][step - 1];
-      document.getElementById("clubStepProgress").value = step;
+      const progress = document.getElementById("clubStepProgress");
+      progress.setAttribute("aria-valuenow", String(step));
+      for (const [index, segment] of Array.from(progress.children).entries()) {
+        segment.classList.toggle("active", index < step);
+      }
       if (step === 3) {
         const value = name => form.elements.namedItem(name).value.trim();
         const address = [value("streetAddress"), value("city"), value("state") + " " + value("postalCode")].join(", ");

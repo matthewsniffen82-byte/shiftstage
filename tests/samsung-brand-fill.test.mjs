@@ -63,6 +63,7 @@ test('Android signup protects only the current step with an opaque brand violet 
   assert.ok(fill.important, 'override the dashboard progress background');
   assert.deepEqual(fill.parent.selectors, [
     prefix + '#dancerSignupPage .dancer-signup-progress-track > i.active',
+    prefix + '#venueRequestForm .dancer-signup-progress-track > i.active',
     prefix + '.account-shell .signup-track > i:first-child',
     prefix + '#dancer-dashboard .dancer-onboarding-progress-track > .is-current',
   ]);

@@ -5,7 +5,11 @@
         section.hidden = Number(section.dataset.clubStep) !== step;
       }
       document.getElementById("clubStepLabel").textContent = "Step " + step + " of 3 · " + ["Club details", "Authorized contact", "Manager login"][step - 1];
-      document.getElementById("clubStepProgress").value = step;
+      const progress = document.getElementById("clubStepProgress");
+      progress.setAttribute("aria-valuenow", String(step));
+      for (const [index, segment] of Array.from(progress.children).entries()) {
+        segment.classList.toggle("active", index < step);
+      }
       if (step === 3) {
         const value = name => form.elements.namedItem(name).value.trim();
         const address = [value("streetAddress"), value("city"), value("state") + " " + value("postalCode")].join(", ");

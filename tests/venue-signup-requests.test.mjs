@@ -93,7 +93,8 @@ test("club listing is available only through venue account creation", () => {
   assert.doesNotMatch(liveApp, /href="\/clubs\/join"/);
   assert.doesNotMatch(liveApp, /clubListDirectoryCta|club-list-directory-cta|club-join-footer/);
   assert.match(liveApp, /Confirm your email, then wait for club approval/);
-  assert.match(liveApp, /id="venueRequestBackBtn"[^>]*>Have an access code\? Continue</);
+  assert.match(liveApp, /id="venueRequestBackBtn"[^>]*data-club-step="1">Have an access code\?</);
+  assert.match(liveApp, /getElementById\("venueRequestBackBtn"\)\.addEventListener\("click", openVenueSignup\)/);
   assert.match(liveApp, /id="venueSignupBtn"[\s\S]*?<strong>Club<\/strong>/);
   assert.match(liveApp, /getElementById\("venueSignupBtn"\)\.addEventListener\("click", openVenueRequest\)/);
 });

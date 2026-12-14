@@ -347,8 +347,12 @@ test("signup restores account choices, form fields and current steps without col
   assert.equal(important(dancerFields, "background"), "transparent var(--android-glass)");
   assert.equal(important(rules.get("& .dancer-signup-progress-track > i.active"), "filter"), 'url("#auth-brand-violet")');
   assert.equal(important(rules.get("& .dancer-signup-progress-track > i:not(.active)"), "background"), "var(--android-control)");
-  assert.equal(important(rules.get("& #clubStepProgress::-webkit-progress-value"), "filter"), 'url("#auth-brand-violet")');
-  const fields = [...rules.values()].find(rule => rule.selector.includes("#venueRequestForm"));
+  const clubSelects = rules.get("& #venueRequestForm :is(#venueRequestCity, #venueRequestStateButton)");
+  assert.equal(important(clubSelects, "background"), "transparent var(--android-glass)");
+  for (const arrow of [".field:has(> #venueRequestCity)", "#venueRequestStateButton"]) {
+    assert.equal(important(rules.get(`& #venueRequestForm ${arrow}::after`), "filter"), 'url("#auth-brand-violet")');
+  }
+  const fields = [...rules.values()].find(rule => rule.selector.includes("#venueRequestForm, #venueLoginForm"));
   assert.equal(important(fields, "background-image"), "var(--android-surface)");
   assert.equal(important(fields, "border-color"), undefined);
 });

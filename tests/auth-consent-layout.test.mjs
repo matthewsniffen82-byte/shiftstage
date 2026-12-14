@@ -117,12 +117,43 @@ test('dancer signup keeps the privacy note unboxed and the submit action full wi
   assert.equal(input.background.value, 'var(--dancr-action-glass)');
 });
 
+test('club signup uses individual cards, three progress segments and a standalone action', () => {
+  const form = shell.match(/<form[^>]*id="venueRequestForm"[\s\S]*?<\/form>/)[0];
+  assert.equal(authRule('#authPage[data-registration="club"] .auth-choice-card').display.value, 'contents');
+  assert.equal(authRule('#venueRequestForm #venueRequestBackBtn')['text-decoration'].value, 'underline');
+  assert.match(form, /class="dancer-signup-progress-track" id="clubStepProgress" role="progressbar"[^>]*aria-valuemax="3"[^>]*>\s*<i class="active"><\/i><i><\/i><i><\/i>/);
+  assert.deepEqual([...form.matchAll(/<section class="venue-request-section" data-club-step="(\d)"/g)].map(match => match[1]), ['1', '1', '2', '3', '3']);
+  assert.match(form, /You approve your page before it goes live\./);
+  assert.match(form, /disabled selected>Select city</);
+  assert.doesNotMatch(form, /Shown to customers on the club page|Public street address/);
+  assert.match(form, /for="venueRequestAddress">Street address</);
+  assert.match(form, /id="clubLookupNote">Lookup shares street, city and state with the U\.S\. Census Bureau/);
+  assert.equal((form.match(/aria-describedby="clubLookupNote"/g) || []).length, 2);
+});
+
+test('the club address card pairs State and ZIP only when both fit', () => {
+  assert.equal(authRule('#venueRequestForm .venue-request-section')['container-type'].value, 'inline-size');
+  const columns = [];
+  authStyles.walkRules('#venueRequestForm .club-address-grid', rule => {
+    rule.walkDecls('grid-template-columns', decl => columns.push([decl.parent.params, decl.value, decl.important]));
+  });
+  assert.deepEqual(columns, [
+    [undefined, 'minmax(0, 1.1fr) minmax(0, 1fr)', true],
+    ['(width < 264px)', 'minmax(0, 1fr)', true],
+  ]);
+  const clubStyles = postcss.parse(readFileSync(new URL('../src/live-shell/styles/club-signup.css', import.meta.url), 'utf8'));
+  assert.equal(declarations('#clubAddressResults:empty', clubStyles).position.value, 'absolute');
+  assert.equal(declarations('#venueRequestForm .club-step-actions', clubStyles).display.value, 'grid');
+  assert.equal(declarations('#venueRequestForm .club-step-actions #venueRequestSubmit', clubStyles).width.value, '100%');
+});
+
 test('the password checklist gives long rules more room and stacks in narrow cards', () => {
   let checklist;
   authStyles.walkRules(rule => {
     if (rule.selectors.includes('& #customerPasswordRequirements')) checklist = rule;
   });
   assert.ok(checklist.selectors.includes('& #dancerPasswordRequirements'));
+  assert.ok(checklist.selectors.includes('& #venueRequestPasswordHelp'));
   assert.equal(authRule('.dancer-signup-card')['container-type'].value, 'inline-size');
   const columns = [];
   checklist.walkDecls('grid-template-columns', decl => columns.push([decl.parent.params, decl.value]));
