@@ -23,6 +23,7 @@ const service = compile("../src/lib/dancr/dancer-audience-analytics.ts", {
   },
 });
 const { DancerAnalyticsPanel } = compile("../app/dashboard/DancerAnalyticsPanel.tsx", { "./dashboard-session": {},
+  "../components/RefreshButton": compile("../app/components/RefreshButton.tsx"),
   "./DancerRequestDialog": compile("../app/dashboard/DancerRequestDialog.tsx", {"./dashboard-session":{}}),
   "./DancerResultsTrend": compile("../app/dashboard/DancerResultsTrend.tsx"),
   "./dancer-results.css": {},
@@ -310,8 +311,19 @@ test("empty activity returns real zeroes with no invented rank or top content", 
   assert.doesNotMatch(html, /Unranked|City rank|Club Deal|Cashier|Weekly results|milestones/);
 });
 
+test("the first Results render uses the live check-in over an older seven-day snapshot", async () => {
+  const initialAnalytics = await service.getOwnDancerAudienceAnalytics(database(fixture()), "owner", "7d", now);
+  const html = renderToStaticMarkup(React.createElement(DancerAnalyticsPanel, { initialAnalytics, presenceKey: "live-shift" }));
+  assert.match(html, /aria-pressed="true">This shift</);
+  assert.match(html, /aria-pressed="false">7 days</);
+  assert.match(html, /Loading results/);
+  assert.doesNotMatch(html, /Last 7 days|Table requests/);
+});
+
 test("results lead with four demand cards and retain audience growth, content and safe comparisons", async () => {
   const result = await service.getOwnDancerAudienceAnalytics(database(fixture()), "owner", "7d", now, async () => [61]);
+  result.performance.current.tableRequests = 1;
+  result.performance.current.tablePending = 1;
   result.profileViews = { value: 12, previous: 0 };
   result.contentLikes = { value: 5, previous: 10 };
   result.socialLinkTaps = { value: 5, previous: 10 };

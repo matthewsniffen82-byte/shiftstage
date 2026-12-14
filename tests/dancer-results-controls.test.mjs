@@ -448,6 +448,47 @@ test('checked-in dashboards default to actual shift dates and the current club',
   assert.match(compact.html(),/<dd>3<\/dd>/);compact.close();
 });
 
+test('Results opens and reopens on This shift while fresh analytics are pending', async () => {
+  const ui = fixture(null, { presenceKey: 'live-shift', refreshKey: 1 });
+  try {
+    for (const refreshKey of [1, 2]) {
+      if (refreshKey === 2) {
+        ui.setProps({ active: false });
+        ui.setProps({ active: true, refreshKey });
+      }
+      assert.equal(ui.calls.length, refreshKey);
+      assert.equal(ui.calls.at(-1).url, '/api/dancer/analytics?period=auto');
+      assert.match(ui.html(), /Loading results/);
+      assert.equal(ui.button('7 days').props['aria-pressed'], false);
+      assert.equal(ui.button('This shift').props['aria-pressed'], true);
+      assert.equal(ui.nodes().find(node => node.type === 'select').props.disabled, true);
+      ui.calls.at(-1).resolve({ analytics: checkedIn() });
+      await ui.settle();
+      assert.equal(ui.button('This shift').props['aria-pressed'], true);
+      assert.match(ui.html(), /Since check-in/);
+    }
+    ui.button('7 days').props.onClick(); ui.render();
+    assert.equal(ui.button('7 days').props['aria-pressed'], true);
+    assert.equal(ui.calls.at(-1).url, '/api/dancer/analytics?period=7d');
+  } finally { ui.close(); }
+});
+
+test('Results does not guess a range before check-in is known and follows changes while loading', async () => {
+  const ui = fixture(null);
+  try {
+    assert.match(ui.html(), /Loading results/);
+    assert.doesNotMatch(ui.html(), /aria-pressed="true"/);
+    ui.setProps({ presenceKey: 'live-shift' });
+    assert.equal(ui.button('This shift').props['aria-pressed'], true);
+    ui.setProps({ presenceKey: 'off' });
+    assert.ok(ui.button('Tonight'));
+    assert.equal(ui.button('7 days').props['aria-pressed'], true);
+    ui.calls.at(-1).resolve({ analytics: data('7d') });
+    await ui.settle();
+    assert.equal(ui.button('7 days').props['aria-pressed'], true);
+  } finally { ui.close(); }
+});
+
 test('ending a shift fetches fresh seven-day activity instead of reusing the opening snapshot',async()=>{
   const ui=fixture(data('7d'),{compact:true});
   ui.setProps({presenceKey:'live-shift'});

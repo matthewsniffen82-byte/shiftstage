@@ -49,7 +49,9 @@ export function DancerAnalyticsPanel({ initialAnalytics, compact = false, presen
   const [contentLimit, setContentLimit] = useState(3);
   const [trendMetric, setTrendMetric] = useState<"views" | "followers" | "requests">("views");
   const [clubs, setClubs] = useState(initial?.performance.clubs || []);
-  const [activeShift, setActiveShift] = useState(initial?.activeShift || null);
+  const [reportedShift, setReportedShift] = useState<{ key?: string; shift?: DancerAudienceAnalytics["activeShift"] }>({
+    shift: initial?.activeShift,
+  });
   const [requestWindow, setRequestWindow] = useState<DancerRequestWindow | null>(null);
   const refreshNow = useRef<(() => void) | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -83,7 +85,7 @@ export function DancerAnalyticsPanel({ initialAnalytics, compact = false, presen
       syncPolling();
       setAnalytics(next);
       setClubs(next.performance.clubs);
-      setActiveShift(next.activeShift);
+      setReportedShift({ key: presenceKey, shift: next.activeShift });
       setError("");
     }
     async function refresh(event?: Event | "manual") {
@@ -108,7 +110,7 @@ export function DancerAnalyticsPanel({ initialAnalytics, compact = false, presen
           syncPolling();
           setAnalytics(null);
           setClubs([]);
-          setActiveShift(null);
+          setReportedShift({});
           setRequestWindow(null);
         }
         if (!hasReport) setError("Unable to load results. Try again.");
@@ -151,8 +153,16 @@ export function DancerAnalyticsPanel({ initialAnalytics, compact = false, presen
     };
   }, [active, initialAnalytics, selection, retry, presenceKey, refreshKey]);
 
-  const current = matchesSelection(analytics, selection) ? analytics : null;
-  const period = current?.period || (selection === "auto" ? initial?.activeShift ? "shift" : "7d" : selection);
+  // A check-in can change while Results is hidden, before the refresh effect runs.
+  const samePresence = reportedShift.key === presenceKey;
+  const current = samePresence && matchesSelection(analytics, selection) ? analytics : null;
+  const activeShift = samePresence ? reportedShift.shift : undefined;
+  // An undefined shift is still loading. A null shift is confirmed off duty.
+  const checkedIn = activeShift === undefined ? presenceKey !== undefined && presenceKey !== "off" : Boolean(activeShift);
+  const periodKnown = selection !== "auto" || presenceKey !== undefined || activeShift !== undefined;
+  const defaultPeriod = checkedIn ? "shift" : "7d";
+  const period = current?.period ?? (selection === "auto" ? defaultPeriod : selection);
+  const shiftClub = activeShift?.venueName || "Current club";
   const periodLabel = period === "shift" || period === "tonight" || period === "all" ? periods[period] : `Last ${periods[period]}`;
   const loading = !current && !error;
   const performance = current?.performance;
@@ -181,7 +191,7 @@ export function DancerAnalyticsPanel({ initialAnalytics, compact = false, presen
     : channel === "vip" ? selected.current.vipRequests > 0 : selected.external.claims > 0 || selected.external.admissions > 0);
 
   if (compact) return <section className="dancer-daily-card dancer-activity-summary" aria-label="Recent activity" aria-busy={loading}>
-    <header><div><h2>{period === "shift" ? "Your shift" : "Recent activity"}</h2><p>{current?.period === "shift" ? current.activeShift?.venueName : `${periodLabel} · all clubs`}</p></div><a href="#dancer-results">View results</a></header>
+    <header><div><h2>{period === "shift" ? "Your shift" : "Recent activity"}</h2>{periodKnown && <p>{period === "shift" ? shiftClub : `${periodLabel} · all clubs`}</p>}</div><a href="#dancer-results">View results</a></header>
     {loading ? <p role="status">Loading activity…</p> : error ? <p role="alert" className="dashboard-error">{error} <button type="button" className="dashboard-retry" onClick={() => setRetry(value => value + 1)}>Try again</button></p> : current && performance ? hasRequests ? <>
       <dl className="dancer-activity-counts">
         <div><dt>Table requests</dt><dd>{number(performance.current.tableRequests)}</dd></div>
@@ -200,14 +210,14 @@ export function DancerAnalyticsPanel({ initialAnalytics, compact = false, presen
       <RefreshButton label="Refresh results" busy={loading || refreshing} onClick={() => refreshNow.current?.()} />
     </header>
     {current && refreshFailed && <p role="status">Couldn’t refresh. Showing your last results.</p>}
-    <div className="dancer-analytics-toolbar">
+    {periodKnown && <div className="dancer-analytics-toolbar">
       <div className="dancer-analytics-period" role="group" aria-label="Analytics period">
-        {([activeShift ? "shift" : "tonight", "7d", "30d", "all"] as const).map(value => <button key={value} type="button" aria-pressed={period === value}
+        {([checkedIn ? "shift" : "tonight", "7d", "30d", "all"] as const).map(value => <button key={value} type="button" aria-pressed={period === value}
           onClick={() => { setError(""); setSelection(value); setShiftLimit(5); setContentLimit(3); }}>{periods[value]}</button>)}
       </div>
       <label className="dancer-results-club"><span>Club</span>
         <span className="dancer-results-club-name" aria-hidden="true">{period === "shift"
-          ? current?.activeShift?.venueName || activeShift?.venueName || "Current club"
+          ? shiftClub
           : clubs.find(item => item.id === clubId)?.name || "All clubs"}</span>
         <select aria-label="Club for requests and shifts" value={period === "shift" ? current?.activeShift?.venueId || "" : clubs.some(item => item.id === clubId) ? clubId : ""} disabled={loading || period === "shift"} onChange={event => { setClubId(event.target.value); setShiftLimit(5); }}>
           {period !== "shift" && <option value="">All clubs</option>}
@@ -215,7 +225,7 @@ export function DancerAnalyticsPanel({ initialAnalytics, compact = false, presen
           {clubs.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
         </select>
       </label>
-    </div>
+    </div>}
     {current && <p className="dancer-results-range"><span className="dancer-results-range-dates">{period === "shift" ? <>Since check-in · {new Date(current.periodStart).toLocaleString("en-US", { timeZone: current.timezone, month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</> : dateRangeLabel(current.periodStart, current.periodEnd, current.timezone)}</span><span title={current.timezone.replaceAll("_", " ")}>{timezoneLabel(current.periodEnd, current.timezone)}{period === "tonight" || period === "shift" ? " · so far" : ""}</span></p>}
     {loading && <p role="status">Loading results…</p>}
     {error && <div className="dancer-analytics-error dashboard-error" role="alert"><p>{error}</p><button type="button" className="dashboard-retry" onClick={() => setRetry(value => value + 1)}>Try again</button></div>}
