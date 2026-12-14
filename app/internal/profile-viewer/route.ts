@@ -35,6 +35,10 @@ export async function GET(request: Request) {
   headers.set("vercel-cdn-cache-control", "no-store");
   headers.set("referrer-policy", "no-referrer");
   headers.set("x-robots-tag", "noindex, nofollow");
-  const html = (await shell.text()).replace("</head>", `${INTERNAL_PROFILE_VIEWPORT_STYLES}</head>`);
+  // This frame always opens a profile. Let the browser load its layout and
+  // entrance styles before the viewer can announce that it is ready.
+  const html = (await shell.text())
+    .replace(/(<link\b[^>]*?)\bdata-shell-styles="profile"/g, '$1rel="stylesheet"')
+    .replace("</head>", `${INTERNAL_PROFILE_VIEWPORT_STYLES}</head>`);
   return new Response(html, { status: shell.status, headers });
 }

@@ -10,7 +10,7 @@ import { createRootContentSecurityPolicy } from "../src/lib/security/root-conten
 
 const require = createRequire(import.meta.url);
 const id = "00000000-0000-4000-8000-000000000001";
-const shell = '<html><head><script>void 0;</script></head><body>Shared profile viewer</body></html>';
+const shell = '<html><head><link href="/dancer-profile-layout.css?v=1" data-shell-styles="profile"><link href="/dancer-profile-details.css" data-shell-styles="profile"><link href="/profile-video-crop.css" data-shell-styles="video-crop"><script>void 0;</script></head><body>Shared profile viewer</body></html>';
 const publicPolicy = createRootContentSecurityPolicy(shell);
 function compile(file) {
   return ts.transpileModule(readFileSync(new URL(`../${file}`, import.meta.url), "utf8"), {
@@ -36,7 +36,8 @@ test("the Internal frame loads the actual shell with same-origin-only framing", 
   const result = await f.get(`?internal_profile=${id}`);
   assert.equal(result.status, 200);
   const html = await result.text();
-  assert.equal(html.replace(/<style id="internal-profile-viewport">[\s\S]*?<\/style>/, ""), shell);
+  assert.equal(html.replace(/<style id="internal-profile-viewport">[\s\S]*?<\/style>/, ""),
+    shell.replaceAll('data-shell-styles="profile"', 'rel="stylesheet"'), "only the profile styles are active before first paint");
   assert.equal(result.headers.get("x-frame-options"), "SAMEORIGIN");
   assert.equal(result.headers.get("content-security-policy"), publicPolicy.replace("frame-ancestors 'none'", "frame-ancestors 'self'"));
   assert.equal(createRootContentSecurityPolicy(html), publicPolicy, "Viewport styles preserve the shell's script hashes");

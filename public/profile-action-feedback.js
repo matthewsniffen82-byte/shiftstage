@@ -100,14 +100,18 @@
   // The grid starts the shared CSS entrance on tap. When a same-origin viewer
   // takes over, continue the fades at their current time, skipping finished ones.
   function continueProfileEntrance(dialog, frame) {
-    const selector = ".profile-portrait-info > .profile-portrait-copy";
+    // The profile root animates inherited opacity variables. The name, status
+    // and actions consume those variables but don't own the animations.
+    const selector = '[data-profile-layout="portrait-details"]';
     const incoming = frame?.contentDocument?.querySelector(selector);
     if (!incoming) return;
     const current = dialog?.querySelector(selector)?.getAnimations?.() || [];
-    if (!current.length || !incoming.getAnimations) {
+    if (!incoming.getAnimations) {
       incoming.style.setProperty("animation", "none", "important");
       return;
     }
+    // A late handoff has no remaining fades. Cancel just this entrance so
+    // unrelated effects and the next dancer in the same frame still work.
     for (const fade of incoming.getAnimations()) {
       if (!/^profile-(identity|shift|actions)-in$/.test(fade.animationName)) continue;
       const previous = current.find(item => item.animationName === fade.animationName);

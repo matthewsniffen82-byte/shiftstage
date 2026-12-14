@@ -192,6 +192,35 @@ function loadRealGallery(context) {
   }
 }
 
+test('late VIP counts update text without replacing the activity bar or moving the portrait', async () => {
+  let release;
+  const gate = new Promise(resolve => { release = resolve; });
+  const f = fixture({ generic: true, staff: true, external: false, publicPayload: { ok: true,
+    profile: { ...profile, followerCount: 1, profileViewsToday: 8, metricsUnavailable: false } },
+    mediaGate: url => url.startsWith('/api/public/dancers/') ? gate : null });
+  const nodes = { modalFollowerCount: {}, modalFollowerLabel: {}, modalProfileViews: {}, modalProfileMetrics: {} };
+  f.context.document.getElementById = name => nodes[name] || null;
+  f.context.followerNumber = item => item.followerCount;
+  f.context.profileViewsToday = item => item.profileViewsToday;
+  let rebuilds = 0;
+  f.context.profileActivityMetricsMarkup = () => 'replacement';
+  f.context.syncProfilePortraitDetails = () => rebuilds++;
+  await f.bridge.openPublicProfileMessage(f.event({ data: {
+    type: 'mydancr:public-profile-open', profileId: profile.id, vipVenueId: id(20),
+  } }));
+  assert.deepEqual(f.opens, [profile.id]);
+  assert.equal(nodes.modalProfileViews.textContent, undefined);
+  release();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(nodes.modalFollowerCount.textContent, '1');
+  assert.equal(nodes.modalFollowerLabel.textContent, 'Follower');
+  assert.equal(nodes.modalProfileViews.textContent, '8');
+  assert.equal(nodes.modalProfileMetrics.innerHTML, undefined);
+  assert.equal(rebuilds, 0);
+  assert.deepEqual(f.opens, [profile.id]);
+  f.bridge.closeInternalProfileFrame();
+});
+
 test('VIP opening keeps the card painted and reserves the final positions of out-of-order photos', async () => {
   let finishDecode, finishPinned;
   const decoding = new Promise(resolve => { finishDecode = resolve; });

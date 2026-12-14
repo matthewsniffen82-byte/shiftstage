@@ -69,11 +69,14 @@ test("a profile handoff keeps the tap's timing and never replays completed detai
   const fade = animationName => ({ animationName, currentTime: 0, cancel() { this.cancelled = true; } });
   const incoming = ["profile-identity-in", "profile-shift-in", "profile-actions-in", "unrelated"].map(fade);
   const ongoing = incoming.slice(1, 3).map(item => ({ ...item, currentTime: 242 }));
-  const dialog = { querySelector: () => ({ getAnimations: () => ongoing }) };
+  // Only the layout roots own these CSS animations. Selecting the nested
+  // portrait copy returns no fades, even though it inherits their opacity.
+  const root = '[data-profile-layout="portrait-details"]';
+  const dialog = { querySelector: selector => selector === root ? { getAnimations: () => ongoing } : null };
   const styles = [];
-  const frame = { contentDocument: { querySelector: () => ({
+  const frame = { contentDocument: { querySelector: selector => selector === root ? {
     getAnimations: () => incoming, style: { setProperty: (...args) => styles.push(args) },
-  }) } };
+  } : null } };
   feedback.continueProfileEntrance(dialog, frame);
   assert.equal(incoming[0].cancelled, true);
   assert.equal(incoming[1].currentTime, 242);
@@ -83,7 +86,14 @@ test("a profile handoff keeps the tap's timing and never replays completed detai
   assert.deepEqual(styles, []);
   ongoing.length = 0;
   feedback.continueProfileEntrance(dialog, frame);
-  assert.deepEqual(styles, [["animation", "none", "important"]], "a late viewer or reduced motion cannot restart the fade");
+  assert.ok(incoming.slice(0, 3).every(item => item.cancelled), "a late viewer cannot restart the fades");
+  assert.equal(incoming[3].cancelled, undefined);
+  assert.deepEqual(styles, [], "a late handoff cannot disable the next entrance on the reusable viewer");
+  incoming[1] = fade("profile-shift-in");
+  ongoing.push({ animationName: "profile-shift-in", currentTime: 90 });
+  feedback.continueProfileEntrance(dialog, frame);
+  assert.equal(incoming[1].currentTime, 90);
+  assert.equal(incoming[1].cancelled, undefined);
 });
 
 test("every grid in the discovery shell opens its dancer from the selected element", () => {

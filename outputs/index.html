@@ -44425,8 +44425,8 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       const identityCity = document.getElementById("modalCity");
       // Reserve the city line so the name stays put as the guest summary fills in.
       if (identityCity) identityCity.style.visibility = source.summaryOnly === true ? "hidden" : "";
-      syncInternalProfilePublicMetrics();
-      if (!external) void loadInternalProfilePublicMetrics(viewed, sequence);
+      if (external) syncInternalProfilePublicMetrics(external);
+      else void loadInternalProfilePublicMetrics(viewed, sequence);
       document.documentElement.classList.add("internal-profile-ready");
       window.parent.postMessage({ type: "mydancr:internal-profile-shown", profileId: source.id }, window.location.origin);
       await mediaReady;
@@ -44456,30 +44456,26 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         const response = await fetch(`/api/public/dancers/${encodeURIComponent(profile.slug)}`, { signal: internalProfileMediaController.signal });
         const payload = response.ok ? await response.json() : null;
         if (sequence !== internalProfileLoadSequence || payload?.profile?.id !== profile.id) return;
-        Object.assign(internalRosterProfile, {
-          followerCount: payload.profile.followerCount, profileViewsToday: payload.profile.profileViewsToday,
-          metricsUnavailable: payload.profile.metricsUnavailable,
-        });
-        const metrics = document.getElementById("modalProfileMetrics");
-        if (metrics) {
-          metrics.innerHTML = profileActivityMetricsMarkup(internalRosterProfile, profile.city);
-          syncProfilePortraitDetails();
-        }
+        syncInternalProfilePublicMetrics(payload.profile);
       } catch { /* Internal-only profiles can remain unavailable to public metrics. */ }
     }
 
-    function syncInternalProfilePublicMetrics() {
+    function syncInternalProfilePublicMetrics(external) {
       if (!internalRosterProfile) return;
-      const external = discoveryMarket(internalRosterProfile.city)?.dancers?.find(item => item.id === internalRosterProfile.id && isApprovedPublicProfile(item));
-      if (!external) return;
       internalRosterProfile.followerCount = external.followerCount;
       internalRosterProfile.profileViewsToday = external.profileViewsToday;
       internalRosterProfile.metricsUnavailable = external.metricsUnavailable;
-      const metrics = document.getElementById("modalProfileMetrics");
-      if (metrics) {
-        metrics.innerHTML = profileActivityMetricsMarkup(internalRosterProfile, internalRosterProfile.city);
-        syncProfilePortraitDetails();
+      // A late count must not replace the activity bar or move the portrait
+      // controls again after the opening transition.
+      const followers = document.getElementById("modalFollowerCount");
+      const label = document.getElementById("modalFollowerLabel");
+      const views = document.getElementById("modalProfileViews");
+      if (followers) {
+        const count = followerNumber(internalRosterProfile, internalRosterProfile.city);
+        followers.textContent = external.metricsUnavailable ? "—" : count.toLocaleString();
+        if (label) label.textContent = count === 1 ? "Follower" : "Followers";
       }
+      if (views) views.textContent = external.metricsUnavailable ? "—" : profileViewsToday(internalRosterProfile, internalRosterProfile.city).toLocaleString();
     }
 
     function internalProfileRequestActionsMarkup(profile) {
