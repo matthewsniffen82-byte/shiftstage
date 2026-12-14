@@ -314,6 +314,7 @@ html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profil
   /* The 36px portrait overlaps the 28px pill by 4px on each side.
      Reserve that space so the photo clears the club link underneath. */
   &:has(> :is(.profile-modal-avatar, .profile-titlebar-avatar)) {
+    gap: 8px !important;
     min-height: 28px !important;
     margin-block: 4px !important;
     padding: 0 11px 0 0 !important;

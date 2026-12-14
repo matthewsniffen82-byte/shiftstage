@@ -63,6 +63,7 @@ test("the live avatar replaces the dot and extends evenly above and below the wo
   const avatar = combined.nodes.find(rule => rule.selector?.startsWith("& > :is("));
   const dot = combined.nodes.find(rule => rule.selector === "&::before");
   assert.equal(value(dot, "display"), "none");
+  assert.equal(value(combined, "gap"), "8px");
   assert.equal(value(combined, "overflow"), "visible");
   assert.equal(value(avatar, "border-color"), "var(--dancr-color-live)");
   assert.equal(value(avatar, "width"), value(avatar, "height"));
