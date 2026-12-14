@@ -90,11 +90,11 @@ export async function GET(request: Request, context: { params: Promise<{ slug: s
                 <span class="free-entry-cue" aria-hidden="true">›</span>
               </button>
             </div>
-            <dl class="profile-header-metrics" aria-label="Profile activity">
-              <div data-profile-metric="going"><dd>—</dd><dt>I’m Going</dt></div>
-              <div data-profile-metric="views"><dd>—</dd><dt>Views today</dt></div>
-            </dl>
           </div></div>
+          <dl class="profile-header-metrics" aria-label="Profile activity">
+            <div data-profile-metric="going"><dd>—</dd><dt>I’m Going</dt></div>
+            <div data-profile-metric="views"><dd>—</dd><dt>Views today</dt></div>
+          </dl>
         </div>
         <div class="venue-profile-notice">
           <p id="venue-profile-status" role="status"></p>

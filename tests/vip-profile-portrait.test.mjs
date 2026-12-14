@@ -75,7 +75,7 @@ test('staff context and table actions stay with the identity and bottom analytic
   f.sync();
   const copy = f.profileModal.querySelector('.profile-portrait-copy');
   assert.equal(copy.querySelector('.profile-portrait-person').querySelector('.profile-portrait-context'), context);
-  assert.equal(copy.querySelector('.profile-activity-metrics'), f.metrics);
+  assert.equal(f.profileModal.querySelector(':scope > .profile-activity-metrics'), f.metrics);
   assert.equal(copy.querySelector('.internal-profile-request').onClick(), 'request at table');
   assert.equal(f.profileModal.querySelector(':scope > .internal-profile-request-status'), notice, 'preview notice stays below the portrait');
   assert.equal(copy.querySelector('.internal-profile-request-status'), null, 'notice cannot move the shared action row');
@@ -93,20 +93,21 @@ test('staff context and table actions stay with the identity and bottom analytic
   assert.equal(f.profileModal.querySelector(':scope > .internal-profile-request-status'), updatedNotice);
   assert.equal(notice.parentElement, null, 'request feedback replaces the previous notice');
   assert.equal(copy.querySelector('.modal-identity'), f.identity);
-  assert.equal(copy.querySelector('.profile-activity-metrics'), f.metrics);
+  assert.equal(f.profileModal.querySelector(':scope > .profile-activity-metrics'), f.metrics);
 });
 
-test('VIP identity, request action and original metrics move into one portrait footer', () => {
+test('VIP identity and Request stay on the portrait and live metrics sit below it', () => {
   const f = fixture(); f.sync();
   const copy = f.profileModal.querySelector('.profile-portrait-copy');
   assert.equal(copy.querySelector('.modal-identity'), f.identity);
   assert.equal(copy.querySelector('.profile-modal-avatar'), f.modalProfileAvatar);
-  assert.equal(copy.querySelector('.profile-activity-metrics'), f.metrics);
+  assert.equal(f.profileModal.querySelector(':scope > .profile-activity-metrics'), f.metrics);
   assert.equal(copy.querySelector('.profile-shift-card'), f.shift);
   assert.equal(copy.querySelector('.profile-tonight-deal').onClick(), 'add to VIP queue');
   assert.equal(f.modalProfileMetrics.children.length, 0);
   f.sync();
-  assert.equal(copy.children.length, 5, 'repeated updates must not duplicate the footer');
+  assert.equal(copy.querySelector('.profile-activity-metrics'), null);
+  assert.equal(copy.children.length, 4, 'repeated updates must not duplicate the footer');
 });
 
 test('live metrics and availability updates replace the visible VIP footer without losing identity or reopening', () => {
@@ -114,7 +115,7 @@ test('live metrics and availability updates replace the visible VIP footer witho
   const info = f.profileModal.querySelector('.profile-portrait-info');
   const freshMetrics = new Element('profile-activity-metrics is-internal');
   f.modalProfileMetrics.append(freshMetrics); f.sync();
-  assert.equal(info.querySelector('.profile-activity-metrics'), freshMetrics);
+  assert.equal(f.profileModal.querySelector(':scope > .profile-activity-metrics'), freshMetrics);
   assert.equal(f.metrics.parentElement, null);
   const newShift = new Element('profile-shift-card');
   const newRequest = new Element('profile-tonight-deal');

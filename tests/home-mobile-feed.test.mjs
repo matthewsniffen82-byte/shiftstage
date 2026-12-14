@@ -968,7 +968,7 @@ test("bottom navigation keeps every destination on one uniform baseline", () => 
   );
   assert.match(
     homeSource,
-    /#discoveryTabs \.tab,\s*#discoveryTabs \.home-bottom-tv \{[\s\S]*?--home-nav-accent: rgba\(244,242,248,.86\)[\s\S]*?--home-nav-accent-soft: rgba\(244,242,248,.78\)[\s\S]*?--home-nav-active: #f5f3ff[\s\S]*?--home-nav-active-violet-core: rgba\(109,40,255,.96\)[\s\S]*?--home-nav-active-violet-glow: rgba\(109,40,255,.58\)[\s\S]*?--home-nav-active-violet-depth: rgba\(109,40,255,.72\)/,
+    /#discoveryTabs \.tab,\s*#discoveryTabs \.home-bottom-tv \{[\s\S]*?--home-nav-accent: rgba\(244,242,248,.86\)[\s\S]*?--home-nav-accent-soft: rgba\(244,242,248,.78\)[\s\S]*?--home-nav-active: #6d28ff[\s\S]*?--home-nav-active-violet-core: rgba\(109,40,255,.36\)[\s\S]*?--home-nav-active-violet-glow: rgba\(109,40,255,.20\)[\s\S]*?--home-nav-active-violet-depth: rgba\(109,40,255,.12\)/,
   );
   assert.match(
     homeSource,

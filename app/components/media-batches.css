@@ -12,7 +12,7 @@ html:has(.admin-shell > .media-batch-review .media-batch-grid > article) {
 }
 @media (max-width: 720px) {
   :is(#venue-dashboard #venue-approvals, .admin-shell.dashboard-shell-admin) {
-    --approval-grid-width: calc(100cqi - 24px);
+    --approval-grid-width: calc(100cqi - 2 * var(--dancr-page-inset, 16px));
     --approval-panel-inset: min(.5rem, 8px);
   }
 }

@@ -115,13 +115,13 @@ export function ClubProfileDialog({ prewarm = false, prefetchProfile, publicSlug
             </button>
             {vipRequest.message && <p className="vip-profile-request-hint" role="status">{vipRequest.message}</p>}
           </div>}
-          <dl className={customer || vipVenueId ? "profile-activity-metrics" : "profile-activity-metrics is-internal-roster"} aria-label="Profile activity">
-            {(customer || vipVenueId) && <div data-profile-metric="followers"><dd>—</dd><dt>Followers</dt></div>}
-            {customer ? <div data-profile-metric="going"><dd>—</dd><dt>Going</dt></div> :
-              <div data-profile-metric="requests"><dd>{selected?.requestsTonight?.toLocaleString() ?? "—"}</dd><dt>Requests tonight</dt></div>}
-            <div data-profile-metric="views"><dd>—</dd><dt>Views today</dt></div>
-          </dl>
         </div></div>
+        <dl className={customer || vipVenueId ? "profile-activity-metrics" : "profile-activity-metrics is-internal-roster"} aria-label="Profile activity">
+          {(customer || vipVenueId) && <div data-profile-metric="followers"><dd>—</dd><dt>Followers</dt></div>}
+          {customer ? <div data-profile-metric="going"><dd>—</dd><dt>Going</dt></div> :
+            <div data-profile-metric="requests"><dd>{selected?.requestsTonight?.toLocaleString() ?? "—"}</dd><dt>Requests tonight</dt></div>}
+          <div data-profile-metric="views"><dd>—</dd><dt>Views today</dt></div>
+        </dl>
       </div>}
       {prewarm || profileId ? <InternalFullProfile key={viewerAttempt} hidden={!ready} prefetchProfile={prefetchProfile} initialPhotoUrl={card?.photoUrl} profileId={profileId} publicSlug={publicSlug} vipVenueId={vipVenueId} publicActions={publicActions} vipRequest={vipRequest} onVipRequest={onVipRequest} profile={profile} token={token} request={request} onRequest={onRequest} onCancel={onCancel} onReady={revealProfile} onError={() => { setShownId(""); setViewerAttempt(attempt => attempt + 1); (onError || onClose)(); }} onClose={onClose} /> : null}
     </dialog>

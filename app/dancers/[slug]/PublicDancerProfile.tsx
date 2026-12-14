@@ -264,10 +264,10 @@ export default function PublicDancerProfile({ profile, tvVideos, activeDeals = [
                 {admissionAction}
               </VipProfileRequest>
             ) : admissionAction}
-            {profileMetrics}
             {profileActions}
           </div>
         </div>
+        {profileMetrics}
 
         <DancerProfileActionStatus />
 

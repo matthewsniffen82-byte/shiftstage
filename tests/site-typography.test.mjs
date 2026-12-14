@@ -31,7 +31,9 @@ test("text roles use the local type scale and reserve extra bold for the wordmar
     "stat-label": 11, caption: 12, navigation: 12, support: 13, body: 14,
     reading: 15, input: 16, title: 18, section: 20, page: 24,
   })) assert.equal(tokens["--dancr-text-" + name], size + "px");
-  assert.equal(tokens["--dancr-profile-name-size"], "28px");
+  assert.equal(tokens["--dancr-profile-name-size"], "clamp(30px, 8.6vw, 40px)");
+  assert.equal(tokens["--font-headline"], '"Bebas Neue", var(--font-display)');
+  assert.equal(tokens["--font-name"], "var(--font-headline)");
   assert.equal(tokens["--dancr-leading-body"], "1.5");
   assert.equal(tokens["--dancr-leading-display"], "1.15");
   sheet.walkRules(rule => {
@@ -49,7 +51,8 @@ test("profile, media and TV names match and compact text keeps its own scale", (
     ".home-tv-feed-dancer-name", ".tv-card-stage-name");
   assert.equal(name["font-family"], "var(--font-name)");
   assert.equal(name["font-size"], "var(--dancr-profile-name-size)");
-  assert.equal(name["letter-spacing"], "-.02em");
+  assert.equal(name["letter-spacing"], ".025em");
+  assert.equal(name["text-transform"], "uppercase");
   const grid = role(".home-dancer-grid-name", ".ir-dancer-copy", ".vip-dancer-copy", ".venue-card-caption");
   assert.equal(grid["font-family"], name["font-family"]);
   assert.equal(grid["font-size"], "var(--dancr-text-grid-name)");
@@ -70,13 +73,13 @@ test("every text font ships as a valid, content-addressed local WOFF2 with its l
     const [, family, hash] = declarations.src.match(/url\(\/fonts\/([a-z-]+)-([a-f0-9]{12})\.woff2\)/) || [];
     assert.ok(family, "Font requests stay on the site's own origin");
     assert.ok(isPublicVenueEmbedRequest("GET", `/fonts/${family}-${hash}.woff2`), family);
-    assert.equal(declarations["font-weight"], family === "manrope" ? "800" : "400 700");
+    assert.equal(declarations["font-weight"], family === "manrope" ? "800" : family === "bebas-neue" ? "400" : "400 700");
     const bytes = readFileSync(new URL(`../public/fonts/${family}-${hash}.woff2`, import.meta.url));
     assert.equal(bytes.toString("ascii", 0, 4), "wOF2");
     assert.equal(createHash("sha256").update(bytes).digest("hex").slice(0, 12), hash);
     assert.match(read(`public/fonts/${family}-OFL.txt`), /SIL OPEN FONT LICENSE/);
   });
-  assert.deepEqual([...families].sort(), ["Inter", "Manrope", "Plus Jakarta Sans"]);
+  assert.deepEqual([...families].sort(), ["Bebas Neue", "Inter", "Manrope", "Plus Jakarta Sans"]);
   assert.equal(isPublicVenueEmbedRequest("GET", "/fonts/other-123456abcdef.woff2"), false);
   assert.equal(isPublicVenueEmbedRequest("POST", "/fonts/plus-jakarta-sans-123456abcdef.woff2"), false);
   assert.match(venueEmbedPolicy, /font-src 'self'/, "Club embeds permit the same local fonts");

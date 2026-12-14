@@ -249,11 +249,11 @@ test("neutral mobile glass uses soft-white idle icons and a restrained transluce
   );
   assert.match(
     navigationSource,
-    /--mobile-nav-accent: rgba\(244, 242, 248, 0\.86\);[\s\S]*?--mobile-nav-accent-soft: rgba\(244, 242, 248, 0\.78\);[\s\S]*?--mobile-nav-active: #f5f3ff;[\s\S]*?--mobile-nav-active-violet-core: rgba\(109, 40, 255, 0\.96\);[\s\S]*?--mobile-nav-active-violet-glow: rgba\(109, 40, 255, 0\.58\);[\s\S]*?--mobile-nav-active-violet-depth: rgba\(109, 40, 255, 0\.72\);/,
+    /--mobile-nav-accent: rgba\(244, 242, 248, 0\.86\);[\s\S]*?--mobile-nav-accent-soft: rgba\(244, 242, 248, 0\.78\);[\s\S]*?--mobile-nav-active: #6d28ff;[\s\S]*?--mobile-nav-active-violet-core: rgba\(109, 40, 255, 0\.36\);[\s\S]*?--mobile-nav-active-violet-glow: rgba\(109, 40, 255, 0\.20\);[\s\S]*?--mobile-nav-active-violet-depth: rgba\(109, 40, 255, 0\.12\);/,
   );
   assert.match(
     homeSource,
-    /--home-nav-accent: rgba\(244,242,248,.86\);[\s\S]*?--home-nav-accent-soft: rgba\(244,242,248,.78\);[\s\S]*?--home-nav-active: #f5f3ff;[\s\S]*?--home-nav-active-violet-core: rgba\(109,40,255,.96\);[\s\S]*?--home-nav-active-violet-glow: rgba\(109,40,255,.58\);[\s\S]*?--home-nav-active-violet-depth: rgba\(109,40,255,.72\);/,
+    /--home-nav-accent: rgba\(244,242,248,.86\);[\s\S]*?--home-nav-accent-soft: rgba\(244,242,248,.78\);[\s\S]*?--home-nav-active: #6d28ff;[\s\S]*?--home-nav-active-violet-core: rgba\(109,40,255,.36\);[\s\S]*?--home-nav-active-violet-glow: rgba\(109,40,255,.20\);[\s\S]*?--home-nav-active-violet-depth: rgba\(109,40,255,.12\);/,
   );
   assert.doesNotMatch(navigationSource, /--mobile-nav-active-cyan-glow/);
   assert.doesNotMatch(homeSource, /--home-nav-active-cyan-glow/);

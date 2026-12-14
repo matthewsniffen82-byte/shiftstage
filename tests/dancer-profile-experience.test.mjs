@@ -101,10 +101,10 @@ test("the mobile profile keeps nightlife actions and active deals above the medi
 
   assert.ok(identityIndex > -1);
   assert.ok(metricsIndex > identityIndex);
-  assert.ok(actionsIndex > metricsIndex);
+  assert.ok(actionsIndex > identityIndex && actionsIndex < metricsIndex);
   assert.ok(scheduleIndex > identityIndex && scheduleIndex < metricsIndex);
   assert.ok(dealIndex > scheduleIndex && dealIndex < metricsIndex);
-  assert.ok(mediaIndex > actionsIndex);
+  assert.ok(mediaIndex > metricsIndex);
   assert.match(profilePage, /<DancerProfileActions[\s\S]*?aria-label="Club travel actions"[\s\S]*?<\/DancerProfileActions>/);
   assert.equal(socialIndex, -1);
   assert.match(profileCarousel, /className="profile-media-tabs"[\s\S]*?className="profile-media-grid"/);

@@ -1,10 +1,10 @@
 # MyDancr text fonts
 
-Self-hosted WOFF2 files. Inter and Manrope are from Google Fonts. Plus Jakarta Sans is from Fontsource 5.3.1.
+Self-hosted WOFF2 files. Inter and Manrope are from Google Fonts. Plus Jakarta Sans and Bebas Neue are from Fontsource 5.3.1.
 Each family is distributed under its accompanying SIL Open Font License.
 
-Inter: interface text (400–700). Plus Jakarta Sans: headings and names (400–700).
-Manrope: wordmark (800). Fonts load on demand by Unicode range, with swap.
+Inter: interface text (400–700). Plus Jakarta Sans: supporting headings (400–700).
+Bebas Neue: condensed headings and names (400). Manrope: wordmark (800). Fonts load on demand by Unicode range, with swap.
 
 CSS source: https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=Manrope:wght@800&display=swap
 
@@ -25,3 +25,5 @@ CSS source: https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=
 - plus-jakarta-sans-b275d1258601.woff2: https://cdn.jsdelivr.net/npm/@fontsource-variable/plus-jakarta-sans@5.3.1/files/plus-jakarta-sans-vietnamese-wght-normal.woff2
 - plus-jakarta-sans-38e3b8fd8045.woff2: https://cdn.jsdelivr.net/npm/@fontsource-variable/plus-jakarta-sans@5.3.1/files/plus-jakarta-sans-latin-ext-wght-normal.woff2
 - plus-jakarta-sans-153fc85b7029.woff2: https://cdn.jsdelivr.net/npm/@fontsource-variable/plus-jakarta-sans@5.3.1/files/plus-jakarta-sans-latin-wght-normal.woff2
+- bebas-neue-16c95ce45a29.woff2: https://cdn.jsdelivr.net/npm/@fontsource/bebas-neue@5.3.1/files/bebas-neue-latin-ext-400-normal.woff2
+- bebas-neue-a7c90c89240c.woff2: https://cdn.jsdelivr.net/npm/@fontsource/bebas-neue@5.3.1/files/bebas-neue-latin-400-normal.woff2

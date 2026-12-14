@@ -14,7 +14,7 @@
   /* Shared overlay offsets retain safe-area clearance without a banner. */
   --mydancr-preview-banner-height: 0px;
   --dancer-discovery-content-gutter: 6px;
-  --dancr-media-grid-gap: 3px;
+  --dancr-media-grid-gap: var(--dancr-grid-gap, 5px);
   --profile-frame-inset: 8px;
   --profile-shell-max-width: 1180px;
   --mydancr-preview-banner-offset: calc(var(--mydancr-preview-banner-height) + env(safe-area-inset-top, 0px));
@@ -8583,9 +8583,8 @@ body.dancer-directory-active > .app > main.stack {
  * page-level padding or expanding into the viewport edges. */
 @media (max-width: 720px) {
   body.dancer-directory-active > .app > main.stack {
-    /* Leave the viewport scrollbar outside the controls and cards, matching
-     * the hero inset without changing profile gutters or gaps between cards. */
-    --dancer-discovery-content-gutter: 12px;
+    /* Match the mobile controls to the directory and keep the scrollbar clear. */
+    --dancer-discovery-content-gutter: var(--dancr-page-inset, 16px);
   }
 
   body.dancer-directory-active > .app > main.stack

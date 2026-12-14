@@ -1,12 +1,12 @@
-/* All profile cards: preserve the portrait height and group identity and
-   analytics over the footer gradient, including staff and table profiles.
+/* Keep identity and check-in actions on the portrait. The activity panel
+   occupies a separate row between request feedback and the media gallery.
    Existing controls retain their handlers, live counts, and accessible states. */
 @layer dancr-palette {
 html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profile-shell).profile-split-layout.profile-split-layout.profile-split-layout[data-profile-layout="portrait-details"] {
   --dancr-profile-copy-gap: 12px;
   grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
   grid-template-rows: var(--dancr-scroll-card-height) repeat(11, auto) !important;
-  background: #09090b !important;
+  background: var(--dancr-color-background, #000) !important;
   color: var(--dancr-color-text-primary, #fff) !important;
   padding-bottom: calc(104px + env(safe-area-inset-bottom, 0px)) !important;
 }
@@ -114,7 +114,7 @@ html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profil
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) var(--dancr-profile-deal-column);
-  grid-template-rows: repeat(3, auto);
+  grid-template-rows: repeat(2, auto);
   gap: var(--dancr-profile-copy-gap) var(--dancr-profile-column-gap);
   align-content: end;
   padding: 0 var(--dancr-profile-copy-inset);
@@ -307,10 +307,10 @@ html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profil
   text-shadow: none !important;
 
   /* Samsung darkens the gradient and halves background images. Encode the
-     blended green face (#0f2918) at double intensity, leaving the dot and text alone. */
+     blended green face (#05200f) at double intensity, leaving the dot and text alone. */
   @media screen and (forced-colors: none) {
     &:where(html[data-android-dimmed] *, .venue-embed-profile-page[data-guest-dimmed] *) {
-      background-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADElEQVQImWOQCzIAAAEyAKFCu8+lAAAAAElFTkSuQmCC") !important;
+      background-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADElEQVQImWPgcpADAADAAGnM5Lx7AAAAAElFTkSuQmCC") !important;
     }
   }
 }
@@ -351,8 +351,8 @@ html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profil
   color: #e5e5e5 !important;
 }
 
-/* All public, embedded, internal and VIP profiles share this quiet analytics
-   outline; keep the charcoal fill and dividers readable over the photo. */
+/* Keep the same activity panel below the portrait on public, embedded,
+   internal and VIP profiles. */
 html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profile-shell).profile-split-layout.profile-split-layout.profile-split-layout[data-profile-layout="portrait-details"] :is(.profile-activity-metrics, .profile-header-metrics) {
   grid-area: 3 / 1 / 4 / -1 !important;
   position: static !important;
@@ -363,13 +363,14 @@ html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profil
   width: auto !important;
   max-width: none !important;
   gap: 0 !important;
-  /* Add to the shared 12px row gap for 16px above the analytics. */
-  margin: 4px 0 0 !important;
-  padding: 4px 0 !important;
+  margin: 12px var(--dancr-page-inset, 16px) 0 !important;
+  padding: 12px 0 !important;
+  height: auto !important;
   min-height: 0 !important;
+  max-height: none !important;
   border: 1px solid color-mix(in srgb, var(--dancr-color-text-primary) 6%, transparent) !important;
   border-radius: 12px !important;
-  background: color-mix(in srgb, var(--dancr-color-surface-card) 55%, transparent) !important;
+  background: var(--dancr-color-surface-card, #14141b) !important;
   box-shadow: none !important;
   transform: none !important;
 }
@@ -403,7 +404,7 @@ html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profil
 }
 
 html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profile-shell).profile-split-layout.profile-split-layout.profile-split-layout[data-profile-layout="portrait-details"] [data-profile-metric] :is(dd, dt) {
-  display: inline !important;
+  display: block !important;
   width: auto !important;
   margin: 0 !important;
   padding: 0 !important;
@@ -428,7 +429,14 @@ html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profil
 }
 
 html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profile-shell).profile-split-layout.profile-split-layout.profile-split-layout[data-profile-layout="portrait-details"] [data-profile-metric] dd::before {
-  display: none !important;
+  content: "";
+  display: block !important;
+  width: 19px;
+  height: 19px;
+  margin: 0 auto 5px;
+  background: var(--dancr-color-icon-feature, #6d28ff);
+  -webkit-mask: var(--profile-metric-icon) center / contain no-repeat;
+  mask: var(--profile-metric-icon) center / contain no-repeat;
 }
 
 html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profile-shell).profile-split-layout.profile-split-layout.profile-split-layout[data-profile-layout="portrait-details"] .profile-portrait-copy > .profile-tonight-deal {
@@ -613,11 +621,11 @@ html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profil
 }
 
 html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profile-shell).profile-split-layout.profile-split-layout.profile-split-layout[data-profile-layout="portrait-details"] .profile-actions-compact :is(.profile-action-going, .going-btn) {
-  --profile-action-bottom: 196px;
+  --profile-action-bottom: 136px;
 }
 
 html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profile-shell).profile-split-layout.profile-split-layout.profile-split-layout[data-profile-layout="portrait-details"] .profile-actions-compact > :is(.profile-action-share-slot, .profile-share-action) {
-  --profile-action-bottom: 144px;
+  --profile-action-bottom: 84px;
 }
 
 html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profile-shell).profile-split-layout.profile-split-layout.profile-split-layout[data-profile-layout="portrait-details"] .profile-actions-compact :is(.profile-action-share-slot, .profile-share) {
@@ -698,9 +706,9 @@ html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profil
   }
 }
 
-/* End the rail beside the identity, above the admission and statistics rows. */
+/* End the rail beside the identity, above the admission row. */
 html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profile-shell).profile-split-layout.profile-split-layout.profile-split-layout[data-profile-layout="portrait-details"] .profile-actions-compact :is(#followBtn, [data-follow-control]) {
-  --profile-action-bottom: 248px;
+  --profile-action-bottom: 188px;
 }
 
 /* VIP links have Follow and Share without a calendar between them. Anchor
@@ -776,7 +784,7 @@ html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profil
 /* Run the entrance on the stable container. A new count, request button or
    shift card inherits the current fade instead of starting over on refresh. */
 @media (prefers-reduced-motion: no-preference) {
-  :is(#profileBackdrop.show #profileModal, .public-profile-shell:not([aria-busy="true"])) > .profile-portrait-info > .profile-portrait-copy {
+  :is(#profileBackdrop.show #profileModal, .public-profile-shell:not([aria-busy="true"]))[data-profile-layout="portrait-details"] {
     animation:
       profile-identity-in 210ms ease-out backwards,
       profile-shift-in 210ms ease-out 80ms backwards,
@@ -791,7 +799,7 @@ html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profil
     opacity: var(--profile-shift-opacity, 1) !important;
   }
 
-  .profile-portrait-copy :is(.profile-tonight-deal, .profile-action-icon-control, .profile-activity-metrics, .profile-header-metrics,
+  [data-profile-layout="portrait-details"] :is(.profile-tonight-deal, .profile-action-icon-control, .profile-activity-metrics, .profile-header-metrics,
       .vip-profile-request-action, .vip-profile-queue-action, .vip-profile-request-hint, .vip-profile-queue .internal-profile-request-status) {
     opacity: var(--profile-actions-opacity, 1) !important;
   }

@@ -2,7 +2,7 @@
 @layer dancr-palette {
   /* Saved club branding pairs its accent with neutral black/charcoal chrome. */
   html body.dancr-button-system.venue-grid-embed[data-venue-guest-color="custom"] {
-    --dancr-color-background: #0b0b0b !important;
+    --dancr-color-background: #000000 !important;
     --dancr-color-surface: #181818 !important;
     --dancr-color-surface-card: #141414 !important;
     --dancr-color-control-secondary: #2c2c2c !important;

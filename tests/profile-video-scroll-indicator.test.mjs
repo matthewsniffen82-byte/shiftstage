@@ -25,5 +25,5 @@ test("full-profile video uses the same quiet bottom progress line as TV cards", 
   assert.match(controls, /\.profile-modal-video-controls output \{[\s\S]*?clip-path: inset\(50%\) !important/);
   assert.match(progressLine, /document\.createElement\("canvas"\)/);
   assert.match(progressLine, /context\.fillStyle = "rgba\(255, 255, 255, 0\.18\)"/);
-  assert.match(progressLine, /context\.fillStyle = "#f8f8fa"/);
+  assert.match(progressLine, /context\.fillStyle = "#6d28ff"/);
 });

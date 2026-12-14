@@ -91,11 +91,11 @@ test("club approvals use the full review width from opening, and admin portraits
   discovery.walkDecls("--dancer-discovery-content-gutter", gutter => {
     if (gutter.parent.selector !== "body.dancer-directory-active > .app > main.stack") return;
     const breakpoint = gutter.parent.parent.params;
-    const inset = Number.parseFloat(gutter.value);
+    const inset = gutter.value;
     approvals.walkAtRules("media", media => {
       if (media.params !== breakpoint) return;
       media.walkDecls("--approval-grid-width", width => {
-        assert.equal(width.value, `calc(100cqi - ${inset * 2}px)`);
+        assert.equal(width.value, `calc(100cqi - 2 * ${inset})`);
         compared = true;
       });
     });

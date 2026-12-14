@@ -97,6 +97,19 @@ test("the dashboard, public and branded Back arrows match the homepage through t
   assert.match(glyphs.toString(), /contrast\(0\) brightness\(2\)/);
 });
 
+test("the activity panel sits below the portrait and uses masked violet icons", () => {
+  const metrics = findRule(/:is\(\.profile-activity-metrics, \.profile-header-metrics\)$/);
+  assert.equal(value(metrics, "grid-area"), "3 / 1 / 4 / -1");
+  assert.equal(value(metrics, "grid-template-columns"), "repeat(3, minmax(0, 1fr))");
+  const icon = findRule(/\[data-profile-metric\] dd::before$/);
+  assert.equal(value(icon, "display"), "block");
+  assert.match(value(icon, "background"), /var\(--dancr-color-icon-feature/);
+  assert.match(value(icon, "mask"), /var\(--profile-metric-icon\)/);
+  for (const file of ["public/venue-embed-profile.css", "app/internal/internal.css"]) {
+    assert.match(read(file), /(?:\.profile-header-metrics|\.is-internal-roster)\s*\{\s*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/);
+  }
+});
+
 test("the portrait menu shares the circular controls and emphasis stays on metric values", () => {
   const menu = findRule(/\.profile-options\[data-compact-menu\] > summary$/);
   assert.equal(menu.parent.params, "dancr-palette.menu-controls");
@@ -109,7 +122,7 @@ test("the portrait menu shares the circular controls and emphasis stays on metri
 });
 
 test("the entrance runs on the portrait, excluding loading placeholders and respecting reduced motion", () => {
-  const entry = findRule(/\.profile-portrait-info > \.profile-portrait-copy$/);
+  const entry = findRule(/\.public-profile-shell:not\(\[aria-busy="true"\]\)\)\[data-profile-layout="portrait-details"\]$/);
   assert.equal(entry.parent.params, "(prefers-reduced-motion: no-preference)");
   assert.match(entry.selector, /#profileBackdrop\.show #profileModal/);
   assert.match(entry.selector, /\.public-profile-shell:not\(\[aria-busy="true"\]\)/);

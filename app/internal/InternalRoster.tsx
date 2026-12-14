@@ -187,7 +187,7 @@ function VenueBrandLogo({ url, name, embed = false }: { url: string; name: strin
 function paintGuestRoster(root: HTMLDivElement | null) {
   if (!root) return;
   // The neutral background tiles lose half their brightness in forced dark mode.
-  const surfaces = { ground: [11, 11, 13], panel: [24, 24, 24], control: [44, 44, 44] };
+  const surfaces = { ground: [0, 0, 0], panel: [24, 24, 24], control: [44, 44, 44] };
   const stop = mountGuestDisplay(root, (canvas, paint, dimmed) => {
     try {
       const samples = Object.entries(surfaces).map(([name, channels]) => {

@@ -594,10 +594,10 @@ export function GlobalMobileBottomNav() {
           .global-mobile-bottom-nav a {
             --mobile-nav-accent: rgba(244, 242, 248, 0.86);
             --mobile-nav-accent-soft: rgba(244, 242, 248, 0.78);
-            --mobile-nav-active: #f5f3ff;
-            --mobile-nav-active-violet-core: rgba(109, 40, 255, 0.96);
-            --mobile-nav-active-violet-glow: rgba(109, 40, 255, 0.58);
-            --mobile-nav-active-violet-depth: rgba(109, 40, 255, 0.72);
+            --mobile-nav-active: #6d28ff;
+            --mobile-nav-active-violet-core: rgba(109, 40, 255, 0.36);
+            --mobile-nav-active-violet-glow: rgba(109, 40, 255, 0.20);
+            --mobile-nav-active-violet-depth: rgba(109, 40, 255, 0.12);
             width: 100%;
             height: 65px;
             min-width: 0;

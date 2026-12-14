@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <meta name="color-scheme" content="dark">
   <!-- Keep the page canvas dark before scripts, external CSS, or hydration. -->
-  <style id="mydancr-dark-canvas">:root { color-scheme: only dark; background-color: var(--dancr-color-background, #0b0b0b); color: var(--dancr-color-text-primary, #f5f3f7); }</style>
+  <style id="mydancr-dark-canvas">:root { color-scheme: only dark; background-color: var(--dancr-color-background, #000000); color: var(--dancr-color-text-primary, #f5f3f7); }</style>
   <script src="/mydancr-api-transport.js?v=1"></script>
   <script src="/dancer-identity-badge.js"></script>
   <script src="/dancer-grid-card.js"></script>
@@ -23,7 +23,7 @@
   <title>mydancr</title>
   <meta name="application-name" content="mydancr">
   <meta name="apple-mobile-web-app-title" content="mydancr">
-  <meta name="theme-color" content="#0b0b0b">
+  <meta name="theme-color" content="#000000">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -35615,10 +35615,10 @@
           #discoveryTabs .home-bottom-tv {
             --home-nav-accent: rgba(244,242,248,.86);
             --home-nav-accent-soft: rgba(244,242,248,.78);
-            --home-nav-active: #f5f3ff;
-            --home-nav-active-violet-core: rgba(109,40,255,.96);
-            --home-nav-active-violet-glow: rgba(109,40,255,.58);
-            --home-nav-active-violet-depth: rgba(109,40,255,.72);
+            --home-nav-active: #6d28ff;
+            --home-nav-active-violet-core: rgba(109,40,255,.36);
+            --home-nav-active-violet-glow: rgba(109,40,255,.20);
+            --home-nav-active-violet-depth: rgba(109,40,255,.12);
             position: relative !important;
             width: 100% !important;
             height: 65px !important;
@@ -57041,6 +57041,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       const lastDancer = profileModal.dataset.publicDancerId;
       profileModal.dataset.profileLayout = "portrait-details";
       profileModal.querySelector(":scope > .internal-profile-request-status")?.remove();
+      profileModal.querySelector(":scope > .profile-activity-metrics")?.remove();
       // Restore shared identity before replacing the previous profile's body.
       const previousPortraitInfo = profileModal.querySelector(":scope > .profile-portrait-info");
       if (previousPortraitInfo) {
@@ -57229,8 +57230,8 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       }
       const metrics = modalProfileMetrics.firstElementChild;
       if (metrics) {
-        portraitCopy.querySelector(":scope > .profile-activity-metrics")?.remove();
-        portraitCopy.append(metrics);
+        profileModal.querySelector(":scope > .profile-activity-metrics")?.remove();
+        profileModal.append(metrics);
       }
       portraitCopy.append(modalBody);
     }
@@ -65134,7 +65135,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
           ? Math.min(pixelWidth, Math.max(scale, Math.round(pixelWidth * ratio)))
           : 0;
         if (playedWidth > 0) {
-          context.fillStyle = "#f8f8fa";
+          context.fillStyle = "#6d28ff";
           context.fillRect(0, 0, playedWidth, pixelHeight);
         }
       }

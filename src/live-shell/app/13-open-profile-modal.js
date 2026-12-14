@@ -20,6 +20,7 @@
       const lastDancer = profileModal.dataset.publicDancerId;
       profileModal.dataset.profileLayout = "portrait-details";
       profileModal.querySelector(":scope > .internal-profile-request-status")?.remove();
+      profileModal.querySelector(":scope > .profile-activity-metrics")?.remove();
       // Restore shared identity before replacing the previous profile's body.
       const previousPortraitInfo = profileModal.querySelector(":scope > .profile-portrait-info");
       if (previousPortraitInfo) {
@@ -208,8 +209,8 @@
       }
       const metrics = modalProfileMetrics.firstElementChild;
       if (metrics) {
-        portraitCopy.querySelector(":scope > .profile-activity-metrics")?.remove();
-        portraitCopy.append(metrics);
+        profileModal.querySelector(":scope > .profile-activity-metrics")?.remove();
+        profileModal.append(metrics);
       }
       portraitCopy.append(modalBody);
     }

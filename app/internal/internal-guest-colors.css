@@ -12,7 +12,7 @@
     --dancr-color-control-indicator: var(--venue-guest-accent) !important;
     --dancr-color-icon-accent: var(--venue-guest-accent) !important;
     --dancr-color-icon-location: var(--venue-guest-accent) !important;
-    --dancr-color-background: #0b0b0b !important;
+    --dancr-color-background: #000000 !important;
     --dancr-color-surface: #181818 !important;
     --dancr-color-surface-card: #141414 !important;
     --dancr-color-control-secondary: #2c2c2c !important;

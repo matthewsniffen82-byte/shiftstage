@@ -5,7 +5,7 @@ body.dancr-status-page,
 body :is(.reset-page, .venue-team-invite-shell, .nfc-page, .redeem-shell, .deal-pass-page, .deal-claim-page) {
   box-sizing: border-box;
   color: var(--dancr-color-text-primary, #f5f3f7);
-  background: var(--dancr-color-background, #0b0b0b) !important;
+  background: var(--dancr-color-background, #000000) !important;
   font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
@@ -68,8 +68,8 @@ body .reset-card form > p:not(.reset-error) {
 
 body :is(.dancr-status-card .eyebrow, .reset-card .reset-brand, .venue-team-invite-card .venue-team-kicker, .nfc-card .eyebrow, .deal-pass-card .eyebrow, .deal-claim-card > span, .dancer-activation-copy .eyebrow) {
   margin: 0;
-  color: var(--dancr-color-text-muted, #aaa6b5) !important;
-  font-size: 10px;
+  color: var(--dancr-color-section-label, #a688ff) !important;
+  font-size: 11px;
   font-weight: 600;
   line-height: 1.5;
   letter-spacing: .16em;

@@ -32,7 +32,7 @@ test("directory heading, dynamic total, and segmented filters are compact and ac
   );
 });
 
-test("mobile discovery shares a scrollbar-safe gutter without changing profile or card gaps", () => {
+test("mobile discovery uses the site inset and shared grid gap without changing profile gutters", () => {
   assert.match(aesthetic, /--dancer-discovery-content-gutter: 6px/);
   const mobileGutters = [];
   postcss.parse(aesthetic).walkDecls("--dancer-discovery-content-gutter", declaration => {
@@ -40,9 +40,9 @@ test("mobile discovery shares a scrollbar-safe gutter without changing profile o
     mobileGutters.push(declaration);
   });
   assert.equal(mobileGutters.length, 1);
-  assert.equal(mobileGutters[0].value, "12px");
+  assert.equal(mobileGutters[0].value, "var(--dancr-page-inset, 16px)");
   assert.equal(mobileGutters[0].parent.parent.params, "(max-width: 720px)");
-  assert.match(aesthetic, /--dancr-media-grid-gap: 3px/);
+  assert.match(aesthetic, /--dancr-media-grid-gap: var\(--dancr-grid-gap, 5px\)/);
   assert.match(
     aesthetic,
     /> :is\(\.home-discovery-controls, \.home-live-summary, section\.stack\) \{[\s\S]*?width: calc\(100% - \(2 \* var\(--dancer-discovery-content-gutter\)\)\) !important;[\s\S]*?margin-inline: var\(--dancer-discovery-content-gutter\) !important/,
@@ -231,7 +231,7 @@ test("the dancer discovery grid shares the wider gaps used by other media grids"
   assert.deepEqual(Object.fromEntries(grid.nodes.map((node) => [node.prop, node.value])), {
     gap: "var(--dancr-media-grid-gap, 6px)",
   }, "only spacing changes, not the columns or card dimensions");
-  assert.match(aesthetic, /--dancr-media-grid-gap:\s*3px;/);
+  assert.match(aesthetic, /--dancr-media-grid-gap: var\(--dancr-grid-gap, 5px\);/);
   consistency.walkDecls("--dancr-media-grid-gap", () => {
     assert.fail("discovery must inherit the shared gap instead of overriding it");
   });

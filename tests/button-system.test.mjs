@@ -45,7 +45,8 @@ test("standard actions outrank legacy dashboard and shell paint without replacin
   assert.match(buttonCss, /--dancr-action-radius: 12px/);
   const base = properties(standard);
   assert.equal(base["--action-height"], "44px");
-  assert.equal(base["--action-fill"], "var(--dancr-color-control-secondary)");
+  assert.equal(base["--action-fill"], "var(--dancr-action-glass, rgba(48, 48, 56, .58))");
+  assert.match(base["--action-edge"], /--dancr-action-outline/);
   assert.match(base.font, /^600 /);
   assert.match(base.background, /linear-gradient\(var\(--action-fill\), var\(--action-fill\)\)/);
   const primary = variant('[data-dancr-action="primary"]');

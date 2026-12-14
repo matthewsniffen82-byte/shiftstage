@@ -523,7 +523,7 @@ body.dancr-button-system .profile-share-dialog-status:empty { display: none; }
 @media screen and (forced-colors: none) {
   @layer dancr-palette {
     html[data-android-dimmed] {
-      --android-base: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADElEQVQImWMQExMDAACIAENanzoFAAAAAElFTkSuQmCC");
+      --android-base: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADElEQVQImWNgYGAAAAAEAAGjChXjAAAAAElFTkSuQmCC");
       --android-control: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADElEQVQImWNISCgAAAJUATE+I5BzAAAAAElFTkSuQmCC");
       --android-dialog: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADElEQVQImWPQ0DADAAECAIcgM6UCAAAAAElFTkSuQmCC");
     }
@@ -2040,11 +2040,11 @@ html body.dancer-directory-active.dancr-button-system > .app main.stack > sectio
       outline-offset: -2px !important;
     }
     /* Samsung Internet darkens CSS fills even on an explicitly dark page.
-     * A 1px PNG of --dancr-color-background (#0b0b0b) keeps each exposed
+     * A 1px PNG of --dancr-color-background (#000000) keeps each exposed
      * surface the same shade without placing a layer over the content. */
     html.is-samsung-browser:has(#discoveryTabs),
     html.is-samsung-browser:has(#discoveryTabs) :is(body, body > .app, body > .app > header, body > .app > main.stack) {
-      background-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADElEQVQImWPg5uYGAABGACK87Y34AAAAAElFTkSuQmCC") !important;
+      background-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADElEQVQImWNgYGAAAAAEAAGjChXjAAAAAElFTkSuQmCC") !important;
     }
     /* Same translucent live-green tint as the selected Working Now face. */
     html.is-samsung-browser #results .dancer-directory-filter[data-dancer-directory-filter="now"][aria-selected="true"]::before {
@@ -3744,4 +3744,179 @@ body.dancr-button-system :is(
   [role="alert"], [role="dialog"], [role="alertdialog"], [role="heading"]
 ):not([contenteditable]):focus {
   outline: none;
+}
+
+/* Shared layout for the standalone directory, direct links and React routes.
+   Keep state, media sizing, overlays and club-specific paints with their owners. */
+@layer dancr-nightlife {
+  @media screen and (forced-colors: none) {
+    :is(.eyebrow, .auth-kicker, .dashboard-identity-label, .dancer-profile-summary-eyebrow,
+      .dancer-age-eyebrow, .vip-eyebrow, .dancr-section-label) {
+      color: var(--dancr-color-section-label) !important;
+      -webkit-text-fill-color: currentColor !important;
+    }
+
+    /* Keep imagery, status dots, overflow actions and the controls on photos
+       independent of the violet heading glyphs. */
+    :is(.venue-dashboard-section-icon, .dancer-dashboard-section-icon, .admin-panel-icon,
+      .vip-calendar-mark, .dancer-nfc-next-step-icon, .nfc-symbol, .account-controls-heading,
+      .account-security-icon, .account-action-icon, .venue-icon-heading, .customer-surface-heading) > svg,
+    :is(.admin-panel-icon, .dancer-dashboard-section-icon, .nfc-symbol, .dancer-nfc-next-step-icon) {
+      color: var(--dancr-color-icon-feature) !important;
+    }
+
+    .home-discovery-controls :is(#citySelectButton:not([aria-expanded="true"]), #homeFilterToggle:not(.has-active-filters, .is-open)) {
+      background: var(--dancr-action-glass) !important;
+      box-shadow: inset 0 0 0 1px var(--dancr-action-outline) !important;
+    }
+    .dancer-directory-filter[aria-selected="false"] {
+      --discovery-control-face: var(--dancr-action-glass) !important;
+      --discovery-control-edge: var(--dancr-action-outline) !important;
+    }
+    .dancer-directory-filter[aria-selected="true"][data-dancer-directory-filter="not_now"] {
+      --discovery-control-face: var(--dancr-color-control-selected-soft) !important;
+      --discovery-control-edge: var(--dancr-color-brand-primary) !important;
+    }
+
+    html:not(.is-android) .dancer-directory-filter[data-dancer-directory-filter="not_now"]::before {
+      background: var(--discovery-control-face) !important;
+    }
+    html.is-android .dancer-directory-filter[data-dancer-directory-filter="not_now"] {
+      background-color: var(--discovery-control-face) !important;
+      background-image: none !important;
+    }
+    .discovery-section-head > #tabCount:not(.is-tv-venue-filter),
+    :is(.profile-modal-media-tabs, .profile-media-tabs) button.active .profile-media-tab-count {
+      color: var(--dancr-color-section-label) !important;
+    }
+    :is(.profile-modal-media-tabs, .profile-media-tabs) button.active .profile-media-tab-icon {
+      color: var(--dancr-color-icon-feature) !important;
+      stroke: currentColor !important;
+    }
+    :is(.club-brand-card, .club-brand-hero) {
+      border-color: rgb(255 255 255 / 12%) !important;
+      box-shadow: none !important;
+    }
+    .content-head.discovery-section-head {
+      border-bottom: 0 !important;
+      box-shadow: none !important;
+    }
+    :is(.auth-card, .account-form-surface, .nfc-card, .dancr-status-card, .reset-card) {
+      border-color: rgb(255 255 255 / 12%) !important;
+      box-shadow: none !important;
+    }
+    dialog:not(.ir-full-profile-dialog)::backdrop {
+      background-color: var(--dancr-color-overlay) !important;
+    }
+  }
+
+  /* Short editorial labels are decorative. The original heading, live counts,
+     city selection and accessible name continue to come from the page. */
+  .discovery-section-head > #tabTitle::before,
+  .ir-guest .ir-roster-section::before,
+  .profile-split-layout[data-profile-layout="portrait-details"] :is(.modal-identity, .profile-titlebar-identity)::before {
+    display: block;
+    color: var(--dancr-color-section-label);
+    -webkit-text-fill-color: currentColor;
+    font: 600 11px/1.35 var(--font-ui);
+    letter-spacing: .2em;
+    text-transform: uppercase;
+  }
+  .ir-guest .ir-roster-section::before {
+    content: "Club roster" / "";
+    margin-top: var(--dancr-heading-gap);
+  }
+  .discovery-section-head > #tabTitle::before {
+    content: "Discover" / "";
+    margin-bottom: 5px;
+  }
+  .profile-split-layout[data-profile-layout="portrait-details"] :is(.modal-identity, .profile-titlebar-identity)::before {
+    content: "Dancer" / "";
+    text-shadow: 0 1px 4px #000;
+  }
+  .discovery-section-head > #tabTitle {
+    display: block !important;
+    white-space: normal !important;
+    margin-block: 0 !important;
+    text-wrap: balance;
+  }
+  .discovery-section-head > #tabTitle .tab-title-city {
+    font: inherit !important;
+    letter-spacing: inherit !important;
+    white-space: normal !important;
+  }
+
+  /* The hero, video snap points, and full-screen club overlay keep their geometry. */
+  main.stack:has(> section.stack > .discovery-section-head) > .home-discovery-controls {
+    gap: var(--dancr-action-gap) !important;
+    margin-top: 12px !important;
+  }
+  main.stack > section.stack:has(> .discovery-section-head:not(.tv-section-head)) {
+    margin-top: 20px !important;
+    row-gap: var(--dancr-heading-gap) !important;
+  }
+  #results.home-dancer-grid .dancer-directory-filters {
+    gap: var(--dancr-action-gap) !important;
+    margin-bottom: 4px !important;
+  }
+  #results .dancer-directory-filter[role="tab"],
+  #results .dancer-directory-filter[role="tab"]::before {
+    border-radius: 999px !important;
+  }
+  #results.venue-card-grid, .customer-favorite-club-grid:has(.club-brand-card) {
+    gap: 16px !important;
+  }
+  .club-brand-card {
+    padding: 16px !important;
+    row-gap: 10px !important;
+  }
+  .venue-activity-section.is-working {
+    margin-top: var(--dancr-section-gap) !important;
+  }
+  .venue-activity-section .roster-participation-note {
+    margin-block: 8px var(--dancr-heading-gap) !important;
+  }
+
+  /* Use the same safe horizontal inset on the two directories. Never apply
+     these widths to a full-screen player or a nested club roster. */
+  @media (max-width: 720px) {
+    body:not(.venue-grid-embed) > .app > main.stack:has(> section.stack > .discovery-section-head:not(.tv-section-head))
+      > :is(.home-discovery-controls, .home-live-summary, section.stack) {
+      box-sizing: border-box !important;
+      width: calc(100% - 2 * var(--dancr-page-inset)) !important;
+      margin-inline: var(--dancr-page-inset) !important;
+      padding-inline: 0 !important;
+    }
+    section.stack:has(> .discovery-section-head) > :is(.discovery-section-head, #results.venue-card-grid) {
+      width: 100% !important;
+      margin-inline: 0 !important;
+      padding-inline: 0 !important;
+    }
+    :is(.dashboard-shell, .admin-shell, .vip-dashboard-shell, .pickup-inbox, .ir-shell:not(.ir-embedded)) {
+      box-sizing: border-box !important;
+      padding-inline: var(--dancr-page-inset) !important;
+    }
+  }
+  :is(.account-form-surface, .auth-card, .nfc-card, .reset-card, .dancr-status-card) {
+    border-radius: 18px !important;
+  }
+  :is(.auth-form, .account-form-surface form, .customer-credential-form, .dancer-profile-identity-form,
+    .nfc-action-copy, .nfc-visibility, .dashboard-decision form) {
+    row-gap: var(--dancr-form-gap) !important;
+  }
+  :is(.auth-card, .account-form-surface, .reset-card, .nfc-card, .dashboard-shell, .admin-shell, .vip-dashboard-shell)
+    :is(input:not([type]), input:is([type="text"], [type="password"], [type="email"], [type="tel"], [type="search"]), select:not([multiple])) {
+    min-height: var(--dancr-target) !important;
+  }
+  :is(.account-form-actions, .customer-credential-form-actions, .dancer-profile-shortcuts, .nfc-actions,
+    .dashboard-decision-actions, .ir-consent-actions, .vip-actions, .media-batch-toolbar) {
+    gap: var(--dancr-action-gap) !important;
+  }
+  :is(.ir-section-title, .dancer-builder-heading, .profile-section-heading, .customer-view-heading) {
+    margin-bottom: var(--dancr-heading-gap) !important;
+  }
+  .ir-table-label > span {
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
 }

@@ -964,7 +964,7 @@ html body.dancr-button-system :is(#profilePhotoViewer, #profileTvViewer, .public
     display: block;
     width: var(--profile-video-played, 0%);
     height: 100%;
-    background: #fff;
+    background: var(--dancr-color-brand-primary, #6d28ff);
   }
   html body.dancr-button-system .profile-media-card-feed .profile-media-video-progress > input[type="range"] {
     position: absolute !important;

@@ -31,7 +31,9 @@ const requiredTokens = new Map([
   ["--dancr-color-brand-primary", "#6d28ff"],
   ["--dancr-color-text-primary", "#fafafc"],
   ["--dancr-color-text-body", "#e8e8ed"],
-  ["--dancr-color-background", "#0b0b0b"],
+  ["--dancr-color-background", "#000000"],
+  ["--dancr-color-section-label", "#a688ff"],
+  ["--dancr-color-surface-card", "#14141b"],
   ["--dancr-color-surface", "#191820"],
   ["--dancr-color-text-secondary", "#c4c4ce"],
   ["--dancr-color-text-muted", "#a1a1ad"],
@@ -103,11 +105,13 @@ test("location pins use the brand violet without lavender icons, indigo glows or
 test("brand text and status combinations meet normal-text contrast", () => {
   const combinations = [
     ["#fafafc", "#6d28ff"],
-    ["#fafafc", "#0b0b0b"],
+    ["#fafafc", "#000000"],
+    ["#a688ff", "#000000"],
+    ["#a688ff", "#14141b"],
     ["#e8e8ed", "#191820"],
     ["#c4c4ce", "#191820"],
     ["#a1a1ad", "#191820"],
-    ["#a1a1ad", "#0b0b0b"],
+    ["#a1a1ad", "#000000"],
     ["#fafafc", "#246b3e"],
     ["#ffffff", "#2563eb"],
     ["#22c55e", "#191820"],
@@ -123,11 +127,11 @@ test("brand text and status combinations meet normal-text contrast", () => {
   }
 });
 
-test("browser chrome uses midnight charcoal and installed logo artwork is preserved", () => {
-  assert.match(layout, /themeColor: "#0b0b0b"/);
-  assert.match(liveShell, /<meta name="theme-color" content="#0b0b0b">/);
-  assert.match(manifest, /"background_color": "#0b0b0b"/);
-  assert.match(manifest, /"theme_color": "#0b0b0b"/);
+test("browser chrome uses true black and installed logo artwork is preserved", () => {
+  assert.match(layout, /themeColor: "#000000"/);
+  assert.match(liveShell, /<meta name="theme-color" content="#000000">/);
+  assert.match(manifest, /"background_color": "#000000"/);
+  assert.match(manifest, /"theme_color": "#000000"/);
   assert.match(appIcon, /fill="#050507"/);
   assert.match(appIcon, /stroke="#6D28FF"/);
   assert.match(appIcon, /fill="#F8FAFC"/);

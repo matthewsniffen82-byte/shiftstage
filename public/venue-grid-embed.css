@@ -186,7 +186,7 @@ html body.venue-grid-embed .venue-profile-notice {
 }
 html body.venue-grid-embed #venue-profile-avatar-photo { display: block; width: 100%; height: 100%; object-fit: cover; }
 html body.venue-grid-embed .venue-profile-loading[data-has-photo="false"] :is(#venue-profile-photo, #venue-profile-avatar),
-html body.venue-grid-embed .venue-profile-loading[data-has-card="false"] .profile-portrait-info { visibility: hidden; }
+html body.venue-grid-embed .venue-profile-loading[data-has-card="false"] :is(.profile-portrait-info, .profile-header-metrics) { visibility: hidden; }
 html body.venue-grid-embed #venue-profile-status:empty { display: none; }
 html body.venue-grid-embed > svg[width="0"] { position: absolute; }
 @layer dancr-palette {
@@ -213,10 +213,10 @@ html body.venue-grid-embed #venue-profile-fallback {
       color: rgb(255 255 255 / 72%) !important;
       -webkit-text-fill-color: currentColor !important;
     }
-    /* The browser halves raster backgrounds. Restore #0b0b0b, #181818 and #2c2c2c. */
+    /* The browser halves raster backgrounds. Restore #000000, #181818 and #2c2c2c. */
     html[data-android-dimmed]:has(body.venue-grid-embed),
     html[data-android-dimmed] body.venue-grid-embed {
-      background-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADElEQVQImWMQExMDAACIAENanzoFAAAAAElFTkSuQmCC") !important;
+      background-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADElEQVQImWNgYGAAAAAEAAGjChXjAAAAAElFTkSuQmCC") !important;
     }
     html[data-android-dimmed] body.venue-grid-embed .venue-embed-heading {
       background-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADElEQVQImWMwMDAAAAEkAJHXVfwlAAAAAElFTkSuQmCC") !important;

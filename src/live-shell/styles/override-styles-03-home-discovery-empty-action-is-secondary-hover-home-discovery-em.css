@@ -544,10 +544,10 @@
           #discoveryTabs .home-bottom-tv {
             --home-nav-accent: rgba(244,242,248,.86);
             --home-nav-accent-soft: rgba(244,242,248,.78);
-            --home-nav-active: #f5f3ff;
-            --home-nav-active-violet-core: rgba(109,40,255,.96);
-            --home-nav-active-violet-glow: rgba(109,40,255,.58);
-            --home-nav-active-violet-depth: rgba(109,40,255,.72);
+            --home-nav-active: #6d28ff;
+            --home-nav-active-violet-core: rgba(109,40,255,.36);
+            --home-nav-active-violet-glow: rgba(109,40,255,.20);
+            --home-nav-active-violet-depth: rgba(109,40,255,.12);
             position: relative !important;
             width: 100% !important;
             height: 65px !important;

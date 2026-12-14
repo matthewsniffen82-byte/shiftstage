@@ -5,7 +5,11 @@ import postcss from "postcss";
 import { savedVenueCardStyles } from "../src/lib/dancr/saved-venue-card-styles.mjs";
 
 const css = readFileSync(new URL("../public/dancr-ui-consistency.v1.css", import.meta.url), "utf8");
-const palette = postcss.parse(css.slice(css.indexOf("/* Extend the sharing palette")));
+const palette = postcss.parse(css).nodes.find(node =>
+  node.type === "atrule" && node.params === "dancr-follow-controls" &&
+  node.nodes.some(child => child.type === "atrule" && child.params === "venue-fills")
+);
+assert.ok(palette, "Expected the shared palette layer with scoped venue fills");
 const rules = [];
 palette.walkRules(rule => rules.push(rule));
 const followRule = rules.find(rule => rule.selector.includes(':is(#followBtn, [data-follow-control="text"])'));
@@ -85,7 +89,7 @@ test("unselected discovery controls retain plum fills and muted violet outlines 
   assert.ok(selected.some(rule => rule.nodes.some(node => node.prop === '--discovery-control-face' && node.value === 'var(--dancr-color-control-selected)' && node.important)));
 });
 
-test("Saved venue cards include plum surfaces and controls with actual branded context exclusions", () => {
+test("Saved venue cards use the shared card surface and plum controls with branded context exclusions", () => {
   const generated = postcss.parse(savedVenueCardStyles([palette.toString()]));
   const cards = [];
   generated.walkRules(rule => cards.push(rule));
@@ -102,6 +106,6 @@ test("Saved venue cards include plum surfaces and controls with actual branded c
     assert.equal(rule.parent.params, 'venue-fills');
     assert.equal(rule.parent.parent.params, 'dancr-follow-controls');
   }
-  assert.ok(cards.some(rule => rule.nodes.some(node => node.prop === 'background-color' && node.value === 'var(--dancr-color-surface-plum)')));
+  assert.ok(cards.some(rule => rule.nodes.some(node => node.prop === 'background-color' && node.value === 'var(--dancr-color-surface-card)')));
   assert.ok(cards.some(rule => rule.nodes.some(node => node.prop === '--venue-utility-face' && node.value === 'var(--dancr-color-control-plum)')));
 });

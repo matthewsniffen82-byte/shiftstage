@@ -17,7 +17,7 @@
 .dialog button:disabled { opacity: 1; color: var(--dancr-color-text-muted); background: var(--dancr-color-control-secondary); cursor: default; }
 .dialog :is(button,a,input,textarea):focus-visible, .launcher:focus-visible { outline: 2px solid var(--dancr-color-brand-primary); outline-offset: 2px; }
 .header { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 10px; border-bottom: 1px solid var(--dancr-color-border); flex-shrink: 0; }
-.eyebrow { color: var(--dancr-color-text-muted); font-size: 11px; }
+.eyebrow { color: var(--dancr-color-section-label); font-size: 11px; font-weight: 600; letter-spacing: .18em; text-transform: uppercase; }
 .dialog .close { display: inline-grid; place-items: center; flex: 0 0 44px; width: 44px; height: 44px; padding: 0; border: 0; background: transparent; }
 .close svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; }
 .tabs { display: flex; gap: 6px; padding: 4px 10px; border-bottom: 1px solid var(--dancr-color-border); flex-shrink: 0; }

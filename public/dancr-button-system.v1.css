@@ -762,8 +762,8 @@ body.dancr-button-system :is(
         [data-action-state="success"], .is-confirmed, .is-sent, .is-unavailable,
         .dancer-media-submit:is([data-state="submitted"], [data-state="pending"])
       )) {
-        --action-fill: var(--dancr-color-control-secondary);
-        --action-edge: var(--dancr-color-border);
+        --action-fill: var(--dancr-action-glass, rgba(48, 48, 56, .58));
+        --action-edge: var(--dancr-action-outline, rgba(255, 255, 255, .20));
         --action-ink: var(--dancr-color-text-primary);
         --action-height: 44px;
         --action-size: 14px;
@@ -823,8 +823,8 @@ body.dancr-button-system :is(
         padding-inline: 12px;
         border: 1px solid var(--action-edge) !important;
         border-radius: var(--dancr-action-radius) !important;
-        /* A solid gradient keeps Android dark mode from brightening disabled fills. */
-        background: var(--action-fill) linear-gradient(var(--action-fill), var(--action-fill)) !important;
+        /* A single paint layer preserves translucency and prevents Android from brightening fills. */
+        background: transparent linear-gradient(var(--action-fill), var(--action-fill)) !important;
         color: var(--action-ink) !important;
         -webkit-text-fill-color: currentColor !important;
         box-shadow: none !important;

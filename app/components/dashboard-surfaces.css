@@ -16,12 +16,6 @@
     gap: 12px !important;
     min-height: 48px;
   }
-  .dashboard-identity-header .dashboard-identity-label {
-    color: var(--dash-muted) !important;
-    font-weight: 500 !important;
-    letter-spacing: .01em !important;
-    text-transform: none !important;
-  }
   .dashboard-identity-header h1 { text-wrap: balance; overflow-wrap: anywhere !important; }
   .dashboard-identity-header .dashboard-identity-title-row { gap: 6px 10px !important; }
   .dashboard-identity-header .dashboard-identity-back-row {
@@ -110,8 +104,8 @@
     gap: 6px !important;
     border: 0 !important;
     border-radius: var(--dash-inset) !important;
-    background: var(--dash-raised) !important;
-    box-shadow: none !important;
+    background: var(--dancr-action-glass) !important;
+    box-shadow: inset 0 0 0 1px var(--dash-divider) !important;
     color: var(--dash-secondary) !important;
     font: 500 14px/1.25 var(--font-ui) !important;
     letter-spacing: normal !important;
@@ -135,6 +129,7 @@
   }
   :is(.customer-workspace-nav, .dancer-dashboard-nav, .venue-workspace-tabs, .vip-dashboard-nav, .admin-workspace-nav) > button:is([aria-current="page"], [aria-selected="true"]) {
     background: var(--dash-violet) !important;
+    box-shadow: none !important;
     color: #fff !important;
     font-weight: 600 !important;
   }
@@ -218,7 +213,7 @@
     .dancer-daily-card, .dancer-workspace-card, .venue-dashboard-section, .venue-auto-category,
     .venue-guest-list, .vip-dashboard-shell .vip-panel, .admin-shell .admin-panel,
     .ir-staff .ir-panel, .pickup-inbox) {
-    border-color: var(--dash-divider) !important;
+    border-color: transparent !important;
     border-radius: var(--dash-radius) !important;
     background: var(--dash-card) !important;
     box-shadow: none !important;
@@ -337,9 +332,9 @@
     min-height: 44px !important;
     padding: 8px 12px !important;
     border-radius: var(--dash-inset) !important;
-    background: var(--dash-button) !important;
+    background: var(--dancr-action-glass) !important;
     color: var(--dash-copy) !important;
-    border: 1px solid transparent !important;
+    border: 1px solid var(--dancr-action-outline) !important;
     box-shadow: none !important;
     font: 500 13px/1.3 var(--font-ui) !important;
     text-align: center;
@@ -547,7 +542,7 @@
   .dashboard-account-stack, .dashboard-account-stack > .venue-dashboard-account-grid {
     min-width: 0;
     display: grid;
-    gap: 12px;
+    gap: var(--dancr-form-gap);
     grid-template-columns: minmax(0, 1fr);
   }
   .dashboard-account-controls, a.dashboard-settings-link {
@@ -619,5 +614,44 @@
     border-radius: var(--dash-inset) !important;
     padding: 10px 12px !important;
     overflow-wrap: anywhere;
+  }
+}
+
+/* Share section rhythm without expanding individual rows, queues or media strips. */
+@layer dancr-nightlife {
+  :is(.customer-view, .dancer-dashboard-workspace, .dancer-profile-workspace,
+    .venue-workspace-panel, .venue-roster-workspace, .admin-shell .admin-grid, .vip-overview-content) {
+    row-gap: var(--dancr-section-gap) !important;
+  }
+  :is(.venue-dashboard-section-body, .admin-panel-body, .dancer-profile-media-area,
+    .dashboard-account-stack, .vip-account-grid) {
+    row-gap: var(--dancr-form-gap) !important;
+  }
+  :is(.dancer-daily-card, .dancer-workspace-card:not(.dancer-workspace-media),
+    .admin-panel, .vip-panel, .venue-dashboard-section-body, .customer-surface) > header:first-child {
+    margin-block: 0 var(--dancr-heading-gap);
+  }
+  /* The outer card supplies the surface. Don't draw a second box around the
+     same group or remove action, review and alert state boundaries. */
+  :is(.dashboard-shell, .admin-shell, .vip-dashboard-shell, .ir-staff)
+    :is(.admin-panel-body, .vip-panel, .customer-surface, .dancer-daily-card, .dancer-workspace-card,
+      .venue-dashboard-section-body, .ir-panel) > .info-panel:not([role], [data-status], [data-state]) {
+    background: transparent !important;
+    border: 0 !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+  }
+  :is(.venue-priority-metrics, .venue-auto-metrics, .dancer-analytics-metrics, .operations-metric-grid,
+    .vip-summary-grid) {
+    gap: var(--dancr-action-gap) !important;
+  }
+  :is(.dancer-analytics-metric, .venue-auto-metrics .metric, .operations-metric-grid .metric,
+    .venue-priority-metrics .metric, .vip-summary-card) {
+    min-width: 0;
+    font-variant-numeric: tabular-nums;
+    box-shadow: none !important;
+  }
+  :is(.photo-source-grid, .tv-video-source-grid, .dancer-media-source-actions) {
+    gap: var(--dancr-action-gap) !important;
   }
 }

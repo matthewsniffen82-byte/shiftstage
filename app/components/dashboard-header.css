@@ -17,7 +17,7 @@ body.dancr-button-system .dashboard-identity-header .dashboard-identity-avatar i
 body.dancr-button-system .dashboard-identity-header .venue-dashboard-logo img { object-fit: contain; }
 body.dancr-button-system .dashboard-identity-header .venue-dashboard-logo > svg { width: 26px; height: 26px; }
 body.dancr-button-system .dashboard-identity-header .dashboard-identity-copy { display: grid; gap: 3px; min-width: 0; }
-body.dancr-button-system .dashboard-identity-header .dashboard-identity-label { color: #bda5d6; font-size: 10px; font-weight: 600; letter-spacing: .12em; line-height: 1.5; text-transform: uppercase; }
+body.dancr-button-system .dashboard-identity-header .dashboard-identity-label { color: var(--dancr-color-section-label); font-size: 10px; font-weight: 600; letter-spacing: .12em; line-height: 1.5; text-transform: uppercase; }
 body.dancr-button-system .dashboard-identity-header .dashboard-identity-title-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-width: 0; }
 body.dancr-button-system .dashboard-identity-header h1 { min-width: 0; max-width: 100%; margin: 0; color: #f5f2fa; font-family: inherit; font-size: 28px !important; font-weight: 600 !important; line-height: 1.2 !important; letter-spacing: 0 !important; white-space: normal; overflow-wrap: anywhere; }
 body.dancr-button-system .dashboard-identity-header .dashboard-identity-subtitle { margin: 0; color: #b8b0c3; font-size: 13px; font-weight: 400; line-height: 1.5; overflow-wrap: anywhere; }
@@ -25,13 +25,11 @@ body.dancr-button-system .dashboard-identity-header .dashboard-identity-status {
 body.dancr-button-system .dashboard-identity-header .dashboard-identity-status.is-live { color: var(--dancr-color-success); border-color: var(--dancr-color-success-medium); background: var(--dancr-color-success-soft); }
 body.dancr-button-system .dashboard-identity-header .dashboard-identity-status i { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
 body.dancr-button-system .dashboard-identity-header .dashboard-identity-error { margin: 4px 0 0; font-size: 13px; line-height: 1.5; color: #f2b7c1; overflow-wrap: anywhere; }
-body.dancr-button-system .dashboard-identity-header[data-account-kind="vip"] .dashboard-identity-label { color: #ddc396; }
 body.dancr-button-system .dashboard-identity-header[data-account-kind="vip"] .vip-identity-mark { color: #ddc396; border-color: #69543c !important; }
 body.dancr-button-system .dashboard-identity-header .vip-venue-select select { max-width: 100%; min-height: 44px; margin: 2px 0 0; padding: 7px 28px 7px 10px; font-size: 14px; }
 body.dancr-button-system .dashboard-identity-header .vip-refresh { min-height: 44px; }
 @media (max-width: 600px) {
   body.dancr-button-system :is(.dashboard-shell, .vip-dashboard-shell, .admin-shell) .dashboard-identity-header { gap: 4px; margin-bottom: 10px; padding-bottom: 10px; }
-  body.dancr-button-system .dashboard-identity-header .dashboard-identity-label { display: none; }
   body.dancr-button-system .dashboard-identity-header .dashboard-identity-row { grid-template-columns: 44px minmax(0, 1fr); gap: 10px; }
   body.dancr-button-system .dashboard-identity-header .dashboard-identity-avatar { width: 44px; height: 44px; }
   body.dancr-button-system .dashboard-identity-header .dashboard-identity-avatar > :is(.customer-dashboard-avatar, .dancer-dashboard-avatar, .venue-dashboard-logo, .vip-identity-mark, .admin-dashboard-identity) { width: 44px !important; height: 44px !important; min-width: 44px; flex-basis: 44px !important; border-radius: 12px !important; }

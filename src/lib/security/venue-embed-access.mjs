@@ -22,7 +22,7 @@ export function isPublicVenueEmbedRequest(method, path) {
   if (["GET", "POST"].includes(method) && goingPath.test(path)) return true;
   if (!["GET", "HEAD"].includes(method)) return false;
   return assets.has(path) || documentPath.test(path) || dataPath.test(path)
-    || /^\/fonts\/(?:inter|manrope|plus-jakarta-sans)-[0-9a-f]{12}\.woff2$/.test(path)
+    || /^\/fonts\/(?:inter|manrope|plus-jakarta-sans|bebas-neue)-[0-9a-f]{12}\.woff2$/.test(path)
     || path.startsWith("/_next/static/")
     || /^\/api\/public\/venue-embed-media\/(photo|video)$/.test(path);
 }
