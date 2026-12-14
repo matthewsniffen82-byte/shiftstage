@@ -99,16 +99,18 @@ test("check-in keeps disabled, selected and active controls visually distinct on
   assert.equal(important(icon, "filter"), 'url("#auth-brand-violet")');
 });
 
-test("activation, check-in and share restore violet behind the label and skip disabled or busy actions", () => {
+test("activation, profile save, check-in and share restore violet behind the label and skip disabled or busy actions", () => {
   const media = shared.nodes.find(node => node.name === "media" && node.params.includes("forced-colors: none") && node.toString().includes(".nfc-primary"));
   const rules = media.first.nodes.filter(node => node.type === "rule");
   const primary = rules.find(rule => rule.selector.includes(".nfc-primary"));
   for (const selector of ["html[data-android-dimmed]", ".dancer-activation-actions > a:first-child",
+    ".dancer-profile-workspace:not([data-onboarding]) > .dancer-workspace-footer > .dancer-workspace-save",
     "#profileShareChoiceOverlay .profile-qr-action.primary", ".profile-share-dialog-actions > button.primary",
     ':not(:disabled, [aria-disabled="true"], [aria-busy="true"])']) assert.ok(primary.selector.includes(selector), selector);
   assert.equal(important(primary, "isolation"), "isolate");
   assert.equal(important(primary.nodes.find(node => node.selector === "&::before"), "filter"), 'url("#auth-brand-violet")');
   assert.equal(important(dancerRule(".dancer-activation-confirmation"), "background-image"), "var(--android-surface)");
+  assert.equal(important(dancerRule(".dancer-workspace-footer"), "background-image"), "var(--android-card)");
   assert.equal(important(dancerRule(".dancer-activation-actions > a + a"), "background-image"), "var(--android-button)");
   assert.equal(important(dancerRule(".shift-checkin-card.ready > button"), "background-image"), "var(--android-control)");
   assert.equal(important(rules.find(rule => rule.selector.includes(".profile-qr-sheet")), "background-image"), "var(--android-dialog)");

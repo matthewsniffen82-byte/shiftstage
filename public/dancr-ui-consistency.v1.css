@@ -539,6 +539,7 @@ body.dancr-button-system .profile-share-dialog-status:empty { display: none; }
        Apply it behind the label, leaving icons and focus outlines alone. */
     html[data-android-dimmed] body.dancr-button-system :is(
       #profileShareChoiceOverlay .profile-qr-action.primary, .profile-share-dialog-actions > button.primary,
+      .dancer-profile-workspace:not([data-onboarding]) > .dancer-workspace-footer > .dancer-workspace-save,
       .nfc-page .nfc-primary, .dancer-activation-actions > a:first-child
     ):not(:disabled, [aria-disabled="true"], [aria-busy="true"]) {
       position: relative !important;

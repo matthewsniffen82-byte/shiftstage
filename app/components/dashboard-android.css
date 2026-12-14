@@ -190,6 +190,7 @@
     html[data-android-dimmed] #dancer-dashboard :is(
       #dancer-visibility-sharing > .dashboard-section,
       #dancer-destination-account > :is(#dancer-connected-clubs, #dancer-verification),
+      .dancer-profile-workspace:not([data-onboarding]) > .dancer-workspace-footer,
       .dancer-analytics-toolbar, .dancer-analytics-toolbar > .dancer-analytics-period, .dancer-results-club,
       .dancer-results-channels, .dancer-results-trend > .dancer-analytics-period,
       .dancer-analytics-audience > dl:not(.dancer-audience-counts) > div,

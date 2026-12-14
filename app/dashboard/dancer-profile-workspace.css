@@ -70,7 +70,7 @@ body.dancr-button-system main#dancer-dashboard.dashboard-shell.dashboard-shell-d
   border-color: var(--profile-button-border) !important; background: var(--profile-button-bg) !important; white-space: nowrap;
 }
 body.dancr-button-system main#dancer-dashboard.dashboard-shell.dashboard-shell-dancer .dancer-profile-workspace .dancer-workspace-footer > button.dancer-workspace-save {
-  min-width: 0; width:fit-content; border-color: var(--profile-button-border) !important; background: var(--profile-button-bg) !important; color: #eeeeee !important;
+  min-width: 0; width: 100%; border-color: var(--profile-button-border) !important; background: var(--profile-button-bg) !important; color: #eeeeee !important;
 }
 body.dancr-button-system main#dancer-dashboard.dashboard-shell.dashboard-shell-dancer .dancer-profile-workspace .dancer-workspace-footer > button.dancer-workspace-save:hover:not(:disabled) {
   background: var(--profile-button-hover-bg) !important; border-color: #777777 !important;
@@ -289,10 +289,6 @@ body.dancr-button-system main#dancer-dashboard.dashboard-shell.dashboard-shell-d
 body.dancr-button-system main#dancer-dashboard.dashboard-shell.dashboard-shell-dancer .dancer-profile-workspace .tv-studio-status {
   margin-top: 8px; padding: 8px 0; border: 0; background: transparent; font-size: 12px;
 }
-body.dancr-button-system main#dancer-dashboard.dashboard-shell.dashboard-shell-dancer .dancer-profile-workspace .dancer-workspace-footer {
-  gap: 10px; padding: 12px; border-color: var(--dancr-color-border); border-radius: 12px;
-}
-
 @media (max-width: 600px) {
 body.dancr-button-system main#dancer-dashboard.dashboard-shell.dashboard-shell-dancer .dancer-profile-workspace .dancer-workspace-card {
   padding: 12px !important;
@@ -309,12 +305,6 @@ body.dancr-button-system main#dancer-dashboard.dashboard-shell.dashboard-shell-d
 body.dancr-button-system main#dancer-dashboard.dashboard-shell.dashboard-shell-dancer .dancer-profile-workspace .dancer-main-photo-actions button,
 body.dancr-button-system main#dancer-dashboard.dashboard-shell.dashboard-shell-dancer .dancer-profile-workspace .dancer-avatar-panel .photo-source-action {
   padding: 6px 10px !important; font-size: 12px !important;
-}
-body.dancr-button-system main#dancer-dashboard.dashboard-shell.dashboard-shell-dancer .dancer-profile-workspace .dancer-workspace-footer {
-  gap: 8px;
-}
-body.dancr-button-system main#dancer-dashboard.dashboard-shell.dashboard-shell-dancer .dancer-profile-workspace .dancer-workspace-footer > button {
-  min-height: 36px !important;
 }
 }
 
@@ -378,8 +368,17 @@ body.dancr-button-system main#dancer-dashboard.dashboard-shell.dashboard-shell-d
 body.dancr-button-system main#dancer-dashboard.dashboard-shell.dashboard-shell-dancer .dancer-club-preview-card > div:last-child { display:grid; gap:5px; position:absolute; bottom:0; left:0; right:0; padding:40px 14px 14px; background:linear-gradient(transparent,rgba(20, 20, 27, 0.9255)); color:#fff; }
 body.dancr-button-system main#dancer-dashboard.dashboard-shell.dashboard-shell-dancer .dancer-club-preview-card span { font-size:12px; color:#d5c8de; }
 body.dancr-button-system main#dancer-dashboard.dashboard-shell.dashboard-shell-dancer .dancer-preview-card-example summary { min-height:44px; cursor:pointer; color:#decbef; }
-body.dancr-button-system main#dancer-dashboard.dashboard-shell.dashboard-shell-dancer .dancer-profile-workspace .dancer-workspace-footer {
-  position:sticky; bottom:calc(10px + env(safe-area-inset-bottom, 0px)); z-index:3; padding:12px; border:1px solid var(--dancr-color-border); border-radius:12px; background:var(--dancr-color-surface-card); box-shadow:0 5px 24px #0008;
+/* Stack any save feedback above the action without reserving an empty column. */
+body.dancr-button-system main#dancer-dashboard.dashboard-shell.dashboard-shell-dancer .dancer-profile-workspace:not([data-onboarding]) > .dancer-workspace-footer {
+  position: sticky; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); z-index: 3;
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px;
+  box-sizing: border-box; width: 100%; max-width: 520px; margin-inline: auto;
+  padding: 8px; border: 1px solid var(--dancr-color-border); border-radius: 18px;
+  background: var(--dancr-color-surface-card); box-shadow: 0 5px 24px #0008;
+  text-align: center; overflow-wrap: anywhere;
+}
+body.dancr-button-system main#dancer-dashboard.dashboard-shell.dashboard-shell-dancer .dancer-profile-workspace:not([data-onboarding]) > .dancer-workspace-footer > span {
+  font-size: 13px;
 }
 /* Setup starts with the fields; keep guidance and status close to their controls. */
 /* Match the public directory: three columns, shared gaps and page gutters.
@@ -494,6 +493,4 @@ body.dancr-button-system main#dancer-dashboard.dashboard-shell.dashboard-shell-d
 @media (max-width:600px) {
   body.dancr-button-system main#dancer-dashboard.dashboard-shell.dashboard-shell-dancer .dancer-activity-counts { grid-template-columns:repeat(2,minmax(0,1fr)); }
   body.dancr-button-system main#dancer-dashboard.dashboard-shell.dashboard-shell-dancer .dancer-daily-card { padding:14px; }
-  body.dancr-button-system main#dancer-dashboard.dashboard-shell.dashboard-shell-dancer .dancer-profile-workspace .dancer-workspace-footer { gap:6px; }
-  body.dancr-button-system main#dancer-dashboard.dashboard-shell.dashboard-shell-dancer .dancer-workspace-footer > span { font-size:11px; }
 }
