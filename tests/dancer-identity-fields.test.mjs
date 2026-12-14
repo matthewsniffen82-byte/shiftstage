@@ -48,7 +48,7 @@ const saveEvent = "mydancr:dancer-profile-editor-save";
 // Exercise production hooks and Save handlers using local fixture storage and requests.
 function editor({ field, profile = { id: "fixture", stage_name: "Placeholder", city: "" }, storage = new Map(), fail = false, autosave = false, beforeSave = async () => {} } = {}) {
   const slots = [], requests = [], listeners = new Map(), timers = new Map();
-  let timerId = 0;
+  let timerId = 0, active = true;
   let cursor = 0, effects = [], dirty = true, tree;
   const onProfileChange = next => { profile = next; dirty = true; };
   const { DancerSetupPanel } = evaluate(component, {
@@ -93,7 +93,7 @@ function editor({ field, profile = { id: "fixture", stage_name: "Placeholder", c
   function render() {
     for (let count = 0; dirty && count < 20; count++) {
       dirty = false; cursor = 0; effects = [];
-      tree = DancerSetupPanel({ field, profile, onProfileChange, unifiedSave: true, autosave });
+      tree = DancerSetupPanel({ field, profile, onProfileChange, unifiedSave: true, autosave, active });
       effects.forEach(effect => effect());
     }
     assert.equal(dirty, false, "editor updates must settle");
@@ -106,6 +106,8 @@ function editor({ field, profile = { id: "fixture", stage_name: "Placeholder", c
   return {
     requests, storage,
     get profile() { return profile; },
+    setActive(value) { active = value; dirty = true; render(); },
+    restorePage() { listeners.get("pageshow")({ persisted: true }); render(); },
     updateProfile(next) { profile = next; dirty = true; render(); },
     get fields() { return nodes().filter(node => ["input", "select"].includes(node.type)); },
     get saveState() { return nodes().find(node => node.props?.role === "status")?.props["data-save-state"]; },
@@ -129,6 +131,87 @@ function editor({ field, profile = { id: "fixture", stage_name: "Placeholder", c
     },
   };
 }
+
+const approvedProfile = { id: "fixture", stage_name: "Luna Rose", city: "Miami", identity_saved_at: "2026-11-01T12:00:00Z" };
+
+test("returning profiles discard old local drafts and never save empty or short names", async () => {
+  assert.match(panels, /<DancerSetupPanel[\s\S]*?autosave=\{onboarding\}\s+active=\{profileActive\}/);
+  const key = "mydancr:dancer-profile-draft:fixture";
+  for (const name of ["", "   ", " L "]) {
+    const storage = new Map([[key, JSON.stringify({ stageName: name, city: "Las Vegas" })]]);
+    const ui = editor({ profile: approvedProfile, storage });
+    await ui.ready();
+    assert.deepEqual(ui.fields.map(node => node.props.value), ["Luna Rose", "Miami"]);
+    assert.equal(storage.has(key), false);
+    ui.change("input", name);
+    assert.equal(await ui.save(), false);
+    assert.match(ui.message, /stage name/i);
+    assert.equal(ui.requests.length, 0);
+    assert.equal(ui.profile.stage_name, "Luna Rose");
+    ui.unmount();
+    const reopened = editor({ profile: ui.profile, storage });
+    await reopened.ready();
+    assert.equal(reopened.fields[0].props.value, "Luna Rose");
+    reopened.unmount();
+  }
+});
+
+test("pausing during deletion and leaving Profile discard edits without a background save", async () => {
+  const ui = editor({ profile: approvedProfile });
+  await ui.ready();
+  ui.change("input", "Luna");
+  ui.tick(); await ui.ready();
+  assert.equal(ui.message, "Unsaved changes");
+  ui.change("input", "");
+  ui.setActive(false); ui.setActive(true);
+  assert.equal(ui.fields[0].props.value, "Luna Rose");
+  assert.equal(ui.message, "Saved");
+  ui.change("input", "Nova");
+  ui.change("select", "Las Vegas");
+  ui.restorePage();
+  assert.deepEqual(ui.fields.map(node => node.props.value), ["Luna Rose", "Miami"]);
+  assert.equal(ui.storage.size, 0);
+  assert.equal(ui.requests.length, 0);
+  ui.unmount();
+});
+
+test("Save changes establishes the name to restore on the next abandoned edit", async () => {
+  const ui = editor({ profile: approvedProfile });
+  await ui.ready();
+  ui.change("input", "  Nova  Moon ");
+  ui.updateProfile({ ...ui.profile, is_public: true });
+  assert.equal(ui.fields[0].props.value, "  Nova  Moon ");
+  assert.equal(await ui.save(), true);
+  ui.change("input", "");
+  ui.setActive(false); ui.setActive(true);
+  assert.equal(ui.fields[0].props.value, "Nova Moon");
+  assert.equal(ui.profile.stage_name, "Nova Moon");
+  assert.equal(ui.requests.length, 1);
+  ui.unmount();
+});
+
+test("a failed manual save stays editable, and leaving restores only the last successful name", async () => {
+  let offline = true;
+  const ui = editor({ profile: approvedProfile, beforeSave: () => { if (offline) throw new Error("Connection lost."); } });
+  await ui.ready();
+  ui.change("input", "Nova");
+  assert.equal(await ui.save(), false);
+  assert.match(ui.message, /Not saved.*Connection lost/);
+  assert.equal(ui.fields[0].props.value, "Nova");
+  assert.equal(ui.profile.stage_name, "Luna Rose");
+  assert.equal(ui.storage.size, 0);
+  ui.setActive(false); ui.setActive(true);
+  assert.equal(ui.fields[0].props.value, "Luna Rose");
+  ui.change("input", "Nova");
+  offline = false;
+  assert.equal(await ui.save(), true);
+  assert.equal(ui.profile.stage_name, "Nova");
+  ui.change("input", "");
+  ui.change("input", "Nova");
+  assert.equal(ui.message, "Saved");
+  assert.equal(ui.requests.length, 2);
+  ui.unmount();
+});
 
 test("stage name opens alone and saves before a city has been chosen", async () => {
   const ui = editor({ field: "stageName" });

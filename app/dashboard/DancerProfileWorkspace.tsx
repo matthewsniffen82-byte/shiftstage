@@ -213,8 +213,10 @@ export default function DancerProfileWorkspace({
     includeVideoRequirement: !videoProcessing && !isMediaLoading && !mediaError };
   const videoReadinessHint = isMediaLoading ? "Checking your video uploads…" : mediaError
     || (!videosReady && videoProcessing ? "Your video is still processing…" : "");
-  const identityHint = [draftIdentity.stageName.trim().length < 2 ? "Enter your stage name." : "",
-    !draftIdentity.city.trim() ? "Choose your city." : ""].filter(Boolean).join(" ");
+  const identityHint = [
+    [...draftIdentity.stageName.trim()].length < 2 ? "Enter a stage name with at least 2 characters." : "",
+    !draftIdentity.city.trim() ? "Choose your city." : "",
+  ].filter(Boolean).join(" ");
   const busy = batchBusy || saving || avatarBusy || mediaBusy || cropBusy || uploadBusy;
   const identityLocked = !onboarding && (busy || editorUnavailable);
   const requirementProgress = clubCountsUnknown ? undefined : { photos: submittedMedia.count, videos: isMediaLoading || mediaError ? null : videoCount, hasMain: submittedMedia.hasMain };
@@ -273,7 +275,7 @@ export default function DancerProfileWorkspace({
     if (section && !busy) section.open = true;
   }
   async function save() {
-    if (savingRef.current || hasActiveUpload()) return;
+    if (savingRef.current || hasActiveUpload() || identityHint) return;
     const form = root.current?.querySelector<HTMLFormElement>(".dancer-profile-identity-form");
     if (form && !form.reportValidity()) return;
     savingRef.current = true;
@@ -473,8 +475,8 @@ export default function DancerProfileWorkspace({
     </fieldset>
     </DancerProfileUploadContext.Provider>
     {!onboarding && <footer className="dancer-workspace-footer" hidden={!dirty && !saving}>
-      <span id="dancer-workspace-next-step" role="status" aria-live="polite" hidden={!status && !busy}>{busy ? "Finishing your update…" : status}</span>
-      <button className="dancer-workspace-save" type="button" aria-busy={saving} aria-describedby="dancer-workspace-next-step" disabled={busy} onClick={() => void save()}>{saving ? "Saving…" : "Save changes"}</button>
+      <span id="dancer-workspace-next-step" role="status" aria-live="polite" hidden={!identityHint && !status && !busy}>{busy ? "Finishing your update…" : identityHint || status}</span>
+      <button className="dancer-workspace-save" type="button" aria-busy={saving} aria-describedby="dancer-workspace-next-step" disabled={busy || Boolean(identityHint)} onClick={() => void save()}>{saving ? "Saving…" : "Save changes"}</button>
     </footer>}
     </DancerCanLeaveUploadContext.Provider>
     </DancerPendingUploadsContext.Provider>

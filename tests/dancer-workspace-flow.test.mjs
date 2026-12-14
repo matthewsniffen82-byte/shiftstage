@@ -162,6 +162,25 @@ test('details links keep the form visible and invalid details cannot be saved',a
  assert.equal(invalid.calls.includes('save'),false);
 });
 
+test('Save changes is disabled with guidance until a usable stage name is entered', async () => {
+  const f = fixture({onboarding:false});
+  for (const name of ['', '   ', ' A ']) {
+    f.props.draftIdentity.stageName = name;
+    const button = f.footer();
+    assert.equal(button.props.disabled, true);
+    const hint = f.draw().find(n => n.props.id === button.props['aria-describedby']);
+    assert.equal(hint.props.hidden, false);
+    assert.match(hint.props.children, /stage name.*2 characters/);
+    await button.props.onClick();
+    assert.equal(f.calls.includes('save'), false);
+    assert.equal(f.props.profile.stage_name, 'Dancer');
+  }
+  f.props.draftIdentity.stageName = 'Nova';
+  assert.equal(f.footer().props.disabled, false);
+  await f.click('Save changes');
+  assert.equal(f.props.profile.stage_name, 'Nova');
+});
+
 test('inline rows share one submission controller, keyed to the selected club and owner',()=>{
  const f=fixture({onboarding:false});
  f.props.clubMedia={loading:false,error:'',statuses:[],activeClub:{id:'club-a'},selectedClub:{id:'club-a',name:'Club A'}};

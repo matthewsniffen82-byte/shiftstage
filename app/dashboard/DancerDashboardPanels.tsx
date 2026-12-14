@@ -183,7 +183,8 @@ export function DancerPanel({
       onProfileChange={onProfileChange}
       onDraftChange={setDraftIdentity}
       unifiedSave
-      autosave
+      autosave={onboarding}
+      active={profileActive}
     />
   );
   const identityClubMedia = isApproved && !agreementReviewRequired ? clubMedia : undefined;
@@ -456,6 +457,7 @@ function DancerSetupPanel({
   profile,
   unifiedSave = false,
   autosave = false,
+  active = true,
 }: {
   deletedPhotoIds?: string[];
   deletedPhotoStoragePaths?: string[];
@@ -466,9 +468,13 @@ function DancerSetupPanel({
   profile?: LoadState["profile"];
   unifiedSave?: boolean;
   autosave?: boolean;
+  active?: boolean;
 }) {
-  const [stageName, setStageName] = useState("");
-  const [city, setCity] = useState("");
+  // The returning Profile tab has an explicit Save changes action. Only setup
+  // and the individual field editors should recover unfinished drafts.
+  const manualEdit = unifiedSave && !autosave && !field;
+  const [stageName, setStageName] = useState(() => persistedDancerStageName(profile));
+  const [city, setCity] = useState(() => String(profile?.city || "").trim());
   const [cityOptions, setCityOptions] = useState<Array<{ value: string; label: string }>>([]);
   const [cityOptionsStatus, setCityOptionsStatus] = useState<"loading" | "ready" | "error">("loading");
   const [status, setStatus] = useState("");
@@ -523,22 +529,44 @@ function DancerSetupPanel({
   }, []);
 
   useEffect(() => {
-    if (!unifiedSave) return;
+    if (!unifiedSave || !active) return;
     const addSaveTask = (event: Event) => {
       const detail = (event as CustomEvent<DancerProfileEditorSaveRequest>).detail;
       detail?.tasks.push(() => editorSaveRef.current());
     };
     window.addEventListener(DANCER_PROFILE_EDITOR_SAVE_EVENT, addSaveTask);
     return () => window.removeEventListener(DANCER_PROFILE_EDITOR_SAVE_EVENT, addSaveTask);
-  }, [unifiedSave]);
+  }, [unifiedSave, active]);
 
   useEffect(() => {
-    if (draftDirtyRef.current) return;
     const savedStageName = persistedDancerStageName(profile);
     const profileCity = String(profile?.city || "").trim();
     const matchingCity = cityOptions.find((option) => option.value.toLocaleLowerCase("en-US") === profileCity.toLocaleLowerCase("en-US"));
     const savedCity = cityOptionsStatus === "ready" ? matchingCity?.value || "" : profileCity;
-    let nextDraft = { stageName: savedStageName, city: savedCity };
+    const savedIdentity = { stageName: savedStageName, city: savedCity };
+    if (manualEdit) {
+      // Old dashboard versions cached even a blank or partially erased name.
+      if (!draftHydratedRef.current) cacheDraft(draftKey, null);
+      draftHydratedRef.current = true;
+      const restoreSaved = () => {
+        draftDirtyRef.current = false;
+        latestDraft.current = savedIdentity;
+        setStageName(savedStageName);
+        setCity(savedCity);
+        setSaveStatus(savedStageName && savedCity ? "saved" : "idle");
+        setStatus("");
+        onDraftChange?.(savedIdentity);
+      };
+      // Dashboard tabs stay mounted. Browser Back can also restore the whole page.
+      if (!active || !draftDirtyRef.current) restoreSaved();
+      const onPageShow = (event: PageTransitionEvent) => {
+        if (event.persisted) restoreSaved();
+      };
+      window.addEventListener("pageshow", onPageShow);
+      return () => window.removeEventListener("pageshow", onPageShow);
+    }
+    if (draftDirtyRef.current) return;
+    let nextDraft = savedIdentity;
     if (!draftHydratedRef.current) {
       try {
         const stored = JSON.parse(window.localStorage.getItem(draftKey) || "null");
@@ -557,14 +585,14 @@ function DancerSetupPanel({
     setStageName(nextDraft.stageName);
     setCity(nextDraft.city);
     onDraftChange?.(nextDraft);
-  }, [cityOptions, cityOptionsStatus, draftKey, onDraftChange, profile]);
+  }, [active, cityOptions, cityOptionsStatus, draftKey, manualEdit, onDraftChange, profile]);
 
   useEffect(() => {
     if (!draftHydratedRef.current) return;
     const draft = { stageName, city };
     onDraftChange?.(draft);
-    if (draftDirtyRef.current) cacheDraft(draftKey, draft);
-  }, [city, draftKey, onDraftChange, stageName]);
+    if (!manualEdit && draftDirtyRef.current) cacheDraft(draftKey, draft);
+  }, [city, draftKey, manualEdit, onDraftChange, stageName]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -683,6 +711,11 @@ function DancerSetupPanel({
   async function persistProfile() {
     const revision = draftRevision.current;
     const { stageName, city } = latestDraft.current;
+    if (field !== "city" && [...stageName.trim()].length < 2) {
+      setSaveStatus("error");
+      setStatus("Enter a stage name with at least 2 characters.");
+      return false;
+    }
 
     const session = readSession();
     if (!session?.accessToken) {
@@ -742,8 +775,8 @@ function DancerSetupPanel({
       if (unconfirmedDeletedIds.length) throw new Error("PROFILE_PHOTO_DELETE_COUNT_MISMATCH");
 
       if (!data.profile) throw new Error("Unable to confirm your saved details. Try again.");
-      // Background identity saves must not restore a media snapshot from before a newer upload.
-      const nextProfile: Record<string, unknown> = autosave && !idsToDelete.length && !storagePathsToDelete.length
+      // Identity saves must not restore a media snapshot from before a newer upload.
+      const nextProfile: Record<string, unknown> = (autosave || manualEdit) && !idsToDelete.length && !storagePathsToDelete.length
         ? { ...latestProfile.current } : data.profile;
       if (nextProfile !== data.profile) {
         for (const key of ["stage_name", "stageName", "city", "identity_saved_at", "identitySavedAt", "slug"]) {
@@ -761,7 +794,7 @@ function DancerSetupPanel({
         city: draftRevision.current !== revision || field === "stageName" ? latestDraft.current.city : savedIdentity.city,
       };
       draftDirtyRef.current = nextDraft.stageName !== savedIdentity.stageName || nextDraft.city !== savedIdentity.city;
-      cacheDraft(draftKey, draftDirtyRef.current ? nextDraft : null);
+      if (!manualEdit) cacheDraft(draftKey, draftDirtyRef.current ? nextDraft : null);
       setStageName(nextDraft.stageName);
       setCity(nextDraft.city);
       onDraftChange?.(nextDraft);
@@ -786,9 +819,21 @@ function DancerSetupPanel({
     }
   }
 
-  const visibleStatus = autosave ? saveStatus === "error" ? `Not saved. ${status}` : saveStatus === "saving" ? "Saving…" : draftDirtyRef.current ? "Unsaved changes" : persistedDancerStageName(profile) && city ? "Saved" : ""
-    : unifiedSave ? saveStatus === "error" ? status : "" : status
-    || (saveStatus === "saving" ? "Saving changes..." : draftDirtyRef.current ? "Unsaved changes" : saveStatus === "saved" ? "Saved" : "");
+  function editIdentity(change: Partial<DancerIdentityDraft>) {
+    const next = { ...latestDraft.current, ...change };
+    latestDraft.current = next;
+    draftRevision.current += 1;
+    draftDirtyRef.current = !manualEdit || next.stageName.trim() !== persistedDancerStageName(profile)
+      || next.city.trim() !== String(profile?.city || "").trim();
+  }
+
+  const visibleStatus = autosave || manualEdit
+    ? saveStatus === "error" ? `Not saved. ${status}`
+      : saveStatus === "saving" ? "Saving…"
+      : draftDirtyRef.current ? "Unsaved changes"
+      : persistedDancerStageName(profile) && city ? "Saved" : ""
+    : unifiedSave ? saveStatus === "error" ? status : ""
+      : status || (saveStatus === "saving" ? "Saving changes..." : draftDirtyRef.current ? "Unsaved changes" : saveStatus === "saved" ? "Saved" : "");
 
   return (
     <article className="info-panel setup-panel dancer-profile-identity-editor">
@@ -797,9 +842,7 @@ function DancerSetupPanel({
         {field !== "city" ? <label>
           Stage name
           <input className="dancer-stage-name-input" type="text" value={stageName} minLength={2} maxLength={40} autoComplete="nickname" placeholder="Enter stage name" onChange={(event) => {
-            draftDirtyRef.current = true;
-            draftRevision.current += 1;
-            latestDraft.current = { ...latestDraft.current, stageName: event.target.value };
+            editIdentity({ stageName: event.target.value });
             setStageName(event.target.value);
             if (!actionInFlightRef.current) setSaveStatus("idle");
             setStatus("");
@@ -808,9 +851,7 @@ function DancerSetupPanel({
         {field !== "stageName" ? <label>
           City
           <select value={city} disabled={cityOptionsStatus !== "ready"} onChange={(event) => {
-            draftDirtyRef.current = true;
-            draftRevision.current += 1;
-            latestDraft.current = { ...latestDraft.current, city: event.target.value };
+            editIdentity({ city: event.target.value });
             setCity(event.target.value);
             if (!actionInFlightRef.current) setSaveStatus("idle");
             setStatus("");
