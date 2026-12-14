@@ -86,13 +86,34 @@ test("the live avatar sits 8px outside the centered Working now pill and replace
   assert.equal(value(pill, "position"), "relative");
   assert.equal(value(pill, "overflow"), "visible");
   assert.equal(value(avatar, "position"), "absolute");
-  assert.equal(value(avatar, "inset-inline-end"), "calc(100% + 1px + var(--dancr-profile-icon-gap))");
+  assert.equal(value(avatar, "inset-inline-end"), "calc(100% + var(--dancr-profile-icon-gap))");
   assert.equal(value(avatar, "top"), "50%");
   assert.equal(value(avatar, "translate"), "0 -50%");
-  assert.equal(value(avatar, "border-color"), "var(--dancr-color-live)");
   assert.equal(value(avatar, "width"), "var(--avatar-size)");
   assert.equal(value(avatar, "height"), "var(--avatar-size)");
   assert.equal(parseFloat(value(pill, "min-height")) + 2 * parseFloat(value(pill, "margin-block")), 36);
+});
+
+test("Working now and its avatar share a green ring, including the modal photo brightness adjustment", () => {
+  const pill = findRule(/^&:has\(> :is\(\.profile-modal-avatar, \.profile-titlebar-avatar\)\)$/);
+  const outline = pill.nodes.find(node => node.selector === "&::after");
+  const pair = pill.nodes.find(node => node.selector === "&::after, & > :is(.profile-modal-avatar, .profile-titlebar-avatar)");
+  assert.equal(value(pill, "border"), "0");
+  assert.equal(value(pill, "padding"), "0 12px");
+  assert.equal(value(outline, "inset"), "0");
+  assert.equal(value(outline, "border-radius"), "inherit");
+  assert.equal(value(outline, "pointer-events"), "none");
+  assert.equal(value(pair, "border"), "2px solid var(--dancr-color-live)");
+  assert.equal(value(pair, "box-sizing"), "border-box");
+
+  const theme = postcss.parse(read("public/dancr-aesthetic.v1.css"));
+  const filters = [];
+  theme.walkDecls("filter", decl => {
+    if (!decl.parent.selector?.includes("#profileBackdrop .profile-modal-avatar.has-photo")) return;
+    assert.ok(decl.parent.selector.includes(".profile-schedule-primary:where(:has(> .profile-modal-avatar.has-photo))::after"));
+    filters.push(decl.value);
+  });
+  assert.equal(filters.length, 3, "standard, Android and dimmed Android exposure");
 });
 
 test("Going keeps both the calendar and saved check icon-only between confirmations", () => {

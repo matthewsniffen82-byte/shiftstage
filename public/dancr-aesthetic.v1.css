@@ -2345,7 +2345,9 @@ html:is(.is-android, .android-rendering, .is-samsung-browser, .samsung-rendering
 
 /* Keep approved dancer photography equally clear on iPhone, Android, and
  * Samsung Browser. This restrained lift is limited to still dancer photos;
- * video and venue imagery remain source-accurate. */
+ * video and venue imagery remain source-accurate. The modal avatar's ring
+ * gets the photo filter, so match it on the adjacent Working now ring. */
+#profileBackdrop .profile-schedule-primary:where(:has(> .profile-modal-avatar.has-photo))::after,
 :is(
   #results .home-dancer-grid-photo.has-custom-photo,
   #results .home-feed-card .portrait.has-custom-photo,
@@ -8481,6 +8483,8 @@ html:is(
   > #results.home-discovery-feed
   .home-discovery-feed-slide:not(.home-venue-discovery-slide)
   .home-discovery-feed-photo.has-custom-photo,
+html:is(.is-android, .android-rendering, .is-samsung-browser, .samsung-rendering)
+  body.dancr-button-system #profileBackdrop .profile-schedule-primary:where(:has(> .profile-modal-avatar.has-photo))::after,
 html:is(
   .is-android,
   .android-rendering,
@@ -14651,6 +14655,8 @@ html:is(.is-android, .android-rendering, .is-samsung-browser, .samsung-rendering
       filter: brightness(1.77) contrast(1.03) !important;
     }
     /* Background photos retain about half, including the round avatar. */
+    html[data-android-dimmed] body.dancr-button-system #profileBackdrop
+      .profile-schedule-primary:where(:has(> .profile-modal-avatar.has-photo))::after,
     html[data-android-dimmed] body.dancr-button-system :is(
       #profileBackdrop .profile-modal-avatar.has-photo,
       #results div.home-dancer-grid-photo.has-custom-photo,
