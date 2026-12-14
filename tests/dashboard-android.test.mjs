@@ -275,6 +275,34 @@ test("the dimmed account icons and resource chevron stay legible without filteri
   assert.equal(chevron.nodes.find(node => node.prop === "filter").value, "contrast(0) brightness(2)");
 });
 
+test("dimmed VIP sign-in matches the regular sign-in surface and keeps recovery centered", () => {
+  const auth = postcss.parse(read("public/dancr-auth.v1.css"));
+  let status, shell;
+  auth.walkRules(rule => {
+    if (!rule.selector.startsWith("html[data-android-dimmed]")) return;
+    if (rule.selector.includes("#customerAuthStatus")) status = rule;
+    if (rule.selector.endsWith(" .vip-auth-shell")) shell = rule;
+  });
+  assert.equal(status.parent.parent.params, "screen and (forced-colors: none)");
+  assert.match(status.selector, /\[role="status"\]:not\(\.error, \.is-error, \.vip-error\)/);
+  assert.equal(important(status, "background"), "transparent var(--android-glass)");
+  assert.equal(important(status, "color"), "rgb(255 255 255 / 86%)");
+  const paint = shell.nodes.find(node => node.name === "media");
+  assert.equal(paint.params, "screen and (forced-colors: none)");
+  const surface = paint.nodes.find(node => node.selector?.includes(".vip-entry-card"));
+  assert.match(surface.selector, /\.vip-auth input:is\(\[type="email"\], \[type="password"\], \[type="text"\]\)/);
+  assert.equal(important(surface, "background-image"), "var(--android-surface)");
+  assert.match(surface.toString(), /:not\(:focus, :user-invalid, \[aria-invalid="true"\]\)/);
+  assert.match(paint.toString(), /--dancr-color-text-secondary: rgb\(255 255 255 \/ 76%\)/);
+  assert.doesNotMatch(paint.toString(), /--dancr-color-success:/);
+  const vip = postcss.parse(read("app/vip/vip-premium.css"));
+  const button = vip.nodes.find(rule => rule.selector === ".vip-auth-shell .vip-auth-help .vip-text-button");
+  const props = Object.fromEntries(button.nodes.map(node => [node.prop, node.value]));
+  assert.equal(props["justify-content"], "center");
+  assert.equal(props["text-align"], "center");
+  assert.equal(props["min-height"], "44px");
+});
+
 test("dimmed sign-in uses the standard surface color and leaves the active tab alone", async () => {
   const auth = postcss.parse(read("public/dancr-auth.v1.css"));
   let surface;

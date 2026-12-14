@@ -369,7 +369,6 @@ body.dancr-button-system .vip-auth-shell .vip-primary {
 body.dancr-button-system .vip-auth-shell .vip-auth-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; padding: 0; margin-bottom: 14px; border-radius: 12px; background: #08080c; }
 body.dancr-button-system .vip-auth-shell .vip-auth-tabs button { min-height: 44px !important; padding: 8px; border: 1px solid transparent !important; border-radius: 11px !important; color: #d0d2dc !important; background: transparent !important; box-shadow: none !important; font-size: 14px; font-weight: 600; }
 body.dancr-button-system .vip-auth-shell .vip-auth-tabs button[aria-pressed=true] { border-color: #745696 !important; background: #160e24 !important; color: #fff !important; }
-body.dancr-button-system .vip-auth-shell .vip-text-button { min-height: 44px !important; padding: 4px 0 !important; margin-top: 4px; border: 0 !important; background: transparent !important; color: #b8bac6 !important; font-size: 12px !important; font-weight: 500 !important; box-shadow: none !important; }
 body.dancr-button-system .vip-auth-shell .vip-footer { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 0; padding: 0 4px; border: 0; }
 body.dancr-button-system .vip-auth-shell .vip-footer a { display: inline-flex; align-items: center; min-height: 44px; }
 
@@ -672,12 +671,41 @@ html body.dancr-button-system :is(
       & #clubStepProgress::-webkit-progress-bar { background: var(--android-control) !important; }
       & #clubStepProgress::-webkit-progress-value { filter: url("#auth-brand-violet") !important; }
     }
+
+    /* Preserve readable feedback on the shared sign-in and account forms. */
+    html[data-android-dimmed] body.dancr-button-system :is(
+      #authForm #customerAuthStatus, .account-shell form > .status, .vip-auth-shell .vip-feedback
+    )[role="status"]:not(.error, .is-error, .vip-error) {
+      background: transparent var(--android-glass) !important;
+      color: rgb(255 255 255 / 86%) !important;
+      -webkit-text-fill-color: currentColor !important;
+    }
   }
 }
 
 /* Samsung can recolor solid fills even when photos keep their original colors.
    Restore #6d28ff on the button face alone, leaving labels and focus rings intact. */
 @layer dancr-palette.auth {
+  html[data-android-dimmed] body.dancr-button-system .vip-auth-shell {
+    @media screen and (forced-colors: none) {
+      & .vip-entry-card, & .vip-auth input:is([type="email"], [type="password"], [type="text"]) {
+        background-image: var(--android-surface) !important;
+        &:not(:focus, :user-invalid, [aria-invalid="true"]) {
+          border-color: rgb(255 255 255 / 13%) !important;
+        }
+      }
+      & .vip-entry-content {
+        /* Password requirements use the secondary token until each rule is met. */
+        --dancr-color-text-secondary: rgb(255 255 255 / 76%);
+        & > p:not([role="alert"]) {
+          color: var(--dancr-color-text-secondary) !important;
+          -webkit-text-fill-color: currentColor !important;
+        }
+      }
+      & .dancr-password-toggle svg { filter: brightness(1.42) !important; }
+    }
+  }
+
   /* Keep the sign-in card and fields at the normal surface color when
      Samsung halves background brightness. Preserve focus and error borders. */
   html[data-android-dimmed] body.dancr-button-system #authPage:has(#authSignInTab.active) {
@@ -706,11 +734,18 @@ html body.dancr-button-system :is(
     #venueJoinNowBtn, #venueRequestSubmit,
     .account-shell :is(.submit, .continue-signup),
     .account-shell .account-auth-tabs button.active,
-    button[type="submit"][data-sign-in-action]
-  ):enabled:not([aria-disabled="true"], [aria-busy="true"]) {
+    button[type="submit"][data-sign-in-action],
+    .vip-auth > form > button.vip-primary[type="submit"]
+  ):is(:enabled:not([aria-disabled="true"], [aria-busy="true"]), button[type="submit"][aria-busy="true"]) {
     @media screen and (forced-colors: none) {
       position: relative !important;
       isolation: isolate !important;
+      /* A pending submit is disabled until the request finishes. Keep the
+         spinner white and the reduced-motion label readable in that state. */
+      &[aria-busy="true"] {
+        --action-ink: #fff !important;
+        &::after { filter: contrast(0) brightness(2) !important; }
+      }
       &::before {
         content: "" !important;
         display: block !important;

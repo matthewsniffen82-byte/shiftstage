@@ -118,7 +118,17 @@ body.dancr-button-system #vip-dashboard .vip-dancer-follow[aria-busy=true] { opa
 .vip-email-mark { color: var(--vip-gold); font-size: 30px; line-height: 1; }
 .vip-email-step .vip-actions { gap: 8px; }
 .vip-auth-help { display: grid; gap: 6px; margin-top: 14px; }
-.vip-auth-shell .vip-auth-help .vip-text-button { display: block; margin: 0; padding: 10px 0; min-height: 44px; text-align: left; }
+.vip-auth-shell .vip-auth-help .vip-text-button {
+  --dancr-action-outline: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 44px;
+  margin: 0;
+  padding: 10px 14px;
+  text-align: center;
+}
 .vip-roster-note { padding-top: 17px; font-size: 11px !important; }
 .vip-dashboard-shell .vip-visit-panel { position: sticky; top: 96px; }
 .vip-visit-panel > form { grid-template-columns: minmax(0, 1fr); min-width: 0; }

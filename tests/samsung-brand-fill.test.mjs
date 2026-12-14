@@ -91,7 +91,7 @@ test('Android sign-in uses the same opaque brand violet on the shell and account
   }
 });
 
-test('Android sign-in keeps its fill behind the label and inside enabled controls', () => {
+test('Android keeps the violet face behind active controls and pending submits', () => {
   const styles = postcss.parse(readFileSync('public/dancr-auth.v1.css', 'utf8'));
   let face;
   styles.walkDecls('filter', decl => {
@@ -113,4 +113,8 @@ test('Android sign-in keeps its fill behind the label and inside enabled control
   assert.equal(important(face.parent, 'isolation'), 'isolate');
   assert.equal(important(face, 'pointer-events'), 'none');
   assert.equal(important(face, 'z-index'), '-1');
+  assert.ok(control.selector.endsWith(', button[type="submit"][aria-busy="true"])'), 'ordinary disabled controls keep their disabled appearance');
+  const busy = face.parent.nodes.find(node => node.selector === '&[aria-busy="true"]');
+  assert.equal(important(busy, '--action-ink'), '#fff', 'reduced-motion label');
+  assert.equal(important(busy.nodes.find(node => node.selector === '&::after'), 'filter'), 'contrast(0) brightness(2)');
 });

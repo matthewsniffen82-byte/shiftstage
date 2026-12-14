@@ -86,6 +86,27 @@ test('VIP login updates password requirements as typed and hides them on email-o
   ui.close();
 });
 
+test('VIP recovery and return use text buttons and pause during sign-in', async () => {
+  const ui = entryFixture(); await ui.settle();
+  const help = () => ui.nodes().find(node => node.props?.className === 'vip-text-button');
+  assert.equal(help().props.children, 'Forgot password?');
+  assert.equal(help().props['data-dancr-action'], 'tertiary');
+  help().props.onClick(); ui.render();
+  assert.equal(help().props.children, 'Back to sign in');
+  assert.equal(help().props['data-dancr-action'], 'tertiary');
+  help().props.onClick(); ui.render();
+  assert.ok(ui.nodes().some(node => node.type === 'password-field'));
+  assert.equal(ui.calls.length, 0);
+  ui.nodes().find(node => node.type === 'form').props.onSubmit({ preventDefault() {} }); ui.render();
+  const submit = ui.nodes().find(node => node.props?.['data-sign-in-action']);
+  assert.equal(submit.props['aria-busy'], true);
+  assert.equal(submit.props.disabled, true);
+  assert.equal(help().props.disabled, true);
+  await ui.settle();
+  assert.equal(help().props.disabled, false);
+  ui.close();
+});
+
 test('dedicated VIP and invitation sign-in retain their navigation before the dashboard loads', async () => {
   for (const token of ['', 'vip_' + 'a'.repeat(48)]) {
     const ui = entryFixture({ token, auth: { account: guest, session: { accessToken: 'vip-session', refreshToken: 'vip-refresh' } } });

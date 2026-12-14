@@ -182,8 +182,13 @@ export default function VipClient({ token = "", initialVenueId = "" }: { token?:
         {mode === "login" && <><PasswordField label="Password" value={password} onChange={event => setPassword(event.target.value)} autoComplete="current-password" required disabled={busy} /><PasswordRequirements password={password} /></>}
         {mode === "signup" && <small>Verify your email, then set your password. If you already have a VIP account, we’ll use it.</small>}
         {mode === "signup" && <label className="vip-terms-consent"><input type="checkbox" checked={signupTermsAccepted} onChange={event => setSignupTermsAccepted(event.target.checked)} required disabled={busy} /><span>I agree to the <Link href={USER_TERMS_HREF} target="_blank" rel="noreferrer">User Terms</Link>. <Link href="/privacy" target="_blank" rel="noreferrer">Privacy Policy</Link></span></label>}
-        <button className="vip-primary" data-sign-in-action={mode === "login" || undefined} disabled={busy} type="submit">{busy ? "Please wait…" : mode === "signup" ? "Send confirmation link" : mode === "reset_password" ? "Send reset link" : "Sign in"}</button>
-      </form><div className="vip-auth-help"><button className="vip-text-button" type="button" disabled={busy} onClick={() => chooseMode(mode === "reset_password" ? "login" : "reset_password")}>{mode === "reset_password" ? "Back to sign in" : "Forgot password?"}</button>
+        <button className="vip-primary" data-sign-in-action={mode === "login" || undefined} aria-busy={busy || undefined} disabled={busy} type="submit">{busy ? "Please wait…" : mode === "signup" ? "Send confirmation link" : mode === "reset_password" ? "Send reset link" : "Sign in"}</button>
+      </form>
+      <div className="vip-auth-help">
+        <button className="vip-text-button" type="button" data-dancr-action="tertiary" disabled={busy}
+          onClick={() => chooseMode(mode === "reset_password" ? "login" : "reset_password")}>
+          {mode === "reset_password" ? "Back to sign in" : "Forgot password?"}
+        </button>
       </div>
     </section> : !customer ? <section className="vip-entry-content"><h2>Use your invited VIP account</h2><p>You’re signed in to a different account type. Sign out, then use the email that received your VIP invitation.</p></section>
     : token && invitation && setupCheck !== "ready" ? <section className="vip-entry-content vip-auth vip-password-setup">
