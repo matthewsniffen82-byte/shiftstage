@@ -48,14 +48,25 @@ for (const endpoint of ['finance', 'referral-fees']) {
 }
 
 const SubscriptionPanel = load('app/admin/AdminVenueSubscriptions.tsx').default;
-test('venue roster distinguishes page publication from unconnected subscription payments', () => {
+test('venue roster shows publication without a payment provider or payment claims', () => {
   const html = renderToStaticMarkup(React.createElement(SubscriptionPanel, { venues: [{ id: '1', name: 'Test Club', city: 'Las Vegas', is_active: true }] }));
   assert.match(html, /Subscription only/);
   assert.match(html, /Test Club/);
   assert.match(html, /Page: Published/);
-  assert.match(html, /Payment status unavailable/);
-  assert.match(html, /Not connected/);
-  assert.doesNotMatch(html, /\$0|\bPaid\b|referral fees|payouts/i);
+  assert.match(html, /Payments are not tracked here/);
+  assert.doesNotMatch(html, /Stripe|Not connected|Refresh billing|\$0|\bPaid\b|referral fees|payouts|invoice|renewal/i);
+});
+test('admin screens use existing club counts without any payment provider reads', () => {
+  const home = source('app/admin/AdminHomeSummary.tsx');
+  assert.match(home, /operations\?\.counts\?\.clubs/);
+  assert.match(home, />All clubs<\/button>/);
+  for (const view of [home, source('app/admin/AdminClient.tsx'), source('app/admin/AdminVenueSubscriptions.tsx'), source('src/lib/dancr/dashboard-help.ts')]) {
+    assert.doesNotMatch(view, /stripe|\/api\/admin\/club-billing|Active club subscriptions/i);
+  }
+  const html = renderToStaticMarkup(React.createElement(SubscriptionPanel, { venues: [{ id: '2', name: 'Draft', is_active: false }, { id: '3', name: 'Unknown' }] }));
+  assert.match(html, /Page: Unpublished/);
+  assert.match(html, /Page: Unavailable/);
+  assert.doesNotMatch(html, /unpaid|overdue|past due/i);
 });
 test('unavailable venue data and an empty roster have different messages', () => {
   const unavailable = renderToStaticMarkup(React.createElement(SubscriptionPanel));

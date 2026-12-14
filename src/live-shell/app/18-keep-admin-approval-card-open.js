@@ -128,7 +128,6 @@
             </div>
             <span class="${badgeClass}">${escapeHtml(status)}</span>
           </div>
-          <div class="meta">Stripe subscription: ${escapeHtml(subscription.stripeSubscriptionId || "not created")}</div>
         </article>
       `;
     }

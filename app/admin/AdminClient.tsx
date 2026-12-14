@@ -62,7 +62,6 @@ import "./admin-daily.css";
 import AdminStalledMedia from "./AdminStalledMedia";
 import AdminHomeSummary from "./AdminHomeSummary";
 import { clubStages, clubStage, clubNextStep, type ClubStage } from "./admin-club-stage";
-import type { ClubBilling } from "@/src/lib/dancr/club-billing";
 import { adminWorkspaceCounts, adminCountLabel } from "./admin-workspace-counts";
 import { adminAttentionItems } from "./admin-attention";
 import { ADMIN_DATA_CHANGED, ADMIN_INBOX_ARCHIVE_CHANGED } from "./admin-data-events";
@@ -209,34 +208,6 @@ function AdminClientContent() {
   const [rosterTarget, setRosterTarget] = useState<{ mode: string } | null>(null);
   const [reportFilter, setReportFilter] = useState("all");
   const [inboxTarget, setInboxTarget] = useState<{ status: string } | null>(null);
-  const [billingResult, setBillingResult] = useState<{ id: string; billing: ClubBilling } | null>(null);
-  const [billingRevision, setBillingRevision] = useState(0);
-  const [checkingBilling, setCheckingBilling] = useState(false);
-  const previousBillingRead = useRef({ id: "", time: 0, revision: -1 });
-  const billing = billingResult?.id === access?.userId ? billingResult?.billing : undefined;
-  const checkBilling = access?.role === "billing" || (access?.role === "owner" && (workspace === "home" || workspace === "money"));
-  useEffect(() => {
-    if (!checkBilling || !access?.userId) return;
-    const id = access.userId;
-    const last = previousBillingRead.current;
-    if (last.id === id && last.revision === billingRevision && Date.now() - last.time < 300_000) {
-      setCheckingBilling(false);
-      return;
-    }
-    const controller = new AbortController();
-    setCheckingBilling(true);
-    void requestAdminJson("/api/admin/club-billing", { signal: controller.signal, cache: "no-store" }).then(data => {
-      if (!controller.signal.aborted) {
-        if (data.billing?.state === "connected") previousBillingRead.current = { id, time: Date.now(), revision: billingRevision };
-        setBillingResult({ id, billing: data.billing });
-      }
-    }).catch(() => {
-      if (!controller.signal.aborted) setBillingResult({ id, billing: { state: "unavailable", records: [] } });
-    }).finally(() => { if (!controller.signal.aborted) setCheckingBilling(false); });
-    return () => controller.abort();
-  }, [checkBilling, access?.userId, billingRevision]);
-  const billingProps = { billing, refreshing: checkingBilling, refresh:
-    <RefreshButton label="Refresh billing" busy={checkingBilling} onClick={() => setBillingRevision(n => n + 1)} /> };
   const [loadedWorkspaces, setLoadedWorkspaces] = useState<Partial<Record<AdminWorkspace, boolean>>>({});
   const completedWorkspaces = useRef<Partial<Record<AdminWorkspace, boolean>>>({});
   const [loadingWorkspace, setLoadingWorkspace] = useState<AdminWorkspace | null>(null);
@@ -650,8 +621,6 @@ function AdminClientContent() {
     setRequestedDancerId("");
     setRequestedClubId("");
     setGuestDestination(null);
-    setBillingResult(null);
-    previousBillingRead.current = { id: "", time: 0, revision: -1 };
     setClubFilter("all");
     setRosterTarget(null);
     setInboxTarget(null);
@@ -1057,7 +1026,7 @@ function AdminClientContent() {
           {access?.role === "reviewer" && <AdminMediaWorkbench venueId={requestedClubId} userId={access.userId} onSaved={confirmAdminAction} />}
           {access?.role === "support" && <AdminInboxArchive supportOnly />}
           {access?.role === "support" && <section id="admin-support" tabIndex={-1} aria-label="Messages"><AdminSupportInbox threads={state.supportThreads || []} accountId={access.userId} visible={!helpOpened} onThreadsChange={supportThreads => setState(current => ({ ...current, supportThreads }))} /></section>}
-          {access?.role === "billing" && <AdminVenueSubscriptions {...billingProps} venues={access.venues.filter(venue => !requestedClubId || venue.id === requestedClubId)} />}
+          {access?.role === "billing" && <AdminVenueSubscriptions venues={access.venues.filter(venue => !requestedClubId || venue.id === requestedClubId)} />}
           {access?.role === "compliance" && <Panel id="admin-compliance" title="Safety & privacy cases" collapsible={false}><AdminCompliance visible={!helpOpened} /></Panel>}
           {access?.role === "owner" && <>
           <nav className="admin-workspace-nav" aria-label="Admin workspaces">
@@ -1088,9 +1057,9 @@ function AdminClientContent() {
           {countRefreshError ? <p role="status">{countRefreshError} <button type="button" onClick={() => window.dispatchEvent(new Event(ADMIN_DATA_CHANGED))}>Retry counts</button></p> : null}
           {loadedWorkspaces.home || workspace === "home" ? (
             <section hidden={workspace !== "home"} className="admin-retained-workspace">
-              <AdminAttentionInbox operations={state.operations || null} refreshing={refreshingCounts} stalledFiles={stalledFiles} onOpenWorkspace={openWorkspace} onRefresh={() => { setBillingRevision(n => n + 1); window.dispatchEvent(new Event(ADMIN_DATA_CHANGED)); }} />
+              <AdminAttentionInbox operations={state.operations || null} refreshing={refreshingCounts} stalledFiles={stalledFiles} onOpenWorkspace={openWorkspace} onRefresh={() => window.dispatchEvent(new Event(ADMIN_DATA_CHANGED))} />
               <AdminUrgentWork onStalled={setStalledFiles} onOpen={openWorkspace} />
-              <AdminHomeSummary operations={state.operations || undefined} billing={billing} onOpen={openWorkspace} />
+              <AdminHomeSummary operations={state.operations || undefined} onOpen={openWorkspace} />
               <details className="admin-secondary"><summary>Activity &amp; system overview</summary>
               <OperationsOverview
                 operations={state.operations || null}
@@ -1248,9 +1217,9 @@ function AdminClientContent() {
             <section id="admin-billing-roster" tabIndex={-1} hidden={workspace !== "money"} className="admin-retained-workspace">
               <WorkspaceHeader
                 title="Subscriptions"
-                description="Check club plans, payment status and billing periods."
+                description="Find clubs by name or city and check their page status."
               />
-              <AdminVenueSubscriptions {...billingProps} venues={state.warnings?.some(warning => warning.startsWith("Clubs:")) ? undefined : state.venues?.filter(venue => !requestedClubId || venue.id === requestedClubId)} />
+              <AdminVenueSubscriptions venues={state.warnings?.some(warning => warning.startsWith("Clubs:")) ? undefined : state.venues?.filter(venue => !requestedClubId || venue.id === requestedClubId)} />
             </section>
           ) : null}
 
@@ -1838,8 +1807,8 @@ function OperationsOverview({
 
         <Panel title="Club subscriptions" badge="Subscription only">
           <p>Club subscriptions are the MyDancr billing model. Club Deals and verified admissions are included.</p>
-          <p>Subscription amounts and payment status are unavailable until club billing records are connected.</p>
-          <button className="panel-link-button" type="button" onClick={() => onOpenWorkspace("money")}>View club subscriptions</button>
+          <p>The roster tracks club pages. Payments are not tracked here.</p>
+          <button className="panel-link-button" type="button" onClick={() => onOpenWorkspace("money")}>View club roster</button>
         </Panel>
 
         <Panel title="Growth & engagement" badge={`${operations.analytics.totalAccounts} accounts`}>
@@ -4852,8 +4821,6 @@ function AdminDancerFullProfile({
           <div className="submission-grid">
             <SubmissionValue label="Status" value={subscription.status} />
             <SubmissionValue label="Period end" value={formatDate(subscription.currentPeriodEnd || subscription.current_period_end)} />
-            <SubmissionValue label="Stripe customer" value={subscription.stripeCustomerId || subscription.stripe_customer_id} />
-            <SubmissionValue label="Stripe subscription" value={subscription.stripeSubscriptionId || subscription.stripe_subscription_id} />
           </div>
         ) : <p className="submission-empty">No subscription record.</p>}
       </section> : null}

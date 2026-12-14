@@ -4,7 +4,7 @@ The six owner sections remain Home, Approvals, People, Clubs, Billing and Tools.
 
 Home puts urgent reports and outstanding reviews, messages and club requests first. Each urgent report is counted once. Overdue work is a subset of pending work. Hidden clubs and clubs awaiting a manager decision are excluded from setup. Pages with edits requested appear in the changes queue. A failed count is shown as unavailable.
 
-**Waiting on others** links to pages awaiting club approval, rejected dancer profiles and answered conversations. **Live overview** shows clubs with public eligibility, current check-ins, new accounts over the last 24 hours and linked active club subscriptions. Detailed activity and system information are collapsed below. Operational counts refresh every minute and after successful actions. Billing has its own refresh control.
+**Waiting on others** links to pages awaiting club approval, rejected dancer profiles and answered conversations. **Live overview** shows clubs with public eligibility, current check-ins, new accounts over the last 24 hours and the total number of clubs. Detailed activity and system information are collapsed below. Operational counts refresh every minute and after successful actions.
 
 Home shortcuts open the corresponding lists across clubs. The club selector applies within individual workspaces. The selected club and workspace are remembered per signed-in account in session storage. Opened workspaces retain their controls and scroll positions. Press / outside a form or dialog to focus Search MyDancr. Owners can open a dancer or club from account search and support conversations. An account with several linked profiles offers a choice.
 
@@ -14,9 +14,7 @@ Home shortcuts open the corresponding lists across clubs. The club selector appl
 
 ## Billing
 
-The read-only roster displays subscription status, a simple recurring plan rate where available, the latest invoice status and the billing period. Club publication is independent of subscription status. The server uses the existing Stripe secret and links subscriptions by venue_id or venueId metadata, or an existing Stripe customer mapping in club_finance_accounts. Dancer subscriptions, ambiguous matches and deleted venues are excluded.
-
-A missing connection, an unsuccessful request and a missing subscription have distinct states. A scan is limited to 1,000 provider subscriptions. A partial scan suppresses the active subscription total. Confirmed results can be reused in the same signed-in dashboard for five minutes. Use Refresh billing for a fresh read. No payment or subscription changes are made here.
+The roster shows club names, locations and page publication status. It does not track payments or determine whether a club has paid.
 
 ## Staff access
 
@@ -28,7 +26,7 @@ Existing admins retain Owner permissions. Owners can change another active admin
 | Content reviewer | Media review, claims, decisions and history |
 | Safety & privacy | Safety/privacy cases, restriction actions, external intake and read-only coverage information; no billing, staff access, contracts or retention-policy adoption |
 | Support | Support inbox, replies and account search |
-| Billing | Club subscription roster and read-only linked billing information |
+| Billing | Read-only club roster and page publication status |
 
 Permissions are checked against the database on every request. Scoped staff cannot use legacy admin RLS policies or owner helper functions to bypass the API. Self-demotion is disabled, preserving an owner able to manage access. Successful staff changes are recorded in the admin audit log.
 

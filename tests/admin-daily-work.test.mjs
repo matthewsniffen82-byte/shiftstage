@@ -4,7 +4,6 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import ts from 'typescript';
 import { clubStage, clubNextStep } from '../app/admin/admin-club-stage.ts';
-import { clubSubscription, readClubBilling } from '../src/lib/dancr/club-billing.ts';
 import { adminAttentionItems } from '../app/admin/admin-attention.ts';
 import { adminWorkspaceCounts } from '../app/admin/admin-workspace-counts.ts';
 
@@ -74,38 +73,6 @@ test('pending totals count each task once, omit archived or waiting items and se
   assert.equal(adminAttentionItems(data).find(item=>item.key==='urgent').value, null);
 });
 
-const subscription = {
-  id:'sub_a', customer:'cus_private', metadata:{venue_id:'v1'},status:'active',
-  current_period_end:2000000000,latest_invoice:{status:'paid',customer_email:'private@example.test'},
-  items:{data:[{price:{billing_scheme:'per_unit', currency:'usd',unit_amount:15000, recurring:{interval:'month',interval_count:1}}}]},
-};
-const clubs = new Set(['v1','v2']);
-test('club billing only exposes confirmed links and keeps plan, payment and cancellation separate', () => {
-  const links = new Map([['cus_private','v1']]);
-  const record = clubSubscription(subscription, clubs, links);
-  assert.equal(record.status, 'active');assert.equal(record.invoice,'paid');
-  assert.equal(record.price,'$150.00 / month');
-  assert.doesNotMatch(JSON.stringify(record), /cus_private|private@example|sub_a/);
-  assert.equal(clubSubscription({...subscription,metadata:{}}, clubs, links).venueId,'v1');
-  for (const metadata of [{venue_id:'v2'}, {dancerId:'d1'}, {venueId:'unknown'}, {dancer_id:'x',venue_id:'v1'}])
-    assert.equal(clubSubscription({...subscription,metadata}, clubs, links),null);
-  assert.equal(clubSubscription({...subscription,metadata:{}}, clubs,new Map()), null);
-  const incomplete = clubSubscription({...subscription,latest_invoice:null,cancel_at_period_end:true},clubs,links);
-  assert.equal(incomplete.ending,true);assert.equal(incomplete.invoice,null);
-});
-
-test('billing is read-only, follows provider cursors and flags partial scans', async () => {
-  const calls = [];
-  const result = await readClubBilling({subscriptions:{list: async params => {
-    calls.push(params);
-    return calls.length === 1 ? { data:[subscription],has_more:true } : { data:[],has_more:false };
-  }}},clubs,new Map());
-  assert.equal(result.records.length,1);
-  assert.equal(result.state,'connected'); assert.equal(calls[1].starting_after,'sub_a');
-  const partial = await readClubBilling({subscriptions:{list: async () => ({data:[subscription],has_more:true})}},clubs,new Map());
-  assert.equal(partial.state,'partial');
-});
-
 const routeMocks = role => ({
   'next/server':{NextResponse:{json:Response.json}},
   '@/src/lib/api':{apiError:()=>new Response(null,{status:403}), PublicApiError:Error},
@@ -115,15 +82,9 @@ const routeMocks = role => ({
     return role;
   }},
 });
-test('support cannot retrieve managed account links and reviewers cannot open club billing', async () => {
+test('support cannot retrieve managed account links', async () => {
   const account = load('app/api/admin/search/route.ts',routeMocks('support'));
   assert.equal((await account.GET({url:'https://example.test/?accountId=00000000-0000-4000-8000-000000000001'})).status,403);
-  const billing = load('app/api/admin/club-billing/route.ts',routeMocks('reviewer'));
-  assert.equal((await billing.GET({})).status,403);
-  const staff = load('app/api/admin/club-billing/route.ts',{...routeMocks('billing'),
-    '@/src/lib/server-env':{getOptionalServerEnv:()=>null}});
-  const response = await staff.GET({});
-  assert.equal((await response.json()).billing.state,'disconnected');
 });
 
 test('stalled view only returns processing files older than 30 minutes and never signs private previews', async () => {

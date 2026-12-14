@@ -736,8 +736,6 @@
             <div class="admin-full-grid">
               ${adminFullProfileValue("Status", subscription.status || "No subscription record")}
               ${adminFullProfileValue("Period end", formatBillingDate(subscription.currentPeriodEnd || subscription.current_period_end))}
-              ${adminFullProfileValue("Stripe customer", subscription.stripeCustomerId || subscription.stripe_customer_id)}
-              ${adminFullProfileValue("Stripe subscription", subscription.stripeSubscriptionId || subscription.stripe_subscription_id)}
             </div>
           </section>
           <section class="admin-full-section">
