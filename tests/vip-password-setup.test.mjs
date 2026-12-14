@@ -81,12 +81,14 @@ test('confirmed email is populated and read-only; one submission saves, signs in
   assert.equal(JSON.stringify(f.writes).includes(password), false); f.close();
 });
 
-test('VIP creation and saved-password login both keep live requirements synchronized', () => {
+test('VIP requirements update during password creation and stay hidden for saved-password login', () => {
   for (const passwordSetupComplete of [false, true]) {
     const f = fixture({ account: { passwordSetupComplete } });
     for (const value of ['', 'Ab1', 'Complete1!', '']) {
       f.nodes().find(node => node.type === 'password-field').props.onChange({ target: { value } }); f.render();
-      assert.equal(f.nodes().find(node => node.type === 'password-requirements').props.password, value);
+      const checklist = f.nodes().find(node => node.type === 'password-requirements');
+      if (passwordSetupComplete) assert.equal(checklist, undefined);
+      else assert.equal(checklist.props.password, value);
     }
     f.close();
   }

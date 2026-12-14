@@ -184,7 +184,6 @@ test('password setup, reset and change forms bind the checklist to the live pass
   ]) {
     const source = read(file);
     assert.match(source, /<PasswordRequirements password=\{password\} \/>/, file);
-    assert.doesNotMatch(source, /!passwordSaved && <><PasswordRequirements/, file);
     assert.match(source, /setPassword\(event.target.value\)/, file);
   }
 });
