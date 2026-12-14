@@ -1,12 +1,13 @@
 "use client";
 import { useEffect, useState } from "react";
+import { AdminAccountLink, type OpenAccount } from "./AdminAccountLink";
 import { requestAdminJson } from "./admin-session";
 import { ADMIN_DATA_CHANGED } from "./admin-data-events";
 import { AdminStaffCreate, AdminStaffSetupEmail } from "./AdminStaffSetup";
 import type { StaffRole, Workspace } from "@/src/lib/dancr/admin-workspace-policy";
 export type WorkspaceAccess = { userId: string; role: StaffRole; workspaces: Workspace[]; venues: Array<Record<string, unknown>>; staff: Array<{ id: string; email: string; display_name: string; admin_workspace_role: StaffRole }> };
-type SearchResult = { type: string; id: string; label: string; detail: string; venueId?: string };
-export function AdminGlobalSearch({ onOpen }: { onOpen?: (result: SearchResult) => void }) {
+type SearchResult = { type: string; id: string; label: string; detail: string; role?: string; venueId?: string };
+export function AdminGlobalSearch({ onOpen, onAccount }: { onAccount?: OpenAccount; onOpen?: (result: SearchResult) => void }) {
   const [q, setQ] = useState(""), [results, setResults] = useState<SearchResult[]>([]), [error, setError] = useState("");
   const [selected, setSelected] = useState<SearchResult | null>(null);
   useEffect(() => {
@@ -16,10 +17,21 @@ export function AdminGlobalSearch({ onOpen }: { onOpen?: (result: SearchResult) 
       .then(data => { if (!controller.signal.aborted) { setResults(data.results); setError(""); } }).catch(e => { if (!controller.signal.aborted) setError(e.message); }), 300);
     return () => { clearTimeout(timer); controller.abort(); };
   }, [q]);
-  return <div className="admin-global-search"><label>Search MyDancr<input type="search" placeholder="Dancer, club, account email or table" value={q} onChange={e => setQ(e.target.value)} /></label>
+  useEffect(() => {
+    function focusSearch(event: KeyboardEvent) {
+      if (event.key !== "/" || event.ctrlKey || event.altKey || event.metaKey || document.querySelector('[role="dialog"]')) return;
+      if (event.target instanceof HTMLElement && (event.target.isContentEditable || event.target.closest("input,textarea,select"))) return;
+      event.preventDefault();
+      document.getElementById("admin-search")?.focus();
+    }
+    document.addEventListener("keydown", focusSearch);
+    return () => document.removeEventListener("keydown", focusSearch);
+  }, []);
+  return <div className="admin-global-search"><label>Search MyDancr<input id="admin-search" type="search" aria-keyshortcuts="/" placeholder={onAccount ? "Dancer, club, email or table" : "Dancer, club or email"} value={q} onChange={e => { setSelected(null); setResults([]); setError(""); setQ(e.target.value); }} /></label>
     {error && <p role="alert">{error}</p>}
     {q.length > 1 && <ul aria-label="Search results">{results.map(result => <li key={`${result.type}:${result.id}`}><button type="button" onClick={() => { setSelected(result); setQ(""); onOpen?.(result); }}><strong>{result.label}</strong><small>{result.type} · {result.detail}</small></button></li>)}</ul>}
-    {selected?.type === "account" && <aside><strong>{selected.label}</strong><p>{selected.detail}</p><button type="button" onClick={() => setSelected(null)}>Close account details</button></aside>}
+    {selected && selected.type !== "account" && !onAccount && <aside><strong>{selected.label}</strong><p>{selected.detail}</p><button type="button" onClick={() => setSelected(null)}>Close details</button></aside>}
+    {selected?.type === "account" && <aside><strong>{selected.label}</strong><p>{selected.detail}</p>{onAccount && <AdminAccountLink key={selected.id} role={selected.role || ""} userId={selected.id} onOpen={link => { setSelected(null); onAccount(link); }} />}<button type="button" onClick={() => setSelected(null)}>Close account details</button></aside>}
   </div>;
 }
 export function AdminStaffPermissions({ access, onSaved }: { access: WorkspaceAccess; onSaved: (message: string) => void }) {
@@ -41,7 +53,7 @@ export function AdminStaffPermissions({ access, onSaved }: { access: WorkspaceAc
       {access.role === "owner" && person.id !== access.userId && <AdminStaffSetupEmail id={person.id} onSaved={onSaved} />}
     </div>)}</section>;
 }
-export function AdminUrgentWork({ onOpen }: { onOpen: (workspace: Workspace, panel?: string) => void }) {
+export function AdminUrgentWork({ onOpen, onStalled }: { onStalled?: (count: number | null) => void; onOpen: (workspace: Workspace, panel?: string) => void }) {
   const [data, setData] = useState<{ ready: number; overdue: number; stalled: number; setups: number; checkedAt: string } | null>(null), [error, setError] = useState("");
   useEffect(() => {
     const controller = new AbortController(); let pending = false;
@@ -55,12 +67,13 @@ export function AdminUrgentWork({ onOpen }: { onOpen: (workspace: Workspace, pan
     window.addEventListener(ADMIN_DATA_CHANGED, load);
     return () => { controller.abort(); clearInterval(timer); window.removeEventListener(ADMIN_DATA_CHANGED, load); };
   }, []);
+  useEffect(() => { onStalled?.(error ? null : data?.stalled ?? null); }, [data, error, onStalled]);
   const delays = ([['overdue', 'Media waiting over 24 hours'], ['stalled', 'File preparation stalled']] as const)
     .filter(([key]) => data && data[key] > 0);
   if (data && !delays.length && !error) return null;
   return <section className="admin-media-delays" aria-label="Media delays">
     {!data && !error && <p role="status">Checking media delays…</p>}
-    {delays.map(([key, label]) => <button type="button" key={key} onClick={() => onOpen("approvals", key === "overdue" ? "admin-overdue-media" : "admin-media-workbench")}>
+    {delays.map(([key, label]) => <button type="button" key={key} onClick={() => onOpen("approvals", key === "overdue" ? "admin-overdue-media" : "admin-stalled-media")}>
       <span>{label}</span><strong>{data?.[key]}</strong><span aria-hidden="true">→</span>
     </button>)}
     {error && <p role="status">{error}</p>}

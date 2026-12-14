@@ -21,7 +21,7 @@ export const ADMIN_TOOL_SECTIONS = [
 export function adminSectionForPanel(workspace: string, panel: string): string | null {
   if (!panel) return null;
   if (workspace === "approvals") {
-    if (panel === "admin-reports") return "reports";
+    if (panel === "admin-reports" || panel === "admin-urgent-reports") return "reports";
     return "media";
   }
   if (workspace === "clubs") {

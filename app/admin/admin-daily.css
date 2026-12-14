@@ -1,0 +1,151 @@
+/* Keep the viewport as the sticky navigation's scroll container. */
+main.admin-shell.dashboard-shell-admin { overflow-x: clip; overflow-y: visible; }
+.admin-shell .admin-home-summary, .admin-shell .admin-secondary, .admin-shell .admin-media-delays {
+  max-width: 1120px;
+  margin-inline: auto;
+}
+.admin-shell .admin-home-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 16px;
+}
+.admin-shell .admin-home-summary > div, .admin-shell .admin-secondary {
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--dancr-color-border);
+  background: var(--dancr-color-surface-card);
+  border-radius: 16px;
+}
+.admin-shell .admin-home-summary h2 { margin: 0 0 12px; }
+.admin-shell .admin-home-summary :is(p, small), .admin-shell .admin-attention-list small {
+  color: var(--dancr-color-text-muted);
+  line-height: 1.4;
+}
+.admin-shell .admin-home-summary > div > small { display: block; margin-top: 10px; }
+.admin-shell .admin-live-metrics {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+html body.dancr-button-system main.admin-shell .admin-live-metrics > button {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 5px;
+  min-width: 0;
+  padding: 12px;
+  text-align: left;
+  white-space: normal;
+  font-size: 13px;
+  line-height: 1.35;
+}
+.admin-live-metrics strong { font-size: 23px; font-variant-numeric: tabular-nums; }
+.admin-shell .admin-secondary > summary {
+  display: list-item;
+  cursor: pointer;
+  min-height: 44px;
+  line-height: 1.5;
+  padding-block: 10px;
+  font-weight: 600;
+}
+.admin-shell .admin-secondary[open] > summary { margin-bottom: 12px; }
+.admin-shell .admin-roster-shortcuts, .admin-club-filters, .admin-inbox-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: end;
+  margin-bottom: 12px;
+}
+.admin-shell .admin-roster-shortcuts button { flex: 1 1 auto; }
+.admin-filter {
+  display: grid;
+  gap: 6px;
+  flex: 1 1 180px;
+  min-width: 0;
+  font-size: 13px;
+  color: var(--dancr-color-text-muted);
+}
+.admin-filter select, .subscription-roster select {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  background: var(--dancr-color-control-secondary);
+  border: 1px solid var(--dancr-color-border);
+  border-radius: 10px;
+  color: var(--dancr-color-text-primary);
+  padding: 8px 12px;
+  font: inherit;
+}
+.admin-shell .admin-continue, .admin-shell .admin-stalled > button { margin: 10px 4px 10px 0; }
+.admin-account-link { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-top: 6px; }
+.admin-account-link button { min-height: 44px; }
+.admin-unread { font-variant-numeric: tabular-nums; font-weight: 600; align-self: center; }
+.admin-shell .admin-stalled article { border-top: 1px solid var(--dancr-color-border); padding-block: 12px; overflow-wrap: anywhere; }
+.admin-shell .admin-global-search aside { padding: 12px; margin-top: 6px; overflow-wrap: anywhere; }
+.admin-shell .admin-next-step { display: block; font-weight: 600; }
+.admin-shell :is(.admin-panel, .admin-retained-workspace, .report-row, .admin-media-review-grid article, [id^=admin-]) {
+  scroll-margin-top: calc(92px + max(var(--mydancr-preview-banner-offset, 0px), env(safe-area-inset-top, 0px)));
+}
+@layer dancr-dashboard {
+  main.admin-shell.dashboard-shell-admin .admin-media-delays > button {
+    border-inline-start: 3px solid var(--dancr-color-warning, #efb24d) !important;
+  }
+  main.admin-shell.dashboard-shell-admin .admin-attention-list button[data-urgent] {
+    border-inline-start: 3px solid var(--dancr-color-danger, #fb7185) !important;
+  }
+  .admin-shell .admin-priority { color: var(--dancr-color-danger, #fb7185) !important; }
+  main.admin-shell.dashboard-shell-admin .admin-roster-shortcuts button[aria-pressed=true] {
+    background: var(--dancr-color-brand-primary) !important;
+  }
+  main.admin-shell.dashboard-shell-admin .admin-workspace-nav { position: sticky; isolation: isolate; }
+  @media (max-width: 680px) {
+    main.admin-shell.dashboard-shell-admin .admin-workspace-nav > button {
+      flex-direction: row !important;
+      padding: 6px 3px !important;
+      min-height: 44px !important;
+      gap: 4px !important;
+      font-size: 12px !important;
+      flex-wrap: wrap;
+    }
+    main.admin-shell.dashboard-shell-admin .admin-workspace-nav > button > .admin-workspace-count {
+      position: static !important;
+      min-width: 18px !important;
+      height: auto !important;
+      line-height: 18px !important;
+      padding-inline: 4px !important;
+    }
+    main.admin-shell.dashboard-shell-admin .admin-context-bar { margin-bottom: 8px !important; }
+  }
+}
+@media (max-width: 760px) {
+  .admin-shell .admin-home-summary { grid-template-columns: minmax(0,1fr); gap: 10px; }
+}
+@media (max-width: 680px) {
+  html body.dancr-button-system main.admin-shell.dashboard-shell-admin .admin-workspace-nav > button > svg {
+    display: none;
+  }
+  .admin-shell :is(.admin-panel, .admin-retained-workspace, .report-row, .admin-media-review-grid article, [id^=admin-]) {
+    scroll-margin-top: calc(132px + max(var(--mydancr-preview-banner-offset, 0px), env(safe-area-inset-top, 0px)));
+  }
+  html body.dancr-button-system main.admin-shell.dashboard-shell-admin .admin-dashboard-head[data-ready=true] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 8px;
+    padding-bottom: 8px;
+  }
+  .admin-dashboard-head[data-ready=true] .dashboard-identity-back-row { grid-column: 1 / -1; }
+  .admin-dashboard-head[data-ready=true] :is(.dashboard-identity-avatar, .dashboard-identity-label, .dashboard-identity-subtitle),
+  html body.dancr-button-system main.admin-shell .admin-dashboard-head[data-ready=true] .admin-dashboard-session > span { display: none; }
+  .admin-dashboard-head[data-ready=true] .dashboard-identity-row { min-width: 0; display: flex; }
+  .admin-dashboard-head[data-ready=true] .dashboard-identity-copy { min-width: 0; }
+  .admin-shell .admin-home-summary > div, .admin-shell .admin-secondary { padding: 12px; }
+  .admin-shell .admin-inbox-filter { align-items: center; }
+  .admin-shell .admin-club-filters > button { flex: 1 1 auto; }
+  .admin-shell .support-thread-heading { flex-wrap: wrap; }
+  .admin-shell .support-thread-heading > div { min-width: 0; overflow-wrap: anywhere; }
+  .admin-shell .admin-global-search input[type=search] { font-size: 16px; }
+}

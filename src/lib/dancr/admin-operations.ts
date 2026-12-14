@@ -21,6 +21,7 @@ export type AdminOperationsCenter = {
     photos: number;
     videos: number;
     reports: number;
+    urgent: number;
     dmca: number;
     support: number;
     venues: number;
@@ -30,6 +31,7 @@ export type AdminOperationsCenter = {
     overdue: number;
     total: number;
   };
+  followUp: { awaitingClub: number | null; corrections: number | null; answered: number | null; newAccounts24h: number | null; unread: number | null };
   counts: { clubs: number | null; dancers: number | null; tapStickers: number | null };
   guests?: { pendingVip: number | null; activeVip: number | null; guestList24h: number | null; rides24h: number | null; emailUpdates: number | null; textUpdates: number | null };
   live: {
@@ -67,10 +69,11 @@ export async function getAdminOperationsCenter(client: DancrClient): Promise<Adm
   const results = await Promise.all([
     safeCount("Media batches", () => db.from("dancer_media_batches").select("id", { count: "exact", head: true }).eq("state", "admin")),
     safeCount("Photo moderation", () => db.from("admin_media_workspace").select("id", { count: "exact", head: true }).eq("stage", "staff").eq("kind", "photo").is("dancer_id", null).not("club_reviewed_at", "is", null)),
-    safeCount("Content reports", () => db.from("content_reports").select("id", { count: "exact", head: true }).eq("status", "open")),
+    safeCount("Content reports", () => db.from("content_reports").select("id", { count: "exact", head: true }).eq("status", "open").neq("priority", "urgent")),
     safeCount("Copyright cases", () => db.from("dmca_cases").select("id", { count: "exact", head: true }).in("status", ["submitted", "needs_information", "disabled", "countered", "court_hold"])),
     safeCount("Support inbox", () => db.from("support_threads").select("id", { count: "exact", head: true }).is("admin_archived_at", null).eq("status", "open")),
-    safeCount("Club setup", () => db.from("venues").select("id", { count: "exact", head: true }).is("admin_deleted_at", null).eq("is_active", false)),
+    safeCount("Club setup", () => db.from("venues").select("id", { count: "exact", head: true }).is("admin_deleted_at", null).is("admin_archived_at", null)
+      .eq("is_active", false).is("published_at", null).in("page_review_status", ["admin_draft", "venue_approved"])),
     safeCount("Overdue media batches", () => db.from("dancer_media_batches").select("id", { count: "exact", head: true }).eq("state", "admin").lt("club_submitted_at", dayAgo)),
     safeCount("Overdue support", () => db.from("support_threads").select("id", { count: "exact", head: true }).is("admin_archived_at", null).eq("status", "open").lt("last_message_at", dayAgo)),
     safeCount("Overdue reports", () => db.from("content_reports").select("id", { count: "exact", head: true }).eq("status", "open").lt("next_action_due_at", checkedAt)),
@@ -83,7 +86,7 @@ export async function getAdminOperationsCenter(client: DancrClient): Promise<Adm
       .gt("location_verification_expires_at", checkedAt)
       .order("checked_in_at", { ascending: false })
       .limit(30)),
-    safeCount("Active clubs", () => db.from("venues").select("id", { count: "exact", head: true }).eq("is_active", true)),
+    safeCount("Active clubs", () => db.from("venues").select("id", { count: "exact", head: true }).is("admin_deleted_at", null).eq("is_active", true).eq("has_active_club_deal", true)),
     safeCount("Club Deal intents created today", () => db.from("qr_redemptions").select("id", { count: "exact", head: true }).gte("generated_at", dayAgo)),
     safeCount("Cashier tap redemptions today", () => db.from("qr_redemptions").select("id", { count: "exact", head: true }).eq("status", "redeemed").gte("redeemed_at", dayAgo)),
     safeCount("Suspicious Club Deal activity", () => db.from("qr_redemptions").select("id", { count: "exact", head: true }).eq("suspicious", true).gte("generated_at", dayAgo)),
@@ -124,6 +127,14 @@ export async function getAdminOperationsCenter(client: DancrClient): Promise<Adm
     safeCount("Video moderation", () => db.from("admin_media_workspace").select("id", { count: "exact", head: true }).eq("stage", "staff").eq("kind", "video").is("dancer_id", null).not("club_reviewed_at", "is", null)),
     safeCount("Club deal requests", () => db.from("venue_club_deal_requests").select("id,venues!inner()", { count: "exact", head: true }).is("venues.admin_deleted_at", null).is("admin_archived_at", null).in("status", ["pending", "under_review"])),
     safeCount("Club page changes", () => db.from("venues").select("id", { count: "exact", head: true }).is("admin_deleted_at", null).is("admin_archived_at", null).eq("page_review_status", "changes_requested")),
+    safeCount("Urgent cases", () => db.from("content_reports").select("id", { count: "exact", head: true }).eq("status", "open").eq("priority", "urgent")),
+    safeCount("Awaiting club", () => db.from("venues").select("id", { count: "exact", head: true }).is("admin_deleted_at", null).is("admin_archived_at", null).eq("page_review_status", "venue_review")),
+    safeCount("Dancer corrections", () => db.from("dancer_profiles").select("id", { count: "exact", head: true }).eq("status", "rejected")),
+    safeCount("Answered messages", () => db.from("support_threads").select("id", { count: "exact", head: true }).is("admin_archived_at", null).eq("status", "answered")),
+    safeCount("New accounts (24h)", () => db.from("app_users").select("id", { count: "exact", head: true }).neq("account_state", "deleted").gte("created_at", dayAgo)),
+    safeCount("Unread messages", () => db.from("support_messages").select("id,support_threads!inner(id)", { count: "exact", head: true })
+      .is("read_at", null).or("sender_kind.is.null,sender_kind.eq.human").in("support_threads.user_role", ["customer", "dancer", "venue"])
+      .in("sender_role", ["customer", "dancer", "venue"]).is("support_threads.admin_archived_at", null)),
   ]);
 
   const [
@@ -133,6 +144,7 @@ export async function getAdminOperationsCenter(client: DancrClient): Promise<Adm
     missedCheckIns, totalAccounts, activeDancers, newAccounts7d, profileViews7d,
     profileViews30d, directionRequests7d, newFollows7d, publishedVideos30d, activity, accounts, clubRequests, allClubs, allDancers, tapStickers,
     pendingVip, activeVip, guestList24h, rides24h, emailUpdates, textUpdates, videos, dealRequests, clubPageChanges,
+    urgent, awaitingClub, corrections, answered, newAccounts24h, unread,
   ] = results;
 
   const overdue = count(overdueBatches) + count(overdueSupport) + count(overdueReports);
@@ -141,6 +153,7 @@ export async function getAdminOperationsCenter(client: DancrClient): Promise<Adm
     photos: count(photos),
     videos: count(videos),
     reports: count(reports),
+    urgent: count(urgent),
     dmca: count(dmca),
     support: count(support),
     venues: count(venues),
@@ -156,6 +169,13 @@ export async function getAdminOperationsCenter(client: DancrClient): Promise<Adm
       pendingVip: pendingVip.warning ? null : count(pendingVip), activeVip: activeVip.warning ? null : count(activeVip),
       guestList24h: guestList24h.warning ? null : count(guestList24h), rides24h: rides24h.warning ? null : count(rides24h),
       emailUpdates: emailUpdates.warning ? null : count(emailUpdates), textUpdates: textUpdates.warning ? null : count(textUpdates),
+    },
+    followUp: {
+      awaitingClub: awaitingClub.warning ? null : count(awaitingClub),
+      corrections: corrections.warning ? null : count(corrections),
+      answered: answered.warning ? null : count(answered),
+      newAccounts24h: newAccounts24h.warning ? null : count(newAccounts24h),
+      unread: unread.warning ? null : count(unread),
     },
     attention: {
       ...attentionCounts,

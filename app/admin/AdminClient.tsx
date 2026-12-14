@@ -19,7 +19,8 @@ import Link from "next/link";
 import DashboardHelp from "../components/DashboardHelp";
 import { DashboardHelpProvider, useDashboardHelpArea } from "../components/dashboard-help-scope";
 import { adminHelpContext } from "../../src/lib/dancr/dashboard-help-context";
-import SupportMessageReadTracker from "../components/SupportMessageReadTracker";
+import AdminSupportInbox from "./AdminSupportInbox";
+import { AdminAccountLink, type OpenAccount } from "./AdminAccountLink";
 import { PasswordRequirements } from "@/app/components/PasswordRequirements";
 import { DashboardCloseButton } from "@/app/components/DashboardCloseButton";
 import EmailNotificationGuidance from "@/app/components/EmailNotificationGuidance";
@@ -57,6 +58,11 @@ import "./admin-appearance.css";
 import "./admin-operations-workspace.css";
 import "../components/dashboard-header.css";
 import "./admin-dashboard-consistency.css";
+import "./admin-daily.css";
+import AdminStalledMedia from "./AdminStalledMedia";
+import AdminHomeSummary from "./AdminHomeSummary";
+import { clubStages, clubStage, clubNextStep, type ClubStage } from "./admin-club-stage";
+import type { ClubBilling } from "@/src/lib/dancr/club-billing";
 import { adminWorkspaceCounts, adminCountLabel } from "./admin-workspace-counts";
 import { adminAttentionItems } from "./admin-attention";
 import { ADMIN_DATA_CHANGED, ADMIN_INBOX_ARCHIVE_CHANGED } from "./admin-data-events";
@@ -197,13 +203,48 @@ function AdminClientContent() {
   const [actionNotice, setActionNotice] = useState<AdminActionNotice | null>(null);
   const [workspace, setWorkspace] = useState<AdminWorkspace>("home");
   const [requestedPanel, setRequestedPanel] = useState("");
-  const [mediaQueue, setMediaQueue] = useState({ revision: 0, hours: "0" });
+  const [mediaQueue, setMediaQueue] = useState({ revision: 0, hours: "0", kind: "all", stalled: false });
+  const [clubFilter, setClubFilter] = useState<ClubStage>("all");
+  const [clubFilterRevision, setClubFilterRevision] = useState(0);
+  const [rosterTarget, setRosterTarget] = useState<{ mode: string } | null>(null);
+  const [reportFilter, setReportFilter] = useState("all");
+  const [inboxTarget, setInboxTarget] = useState<{ status: string } | null>(null);
+  const [billingResult, setBillingResult] = useState<{ id: string; billing: ClubBilling } | null>(null);
+  const [billingRevision, setBillingRevision] = useState(0);
+  const [checkingBilling, setCheckingBilling] = useState(false);
+  const previousBillingRead = useRef({ id: "", time: 0, revision: -1 });
+  const billing = billingResult?.id === access?.userId ? billingResult?.billing : undefined;
+  const checkBilling = access?.role === "billing" || (access?.role === "owner" && (workspace === "home" || workspace === "money"));
+  useEffect(() => {
+    if (!checkBilling || !access?.userId) return;
+    const id = access.userId;
+    const last = previousBillingRead.current;
+    if (last.id === id && last.revision === billingRevision && Date.now() - last.time < 300_000) {
+      setCheckingBilling(false);
+      return;
+    }
+    const controller = new AbortController();
+    setCheckingBilling(true);
+    void requestAdminJson("/api/admin/club-billing", { signal: controller.signal, cache: "no-store" }).then(data => {
+      if (!controller.signal.aborted) {
+        if (data.billing?.state === "connected") previousBillingRead.current = { id, time: Date.now(), revision: billingRevision };
+        setBillingResult({ id, billing: data.billing });
+      }
+    }).catch(() => {
+      if (!controller.signal.aborted) setBillingResult({ id, billing: { state: "unavailable", records: [] } });
+    }).finally(() => { if (!controller.signal.aborted) setCheckingBilling(false); });
+    return () => controller.abort();
+  }, [checkBilling, access?.userId, billingRevision]);
+  const billingProps = { billing, refreshing: checkingBilling, refresh:
+    <RefreshButton label="Refresh billing" busy={checkingBilling} onClick={() => setBillingRevision(n => n + 1)} /> };
   const [loadedWorkspaces, setLoadedWorkspaces] = useState<Partial<Record<AdminWorkspace, boolean>>>({});
   const completedWorkspaces = useRef<Partial<Record<AdminWorkspace, boolean>>>({});
   const [loadingWorkspace, setLoadingWorkspace] = useState<AdminWorkspace | null>(null);
   const [requestedDancerId, setRequestedDancerId] = useState("");
   const [guestDestination, setGuestDestination] = useState<{ venueId: string; section: AdminGuestSection; revision: number } | null>(null);
   const [countRefreshError, setCountRefreshError] = useState("");
+  const [refreshingCounts, setRefreshingCounts] = useState(false);
+  const [stalledFiles, setStalledFiles] = useState<number | null>(null);
   const [clubPageChangeCount, setClubPageChangeCount] = useState<number | null>(null);
   const [clubDealRequestCount, setClubDealRequestCount] = useState<number | null>(null);
   const [dealOpenError, setDealOpenError] = useState("");
@@ -281,6 +322,7 @@ function AdminClientContent() {
       timer = window.setTimeout(async () => {
         if (!readAdminSession()) return;
         const controller = new AbortController(); request = controller;
+        setRefreshingCounts(true);
         const generation = dataGenerationRef.current, identity = readBrowserAccountIdentity();
         try {
           const data = await requestAdminJson("/api/admin/operations", { cache: "no-store", signal: controller.signal });
@@ -292,6 +334,8 @@ function AdminClientContent() {
           if (mountedRef.current && !controller.signal.aborted && generation === dataGenerationRef.current && identity === readBrowserAccountIdentity()) {
             setCountRefreshError("Counts could not refresh. Your saved changes are still recorded.");
           }
+        } finally {
+          if (mountedRef.current && request === controller) setRefreshingCounts(false);
         }
       }, 250);
     };
@@ -336,6 +380,12 @@ function AdminClientContent() {
     setRequestedDancerId(dancerId);
     openWorkspace("people", "admin-dancer-management");
   }
+
+  const openLinkedAccount: OpenAccount = target => {
+    if (access?.role !== "owner") return;
+    if (target.kind === "dancer") openDancerManagement(target.id);
+    else { setClubFilter("all"); setRequestedClubId(target.id); openWorkspace("clubs", "admin-club-" + target.id); }
+  };
 
   function openClubOperations(venueId: string, section: AdminGuestSection) {
     setRequestedClubId(venueId);
@@ -407,7 +457,30 @@ function AdminClientContent() {
 
   function openWorkspace(nextWorkspace: AdminWorkspace, panel = "") {
     const overdueMedia = panel === "admin-overdue-media";
-    if (overdueMedia) panel = "admin-media-workbench";
+    const stalled = panel === "admin-stalled-media";
+    const kind = panel === "admin-tv-review" ? "video" : panel === "admin-photo-review" ? "photo" : "all";
+    if (overdueMedia || stalled) panel = "admin-media-workbench";
+    if (panel === "admin-urgent-reports" || panel === "admin-reports") {
+      setReportFilter(panel === "admin-urgent-reports" ? "urgent" : "normal");
+      panel = "admin-reports";
+    }
+    if (panel === "admin-support" || panel === "admin-answered") {
+      setInboxTarget({ status: panel === "admin-answered" ? "answered" : "open" });
+      panel = "admin-support";
+    }
+    if (["admin-setup-required", "admin-waiting-clubs", "admin-live-clubs"].includes(panel)) {
+      setRequestedClubId("");
+      setClubFilter(panel === "admin-setup-required" ? "setup" : panel === "admin-live-clubs" ? "live" : "waiting");
+      setClubFilterRevision(n => n + 1);
+      panel = "admin-club-accounts";
+    }
+    if (panel === "admin-corrections" || panel === "admin-working-now") {
+      setRequestedClubId("");
+      setRequestedDancerId("");
+      setRosterTarget({ mode: panel });
+      panel = "admin-dancer-management";
+    }
+    if (panel === "admin-billing-roster") setRequestedClubId("");
     if (["admin-club-requests", "admin-club-approval-history"].includes(panel)) nextWorkspace = "clubs";
     const section = adminSectionForPanel(nextWorkspace, panel);
     if (section && nextWorkspace === "approvals") setReviewSection(section);
@@ -418,13 +491,13 @@ function AdminClientContent() {
     }
     if (workspace === "home" && nextWorkspace === "approvals" && panel === "admin-media-workbench") {
       setRequestedClubId("");
-      setMediaQueue(previous => ({ revision: previous.revision + 1, hours: overdueMedia ? "24" : "0" }));
+      setMediaQueue(previous => ({ revision: previous.revision + 1, hours: overdueMedia ? "24" : "0", kind, stalled }));
     }
     scrollPositions.current[workspace] = window.scrollY;
     setRequestedPanel(panel);
     setWorkspace(nextWorkspace);
     try { sessionStorage.setItem(`admin-workspace:${access?.userId}`, nextWorkspace); } catch {}
-    void loadWorkspaceData(nextWorkspace);
+    void loadWorkspaceData(nextWorkspace, workspace === "home" && Boolean(panel) && nextWorkspace === "clubs");
     window.requestAnimationFrame(() => {
       if (!panel && scrollPositions.current[nextWorkspace] != null) window.scrollTo({ top: scrollPositions.current[nextWorkspace]!, behavior: "instant" });
       else document.querySelector(".admin-workspace-nav")?.scrollIntoView({ block: "start", behavior: "smooth" });
@@ -571,18 +644,27 @@ function AdminClientContent() {
     setLoadingWorkspace(null);
     setActionNotice(null);
     setCountRefreshError("");
+    setRefreshingCounts(false);
+    setStalledFiles(null);
     setClubPageChangeCount(null);
     setRequestedDancerId("");
     setRequestedClubId("");
     setGuestDestination(null);
+    setBillingResult(null);
+    previousBillingRead.current = { id: "", time: 0, revision: -1 };
+    setClubFilter("all");
+    setRosterTarget(null);
+    setInboxTarget(null);
+    setReportFilter("all");
     setState({ authRequired: true, error: "Admin session ended. Sign in to continue." });
     setIsSigningIn(false);
     setIsResettingPassword(false);
     setIsSigningOut(false);
   }
 
-  async function loadWorkspaceData(nextWorkspace: AdminWorkspace) {
-    if (nextWorkspace === "home" || completedWorkspaces.current[nextWorkspace]) {
+  async function loadWorkspaceData(nextWorkspace: AdminWorkspace, refreshClubs = false) {
+    const dirtyClub = refreshClubs && document.querySelector('#admin-clubs-directory-panel [data-admin-unsaved="true"]');
+    if (nextWorkspace === "home" || (completedWorkspaces.current[nextWorkspace] && (!refreshClubs || dirtyClub))) {
       cancelWorkspaceLoad();
       return;
     }
@@ -797,6 +879,7 @@ function AdminClientContent() {
       || ["people", "money"].includes(workspace) || workspace === "clubs" && clubSection !== "requests");
   const dashboardWarnings = state.warnings || [];
   const workspaceCounts = adminWorkspaceCounts(state.operations);
+  const setupCount = state.operations?.warnings.some(w => w.section === "Club setup") ? null : state.operations?.attention.venues;
   const pendingClubCount = state.operations?.warnings.some(warning => warning.section === "Club signup requests")
     ? null : state.operations?.attention.clubRequests;
   function updateClubRequests(venueSignupRequests: Array<Record<string, unknown>>) {
@@ -829,7 +912,7 @@ function AdminClientContent() {
       onClaimCodesChange={(venueClaimCodes) => setState(current => ({ ...current, venueClaimCodes }))}
       claimCodes={state.venueClaimCodes || []}
       onActionConfirmed={confirmAdminAction}
-      onContinueSetup={venueId => { setRequestedClubId(venueId); openWorkspace("clubs", "admin-club-accounts"); }}
+      onContinueSetup={venueId => { setClubFilter("all"); setRequestedClubId(venueId); openWorkspace("clubs", "admin-club-" + venueId); }}
     />}
   </Panel><Panel id="admin-club-approval-history" title="Club approval history & resend links">
     <AdminClubApprovalHistory onActionConfirmed={confirmAdminAction} />
@@ -852,7 +935,7 @@ function AdminClientContent() {
           <button type="button" data-close-control="" aria-label="Dismiss confirmation" onClick={() => setActionNotice(null)}><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 6 12 12M18 6 6 18" /></svg></button>
         </div>
       ) : null}
-      <section className="dashboard-head admin-dashboard-head dashboard-identity-header" data-account-kind="admin" aria-busy={isLoading || undefined}>
+      <section className="dashboard-head admin-dashboard-head dashboard-identity-header" data-account-kind="admin" data-ready={Boolean(access && !isLoading && !needsSignIn)} aria-busy={isLoading || undefined}>
         <div className="dashboard-identity-back-row">
           <DashboardCloseButton
             fallbackHref={homeDiscoveryHref("tonight")}
@@ -861,7 +944,8 @@ function AdminClientContent() {
           {!isLoading && !needsSignIn && access && <DashboardHelp key={access.userId} role={access.role === "owner" ? "admin" : access.role} accountId={access.userId}
             context={adminHelpContext(access.role, workspace, reviewSection, clubSection, toolSection)}
             onOpenChange={setHelpOpened}
-            renderMessages={access.role === "owner" || access.role === "support" ? active => <AdminSupportInbox
+            renderMessages={access.role === "owner" || access.role === "support" ? (active, close) => <AdminSupportInbox
+              onAccount={access.role === "owner" ? link => { close(); openLinkedAccount(link); } : undefined}
               threads={state.supportThreads || []} accountId={access.userId} visible={active}
               onThreadsChange={supportThreads => setState(current => ({ ...current, supportThreads }))} /> : undefined} />}
         </div>
@@ -950,7 +1034,6 @@ function AdminClientContent() {
         </form>
       ) : (
         <>
-          {access && <AdminAccountSettings key={access.userId} accountId={access.userId} />}
           <EmailNotificationGuidance accountId={String(readBrowserAuthSession()?.account?.id || "")} accountRole="admin" />
           {dashboardWarnings.length ? (
             <aside className="admin-warning" role="status" aria-live="polite">
@@ -965,21 +1048,26 @@ function AdminClientContent() {
           ) : null}
           {access && <div className={`admin-context-bar${showClubScope ? "" : " is-search-only"}`}>
             {showClubScope && <label>Club<select value={requestedClubId} onChange={event => { if (!document.querySelector('.admin-review-detail[data-admin-unsaved="true"]') || window.confirm("Discard unsaved review notes and change clubs?")) setRequestedClubId(event.target.value); }}><option value="">All clubs</option>{access.venues.map(venue => <option key={String(venue.id)} value={String(venue.id)}>{String(venue.name)}</option>)}</select></label>}
-            {(access.role === "owner" || access.role === "support") && <AdminGlobalSearch onOpen={result => {
+            {(access.role === "owner" || access.role === "support") && <AdminGlobalSearch onAccount={access.role === "owner" ? openLinkedAccount : undefined} onOpen={result => {
               if (access.role !== "owner") return;
               if (result.type === "dancer") openDancerManagement(result.id);
-              if (result.venueId) { setRequestedClubId(result.venueId); openWorkspace("clubs", "admin-club-accounts"); }
+              if (result.venueId) openLinkedAccount({ kind: "club", id: result.venueId, label: result.label });
             }} />}
           </div>}
           {access?.role === "reviewer" && <AdminMediaWorkbench venueId={requestedClubId} userId={access.userId} onSaved={confirmAdminAction} />}
           {access?.role === "support" && <AdminInboxArchive supportOnly />}
           {access?.role === "support" && <section id="admin-support" tabIndex={-1} aria-label="Messages"><AdminSupportInbox threads={state.supportThreads || []} accountId={access.userId} visible={!helpOpened} onThreadsChange={supportThreads => setState(current => ({ ...current, supportThreads }))} /></section>}
-          {access?.role === "billing" && <AdminVenueSubscriptions venues={access.venues.filter(venue => !requestedClubId || venue.id === requestedClubId)} />}
+          {access?.role === "billing" && <AdminVenueSubscriptions {...billingProps} venues={access.venues.filter(venue => !requestedClubId || venue.id === requestedClubId)} />}
           {access?.role === "compliance" && <Panel id="admin-compliance" title="Safety & privacy cases" collapsible={false}><AdminCompliance visible={!helpOpened} /></Panel>}
           {access?.role === "owner" && <>
           <nav className="admin-workspace-nav" aria-label="Admin workspaces">
             {ADMIN_WORKSPACES.map((item) => {
-              const count = item.id === "clubs" ? pendingClubCount == null || clubPageChangeCount == null || clubDealRequestCount == null ? null : pendingClubCount + clubPageChangeCount + clubDealRequestCount : workspaceCounts[item.id].value;
+              const count = item.id === "clubs"
+                ? pendingClubCount == null || clubPageChangeCount == null || clubDealRequestCount == null || setupCount == null
+                  ? null : pendingClubCount + clubPageChangeCount + clubDealRequestCount + setupCount
+                : item.id === "home"
+                  ? workspaceCounts.home.value == null || stalledFiles == null ? null : workspaceCounts.home.value + stalledFiles
+                  : workspaceCounts[item.id].value;
               const showCount = ["home", "approvals", "clubs", "more"].includes(item.id) && (count == null || count > 0);
               return (
               <button
@@ -991,7 +1079,7 @@ function AdminClientContent() {
               >
                 <AdminDashboardIcon section={item.id} />
                 {item.label}
-                {showCount ? <span className="admin-workspace-count" aria-label={count == null ? "Count unavailable" : `${adminCountLabel(count)} ${item.id === "clubs" ? "club requests need attention" : workspaceCounts[item.id].label}`}>
+                {showCount ? <span className="admin-workspace-count" aria-label={count == null ? "Count unavailable" : `${adminCountLabel(count)} ${item.id === "clubs" ? "club tasks need attention" : workspaceCounts[item.id].label}`}>
                   {adminCountLabel(count)}
                 </span> : null}
               </button>
@@ -1000,9 +1088,10 @@ function AdminClientContent() {
           {countRefreshError ? <p role="status">{countRefreshError} <button type="button" onClick={() => window.dispatchEvent(new Event(ADMIN_DATA_CHANGED))}>Retry counts</button></p> : null}
           {loadedWorkspaces.home || workspace === "home" ? (
             <section hidden={workspace !== "home"} className="admin-retained-workspace">
-              <AdminAttentionInbox operations={state.operations || null} onOpenWorkspace={openWorkspace} onRefresh={() => window.dispatchEvent(new Event(ADMIN_DATA_CHANGED))} />
-              <AdminUrgentWork onOpen={openWorkspace} />
-              <details><summary>Activity &amp; system overview</summary>
+              <AdminAttentionInbox operations={state.operations || null} refreshing={refreshingCounts} stalledFiles={stalledFiles} onOpenWorkspace={openWorkspace} onRefresh={() => { setBillingRevision(n => n + 1); window.dispatchEvent(new Event(ADMIN_DATA_CHANGED)); }} />
+              <AdminUrgentWork onStalled={setStalledFiles} onOpen={openWorkspace} />
+              <AdminHomeSummary operations={state.operations || undefined} billing={billing} onOpen={openWorkspace} />
+              <details className="admin-secondary"><summary>Activity &amp; system overview</summary>
               <OperationsOverview
                 operations={state.operations || null}
                 monitoring={state.monitoring || null}
@@ -1028,11 +1117,22 @@ function AdminClientContent() {
               <AdminSectionNav id="admin-review" label="Approval queues" items={ADMIN_REVIEW_SECTIONS} selected={reviewSection} onSelect={setReviewSection} />
               <section className="admin-grid">
                 <section id="admin-review-media-panel" role="tabpanel" aria-labelledby="admin-review-media-tab" hidden={reviewSection !== "media"}>
-                <div id="admin-media-workbench"><AdminMediaWorkbench key={mediaQueue.revision} initialHours={mediaQueue.hours} venueId={requestedClubId} userId={access.userId} active={workspace === "approvals"} onSaved={confirmAdminAction} /></div>
+                <div id="admin-media-workbench" tabIndex={-1}>
+                  {mediaQueue.stalled ? <AdminStalledMedia key={requestedClubId} venueId={requestedClubId}
+                    active={workspace === "approvals" && reviewSection === "media"}
+                    onBack={() => setMediaQueue(previous => ({ ...previous, stalled: false }))} /> :
+                  <AdminMediaWorkbench key={mediaQueue.revision} initialHours={mediaQueue.hours} initialKind={mediaQueue.kind} venueId={requestedClubId} userId={access.userId} active={workspace === "approvals" && reviewSection === "media"} onSaved={confirmAdminAction} />}
+                </div>
                 </section>
                 <section id="admin-review-reports-panel" role="tabpanel" aria-labelledby="admin-review-reports-tab" hidden={reviewSection !== "reports"}>
                 <Panel id="admin-reports" title="Reports" collapsible={false} badge={`${state.reports?.length || 0} open`}>
+                  <label className="admin-filter">Priority
+                    <select value={reportFilter} onChange={event => setReportFilter(event.target.value)}>
+                      <option value="all">All open reports</option><option value="urgent">Urgent</option><option value="normal">Other reports</option>
+                    </select>
+                  </label>
                   <ReportManager
+                    priority={reportFilter}
                     active={workspace === "approvals" && reviewSection === "reports"}
                     reports={state.reports || []}
                     onReportsChange={(reports) => setState((current) => ({ ...current, reports }))}
@@ -1052,6 +1152,8 @@ function AdminClientContent() {
               <section className="admin-grid">
                 <Panel id="admin-dancer-management" title="Dancer management" badge={`${adminCountLabel(state.operations?.counts?.dancers)} profiles`}>
                   <DancerDirectory
+                    rosterTarget={rosterTarget}
+                    onProfileClose={() => setRequestedDancerId("")}
                     requestedDancerId={requestedDancerId}
                     requestedClubId={requestedClubId}
                     onClubChange={setRequestedClubId}
@@ -1061,8 +1163,8 @@ function AdminClientContent() {
                 <Panel title="Customer subscriptions" badge={`${state.subscriptions?.length || 0} tracked`}>
                   <ListPreview items={state.subscriptions} empty="No customer subscriptions returned." />
                 </Panel>
-                <Panel title="Recent accounts">
-                  <AccountOverview operations={state.operations || null} />
+                <Panel id="admin-recent-accounts" title="Recent accounts">
+                  <AccountOverview onAccount={openLinkedAccount} operations={state.operations || null} />
                 </Panel>
                 <Panel title="Sales agents">
                   <AdminSalesAgentPanel onActionConfirmed={confirmAdminAction} />
@@ -1090,9 +1192,16 @@ function AdminClientContent() {
                 <section id="admin-clubs-directory-panel" role="tabpanel" aria-labelledby="admin-clubs-directory-tab" hidden={clubSection !== "directory"}>
                 <Panel id="admin-club-accounts" title="Club accounts" badge={`${adminCountLabel(state.operations?.counts?.clubs)} managed`}>
                   <VenueManager
+                    stage={clubFilter} setStage={setClubFilter} filterRevision={clubFilterRevision}
+                    onApplications={() => openWorkspace("clubs", "admin-club-requests")}
                     clubDeals={state.clubDeals || []}
                     dealRequests={state.dealRequests || []}
-                    onClubDealsChange={(clubDeals) => setState(current => ({ ...current, clubDeals }))}
+                    onClubDealsChange={(clubDeals) => setState(current => {
+                      const updated = new Set(clubDeals.filter(deal => deal.isActive).map(deal => deal.venueId));
+                      const previous = new Set(current.clubDeals?.filter(deal => deal.isActive).map(deal => deal.venueId));
+                      return { ...current, clubDeals, venues: current.venues?.map(venue =>
+                        previous.has(venue.id) === updated.has(venue.id) ? venue : { ...venue, has_active_club_deal: updated.has(venue.id) }) };
+                    })}
                     onDealRequestsChange={(dealRequests) => setState(current => ({ ...current, dealRequests }))}
                     onActionConfirmed={confirmAdminAction}
                     venues={state.venues || []}
@@ -1136,12 +1245,12 @@ function AdminClientContent() {
             </section>
 
           {loadedWorkspaces.money ? (
-            <section hidden={workspace !== "money"} className="admin-retained-workspace">
+            <section id="admin-billing-roster" tabIndex={-1} hidden={workspace !== "money"} className="admin-retained-workspace">
               <WorkspaceHeader
                 title="Subscriptions"
-                description="Clubs pay a subscription for MyDancr. Review the club roster and billing availability here."
+                description="Check club plans, payment status and billing periods."
               />
-              <AdminVenueSubscriptions venues={state.warnings?.some(warning => warning.startsWith("Clubs:")) ? undefined : state.venues?.filter(venue => !requestedClubId || venue.id === requestedClubId)} />
+              <AdminVenueSubscriptions {...billingProps} venues={state.warnings?.some(warning => warning.startsWith("Clubs:")) ? undefined : state.venues?.filter(venue => !requestedClubId || venue.id === requestedClubId)} />
             </section>
           ) : null}
 
@@ -1154,10 +1263,12 @@ function AdminClientContent() {
               <AdminSectionNav id="admin-tools" label="Admin tools" items={ADMIN_TOOL_SECTIONS} selected={toolSection} onSelect={setToolSection} />
               <section className="admin-grid">
                 <section id="admin-tools-support-panel" role="tabpanel" aria-labelledby="admin-tools-support-tab" hidden={toolSection !== "support"}>
-                <Panel id="admin-support" title="Support Inbox" collapsible={false} badge={`${state.supportThreads?.filter((thread) => String(thread.status) === "open").length || 0} open`}>
+                <Panel id="admin-support" title="Support Inbox" collapsible={false} badge={`${adminCountLabel(state.operations?.warnings.some(w => w.section === "Support inbox") ? null : state.operations?.attention.support)} open`}>
                   <AdminSupportInbox
                     threads={state.supportThreads || []}
                     accountId={access.userId}
+                    target={inboxTarget}
+                    onAccount={openLinkedAccount}
                     visible={workspace === "more" && toolSection === "support" && !helpOpened}
                     onThreadsChange={(supportThreads) => setState((current) => ({ ...current, supportThreads }))}
                   />
@@ -1199,6 +1310,7 @@ function AdminClientContent() {
             </section>
           ) : null}
           </>}
+          {access && <AdminAccountSettings key={access.userId} accountId={access.userId} />}
         </>
       )}
     </main>
@@ -1628,24 +1740,26 @@ function AdminClubDealManager({
   );
 }
 
-function AdminAttentionInbox({ operations, onOpenWorkspace, onRefresh }: { operations: AdminOperationsCenter | null; onOpenWorkspace: (workspace: AdminWorkspace, panel?: string) => void; onRefresh: () => void }) {
+function AdminAttentionInbox({ operations, onOpenWorkspace, onRefresh, refreshing, stalledFiles = 0 }: {
+  stalledFiles?: number | null;
+  refreshing?: boolean; operations: AdminOperationsCenter | null; onOpenWorkspace: (workspace: AdminWorkspace, panel?: string) => void; onRefresh: () => void }) {
   const [showAllQueues, setShowAllQueues] = useState(false);
   const allItems = adminAttentionItems(operations);
-  const primary = ["support", "dealRequests", "clubPageChanges", "clubRequests"];
+  const primary = ["urgent", "reports", "support", "clubRequests", "clubPageChanges", "dealRequests", "venues"];
   const items = allItems.filter(item => showAllQueues || item.value == null || item.value > 0)
-    .sort((a, b) => Number(primary.includes(b.key)) - Number(primary.includes(a.key)));
+    .sort((a, b) => (primary.includes(a.key) ? primary.indexOf(a.key) : 99) - (primary.includes(b.key) ? primary.indexOf(b.key) : 99));
   const allClear = allItems.every(item => item.value === 0);
   const overdueUnknown = operations?.warnings.some(warning => warning.section.startsWith("Overdue "));
   return <section className="operations-center admin-attention-inbox" aria-label="Messages and requests" data-needs-attention={!allClear || undefined}>
     <header className="operations-status-line"><div><h2>Needs attention</h2><p>All clubs</p></div>
       <div className="admin-attention-controls">
         {overdueUnknown || operations?.attention.overdue ? <span className="health-pill warning">{overdueUnknown ? "Overdue status unavailable" : `${operations?.attention.overdue} overdue`}</span> : null}
-        <button type="button" onClick={onRefresh}>Refresh counts</button>
+        <RefreshButton label="Refresh counts" busy={refreshing} onClick={onRefresh} />
         <button type="button" aria-pressed={showAllQueues} onClick={() => setShowAllQueues(value => !value)}>{showAllQueues ? "Only pending" : "Show all queues"}</button></div></header>
-    <div className="admin-attention-list">{items.map(item => <button key={item.key} type="button" onClick={() => onOpenWorkspace(item.workspace, item.panel)}>
-      <span>{item.label}</span><strong>{adminCountLabel(item.value)}</strong><small>{item.value == null ? "Unavailable" : "Open →"}</small>
+    <div className="admin-attention-list">{items.map(item => <button key={item.key} data-urgent={item.key === "urgent" && Boolean(item.value) || undefined} type="button" onClick={() => onOpenWorkspace(item.workspace, item.panel)}>
+      <span>{item.label}{item.key === "support" && Boolean(operations?.followUp?.unread) && <small className="admin-unread"> · {operations?.followUp.unread} unread</small>}</span><strong>{adminCountLabel(item.value)}</strong><small>{item.value == null ? "Unavailable" : "Open →"}</small>
     </button>)}</div>
-    {allClear ? <p className="admin-queues-clear" role="status">All queues are clear. Nothing is waiting for review.</p> : null}
+    {allClear && stalledFiles === 0 ? <p className="admin-queues-clear" role="status">All queues are clear.</p> : null}
   </section>;
 }
 
@@ -1816,7 +1930,7 @@ function ActivityTimeline({ operations }: { operations: AdminOperationsCenter | 
   );
 }
 
-function AccountOverview({ operations }: { operations: AdminOperationsCenter | null }) {
+function AccountOverview({ operations, onAccount }: { onAccount: OpenAccount; operations: AdminOperationsCenter | null }) {
   const [query, setQuery] = useState("");
   const accounts = (operations?.accounts || []).filter((item) => {
     const search = query.trim().toLowerCase();
@@ -1829,7 +1943,7 @@ function AccountOverview({ operations }: { operations: AdminOperationsCenter | n
       <header>
         <span className="eyebrow">Account directory</span>
         <h2>Dancers, guests, clubs & admins</h2>
-        <p>Search the latest production accounts, then use the full dancer and club records below for operational changes.</p>
+        <p>Search recent accounts or open a linked dancer or club. Use Search MyDancr for older accounts.</p>
       </header>
       <label className="admin-search">
         <span>Search accounts</span>
@@ -1838,7 +1952,7 @@ function AccountOverview({ operations }: { operations: AdminOperationsCenter | n
       <div className="account-table" role="table" aria-label="Recent accounts">
         {accounts.length ? accounts.map((item) => (
           <div role="row" key={asText(item.id)}>
-            <span role="cell"><strong>{asText(item.display_name) || relationLabel(item.dancer_profiles, "stage_name", "Unnamed account")}</strong><small>{asText(item.email) || "No email displayed"}</small></span>
+            <div role="cell"><strong>{asText(item.display_name) || relationLabel(item.dancer_profiles, "stage_name", "Unnamed account")}</strong><small>{asText(item.email) || "No email displayed"}</small><AdminAccountLink userId={asText(item.id)} role={asText(item.role)} onOpen={onAccount} /></div>
             <span role="cell">{labelize(asText(item.role) || "account")}</span>
             <span role="cell" className={`account-state ${asText(item.account_state)}`}>{labelize(asText(item.account_state) || "unknown")}</span>
             <span role="cell"><small>{formatDate(item.created_at)}</small></span>
@@ -2363,229 +2477,20 @@ function ImageModerationQueue({
   );
 }
 
-function AdminSupportInbox({
-  threads,
-  onThreadsChange,
-  accountId,
-  visible = true,
-}: {
-  threads: Array<Record<string, unknown>>;
-  onThreadsChange: (threads: Array<Record<string, unknown>>) => void;
-  accountId: string;
-  visible?: boolean;
-}) {
-  const messageContainer = useRef<HTMLDivElement>(null);
-  const visibleRef = useRef(visible);
-  useEffect(() => { visibleRef.current = visible; }, [visible]);
-  const [replyByThread, setReplyByThread] = useState<Record<string, string>>({});
-  const [statusByThread, setStatusByThread] = useState<Record<string, string>>({});
-  const pendingReplyAttempt = useRef<{ key: string; id?: string } | null>(null);
-  const [busyThreadId, setBusyThreadId] = useState("");
-  const [archiving, setArchiving] = useState(false);
-  const [refreshError, setRefreshError] = useState("");
-  const [isRefreshing, setIsRefreshing] = useState(false);
-  const [hasMore, setHasMore] = useState(threads.length === 100);
-  const pageRef = useRef(0);
-  const readAbortRef = useRef<AbortController | null>(null);
-  const threadsRef = useRef(threads);
-  const onThreadsChangeRef = useRef(onThreadsChange);
-  useEffect(() => { threadsRef.current = threads; onThreadsChangeRef.current = onThreadsChange; }, [threads, onThreadsChange]);
-  const mountedRef = useRef(false);
-  const actionSequenceRef = useRef(0);
-  const actionAbortRef = useRef<AbortController | null>(null);
-  const actionInFlightRef = useRef(false);
-
-  useEffect(() => {
-    mountedRef.current = true;
-    return () => {
-      mountedRef.current = false;
-      actionSequenceRef.current += 1;
-      actionAbortRef.current?.abort();
-      readAbortRef.current?.abort();
-      readAbortRef.current = null;
-      actionInFlightRef.current = false;
-    };
-  }, []);
-
-  async function refreshMessages(more = false) {
-    if (!visibleRef.current || readAbortRef.current || actionInFlightRef.current || document.visibilityState !== "visible") return;
-    const controller = new AbortController(); readAbortRef.current = controller;
-    const page = more ? pageRef.current + 1 : 0;
-    setIsRefreshing(true);
-    try {
-      const data = await requestAdminJson("/api/admin/support?page=" + page, { cache: "no-store", signal: controller.signal, fallbackMessage: "Unable to refresh messages." });
-      if (!mountedRef.current || controller.signal.aborted) return;
-      if (!Array.isArray(data.threads)) throw new Error("Messages could not be confirmed.");
-      const fresh = data.threads as Array<Record<string, unknown>>;
-      const ids = new Set(fresh.map(thread => String(thread.id)));
-      const retained = more ? threadsRef.current : threadsRef.current.slice(100);
-      const merged = more ? [...retained.filter(thread => !ids.has(String(thread.id))), ...fresh] : [...fresh, ...retained.filter(thread => !ids.has(String(thread.id)))];
-      onThreadsChangeRef.current(merged);
-      if (more || pageRef.current === 0) setHasMore(data.hasMore === true);
-      if (more) pageRef.current = page;
-      setRefreshError("");
-    } catch (error) {
-      if (mountedRef.current && !controller.signal.aborted) setRefreshError(error instanceof Error ? error.message : "Unable to refresh messages.");
-    } finally {
-      if (readAbortRef.current === controller) readAbortRef.current = null;
-      if (mountedRef.current && !controller.signal.aborted) setIsRefreshing(false);
-    }
-  }
-
-  useEffect(() => {
-    if (!visible) { setIsRefreshing(false); return; }
-    const load = () => void refreshMessages();
-    load();
-    const interval = window.setInterval(load, 60_000);
-    document.addEventListener("visibilitychange", load);
-    window.addEventListener(ADMIN_DATA_CHANGED, load);
-    return () => {
-      window.clearInterval(interval); document.removeEventListener("visibilitychange", load); window.removeEventListener(ADMIN_DATA_CHANGED, load);
-      readAbortRef.current?.abort(); readAbortRef.current = null;
-    };
-  }, [visible]);
-
-  function beginSupportAction() {
-    if (!mountedRef.current || actionInFlightRef.current) return null;
-    actionInFlightRef.current = true;
-    readAbortRef.current?.abort(); readAbortRef.current = null; setIsRefreshing(false);
-    const requestId = actionSequenceRef.current + 1;
-    actionSequenceRef.current = requestId;
-    actionAbortRef.current?.abort();
-    const controller = new AbortController();
-    actionAbortRef.current = controller;
-    return { controller, requestId };
-  }
-
-  function isCurrentSupportAction(request: { controller: AbortController; requestId: number }) {
-    return mountedRef.current && !request.controller.signal.aborted && request.requestId === actionSequenceRef.current;
-  }
-
-  function finishSupportAction(request: { controller: AbortController; requestId: number }) {
-    if (actionAbortRef.current === request.controller) actionAbortRef.current = null;
-    if (request.requestId === actionSequenceRef.current) actionInFlightRef.current = false;
-    if (mountedRef.current && request.requestId === actionSequenceRef.current) setBusyThreadId("");
-  }
-
-  async function reply(threadId: string) {
-    const message = (replyByThread[threadId] || "").trim();
-    if (!message) {
-      setStatusByThread((current) => ({ ...current, [threadId]: "Enter a reply first." }));
-      return;
-    }
-    const request = beginSupportAction();
-    if (!request) return;
-
-    setBusyThreadId(threadId);
-    setStatusByThread((current) => ({ ...current, [threadId]: "" }));
-    try {
-      const session = readAdminSession();
-      const key = JSON.stringify([session?.account?.id || session?.accessToken, threadId, message]);
-      if (pendingReplyAttempt.current?.key !== key) pendingReplyAttempt.current = { key, id: globalThis.crypto?.randomUUID?.() };
-      const data = await requestAdminJson("/api/admin/support", {
-        method: "POST",
-        signal: request.controller.signal,
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ threadId, message, requestId: pendingReplyAttempt.current?.id }),
-        fallbackMessage: "Unable to send reply.",
-      });
-      if (!isCurrentSupportAction(request)) return;
-      pendingReplyAttempt.current = null;
-      onThreadsChange([data.thread, ...threads.filter((thread) => String(thread.id) !== threadId)]);
-      setReplyByThread((current) => ({ ...current, [threadId]: "" }));
-      setStatusByThread((current) => ({ ...current, [threadId]: "Reply sent." }));
-    } catch (error) {
-      if (!isCurrentSupportAction(request)) return;
-      setStatusByThread((current) => ({
-        ...current,
-        [threadId]: error instanceof Error ? error.message : "Unable to send reply. Check your connection and try again.",
-      }));
-    } finally {
-      finishSupportAction(request);
-    }
-  }
-
-  function messageTime(value: unknown) {
-    const date = new Date(String(value || ""));
-    if (Number.isNaN(date.getTime())) return "";
-    return date.toLocaleString(undefined, {
-      month: "short", day: "numeric", hour: "numeric", minute: "2-digit",
-      ...(date.getFullYear() !== new Date().getFullYear() ? { year: "numeric" as const } : {}),
-    });
-  }
-
-  return (
-    <div className="support-inbox-list" ref={messageContainer}>
-      <SupportMessageReadTracker container={messageContainer} revision={threads} active={visible} accountId={accountId} />
-      <div className="support-inbox-toolbar">
-        <RefreshButton label="Refresh messages" busy={isRefreshing} disabled={Boolean(busyThreadId) || archiving} onClick={() => void refreshMessages()} />
-      <AdminInboxActions disabled={Boolean(busyThreadId) || archiving} items={threads.map(thread => ({ kind: "support", id: String(thread.id), version: String(thread.lastMessageAt || ""), title: String(thread.subject || "Support message") }))}
-        onStart={() => { actionInFlightRef.current = true; readAbortRef.current?.abort(); readAbortRef.current = null; setIsRefreshing(false); setArchiving(true); }}
-        onSettled={() => { actionInFlightRef.current = false; setArchiving(false); void refreshMessages(); }}
-        onComplete={archived => { const remaining = threadsRef.current.filter(thread => !archived.some(item => item.id === String(thread.id))); threadsRef.current = remaining; pageRef.current = 0; onThreadsChangeRef.current(remaining); }} />
-      </div>
-      {refreshError ? <p role="alert">{refreshError} Your current messages and draft replies are kept.</p> : null}
-      {!threads.length ? <p className="empty">{isRefreshing ? "Checking messages…" : refreshError ? "Messages are unavailable." : "No support messages yet."}</p> : null}
-      {[...threads].sort((a, b) => Number(b.status === "open") - Number(a.status === "open")).map((thread) => {
-        const threadId = String(thread.id || "");
-        const messages = asRecordArray(thread.messages);
-        const userLabel = String(thread.userName || thread.userEmail || thread.userRole || "User");
-        const accountRole = ({ venue: "Club", customer: "Guest", dancer: "Dancer" } as Record<string, string>)[String(thread.userRole)] || "Account";
-        const subject = String(thread.subject || "Support message");
-        const needsReply = thread.status === "open";
-        return (
-          <article className="support-inbox-thread" key={threadId} aria-label={`${userLabel}: ${subject}`}>
-            <header className="support-thread-heading">
-              <div><h3>{userLabel}</h3><p>{accountRole} · {subject}</p></div>
-              <span className={needsReply ? "support-thread-status needs-reply" : "support-thread-status"}>{needsReply ? "Needs reply" : thread.status === "closed" ? "Closed" : "Replied"}</span>
-            </header>
-            <div className="support-inbox-messages" role="log" aria-label={`Conversation with ${userLabel}`} aria-live="polite" aria-relevant="additions">
-              {messages.map((message) => {
-                const senderLabel = String(message.senderRole) === "admin" ? "MyDancr" : userLabel;
-                return (
-                <div data-support-message-id={String(message.senderRole) !== "admin" && !message.readAt ? String(message.id) : undefined} className={String(message.senderRole) === "admin" ? "support-inbox-message from-admin" : "support-inbox-message"} key={String(message.id)}>
-                  <div className="support-message-meta"><strong>{senderLabel}</strong><span>{messageTime(message.createdAt)}</span></div>
-                  <p>{String(message.body || "")}</p>
-                </div>
-                );
-              })}
-            </div>
-            <form className="support-reply-composer" onSubmit={event => { event.preventDefault(); void reply(threadId); }}>
-            <label className="support-reply-label">Your reply
-            <textarea
-              aria-label={`Reply to ${userLabel}`}
-              rows={4}
-              maxLength={4000}
-              value={replyByThread[threadId] || ""}
-              disabled={Boolean(busyThreadId) || archiving}
-              onChange={(event) => setReplyByThread((current) => ({ ...current, [threadId]: event.target.value }))}
-              placeholder="Type your reply here…"
-            />
-            </label>
-            <div className="support-reply-actions">
-              {statusByThread[threadId] ? <p role="status">{statusByThread[threadId]}</p> : null}
-              <button type="submit" aria-busy={busyThreadId === threadId} disabled={Boolean(busyThreadId) || archiving}>{busyThreadId === threadId ? "Sending…" : "Send reply"}</button>
-            </div>
-            </form>
-          </article>
-        );
-      })}
-      {hasMore ? <button type="button" disabled={isRefreshing || Boolean(busyThreadId) || archiving} onClick={() => void refreshMessages(true)}>Load more messages</button> : null}
-    </div>
-  );
-}
-
 function ReportManager({
-  active = true,
+  active = true, priority = "all",
   reports,
   onReportsChange,
 }: {
   active?: boolean;
+  priority?: string;
   reports: Array<Record<string, unknown>>;
   onReportsChange: (reports: Array<Record<string, unknown>>) => void;
 }) {
   const [notesById, setNotesById] = useState<Record<string, string>>({});
   const [statusById, setStatusById] = useState<Record<string, string>>({});
+  const [lastClosed, setLastClosed] = useState("");
+  const nextReport = useRef<HTMLButtonElement>(null);
   const [busyReportId, setBusyReportId] = useState("");
   const [profileLoadingId, setProfileLoadingId] = useState("");
   const [previewReport, setPreviewReport] = useState<Record<string, unknown> | null>(null);
@@ -2639,6 +2544,7 @@ function ReportManager({
     if (mountedRef.current && request.requestId === actionSequenceRef.current) setBusyReportId("");
   }
 
+  const matching = reports.filter(report => priority === "all" || (report.priority || "normal") === priority);
   if (!reports.length) return <p className="empty">No open reports.</p>;
 
   async function updateReport(reportId: string, action: "resolved" | "removed") {
@@ -2658,6 +2564,8 @@ function ReportManager({
         fallbackMessage: "Unable to update report.",
       });
       if (!isCurrentReportAction(request)) return;
+      setLastClosed(reportId);
+      window.requestAnimationFrame(() => nextReport.current?.focus());
       onReportsChange(reports.filter((report) => String(report.id) !== reportId));
     } catch (error) {
       if (!isCurrentReportAction(request)) return;
@@ -2709,15 +2617,21 @@ function ReportManager({
   return (
     <>
     <div className="report-list">
+      {lastClosed && matching.length > 0 && <button ref={nextReport} type="button" className="admin-continue" onClick={() => {
+        document.getElementById("report-" + matching[0].id)?.focus();
+        setLastClosed("");
+      }}>Next report →</button>}
+      {!matching.length && <p role="status">No reports at this priority.</p>}
       <p><Link href="/admin?alert=compliance_case">Open Safety & privacy operations</Link> to assign cases, record notices and follow-up, or restrict content while keeping the case open.</p>
-      {reports.map((report) => {
+      {matching.map((report) => {
         const reportId = String(report.id || "");
         const intake = asRecordObject(report.intake);
         const profileTarget = asRecordObject(report.profileTarget);
         const profileKind = asText(profileTarget.kind);
         const profileSlug = asText(profileTarget.slug);
         return (
-          <div className="report-row" key={reportId}>
+          <div className="report-row" key={reportId} id={"report-" + reportId} tabIndex={-1}>
+            {report.priority === "urgent" && <strong className="admin-priority">Urgent</strong>}
             <strong>{String(report.targetLabel || report.targetType || "Reported item")}</strong>
             <span className="report-reason"><b>Why it was reported</b>{String(report.reason || "Reason pending")}</span>
             {report.details ? <p><b>Reporter details</b>{String(report.details)}</p> : null}
@@ -2804,6 +2718,7 @@ function VenueSignupRequestQueue({
   const [statusByRequest, setStatusByRequest] = useState<Record<string, string>>({});
   const [archiving, setArchiving] = useState(false);
   const [busyRequestId, setBusyRequestId] = useState("");
+  const continueSetup = useRef<HTMLButtonElement>(null);
   const [approvedVenue, setApprovedVenue] = useState<{ id: string; name: string } | null>(null);
   const [issuedAccess, setIssuedAccess] = useState<{
     requestId: string;
@@ -2884,6 +2799,7 @@ function VenueSignupRequestQueue({
       onRequestsChange(requests.filter((item) => asText(item.id) !== requestId));
       if (decision === "approved" && data.venue?.id) {
         const venueId = asText(data.venue.id);
+        window.requestAnimationFrame(() => continueSetup.current?.focus());
         setApprovedVenue({ id: venueId, name: asText(data.venue.name) || asText(request.venueName) });
         const normalizedVenue = {
           ...data.venue,
@@ -2963,7 +2879,7 @@ function VenueSignupRequestQueue({
           <button className="secondary" type="button" onClick={() => setIssuedAccess(null)}>Done</button>
         </div>
       ) : null}
-      {approvedVenue && onContinueSetup ? <button data-dancr-action="primary" type="button" disabled={Boolean(busyRequestId) || archiving} onClick={() => onContinueSetup(approvedVenue.id)}>Continue {approvedVenue.name} setup →</button> : null}
+      {approvedVenue && onContinueSetup ? <button ref={continueSetup} data-dancr-action="primary" type="button" disabled={Boolean(busyRequestId) || archiving} onClick={() => onContinueSetup(approvedVenue.id)}>Continue {approvedVenue.name} setup →</button> : null}
       <div className="venue-request-list">
         {requests.map((request) => {
           const requestId = asText(request.id);
@@ -3041,7 +2957,7 @@ function VenueManager({
   onVenuesChange, onVenueDeleted,
   onClaimCodesChange,
   onOpenOperations,
-  requestedClubId = "", onClubChange, requestedDealTarget,
+  requestedClubId = "", onClubChange, requestedDealTarget, stage = "all", setStage, filterRevision, onApplications,
 }: {
   clubDeals: Array<Record<string, unknown>>;
   dealRequests: Array<Record<string, unknown>>;
@@ -3055,11 +2971,16 @@ function VenueManager({
   onClaimCodesChange: (claimCodes: Array<Record<string, unknown>>) => void;
   onOpenOperations: (venueId: string, section: AdminGuestSection) => void;
   requestedClubId?: string; onClubChange?: (id: string) => void;
+  stage?: ClubStage;
+  setStage: (stage: ClubStage) => void;
+  filterRevision: number;
+  onApplications: () => void;
   requestedDealTarget?: { id: string; venueId: string; revision: number } | null;
 }) {
   const [openedVenues, setOpenedVenues] = useState<Record<string, boolean>>({});
   const [commercialStates, setCommercialStates] = useState<Record<string, { dirty: boolean; busy: boolean }>>({});
   const [searchQuery, setSearchQuery] = useState("");
+  useEffect(() => { setSearchQuery(""); }, [filterRevision]);
   const [pageDrafts, setPageDrafts] = useState<Record<string, ClubPageDraft>>(() => Object.fromEntries(
     venues.flatMap(venue => { const id = asText(venue.id), draft = loadAdminFormDraft("club-page", id); return draft ? [[id, draft]] : []; }),
   ));
@@ -3093,12 +3014,16 @@ function VenueManager({
   useEffect(() => {
     if (!requestedClubId || !requestedVenueAvailable) return;
     setSearchQuery("");
+    const destination = venues.find(venue => venue.id === requestedClubId);
+    if (destination && stage !== "all" && clubStage(destination) !== stage) setStage("all");
     setOpenedVenues(current => ({ ...current, [requestedClubId]: true }));
     const frame = window.requestAnimationFrame(() => {
       const row = document.getElementById(`admin-club-${requestedClubId}`);
       if (row instanceof HTMLDetailsElement) { row.open = true; row.scrollIntoView({ block: "start", behavior: "smooth" }); }
     });
     return () => window.cancelAnimationFrame(frame);
+    // Only a new destination should override the operator's current filters.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [requestedClubId, requestedVenueAvailable]);
 
   useEffect(() => {
@@ -3133,10 +3058,12 @@ function VenueManager({
   }
 
   const normalizedSearch = searchQuery.trim().toLowerCase();
+  const matchingStage = stage === "all" ? venues : venues.filter(venue =>
+    clubStage(venue) === stage && (stage === "live" || stage === "hidden" || !venue.admin_archived_at));
   const visibleVenues = normalizedSearch
-    ? venues.filter((venue) => [venue.name, venue.city, venue.state, venue.address]
+    ? matchingStage.filter((venue) => [venue.name, venue.city, venue.state, venue.address]
       .some((value) => asText(value).toLowerCase().includes(normalizedSearch)))
-    : venues;
+    : matchingStage;
 
   function setVenueStatus(venueId: string, message: string) {
     setStatusByVenue((current) => ({ ...current, [venueId]: message }));
@@ -3421,7 +3348,14 @@ function VenueManager({
 
   return (
     <div className="venue-manager">
-      <p className="admin-info-note">Approve a submitted request to create its private workspace. MyDancr then builds the full club page and sends the exact page to the connected club manager. The manager can request changes or approve it to make it live.</p>
+      <div className="admin-club-filters">
+        <label className="admin-filter">Club status
+          <select value={stage} onChange={event => { setStage(event.target.value as ClubStage); onClubChange?.(""); }}>
+            {clubStages.map(([value, label]) => <option value={value} key={value}>{label}</option>)}
+          </select>
+        </label>
+        <button type="button" onClick={onApplications}>New applications →</button>
+      </div>
       <label className="venue-search">
         Find club
         <input
@@ -3465,7 +3399,7 @@ function VenueManager({
               : reviewStatus === "venue_approved"
                 ? "Club approved"
                 : reviewStatus === "published"
-                  ? requirements[4].complete ? "Live" : "Hidden · needs an active deal"
+                  ? (venue.has_active_club_deal ?? requirements[4].complete) ? "Live" : "Hidden · needs an active deal"
                   : "MyDancr draft";
           return (
             <details className="venue-admin-row" id={`admin-club-${venueId}`} key={venueId} onToggle={event => { if (event.target === event.currentTarget && event.currentTarget.open) { setOpenedVenues(current => current[venueId] ? current : { ...current, [venueId]: true }); onClubChange?.(venueId); } }}>
@@ -3473,6 +3407,7 @@ function VenueManager({
                 <span className="venue-admin-identity">
                   <strong>{asText(venue.name) || "Club"}</strong>
                   <small>{[asText(venue.city) || "City", asText(venue.state)].filter(Boolean).join(", ")}</small>
+                  <small className="admin-next-step">{clubNextStep(venue, requirements.find(item => !item.complete)?.label)} →</small>
                 </span>
                 <span className="venue-admin-summary-state">
                   <em className={reviewStatus === "published" || reviewStatus === "venue_approved" ? "connected" : isActive ? "active" : "inactive"}>
@@ -4388,10 +4323,12 @@ async function requestAdminDancerContentDeletion(
 
 function DancerDirectory({
   onActionConfirmed,
-  requestedDancerId = "",
+  requestedDancerId = "", rosterTarget, onProfileClose,
   requestedClubId = "", onClubChange,
 }: {
   onActionConfirmed: (message: string) => void;
+  onProfileClose?: () => void;
+  rosterTarget?: { mode: string } | null;
   requestedDancerId?: string;
   requestedClubId?: string; onClubChange?: (id: string) => void;
 }) {
@@ -4455,6 +4392,16 @@ function DancerDirectory({
     if (action.requestId === actionSequenceRef.current) actionInFlightRef.current = false;
     if (mountedRef.current && action.requestId === actionSequenceRef.current) setActionBusyKey("");
   }
+
+  function resetRoster(mode = "") {
+    setQuery(""); setDebouncedQuery(""); setCityFilter(""); setSourceFilter("all");
+    setStatusFilter(mode === "admin-corrections" ? "rejected" : "all");
+    setScheduleFilter(mode === "admin-working-now" ? "working_now" : "all");
+    setModerationFilter("all"); setVenueFilter(""); setSort("updated"); setPage(1);
+  }
+  useEffect(() => {
+    if (rosterTarget) { resetRoster(rosterTarget.mode); setSelectedId(""); setProfile(null); }
+  }, [rosterTarget]);
 
   useEffect(() => {
     if (requestedDancerId) void openProfile({ id: requestedDancerId });
@@ -4597,6 +4544,7 @@ function DancerDirectory({
 
   function closeProfile() {
     if (controlsBusy) return;
+    onProfileClose?.();
     setSelectedId("");
     setProfile(null);
     setStatus("");
@@ -4648,6 +4596,11 @@ function DancerDirectory({
 
   return (
     <div className="dancer-management">
+      <div className="admin-roster-shortcuts">
+        <button type="button" aria-pressed={statusFilter === "needs_action"} onClick={() => setStatusFilter(statusFilter === "needs_action" ? "all" : "needs_action")}>Needs action</button>
+        <button type="button" aria-pressed={scheduleFilter === "working_now"} onClick={() => setScheduleFilter(scheduleFilter === "working_now" ? "all" : "working_now")}>Working now</button>
+        <button type="button" onClick={() => { resetRoster(); onClubChange?.(""); }}>Clear filters</button>
+      </div>
       <div className="dancer-roster-summary">
         <span><strong>{roster?.total ?? 0}</strong><small>matching profiles</small></span>
         <span><strong>{roster?.items.filter((item) => item.schedule.state === "working_now").length ?? 0}</strong><small>working now on page</small></span>
@@ -4657,12 +4610,15 @@ function DancerDirectory({
         <label className="dancer-roster-search"><span>Search</span><input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Stage name, city, email, or slug" /></label>
         <RosterSelect label="Profile state" value={statusFilter} onChange={setStatusFilter} options={[["all", "All profiles"], ["needs_action", "Needs action"], ["draft", "Draft"], ["pending_review", "Pending"], ["approved", "Live"], ["rejected", "Rejected"], ["disabled", "Disabled / archived"]]} />
         <RosterSelect label="Schedule" value={scheduleFilter} onChange={setScheduleFilter} options={[["all", "Any schedule"], ["working_now", "Working now"], ["upcoming", "Upcoming"], ["no_schedule", "No schedule"]]} />
+        <details className="admin-secondary" style={{ gridColumn: "1 / -1" }}><summary>More filters &amp; sorting{moderationFilter !== "all" || sourceFilter !== "all" || cityFilter || venueFilter || sort !== "updated" ? " · Applied" : ""}</summary>
+        <div className="dancer-roster-filters">
         <RosterSelect label="Moderation" value={moderationFilter} onChange={setModerationFilter} options={[["all", "Any moderation"], ["pending", "Pending review"], ["clear", "No pending review"]]} />
         <RosterSelect label="Source" value={sourceFilter} onChange={setSourceFilter} options={[["all", "Demo and standard"], ["demo", "Demo assignments"], ["standard", "Standard profiles"]]} />
         <RosterSelect label="City" value={cityFilter} onChange={setCityFilter} options={[["", "All cities"], ...(roster?.filters.cities || []).map((city) => [city, city] as [string, string])]} />
         <RosterSelect label="Club" value={venueFilter} onChange={value => { setVenueFilter(value); onClubChange?.(value); }} options={[["", "All clubs"], ...(roster?.filters.venues || []).map((venue) => [venue.id, `${venue.name} · ${venue.city}`] as [string, string])]} />
         <RosterSelect label="Sort" value={sort} onChange={setSort} options={[["updated", "Recently active"], ["created", "Newest profiles"], ["name", "Stage name"], ["status", "Profile state"]]} />
-        <button className="secondary-action dancer-roster-clear" type="button" onClick={() => { setQuery(""); setStatusFilter("all"); setScheduleFilter("all"); setModerationFilter("all"); setSourceFilter("all"); setCityFilter(""); setVenueFilter(""); setSort("updated"); }}>Clear filters</button>
+        </div>
+        </details>
       </div>
       {status ? <p className="dancer-roster-status" role={status.startsWith("Unable") ? "alert" : "status"}>{status}</p> : null}
       {isLoadingRoster ? <p className="empty">Loading dancer roster…</p> : null}

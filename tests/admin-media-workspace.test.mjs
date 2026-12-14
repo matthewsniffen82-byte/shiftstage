@@ -138,6 +138,7 @@ function renderReview(kind,claimed,stage='staff'){
   const exports={};
   vm.runInNewContext(compile('app/admin/AdminMediaWorkbench.tsx'),{exports,URLSearchParams,Date,require(name){
     if(name==='react')return {...React,useState(initial){const slot=index++;return [({0:stage,6:{counts:page.counts},7:{id:'dancer:'+id(10),stageName:'Test dancer'},8:page})[slot]??initial,()=>{}];}};
+    if(name==='../components/RefreshButton')return {default:()=>null};
     if(name==='../components/StableVideo')return stableVideo;
     if(name==='react/jsx-runtime')return require(name);
     if(name==='./admin-session')return {requestAdminJson:()=>{throw new Error('No network during component render');}};

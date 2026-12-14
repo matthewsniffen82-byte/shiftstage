@@ -7,7 +7,7 @@ const [adminDashboard, moderationRoute] = await Promise.all([
   readFile(new URL("../app/api/admin/image-moderation/route.ts", import.meta.url), "utf8"),
 ]);
 
-const moderationQueue = adminDashboard.match(/function ImageModerationQueue\([\s\S]*?function AdminSupportInbox/)?.[0] || "";
+const moderationQueue = adminDashboard.match(/function ImageModerationQueue\([\s\S]*?function ReportManager/)?.[0] || "";
 
 test("image moderation uses the refresh-aware role-isolated admin boundary", () => {
   assert.equal((moderationRoute.match(/const \{ client, session, user \} = await createRequestSupabaseContext\(request\)/g) || []).length, 2);

@@ -2,9 +2,21 @@
 
 The six owner sections remain Home, Approvals, People, Clubs, Billing and Tools.
 
-Home starts with exact counts for media ready for final review, media waiting over 24 hours, file preparation stalled for over 30 minutes, and unpublished club pages. Detailed operations, analytics and activity are available below. Home counts refresh every minute and after successful actions.
+Home puts urgent reports and outstanding reviews, messages and club requests first. Each urgent report is counted once. Overdue work is a subset of pending work. Hidden clubs and clubs awaiting a manager decision are excluded from setup. Pages with edits requested appear in the changes queue. A failed count is shown as unavailable.
 
-The selected club carries into dancer management, media approval, guest and ride operations, the opened club account (including table QR codes and embeds), tap sticker inventory and the billing roster. Club and workspace selections are remembered per signed-in account in session storage. Opened workspaces retain their controls and scroll positions. Global search locates dancers, clubs, account emails and table labels without exposing table access tokens.
+**Waiting on others** links to pages awaiting club approval, rejected dancer profiles and answered conversations. **Live overview** shows clubs with public eligibility, current check-ins, new accounts over the last 24 hours and linked active club subscriptions. Detailed activity and system information are collapsed below. Operational counts refresh every minute and after successful actions. Billing has its own refresh control.
+
+Home shortcuts open the corresponding lists across clubs. The club selector applies within individual workspaces. The selected club and workspace are remembered per signed-in account in session storage. Opened workspaces retain their controls and scroll positions. Press / outside a form or dialog to focus Search MyDancr. Owners can open a dancer or club from account search and support conversations. An account with several linked profiles offers a choice.
+
+**Clubs** groups new applications under Requests. Filter Club accounts by setup required, changes requested, waiting for club approval, live or hidden. After approving an application, select Continue setup to open the new club’s checklist.
+
+**Messages** separates conversations needing a reply, waiting for the other person, and closed threads. The unread badge counts messages. The open count counts conversations. Reply drafts stay with their conversation when you change the filter.
+
+## Billing
+
+The read-only roster displays subscription status, a simple recurring plan rate where available, the latest invoice status and the billing period. Club publication is independent of subscription status. The server uses the existing Stripe secret and links subscriptions by venue_id or venueId metadata, or an existing Stripe customer mapping in club_finance_accounts. Dancer subscriptions, ambiguous matches and deleted venues are excluded.
+
+A missing connection, an unsuccessful request and a missing subscription have distinct states. A scan is limited to 1,000 provider subscriptions. A partial scan suppresses the active subscription total. Confirmed results can be reused in the same signed-in dashboard for five minutes. Use Refresh billing for a fresh read. No payment or subscription changes are made here.
 
 ## Staff access
 
@@ -16,7 +28,7 @@ Existing admins retain Owner permissions. Owners can change another active admin
 | Content reviewer | Media review, claims, decisions and history |
 | Safety & privacy | Safety/privacy cases, restriction actions, external intake and read-only coverage information; no billing, staff access, contracts or retention-policy adoption |
 | Support | Support inbox, replies and account search |
-| Billing | Club subscription roster; payment data still requires the existing billing integration |
+| Billing | Club subscription roster and read-only linked billing information |
 
 Permissions are checked against the database on every request. Scoped staff cannot use legacy admin RLS policies or owner helper functions to bypass the API. Self-demotion is disabled, preserving an owner able to manage access. Successful staff changes are recorded in the admin audit log.
 
@@ -24,13 +36,9 @@ Permissions are checked against the database on every request. Scoped staff cann
 
 Uploads remain private through file preparation, club review and MyDancr final approval. AI moderation is not used. Final media approval continues to honor profile publication and onboarding eligibility.
 
-Approvals separates media into Ready for MyDancr, Waiting on club, File preparation and Decision history. Filter by selected club, dancer or club name, photo/video and waiting age. Totals are exact database counts. Thirty-item pages load continuously with a stable cursor; approving items does not shift the next page or skip uploads.
+Open Review media for submitted batches and individual uploads. Review each submitted item before submitting the batch. Next review becomes available after a confirmed decision when another item is available. The Photos and Videos shortcuts filter individual uploads. Choose Photos & videos to include dancer batches. Decision history is available from the same workspace.
 
-Selecting a ready upload claims it for that reviewer. Claims last ten minutes and renew every minute while the review is visible. Leaving the item releases the claim; abandoned claims expire. The database prevents another reviewer from committing a competing decision and rejects outdated upload versions. A failed decision leaves the current item in view.
-
-The detail panel shows a full preview, video controls, caption where present, club reviewer/time/notes, and the club and MyDancr decision history. Choose a rejection reason and optionally add a note. Approval or rejection advances only after the server confirms the matching decision. Use Alt+A to approve, Alt+R to focus rejection reasons, and Alt+N for the next item outside text fields. Unsaved notes are retained when switching workspaces; changing the selected item prompts before discarding notes.
-
-Queue totals refresh every 30 seconds without replacing the selected upload, notes or loaded list. Refresh queue explicitly retrieves the latest ordered items. Guest operation refreshes also retain the last visible rows while data loads. Hidden tabs do not claim review items.
+Media waiting over 24 hours opens the age-filtered queue. File preparation stalled opens a read-only list of files with no progress for over 30 minutes. It shows the last update and file reference without exposing a preview or approval control.
 
 The audit ledger records club and MyDancr decisions, reviewer identity and label, notes, timestamps and the reviewed version. Existing recorded decisions are included; decisions not recorded by older software cannot be reconstructed.
 

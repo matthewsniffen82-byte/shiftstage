@@ -3,11 +3,11 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 
 const [adminDashboard, supportRoute] = await Promise.all([
-  readFile(new URL("../app/admin/AdminClient.tsx", import.meta.url), "utf8"),
+  readFile(new URL("../app/admin/AdminSupportInbox.tsx", import.meta.url), "utf8"),
   readFile(new URL("../app/api/admin/support/route.ts", import.meta.url), "utf8"),
 ]);
 
-const supportInbox = adminDashboard.match(/function AdminSupportInbox\([\s\S]*?function ReportManager/)?.[0] || "";
+const supportInbox = adminDashboard;
 
 test("admin support uses the refresh-aware role-isolated admin boundary", () => {
   assert.equal((supportRoute.match(/const \{ client, session, user \} = await createRequestSupabaseContext\(request\)/g) || []).length, 2);

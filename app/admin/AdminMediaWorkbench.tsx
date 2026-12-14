@@ -1,5 +1,6 @@
 "use client";
 
+import RefreshButton from "../components/RefreshButton";
 import StableVideo from "../components/StableVideo";
 import MediaBatchReview from "../components/MediaBatchReview";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -17,10 +18,10 @@ function mediaLabel(item: MediaReviewItem) {
   return "Photo";
 }
 
-export default function AdminMediaWorkbench({ venueId = "", userId, active = true, initialHours = "0", onSaved }: {
-  venueId?: string; userId: string; active?: boolean; initialHours?: string; onSaved: (message: string) => void;
+export default function AdminMediaWorkbench({ venueId = "", userId, active = true, initialHours = "0", initialKind = "all", onSaved }: {
+  venueId?: string; userId: string; active?: boolean; initialHours?: string; initialKind?: string; onSaved: (message: string) => void;
 }) {
-  const [stage, setStage] = useState("staff"), [kind, setKind] = useState("all"), [search, setSearch] = useState("");
+  const [stage, setStage] = useState("staff"), [kind, setKind] = useState(initialKind), [search, setSearch] = useState("");
   const [q, setQ] = useState(""), [hours, setHours] = useState(initialHours), [offset, setOffset] = useState(0);
   const [dancers, setDancers] = useState<MediaReviewDancersPage | null>(null);
   const [selected, setSelected] = useState<Pick<MediaReviewDancer, "id" | "stageName"> | null>(null);
@@ -110,13 +111,13 @@ export default function AdminMediaWorkbench({ venueId = "", userId, active = tru
   }
 
   if (!active) return null;
-  const onlyBatches = stage === "staff" && !selected && batchCount > 0 && dancers?.total === 0;
-  const readyCount = dancers && (stage === "staff" && hours !== "0" ? dancers.total : dancers.counts.staff) + batchCount;
+  const onlyBatches = stage === "staff" && kind === "all" && !selected && batchCount > 0 && dancers?.total === 0;
+  const readyCount = dancers && (stage === "staff" && (hours !== "0" || kind !== "all") ? dancers.total : dancers.counts.staff) + (kind === "all" ? batchCount : 0);
   return <>
-    {stage === "staff" && <MediaBatchReview role="admin" active={active} venueId={venueId} waitingHours={hours} onSubmitted={onSaved} onCountChange={setBatchCount} />}
+    {stage === "staff" && kind === "all" && <MediaBatchReview role="admin" active={active} venueId={venueId} waitingHours={hours} onSubmitted={onSaved} onCountChange={setBatchCount} />}
     <section className="admin-media-workbench admin-media-grid-workbench" aria-label="Media approvals" aria-busy={loading || Boolean(busy)}>
     <header><h2 ref={heading} tabIndex={-1}>{selected ? `${selected.stageName} · Media approvals` : "Media approvals"}</h2>
-      <button type="button" disabled={locked || loading} onClick={() => void load()}>Refresh</button></header>
+      <RefreshButton label="Refresh media reviews" busy={loading} disabled={locked} onClick={() => void load()} /></header>
     <div className="admin-media-stages">{[["staff", "Ready for MyDancr"], ["history", "Decision history"]].map(([value, label]) =>
       <button type="button" key={value} disabled={locked} aria-pressed={stage === value} onClick={() => changeFilter(() => setStage(value))}>{label}{value === "staff" && readyCount != null ? ` · ${readyCount}` : ""}</button>)}</div>
     <div className="admin-media-filters"><label className="admin-media-search">Find dancer or club<input type="search" value={search} disabled={locked} onChange={event => changeFilter(() => setSearch(event.target.value))} /></label>
@@ -126,7 +127,13 @@ export default function AdminMediaWorkbench({ venueId = "", userId, active = tru
       {selected ? <button className="admin-media-back" type="button" disabled={Boolean(busy)} onClick={() => choose(null)}>← All dancers</button> : null}
       {!onlyBatches && <p role="status">{selected ? page ? `${page.total} uploads · ${page.items.length} loaded` : "Loading uploads…" : dancers ? `${dancers.dancerCount} dancers · ${dancers.total} uploads` : "Loading dancers…"}</p>}
     </div>
-    {message ? <p role="status">{message}</p> : null}{error ? <p role="alert">{error}</p> : null}
+    {kind !== "all" && stage === "staff" && <p>Showing individual uploads. Choose Photos & videos to include dancer submissions.</p>}
+    {message ? <p role="status">{message}</p> : null}
+    {message && !error && !loading && !busy && stage === "staff" && (selected ? page?.items.length : dancers?.dancers.length) ?
+      <button type="button" className="admin-continue" onClick={event => {
+        if (selected) event.currentTarget.closest("section")?.querySelector<HTMLElement>(".admin-media-review-grid article")?.focus();
+        else if (dancers?.dancers[0]) choose(dancers.dancers[0]);
+      }}>Next review →</button> : null}{error ? <p role="alert">{error}</p> : null}
     {!loading && !(selected ? page?.items.length : dancers?.dancers.length) && !onlyBatches && !error ? <p>No media in this view.</p> : null}
     {!selected ? <div className="admin-media-dancer-grid">{dancers?.dancers.map(dancer => <button type="button" className="admin-media-dancer-card" key={dancer.id}
       disabled={loading || Boolean(busy)} aria-label={`Review ${dancer.count} uploads from ${dancer.stageName}`} onClick={() => choose(dancer)}>
@@ -136,7 +143,7 @@ export default function AdminMediaWorkbench({ venueId = "", userId, active = tru
     </button>)}</div> : <div className="admin-media-review-grid">{page?.items.map(item => {
       const foreignClaim = Boolean(item.claimed_by && item.claimed_by !== userId);
       const disabled = Boolean(busy || loading || foreignClaim);
-      return <article key={item.queue_key}>
+      return <article key={item.queue_key} tabIndex={-1}>
         <h3>{mediaLabel(item)}</h3>
         <div className="admin-media-preview">{item.previewUrl ? item.kind === "video"
           ? <StableVideo src={item.previewUrl} poster={item.posterUrl || undefined} controls playsInline preload="metadata" aria-label={`${item.dancer_name} video for review`} />

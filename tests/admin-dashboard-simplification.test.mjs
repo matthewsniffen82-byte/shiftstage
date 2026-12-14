@@ -21,7 +21,7 @@ function component(name, globals) {
   return exports[name];
 }
 const operations = (overrides = {}) => ({
-  attention: { mediaBatches: 0, photos: 0, videos: 0, reports: 0, dmca: 0, support: 0, venues: 0, clubRequests: 0, dealRequests: 0, clubPageChanges: 0, overdue: 0 },
+  attention: { urgent: 0, mediaBatches: 0, photos: 0, videos: 0, reports: 0, dmca: 0, support: 0, venues: 0, clubRequests: 0, dealRequests: 0, clubPageChanges: 0, overdue: 0 },
   warnings: [], live: { checkedInDancers: [], missedCheckIns: [] },
   analytics: { totalAccounts: 0, activeDancers: 0, newAccounts7d: 0, profileViews7d: 0, profileViews30d: 0, directionRequests7d: 0, newFollows7d: 0, publishedVideos30d: 0 },
   ...overrides,

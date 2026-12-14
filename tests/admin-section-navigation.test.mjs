@@ -110,7 +110,8 @@ test('existing queue links select their destination category, including legacy c
   const state={},exports={};
   vm.runInNewContext(ts.transpileModule(fn.getText(ast)+'\nexport {openWorkspace};',{compilerOptions}).outputText,{
     exports,adminSectionForPanel:navigation.adminSectionForPanel,workspace:'home',access:{userId:'admin'},scrollPositions:{current:{}},
-    setReviewSection:v=>state.review=v,setClubSection:v=>state.club=v,setToolSection:v=>state.tool=v,
+    setReportFilter:v=>state.priority=v,setInboxTarget:v=>state.inbox=v,setReviewSection:v=>state.review=v,setClubSection:v=>state.club=v,setToolSection:v=>state.tool=v,
+    setClubFilter:v=>state.stage=v,setClubFilterRevision:()=>{},setRequestedDancerId:()=>{},setRosterTarget:v=>state.roster=v,
     setRequestedClubId:v=>state.scope=v,setMediaQueue:update=>state.media=update(state.media || {revision:0,hours:'0'}),
     setRequestedPanel:v=>state.panel=v,setWorkspace:v=>state.workspace=v,loadWorkspaceData:async v=>{state.loaded=v;},
     sessionStorage:{setItem(){}},window:{scrollY:0,requestAnimationFrame(){}},
@@ -125,15 +126,26 @@ test('existing queue links select their destination category, including legacy c
     assert.equal(state[workspace==='approvals'?'review':workspace==='clubs'?'club':'tool'],section);
   }
   exports.openWorkspace('approvals','admin-club-requests');assert.equal(state.workspace,'clubs');assert.equal(state.club,'requests');
+  exports.openWorkspace('approvals','admin-urgent-reports');
+  assert.equal(state.priority, 'urgent'); assert.equal(state.review,'reports');
+  exports.openWorkspace('more','admin-answered');
+  assert.equal(state.inbox.status,'answered'); assert.equal(state.tool,'support');
+  for(const [target,stage] of [['admin-setup-required','setup'],['admin-waiting-clubs','waiting'],['admin-live-clubs','live']]){
+    exports.openWorkspace('clubs',target);
+    assert.equal(state.stage,stage); assert.equal(state.club,'directory'); assert.equal(state.panel,'admin-club-accounts');
+  }
+  exports.openWorkspace('people','admin-corrections');assert.equal(state.roster.mode,'admin-corrections');
+  exports.openWorkspace('approvals','admin-stalled-media');assert.equal(state.media.stalled,true);
   state.scope='previous-club';
   exports.openWorkspace('approvals','admin-overdue-media');
-  assert.equal(state.scope,'');assert.equal(state.media.hours,'24');assert.equal(state.panel,'admin-media-workbench');
+  assert.equal(state.scope,'');assert.equal(state.media.hours,'24');assert.equal(state.media.stalled,false);assert.equal(state.panel,'admin-media-workbench');
   const revision=state.media.revision;
   exports.openWorkspace('approvals','admin-overdue-media');assert.ok(state.media.revision>revision);
   exports.openWorkspace('approvals','admin-media-workbench');assert.equal(state.media.hours,'0');
   for (const panel of ['admin-review-queue','admin-dancer-approvals','admin-photo-review','admin-tv-review']) {
     exports.openWorkspace('approvals',panel);
     assert.equal(state.panel,'admin-media-workbench');
+    assert.equal(state.media.kind, panel==='admin-photo-review'?'photo':panel==='admin-tv-review'?'video':'all');
   }
 });
 
@@ -173,7 +185,7 @@ test('Home hides confirmed empty media delays but keeps loading, failures and ac
   const buttons=nodes(render({...empty,stalled:2})).filter(n=>n.type==='button');
   assert.equal(buttons.length,1);
   assert.equal(nodes(buttons[0]).find(n=>n.type==='strong').props.children,2);
-  buttons[0].props.onClick();assert.deepEqual(opened,[['approvals','admin-media-workbench']]);
+  buttons[0].props.onClick();assert.deepEqual(opened,[['approvals','admin-stalled-media']]);
   const overdue=nodes(render({...empty,overdue:3})).find(n=>n.type==='button');
   overdue.props.onClick();assert.deepEqual(opened.at(-1),['approvals','admin-overdue-media']);
 });

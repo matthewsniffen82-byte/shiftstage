@@ -4,7 +4,7 @@ import test from 'node:test';
 import vm from 'node:vm';
 import ts from 'typescript';
 
-const source = readFileSync('app/admin/AdminClient.tsx', 'utf8');
+const source = readFileSync('app/admin/AdminSupportInbox.tsx', 'utf8');
 const ast = ts.createSourceFile('client.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
 const compile = text => ts.transpileModule(text, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX } }).outputText;
 const inbox = ast.statements.find(node => ts.isFunctionDeclaration(node) && node.name?.text === 'AdminSupportInbox');
@@ -15,6 +15,8 @@ const settle = () => new Promise(resolve => setImmediate(resolve));
 function mount(initial = Array.from({ length: 12 }, (_, i) => thread(i))) {
   const slots = [], effects = [], pending = [], listeners = new Map(); let cursor = 0, tree, interval;
   const hooks = {
+    useMemo(fn) { return fn(); },
+    useCallback(fn, deps) { const i = cursor++, old = slots[i]; if (!old || deps.some((value, index) => value !== old.deps[index])) slots[i] = { fn, deps }; return slots[i].fn; },
     useState(value) { const i = cursor++; if (!(i in slots)) slots[i] = value; return [slots[i], next => { slots[i] = typeof next === 'function' ? next(slots[i]) : next; }]; },
     useRef(value) { const i = cursor++; return slots[i] ||= { current: value }; },
     useEffect(effect, deps) { const i = cursor++, old = slots[i]; if (!old || deps.some((value, index) => value !== old.deps[index])) { old?.cleanup?.(); slots[i] = { deps }; effects.push(() => { slots[i].cleanup = effect(); }); } },
@@ -23,7 +25,7 @@ function mount(initial = Array.from({ length: 12 }, (_, i) => thread(i))) {
   const window = { setInterval(fn) { interval = fn; return 1; }, clearInterval() { interval = null; }, addEventListener: (event,fn) => listeners.set(event,fn), removeEventListener: event => listeners.delete(event) };
   const props = { threads: initial, onThreadsChange(value) { props.threads = value; } };
   const exports = {}, jsx = (type, props, key) => ({ type, props, key });
-  vm.runInNewContext(compile(inbox.getText(ast) + '\nexport {AdminSupportInbox};'), {
+  vm.runInNewContext(compile(inbox.getText(ast).replace('export default ', '') + '\nexport {AdminSupportInbox};'), {
     exports, RefreshButton: "RefreshButton", SupportMessageReadTracker: "ReadTracker", AdminInboxActions: "ArchiveControls", ADMIN_DATA_CHANGED: "changed", ...hooks, document, window, AbortController, Error, Set,
     requestAdminJson: (url, options) => new Promise((resolve, reject) => pending.push({ url, options, resolve, reject })),
     asRecordArray: value => Array.isArray(value) ? value : [], formatDate: () => '', readAdminSession: () => ({ account: { id: 'admin' } }),
@@ -98,6 +100,22 @@ test('an inbox hidden by Quick Help or the shared panel pauses reads and retains
   f.props.visible = true; f.render(); assert.equal(f.pending.length, 3);
   await f.complete(2);
   assert.ok(f.all().some(node => node.type === 'textarea' && node.props.value === 'Keep this reply')); f.close();
+});
+
+test('conversation filters request matching pages and retain drafts while moving between queues', async () => {
+  const initial = [thread(1), {...thread(2), status:'answered'}];
+  const f = mount(initial); await f.complete(0);
+  const select = value => { f.all().find(node => node.type === 'select').props.onChange({target:{value}}); f.render(); };
+  f.all().find(node => node.type==='textarea').props.onChange({target:{value:'Return to this draft'}});
+  select('answered');
+  assert.match(f.pending[1].url,/page=0&status=answered/);
+  await f.complete(1,[initial[1]]);
+  assert.equal(f.all().filter(node=>node.type==='article').length,1);
+  select('open');
+  assert.match(f.pending[2].url,/page=0&status=open/);
+  await f.complete(2,[initial[0]]);
+  assert.ok(f.all().some(node=>node.type==='textarea' && node.props.value==='Return to this draft'));
+  f.close();
 });
 
 test('older message pages are reachable without duplicates or resetting drafts', async () => {

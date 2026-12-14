@@ -24,7 +24,8 @@ export async function GET(request: Request) {
       count("staff_media", db.rpc("get_admin_media_dancers", { p_actor: user.id, p_stage: "staff", p_kind: "all",
         p_venue_id: null, p_search: "", p_hours: 24, p_offset: 0, p_counts_only: true })),
       count("stalled", db.from("admin_media_workspace").select("id", { count: "exact", head: true }).eq("stage", "processing").lt("updated_at", stalled)),
-      count("setups", db.from("venues").select("id", { count: "exact", head: true }).is("admin_deleted_at", null).neq("page_review_status", "published")),
+      count("setups", db.from("venues").select("id", { count: "exact", head: true }).is("admin_deleted_at", null).is("admin_archived_at", null)
+        .eq("is_active", false).is("published_at", null).in("page_review_status", ["admin_draft", "venue_approved"])),
     ]);
     for (const result of results) if (result.error) throw result.error;
     const [readyBatches, overdueBatches, standalone, processing, setup] = results;

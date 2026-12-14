@@ -85,8 +85,8 @@ test("the top-level admin shell cancels stale loads and serializes authenticatio
   assert.match(shell, /function invalidateAdminDataRequests\(\)/);
   assert.match(shell, /function cancelWorkspaceLoad\(\)/);
   assert.match(shell, /if \(!mountedRef\.current \|\| authActionInFlightRef\.current\) return null;/);
-  // Workspace authorization and support startup are cancellable too.
-  assert.equal((shell.match(/signal: controller\.signal/g) || []).length, 5);
+  // Workspace authorization, support startup and the separate billing read are cancellable too.
+  assert.equal((shell.match(/signal: controller\.signal/g) || []).length, 6);
   assert.equal((shell.match(/signal: action\.controller\.signal/g) || []).length, 2);
   assert.match(shell, /workspaceLoadRef\.current === request/);
   assert.match(shell, /generation === dataGenerationRef\.current/);

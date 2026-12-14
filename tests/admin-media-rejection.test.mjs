@@ -77,7 +77,7 @@ test('non-dancer image rejections retain their existing storage cleanup',async()
 });
 
 test('individual admin photo and video review screens do not prompt for rejection reasons',()=>{
-  const photo=readFileSync('app/admin/AdminClient.tsx','utf8').split('function ImageModerationQueue(')[1].split('function AdminSupportInbox')[0];
+  const photo=readFileSync('app/admin/AdminClient.tsx','utf8').split('function ImageModerationQueue(')[1].split('function ReportManager')[0];
   const video=readFileSync('app/admin/AdminTvPanel.tsx','utf8');
   for(const source of [photo,video]){
     assert.doesNotMatch(source,/<textarea|Enter a rejection reason|Reviewer notes|Required when rejecting/);

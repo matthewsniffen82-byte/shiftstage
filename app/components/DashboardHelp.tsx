@@ -68,7 +68,7 @@ export function DancerStudioHelp() {
 }
 
 export default function DashboardHelp({ role, context: fallbackContext = "support-only", accountId, renderMessages, onOpenChange }: {
-  role: HelpRole; context?: HelpContext; accountId?: string | null; renderMessages?: (active: boolean) => ReactNode; onOpenChange?: (opened: boolean) => void;
+  role: HelpRole; context?: HelpContext; accountId?: string | null; renderMessages?: (active: boolean, close: () => void) => ReactNode; onOpenChange?: (opened: boolean) => void;
 }) {
   const areaContext = useDashboardHelpContext(fallbackContext);
   const context = fallbackContext === "account-paused" || fallbackContext === "venue-approval" ? fallbackContext : areaContext;
@@ -135,7 +135,7 @@ export default function DashboardHelp({ role, context: fallbackContext = "suppor
 }
 
 function HelpDialog({ role, context, accountId, initialView, openRevision, renderMessages, onClose }: {
-  role: HelpRole; context: HelpContext; accountId: string; initialView: HelpView; openRevision: number; renderMessages?: (active: boolean) => ReactNode; onClose: () => void;
+  role: HelpRole; context: HelpContext; accountId: string; initialView: HelpView; openRevision: number; renderMessages?: (active: boolean, close: () => void) => ReactNode; onClose: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const log = useRef<HTMLDivElement>(null);
@@ -254,7 +254,7 @@ function HelpDialog({ role, context, accountId, initialView, openRevision, rende
     </section>
     <section className={styles.messagesPane} data-dashboard-messages="" hidden={mode !== "messages"} aria-label="Messages">
       {messagesOpened && (renderMessages
-        ? <div className={styles.adminMessages}>{renderMessages(mode === "messages")}</div>
+        ? <div className={styles.adminMessages}>{renderMessages(mode === "messages", onClose)}</div>
         : <DashboardHelpMessages subject={draft.text ? draft.subject : subject} role={role} accountId={accountId} draft={draft.text} onDraftChange={editDraft} draftRevision={draftRevision} active={mode === "messages"} />)}
     </section>
   </dialog>;

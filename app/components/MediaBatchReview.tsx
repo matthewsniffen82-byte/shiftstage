@@ -198,6 +198,10 @@ export default function MediaBatchReview(props: Props) {
     {role === "admin" && batch?.profileApprovedByClub && <p><strong>Profile approved by club</strong></p>}
     {batch && <p>{profileReview ? "Approve or reject each item before approving the dancer." : <>Approve or reject each item, then tap <strong>{submitLabel}</strong>.</>}</p>}
     {message && <p role="status">{message}</p>}{error && <p role="alert">{error}</p>}
+    {role === "admin" && message && !selected && !loading && !busy && !error && batches.length > 0 &&
+      <button type="button" className="admin-continue" onClick={() => {
+        lastOpened.current = batches[0].id; setMessage(""); setSelected(batches[0].id); setOffset(0);
+      }}>Next review · {batches[0].stage_name} →</button>}
     {!selected && !loading && !batches.length && !error && <p>No submitted media waiting for review.</p>}
     {!selected && !(role === "venue" && dancerId) && <div className="media-batch-grid venue-dancer-grid" aria-label="Dancer media submissions">{batches.map(row => {
       const date = new Date(row.created_at).toLocaleDateString();
