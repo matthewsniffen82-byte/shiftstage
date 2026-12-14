@@ -6,15 +6,16 @@ import { useVisibleAutoRefresh } from "../components/useVisibleAutoRefresh";
 import { DancerRequestDialog } from "./DancerRequestDialog";
 import { requestDashboardJson } from "./dashboard-session";
 
-export function DancerRequestAttention({ mediaActions, onCount }: {
+export function DancerRequestAttention({ mediaActions, onCount, refreshKey = 0 }: {
   mediaActions?: ReactNode;
   onCount?: (count: number) => void;
+  refreshKey?: number;
 } = {}) {
   const [summary, setSummary] = useState<DancerPendingRequestSummary | null>(null);
   const [unavailable, setUnavailable] = useState(false);
   const [retry, setRetry] = useState(0);
   const [requestWindow, setRequestWindow] = useState<DancerRequestWindow | null>(null);
-  useVisibleAutoRefresh({ scopeKey: String(retry), intervalMs: 15_000, refreshOnMount: true, refresh: async (signal, isCurrent) => {
+  useVisibleAutoRefresh({ scopeKey: `${retry}:${refreshKey}`, intervalMs: 15_000, refreshOnMount: true, refresh: async (signal, isCurrent) => {
     try {
       const result = await requestDashboardJson("/api/dancer/requests?summary=pending", {
         expectedRole: "dancer", cache: "no-store", signal, timeoutMs: 12_000,

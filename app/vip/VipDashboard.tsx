@@ -446,7 +446,6 @@ export default function VipDashboard({ account, onSignOut, signingOut, accountEr
     <header className="dashboard-identity-header" data-account-kind="vip">
       <div className="dashboard-identity-back-row" style={{ flexWrap: "wrap", gap: 12 }}>
         <DashboardCloseButton />
-        <RefreshButton label="Refresh VIP dashboard" busy={loading} className="vip-refresh" type="button" disabled={disabled || loading} onClick={refresh} />
         <DashboardHelp key={account.id} role="vip" context={view === "account" ? "vip-account" : !data ? "support-only" : !venue ? "vip-access" : view === "dancers" ? "vip-plan" : `vip-${view}`} accountId={account.id} />
       </div>
       <div className="dashboard-identity-row">
@@ -456,6 +455,7 @@ export default function VipDashboard({ account, onSignOut, signingOut, accountEr
           {venues.length > 1 ? <label className="vip-venue-select"><span className="vip-sr-only">Choose your VIP club</span><select value={venue?.id || ""} disabled={disabled || loading} onChange={event => switchClub(event.target.value)}>{venues.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label> : <p className="dashboard-identity-subtitle">{venue?.name || (loading ? "Loading your access…" : "Private invitations")}</p>}
           {venues.length > 0 && <span className="vip-venue-count">{venues.length} private {venues.length === 1 ? "club" : "clubs"}</span>}
         </div>
+        <RefreshButton label="Refresh VIP dashboard" busy={loading} className="vip-refresh" disabled={disabled} onClick={refresh} />
       </div>
     </header>
     <EmailNotificationGuidance accountId={String(account.id || "")} accountRole="vip" />

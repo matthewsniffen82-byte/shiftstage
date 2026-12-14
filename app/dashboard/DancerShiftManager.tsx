@@ -22,7 +22,8 @@ type ShiftRow = Record<string, any>;
 
 export type ClubCooldown = { id: string; club: string; until: string };
 
-export default function DancerShiftManager({ onPresenceChange, onVisibilityChange, onPresenceStateChange, onCooldownsChange, visibilityNotice, isPublic, isIncognito = false }: {
+export default function DancerShiftManager({ onPresenceChange, onVisibilityChange, onPresenceStateChange, onCooldownsChange, visibilityNotice, isPublic, isIncognito = false, refreshKey = 0 }: {
+  refreshKey?: number;
   onCooldownsChange?: (cooldowns: ClubCooldown[]) => void;
   onPresenceChange?: (key: string) => void; onVisibilityChange?: () => Promise<void>;
   onPresenceStateChange?: (presence: DancerWorkingPresence | undefined, error?: boolean) => void;
@@ -72,14 +73,20 @@ export default function DancerShiftManager({ onPresenceChange, onVisibilityChang
 
   useEffect(() => {
     mountedRef.current = true;
-    void load().catch(() => { /* load reports failures without leaving visibility in a loading state. */ });
     return () => {
       mountedRef.current = false;
       loadSequenceRef.current += 1;
       loadAbortRef.current?.abort();
       loadAbortRef.current = null;
     };
-  }, [load]);
+  }, []);
+
+  useEffect(() => {
+    if (!actionPendingRef.current) {
+      setPresenceClock(Date.now());
+      void load().catch(() => { /* load reports failures without leaving visibility in a loading state. */ });
+    }
+  }, [load, refreshKey]);
 
   useEffect(() => {
     const refresh = () => {

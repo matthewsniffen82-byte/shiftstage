@@ -1,5 +1,11 @@
 @layer dancr-dashboard {
   .admin-shell .admin-dashboard-head { gap: 8px !important; }
+  .admin-dashboard-head[data-ready=true] .dashboard-identity-row {
+    grid-column: 1 / -1;
+    display: flex !important;
+  }
+  .admin-dashboard-head .dashboard-identity-copy { flex: 1; }
+  .admin-dashboard-head .admin-dashboard-session { flex: none; }
   .admin-dashboard-session {
     align-items: center;
     padding: 0 !important;

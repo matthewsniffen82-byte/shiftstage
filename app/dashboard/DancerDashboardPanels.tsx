@@ -54,6 +54,7 @@ export function DancerPanel({
   onProfileChange,
   onWorkingNowChange,
   profile,
+  refreshKey = 0,
 }: {
   agreement?: LoadState["agreement"];
   accountContent?: ReactNode;
@@ -64,6 +65,7 @@ export function DancerPanel({
   onProfileChange?: (profile: Record<string, unknown>, agreement?: LoadState["agreement"]) => void;
   onWorkingNowChange?: (workingNow: boolean) => void;
   profile?: LoadState["profile"];
+  refreshKey?: number;
 }) {
   const effectiveStatus = effectiveDancerProfileStatus(profile, accountState);
   const isApproved = effectiveStatus === "approved";
@@ -255,20 +257,20 @@ export function DancerPanel({
       profileCount={mediaTasks.length} onDestinationChange={setDestination} busy={editorBusy} onResultsOpen={refreshResults}
       overview={<>
         <DancerAgeVerificationGate onVerificationChange={reportIdentityVerification}>
-          <DancerRequestAttention key={String(profile?.id)} onCount={reportRequestCount}
+          <DancerRequestAttention key={String(profile?.id)} onCount={reportRequestCount} refreshKey={refreshKey}
             mediaActions={verified && mediaTasks.length ? mediaTasks.map(notice => (
               <a key={notice.id} href={notice.href} onClick={() => { if (notice.venueId) clubMedia.onSelectClub?.(notice.venueId); }}>
                 <span>{notice.text}</span><strong>{notice.action} →</strong>
               </a>
             )) : null} />
-          <section className="dancer-daily-card" id="dancer-schedule" data-working={Boolean(presence && !presenceError) || undefined}><header><h2 id="dancer-overview">{presence && !presenceError ? "Working Now" : "Check-in"}</h2><DancerDashboardIcon section="schedule" /></header><DancerShiftManager onCooldownsChange={setCooldowns} key={String(profile?.id)} isPublic={isPublic} isIncognito={isIncognito} onPresenceChange={handlePresenceChange} onPresenceStateChange={reportWorkingPresence} visibilityNotice={presence || presenceError ? <DancerVisibilityNotice {...visibilityNoticeProps} inline /> : null} onVisibilityChange={refreshDancerProfile} /></section>
+          <section className="dancer-daily-card" id="dancer-schedule" data-working={Boolean(presence && !presenceError) || undefined}><header><h2 id="dancer-overview">{presence && !presenceError ? "Working Now" : "Check-in"}</h2><DancerDashboardIcon section="schedule" /></header><DancerShiftManager onCooldownsChange={setCooldowns} refreshKey={refreshKey} key={String(profile?.id)} isPublic={isPublic} isIncognito={isIncognito} onPresenceChange={handlePresenceChange} onPresenceStateChange={reportWorkingPresence} visibilityNotice={presence || presenceError ? <DancerVisibilityNotice {...visibilityNoticeProps} inline /> : null} onVisibilityChange={refreshDancerProfile} /></section>
         </DancerAgeVerificationGate>
-        <DancerAgeVerificationGate loadingLabel="Loading results…"><DancerAnalyticsPanel compact initialAnalytics={analytics} presenceKey={presenceKey} active={overviewActive} /></DancerAgeVerificationGate>
+        <DancerAgeVerificationGate loadingLabel="Loading results…"><DancerAnalyticsPanel compact initialAnalytics={analytics} presenceKey={presenceKey} refreshKey={refreshKey} active={overviewActive} /></DancerAgeVerificationGate>
         {!verified && <DancerOverviewAttention notices={mediaTasks} clubMedia={clubMedia} />}
         <DancerOverviewAttention notices={mediaUpdates} clubMedia={clubMedia} />
       </>}
       profile={active => <DancerProfileWorkspace key={String(profile?.id || "profile")} {...workspaceProps} active={active} visibilityContent={visibilityAndSharing} />}
-      results={<DancerAgeVerificationGate loadingLabel="Loading results…"><section className="dancer-daily-card" id="dancer-performance"><DancerAnalyticsPanel initialAnalytics={analytics} presenceKey={presenceKey} refreshKey={resultsRefreshKey} active={destination === "results"} /></section></DancerAgeVerificationGate>}
+      results={<DancerAgeVerificationGate loadingLabel="Loading results…"><section className="dancer-daily-card" id="dancer-performance"><DancerAnalyticsPanel initialAnalytics={analytics} presenceKey={presenceKey} refreshKey={resultsRefreshKey + refreshKey} active={destination === "results"} /></section></DancerAgeVerificationGate>}
       account={accountTools}
     />}
   </DashboardProfileViewer>;

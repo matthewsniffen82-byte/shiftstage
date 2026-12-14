@@ -36,15 +36,16 @@ test("admin authentication is separate from optional dashboard section failures"
   assert.match(adminSource, /Promise\.allSettled/);
   assert.match(adminSource, /isAdminAuthenticationError\(result\.reason\)/);
   assert.match(adminSource, /nextState\.warnings = warnings/);
-  assert.match(adminSource, /Retry unavailable sections/);
+  assert.match(adminSource, /aria-label="Try again to load unavailable sections"/);
   assert.doesNotMatch(adminSource, /const needsSignIn = Boolean\(state\.error\)/);
 });
 
-test("both the empty and loaded admin overview use the busy refresh control", () => {
-  assert.match(adminSource, /<OperationsOverview[^>]*refreshing=\{overviewRefreshing\}/);
-  const overview = adminSource.split("function OperationsOverview(")[1].split("\nfunction ")[0];
-  assert.match(overview, /const refreshButton = <RefreshButton label="Refresh overview" busy=\{refreshing\}/);
-  assert.equal(overview.match(/\{refreshButton\}/g)?.length, 2);
+test("admin dashboard refresh stays beside the title even when the overview is unavailable", () => {
+  const identity = adminSource.split('className="dashboard-identity-row"')[1].split("</section>")[0];
+  assert.match(identity, /<h1>Admin dashboard<\/h1>[\s\S]*?<RefreshButton label="Refresh admin dashboard" busy=\{overviewRefreshing\}[^\n]*void loadAdmin\(\)/);
+  assert.equal(adminSource.match(/label="Refresh admin dashboard"/g)?.length, 1);
+  assert.doesNotMatch(adminSource, /label="Refresh overview"/);
+  assert.match(adminSource, /label="Refresh counts"/);
 });
 
 test("stored sessions must belong to an admin before admin APIs receive their token", () => {

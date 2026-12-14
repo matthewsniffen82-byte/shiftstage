@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "./helpers/dashboard-test-fs.mjs";
+import { refreshButtonModule } from "./helpers/refresh-button.mjs";
 import { createRequire } from "node:module";
 import vm from "node:vm";
 import ts from "typescript";
@@ -30,7 +31,8 @@ const header = compile('export function Header({state, isLoading, role = "dancer
   useMemo: fn => fn(), dashboardName: profile => profile?.stage_name || "", homeDiscoveryHref: () => "/", effectiveDancerProfileStatus, dancerAvatarPreview,
   DancerDashboardAvatar: identity.DancerDashboardAvatar, DashboardCloseButton: () => React.createElement("button", null, "Close"),
   CustomerDashboardAvatar: guestIdentity.CustomerDashboardAvatar,
-  DashboardHelp: () => null,
+  DashboardHelp: () => React.createElement("button", null, "Help & Messages"),
+  RefreshButton: refreshButtonModule.default, isRefreshing: false, refreshDashboard() {},
   DashboardStyles: () => null,
   VenueDashboardIcon: () => null,
   DashboardSignInRecovery: () => React.createElement("button", null, "Sign in"), retryDashboard: () => {},
@@ -39,7 +41,7 @@ const renderHeader = (state, isLoading, role = "dancer", dancerWorkingNow = fals
 
 const account = compile('export function Account({state}) { const role = "dancer", isLoading = false; ' + source.slice(start, loadingStart) + ' return dancerAccountContent; }', {
   useMemo: fn => fn(), dashboardName: profile => profile?.stage_name || "", homeDiscoveryHref: () => "/", effectiveDancerProfileStatus, dancerAvatarPreview,
-  updateAccountDetails() {}, DancerDashboardIcon: () => null,
+  updateAccountDetails() {}, DancerDashboardIcon: () => null, loadAttempt: { revision: 0 },
   DashboardSection: ({ title, description, defaultOpen, children }) => React.createElement('details', { open: defaultOpen }, React.createElement('summary', null, title), React.createElement('p', null, description), children),
   CustomerAccountPanel: () => React.createElement('p', null, 'Sign-in details'),
   AccountControlsPanel: () => React.createElement('p', null, 'Sign out · Account controls'),
@@ -47,6 +49,43 @@ const account = compile('export function Account({state}) { const role = "dancer
   DancerNotificationSettings: () => React.createElement('p', null, 'Notification preferences · Phone notifications'),
   SupportInboxPanel: () => React.createElement('p', null, 'Open support'),
   DancerAgreementLink: ({ children }) => React.createElement('a', null, children),
+});
+
+test("Guest, Dancer and Club headers keep one circular refresh beside the title below Help", () => {
+  for (const [role, label] of [["customer", "guest"], ["dancer", "dancer"], ["venue", "club"]]) {
+    const account = { id: "active", role };
+    const html = renderHeader({ account }, false, role);
+    const [back, identity] = html.split('class="dashboard-identity-row"');
+    assert.match(back, /Help &amp; Messages/);
+    assert.doesNotMatch(back, /mydancr-refresh-button/);
+    assert.equal(html.match(/mydancr-refresh-button/g)?.length, 1);
+    assert.ok(identity.includes("<h1>") && identity.indexOf("</h1>") < identity.indexOf(`aria-label="Refresh ${label} dashboard"`));
+    assert.doesNotMatch(renderHeader({ account }, true, role), /mydancr-refresh-button/);
+    assert.doesNotMatch(renderHeader({ account, error: "Sign in", signInRequired: true }, false, role), /mydancr-refresh-button/);
+  }
+});
+
+test("manual refresh reuses live Club updates or reloads Guest and Dancer data in place", () => {
+  const start = source.indexOf("function refreshDashboard() {");
+  const handler = "export " + source.slice(start, source.indexOf("\n  }", start) + 4);
+  for (const role of ["customer", "dancer", "venue"]) {
+    const events = [];
+    const context = {
+      role, isRefreshing: false,
+      notifyVenueOperationsChanged: () => events.push("operations"),
+      refreshVenueDashboard: showStatus => events.push(["club", showStatus]),
+      setIsRefreshing: value => events.push(["busy", value]),
+      setLoadAttempt: update => {
+        const next = update({ revision: 4, refresh: false });
+        events.push(["reload", next.revision, next.refresh]);
+      },
+    };
+    compile(handler, context).refreshDashboard();
+    assert.deepEqual(events, role === "venue" ? ["operations", ["club", true]] : [["busy", true], ["reload", 5, true]]);
+    events.length = 0;
+    compile(handler, { ...context, isRefreshing: true }).refreshDashboard();
+    assert.deepEqual(events, []);
+  }
 });
 
 test('onboarding account tools contain essentials without notifications or a second help launcher', () => {

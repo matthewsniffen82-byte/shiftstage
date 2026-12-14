@@ -6,6 +6,11 @@ body.dancr-button-system :is(.dashboard-shell, .vip-dashboard-shell, .admin-shel
 }
 body.dancr-button-system .dashboard-identity-header .dashboard-identity-back-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; min-height: 44px; }
 body.dancr-button-system .dashboard-identity-header .dashboard-identity-row { display: grid; grid-template-columns: 48px minmax(0, 1fr); align-items: center; gap: 12px; min-width: 0; }
+/* Only add a third column when Refresh is present. Keep each role's avatar sizing. */
+body.dancr-button-system .dashboard-identity-row > .mydancr-refresh-button {
+  grid-column: 3; grid-row: 1; justify-self: end; flex: none;
+}
+body.dancr-button-system .dashboard-identity-header .vip-venue-select { min-width: 0; }
 body.dancr-button-system .dashboard-identity-header .dashboard-identity-avatar { width: 48px; height: 48px; }
 body.dancr-button-system .dashboard-identity-header .dashboard-identity-avatar > :is(.customer-dashboard-avatar, .dancer-dashboard-avatar, .venue-dashboard-logo, .vip-identity-mark, .admin-dashboard-identity) {
   position: relative; display: grid; place-items: center; width: 48px !important; height: 48px !important;
@@ -16,7 +21,7 @@ body.dancr-button-system .dashboard-identity-header .dashboard-identity-avatar >
 body.dancr-button-system .dashboard-identity-header .dashboard-identity-avatar img { display: block; width: 100%; height: 100%; object-fit: cover; }
 body.dancr-button-system .dashboard-identity-header .venue-dashboard-logo img { object-fit: contain; }
 body.dancr-button-system .dashboard-identity-header .venue-dashboard-logo > svg { width: 26px; height: 26px; }
-body.dancr-button-system .dashboard-identity-header .dashboard-identity-copy { display: grid; gap: 3px; min-width: 0; }
+body.dancr-button-system .dashboard-identity-header .dashboard-identity-copy { display: grid; grid-template-columns: minmax(0, 1fr); gap: 3px; min-width: 0; }
 body.dancr-button-system .dashboard-identity-header .dashboard-identity-label { color: var(--dancr-color-section-label); font-size: 10px; font-weight: 600; letter-spacing: .12em; line-height: 1.5; text-transform: uppercase; }
 body.dancr-button-system .dashboard-identity-header .dashboard-identity-title-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-width: 0; }
 body.dancr-button-system .dashboard-identity-header h1 { min-width: 0; max-width: 100%; margin: 0; color: #f5f2fa; font-family: inherit; font-size: 28px !important; font-weight: 600 !important; line-height: 1.2 !important; letter-spacing: 0 !important; white-space: normal; overflow-wrap: anywhere; }

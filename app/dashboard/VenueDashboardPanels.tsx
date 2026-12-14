@@ -1,7 +1,6 @@
 "use client";
 import { dashboardBadge, switchDashboardTab } from "../components/dashboard-ui";
 import { confirmDashboardAction } from "../components/dashboard-dialog";
-import RefreshButton from "../components/RefreshButton";
 import { DashboardHelpArea, useDashboardHelpArea } from "../components/dashboard-help-scope";
 import VenueNotificationSettings from "./VenueNotificationSettings";
 import { InternalRoster, VenueProfileProvider } from "../internal/InternalRoster";
@@ -26,7 +25,6 @@ const VenueNfcTagPanel = dynamic(() => import("./VenueNfcTagPanel"));
 import VenueValueAnalytics from "./VenueValueAnalytics";
 import type { VenueValueReport } from "@/src/lib/dancr/venue-analytics";
 import { isVenueDashboardDemo, withDemoWorkingRoster } from "@/src/lib/dancr/venue-dashboard-demo";
-import { notifyVenueOperationsChanged } from "@/src/lib/dancr/venue-operations";
 import { useVenueOperations } from "./useVenueOperations";
 import { useVenueAnalytics } from "./useVenueAnalytics";
 import { useVenueApprovalCompletion } from "./useVenueApprovalCompletion";
@@ -92,7 +90,6 @@ export function VenuePanel({
   refreshedAt,
   supportThreads,
   analyticsPeriod,
-  isRefreshing,
   refreshStatus,
   onAnalyticsPeriodChange,
   onRefresh,
@@ -113,7 +110,6 @@ export function VenuePanel({
   refreshedAt?: string | null;
   supportThreads?: Array<Record<string, unknown>>;
   analyticsPeriod: "tonight" | "7d" | "30d" | "all";
-  isRefreshing: boolean;
   refreshStatus: string;
   onAnalyticsPeriodChange: (period: "tonight" | "7d" | "30d" | "all") => void;
   onRefresh: () => void;
@@ -396,7 +392,6 @@ export function VenuePanel({
           </div>
           <div className="venue-refresh-control">
             <small>{refreshedAt ? `Updated ${formatRelativeDashboardTime(refreshedAt)}` : "Live data loading"}</small>
-            <RefreshButton label="Refresh club dashboard" busy={isRefreshing} type="button" disabled={isRefreshing} onClick={() => { notifyVenueOperationsChanged(); onRefresh(); }} />
           </div>
         </div>
       </section>

@@ -6,6 +6,7 @@ import { DANCER_PROFILE_VIDEOS_CHANGED_EVENT } from "./dancer-profile-media-sync
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import DashboardHelp from "../components/DashboardHelp";
+import RefreshButton from "../components/RefreshButton";
 import { DashboardHelpProvider } from "../components/dashboard-help-scope";
 import { DashboardCloseButton } from "@/app/components/DashboardCloseButton";
 import EmailNotificationGuidance from "@/app/components/EmailNotificationGuidance";
@@ -19,6 +20,7 @@ import { dancerAvatarPreview } from "./dancer-avatar-preview";
 import { CustomerDashboardAvatar } from "./CustomerDashboardIdentity";
 import { VenueDashboardIcon } from "./VenueDashboardIdentity";
 import { isAffiliatedDancerWorkingNow } from "@/src/lib/dancr/venue-roster";
+import { notifyVenueOperationsChanged } from "@/src/lib/dancr/venue-operations";
 import CustomerAccountPanel from "./CustomerAccountPanel";
 import { loadCustomerDashboard } from "./customer-dashboard-loader";
 import { loadDancerDashboard } from "./dancer-dashboard-loader";
@@ -64,10 +66,11 @@ export default function DashboardClient({
   const [state, setState] = useState<LoadState>({});
   const [isLoading, setIsLoading] = useState(true);
   const [customerSavedLoading, setCustomerSavedLoading] = useState(true);
+  const savedChanges = useRef(0);
   const [deviceSavedDeals, setDeviceSavedDeals] = useState<DeviceSavedClubDeal[]>([]);
-  const [loadAttempt, setLoadAttempt] = useState(0);
+  const [loadAttempt, setLoadAttempt] = useState({ revision: 0, refresh: false });
   const [analyticsPeriod, setAnalyticsPeriod] = useState<"tonight" | "7d" | "30d" | "all">("30d");
-  const [isVenueRefreshing, setIsVenueRefreshing] = useState(false);
+  const [isRefreshing, setIsRefreshing] = useState(false);
   const [venueRefreshStatus, setVenueRefreshStatus] = useState("");
   const [customerAlertCount, setCustomerAlertCount] = useState(0);
   const [dancerWorkingNow, setDancerWorkingNow] = useState(false);
@@ -129,7 +132,8 @@ export default function DashboardClient({
       : { account: current.account });
     setIsLoading(true);
     setCustomerSavedLoading(true);
-    setLoadAttempt((current) => current + 1);
+    setIsRefreshing(false);
+    setLoadAttempt(({ revision }) => ({ revision: revision + 1, refresh: false }));
   }, [role]);
 
   useEffect(() => {
@@ -160,11 +164,12 @@ export default function DashboardClient({
       if (role === "customer" && redirectVipFromGuestDashboard()) return;
       const cachedAccount = storedSessionAccount(session);
       warmDashboardRoleTools(role);
-      if (cachedAccount && role !== "customer") {
+      if (cachedAccount && role !== "customer" && !loadAttempt.refresh) {
         setState((current) => ({ ...current, account: cachedAccount }));
       }
 
       if (role === "customer") {
+        const savedVersion = savedChanges.current;
         try {
           await loadCustomerDashboard(controller.signal, (panel, data) => {
             if (cancelled) return;
@@ -185,7 +190,10 @@ export default function DashboardClient({
               setState({ error: data });
               setIsLoading(false);
             } else if (panel === "saved" || panel === "savedError") {
-              setState((current) => ({ ...current, ...(panel === "saved" ? { savedError: undefined } : {}), [panel]: data }));
+              // A follow or save made during a refresh wins over the earlier read.
+              if (!loadAttempt.refresh || savedVersion === savedChanges.current) {
+                setState((current) => ({ ...current, ...(panel === "saved" ? { savedError: undefined } : {}), [panel]: data }));
+              }
               setCustomerSavedLoading(false);
             } else {
               const key = panel === "support" ? "supportThreads" : panel;
@@ -198,6 +206,8 @@ export default function DashboardClient({
             setState((current) => ({ ...current, error: dashboardLoadErrorMessage(error), signInRequired: error instanceof DashboardDataRequestError && error.status === 401 }));
             setIsLoading(false);
           }
+        } finally {
+          if (!cancelled) setIsRefreshing(false);
         }
         return;
       }
@@ -207,16 +217,21 @@ export default function DashboardClient({
           await loadDancerDashboard(controller.signal, (panel, data) => {
             if (cancelled) return;
             setState((current) => panel === "ready"
-              ? { ...current, ...data }
+              ? { ...current, ...data, accountError: undefined }
               : { ...current, [panel]: data });
             if (panel === "ready") setIsLoading(false);
           });
         } catch (error) {
           if (!cancelled) {
             controller.abort();
-            setState((current) => ({ account: current.account, error: dashboardLoadErrorMessage(error), signInRequired: error instanceof DashboardDataRequestError && (error.status === 401 || error.status === 403) }));
+            const signInRequired = error instanceof DashboardDataRequestError && (error.status === 401 || error.status === 403);
+            setState((current) => loadAttempt.refresh && !signInRequired
+              ? { ...current, accountError: dashboardLoadErrorMessage(error) }
+              : { account: current.account, error: dashboardLoadErrorMessage(error), signInRequired });
             setIsLoading(false);
           }
+        } finally {
+          if (!cancelled) setIsRefreshing(false);
         }
         return;
       }
@@ -339,7 +354,7 @@ export default function DashboardClient({
       && venueRefreshRequestRef.current === requestId
       && !controller.signal.aborted
     );
-    setIsVenueRefreshing(showStatus);
+    setIsRefreshing(showStatus);
     if (showStatus) {
       setVenueRefreshStatus("Refreshing live club data…");
     } else {
@@ -377,7 +392,7 @@ export default function DashboardClient({
     } finally {
       if (isCurrentRequest()) {
         venueRefreshAbortRef.current = null;
-        if (showStatus) setIsVenueRefreshing(false);
+        if (showStatus) setIsRefreshing(false);
       }
     }
   }, [role]);
@@ -396,6 +411,18 @@ export default function DashboardClient({
       venueRefreshRequestRef.current += 1;
     };
   }, [isLoading, refreshVenueDashboard, role, state.error, state.venueRequest, state.account?.accountState]);
+
+  function refreshDashboard() {
+    if (isRefreshing) return;
+    if (role === "venue") {
+      notifyVenueOperationsChanged();
+      void refreshVenueDashboard(true);
+      return;
+    }
+    // Reuse the authenticated loaders without unmounting tabs and editors.
+    setIsRefreshing(true);
+    setLoadAttempt(({ revision }) => ({ revision: revision + 1, refresh: true }));
+  }
 
   useEffect(() => {
     if (isLoading || state.error || role === "customer") return;
@@ -452,6 +479,7 @@ export default function DashboardClient({
   }, [role, state.profile?.id, updateProfile]);
 
   const updateSaved = useCallback((update: (saved: CustomerSavedState) => CustomerSavedState) => {
+    savedChanges.current += 1;
     setState((current) => ({ ...current, saved: update(current.saved || {}) }));
   }, []);
 
@@ -507,7 +535,7 @@ export default function DashboardClient({
     <div className="venue-dashboard-inner-grid venue-dashboard-account-grid">
       <CustomerAccountPanel account={state.account || {}} accountRole="dancer" onAccountChange={updateAccountDetails} />
       {!dancerOnboarding ? <>
-        <NotificationPanel dancerMode />
+        <NotificationPanel dancerMode refreshKey={loadAttempt.revision} />
         <details className="dancer-account-disclosure" id="dancer-notification-settings" tabIndex={-1}>
           <summary>Notification preferences</summary>
           <DancerNotificationSettings showPhoneDelivery={false} />
@@ -589,13 +617,16 @@ export default function DashboardClient({
             </div>
             {dashboardSubtitle ? <p className="dashboard-identity-subtitle">{dashboardSubtitle}</p> : null}
           </div>
+          {state.account?.id && !isLoading && !state.error && !state.signInRequired && !dancerAccountPaused && !venueAccountPaused && (
+            <RefreshButton label={`Refresh ${dashboardEyebrow.toLowerCase()} dashboard`} busy={isRefreshing} onClick={refreshDashboard} />
+          )}
         </div>
         {dashboardDescription ? <p className="dashboard-identity-error dashboard-error" role="alert">{dashboardDescription}</p> : null}
         {state.error && state.signInRequired ? (
           <DashboardSignInRecovery role={role} onSignedIn={retryDashboard} />
         ) : state.error || state.accountError ? (
           <div className="action-row">
-            <button className="dashboard-retry" type="button" onClick={retryDashboard}>Try again</button>
+            <button className="dashboard-retry" type="button" onClick={state.error ? retryDashboard : refreshDashboard}>Try again</button>
           </div>
         ) : null}
       </section>
@@ -629,7 +660,7 @@ export default function DashboardClient({
                     <summary>Notification preferences <span>Alerts & delivery</span></summary>
                     {state.profile ? <CustomerPreferencesPanel profile={state.profile} onProfileChange={updateProfile} /> : <p role="status">{state.profile === null ? "Notification preferences are unavailable right now." : "Loading your notification preferences…"}</p>}
                   </details>
-                  {isLoading ? <p role="status">Loading your alerts…</p> : <NotificationPanel saved={state.saved} customerMode panelId="customer-alerts-panel" onCountChange={setCustomerAlertCount} />}
+                  {isLoading ? <p role="status">Loading your alerts…</p> : <NotificationPanel saved={state.saved} customerMode panelId="customer-alerts-panel" onCountChange={setCustomerAlertCount} refreshKey={loadAttempt.revision} />}
                 </div>}
                 accountContent={<div id="customer-account" tabIndex={-1}>
                   <div className="customer-view-heading"><h2>Account</h2><p>Your account and activity stay private.</p></div>
@@ -659,6 +690,7 @@ export default function DashboardClient({
                 accountContent={dancerAccountContent}
                 accountState={state.account?.accountState}
                 analytics={state.analytics}
+                refreshKey={loadAttempt.revision}
                 affiliations={state.affiliations || []}
                 nfc={state.nfc}
                 profile={state.profile}
@@ -694,14 +726,13 @@ export default function DashboardClient({
                   refreshedAt={state.refreshedAt || null}
                   supportThreads={state.supportThreads}
                   analyticsPeriod={analyticsPeriod}
-                  isRefreshing={isVenueRefreshing}
                   refreshStatus={venueRefreshStatus}
                   onAnalyticsPeriodChange={setAnalyticsPeriod}
                   onRefresh={() => void refreshVenueDashboard(true)}
                   onAccessRemoved={(affiliation) => {
                     venueRefreshAbortRef.current?.abort();
                     venueRefreshRequestRef.current += 1;
-                    setIsVenueRefreshing(false);
+                    setIsRefreshing(false);
                     setState((current) => ({
                       ...current,
                       affiliations: (current.affiliations || []).map((item) => item.id === affiliation.id ? { ...item, status: "revoked" } : item),

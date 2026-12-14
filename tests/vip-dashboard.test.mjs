@@ -6,6 +6,26 @@ import { dashboardHarness, compileVip, venues, dancers, state, guest } from './h
 import * as helpers from '../src/lib/dancr/vip-dashboard.ts';
 import * as types from '../src/lib/dancr/vip-types.ts';
 
+test('VIP refresh lives beside the title and keeps the current tab and club', async () => {
+  const ui = dashboardHarness({ initialVenueId: venues[1].id });
+  await ui.settle();
+  ui.navigate('account');
+  await ui.settle();
+  const refresh = () => ui.nodes().find(node => node.props?.label === 'Refresh VIP dashboard');
+  const titleRow = ui.nodes().find(node => node.props?.className === 'dashboard-identity-row');
+  assert.equal(titleRow.props.children.at(-1), refresh());
+  const calls = ui.calls.length;
+  refresh().props.onClick();
+  ui.render();
+  assert.equal(refresh().props.busy, true);
+  await ui.settle();
+  assert.equal(refresh().props.busy, false);
+  assert.ok(ui.calls.length > calls);
+  assert.equal(ui.nodes().find(node => node.props?.id === 'vip-panel-account').props.hidden, false);
+  assert.equal(ui.nodes().find(node => node.type === 'select').props.value, venues[1].id);
+  ui.unmount();
+});
+
 class PublicApiError extends Error { constructor(code, message, status) { super(message); this.code = code; this.status = status; } }
 const service = compileVip('src/lib/dancr/vip.ts', {
   '../api-error-policy': { PublicApiError },

@@ -633,9 +633,9 @@ function AdminClientContent() {
     setIsSigningOut(false);
   }
 
-  async function loadWorkspaceData(nextWorkspace: AdminWorkspace, refreshClubs = false) {
-    const dirtyClub = refreshClubs && document.querySelector('#admin-clubs-directory-panel [data-admin-unsaved="true"]');
-    if (nextWorkspace === "home" || (completedWorkspaces.current[nextWorkspace] && (!refreshClubs || dirtyClub))) {
+  async function loadWorkspaceData(nextWorkspace: AdminWorkspace, refresh = false) {
+    const dirtyClub = refresh && nextWorkspace === "clubs" && document.querySelector('#admin-clubs-directory-panel [data-admin-unsaved="true"]');
+    if (nextWorkspace === "home" || (completedWorkspaces.current[nextWorkspace] && !refresh) || dirtyClub) {
       cancelWorkspaceLoad();
       return;
     }
@@ -801,7 +801,7 @@ function AdminClientContent() {
       nextState.warnings = warnings;
       setState(current => ({ ...current, ...nextState }));
       setLoadedWorkspaces(current => ({ ...current, home: true }));
-      if (access && workspace !== "home") { completedWorkspaces.current[workspace] = false; void loadWorkspaceData(workspace); }
+      if (access && workspace !== "home") await loadWorkspaceData(workspace, true);
       if (!access) {
         try {
           const emailDestination = adminReviewEmailDestination(new URLSearchParams(window.location.search).get("alert"));
@@ -820,11 +820,12 @@ function AdminClientContent() {
       }
     } catch (error) {
       if (!isCurrentRequest()) return;
-      setState({
-        authRequired: !access || isAdminAuthenticationError(error),
-        error: error instanceof Error ? error.message : "Unable to load admin dashboard.",
-        warnings: [error instanceof Error ? error.message : "Unable to load admin dashboard."],
-      });
+      const message = error instanceof Error ? error.message : "Unable to load admin dashboard.";
+      if (!access || isAdminAuthenticationError(error)) {
+        setState({ authRequired: true, error: message });
+      } else {
+        setState(current => ({ ...current, warnings: [message] }));
+      }
     } finally {
       const isCurrent = isCurrentRequest();
       if (adminLoadAbortRef.current === controller) adminLoadAbortRef.current = null;
@@ -927,15 +928,16 @@ function AdminClientContent() {
             <h1>Admin dashboard</h1>
             <p className="dashboard-identity-subtitle">{dashboardDescription}</p>
           </div>
+          {!isLoading && !needsSignIn && access && <>
+            <div className="admin-dashboard-session" style={{ flexWrap: "wrap" }}>
+              <span><i aria-hidden="true" />Admin session active</span>
+              <button className="admin-logout" type="button" onClick={signOut} disabled={isSigningOut}>
+                {isSigningOut ? "Signing out…" : "Sign out"}
+              </button>
+            </div>
+            <RefreshButton label="Refresh admin dashboard" busy={overviewRefreshing} disabled={isSigningOut} onClick={() => void loadAdmin()} />
+          </>}
         </div>
-        {!isLoading && !needsSignIn ? (
-          <div className="admin-dashboard-session" style={{ flexWrap: "wrap" }}>
-            <span><i aria-hidden="true" />Admin session active</span>
-            <button className="admin-logout" type="button" onClick={signOut} disabled={isSigningOut}>
-              {isSigningOut ? "Signing out…" : "Sign out"}
-            </button>
-          </div>
-        ) : null}
       </section>
 
       {isLoading ? (
@@ -1066,9 +1068,7 @@ function AdminClientContent() {
               <OperationsOverview
                 operations={state.operations || null}
                 monitoring={state.monitoring || null}
-                refreshing={overviewRefreshing}
                 onOpenWorkspace={openWorkspace}
-                onRefresh={() => void loadAdmin()}
               />
               <ActivityTimeline operations={state.operations || null} />
               </details>
@@ -1737,18 +1737,13 @@ function AdminAttentionInbox({ operations, onOpenWorkspace, onRefresh, refreshin
 function OperationsOverview({
   operations,
   monitoring,
-  refreshing,
   onOpenWorkspace,
-  onRefresh,
 }: {
   operations: AdminOperationsCenter | null;
   monitoring: Record<string, unknown> | null;
-  refreshing: boolean;
   onOpenWorkspace: (workspace: AdminWorkspace, panel?: string) => void;
-  onRefresh: () => void;
 }) {
-  const refreshButton = <RefreshButton label="Refresh overview" busy={refreshing} onClick={onRefresh} />;
-  if (!operations) return <section className="operations-center"><p>Operational data is unavailable.</p>{refreshButton}</section>;
+  if (!operations) return <section className="operations-center"><p>Operational data is unavailable.</p></section>;
   return (
     <section className="operations-center">
       <nav className="admin-task-shortcuts" aria-label="Common admin tasks">
@@ -1830,7 +1825,6 @@ function OperationsOverview({
       </div>
       <div className="admin-overview-footer">
         <small className="data-freshness">Live data checked {relativeTime(operations.checkedAt)}.</small>
-        {refreshButton}
       </div>
     </section>
   );
