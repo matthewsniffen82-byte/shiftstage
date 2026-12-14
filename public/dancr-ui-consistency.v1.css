@@ -4006,12 +4006,21 @@ body.dancr-button-system :is(
   :is(#authPage, #dancerSignupPage, .venue-team-invite-shell) > .page-inner {
     padding-inline: var(--dancr-page-inset) !important;
   }
+  /* Give the return button the same breathing room on each account entry screen. */
+  :is(#authPage, #dancerSignupPage, .venue-team-invite-shell) > .page-inner,
+  .vip-auth-shell, .nfc-account-shell, .admin-shell:has(> .admin-panel.sign-in) {
+    padding-top: max(var(--dancr-page-inset), env(safe-area-inset-top, 0px)) !important;
+  }
+  :is(#authPage, #dancerSignupPage, .venue-team-invite-shell) > .page-inner > .page-head,
+  .admin-shell:has(> .admin-panel.sign-in) > .admin-dashboard-head {
+    row-gap: var(--dancr-content-gap) !important;
+  }
   :is(#authPage .auth-choice-card, #dancerSignupPage .dancer-signup-card, .vip-auth-shell .vip-panel,
     .recovery-popover-surface, .reset-card) {
     padding: var(--dancr-card-padding) !important;
     gap: var(--dancr-content-gap) !important;
   }
-  :is(#authPage .page-head, .venue-request-section-head, .venue-signup-step-head) {
+  :is(.venue-request-section-head, .venue-signup-step-head) {
     row-gap: var(--dancr-heading-gap) !important;
   }
   #authPage #authPageTitle {

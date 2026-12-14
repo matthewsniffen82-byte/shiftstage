@@ -148,12 +148,11 @@ body.dancr-button-system .account-shell .account-panel .segmented button.active 
 body.dancr-button-system :is(#authPage, #dancerSignupPage) > .page-inner { width: min(100%, 500px); gap: 10px; }
 body.dancr-button-system :is(#authPage, #dancerSignupPage) .page-head {
   position: static !important; top: auto !important; z-index: auto !important;
-  margin: 0; padding: 0 0 8px !important; gap: 12px;
+  padding: 0 !important;
   border: 0 !important; border-radius: 0 !important; background: none !important;
   box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
 }
-body.dancr-button-system :is(#authPage, #dancerSignupPage) .page-head h2 { margin: 4px 0 0; line-height: 1.25; }
-body.dancr-button-system #authPage .page-head { gap: 0; padding-bottom: 0 !important; }
+body.dancr-button-system :is(#authPage, #dancerSignupPage) .page-head h2 { margin: 0; line-height: 1.25; }
 body.dancr-button-system #authPage .auth-choice-card {
   gap: 10px; padding: 12px clamp(16px, 4vw, 20px) 8px !important;
   border-color: #292930 !important; background: #0c0c11 !important;
@@ -253,15 +252,14 @@ body.dancr-button-system :is(#authPage, .venue-team-invite-shell) .auth-choice-c
   gap: 10px;
   padding: 12px clamp(16px, 4vw, 20px) 8px !important;
 }
-body.dancr-button-system :is(#authPage, .venue-team-invite-shell) .page-head {
+body.dancr-button-system :is(#authPage, #dancerSignupPage, .venue-team-invite-shell) .page-head {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 0;
   margin: 0;
   padding: 0;
 }
 body.dancr-button-system :is(#authPage, .venue-team-invite-shell) .page-head :is(h1, h2) {
-  margin: 4px 0 0;
+  margin: 0;
   font-family: var(--font-display);
 }
 body.dancr-button-system :is(#authPage, .venue-team-invite-shell) .auth-selected-role {
@@ -301,7 +299,6 @@ body.dancr-button-system :is(#authPage, .venue-team-invite-shell) .auth-form > b
 @media (max-width: 720px) {
   body.dancr-button-system :is(#authPage, .venue-team-invite-shell) > .page-inner {
     width: calc(100vw - 18px);
-    padding-top: max(10px, env(safe-area-inset-top, 0px));
     padding-bottom: max(20px, env(safe-area-inset-bottom));
   }
 }
@@ -337,7 +334,7 @@ body.dancr-button-system #authPage .auth-access-links a:hover { text-decoration:
 body.dancr-button-system #authPage .auth-access-links a:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
 body.dancr-button-system #authPage.venue-request-succeeded .auth-access-links { display: none !important; }
 body.dancr-button-system .vip-auth-shell .vip-container { max-width: 500px; }
-body.dancr-button-system .vip-auth-shell .vip-header { padding: 0 0 4px; border: 0; }
+body.dancr-button-system .vip-auth-shell .vip-header { padding: 0; border: 0; }
 body.dancr-button-system .vip-auth-shell .vip-hero { text-align: left; padding: 0; }
 body.dancr-button-system .vip-auth-shell .vip-hero h1 { font-size: 22px; line-height: 1.2; font-weight: 600; letter-spacing: -.025em; margin: 4px 0 0; overflow-wrap: anywhere; }
 body.dancr-button-system .vip-auth-shell .vip-hero p { margin: 6px 0 0; }
@@ -399,7 +396,7 @@ body.dancr-button-system :is(#authPage, #dancerSignupPage, .account-shell, .vip-
 /* Compact single-column entry also covers dressing-room account links. */
 body.dancr-button-system .account-shell { padding: 20px 16px calc(28px + env(safe-area-inset-bottom)); }
 body.dancr-button-system .account-shell :is(.top-nav, .nfc-account-header) {
-  max-width: 500px; margin: 0 auto 16px; padding: 8px 0 10px;
+  max-width: 500px; margin: 0 auto var(--dancr-content-gap); padding: 0; min-height: 0;
   display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 12px;
 }
 body.dancr-button-system .account-shell .brand {
@@ -685,7 +682,6 @@ html body.dancr-button-system :is(
       line-height: 1.25 !important;
     }
     & #dancerSignupPage .page-inner { display: grid; align-content: start; }
-    & #dancerSignupPage .page-head { display: grid; gap: 4px !important; padding-bottom: 0 !important; }
     & :is(#dancerSignupPage, #venueRequestForm) .dancer-signup-progress-track i { height: 6px !important; }
     & .dancer-signup-card { display: grid; grid-template-columns: minmax(0, 1fr); }
     & :is(.signup-resume, #venueRequestForm #venueRequestBackBtn) {

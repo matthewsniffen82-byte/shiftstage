@@ -20,6 +20,33 @@ function declarations(selector, sheet = styles) {
 
 const authRule = selector => declarations(selector, authStyles);
 
+test('sign-in and signup headers reserve 16px above Back and before the title', () => {
+  const layout = postcss.parse(readFileSync(new URL('../public/dancr-ui-consistency.v1.css', import.meta.url), 'utf8'));
+  const tokens = postcss.parse(readFileSync(new URL('../public/dancr-brand-tokens.v1.css', import.meta.url), 'utf8'));
+  const root = declarations(':root', tokens);
+  assert.equal(root['--dancr-page-inset'].value, '16px');
+  assert.equal(root['--dancr-content-gap'].value, '16px');
+  const inner = ':is(#authPage, #dancerSignupPage, .venue-team-invite-shell) > .page-inner';
+  const admin = '.admin-shell:has(> .admin-panel.sign-in)';
+  for (const page of [inner, '.vip-auth-shell', '.nfc-account-shell', admin]) {
+    const top = declarations(page, layout)['padding-top'];
+    assert.equal(top.value, 'max(var(--dancr-page-inset), env(safe-area-inset-top, 0px))');
+    assert.equal(top.important, true);
+  }
+  for (const header of [inner + ' > .page-head', admin + ' > .admin-dashboard-head']) {
+    const gap = declarations(header, layout)['row-gap'];
+    assert.equal(gap.value, 'var(--dancr-content-gap)');
+    assert.equal(gap.important, true);
+  }
+  assert.equal(authRule('body.dancr-button-system :is(#authPage, #dancerSignupPage) .page-head h2').margin.value, '0');
+  assert.equal(authRule('body.dancr-button-system .vip-auth-shell .vip-header').padding.value, '0');
+  const vipGaps = [];
+  authStyles.walkRules(/\.vip-auth-shell \.vip-container\b/, rule => {
+    rule.walkDecls('gap', decl => vipGaps.push(decl.value));
+  });
+  assert.deepEqual(vipGaps, ['var(--dancr-content-gap)']);
+});
+
 test('guest consent uses a compact native checkbox instead of mobile text-input dimensions', () => {
   const input = declarations(checkbox);
   for (const dimension of ['width', 'height', 'min-height', 'max-height', 'max-width']) {
