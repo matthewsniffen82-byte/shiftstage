@@ -943,9 +943,6 @@
         }
 
         #profileBackdrop .profile-modal-media-tabs {
-          position: sticky !important;
-          top: 0 !important;
-          z-index: 25 !important;
           width: 100% !important;
           min-height: 40px !important;
           grid-template-columns: repeat(2, minmax(0, 1fr)) !important;

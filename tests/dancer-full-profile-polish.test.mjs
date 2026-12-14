@@ -591,9 +591,10 @@ test("profile identity and media controls form a compact balanced top section", 
   assert.match(profilePolishBlock, /#profileBackdrop \.profile-modal-summary \{[\s\S]*?border-bottom: 0;/);
   assert.doesNotMatch(liveApp, /profileModalMediaTitle|profileModalMediaCount|profile-modal-media-head/);
   assert.match(liveApp, /<section class="profile-modal-media" aria-label="Dancer profile content">\s*<div class="profile-media-socials" id="modalMediaSocials"[\s\S]*?<div class="profile-modal-media-tabs"/);
+  assert.doesNotMatch(liveApp, /\.profile-modal-media-tabs\s*\{[^}]*position:\s*(?:sticky|fixed)/);
   assert.match(
     liveApp,
-    /action-first media library[\s\S]*?#profileBackdrop \.profile-modal-media-tabs \{[\s\S]*?position: sticky !important;[\s\S]*?min-height: 40px !important;[\s\S]*?grid-template-columns: repeat\(2, minmax\(0, 1fr\)\) !important;/,
+    /action-first media library[\s\S]*?#profileBackdrop \.profile-modal-media-tabs \{[^}]*min-height: 40px !important;[^}]*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\) !important;/,
   );
   assert.match(
     liveApp,

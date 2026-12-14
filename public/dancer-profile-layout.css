@@ -844,8 +844,11 @@ html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profil
   }
 }
 
-/* Photos and Videos share one sliding underline, with no filled tab faces. */
+/* Keep the sliding underline anchored to the tab row as it scrolls with the gallery. */
 @layer dancr-palette {
+  html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profile-shell) :is(.profile-modal-media-tabs, .profile-media-tabs) {
+    position: relative;
+  }
   html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profile-shell) :is(.profile-modal-media-tabs, .profile-media-tabs),
   html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profile-shell) :is(.profile-modal-media-tabs, .profile-media-tabs) > button,
   html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profile-shell) :is(.profile-modal-media-tabs, .profile-media-tabs) .profile-media-tab-count {

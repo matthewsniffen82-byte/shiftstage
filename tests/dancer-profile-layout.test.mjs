@@ -3,6 +3,26 @@ import { readFile } from "./helpers/dashboard-test-fs-promises.mjs";
 import test from "node:test";
 import postcss from "postcss";
 
+test("Photos and Videos scroll with the gallery and share an underline anchored to the row", async () => {
+  const layout = postcss.parse(await readFile(new URL("../public/dancer-profile-layout.css", import.meta.url), "utf8"));
+  const tabs = ":is(.profile-modal-media-tabs, .profile-media-tabs)";
+  const styles = suffix => {
+    const declarations = {};
+    layout.walkRules(rule => {
+      if (rule.selector.endsWith(tabs + suffix)) {
+        rule.walkDecls(decl => { declarations[decl.prop] = decl.value; });
+      }
+    });
+    return declarations;
+  };
+  assert.equal(styles("").position, "relative");
+  const line = styles("::after");
+  assert.equal(line.position, "absolute");
+  assert.equal(line.bottom, "0");
+  assert.equal(line.transform, "translateX(0)");
+  assert.equal(styles(':has(> button:nth-child(2)[aria-selected="true"])::after').transform, "translateX(100%)");
+});
+
 test("grouped profile details stay in the left grid column while photos and media keep their columns", async () => {
   const [layout, shell] = await Promise.all([
     readFile(new URL("../public/dancer-profile-layout.css", import.meta.url), "utf8"),
