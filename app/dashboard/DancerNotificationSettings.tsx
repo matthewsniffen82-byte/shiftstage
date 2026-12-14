@@ -59,9 +59,8 @@ export default function DancerNotificationSettings({ showPhoneDelivery = true }:
     }
   }
 
-  return <article className="info-panel dancer-notification-settings" id="dancer-notification-settings" aria-labelledby="dancer-notification-preferences-heading" tabIndex={-1}>
+  return <article className="info-panel dancer-notification-settings" aria-label="Notification preferences">
     <div className="dancer-preferences-heading">
-      <h2 id="dancer-notification-preferences-heading">Notification preferences</h2>
       <p>Choose the activity updates you want.</p>
     </div>
     {settings ? <>

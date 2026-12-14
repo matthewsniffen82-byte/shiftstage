@@ -169,7 +169,7 @@
     }
     html[data-android-dimmed] #dancer-dashboard #dancer-destination-account
       .dancer-notification-switch[aria-checked="false"] > .dancer-switch-track,
-    html[data-android-dimmed] #dancer-dashboard #dancer-destination-account #dancer-connected-clubs .dancer-nfc-compact-action,
+    html[data-android-dimmed] #dancer-dashboard #dancer-destination-account #dancer-connected-clubs .dancer-club-menu[open] summary,
     html[data-android-dimmed] .dashboard-shell .customer-credential-option:not(.is-complete) {
       background-image: var(--android-button) !important;
     }

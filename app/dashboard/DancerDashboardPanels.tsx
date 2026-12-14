@@ -32,6 +32,8 @@ import { selectedClubMediaRows } from "@/src/lib/dancr/club-media-status";
 import DancerDashboardWorkspace, { type Destination } from "./DancerDashboardWorkspace";
 import "./dancer-visibility-sharing.css";
 import "./dancer-overview.css";
+import "./dancer-dashboard-refinements.css";
+import type { ClubCooldown } from "./DancerShiftManager";
 // Keep role-specific tools out of every customer's initial JavaScript. Editors
 // load when mounted; the visible role's core tools warm while its data loads.
 const DancerNfcPanel = dynamic(() => import("./DancerNfcPanel"));
@@ -74,6 +76,8 @@ export function DancerPanel({
   const reportIdentityVerification = useCallback((value: DancerAgeVerification) => {
     setIdentityVerification({ profileId: profile?.id, value });
   }, [profile?.id]);
+  const [clubSummary, setClubSummary] = useState("");
+  const [cooldowns, setCooldowns] = useState<ClubCooldown[]>();
   const [presenceKey, setPresenceKey] = useState<string>();
   const [workingPresence, setWorkingPresence] = useState<{ profileId: unknown; value: DancerWorkingPresence | undefined; error: boolean }>();
   const reportWorkingPresence = useCallback((value: DancerWorkingPresence | undefined, error = false) => {
@@ -212,25 +216,30 @@ export function DancerPanel({
     draftIdentity, profile, clubMedia, sharedVideos, onProfileChange, isPublic, uploadBusy: mainBusy || photosBusy || videoBusy, onBusyChange: setEditorBusy };
   const visibilityAndSharing = <section className="dancer-workspace-card" id="dancer-visibility-sharing" aria-label="Visibility and sharing">
     <h3>Visibility & sharing</h3>
-    <DashboardSection id="dancer-visibility" title="Profile visibility" description="Show or hide your public profile." icon={<DancerDashboardIcon section="status" />} toggleAffordance="chevron"><DancerVisibilityPanel profile={profile} onProfileChange={onProfileChange} /></DashboardSection>
-    <DashboardSection id="dancer-share" title="Share profile" description="Copy your public profile link." icon={<DancerDashboardIcon section="profile" />} toggleAffordance="chevron"><DancerSharePanel profile={profile} /></DashboardSection>
+    <DashboardSection id="dancer-visibility" title="Profile visibility" description={isIncognito ? "Incognito · Hidden from guests" : isPublic ? "Public · Listed on MyDancr" : "Club roster only · Hidden from public search"} icon={<DancerDashboardIcon section="status" />} toggleAffordance="chevron"><DancerVisibilityPanel profile={profile} onProfileChange={onProfileChange} /></DashboardSection>
+    <DashboardSection id="dancer-share" title="Share profile" description={isIncognito || !isPublic ? "Sharing requires a public profile" : "Link and QR code"} icon={<DancerDashboardIcon section="profile" />} toggleAffordance="chevron"><DancerSharePanel profile={profile} /></DashboardSection>
   </section>;
   const mediaNotices = onboarding ? [] : dancerMediaNotices({
     photos: attentionPhotos, videos: overviewVideos.uploadedVideos, avatarPending: hasPendingAvatar,
     avatarRejected: hasRejectedAvatar, videoError: overviewVideos.mediaError, videosLoading: overviewVideos.isMediaLoading, clubMedia,
   });
   const mediaTasks = mediaNotices.filter(notice => notice.attention);
-  const verified = workspaceProps.identityVerification?.status === "verified";
+  const verificationStatus = workspaceProps.identityVerification?.status;
+  const verified = verificationStatus === "verified";
+  const verificationSummary = verified ? "ID verified"
+    : !verificationStatus ? "Check your verification status"
+    : ["pending", "creating", "in_review"].includes(verificationStatus) ? "Verification in progress"
+    : verificationStatus === "expired" ? "Verification expired" : "Verification required";
   const mediaUpdates = mediaNotices.filter(notice => !notice.attention);
   const accountTools = <>
-    <DashboardSection id="dancer-connected-clubs" title="Connected clubs" description="Your club access and check-in tags." icon={<DancerDashboardIcon section="schedule" />} toggleAffordance="chevron">
-      <DancerNfcPanel compactAuthorized initialAffiliations={affiliations} initialNfcState={nfc || null} onAuthorizationChange={refreshDancerProfile} />
+    <DashboardSection id="dancer-connected-clubs" title="Connected clubs" description={clubSummary || "Check your club access"} icon={<DancerDashboardIcon section="schedule" />} toggleAffordance="chevron">
+      <DancerNfcPanel compactAuthorized onClubSummaryChange={setClubSummary} cooldowns={cooldowns} initialAffiliations={affiliations} initialNfcState={nfc || null} onAuthorizationChange={refreshDancerProfile} />
     </DashboardSection>
-    <DashboardSection id="dancer-verification" title="Verification" description="Your age verification status." icon={<DancerDashboardIcon section="status" />} toggleAffordance="chevron"><DancerAgeVerificationGate onVerificationChange={reportIdentityVerification}><p>Your age verification requirements are complete.</p></DancerAgeVerificationGate></DashboardSection>
+    <DashboardSection id="dancer-verification" title="Verification" description={verificationSummary} icon={<DancerDashboardIcon section="status" />} toggleAffordance="chevron"><DancerAgeVerificationGate onVerificationChange={reportIdentityVerification}><p>Age verification complete. No further action needed.</p></DancerAgeVerificationGate></DashboardSection>
     {accountContent}
   </>;
   return <>
-    <DancerActivationConfirmation affiliations={affiliations} isLive={isPublic} nfc={nfc} profile={profile} />
+    <DancerActivationConfirmation affiliations={affiliations} isLive={isPublic && !isIncognito} nfc={nfc} profile={profile} />
     {!isApproved || agreementReviewRequired ? <>
       <DancerOnboardingCommand key={String(profile?.id)} agreementReviewRequired={agreementReviewRequired} effectiveStatus={effectiveStatus} onProfileChange={onProfileChange} profile={profile}
         profileMediaContent={controls => <DancerProfileWorkspace {...workspaceProps} onboarding {...controls} />}
@@ -246,14 +255,14 @@ export function DancerPanel({
                 <span>{notice.text}</span><strong>{notice.action} →</strong>
               </a>
             )) : null} />
-          <section className="dancer-daily-card" id="dancer-schedule"><header><h2 id="dancer-overview">Working Now</h2><DancerDashboardIcon section="schedule" /></header><DancerShiftManager key={String(profile?.id)} isPublic={isPublic} isIncognito={isIncognito} onPresenceChange={handlePresenceChange} onPresenceStateChange={reportWorkingPresence} visibilityNotice={presence || presenceError ? <DancerVisibilityNotice {...visibilityNoticeProps} inline /> : null} onVisibilityChange={refreshDancerProfile} /></section>
+          <section className="dancer-daily-card" id="dancer-schedule" data-working={Boolean(presence && !presenceError) || undefined}><header><h2 id="dancer-overview">{presence && !presenceError ? "Working Now" : "Check-in"}</h2><DancerDashboardIcon section="schedule" /></header><DancerShiftManager onCooldownsChange={setCooldowns} key={String(profile?.id)} isPublic={isPublic} isIncognito={isIncognito} onPresenceChange={handlePresenceChange} onPresenceStateChange={reportWorkingPresence} visibilityNotice={presence || presenceError ? <DancerVisibilityNotice {...visibilityNoticeProps} inline /> : null} onVisibilityChange={refreshDancerProfile} /></section>
         </DancerAgeVerificationGate>
         <DancerAgeVerificationGate loadingLabel="Loading results…"><DancerAnalyticsPanel compact initialAnalytics={analytics} presenceKey={presenceKey} active={overviewActive} /></DancerAgeVerificationGate>
         {!verified && <DancerOverviewAttention notices={mediaTasks} clubMedia={clubMedia} />}
         <DancerOverviewAttention notices={mediaUpdates} clubMedia={clubMedia} />
       </>}
       profile={active => <DancerProfileWorkspace key={String(profile?.id || "profile")} {...workspaceProps} active={active} visibilityContent={visibilityAndSharing} />}
-      results={<DancerAgeVerificationGate loadingLabel="Loading results…"><section className="dancer-daily-card" id="dancer-performance"><header><div><h2>Results</h2><p>See your requests, returning VIPs and audience growth.</p></div><DancerDashboardIcon section="performance" /></header><DancerAnalyticsPanel initialAnalytics={analytics} presenceKey={presenceKey} refreshKey={resultsRefreshKey} active={destination === "results"} /></section></DancerAgeVerificationGate>}
+      results={<DancerAgeVerificationGate loadingLabel="Loading results…"><section className="dancer-daily-card" id="dancer-performance"><DancerAnalyticsPanel initialAnalytics={analytics} presenceKey={presenceKey} refreshKey={resultsRefreshKey} active={destination === "results"} /></section></DancerAgeVerificationGate>}
       account={accountTools}
     />}
   </>;
@@ -301,33 +310,27 @@ function DancerActivationConfirmation({
     setCompletionRequested(false);
   }
 
-  function openProfileManager(event: MouseEvent<HTMLAnchorElement>) {
+  function goToDashboard(event: MouseEvent<HTMLAnchorElement>) {
     event.preventDefault();
-    const sectionId = "dancer-profile";
+    const sectionId = "dancer-overview";
     const url = new URL(window.location.href);
     url.searchParams.delete("nfc");
     url.hash = sectionId;
     window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
     setCompletionRequested(false);
     window.dispatchEvent(new Event("hashchange"));
-    const section = document.getElementById("dancer-destination-profile");
-    if (section instanceof HTMLDetailsElement) section.open = true;
-    section?.scrollIntoView({ behavior: "smooth", block: "start" });
+    window.requestAnimationFrame(() => document.querySelector(".dancer-dashboard-nav")?.scrollIntoView({ block: "start" }));
   }
 
   return (
     <section className="dancer-activation-confirmation" role="status" aria-live="polite" aria-labelledby="dancer-activation-title">
       <span className="dancer-activation-check" aria-hidden="true">✓</span>
       <div className="dancer-activation-copy">
-        <span className="eyebrow">Dancer activation complete</span>
-        <h2 id="dancer-activation-title">You’re ready</h2>
-        <p>
-          {venueName ? `Approved through ${venueName}. ` : "Your dancer check-in tap was approved. "}
-          Your MyDancr profile is active.
-        </p>
+        <h2 id="dancer-activation-title">Your profile is live</h2>
+        {venueName && <p>Approved through {venueName}.</p>}
         <div className="dancer-activation-actions">
           {slug ? <Link href={dancerDashboardProfileHref(slug, "overview")} onClick={acknowledgeCompletion}>View my profile</Link> : null}
-          <a href="#dancer-profile-media" onClick={openProfileManager}>Go to dashboard</a>
+          <a href="#dancer-overview" onClick={goToDashboard}>Go to dashboard</a>
         </div>
       </div>
       <button type="button" onClick={acknowledgeCompletion} data-close-control="" aria-label="Dismiss profile live confirmation">
@@ -842,15 +845,22 @@ function DancerSetupPanel({
 
 
 function DancerSharePanel({ profile }: { profile?: LoadState["profile"] }) {
-  const [shareUrl, setShareUrl] = useState("");
   const [status, setStatus] = useState("");
-  const slug = String(profile?.slug || "");
+  const [showQr, setShowQr] = useState(false);
+  const slug = String(profile?.slug || "").trim();
+  const shareUrl = slug ? `https://mydancr.com/dancers/${encodeURIComponent(slug)}` : "";
+  const hidden = profile?.is_incognito === true || profile?.is_public === false || profile?.isPublic === false;
 
-  useEffect(() => {
-    if (!slug) return;
-    const nextShareUrl = `${window.location.origin}/dancers/${slug}`;
-    setShareUrl(nextShareUrl);
-  }, [slug]);
+  async function shareProfile() {
+    if (!navigator.share) return copyLink();
+    setStatus("");
+    try {
+      await navigator.share({ title: "MyDancr profile", url: shareUrl });
+    } catch (error) {
+      if (error instanceof Error && error.name === "AbortError") return;
+      setStatus("Sharing unavailable. Try copying the link.");
+    }
+  }
 
   async function copyLink() {
     if (!shareUrl) return;
@@ -864,21 +874,33 @@ function DancerSharePanel({ profile }: { profile?: LoadState["profile"] }) {
 
   return (
     <article className="info-panel share-panel" aria-label="Profile sharing">
-      {slug ? (
+      {hidden ? <p>Your profile is hidden from public view. <a href="#dancer-visibility">Manage visibility</a></p> : slug ? (
         <div className="share-grid">
           <div className="share-link-row">
             <span>
-              <strong>mydancr.com/dancers/{slug}</strong>
+              <strong>{shareUrl}</strong>
             </span>
           </div>
           <div className="share-actions">
+            <button type="button" onClick={shareProfile}>Share profile</button>
             <button type="button" onClick={copyLink}>
               {status === "Profile link copied." ? "Copied" : "Copy link"}
             </button>
+            <button type="button" aria-expanded={showQr} aria-controls="dancer-share-qr" onClick={() => {
+              setStatus("");
+              setShowQr(!showQr);
+            }}>{showQr ? "Hide QR code" : "Show QR code"}</button>
             <Link className="share-open-profile-button secondary-action" href={dancerDashboardProfileHref(slug, "sharing")}>
               Open profile
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" /></svg>
             </Link>
+          </div>
+          <div id="dancer-share-qr" hidden={!showQr}>
+            {showQr && <img width={216} height={216} alt="QR code for your public MyDancr profile"
+              src={`/api/public/share-qr?url=${encodeURIComponent(shareUrl)}`} onError={() => {
+                setShowQr(false);
+                setStatus("QR code unavailable. Try again or copy the link.");
+              }} />}
           </div>
           {status ? <p className="share-status" role="status" aria-live="polite">{status}</p> : null}
         </div>

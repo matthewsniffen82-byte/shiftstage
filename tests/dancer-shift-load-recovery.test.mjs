@@ -93,7 +93,7 @@ test('failed initial and background loads report unavailable presence and recove
    assert.equal(f.reported.at(-1).value,undefined);assert.equal(f.reported.at(-1).error,true);
    const active={...expired,id:'active',venue_id:'a',location_status:'club_confirmed',location_verification_expires_at:new Date(Date.now()+3600000).toISOString(),rankingProgress:{visibility:'both'},venues:{name:'Club A'}};
    f.setRequest(async()=>({shifts:[active]}));await f.retry();await f.flush();
-   assert.match(f.html(),/Working Now at Club A/);assert.doesNotMatch(f.html(),/Retry check-in|Unable to load/);
+   assert.match(f.html(),/<strong>Club A<\/strong>.*dancer-shift-time/);assert.doesNotMatch(f.html(),/Retry check-in|Unable to load/);
    assert.equal(f.reported.at(-1).value.venueId,'a');assert.equal(f.reported.at(-1).error,false);
    f.setRequest(async()=>{throw new Error('Offline');});f.intervals[0]();await f.flush();assert.equal(f.reported.at(-1).error,true);
    f.setRequest(async()=>({shifts:[]}));await f.retry();await f.flush();assert.equal(f.reported.at(-1).value,null);assert.equal(f.reported.at(-1).error,false);

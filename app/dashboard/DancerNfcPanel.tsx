@@ -8,6 +8,7 @@ import NfcIcon from "../components/NfcIcon";
 import { requestDancerVenueVerificationJson } from "./dashboard-session";
 import { VISIBILITY_OPTIONS } from "@/src/lib/dancr/visibility-mode";
 import { dancerCheckInState, type DancerCheckInSnapshot } from "@/src/lib/dancr/dancer-check-in-state";
+import type { ClubCooldown } from "./DancerShiftManager";
 
 type VenueSummary = { id?: string; name?: string; slug?: string; city?: string; state?: string | null };
 type Affiliation = {
@@ -45,7 +46,11 @@ export default function DancerNfcPanel({
   initialNfcState,
   onAuthorizationChange,
   onCheckInChange,
+  onClubSummaryChange,
+  cooldowns,
 }: {
+  onClubSummaryChange?: (summary: string) => void;
+  cooldowns?: ClubCooldown[];
   compactAuthorized?: boolean;
   onboarding?: boolean;
   initialAffiliations?: Array<Record<string, unknown>>;
@@ -61,12 +66,19 @@ export default function DancerNfcPanel({
   const actionSequenceRef = useRef(0);
   const actionAbortRef = useRef<AbortController | null>(null);
   const activeAffiliations = affiliations.filter((item) => item.status === "active");
+  const venueCount = activeAffiliations.length;
+  const requests = (nfcState.clubApprovals || []).filter(request => !activeAffiliations.some(item => item.venue?.id === request.venue?.id));
+  const pendingCount = requests.filter(request => request.status === "pending" &&
+    (!request.expiresAt || Date.parse(request.expiresAt) > Date.now())).length;
+  useEffect(() => {
+    onClubSummaryChange?.(`${venueCount} approved club${venueCount === 1 ? "" : "s"}${pendingCount ? ` · ${pendingCount} pending` : ""}`);
+  }, [venueCount, pendingCount, onClubSummaryChange]);
   const authorized = nfcState.profileAuthorization?.authorized === true && nfcState.profileAuthorization.profileStatus === "approved";
   const checkIn = dancerCheckInState({ ...nfcState, affiliations });
   const showFirstTapInstructions = onboarding && checkIn.stage === "no_tap";
   const awaitingClubApproval = onboarding && checkIn.stage === "club_pending";
   const visibility = VISIBILITY_OPTIONS.find(option => option.value === nfcState.profileAuthorization?.visibility);
-  const visibilitySummary = visibility ? <p className="dancer-nfc-status">Last NFC choice: <strong>{visibility.label}</strong>. {visibility.description}</p> : null;
+  const visibilitySummary = visibility ? <p className="dancer-nfc-status">{compactAuthorized ? "Last check-in choice" : "Last NFC choice"} · <strong>{visibility.label}</strong>{!compactAuthorized && `. ${visibility.description}`}</p> : null;
 
   useEffect(() => {
     if (initialNfcState) setNfcState(initialNfcState as NfcState);
@@ -106,7 +118,7 @@ export default function DancerNfcPanel({
       if (!mountedRef.current || requestId !== actionSequenceRef.current) return;
       const refreshedCheckIn = dancerCheckInState({ ...refreshedNfcState, affiliations: refreshedAffiliations });
       if (onboarding && refreshedCheckIn.stage === "no_tap") return;
-      setStatus(onboarding && refreshedCheckIn.stage === "club_pending"
+      setStatus(compactAuthorized || (onboarding && refreshedCheckIn.stage === "club_pending")
         ? "Checked just now"
         : `${refreshedCheckIn.title}. ${refreshedCheckIn.description}`);
     } catch (error) {
@@ -141,6 +153,7 @@ export default function DancerNfcPanel({
       });
       if (!mountedRef.current || requestId !== actionSequenceRef.current) return;
       setAffiliations((current) => current.map((item) => item.id === affiliation.id ? { ...item, status: "revoked" } : item));
+      setNfcState(current => ({ ...current, clubApprovals: current.clubApprovals?.filter(request => request.venue?.id !== affiliation.venue?.id) }));
       setStatus(data.message || "Club access removed.");
     } catch (error) {
       if (!mountedRef.current || requestId !== actionSequenceRef.current || (error instanceof DOMException && error.name === "AbortError")) return;
@@ -155,19 +168,44 @@ export default function DancerNfcPanel({
 
   const affiliationRoster = activeAffiliations.length ? (
     <div className="dancer-nfc-roster" aria-label="Tap-authorized clubs">
-      {activeAffiliations.map((affiliation) => (
-        <section key={affiliation.id || affiliation.venue?.id}>
-          <span>
-            <strong>{affiliation.venue?.name || "Club"}</strong>
-            {affiliation.venue?.city ? <small>{affiliation.venue.city}</small> : null}
-          </span>
-          <button data-dancr-action="danger" aria-busy={pendingId === affiliation.id} type="button" disabled={Boolean(pendingId)} onClick={() => removeAffiliation(affiliation)}>Remove</button>
-        </section>
-      ))}
+      {activeAffiliations.map((affiliation) => {
+        const venueId = affiliation.venue?.id;
+        const presence = venueId && venueId === nfcState.presence?.venue?.id ? nfcState.presence : null;
+        const nextTap = cooldowns?.find(item => item.id === venueId)?.until ||
+          (!cooldowns && !(Date.parse(presence?.workingUntil || "") > Date.now()) ? presence?.nextTapAllowedAt : null);
+        const remove = <button data-dancr-action="danger" aria-busy={pendingId === affiliation.id} type="button" disabled={Boolean(pendingId)} onClick={event => {
+          const menu = compactAuthorized && event.currentTarget.closest<HTMLDetailsElement>("details.dancer-club-menu");
+          if (menu) {
+            menu.open = false;
+            menu.querySelector("summary")?.focus();
+          }
+          void removeAffiliation(affiliation);
+        }}>{compactAuthorized ? "Remove club access" : "Remove"}</button>;
+        return (
+          <section key={affiliation.id || affiliation.venue?.id}>
+            <span>
+              <strong>{affiliation.venue?.name || "Club"}</strong>
+              {compactAuthorized ? <small>{affiliation.venue?.city && `${affiliation.venue.city} · `}<b>Approved</b></small>
+                : affiliation.venue?.city ? <small>{affiliation.venue.city}</small> : null}
+              {compactAuthorized && nextTap && Date.parse(nextTap) > Date.now() && <small>Next check-in · <time dateTime={nextTap}>
+                {new Date(nextTap).toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}
+              </time></small>}
+            </span>
+            {compactAuthorized ? <details className="dancer-club-menu"
+              onKeyDown={event => {
+                if (event.key !== "Escape" || !event.currentTarget.open) return;
+                event.currentTarget.open = false;
+                event.currentTarget.querySelector("summary")?.focus();
+              }}>
+              <summary aria-label={`Options for ${affiliation.venue?.name || "club"}`}><span aria-hidden="true">•••</span></summary>
+              {remove}
+            </details> : remove}
+          </section>
+        );
+      })}
     </div>
   ) : null;
 
-  const requests = (nfcState.clubApprovals || []).filter(request => !activeAffiliations.some(item => item.venue?.id === request.venue?.id));
   const enrollment = nfcState.enrollment;
   if (awaitingClubApproval && enrollment?.status === "pending" && Number.isFinite(Date.parse(enrollment.tappedAt || "")) &&
       enrollment.venue?.id && !requests.some(request => request.venue?.id === enrollment.venue?.id)) {
@@ -216,29 +254,21 @@ export default function DancerNfcPanel({
     </details>
   );
 
-  if (compactAuthorized && authorized) {
-    const venueCount = activeAffiliations.length;
+  if (compactAuthorized) {
     return (
-      <details className="info-panel dancer-nfc-panel-compact" id="dancer-venue-verification">
-        <summary>
-          <span className="dancer-nfc-compact-icon"><NfcIcon /></span>
-          <span className="dancer-nfc-compact-copy">
-            <strong>Club access</strong>
-            <small>{venueCount ? `${venueCount} approved club${venueCount === 1 ? "" : "s"}` : "Dancer check-in tap approved"}{nfcState.clubApprovals?.length ? " · Check your club requests" : ""}</small>
-          </span>
-          <span className="dancer-nfc-compact-action">Manage</span>
-        </summary>
-        <div className="dancer-nfc-compact-body">
-          <p><strong>{checkIn.title}</strong><br />{checkIn.description}</p>
-          {visibilitySummary}
-          {affiliationRoster}
-          {clubRequests}
-          {checkInDetails}
+      <article className="info-panel dancer-club-access" id="dancer-venue-verification">
+        <header>
+          <h3>Club access</h3>
           <RefreshButton label="Refresh check-in access" busy={pendingId === "refresh"} className="dancer-nfc-refresh" type="button" disabled={Boolean(pendingId)} onClick={refresh} />
-          {status ? <p className="dancer-nfc-status" role="status">{status}</p> : null}
-        </div>
+        </header>
+        {status && <p className="dancer-nfc-status" role="status">{status}</p>}
+        {!venueCount && !requests.length && <p>{checkIn.description}</p>}
+        {affiliationRoster}
+        {clubRequests}
+        {visibilitySummary}
+        <DancerCheckInHelp className="dancer-club-questions" questions />
         <style>{DANCER_NFC_STYLE}</style>
-      </details>
+      </article>
     );
   }
 
@@ -292,7 +322,7 @@ export default function DancerNfcPanel({
 }
 
 const DANCER_NFC_STYLE = [
-  ".dancer-nfc-panel,.dancer-nfc-panel-compact{--dancr-color-text-primary:#f5f5f5;--dancr-color-text-muted:#b8b8b8;--dancr-color-text-secondary:#b8b8b8}",
+  ".dancer-nfc-panel{--dancr-color-text-primary:#f5f5f5;--dancr-color-text-muted:#b8b8b8;--dancr-color-text-secondary:#b8b8b8}",
   "@layer dancr-palette{html body.dancr-button-system #dancer-venue-verification :is(p,small,li){color:var(--dancr-color-text-muted)!important}}",
   ".dancer-nfc-panel{display:block;border-color:var(--dancr-color-border);background:var(--dancr-color-surface-card)}",
   ".dancer-nfc-panel.is-authorized{border-color:var(--dancr-color-success-medium);background:radial-gradient(circle at 0 0,var(--dancr-color-success-soft),transparent 22rem),rgba(9,15,14,.9)}",
@@ -339,6 +369,5 @@ const DANCER_NFC_STYLE = [
   ".dancer-nfc-panel p,.dancer-nfc-panel small,.dancer-nfc-notes{color:var(--dancr-color-text-muted);line-height:1.45}.dancer-nfc-roster{display:grid;gap:7px;margin:14px 0}.dancer-nfc-roster section{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 12px;border:1px solid rgba(69,255,165,.18);border-radius:11px;background:rgba(34,201,129,.06)}",
   ".dancer-nfc-roster span{display:grid;gap:2px}.dancer-nfc-roster small{font-size:11px}.dancer-nfc-roster button,.dancer-nfc-refresh{min-height:38px;padding:0 12px;border:1px solid rgba(255,255,255,.15);border-radius:9px;color:#fff;background:rgba(255,255,255,.06);font:inherit;font-weight:700;cursor:pointer}",
   ".dancer-nfc-status{font-size:12px}.dancer-nfc-refresh{margin:0 0 10px}.dancer-nfc-panel small{display:block}.dashboard-shell .dancer-nfc-panel .dancer-nfc-refresh{width:100%;min-height:44px;margin:0;font-size:13px}",
-  ".dashboard-shell .dancer-nfc-panel-compact{padding:0!important}.dancer-nfc-panel-compact>summary{box-sizing:border-box;min-height:68px;display:grid;grid-template-columns:42px minmax(0,1fr) auto;align-items:center;gap:11px;padding:10px 12px;cursor:pointer;list-style:none}.dancer-nfc-panel-compact>summary::-webkit-details-marker{display:none}.dancer-nfc-panel-compact>summary:focus-visible{outline:2px solid var(--dancr-color-brand-primary);outline-offset:-3px}.dancer-nfc-compact-icon{width:40px;height:40px;display:grid;place-items:center;border-radius:12px;color:#70ffc1;background:rgba(34,201,129,.11)}.dancer-nfc-compact-icon svg{width:24px;height:24px;stroke:currentColor;stroke-width:1.7}.dancer-nfc-compact-copy{min-width:0;display:grid;gap:3px}.dancer-nfc-compact-copy strong{color:#fff;font-size:16px}.dancer-nfc-compact-copy small{color:var(--dancr-color-text-muted);font-size:11px}.dancer-nfc-compact-action{padding:6px 9px;border:1px solid rgba(69,255,165,.24);border-radius:999px;color:#70ffc1;font-size:10px;font-weight:700}.dancer-nfc-panel-compact[open] .dancer-nfc-compact-action{color:#fff}.dancer-nfc-compact-body{display:grid;gap:10px;padding:0 12px 12px;border-top:1px solid rgba(255,255,255,.08)}.dancer-nfc-compact-body>p{margin:12px 0 0;color:var(--dancr-color-text-muted);line-height:1.45}",
   "@media(max-width:620px){.dancer-nfc-roster section{align-items:flex-start}}",
 ].join("");

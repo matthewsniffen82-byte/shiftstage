@@ -67,12 +67,12 @@ test("compact notifications keep full switch targets and wrap the inbox toolbar"
 });
 
 test("connected-club controls and support fields stay usable in the compact layout", () => {
-  assert.equal(values(" .dancer-nfc-panel-compact > summary")["min-height"], "44px");
+  assert.match(read("app/dashboard/DancerNfcPanel.tsx"), /<header>\s*<h3>Club access<\/h3>\s*<RefreshButton label="Refresh check-in access"/);
   assert.equal(values(" .dancer-nfc-roster section > span")["min-width"], "0");
   const textarea = values(" .support-panel textarea");
   assert.equal(textarea["min-height"], "88px");
   assert.equal(textarea.resize, "vertical");
-  assert.equal(values(" .dancer-agreement-panel")["flex-wrap"], "wrap");
+  assert.match(read("app/dashboard/DashboardClient.tsx"), /<summary>Help & resources<\/summary>[\s\S]*?<DancerAgreementLink/);
 });
 
 test("short security actions stay beside their descriptions without removing delete safeguards", () => {
@@ -96,5 +96,21 @@ test("Account uses a single mobile column and two desktop columns without implic
   assert.equal(values(" .venue-dashboard-account-grid")["grid-template-columns"], "minmax(0, 1fr)");
   assert.equal(values(" .venue-dashboard-account-grid > .info-panel")["grid-column"], "auto");
   assert.equal(values(" .venue-dashboard-account-grid", "(min-width: 900px)")["grid-template-columns"], "repeat(2, minmax(0, 1fr))");
-  assert.equal(values(" .venue-dashboard-account-grid > :is(.account-controls-panel, .dancer-agreement-panel)", "(min-width: 900px)")["grid-column"], "1 / -1");
+  assert.equal(values(" .venue-dashboard-account-grid > :is(.account-controls-panel, .dashboard-account-controls)", "(min-width: 900px)")["grid-column"], "1 / -1");
+});
+
+test("password eyes keep their touch target without drawing a second border", () => {
+  const css = postcss.parse(read("app/dashboard/dancer-dashboard-refinements.css"));
+  const matches = [];
+  css.walkRules(/button\.customer-password-toggle/, rule => matches.push(rule));
+  assert.equal(matches.length, 1);
+  const rule = matches[0];
+  assert.match(rule.parent.selector, /#dancer-destination-account \.customer-password-control/);
+  const props = Object.fromEntries(rule.nodes.filter(d => d.important).map(d => [d.prop, d.value]));
+  assert.equal(props.width, "44px");
+  assert.equal(props.height, "44px");
+  assert.equal(props.background, "transparent");
+  assert.equal(props.border, "0");
+  assert.equal(props["box-shadow"], "none");
+  assert.match(rule.toString(), /:focus-visible/);
 });

@@ -286,7 +286,7 @@ test("expanded profile status stays visible and uses compact non-repeating contr
   assert.match(dashboard, /<DancerNfcPanel\s+compactAuthorized/);
 });
 
-test("profile visibility is one compact control and tap access stays behind Manage", async () => {
+test("profile visibility is one compact control and approved clubs are available in one disclosure", async () => {
   assert.match(dashboard, /aria-label="Profile visibility controls"/);
   assert.match(dashboard, /className="visibility-state"[\s\S]*?"Incognito" : isPublic \? "Public" : "Club roster only"[\s\S]*?aria-hidden="true">·[\s\S]*?"Hidden" : "Visible"/);
   assert.match(dashboard, /Saved\. Profile is public\./);
@@ -297,11 +297,10 @@ test("profile visibility is one compact control and tap access stays behind Mana
   assert.doesNotMatch(dashboard, /Profile is live\. Press Go incognito/);
   assert.doesNotMatch(dashboard, /<Metric label="Public profile"/);
 
-  const compactNfc = dancerNfcPanel.match(/if \(compactAuthorized && authorized\) \{[\s\S]*?(?=\r?\n  return \(\r?\n    <article)/)?.[0] || "";
-  const manageSummary = compactNfc.match(/<summary>[\s\S]*?<\/summary>/)?.[0] || "";
-  assert.match(manageSummary, /dancer-nfc-compact-action">Manage/);
-  assert.doesNotMatch(manageSummary, /Remove|Refresh access/);
-  assert.match(compactNfc, /dancer-nfc-compact-body[\s\S]*?affiliationRoster[\s\S]*?Refresh check-in access/);
+  const compactNfc = dancerNfcPanel.slice(dancerNfcPanel.indexOf("if (compactAuthorized) {"));
+  assert.match(compactNfc, /Refresh check-in access[\s\S]*?affiliationRoster[\s\S]*?clubRequests[\s\S]*?dancer-club-questions/);
+  assert.doesNotMatch(compactNfc, /dancer-nfc-compact-action/);
+  assert.match(dancerNfcPanel, /<details className="dancer-club-menu"[\s\S]*?\{remove\}[\s\S]*?<\/details>/);
 });
 
 test("step one shows clear save, photo-count, and automatic-check states", () => {

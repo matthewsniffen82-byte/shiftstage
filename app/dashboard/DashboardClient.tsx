@@ -468,7 +468,7 @@ export default function DashboardClient({
     : "";
   const dancerOnboarding = dancerProfileStatus !== "approved" || (state.agreement?.required === true && !state.agreement.accepted);
   const dancerProfileIsLive = !isLoading && !state.error && Boolean(state.profile)
-    && dancerProfileStatus === "approved"
+    && dancerProfileStatus === "approved" && !dancerAccountPaused && state.profile?.is_incognito !== true
     && state.profile?.is_public !== false
     && state.profile?.isPublic !== false;
   const dancerAvatar = dancerAvatarPreview(role === "dancer" ? state.profile : undefined);
@@ -479,13 +479,18 @@ export default function DashboardClient({
       <CustomerAccountPanel account={state.account || {}} accountRole="dancer" onAccountChange={updateAccountDetails} />
       {!dancerOnboarding ? <>
         <NotificationPanel dancerMode />
-        <DancerNotificationSettings showPhoneDelivery={false} />
-        <SupportInboxPanel initialThreads={state.supportThreads || []} panelId="dancer-support" />
-        <article className="info-panel"><h2>Onboarding guides</h2><p>Profile setup, uploads and check-ins, with a one-page cheat sheet.</p><a className="secondary-action" href="/guides">Open guides</a></article>
-        <article className="info-panel dancer-agreement-panel">
-          <h2>Dancer Agreement</h2>
-          <DancerAgreementLink className="secondary-action">Read agreement</DancerAgreementLink>
-        </article>
+        <details className="dancer-account-disclosure" id="dancer-notification-settings" tabIndex={-1}>
+          <summary>Notification preferences</summary>
+          <DancerNotificationSettings showPhoneDelivery={false} />
+        </details>
+        <details className="dancer-account-disclosure">
+          <summary>Help & resources</summary>
+          <SupportInboxPanel initialThreads={state.supportThreads || []} panelId="dancer-support" />
+          <nav className="dancer-resource-links" aria-label="Dancer resources">
+            <a className="secondary-action" href="/guides">Onboarding guides</a>
+            <DancerAgreementLink className="secondary-action">Dancer Agreement</DancerAgreementLink>
+          </nav>
+        </details>
       </> : null}
       {dancerOnboarding ? dancerControls : <details className="dashboard-account-controls"><summary>Account controls</summary>{dancerControls}</details>}
     </div>
@@ -548,6 +553,9 @@ export default function DashboardClient({
             <div className="dashboard-identity-title-row">
               <h1>{dashboardHeading}</h1>
               {dancerProfileIsLive ? <span className="dashboard-identity-status is-live"><i aria-hidden="true" />Public profile</span> : null}
+              {!dancerProfileIsLive && !dancerAccountPaused && !isLoading && !state.error && dancerProfileStatus === "approved" && (
+                <span className="dashboard-identity-status">{state.profile?.is_incognito ? "Incognito" : "Club roster only"}</span>
+              )}
               {!isLoading && !state.error && (dancerAccountPaused || venueAccountPaused) ? <span className="dashboard-identity-status">Paused</span> : null}
             </div>
             {dashboardSubtitle ? <p className="dashboard-identity-subtitle">{dashboardSubtitle}</p> : null}

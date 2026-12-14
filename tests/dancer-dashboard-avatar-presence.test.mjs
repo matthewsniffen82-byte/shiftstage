@@ -88,11 +88,11 @@ test("only the check-in placeholder appears before the first shift response", as
   const f = fixture();
   const loading = renderToStaticMarkup(await f.render());
   assert.match(loading, /class="dashboard-sr-only">Loading check-in/);
-  assert.doesNotMatch(loading, /Additional visibility notice|<details|You’re not checked in|Working Now at/);
+  assert.doesNotMatch(loading, /Additional visibility notice|<details|You’re not checked in|dancer-shift-time/);
   const loaded = renderToStaticMarkup(await f.render());
-  assert.match(loaded, /Working Now at/);
+  assert.match(loaded, /class="dancer-shift-time"><b>[^<]+ left<\/b>/);
   const card = loaded.match(/<section class="shift-checkin-card ready"[^>]*>([\s\S]*?)<\/section>/)?.[1];
-  assert.match(card, /Checked in until[\s\S]*Additional visibility notice[\s\S]*End Working Now/);
+  assert.match(card, /Until <time dateTime=[\s\S]*?<\/time>[\s\S]*Additional visibility notice[\s\S]*End Working Now/);
   assert.doesNotMatch(loaded, /shift-checkin-placeholder/);
   f.unmount();
 });
@@ -102,7 +102,7 @@ test("a managed demo shift shows one quiet note beside its visibility and no che
   try {
     await f.start();
     const html = renderToStaticMarkup(await f.render());
-    assert.match(html, /Working Now at Spearmint Rhino[\s\S]*Additional visibility notice[\s\S]*<small class="shift-managed-note">This demo shift stays active automatically\.<\/small>[\s\S]*?<\/section>/);
+    assert.match(html, /<strong>Spearmint Rhino<\/strong>[\s\S]*Additional visibility notice[\s\S]*<small class="shift-managed-note">This demo shift stays active automatically\.<\/small>[\s\S]*?<\/section>/);
     assert.doesNotMatch(html, /<button|Demo managed|End Working Now/);
   } finally { f.unmount(); }
 });
@@ -116,13 +116,13 @@ test("a checked-out dancer sees one card with club-specific directions until the
   await f.start();
   const cooling = renderToStaticMarkup(await f.render());
   assert.match(cooling, /You’re not checked in/);
-  assert.match(cooling, /Spearmint Rhino again at .*?<time dateTime="2026-10-19T12:01:00.000Z"/i);
+  assert.match(cooling, /Next check-in at Spearmint Rhino .*?<time dateTime="2026-10-19T12:01:00.000Z"/i);
   assert.match(cooling, /<summary>Check-in details<\/summary>[\s\S]*?<\/details><\/section>/);
   assert.doesNotMatch(cooling, /Additional visibility notice/);
   await f.advance(60_000);
   const ready = renderToStaticMarkup(await f.render());
   assert.match(ready, /When you arrive for your shift/);
-  assert.doesNotMatch(ready, /Spearmint Rhino again at|Additional visibility notice/);
+  assert.doesNotMatch(ready, /Next check-in at Spearmint Rhino|Additional visibility notice/);
   f.unmount();
 });
 
@@ -144,10 +144,10 @@ test("club cooldowns expire independently while a dancer switches clubs", async 
   const f = fixture({ venues: { name: "Later Club" }, checked_out_at: "2026-10-19T08:00:00Z", nfc_last_tapped_at: "2026-10-19T07:00:00Z" }, [earlier]);
   await f.start();
   const both = renderToStaticMarkup(await f.render());
-  assert.match(both, /Earlier Club again at/); assert.match(both, /Later Club again at/);
+  assert.match(both, /Next check-in at Earlier Club/); assert.match(both, /Next check-in at Later Club/);
   await f.advance(60_000);
   const later = renderToStaticMarkup(await f.render());
-  assert.doesNotMatch(later, /Earlier Club again at/); assert.match(later, /Later Club again at/);
+  assert.doesNotMatch(later, /Next check-in at Earlier Club/); assert.match(later, /Next check-in at Later Club/);
   f.unmount();
 });
 

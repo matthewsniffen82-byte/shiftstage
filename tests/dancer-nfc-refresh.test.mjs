@@ -26,7 +26,8 @@ function find(node, predicate) {
 // Invoke the component's refresh handler with a mocked API; no browser or server.
 function fixture(respond, props = {}) {
   const states = [], refs = [], requests = [];
-  let stateIndex = 0, refIndex = 0, mount;
+  let stateIndex = 0, refIndex = 0;
+  const mountEffects = [];
   const exports = {};
   vm.runInNewContext(script, { exports, AbortController, DOMException, Error, require: name => {
     if (name === "react") return {
@@ -36,8 +37,9 @@ function fixture(respond, props = {}) {
         return [states[index], value => { states[index] = typeof value === "function" ? value(states[index]) : value; }];
       },
       useRef(initial) { return refs[refIndex++] ||= { current: initial }; },
-      useEffect(callback) { mount = callback; },
+      useEffect(callback) { mountEffects.push(callback); },
     };
+    if (name === "../components/dashboard-dialog") return { confirmDashboardAction: async () => false };
     if (name === "react/jsx-runtime") return require(name);
     if (name === "../components/RefreshButton" || name === "../components/NfcIcon" || name === "../components/DancerCheckInHelp") return { default: () => null };
     if (name === "@/src/lib/dancr/visibility-mode") return { VISIBILITY_OPTIONS: [] };
@@ -55,9 +57,10 @@ function fixture(respond, props = {}) {
   };
   const refreshButton = () => find(tree(), node => node.props?.className === "dancer-nfc-refresh");
   tree();
-  const unmount = mount();
+  const cleanups = mountEffects.map(effect => effect());
+  const unmount = () => cleanups.forEach(cleanup => cleanup?.());
   return {
-    requests, unmount, refreshButton,
+    requests, unmount, refreshButton, tree,
     tapIcon: () => find(tree(), node => node.props?.className === "dancer-nfc-next-step-icon"),
     styles: () => find(tree(), node => node.type === "style").props.children,
     refresh: () => refreshButton().props.onClick(),
@@ -170,4 +173,35 @@ test("a stale refresh cannot overwrite the latest activation status", async () =
   responses[0]({ profileAuthorization: { authorized: true } });
   await first;
   assert.equal(f.status(), "Checked just now");
+});
+
+test("Connected clubs shows one list, limits reminders to pending decisions and keeps removal behind options", async () => {
+  const venue = { id: "club", name: "First club", city: "Las Vegas" };
+  const until = new Date(Date.now() + 60_000).toISOString();
+  const summaries = [];
+  const ui = fixture(() => assert.fail("A cancelled removal must never send a request"), {
+    onboarding: false, compactAuthorized: true,
+    initialAffiliations: [{ id: "access", venue, status: "active" }],
+    initialNfcState: { clubApprovals: [
+      { venue, status: "pending" },
+      { venue: { id: "other" }, status: "pending" },
+      { venue: { id: "old" }, status: "pending", expiresAt: "2000-01-01T00:00:00Z" },
+    ] },
+    cooldowns: [{ id: "club", until }],
+    onClubSummaryChange: summary => summaries.push(summary),
+  });
+  assert.deepEqual(summaries, ["1 approved club · 1 pending"]);
+  assert.equal(ui.tree().type, "article");
+  assert.equal(ui.refreshButton().props.label, "Refresh check-in access");
+  assert.equal(find(ui.tree(), node => node.type === "time").props.dateTime, until);
+  const options = find(ui.tree(), node => node.props?.className === "dancer-club-menu");
+  assert.equal(options.type, "details");
+  assert.equal(options.props.open, undefined);
+  assert.equal(find(options, node => node.type === "summary").props["aria-label"], "Options for First club");
+  const remove = find(options, node => node.type === "button");
+  assert.equal(remove.props.children, "Remove club access");
+  remove.props.onClick({ currentTarget: { closest: () => null } });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(ui.requests.length, 0);
+  ui.unmount();
 });

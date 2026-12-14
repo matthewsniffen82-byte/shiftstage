@@ -6,6 +6,7 @@ import { DashboardDataRequestError, requestDashboardJson } from "./dashboard-ses
 import { DancerResultsTrend } from "./DancerResultsTrend";
 import { DancerRequestDialog } from "./DancerRequestDialog";
 import type { DancerRequestChannel, DancerRequestWindow } from "@/src/lib/dancr/dancer-request-types";
+import RefreshButton from "../components/RefreshButton";
 import "./dancer-results.css";
 
 const number = (value: number) => new Intl.NumberFormat("en-US").format(value);
@@ -50,6 +51,10 @@ export function DancerAnalyticsPanel({ initialAnalytics, compact = false, presen
   const [clubs, setClubs] = useState(initial?.performance.clubs || []);
   const [activeShift, setActiveShift] = useState(initial?.activeShift || null);
   const [requestWindow, setRequestWindow] = useState<DancerRequestWindow | null>(null);
+  const refreshNow = useRef<(() => void) | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
+  const [updatedAt, setUpdatedAt] = useState<Date | null>(null);
+  const [refreshFailed, setRefreshFailed] = useState(false);
   const leftPanel = useRef(false);
 
   useEffect(() => {
@@ -72,6 +77,8 @@ export function DancerAnalyticsPanel({ initialAnalytics, compact = false, presen
     }
     function display(next: DancerAudienceAnalytics) {
       hasReport = true;
+      setUpdatedAt(new Date());
+      setRefreshFailed(false);
       checkedIn = presenceKey === undefined ? Boolean(next.activeShift) : presenceKey !== "off";
       syncPolling();
       setAnalytics(next);
@@ -79,10 +86,11 @@ export function DancerAnalyticsPanel({ initialAnalytics, compact = false, presen
       setActiveShift(next.activeShift);
       setError("");
     }
-    async function refresh() {
+    async function refresh(event?: Event | "manual") {
       if (document.visibilityState !== "visible" || inFlight) return;
       const controller = new AbortController();
       inFlight = controller;
+      if (event === "manual") setRefreshing(true);
       try {
         const result = await requestDashboardJson(`/api/dancer/analytics?period=${selection}`, {
           cache: "no-store", expectedRole: "dancer", signal: controller.signal, timeoutMs: 15000,
@@ -104,8 +112,12 @@ export function DancerAnalyticsPanel({ initialAnalytics, compact = false, presen
           setRequestWindow(null);
         }
         if (!hasReport) setError("Unable to load results. Try again.");
+        else if (event === "manual") setRefreshFailed(true);
       } finally {
-        if (inFlight === controller) inFlight = null;
+        if (inFlight === controller) {
+          inFlight = null;
+          if (!controller.signal.aborted) setRefreshing(false);
+        }
       }
     }
     function onVisibilityChange() {
@@ -114,8 +126,10 @@ export function DancerAnalyticsPanel({ initialAnalytics, compact = false, presen
       else {
         inFlight?.abort();
         inFlight = null;
+        setRefreshing(false);
       }
     }
+    setRefreshing(false);
     // Reopening a panel or changing shift must read past the dashboard's opening snapshot.
     if (initial && matchesSelection(initial, selection) && !leftPanel.current && retry === 0 && presenceKey === undefined && refreshKey === 0) {
       display(initial);
@@ -125,9 +139,11 @@ export function DancerAnalyticsPanel({ initialAnalytics, compact = false, presen
       syncPolling();
       void refresh();
     }
+    refreshNow.current = () => void refresh("manual");
     document.addEventListener("visibilitychange", onVisibilityChange);
     window.addEventListener("focus", refresh);
     return () => {
+      refreshNow.current = null;
       window.removeEventListener("focus", refresh);
       document.removeEventListener("visibilitychange", onVisibilityChange);
       window.clearInterval(timer);
@@ -159,9 +175,14 @@ export function DancerAnalyticsPanel({ initialAnalytics, compact = false, presen
   const hasActivity = current && ([current.profileViews, current.newFollowers, current.contentLikes, current.videoViews].some(metric => metric.value > 0)
     || performance!.current.tableRequests > 0 || performance!.current.vipRequests > 0 || performance!.external.admissions > 0 || performance!.alerts.total > 0);
 
+  const hasRequests = selected && (selected.current.tableRequests > 0 || selected.current.vipRequests > 0
+    || selected.current.repeatVips > 0 || selected.external.admissions > 0);
+  const hasChannelResults = selected && (channel === "internal" ? selected.current.tableRequests > 0
+    : channel === "vip" ? selected.current.vipRequests > 0 : selected.external.claims > 0 || selected.external.admissions > 0);
+
   if (compact) return <section className="dancer-daily-card dancer-activity-summary" aria-label="Recent activity" aria-busy={loading}>
-    <header><div><h2>{period === "shift" ? "Your shift" : "Recent activity"}</h2><p>{periodLabel} · {current?.period === "shift" ? current.activeShift?.venueName : "all clubs"}</p></div><a href="#dancer-results">View results</a></header>
-    {loading ? <p role="status">Loading activity…</p> : error ? <p role="alert" className="dashboard-error">{error} <button type="button" className="dashboard-retry" onClick={() => setRetry(value => value + 1)}>Try again</button></p> : current && performance ? <>
+    <header><div><h2>{period === "shift" ? "Your shift" : "Recent activity"}</h2><p>{current?.period === "shift" ? current.activeShift?.venueName : `${periodLabel} · all clubs`}</p></div><a href="#dancer-results">View results</a></header>
+    {loading ? <p role="status">Loading activity…</p> : error ? <p role="alert" className="dashboard-error">{error} <button type="button" className="dashboard-retry" onClick={() => setRetry(value => value + 1)}>Try again</button></p> : current && performance ? hasRequests ? <>
       <dl className="dancer-activity-counts">
         <div><dt>Table requests</dt><dd>{number(performance.current.tableRequests)}</dd></div>
         <div><dt>VIP requests</dt><dd>{number(performance.current.vipRequests)}</dd></div>
@@ -169,10 +190,16 @@ export function DancerAnalyticsPanel({ initialAnalytics, compact = false, presen
         <div><dt>Verified entries</dt><dd>{number(performance.external.admissions)}</dd></div>
       </dl>
       <p className="dancer-results-note">A request shows interest. It doesn’t confirm a visit.</p>
-    </> : null}
+    </> : <p className="dancer-results-note">No requests or verified entries yet.</p> : null}
   </section>;
 
   return <div className="dancer-analytics" aria-busy={loading}>
+    <header className="dancer-results-update">
+      <h2>Results</h2>
+      {current && updatedAt && <time dateTime={updatedAt.toISOString()}>Updated {updatedAt.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}</time>}
+      <RefreshButton label="Refresh results" busy={loading || refreshing} onClick={() => refreshNow.current?.()} />
+    </header>
+    {current && refreshFailed && <p role="status">Couldn’t refresh. Showing your last results.</p>}
     <div className="dancer-analytics-toolbar">
       <div className="dancer-analytics-period" role="group" aria-label="Analytics period">
         {([activeShift ? "shift" : "tonight", "7d", "30d", "all"] as const).map(value => <button key={value} type="button" aria-pressed={period === value}
@@ -193,34 +220,35 @@ export function DancerAnalyticsPanel({ initialAnalytics, compact = false, presen
     {loading && <p role="status">Loading results…</p>}
     {error && <div className="dancer-analytics-error dashboard-error" role="alert"><p>{error}</p><button type="button" className="dashboard-retry" onClick={() => setRetry(value => value + 1)}>Try again</button></div>}
     {current && performance && selected && <>
-      <p className="dancer-results-period-label">{activityLabel}</p>
-      <div className="dancer-analytics-metrics" aria-label={`Your results: ${periodLabel}`}>
+      {hasRequests ? <div className="dancer-analytics-metrics" aria-label={`Your results: ${periodLabel}`}>
         <EngagementCard label="Table requests" metric={requestMetric("tableRequests")} period={period} pendingCount={selected.current.tablePending} onView={pending => openRequests("internal", pending)} title="Table requests submitted for you during this period, including cancelled requests." />
         <EngagementCard label="VIP requests" metric={requestMetric("vipRequests")} period={period} pendingCount={selected.current.vipPending} onView={pending => openRequests("vip", pending)} title="Submitted VIP visit requests that included you, counted once per request." />
         <EngagementCard label="Returning VIP requesters" metric={requestMetric("repeatVips")} period={period} title="Unique customers who requested you during this period and had an earlier request for you at the same club. Requests can be cancelled; these are not confirmed repeat visits." />
         <EngagementCard label="Verified entries" metric={{ value: selected.external.admissions, previous: null }} period={period} title="Admission passes attributed to you and redeemed at the club during this period. Counts entries, not unique guests or purchases." />
-      </div>
-      {!hasActivity && <p className="dancer-analytics-empty">Your results will appear here as guests follow or request you.</p>}
-      <section className="dancer-analytics-audience" aria-labelledby="dancer-request-details-heading">
-        <h3 id="dancer-request-details-heading">Request details <small>{club?.name || "All clubs"} · {periodLabel}</small></h3>
+      </div> : <p className="dancer-analytics-empty">{club || hasActivity || selected.external.claims
+        ? "No requests or verified entries for this selection."
+        : "Your results will appear here as guests follow or request you."}</p>}
+      {(hasRequests || selected.external.claims > 0) && <section className="dancer-analytics-audience" aria-labelledby="dancer-request-details-heading">
+        <h3 id="dancer-request-details-heading">Request details</h3>
         <div className="dancer-analytics-period dancer-results-channels" role="group" aria-label="Results channel">
           {Object.entries(channels).map(([key, label]) => <button type="button" key={key} aria-pressed={channel === key}
             onClick={() => setChannel(key as keyof typeof channels)}>{label}</button>)}
         </div>
-        {channel === "internal" && <><dl>
+        {!hasChannelResults && <p className="dancer-results-note">{channel === "external" ? "No passes or entries yet." : channel === "vip" ? "No VIP requests yet." : "No table requests yet."}</p>}
+        {hasChannelResults && channel === "internal" && <><dl>
           <Detail label="Pending" value={selected.current.tablePending} /><Detail label="Acknowledged" value={selected.current.tableAcknowledged} />
           <Detail label="Marked complete by staff" value={selected.current.tableCompleted} /><Detail label="Cancelled" value={selected.current.tableCancelled} />
-        </dl><ResultsInfo label="In-club requests">Current status of table requests submitted during this period. A request shows interest; only staff can mark it complete.</ResultsInfo></>}
-        {channel === "vip" && <><dl>
+        </dl><ResultsInfo label="in-club requests">Current status of table requests submitted during this period. A request shows interest; only staff can mark it complete.</ResultsInfo></>}
+        {hasChannelResults && channel === "vip" && <><dl>
           <Detail label="Pending" value={selected.current.vipPending} /><Detail label="Confirmed" value={selected.current.vipConfirmed} />
           <Detail label="Declined" value={selected.current.vipDeclined} /><Detail label="Cancelled" value={selected.current.vipCancelled} />
         </dl><ResultsInfo label="VIP requests">Submitted visit requests that included you. Confirmation records the club’s acceptance; arrival is recorded separately. Each returning requester is counted once, even across multiple requests.</ResultsInfo></>}
-        {channel === "external" && <><dl>
+        {hasChannelResults && channel === "external" && <><dl>
           <Detail label="Passes attributed to you" value={selected.external.claims} /><Detail label="Club entries attributed to you" value={selected.external.admissions} />
-        </dl><ResultsInfo label="Public-site results">Passes claimed and admission passes redeemed during this period. Club entries measure admission to the club.</ResultsInfo></>}
-      </section>
+        </dl><ResultsInfo label="public-site results">Passes claimed and admission passes redeemed during this period. Club entries measure admission to the club.</ResultsInfo></>}
+      </section>}
       <details className="dancer-analytics-audience dancer-results-disclosure" aria-labelledby="dancer-check-in-activity-heading">
-        <summary><h3 id="dancer-check-in-activity-heading">Check-in activity <small>{club?.name || "All clubs"} · {periodLabel}</small></h3></summary>
+        <summary><h3 id="dancer-check-in-activity-heading">Check-in activity</h3></summary>
         {roster ? <>
           <dl className="dancer-roster-activity">
             <Detail label="Check-ins" value={roster.checkIns} /><Detail label="Your checkouts" value={roster.dancerCheckouts} />
@@ -231,11 +259,11 @@ export function DancerAnalyticsPanel({ initialAnalytics, compact = false, presen
           </dl>
           <p className="dancer-results-note">{roster.activeDays > 0 ? `${number(roster.activeDays)} active club ${roster.activeDays === 1 ? "day is" : "days are"} still in progress. ` : ""}{roster.checkoutEligibleDays === 0 ? "Checkout accuracy appears after an eligible visit ends." : "Accuracy uses ended days with recorded dancer check-ins."}</p>
         </> : <p className="dancer-results-note">Check-in activity is not available in this report yet.</p>}
-        <ResultsInfo label="Check-in activity">Check-ins and checkouts are your recorded actions. Hours merge overlapping records. A complete checkout day means you checked out before your visit expired. Staff checkouts and automatic expiry are shown separately from your own checkouts. Active visits and older visits without recorded check-ins are excluded from checkout accuracy.</ResultsInfo>
+        <ResultsInfo label="check-in activity">Check-ins and checkouts are your recorded actions. Hours merge overlapping records. A complete checkout day means you checked out before your visit expired. Staff checkouts and automatic expiry are shown separately from your own checkouts. Active visits and older visits without recorded check-ins are excluded from checkout accuracy.</ResultsInfo>
       </details>
       <details className="dancer-analytics-audience dancer-results-disclosure" aria-labelledby="dancer-shift-results-heading">
         <summary><h3 id="dancer-shift-results-heading">Results by shift <small>Recorded working time</small></h3></summary>
-        <ResultsInfo label="Shift comparisons">Table requests received during recorded working time, in each club’s timezone. Requests per hour uses that recorded time. Partial recording includes shifts clipped by this date range or still in progress. Rates appear after at least one recorded hour; shorter samples show Early data. {performance.workTrackingStartedAt && `Working-time recording began ${dateLabel(performance.workTrackingStartedAt, current.timezone)}.`}</ResultsInfo>
+        <ResultsInfo label="shift comparisons">Table requests received during recorded working time, in each club’s timezone. Requests per hour uses that recorded time. Partial recording includes shifts clipped by this date range or still in progress. Rates appear after at least one recorded hour; shorter samples show Early data. {performance.workTrackingStartedAt && `Working-time recording began ${dateLabel(performance.workTrackingStartedAt, current.timezone)}.`}</ResultsInfo>
         {shifts.length ? <ul className="dancer-results-shifts">{shifts.slice(0, shiftLimit).map(shift => <li key={`${shift.venueId}:${shift.id}`}>
           <div><strong>{shift.venueName}</strong><time dateTime={shift.startedAt}>{new Date(shift.startedAt).toLocaleString(undefined, { timeZone: shift.timezone || "UTC", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</time></div>
           {shift.partial && <span className="dancer-results-partial">Partial recording</span>}
@@ -249,7 +277,7 @@ export function DancerAnalyticsPanel({ initialAnalytics, compact = false, presen
         <summary><h3 id="dancer-audience-heading">Audience &amp; engagement <small>Across all clubs</small></h3></summary>
         <div className="dancer-audience-heading-row">
           <h4 id="dancer-audience-current-heading">Current audience</h4>
-          <ResultsInfo label="Your audience">Current totals across all clubs. VIP followers have active VIP access at a club you are affiliated with and are counted once, even if they turn working alerts off. Working-alert subscribers exclude muted alerts and inactive accounts.</ResultsInfo>
+          <ResultsInfo compact label="Your audience">Current totals across all clubs. VIP followers have active VIP access at a club you are affiliated with and are counted once, even if they turn working alerts off. Working-alert subscribers exclude muted alerts and inactive accounts.</ResultsInfo>
         </div>
         <dl className="dancer-audience-counts" aria-labelledby="dancer-audience-current-heading">
           <Detail label="Total followers" value={current.audience.totalFollowers} />
@@ -257,7 +285,7 @@ export function DancerAnalyticsPanel({ initialAnalytics, compact = false, presen
           <Detail label="VIP followers" value={performance.vipFollowers} />
           {club && <Detail label={`VIP followers at ${club.name}`} value={club.vipFollowers} />}
         </dl>
-        <h4 id="dancer-audience-activity-heading" className="dancer-audience-activity-heading">Activity <small>{periodLabel}</small></h4>
+        <h4 id="dancer-audience-activity-heading" className="dancer-audience-activity-heading">Activity across all clubs</h4>
         <div className="dancer-analytics-metrics dancer-results-growth" role="group" aria-labelledby="dancer-audience-activity-heading">
           <EngagementCard label="New followers" metric={current.newFollowers} period={period} title="People who followed during this period and still follow you. Removed follows are not retained, so a reliable previous-period comparison is unavailable." />
           <EngagementCard label="Profile views" metric={current.profileViews} period={period} />
@@ -269,14 +297,14 @@ export function DancerAnalyticsPanel({ initialAnalytics, compact = false, presen
           <DancerResultsTrend points={current.trend} metric={trendMetric} onMetricChange={setTrendMetric} timezone={current.timezone} />
         </details>
       </details>
-      <section className="dancer-analytics-content" aria-labelledby="dancer-content-heading">
-        <h3 id="dancer-content-heading">Top content <small>{periodLabel} · by likes and video views</small></h3>
-        {current.topContent.length ? <ul>{current.topContent.slice(0, contentLimit).map((item, index) => <li key={`${item.kind}:${item.id}`}>
+      {current.topContent.length > 0 && <section className="dancer-analytics-content" aria-labelledby="dancer-content-heading">
+        <h3 id="dancer-content-heading">Top content <small>Across all clubs</small></h3>
+        <ul>{current.topContent.slice(0, contentLimit).map((item, index) => <li key={`${item.kind}:${item.id}`}>
           <span className="dancer-analytics-thumbnail">{item.thumbnailUrl ? <img src={item.thumbnailUrl} alt={item.kind === "photo" ? `Top photo ${index + 1}` : "Video thumbnail"} loading="lazy" /> : <span aria-hidden="true">{item.kind === "video" ? "▶" : "♡"}</span>}</span>
           <span className="dancer-analytics-content-copy"><strong>{item.label}</strong><small>{number(item.likes)} {item.likes === 1 ? "like" : "likes"}{item.views !== null ? ` · ${number(item.views)} ${item.views === 1 ? "video view" : "video views"}` : ""}</small></span>
-        </li>)}</ul> : <p>Content activity will appear here.</p>}
+        </li>)}</ul>
         {current.topContent.length > contentLimit && <button className="dancer-results-more" type="button" onClick={() => setContentLimit(value => value + 3)}>Show more content</button>}
-      </section>
+      </section>}
     </>}
     {requestDialog}
   </div>;
@@ -300,10 +328,10 @@ function EngagementCard({ label, metric, period, title, scope, pendingCount = 0,
     {onView && pendingCount > 0 && <button className="dancer-request-pending" type="button" onClick={() => onView(true)} aria-label={`View ${number(pendingCount)} pending ${label.toLowerCase()}`}>{number(pendingCount)} pending</button>}
     {scope && <small>{scope}</small>}
     {trend && <small className={difference !== null && difference > 0 ? "positive" : difference !== null && difference < 0 ? "negative" : undefined}>{trend}</small>}
-    {title && <ResultsInfo label={label}>{title}</ResultsInfo>}
+    {title && <ResultsInfo compact label={label}>{title}</ResultsInfo>}
   </div>;
 }
 
-function ResultsInfo({ label, children }: { label: string; children: React.ReactNode }) {
-  return <details className="dancer-results-info"><summary aria-label={`About ${label}`}><span aria-hidden="true">ⓘ</span></summary><p>{children}</p></details>;
+function ResultsInfo({ label, children, compact = false }: { label: string; compact?: boolean; children: React.ReactNode }) {
+  return <details className="dancer-results-info"><summary aria-label={`About ${label}`}>{compact ? <span aria-hidden="true">ⓘ</span> : `About ${label}`}</summary><p>{children}</p></details>;
 }

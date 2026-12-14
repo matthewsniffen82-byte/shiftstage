@@ -9,7 +9,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { effectiveDancerProfileStatus } from "../src/lib/dancr/profile-approval.ts";
 import { dancerAvatarPreview } from "../app/dashboard/dancer-avatar-preview.ts";
 
-const require = createRequire(import.meta.url);
+const nodeRequire = createRequire(import.meta.url);
+const require = name => name === "../components/dashboard-ui" ? nodeRequire("../app/components/dashboard-ui.ts") : nodeRequire(name);
 const source = readFileSync(new URL("../app/dashboard/DashboardClient.tsx", import.meta.url), "utf8");
 function compile(source, context = {}) {
   const exports = {};
@@ -21,9 +22,9 @@ const guestIdentity = compile(readFileSync(new URL("../app/dashboard/CustomerDas
 const start = source.indexOf("  const title = useMemo(");
 const end = source.indexOf("\n  return (", start);
 const headerStart = source.indexOf('      <section className="dashboard-identity-header" data-account-kind={role}', end);
-const headerEnd = source.indexOf("\n      {isLoading &&", headerStart);
+const headerEnd = source.indexOf("</section>", headerStart) + "</section>".length;
 // The header uses identity and loading state; account tools are tested on the complete page below.
-const identityEnd = source.indexOf("  const dancerAccountContent =", start);
+const identityEnd = source.indexOf("  const dancerControls =", start);
 const loadingStart = source.indexOf('  if (role === "dancer" && isLoading && !state.error)', identityEnd);
 const header = compile('export function Header({state, isLoading, role = "dancer", dancerWorkingNow = false}) {' + source.slice(start, identityEnd) + source.slice(loadingStart, end) + ' return (' + source.slice(headerStart, headerEnd).trim() + ');}', {
   useMemo: fn => fn(), dashboardName: profile => profile?.stage_name || "", homeDiscoveryHref: () => "/", effectiveDancerProfileStatus, dancerAvatarPreview,
@@ -65,10 +66,22 @@ test('onboarding account tools contain essentials without notifications or a sec
 test('completed dancers retain their account notification settings and support tools', () => {
   for (const agreement of [undefined, { required: true, accepted: true }]) {
     const html = renderToStaticMarkup(React.createElement(account.Account, { state: { profile: { status: 'approved', verification_status: 'approved' }, agreement } }));
-    assert.match(html, /<summary>Account &amp; support<\/summary>/);
+    assert.match(html, /<section id="dancer-account"[^>]+aria-label="Account">/);
+    assert.match(html, /<details[^>]+id="dancer-notification-settings"[^>]*><summary>Notification preferences<\/summary>/);
+    assert.match(html, /<summary>Help &amp; resources<\/summary>[\s\S]*?Open support[\s\S]*?Onboarding guides[\s\S]*?Dancer Agreement/);
+    assert.match(html, /<summary>Account controls<\/summary>/);
     assert.match(html, /Notification inbox/); assert.match(html, /Notification preferences · Phone notifications/);
-    assert.match(html, /Open support/); assert.match(html, /Read agreement/); assert.match(html, /Sign-in details/);
+    assert.match(html, /Open support/); assert.match(html, /Dancer Agreement/); assert.match(html, /Sign-in details/);
     assert.doesNotMatch(html, /open=""/);
+  }
+});
+
+test("the approved header keeps incognito and club-only profiles distinct from public profiles", () => {
+  const profile = { stage_name: "Demo", status: "approved", verification_status: "approved" };
+  for (const [visibility, label] of [[{ is_incognito: true, is_public: true }, "Incognito"], [{ is_public: false }, "Club roster only"]]) {
+    const html = renderHeader({ profile: { ...profile, ...visibility } }, false);
+    assert.ok(html.includes(label));
+    assert.doesNotMatch(html, /Public profile/);
   }
 });
 

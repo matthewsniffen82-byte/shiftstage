@@ -23,7 +23,6 @@ import DancerChooseMainPhoto from "./DancerChooseMainPhoto";
 import DancerMediaReviewOutcome from "./DancerMediaReviewOutcome";
 import DancerMediaBatchSubmission, { type MediaBatchSetupStatus } from "./DancerMediaBatchSubmission";
 import DancerMediaRequirements from "./DancerMediaRequirements";
-import { DancerDashboardAvatar } from "./DancerDashboardIdentity";
 import type { DancerAgeVerification } from "./DancerAgeVerificationGate";
 import { useDancerProfileVideos } from "./useDancerProfileVideos";
 import type { DancerIdentityDraft, LoadState } from "./dashboard-types";
@@ -363,11 +362,8 @@ export default function DancerProfileWorkspace({
     <DancerPendingUploadsContext.Provider value={reportPendingUploads}>
     <DancerCanLeaveUploadContext.Provider value={!busy && !dirty && !Object.values(pendingUploads).some(Boolean)}>
     {!onboarding ? <header className="dancer-profile-summary">
-      <DancerDashboardAvatar avatarUrl={savedAvatar.avatarUrl || ""} objectPosition={savedAvatar.objectPosition} name={persistedDancerStageName(profile) || "Your profile"} />
       <div className="dancer-profile-summary-copy">
-        <span className="dancer-profile-summary-eyebrow">Your profile</span>
-        <h2>{persistedDancerStageName(profile) || "Your stage name"}</h2>
-        {profile?.city ? <p>{String(profile.city)}</p> : null}
+        <h2>Your profile</h2>
         <div className="dancer-profile-summary-actions">
           <a href="#dancer-verification" className="dancer-profile-verification" data-verified={identityVerification?.status === "verified" || undefined}>
             {identityVerification?.status === "verified" ? <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 8 3v5c0 4.5-3.1 8-8 10-4.9-2-8-5.5-8-10V6l8-3Z" /><path d="m8 12 3 3 5-6" /></svg> : null}{verificationLabel}
@@ -385,7 +381,7 @@ export default function DancerProfileWorkspace({
               if (event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
                 window.history.replaceState(window.history.state, "", `#${event.currentTarget.id}`);
               }
-            }}>View profile</a>
+            }}>View profile <span aria-hidden="true">↗</span></a>
         ) : null}
       </nav>
     </header> : null}

@@ -263,3 +263,15 @@ test("all dashboard routes share the Android layer without changing native high 
     "vip-dashboard-nav", "admin-workspace-nav", "ir-staff", "pickup-inbox", "venue-page-preview",
     "venue-roster-filters", "venue-tab-count", "venue-roster-controls"]) assert.ok(css.includes("." + name), name);
 });
+
+test("guides use the Android dimming probe with protected cards, copy and available downloads", () => {
+  assert.match(read("app/components/DashboardAndroidPaint.tsx"), /\|guides\|/);
+  const styles = postcss.parse(read("app/guides/guides.css"));
+  const protectedStyles = styles.nodes.find(node => node.params === "screen and (forced-colors: none)");
+  assert.ok(protectedStyles);
+  protectedStyles.walkRules(rule => assert.match(rule.selector, /^(html\[data-android-dimmed\]|&)/));
+  const css = protectedStyles.toString();
+  assert.match(css, /\.guide-card, \.guides-reference[\s\S]*?var\(--android-dialog\)/);
+  assert.match(css, /\.guide-card p, \.guide-card-top/);
+  assert.match(css, /button:enabled:not\(\.guide-cheat\)[\s\S]*?auth-brand-violet/);
+});

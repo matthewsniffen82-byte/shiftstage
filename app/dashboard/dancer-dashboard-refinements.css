@@ -1,0 +1,259 @@
+/* Approved dancer workspace. Keep these rules local to the signed-in controls. */
+@layer dancr-dashboard {
+  #dancer-dashboard #dancer-schedule:not([data-working]) #dancer-overview {
+    color: var(--dash-main) !important;
+  }
+  #dancer-dashboard #dancer-schedule .dancer-shift-time {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 12px !important;
+    margin-top: 6px;
+    color: var(--dash-copy);
+    font-variant-numeric: tabular-nums;
+    & > span { display: inline !important; white-space: nowrap; }
+    & time { display: inline !important; }
+  }
+  #dancer-dashboard #dancer-schedule .dancer-shift-time b {
+    color: var(--dash-main);
+    font: 650 22px/1.25 var(--font-ui);
+  }
+
+  #dancer-dashboard #dancer-visibility-sharing {
+    background: none !important;
+    border: 0 !important;
+    padding: 0 !important;
+    gap: 10px !important;
+    & > .dashboard-section {
+      border: 1px solid var(--dash-divider) !important;
+      border-radius: var(--dash-radius) !important;
+    }
+    & > .dashboard-section > summary { padding: 12px var(--dash-pad) !important; border: none !important; }
+    & > .dashboard-section > .venue-dashboard-section-body { padding: 0 var(--dash-pad) 14px !important; }
+  }
+  #dancer-dashboard .dancer-profile-summary {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 10px;
+  }
+  #dancer-dashboard .dancer-profile-summary-copy {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+  }
+  #dancer-dashboard .dancer-profile-shortcuts,
+  #dancer-dashboard #dancer-share .share-actions {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+  }
+  #dancer-dashboard .dancer-profile-shortcuts a:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  #dancer-dashboard #dancer-share .share-link-row strong { user-select: all; overflow-wrap: anywhere; }
+  #dancer-dashboard #dancer-share-qr img {
+    display: block;
+    margin: 12px auto 0;
+    max-width: 100%;
+    height: auto;
+    border-radius: 10px;
+  }
+
+  #dancer-dashboard #dancer-performance .dancer-analytics-toolbar { margin-bottom: 12px !important; }
+  #dancer-dashboard #dancer-performance .dancer-results-update,
+  #dancer-dashboard #dancer-connected-clubs .dancer-club-access > header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  #dancer-dashboard .dancer-results-update h2 { margin: 0 auto 0 0 !important; }
+  #dancer-dashboard .dancer-results-update time { font-size: 12px; color: var(--dash-secondary); }
+  #dancer-dashboard #dancer-performance .dancer-analytics-empty { padding-block: 12px; }
+  #dancer-dashboard #dancer-performance .dancer-results-trend svg {
+    & polyline { stroke: #b395ff !important; stroke-width: 3; }
+    & circle { fill: #dacaff !important; stroke: var(--dash-card); }
+    & text { fill: var(--dash-copy) !important; font-size: 12px; }
+    & .dancer-trend-grid { stroke: rgb(255 255 255 / 22%) !important; }
+  }
+  #dancer-dashboard #dancer-performance :is(.dancer-trend-axis, .dancer-results-note, .dancer-results-info > p) {
+    color: var(--dash-secondary) !important;
+    font-size: 13px !important;
+    line-height: 1.5;
+  }
+
+  #dancer-dashboard #dancer-destination-account #dancer-connected-clubs .dancer-club-access {
+    padding: 0 !important;
+    border: 0 !important;
+    display: grid;
+    gap: 12px;
+  }
+  #dancer-dashboard #dancer-connected-clubs .dancer-nfc-roster {
+    margin: 0 !important;
+    & section {
+      display: grid !important;
+      position: relative;
+      grid-template-columns: minmax(0, 1fr);
+      padding-block: 8px !important;
+      gap: 0 !important;
+    }
+    & section:has(.dancer-club-menu) > span { padding-right: 52px; min-height: 44px; }
+    & strong { font-size: 15px; color: var(--dash-main); }
+    & small { font-size: 13px !important; color: var(--dash-secondary) !important; }
+    & small b { font-weight: 600; color: var(--dash-live); }
+    & time { color: var(--dash-copy); }
+  }
+  #dancer-dashboard #dancer-connected-clubs .dancer-club-menu {
+    padding: 0;
+    margin: 0;
+    background: none;
+    border: 0;
+    & summary {
+      display: grid;
+      place-items: center;
+      position: absolute;
+      inset: 8px 0 auto auto;
+      width: 44px;
+      height: 44px;
+      list-style: none;
+      border-radius: 10px;
+      cursor: pointer;
+      color: var(--dash-copy);
+    }
+    & summary::-webkit-details-marker { display: none; }
+    &[open] summary, & summary:hover { background: var(--dash-button); }
+    & button { width: 100% !important; max-width: none !important; margin-top: 8px !important; min-height: 44px !important; }
+  }
+  #dancer-dashboard #dancer-connected-clubs .dancer-club-questions {
+    & h3 { padding: 4px 0 8px; }
+    & details + details { border-top: 1px solid var(--dash-divider); }
+    & details > p {
+      margin: 0 0 12px;
+      font-size: 14px;
+      line-height: 1.5;
+      color: var(--dash-secondary) !important;
+    }
+    & p strong { color: var(--dash-main); }
+  }
+  #dancer-dashboard #dancer-destination-account .venue-dashboard-account-grid > :is(.customer-account-details, .notification-panel) {
+    padding: var(--dash-pad) !important;
+    background-color: var(--dash-card) !important;
+    border: 1px solid var(--dash-divider) !important;
+    border-radius: var(--dash-radius) !important;
+  }
+  #dancer-dashboard #dancer-destination-account .account-actions > .account-danger-row {
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 1px solid var(--dash-edge);
+  }
+  #dancer-dashboard #dancer-destination-account .dancer-account-disclosure {
+    min-width: 0;
+    padding: 0 var(--dash-pad);
+    border: 1px solid var(--dash-divider);
+    border-radius: var(--dash-radius);
+    background: var(--dash-card);
+    & > summary { min-height: 56px !important; font-size: 16px !important; }
+    & > .info-panel { padding-block: 12px !important; }
+    & .dancer-resource-links { display: grid; gap: 8px; padding-bottom: 12px; }
+  }
+  #dancer-dashboard #dancer-destination-account .dashboard-account-controls { margin-top: 12px; }
+
+  #dancer-dashboard :is(.dancer-club-questions > details, .dancer-account-disclosure, .dancer-schedule-help,
+    .dancer-audience-trend, .dancer-results-trend > .dancer-results-info,
+    .dancer-analytics-audience > .dancer-results-info) > summary {
+    display: flex !important;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    cursor: pointer;
+    list-style: none !important;
+    width: 100% !important;
+    min-height: 44px !important;
+    padding: 10px 0 !important;
+    color: var(--dash-copy) !important;
+    font: 600 14px/1.4 var(--font-ui) !important;
+    &::-webkit-details-marker { display: none; }
+    &::after {
+      content: "" !important;
+      flex: 0 0 8px;
+      height: 8px;
+      margin: 0 5px 4px 0;
+      border: solid currentColor;
+      border-width: 0 2px 2px 0;
+      transform: rotate(45deg);
+    }
+    &:is(details[open] > summary)::after { transform: rotate(225deg); margin-block: 4px 0; }
+    @media (prefers-reduced-motion: no-preference) {
+      &::after { transition: transform var(--dash-speed) ease; }
+    }
+  }
+  #dancer-dashboard :is(.dancer-club-access, .dancer-account-disclosure, .dancer-analytics) summary:focus-visible {
+    outline: 2px solid var(--dash-violet);
+    outline-offset: -2px;
+    border-radius: 8px;
+  }
+}
+
+@layer dancr-actions {
+  #dancer-dashboard #dancer-destination-account .customer-credential-form ul[aria-label="Password requirements"] {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 122px), 1fr)) !important;
+    column-gap: 8px !important;
+    & li { grid-template-columns: 12px minmax(0, 1fr) !important; gap: 4px !important; }
+  }
+  #dancer-dashboard #dancer-destination-account .customer-password-control {
+    position: relative;
+    display: grid;
+    & input { padding-inline-end: 56px !important; }
+    & button.customer-password-toggle {
+      position: absolute !important;
+      right: 2px !important;
+      top: 50% !important;
+      transform: translateY(-50%) !important;
+      width: 44px !important;
+      height: 44px !important;
+      padding: 0 !important;
+      margin: 0 !important;
+      background: transparent !important;
+      border: 0 !important;
+      box-shadow: none !important;
+      color: var(--dash-secondary) !important;
+      &::before, &::after { content: none !important; }
+      &:focus-visible { outline: 2px solid var(--dash-violet) !important; outline-offset: -4px; }
+    }
+  }
+  #dancer-dashboard .dancer-profile-shortcuts #dancer-view-profile {
+    color: #fff !important;
+    background: var(--dash-violet) !important;
+    font-weight: 600 !important;
+  }
+}
+
+@media screen and (forced-colors: none) {
+  @layer dancr-dashboard {
+    html[data-android-dimmed] #dancer-dashboard {
+      & .dancer-account-disclosure { background-image: var(--android-card) !important; }
+      & :is(.dancer-club-questions p, .dancer-club-access small, .dancer-results-update time, .dancer-results-info p) {
+        color: rgb(255 255 255 / 78%) !important;
+      }
+      & .dancer-resource-links a { background-image: var(--android-control) !important; }
+      & #dancer-share-qr img { filter: brightness(2); }
+    }
+  }
+  @layer dancr-actions {
+    html[data-android-dimmed] #dancer-dashboard #dancer-view-profile {
+      position: relative !important;
+      isolation: isolate !important;
+      &::before {
+        content: "" !important;
+        position: absolute !important;
+        inset: 0 !important;
+        z-index: -1 !important;
+        pointer-events: none;
+        border-radius: inherit;
+        background: var(--dash-violet) !important;
+        filter: url("#auth-brand-violet") !important;
+      }
+    }
+  }
+}

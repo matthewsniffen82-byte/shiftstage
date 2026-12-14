@@ -34,7 +34,7 @@ function fixture(initial=data('7d'), props={}, component='DancerAnalyticsPanel')
     useState(initial){const i=cursor++;slots[i]??={value:typeof initial==='function'?initial():initial};return [slots[i].value,next=>{const value=typeof next==='function'?next(slots[i].value):next;if(!Object.is(value,slots[i].value)){slots[i].value=value;dirty=true;}}];},
     useEffect(effect,deps){const i=cursor++,prior=slots[i];if(!prior||deps.some((value,j)=>!Object.is(value,prior.deps[j])))effects.push(()=>{prior?.cleanup?.();slots[i]={deps,cleanup:effect()};});},
   };
-  const imports={react,'react/jsx-runtime':require('react/jsx-runtime'),'./dancer-results.css':{},'./DancerDiscoveryBoosts':{DancerDiscoveryBoosts:()=>null},'./DancerRequestDialog':{DancerRequestDialog:()=>null},
+  const imports={react,'../components/RefreshButton':{default:({label})=>label},'react/jsx-runtime':require('react/jsx-runtime'),'./dancer-results.css':{},'./DancerDiscoveryBoosts':{DancerDiscoveryBoosts:()=>null},'./DancerRequestDialog':{DancerRequestDialog:()=>null},
     '../components/useVisibleAutoRefresh':{useVisibleAutoRefresh:options=>react.useEffect(()=>startVisibleAutoRefresh({
       ...options, page:document, host:window, refresh:signal=>options.refresh(signal,()=>!signal.aborted),
     }),[])},
@@ -94,7 +94,7 @@ test('retired social taps do not hide the empty results state',()=>{
   const initial=data('7d');
   for(const key of ['profileViews','newFollowers','contentLikes','videoViews'])initial[key]={value:0,previous:0};
   initial.socialLinkTaps={value:99,previous:50};
-  initial.performance.current=counts();initial.performance.alerts={total:0,vip:0};initial.performance.external.admissions=0;
+  initial.performance.current=counts();initial.performance.alerts={total:0,vip:0};initial.performance.external={claims:0,admissions:0};
   const ui=fixture(initial);assert.match(ui.html(),/Your results will appear here/);ui.close();
 });
 
@@ -346,8 +346,8 @@ test('Tonight loads its own results, updates headings and hides prior-period com
   ui.calls[0].resolve({analytics:tonight});await ui.settle();
   const html=ui.html();
   assert.match(html,/Your results: Tonight/);
-  assert.match(html,/Tonight so far/);
-  assert.match(html,/All clubs · Tonight/);
+  assert.match(html,/UTC · so far/);
+  assert.doesNotMatch(html,/All clubs · Tonight/);
   assert.equal(ui.nodes().find(node=>node.props?.label==='Video views').props.metric.value,17);
   assert.doesNotMatch(html,/Last 7 days|Last 30 days|vs prior|No change/);
   ui.button('7 days').props.onClick();ui.render();
@@ -362,7 +362,7 @@ test('All time keeps the club selection, uses its own dates and never shows a pr
   all.videoViews={value:4200,previous:null};
   ui.calls[0].resolve({analytics:all});await ui.settle();
   assert.equal(ui.nodes().find(node=>node.type==='select').props.value,'club-a');
-  assert.match(ui.html(),/Aug 1, 2026/);assert.match(ui.html(),/All recorded activity/);
+  assert.match(ui.html(),/Aug 1, 2026/);assert.match(ui.html(),/Your results: All time/);
   assert.equal(ui.nodes().find(node=>node.props?.label==='Video views').props.metric.value,4200);
   assert.doesNotMatch(ui.html(),/vs prior|No change|Last 7 days/);ui.close();
 });
@@ -424,7 +424,7 @@ test('request cards open owned details with the selected snapshot, club and pend
 test('shift caption appears once, pending is actionable and count buttons do not contain info controls',()=>{
   const initial=checkedIn();initial.performance.clubs[0].current.vipPending=1;
   const ui=fixture(initial),html=ui.html();
-  assert.equal(html.match(/This shift so far/g)?.length,1);
+  assert.equal(html.match(/Since check-in/g)?.length,1);
   assert.match(html,/View 1 pending vip requests/);
   const card=ui.nodes().find(node=>node.props?.label==='VIP requests'&&node.props?.onView);
   const element=card.type(card.props),children=element.props.children.flat(Infinity).filter(Boolean);
@@ -441,10 +441,10 @@ test('checked-in dashboards default to actual shift dates and the current club',
   const club=ui.nodes().find(node=>node.type==='select');
   assert.equal(club.props.value,'club-a');assert.equal(club.props.disabled,true);
   assert.match(ui.html(),/class="dancer-results-club-name" aria-hidden="true">Club A<\/span>/);
-  assert.match(ui.html(),/Since check-in/);assert.match(ui.html(),/This shift so far/);
+  assert.match(ui.html(),/Since check-in/);assert.doesNotMatch(ui.html(),/This shift so far/);
   assert.doesNotMatch(ui.html(),/vs prior|No change/);ui.close();
   const compact=fixture(checkedIn(),{compact:true});
-  assert.match(compact.html(),/Your shift/);assert.match(compact.html(),/This shift · Club A/);
+  assert.match(compact.html(),/Your shift/);assert.match(compact.html(),/<p>Club A<\/p>/);
   assert.match(compact.html(),/<dd>3<\/dd>/);compact.close();
 });
 
@@ -566,5 +566,42 @@ test('Dancer requests and profile tasks share one heading with requests first an
   assert.doesNotMatch(ui.html(),/pending VIP request/);
   ui.setProps({mediaActions:null});
   assert.equal(ui.html(),'');
+  ui.close();
+});
+
+test('manual refresh keeps the selected report on a network failure, then updates it on retry', async () => {
+  const ui = fixture();
+  try {
+    const refresh = () => ui.nodes().find(node => node.props?.label === 'Refresh results');
+    assert.match(ui.html(), /Updated /);
+    refresh().props.onClick();
+    ui.render();
+    assert.equal(refresh().props.busy, true);
+    ui.focus();
+    assert.equal(ui.calls.length, 1);
+    ui.calls[0].reject(new Error('offline'));
+    await ui.settle();
+    assert.match(ui.html(), /Showing your last results/);
+    assert.match(ui.html(), /<strong>10<\/strong>/);
+    assert.equal(refresh().props.busy, false);
+    refresh().props.onClick();
+    const next = data('7d');
+    next.performance.current.tableRequests = 42;
+    ui.calls[1].resolve({analytics:next});
+    await ui.settle();
+    assert.doesNotMatch(ui.html(), /Showing your last results/);
+    assert.match(ui.html(), /<strong>42<\/strong>/);
+  } finally { ui.close(); }
+});
+
+test('empty reports keep the audience and shift disclosures without a wall of zero totals', () => {
+  const report = data('7d');
+  report.performance.current = counts();
+  report.performance.external = {claims:0, admissions:0};
+  const ui = fixture(report);
+  assert.match(ui.html(), /No requests or verified entries/);
+  assert.doesNotMatch(ui.html(), /View requests|Request details|Content activity will appear here/);
+  assert.match(ui.html(), /Results by shift/);
+  assert.match(ui.html(), /Across all clubs/);
   ui.close();
 });

@@ -39,4 +39,64 @@ body.dancr-button-system .guide-actions .guide-cheat { background: #302936; bord
 .guides-footer { margin-top: 30px; border-top: 1px solid var(--dancr-color-border); padding-top: 18px; }
 .guides-access .guides-error { color: #ffc0cb; margin-top: 12px; }
 @media (max-width: 600px) { .operations-guides { padding-inline: 16px; } .guides-heading { margin-top: 28px; } .guides-grid,.guides-help dl { grid-template-columns: minmax(0,1fr); } .guide-card { padding: 20px; } .guides-topline span { display: none; } .guides-reference button { width: 100%; } }
+/* Keep the refresh control with its status and leave clearance for the fixed mobile nav. */
+@media screen {
+  .guides-access:has(> .mydancr-refresh-button) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px;
+  }
+  .guides-access > p:first-child { margin: 0; }
+  .guides-access > p:not(:first-child) { grid-column: 1 / -1; }
+  .operations-guides :is(button, a) { scroll-margin-bottom: calc(100px + env(safe-area-inset-bottom)); }
+}
+@media screen and (max-width: 600px) {
+  .operations-guides { padding-top: 16px; }
+  .guides-heading { margin: 20px 0; }
+  .guides-access { padding: 10px 16px; margin-bottom: 16px; }
+  .guide-card { padding: 16px; }
+  .guide-card h2 { margin-top: 12px; }
+  .guide-card > p { margin-bottom: 16px; }
+}
+@media screen and (forced-colors: none) {
+  @layer dancr-dashboard {
+    html[data-android-dimmed] body:has(.operations-guides),
+    html[data-android-dimmed] .operations-guides {
+      background-image: var(--android-base) !important;
+    }
+    html[data-android-dimmed] .operations-guides {
+      & :is(.guides-access, .guide-card, .guides-reference) {
+        background-image: var(--android-dialog) !important;
+        border-color: rgb(255 255 255 / 13%) !important;
+      }
+      & :is(.guides-heading p, .guide-card p, .guide-card-top, .guides-reference p, .guides-help dd, .guides-small, .guides-footer) {
+        color: rgb(255 255 255 / 76%) !important;
+      }
+      & :is(.guide-number, .guides-topline a, .guides-access button, .guide-cheat, button:disabled) {
+        background-image: var(--android-control) !important;
+      }
+      & :is(.guides-topline a, .guides-access p:not(.guides-error)) { color: rgb(255 255 255 / 92%) !important; }
+      & button:disabled { color: rgb(255 255 255 / 58%) !important; }
+    }
+  }
+  @layer dancr-actions {
+    html[data-android-dimmed] .operations-guides :is(.guide-actions, .guides-reference) button:enabled:not(.guide-cheat) {
+      position: relative !important;
+      isolation: isolate !important;
+      color: white !important;
+      border: none !important;
+      &::before {
+        content: "" !important;
+        position: absolute !important;
+        inset: 0 !important;
+        border-radius: inherit;
+        background: var(--dancr-color-brand-primary) !important;
+        filter: url("#auth-brand-violet") !important;
+        z-index: -1;
+        pointer-events: none;
+      }
+    }
+  }
+}
 @media print { body:has(.operations-guides) { background: #fff; } .operations-guides { color: #111; } .guides-access,.guide-actions,.guides-reference,.global-mobile-bottom-nav { display: none !important; } .guide-card,.guides-help { break-inside: avoid; } .operations-guides :is(p,h1,h2,dt,dd,a) { color: #111; } .guide-card { background: #fff; } }
