@@ -105,17 +105,30 @@ test("the dashboard, public and branded Back arrows match the homepage through t
   assert.match(glyphs.toString(), /contrast\(0\) brightness\(2\)/);
 });
 
-test("Dancer uses the activity icon violet on both profile layouts and keeps the shadow dark on dimmed Android", () => {
+test("Dancer uses light section violet on public and VIP profiles and keeps the shadow black on Android", () => {
   const shared = postcss.parse(read("public/dancr-ui-consistency.v1.css"));
+  const colors = [];
   let label, dimmed;
   shared.walkRules(/:is\(\.modal-identity, \.profile-titlebar-identity\)::before/, rule => {
+    rule.walkDecls("color", decl => colors.push(decl.value));
     if (rule.nodes.some(node => node.prop === "content" && node.value === '"Dancer" / ""')) label = rule;
     if (rule.nodes.some(node => node.prop === "filter")) dimmed = rule;
   });
-  assert.equal(value(label, "color"), "var(--dancr-color-icon-feature)");
-  assert.match(dimmed.parent.selector, /#profileModal, \.public-profile-shell/);
-  assert.match(dimmed.parent.parent.selector, /html\[data-android-dimmed\]/);
-  assert.match(value(dimmed, "filter"), /^url\("#auth-brand-violet"\) drop-shadow\(/);
+  assert.deepEqual(colors, ["var(--dancr-color-section-label)"]);
+  assert.equal(value(label, "text-shadow"), "0 1px 4px #000");
+  assert.match(dimmed.selector, /\[data-android-dimmed\]/);
+  assert.doesNotMatch(dimmed.selector, /:not\(\.internal-profile-embed\)/);
+  assert.match(dimmed.selector, /:not\([^)]*\[data-internal-profile-branded\]/);
+  assert.match(dimmed.selector, /:not\(:where\([^)]*\.venue-embed-profile-page/);
+  assert.equal(value(dimmed, "text-shadow"), "none");
+  assert.equal(value(dimmed, "filter"), 'url("#profile-label-violet") drop-shadow(0 1px 4px #000)');
+  for (const file of ["app/layout.tsx", "src/live-shell/shell.html"]) {
+    const filter = read(file).match(/<filter id="profile-label-violet" [^>]*="sRGB">\s*<feColorMatrix type="matrix" values="([^"]+)"/);
+    assert.ok(filter, file);
+    const matrix = filter[1].trim().split(/\s+/).map(Number);
+    assert.deepEqual([4, 9, 14].map(i => Math.round(matrix[i] * 255)), [0xa6, 0x88, 0xff], file);
+    assert.deepEqual(matrix.slice(15), [0, 0, 0, 1, 0], file);
+  }
 });
 
 test("the activity panel sits below the portrait and uses masked violet icons", () => {
