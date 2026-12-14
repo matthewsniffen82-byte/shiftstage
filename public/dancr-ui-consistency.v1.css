@@ -3625,8 +3625,10 @@ html body.dancr-button-system #results.venue-profile-overlay .venue-detail .venu
     background: var(--dancr-circle-background) !important;
     color: #fff !important;
   }
+  /* Keep the circle on Directions, but leave its violet SVG and Samsung
+     canvas out of the white icon treatment on cards and club profiles. */
   html body.dancr-button-system :where(
-    .club-secondary-actions > :is(button, a),
+    .club-secondary-actions > :is(button, a):not(.venue-directions-btn, .venue-address-directions),
     .club-hero-controls > button,
     #results .home-dancer-grid-quick-follow,
     .profile-split-layout:is([data-profile-layout="portrait-details"], :not(.dancer-profile-preview-shell)) .profile-actions-compact .profile-action-icon-control:not([data-internal-table-request]),

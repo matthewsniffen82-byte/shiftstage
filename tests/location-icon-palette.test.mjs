@@ -29,6 +29,20 @@ test('location pins share the city color above general control colors without ch
   }
 });
 
+test('club card and profile directions keep their dark circle without whitening the SVG or Samsung pin', () => {
+  const circles = css.nodes.find(node => node.name === 'layer' && node.params === 'dancr-palette.circle-controls');
+  const controls = circles.nodes.filter(rule => rule.selector?.includes('.club-secondary-actions > :is(button, a)'));
+  const face = controls.find(rule => rule.nodes.some(node => node.prop === 'background'));
+  const icons = controls.find(rule => rule.selector.includes('.club-brand-pin-paint'));
+  assert.match(face.selector, /\.club-secondary-actions > :is\(button, a\),/);
+  assert.match(icons.selector, /\.club-secondary-actions > :is\(button, a\):not\(\.venue-directions-btn, \.venue-address-directions\)/);
+  assert.match(icons.toString(), /brightness\(0\) invert\(1\)/);
+  const cards = readFileSync('src/live-shell/app/19-reset-home-discovery-feed-qr-prompt.js', 'utf8');
+  const profile = readFileSync('src/live-shell/app/11-post-verified-shift.js', 'utf8');
+  assert.match(cards, /venue-directions-btn venue-card-secondary-action venue-card-directions-action/);
+  assert.match(profile, /venue-address-directions club-secondary-action/);
+});
+
 test('Rhino Internal and embedded surfaces keep their palette while public venue metadata does not exclude pins', () => {
   assert.ok(pins.selector.includes('html:not(.internal-profile-embed)'));
   assert.ok(pins.selector.includes('body.dancr-button-system:not(.venue-grid-embed)'));
