@@ -60,7 +60,8 @@
     html[data-android-dimmed] :is(.dashboard-shell, .admin-shell, .vip-dashboard-shell, .ir-staff)
       :is(.customer-surface:not(#customer-passes), .customer-explore, .customer-pass-card,
         .customer-night-disclosure, .customer-account-disclosure, .customer-saved-panel, .saved-deal-panel,
-        .customer-saved-filters, .dancer-daily-card, .dancer-workspace-card:not(.dancer-workspace-media), .dancer-media-library-card,
+        .customer-saved-filters, .dancer-daily-card, .dancer-overview-attention:not([data-needs-attention]),
+        .dancer-workspace-card:not(.dancer-workspace-media), .dancer-media-library-card,
         .dancer-media-identity-controls, .venue-publication-panel, .venue-workspace-summary,
         .venue-dashboard-section:not(.venue-roster-panel), .venue-auto-category, .venue-guest-list,
         .venue-guest-tab-panel, .venue-guest-scroll, .venue-vip-tabs, .venue-guest-count, .venue-vip-count,

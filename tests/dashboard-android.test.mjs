@@ -82,6 +82,17 @@ function dancerRule(selector) {
 
 const important = (rule, prop) => rule.nodes.find(node => node.prop === prop && node.important)?.value;
 
+test("dimmed Media updates shares the Recent activity fill without repainting Needs attention", () => {
+  const rules = [];
+  sheet.walkRules(/\.dancer-overview-attention/, rule => rules.push(rule));
+  assert.equal(rules.length, 1);
+  const [card] = rules;
+  assert.ok(card.selector.includes(".dancer-overview-attention:not([data-needs-attention])"));
+  assert.ok(card.selector.includes(".dancer-daily-card"));
+  assert.equal(important(card, "background-image"), "var(--android-card)");
+  assert.equal(important(card, "filter"), undefined);
+});
+
 test("dimmed Profile uses the same gray for all shortcuts, media actions and editor headers", () => {
   const shortcuts = dancerRule(".dancer-profile-shortcuts > a");
   assert.equal(shortcuts.parent.params, "dancr-actions");
