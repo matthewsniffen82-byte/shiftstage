@@ -160,9 +160,9 @@
     color: var(--dash-waiting) !important;
     background: #382e1b !important;
   }
-  /* Allow three digits alongside the icon without shifting the label. */
+  /* Leave room for three-digit counts. VIP selections stop at 10, so the icon stays centered. */
   @media (max-width: 420px) {
-    :is(.vip-dashboard-nav, .dancer-dashboard-nav) button:has(.dashboard-nav-count) svg,
+    .dancer-dashboard-nav button:has(.dashboard-nav-count) svg,
     .customer-workspace-nav button:has(.customer-nav-count) svg,
     .venue-workspace-tabs button:has(.venue-tab-count) svg { translate: -11px 0; }
     .dashboard-nav-count, .customer-workspace-nav .customer-nav-count, .venue-workspace-tabs .venue-tab-count {
