@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { createRequire } from 'node:module';
 import ts from 'typescript';
@@ -15,13 +15,13 @@ const cities = Array.from(markup.matchAll(/<option data-state="(\w+)">([^<]+)<\/
 const application = read('src/live-shell/app/club-signup.js');
 const signup = application.split('    function initClubApplication')[0];
 
-function compile(file, deps = {}, globals = {}) {
+function compile(file) {
   const exports = {};
   const js = ts.transpileModule(read(file), { compilerOptions: {
     module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX,
   } }).outputText;
-  vm.runInNewContext(js, { exports, Response, URLSearchParams, AbortSignal, ...globals,
-    require: name => name === 'react/jsx-runtime' ? require(name) : deps[name] || {} });
+  vm.runInNewContext(js, { exports,
+    require: name => name === 'react/jsx-runtime' ? require(name) : {} });
   return exports;
 }
 
@@ -38,20 +38,21 @@ test('full addresses fill only supported cities with the matching state and ZIP'
   assert.equal(ctx.parseClubAddress('12 Main St, Other City, FL 12345', cities), null);
 });
 
-test('changing club city fills the state picker without requesting suggestions by default', () => {
+test('club address entry and pasted addresses work locally without a lookup service', () => {
   const nodes = {};
   const getElementById = id => nodes[id] ||= Object.assign(new EventTarget(), {
-    value: '', checked: false, querySelectorAll: () => [], replaceChildren() {}, setCustomValidity() {},
+    value: '', querySelectorAll: () => [], setCustomValidity() {},
   });
-  let lookupsScheduled = 0;
+  const requests = [];
   vm.runInNewContext(application, {
-    document: { getElementById }, Event, clearTimeout, setTimeout: () => ++lookupsScheduled,
+    document: { getElementById }, Event, fetch: url => requests.push(url),
   });
   const city = nodes.venueRequestCity;
   const state = nodes.venueRequestState;
+  const street = nodes.venueRequestAddress;
+  const zip = nodes.venueRequestPostalCode;
   const changes = [];
   state.addEventListener('change', () => changes.push(state.value));
-  nodes.venueRequestAddress.value = '12 Main St';
   city.options = cities;
   for (const option of cities) {
     city.value = option.value;
@@ -60,10 +61,22 @@ test('changing club city fills the state picker without requesting suggestions b
     assert.equal(state.value, markets.CLUB_MARKET_STATES[option.value]);
   }
   assert.deepEqual(changes, cities.map(option => option.dataset.state));
-  assert.equal(lookupsScheduled, 0);
-  nodes.clubSuggestAutomatically.checked = true;
-  nodes.clubSuggestAutomatically.dispatchEvent(new Event('change'));
-  assert.equal(lookupsScheduled, 1);
+  street.value = '12 Main St';
+  zip.value = '10001';
+  street.dispatchEvent(new Event('input'));
+  street.dispatchEvent(new Event('change'));
+  assert.equal(street.value, '12 Main St');
+  assert.equal(zip.value, '10001');
+
+  street.value = '15 First Ave, Miami, FL 33101-1234';
+  street.dispatchEvent(new Event('change'));
+  assert.deepEqual([street.value, city.value, state.value, zip.value], ['15 First Ave', 'Miami', 'FL', '33101-1234']);
+  assert.equal(changes.at(-1), 'FL');
+  assert.match(nodes.clubPasteStatus.textContent, /Address filled/);
+  zip.dispatchEvent(new Event('input'));
+  assert.equal(nodes.clubPasteStatus.textContent, '');
+  assert.deepEqual(requests, []);
+  assert.equal(existsSync(new URL('../app/api/venue/address-suggestions/route.ts', import.meta.url)), false);
 });
 
 test('Continue validates each step, preserves previous fields and only submits on step three', () => {
@@ -108,29 +121,6 @@ test('Continue validates each step, preserves previous fields and only submits o
   assert.deepEqual(segments, [true, false, false]);
   assert.equal(progress['aria-valuenow'], '1');
   assert.equal(form.elements.city.value,'Miami');
-});
-
-test('lookup only sends street and market, rejects other cities and allows manual entry on failure',async()=>{
-  const urls=[];
-  let down=false;
-  const {POST}=compile('app/api/venue/address-suggestions/route.ts',{
-    '@/src/lib/bounded-json-body':{readBoundedJsonObject:request=>request.json()},
-    '@/src/lib/dancr/markets':markets,
-    '@/src/lib/dancr/public-request-rate-limit':{enforcePublicRequestRateLimit:async()=>{},PublicRequestRateLimitError:class extends Error{}},
-    '@/src/lib/supabase/admin':{createAdminSupabaseClient:()=>({})},
-  },{fetch:async url=>{
-    urls.push(new URL(url));
-    if(down)throw new Error('offline');
-    return Response.json({result:{addressMatches:[{matchedAddress:'12 MAIN ST, MIAMI, FL, 33132'}, {matchedAddress:'12 MAIN ST, ATLANTA, GA, 30303'}]}});
-  }});
-  const submit=city=>POST(new Request('https://example.test',{method:'POST',body:JSON.stringify({street:'12 Main St',city,contactPhone:'7025550101',loginEmail:'private@example.test'})}));
-  assert.equal((await submit('Unavailable')).status,400);
-  assert.equal(urls.length,0);
-  assert.deepEqual((await (await submit('Miami')).json()).matches,['12 MAIN ST, MIAMI, FL, 33132']);
-  assert.deepEqual([...urls[0].searchParams.keys()],['street','city','state','benchmark','format']);
-  assert.doesNotMatch(urls[0].href,/private|7025550101/);
-  down=true;
-  assert.equal((await submit('Miami')).status,503);
 });
 
 test('progress highlights the actual blocker and never marks a declined club as ready',()=>{

@@ -704,7 +704,7 @@ html body.dancr-button-system :is(
     & :is(#authPage[data-registration="guest"], #venueRequestForm, #venueLoginForm, #dancerSignupPage, .dancer-signup-card,
       .account-panel-nfc, .vip-auth-shell, .venue-team-invite-card, .admin-panel.sign-in[data-registration="signup"],
       .reset-card:has(.vip-setup-consent), .venue-confirm-card) {
-      & label:not(.customer-terms-consent, .club-auto-address, .venue-request-consent, .vip-terms-consent, .vip-setup-consent) {
+      & label:not(.customer-terms-consent, .venue-request-consent, .vip-terms-consent, .vip-setup-consent) {
         color: var(--dancr-color-text-primary) !important;
         font-size: 14px !important;
       }

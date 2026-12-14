@@ -69,53 +69,37 @@
       const state = document.getElementById("venueRequestState");
       const street = document.getElementById("venueRequestAddress");
       const zip = document.getElementById("venueRequestPostalCode");
-      const results = document.getElementById("clubAddressResults");
-      const lookup = document.getElementById("clubFindAddress");
-      const automatic = document.getElementById("clubSuggestAutomatically");
-      let pending, timer;
-      function clearSuggestions() {
-        clearTimeout(timer);
-        pending?.abort();
-        pending = null;
-        results.replaceChildren();
-        lookup.disabled = false;
+      const pasteStatus = document.getElementById("clubPasteStatus");
+      function clearPasteStatus() {
+        pasteStatus.textContent = "";
       }
       function setState(value) {
         state.value = value;
         state.dispatchEvent(new Event("change", { bubbles: true }));
       }
-      function applyAddress(address) {
-        clearSuggestions();
-        street.value = address.street;
-        city.value = address.city;
-        setState(address.state);
-        zip.value = address.zip;
-        results.textContent = "Address filled in. Check it before continuing.";
-      }
       form.addEventListener("reset", () => {
-        clearSuggestions();
+        clearPasteStatus();
         document.getElementById("clubReviewListing").textContent = "";
         document.getElementById("clubReviewContact").textContent = "";
         for (const field of form.querySelectorAll("input, select")) field.setCustomValidity("");
       });
       city.addEventListener("change", () => {
-        city.setCustomValidity("");
         setState(city.selectedOptions[0]?.dataset.state || "");
-        suggestWhenReady();
       });
-      state.addEventListener("change", () => city.setCustomValidity(""));
-      function suggestWhenReady() {
-        clearSuggestions();
-        if (automatic.checked && city.value && street.value.trim().length >= 5 && /\d/.test(street.value)
-            && !parseClubAddress(street.value, [...city.options])) {
-          timer = setTimeout(() => { if (form.dataset.step === "1" && !form.hidden) lookup.click(); }, 900);
-        }
-      }
-      automatic.addEventListener("change", suggestWhenReady);
-      street.addEventListener("input", suggestWhenReady);
+      state.addEventListener("change", () => {
+        city.setCustomValidity("");
+        clearPasteStatus();
+      });
+      street.addEventListener("input", clearPasteStatus);
+      zip.addEventListener("input", clearPasteStatus);
       street.addEventListener("change", () => {
         const parsed = parseClubAddress(street.value, [...city.options]);
-        if (parsed) applyAddress(parsed);
+        if (!parsed) return;
+        street.value = parsed.street;
+        city.value = parsed.city;
+        setState(parsed.state);
+        zip.value = parsed.zip;
+        pasteStatus.textContent = "Address filled in. Check it before continuing.";
       });
       for (const edit of form.querySelectorAll("[data-edit-step]")) {
         edit.addEventListener("click", () => {
@@ -124,39 +108,6 @@
       }
       document.getElementById("clubStepBack").addEventListener("click", () => {
         if (!document.getElementById("venueRequestSubmit").disabled) showClubStep(Math.max(1, Number(form.dataset.step) - 1));
-      });
-      lookup.addEventListener("click", async () => {
-        clearSuggestions();
-        street.setCustomValidity("");
-        if (!city.reportValidity() || !street.reportValidity()) return;
-        const controller = new AbortController();
-        pending = controller;
-        lookup.disabled = true;
-        results.textContent = "Checking address…";
-        const timeout = setTimeout(() => controller.abort(), 7000);
-        try {
-          const response = await fetch("/api/venue/address-suggestions", {
-            method: "POST", signal: controller.signal, headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ city: city.value, street: street.value }),
-          });
-          const data = response.ok && await response.json();
-          if (pending !== controller) return;
-          const matches = (data.matches || []).map(value => parseClubAddress(value, [...city.options])).filter(item => item?.city === city.value);
-          results.textContent = matches.length ? "Choose the matching address" : "No suggestion available. Enter the address and ZIP manually.";
-          for (const address of matches) {
-            const button = document.createElement("button");
-            button.type = "button";
-            button.className = "club-step-secondary";
-            button.textContent = [address.street, address.city, address.state + " " + address.zip].join(", ");
-            button.addEventListener("click", () => { applyAddress(address); zip.focus(); });
-            results.append(button);
-          }
-        } catch {
-          if (pending === controller) results.textContent = "Lookup unavailable. You can still enter the address manually.";
-        } finally {
-          clearTimeout(timeout);
-          if (pending === controller) { pending = null; lookup.disabled = false; }
-        }
       });
     }
     initClubApplication();

@@ -565,10 +565,7 @@
               <div class="field">
                 <label for="venueRequestAddress">Street address</label>
                 <input id="venueRequestAddress" name="streetAddress" type="text" autocomplete="street-address" minlength="5" maxlength="240" placeholder="Enter or paste address" required>
-                <button type="button" class="club-step-secondary" id="clubFindAddress" aria-describedby="clubLookupNote">Find address &amp; ZIP</button>
-                <small id="clubLookupNote">Lookup shares street, city and state with the U.S. Census Bureau.</small>
-                <label class="club-auto-address"><input id="clubSuggestAutomatically" type="checkbox" aria-describedby="clubLookupNote"> Suggest as I type</label>
-                <div id="clubAddressResults" role="status"></div>
+                <small id="clubPasteStatus" role="status"></small>
               </div>
               <div class="club-address-grid">
                 <div class="field" id="venueRequestStateField">

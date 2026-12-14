@@ -127,17 +127,18 @@ test('club signup uses individual cards, three progress segments and a standalon
   assert.match(form, /disabled selected>Select city</);
   assert.doesNotMatch(form, /Shown to customers on the club page|Public street address/);
   assert.match(form, /for="venueRequestAddress">Street address</);
-  assert.match(form, /id="clubLookupNote">Lookup shares street, city and state with the U\.S\. Census Bureau/);
-  assert.equal((form.match(/aria-describedby="clubLookupNote"/g) || []).length, 2);
+  assert.doesNotMatch(form, /clubFindAddress|clubLookupNote|clubSuggestAutomatically|Census Bureau/);
+  assert.match(form, /id="venueRequestCity"[^>]+autocomplete="address-level2"/);
 });
 
-test('the street and lookup controls precede a separate row containing only State and ZIP', () => {
+test('manual address fields support autofill with a full-width street above State and ZIP', () => {
   const card = shell.match(/<section[^>]*aria-labelledby="clubAddressHeading"[^>]*>[\s\S]*?<\/section>/)[0];
   const [street, row] = card.split(/<div class="[^"]*\bclub-address-grid\b[^"]*">/);
   assert.ok(row);
-  for (const id of ['venueRequestAddress', 'clubFindAddress', 'clubLookupNote', 'clubSuggestAutomatically', 'clubAddressResults']) {
-    assert.ok(street.includes('id="' + id + '"'), id + ' should use the full card width');
-  }
+  assert.match(street, /id="venueRequestAddress"[^>]+autocomplete="street-address"/);
+  assert.doesNotMatch(street, /<button|type="checkbox"/);
+  assert.match(row, /id="venueRequestState"[^>]+autocomplete="address-level1"/);
+  assert.match(row, /id="venueRequestPostalCode"[^>]+autocomplete="postal-code"/);
   assert.deepEqual([...row.matchAll(/<label[^>]*for="([^"]+)"/g)].map(match => match[1]), [
     'venueRequestState', 'venueRequestPostalCode',
   ]);
@@ -155,7 +156,7 @@ test('the club address card pairs State and ZIP only when both fit', () => {
     ['(width >= 264px)', 'minmax(132px, 1fr) minmax(0, 1fr)'],
   ]);
   const clubStyles = postcss.parse(readFileSync(new URL('../src/live-shell/styles/club-signup.css', import.meta.url), 'utf8'));
-  assert.equal(declarations('#clubAddressResults:empty', clubStyles).position.value, 'absolute');
+  assert.equal(declarations('#clubPasteStatus:empty', clubStyles).position.value, 'absolute');
   assert.equal(declarations('#venueRequestForm .club-step-actions', clubStyles).display.value, 'grid');
   assert.equal(declarations('#venueRequestForm .club-step-actions #venueRequestSubmit', clubStyles).width.value, '100%');
 });

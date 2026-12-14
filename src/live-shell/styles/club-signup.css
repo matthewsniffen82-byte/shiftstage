@@ -8,11 +8,8 @@
     border-radius: 12px !important; color: #f4f4fa !important; background: #282830 !important; white-space: normal !important;
   }
   #venueRequestForm .club-step-secondary:focus-visible { outline: 2px solid #bb9dff !important; }
-  #venueRequestForm :is(small, #clubAddressResults) { color: #bdbdc9 !important; line-height: 1.45; font-size: 13px; }
-  #venueRequestForm .club-auto-address { display: flex; align-items: center; min-height: 44px; gap: 8px; font-size: 13px !important; }
-  #venueRequestForm .club-auto-address input { width: 18px !important; height: 18px !important; min-height: 0 !important; padding: 0 !important; }
+  #venueRequestForm small { color: #bdbdc9 !important; line-height: 1.45; font-size: 13px; }
   /* Leave the live region available to screen readers without reserving a grid row. */
-  #clubAddressResults:empty { position: absolute; }
-  #clubAddressResults:not(:empty) { display: grid; gap: 6px; }
+  #clubPasteStatus:empty { position: absolute; }
   #venueRequestForm small a { color: #ceb7ff !important; text-decoration: underline; }
 }
