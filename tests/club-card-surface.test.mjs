@@ -14,7 +14,7 @@ const circleSelector = '.club-secondary-actions > :is(button, a), .club-hero-con
 function fixture({ userAgent = 'Android SamsungBrowser/30.0', canvasAvailable = true, initial = true, city = false, roster = false } = {}) {
   const cards = [], canvases = [], cityPins = [], rosterPins = [];
   let mutation;
-  function card({ color = '#1c1c1e', publicCard = true } = {}) {
+  function card({ color = '#14141b', publicCard = true } = {}) {
     const node = {
       color, publicCard, isConnected: true, surface: null, insertions: 0,
       closest: selector => selector === surfaceSelector && publicCard ? node : null,
@@ -46,7 +46,7 @@ function fixture({ userAgent = 'Android SamsungBrowser/30.0', canvasAvailable = 
     HTMLImageElement: class {},
     Path2D: class { constructor(path) { this.path = path; } },
     MutationObserver: class { constructor(callback) { mutation = callback; } observe() {} },
-    getComputedStyle: node => ({ getPropertyValue: name => node.tokens?.[name] ?? node.color, strokeWidth: '2.5' }),
+    getComputedStyle: node => ({ getPropertyValue: name => node.tokens?.[name] ?? node.color ?? '', strokeWidth: '2.5' }),
     document: {
       readyState: 'complete', documentElement: { classList: { contains: name => name === 'is-android' && userAgent.includes('Android') } }, addEventListener() {},
       querySelectorAll(selector) {
@@ -107,10 +107,26 @@ test('Samsung scroll card logos keep an independent charcoal base when a control
   assert.equal(f.first.insertions, 1);
 });
 
+test('the compact lineup expands its label within the space beside Free Entry', async () => {
+  const css = postcss.parse(await readFile(new URL('../public/club-brand-cards.css', import.meta.url), 'utf8'));
+  const html = clubBrandFixture({ workingNowCount: 21 }, [{ id: 'd1', name: 'Demo', venueId: 'club-one', working: true }]).feed();
+  assert.match(html, /class="[^"]*club-lineup" role="group" aria-label="\d+ dancers? working now"/);
+  assert.match(html, /class="club-lineup-label[^"]*" aria-hidden="true"><strong>\d+<\/strong><span>now<\/span>/);
+  let container, expansion;
+  css.walkDecls('container-name', decl => {
+    if (decl.parent.selector.endsWith(' .club-lineup')) container = decl.value;
+  });
+  css.walkRules('.club-lineup-label > span::before', rule => { expansion = rule; });
+  assert.equal(container, 'club-lineup');
+  assert.equal(expansion.parent.name, 'container');
+  assert.equal(expansion.parent.params, container + ' (min-width: 10rem)');
+  assert.equal(expansion.first.value, '"Working "');
+});
+
 test('Samsung public cards paint the shared charcoal beneath their content', () => {
   const f = fixture();
   const canvas = f.first.surface;
-  assert.equal(canvas.paint.fillStyle, '#1c1c1e');
+  assert.equal(canvas.paint.fillStyle, '#14141b');
   assert.deepEqual(canvas.paint.rect, [0, 0, 1, 1]);
   assert.equal(canvas.width, 1);
   assert.equal(canvas.height, 1);
@@ -229,20 +245,21 @@ test('roster pins retain the original SVG on iOS and when painting is unavailabl
 
 test('Samsung circle fills composite the shared tint over the club surface and recover after action updates', () => {
   const f = fixture();
-  const button = { tokens: { '--dancr-color-surface-club': '#1c1c1e', '--dancr-circle-background': 'rgba(0, 0, 0, .45)' },
+  const button = { tokens: {},
     surface: null, querySelector() { return this.surface; }, prepend(canvas) { this.surface = canvas; } };
   f.first.circles.push(button);
   f.insert(f.first);
-  assert.deepEqual(button.surface.paint.fills, ['#1c1c1e', 'rgba(0, 0, 0, .45)']);
+  assert.deepEqual(button.surface.paint.fills, ['#14141b', 'rgba(48, 48, 56, .58)']);
   assert.equal(button.surface.className, 'club-circle-fill');
   assert.equal(button.surface.attributes['aria-hidden'], 'true');
   const count = f.canvases.length;
   f.insert(f.first);
   assert.equal(f.canvases.length, count);
   button.surface = null;
+  button.tokens = { '--dancr-color-surface-club': '#242426', '--dancr-circle-background': 'rgba(42, 42, 52, .6)' };
   f.insert({ closest: selector => selector === surfaceSelector ? f.first : null, querySelectorAll: () => [] });
   assert.equal(f.canvases.length, count + 1, 'restore fill after follow/share replaces its contents');
-  assert.deepEqual(button.surface.paint.fills, ['#1c1c1e', 'rgba(0, 0, 0, .45)']);
+  assert.deepEqual(button.surface.paint.fills, ['#242426', 'rgba(42, 42, 52, .6)']);
 });
 
 test('circle controls retain CSS fills outside Samsung and when canvas is unavailable', () => {

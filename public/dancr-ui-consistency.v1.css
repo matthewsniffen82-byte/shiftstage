@@ -3686,12 +3686,66 @@ body.dancr-button-system :is(
       stroke: currentColor !important;
     }
     :is(.club-brand-card, .club-brand-hero) {
-      border-color: rgb(255 255 255 / 12%) !important;
+      border-color: rgb(255 255 255 / 10%) !important;
       box-shadow: none !important;
+    }
+    :is(.club-brand-card, .club-brand-hero) :is(.club-secondary-actions, .club-hero-controls) > :is(button, a) {
+      --dancr-circle-background: var(--dancr-action-glass) !important;
+      background: var(--dancr-circle-background) !important;
+      border: 1px solid rgb(255 255 255 / 14%) !important;
+      box-shadow: none !important;
+    }
+    :is(.club-brand-card, .club-brand-hero) :is(.club-brand-location, .club-brand-address) {
+      color: var(--dancr-color-text-muted) !important;
+      font-size: var(--dancr-text-caption) !important;
+    }
+    :is(.club-brand-card, .club-brand-hero) .club-operating-status > strong {
+      font-weight: var(--dancr-weight-medium) !important;
+    }
+    :is(.club-brand-card, .club-brand-hero) .club-operating-status > span {
+      color: var(--dancr-color-text-secondary) !important;
+      font-size: var(--dancr-text-support) !important;
     }
     .content-head.discovery-section-head {
       border-bottom: 0 !important;
       box-shadow: none !important;
+    }
+    /* Account surfaces share the discovery controls' edges. Keep the
+       sign-in tab, submit, VIP link and validation colors independent. */
+    #moreMenuPanel, #authPage .auth-choice-card {
+      background-color: var(--dancr-color-surface-card) !important;
+      border: 1px solid rgb(255 255 255 / 12%) !important;
+      border-radius: 14px !important;
+    }
+    #moreMenuPanel .utility-menu-dashboard,
+    #authPage :is(.auth-entry-tab:not(.active), .auth-account-choice, #authClose) {
+      background: var(--dancr-action-glass) !important;
+      border: 1px solid var(--dancr-action-outline) !important;
+      box-shadow: none !important;
+      color: var(--dancr-color-text-primary) !important;
+    }
+    #moreMenuPanel .utility-menu-item:is(:hover, :focus-visible, :active),
+    #authPage :is(.auth-entry-tab:not(.active), .auth-account-choice, #authClose):is(:hover, :focus-visible, :active) {
+      background: var(--dancr-color-control-secondary) !important;
+      border-color: var(--dancr-color-brand-primary) !important;
+    }
+    #moreMenuPanel .utility-menu-section-label, .club-entry-header .club-entry-eyebrow {
+      font-size: 11px !important;
+      line-height: 1.4 !important;
+      color: var(--dancr-color-section-label) !important;
+      letter-spacing: .18em !important;
+    }
+    #moreMenuPanel .utility-menu-dashboard::after,
+    #moreMenuPanel .utility-menu-support .utility-menu-icon,
+    #authPage .auth-account-choice-icon {
+      color: var(--dancr-color-icon-feature) !important;
+      -webkit-text-fill-color: currentColor !important;
+    }
+    #authPage #authForm input:is([type="email"], [type="password"], [type="text"]) {
+      background-color: var(--dancr-action-glass) !important;
+    }
+    #authPage #authForm input:is([type="email"], [type="password"], [type="text"]):not(:focus, [aria-invalid="true"], :user-invalid) {
+      border-color: var(--dancr-action-outline) !important;
     }
     :is(.auth-card, .account-form-surface, .nfc-card, .dancr-status-card, .reset-card) {
       border-color: rgb(255 255 255 / 12%) !important;
@@ -3743,7 +3797,7 @@ body.dancr-button-system :is(
     gap: var(--dancr-action-gap) !important;
     margin-top: 12px !important;
   }
-  main.stack > section.stack:has(> .discovery-section-head:not(.tv-section-head)) {
+  main.stack > section.stack:has(> .discovery-section-head) {
     margin-top: 20px !important;
     row-gap: var(--dancr-heading-gap) !important;
   }
@@ -3758,22 +3812,24 @@ body.dancr-button-system :is(
   #results.venue-card-grid, .customer-favorite-club-grid:has(.club-brand-card) {
     gap: 16px !important;
   }
-  .club-brand-card {
+  :is(.club-brand-card, .club-brand-hero) {
     padding: 16px !important;
     row-gap: 10px !important;
   }
   .venue-activity-section.is-working {
-    margin-top: var(--dancr-section-gap) !important;
+    margin-top: 12px !important;
+    border-top: 1px solid rgb(255 255 255 / 10%) !important;
+    padding-top: 20px !important;
   }
   .venue-activity-section .roster-participation-note {
     margin-block: 8px var(--dancr-heading-gap) !important;
   }
 
-  /* Use the same safe horizontal inset on the two directories. Never apply
-     these widths to a full-screen player or a nested club roster. */
+  /* Align all three headers. Keep TV's inset on the heading and note
+     so the video player retains its full-width snap targets. */
   @media (max-width: 720px) {
-    body:not(.venue-grid-embed) > .app > main.stack:has(> section.stack > .discovery-section-head:not(.tv-section-head))
-      > :is(.home-discovery-controls, .home-live-summary, section.stack) {
+    body:not(.venue-grid-embed) > .app > main.stack:has(> section.stack > .discovery-section-head)
+      > :is(.home-discovery-controls, .home-live-summary, section.stack:has(> .discovery-section-head:not(.tv-section-head))) {
       box-sizing: border-box !important;
       width: calc(100% - 2 * var(--dancr-page-inset)) !important;
       margin-inline: var(--dancr-page-inset) !important;
@@ -3784,6 +3840,12 @@ body.dancr-button-system :is(
       margin-inline: 0 !important;
       padding-inline: 0 !important;
     }
+    body:not(.venue-grid-embed) > .app > main.stack > section.stack:has(> .tv-section-head)
+      > :is(.tv-section-head, .venue-directory-roster-note) {
+      box-sizing: border-box !important;
+      width: min(100%, calc(100vw - 2 * var(--dancr-page-inset))) !important;
+      margin-inline: auto !important;
+    }
     :is(.dashboard-shell, .admin-shell, .vip-dashboard-shell, .pickup-inbox, .ir-shell:not(.ir-embedded)) {
       box-sizing: border-box !important;
       padding-inline: var(--dancr-page-inset) !important;
@@ -3792,6 +3854,18 @@ body.dancr-button-system :is(
   :is(.account-form-surface, .auth-card, .nfc-card, .reset-card, .dancr-status-card) {
     border-radius: 18px !important;
   }
+  #moreMenuPanel .utility-menu-section-label { padding: 8px 12px 4px !important; }
+  #authPage .auth-choice-card {
+    padding: var(--dancr-page-inset) !important;
+    gap: var(--dancr-heading-gap) !important;
+  }
+  #authPage .page-head { row-gap: var(--dancr-heading-gap) !important; }
+  #authPage #authPageTitle {
+    margin: 0 !important;
+    font-size: clamp(28px, 7.5vw, 32px) !important;
+  }
+  #authPage .auth-entry-tabs { gap: 8px !important; }
+  #authPage .auth-selected-role { padding-inline: 0 !important; }
   :is(.auth-form, .account-form-surface form, .customer-credential-form, .dancer-profile-identity-form,
     .nfc-action-copy, .nfc-visibility, .dashboard-decision form) {
     row-gap: var(--dancr-form-gap) !important;

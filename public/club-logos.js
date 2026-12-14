@@ -27,7 +27,7 @@
       canvas.width = canvas.height = 1;
       const context = canvas.getContext("2d", { alpha: false });
       if (!context) return;
-      context.fillStyle = getComputedStyle(card).getPropertyValue("--dancr-color-surface-club").trim() || "#1c1c1e";
+      context.fillStyle = getComputedStyle(card).getPropertyValue("--dancr-color-surface-club").trim() || "#14141b";
       context.fillRect(0, 0, 1, 1);
       canvas.className = "club-brand-surface";
       canvas.setAttribute("aria-hidden", "true");
@@ -134,11 +134,11 @@
       const context = canvas.getContext("2d", { alpha: false });
       if (!context) return;
       const style = getComputedStyle(button);
-      // Flatten the shared black tint over the authored club surface so a
+      // Flatten the translucent control tint over the authored club surface so a
       // recolored CSS button cannot show through the translucent paint.
-      context.fillStyle = style.getPropertyValue("--dancr-color-surface-club").trim() || "#1c1c1e";
+      context.fillStyle = style.getPropertyValue("--dancr-color-surface-club").trim() || "#14141b";
       context.fillRect(0, 0, 1, 1);
-      context.fillStyle = style.getPropertyValue("--dancr-circle-background").trim() || "rgba(0, 0, 0, .45)";
+      context.fillStyle = style.getPropertyValue("--dancr-circle-background").trim() || "rgba(48, 48, 56, .58)";
       context.fillRect(0, 0, 1, 1);
       canvas.className = "club-circle-fill";
       canvas.setAttribute("aria-hidden", "true");

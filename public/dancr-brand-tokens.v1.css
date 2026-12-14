@@ -95,7 +95,7 @@
   --dancr-color-background: #000000;
   --dancr-color-surface: #191820;
   --dancr-color-surface-card: #14141b;
-  --dancr-color-surface-club: #1c1c1e;
+  --dancr-color-surface-club: var(--dancr-color-surface-card);
   --dancr-color-surface-raised: #191820;
   --dancr-color-surface-soft: rgba(25, 24, 32, 0.88);
   --dancr-color-surface-translucent: rgba(25, 24, 32, 0.96);

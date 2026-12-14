@@ -33,7 +33,7 @@ html body.dancr-button-system :is(#results, #customer-dashboard, #adminDashboard
   margin: 0 !important;
   padding: clamp(12px, 3vw, 22px) !important;
   border: 1px solid var(--dancr-color-border) !important;
-  border-radius: 18px !important;
+  border-radius: 14px !important;
   background: var(--dancr-color-surface-club) !important;
   box-shadow: var(--dancr-shadow-surface) !important;
   color: var(--dancr-color-text-primary) !important;
@@ -73,12 +73,12 @@ html body.dancr-button-system :is(#results, #customer-dashboard, #adminDashboard
   display: none !important;
 }
 html body.dancr-button-system :is(#results, #customer-dashboard, #adminDashboard) .club-brand-hero {
-  min-height: min(100vw, 640px) !important;
-  gap: 10px 6px !important;
+  min-height: min(85vw, 544px) !important;
+  gap: 12px 8px !important;
 }
 /* Detail logos stay larger than scroll previews with less surrounding height. */
 html body.dancr-button-system :is(#results, #customer-dashboard, #adminDashboard) .club-brand-hero .club-logo-shell {
-  width: min(80%, 360px) !important;
+  width: min(68%, 306px) !important;
 }
 
 /* Scroll cards keep a compact logo area; the full club hero retains its scale.
@@ -90,10 +90,6 @@ html body.dancr-button-system :is(#results, #customer-dashboard, #adminDashboard
 }
 html body.dancr-button-system :is(#results, #customer-dashboard, #adminDashboard) .club-brand-card .club-logo-shell {
   width: min(100%, clamp(150px, 36vw, 240px)) !important;
-}
-/* Give scroll-card names more breathing room without changing the card layout. */
-html body.dancr-button-system :is(#results, #customer-dashboard, #adminDashboard) .club-brand-card .club-brand-visual {
-  transform: translateY(-8px) !important;
 }
 
 html body.dancr-button-system :is(#results, #customer-dashboard, #adminDashboard) .club-brand-visual {
@@ -221,16 +217,10 @@ html body.dancr-button-system :is(#results, #customer-dashboard, #adminDashboard
   column-gap: 12px !important;
   align-items: end !important;
 }
-html body.dancr-button-system :is(#results, #customer-dashboard, #adminDashboard) .club-brand-hero .club-card-information:has(.free-entry-cta) {
-  padding-top: 16px !important;
-}
 html body.dancr-button-system :is(#results, #customer-dashboard, #adminDashboard) .club-brand-hero .club-card-copy {
   display: grid !important;
-  gap: 8px !important;
+  gap: 4px !important;
   min-width: 0;
-}
-html body.dancr-button-system :is(#results, #customer-dashboard, #adminDashboard) .club-brand-hero .club-card-information:has(.free-entry-cta) .club-card-copy :is(.club-brand-name, .club-brand-address, .club-brand-location) {
-  padding-inline-end: 0 !important;
 }
 html body.dancr-button-system :is(#results, #customer-dashboard, #adminDashboard) .club-card-information :is(.club-brand-name, .club-brand-location, .club-brand-address, .club-card-lineup) {
   min-width: 0;
@@ -278,7 +268,7 @@ html body.dancr-button-system :is(#results, #customer-dashboard, #adminDashboard
 }
 .club-card-status { grid-area: 1 / 1 / 2 / -1; justify-content: flex-end; text-align: right; }
 html body.dancr-button-system :is(#results, #customer-dashboard, #adminDashboard) .club-brand-card > .club-card-status {
-  margin-block-end: 6px !important;
+  margin-block-end: 0 !important;
   gap: 2px 6px !important;
 }
 .club-operating-status > :first-child::before { content: ""; display: block; flex: 0 0 6px; width: 6px; height: 6px; margin: 0; border-radius: 50%; background: currentColor; }
@@ -307,6 +297,7 @@ html body.dancr-button-system :is(#results, #customer-dashboard, #adminDashboard
 }
 
 html body.dancr-button-system :is(#results, #customer-dashboard, #adminDashboard) .club-lineup {
+  container-name: club-lineup;
   container-type: inline-size;
   position: static !important;
   display: flex !important;
@@ -362,6 +353,12 @@ html body.dancr-button-system :is(#results, #customer-dashboard, #adminDashboard
   font: inherit !important;
   color: inherit !important;
   -webkit-text-fill-color: currentColor !important;
+}
+/* The group's accessible name always includes "working now". Keep the
+   compact label on narrow cards when the entry action leaves little space. */
+@container club-lineup (min-width: 10rem) {
+  .club-lineup-label > span { text-transform: capitalize !important; }
+  .club-lineup-label > span::before { content: "Working "; }
 }
 /* Scale the five circles to the space left by Free Entry. At large text
    sizes the count can wrap within this column without moving the button. */
@@ -497,13 +494,10 @@ html body.dancr-button-system :is(#results, #customer-dashboard, #adminDashboard
   border: 0 !important;
   background: none !important;
 }
-/* Center detail actions below the header, reserving the 44px entry button
-   and a 12px gap at the bottom of the column. */
+/* Align detail actions with the logo so the address can use all remaining space. */
 html body.dancr-button-system :is(#results, #customer-dashboard, #adminDashboard) .club-brand-hero .club-secondary-actions {
-  grid-area: 2 / 2 / 4 / 3 !important;
   align-self: center !important;
   gap: 8px !important;
-  margin: 0 0 56px !important;
   transform: none !important;
 }
 /* Center scroll-card actions between the hours and the admission button.
@@ -516,7 +510,7 @@ html body.dancr-button-system :is(#results, #customer-dashboard, #adminDashboard
   transform: none !important;
 }
 /* Long names and enlarged text must still clear the lowered action column. */
-html body.dancr-button-system :is(#results, #customer-dashboard, #adminDashboard) :is(.club-brand-card, .club-brand-hero) .club-card-information :is(.club-brand-name, .club-brand-location, .club-brand-address) {
+html body.dancr-button-system :is(#results, #customer-dashboard, #adminDashboard) .club-brand-card .club-card-information :is(.club-brand-name, .club-brand-location, .club-brand-address) {
   box-sizing: border-box !important;
   padding-inline-end: 52px !important;
 }

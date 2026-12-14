@@ -179,6 +179,18 @@ test("dancer introduction has consistent gaps and no floating baseline-aligned c
   assert.equal(values(head + " > #tabCount").padding, "0");
 });
 
+test("TV shares the directory spacing while its player stays outside the header inset", () => {
+  const rules = [];
+  consistency.walkRules(rule => rules.push(rule));
+  const heading = rules.find(rule => rule.selector === "main.stack > section.stack:has(> .discovery-section-head)");
+  assert.equal(heading.nodes.find(d => d.prop === "margin-top").value, "20px");
+  assert.equal(heading.nodes.find(d => d.prop === "row-gap").value, "var(--dancr-heading-gap)");
+  const tv = rules.find(rule => rule.selector.includes("> :is(.tv-section-head, .venue-directory-roster-note)"));
+  assert.equal(tv.parent.params, "(max-width: 720px)");
+  assert.match(tv.nodes.find(d => d.prop === "width").value, /var\(--dancr-page-inset\)/);
+  assert.doesNotMatch(tv.selector, /#results|home-tv-feed/);
+});
+
 test("the participation note is centered on Dancers, TV, Clubs and the open club with the same spacing", () => {
   const notes = [...liveShell.matchAll(/<p class="roster-participation-note(?: venue-directory-roster-note)?">([^<]*)<\/p>/g)];
   assert.equal(notes.length, 3, "dancer directory, club directory and club profile");
