@@ -133,6 +133,8 @@ test("mobile Clubs cards keep the lineup and Free Entry together below the locat
   assert.match(footer, /align-items: center !important;/);
   assert.match(clubCards, /\.club-brand-card \.club-card-copy > :is\(\.club-brand-name, \.club-brand-location[^}]*grid-column: 1 \/ -1;/);
   assert.match(clubCards, /\.club-lineup \{[^}]*container-type: inline-size;/);
-  assert.match(clubCards, /\.club-lineup-avatars \{[^}]*--club-avatar-size: clamp\(24px, [\d.]+cqi, 32px\);/);
+  assert.match(clubCards, /\.club-lineup-avatars \{[^}]*--club-avatar-size: clamp\(24px, 17\.5cqi, 32px\);/);
+  assert.match(clubCards, /\.club-lineup-avatars \{[^}]*--club-avatar-overlap: clamp\(4px, 18px - 7cqi, 8px\);/);
+  assert.match(clubCards, /\.club-lineup-avatars > \.venue-lineup-profile \{[^}]*border: 2px solid var\(--dancr-color-avatar-ring-live\)/);
   assert.match(clubCards, /\.club-lineup-avatars > \.venue-lineup-profile \{[^}]*width: var\(--club-avatar-size\)[^}]*height: var\(--club-avatar-size\)[^}]*margin:[^;]*var\(--club-avatar-overlap\)/);
 });

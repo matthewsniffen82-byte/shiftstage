@@ -373,8 +373,8 @@ html body.dancr-button-system :is(#results, #customer-dashboard, #adminDashboard
 }
 @supports (width: 1cqi) {
   .club-lineup-avatars {
-    --club-avatar-size: clamp(24px, 15cqi, 32px);
-    --club-avatar-overlap: clamp(4px, 20px - 7cqi, 8px);
+    --club-avatar-size: clamp(24px, 17.5cqi, 32px);
+    --club-avatar-overlap: clamp(4px, 18px - 7cqi, 8px);
   }
 }
 html body.dancr-button-system :is(#results, #customer-dashboard, #adminDashboard) .club-lineup-avatars > .venue-lineup-profile {
