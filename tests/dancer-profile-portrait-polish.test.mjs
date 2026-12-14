@@ -87,8 +87,14 @@ test("the dashboard, public and branded Back arrows match the homepage through t
   assert.equal(icon.parent.params, "screen and (forced-colors: none)");
   assert.equal(icon.parent.parent.params, "dancr-palette.circle-controls");
   assert.equal(value(icon, "color"), "#fff");
-  assert.equal(value(icon, "filter"), "brightness(0) invert(1)");
-  assert.equal(value(icon, "--dancr-circle-icon-filter"), "none");
+  assert.equal(value(icon, "stroke"), "currentColor");
+  assert.equal(value(icon, "color-scheme"), "only dark");
+  assert.ok(!icon.nodes.some(node => node.prop === "filter" || node.prop === "--dancr-circle-icon-filter"));
+  const shared = postcss.parse(read("public/dancr-ui-consistency.v1.css"));
+  let glyphs;
+  shared.walkRules(/:is\(#modalClose, \.public-profile-close\),[^]*?\.action-icon,/, rule => { glyphs = rule; });
+  assert.match(glyphs.toString(), /html\[data-android-dimmed\]/);
+  assert.match(glyphs.toString(), /contrast\(0\) brightness\(2\)/);
 });
 
 test("the portrait menu shares the circular controls and emphasis stays on metric values", () => {

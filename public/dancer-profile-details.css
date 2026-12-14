@@ -814,16 +814,14 @@ html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profil
 }
 
 @layer dancr-palette.circle-controls {
-  /* Paint the whole Back arrow white after Android recolors its strokes.
-     Leave the translucent button and native high-contrast colors alone. */
+  /* Keep Back on white ink in the opening card and full profile. The shared
+     circle controls handle dimmed Android strokes once, on the path. */
   @media screen and (forced-colors: none) {
     html:is(.is-android, .is-samsung-browser) :is(#profileModal, .public-profile-shell)[data-profile-layout="portrait-details"]
       :is(#modalClose, .public-profile-close) > svg {
-      --dancr-circle-icon-filter: none;
       color-scheme: only dark;
       color: #fff !important;
       stroke: currentColor !important;
-      filter: brightness(0) invert(1) !important;
     }
   }
 
