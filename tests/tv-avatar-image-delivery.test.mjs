@@ -99,7 +99,9 @@ test('live TV cards put one avatar next to Working now and keep both profile lin
   assert.equal(status, find('live-profile'));
   assert.equal(status.children[0], find('dancer-photo'));
   assert.equal(status.children[1].textContent, 'Working now');
-  assert.equal(image.sizes, '36px');
+  assert.equal(image.sizes, '48px');
+  assert.equal(image.width, 48);
+  assert.equal(image.height, 48);
   assert.equal(find('dancer-name').href, '/?city=Las%20Vegas&profile=dancer');
   assert.equal(status.href, find('dancer-name').href);
   assert.equal(status.handlers.click, find('dancer-name').handlers.click);

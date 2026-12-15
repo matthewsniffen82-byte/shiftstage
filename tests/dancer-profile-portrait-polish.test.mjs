@@ -58,6 +58,18 @@ test("live portraits use the original status gap and keep the deal centered", ()
   assert.equal(value(findRule(/\.profile-portrait-copy > \.profile-tonight-deal$/), "align-self"), "center");
 });
 
+test("the action buttons clear a centered offer when a club wraps above its distance", () => {
+  const shell = findRule(/\[data-profile-layout="portrait-details"\]$/);
+  const distance = findRule(/^&:has\(> \.profile-tonight-deal\):has\(\.profile-venue-distance:not\(\[hidden\]\)\)$/);
+  assert.equal(value(shell, "--profile-rail-bottom"), "84px");
+  assert.equal(value(distance, "--profile-rail-bottom"), "104px");
+  const tv = postcss.parse(read("public/profile-media-card-feed.css"));
+  const rail = tv.nodes.find(node => node.selector?.endsWith(".home-tv-feed-slide:has(.home-tv-feed-deal-action)"));
+  const tvDistance = rail.nodes.find(node => node.selector?.includes(".home-tv-feed-venue-distance:not([hidden])"));
+  assert.match(value(rail, "--dancr-media-actions-bottom"), /\+ 74px\)$/);
+  assert.match(value(tvDistance, "--dancr-media-actions-bottom"), /\+ 88px\)$/);
+});
+
 test("live portraits center the pin below the avatar and align the club with the pill", () => {
   const shift = findRule(/\.profile-portrait-copy > \.profile-shift-card$/);
   const row = findRule(/^&:has\(\.profile-modal-avatar, \.profile-titlebar-avatar\) :is\(\.profile-venue-destination, \.profile-working-copy\)$/);
@@ -65,9 +77,8 @@ test("live portraits center the pin below the avatar and align the club with the
   const pin = row.nodes.find(node => node.selector === "& > :is(.venue-dot, svg)");
   const distance = row.nodes.find(node => node.selector === "&:has(.profile-venue-distance)");
   assert.equal(row.parent, shift);
-  assert.equal(value(shift, "--avatar-size"), "36px");
   assert.equal(value(row, "display"), "grid");
-  assert.equal(value(row, "grid-template-columns"), "var(--avatar-size) minmax(0, 1fr)");
+  assert.equal(value(row, "grid-template-columns"), "var(--dancr-profile-avatar-size) minmax(0, 1fr)");
   assert.equal(value(pin, "justify-self"), "center");
   assert.equal(value(venue, "gap"), "var(--dancr-profile-icon-gap)");
   assert.equal(value(distance, "grid-template-areas"), '"pin name" ". distance"');
@@ -79,8 +90,10 @@ test("the live avatar sits 8px outside the centered Working now pill and replace
   const dot = pill.nodes.find(rule => rule.selector === "&::before");
   assert.equal(value(dot, "display"), "none");
   const shared = postcss.parse(read("public/profile-media-card-feed.css")).nodes.find(node => node.selector === ":root");
+  assert.equal(value(shared, "--dancr-profile-avatar-size"), "48px");
+  assert.equal(value(shared, "--dancr-profile-pill-height"), "28px");
   assert.equal(value(shared, "--dancr-profile-icon-gap"), "8px");
-  assert.equal(value(pill, "--avatar-space"), "calc(var(--avatar-size) + var(--dancr-profile-icon-gap))");
+  assert.equal(value(pill, "--avatar-space"), "calc(var(--dancr-profile-avatar-size) + var(--dancr-profile-icon-gap))");
   assert.equal(value(pill, "margin-inline-start"), "var(--avatar-space)");
   assert.equal(value(pill, "max-width"), "calc(100% - var(--avatar-space))");
   assert.equal(value(pill, "position"), "relative");
@@ -89,9 +102,13 @@ test("the live avatar sits 8px outside the centered Working now pill and replace
   assert.equal(value(avatar, "inset-inline-end"), "calc(100% + var(--dancr-profile-icon-gap))");
   assert.equal(value(avatar, "top"), "50%");
   assert.equal(value(avatar, "translate"), "0 -50%");
-  assert.equal(value(avatar, "width"), "var(--avatar-size)");
-  assert.equal(value(avatar, "height"), "var(--avatar-size)");
-  assert.equal(parseFloat(value(pill, "min-height")) + 2 * parseFloat(value(pill, "margin-block")), 36);
+  const portrait = findRule(/\[data-profile-layout="portrait-details"\] :is\(\.profile-modal-avatar, \.profile-titlebar-avatar\)$/);
+  for (const dimension of ["width", "min-width", "height"]) {
+    assert.equal(value(portrait, dimension), "var(--dancr-profile-avatar-size)");
+    assert.ok(!avatar.nodes.some(node => node.prop === dimension));
+  }
+  assert.equal(value(pill, "min-height"), "var(--dancr-profile-pill-height)");
+  assert.equal(value(pill, "margin-block"), "calc((var(--dancr-profile-avatar-size) - var(--dancr-profile-pill-height)) / 2)");
 });
 
 test("Working now and its avatar share a green ring, including the modal photo brightness adjustment", () => {

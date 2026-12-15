@@ -378,11 +378,10 @@
           }
           dancerPhotoImage.src = fallbackUrl;
         });
-        const avatarSize = liveProfile ? 36 : 48;
-        dancerPhotoImage.sizes = `${avatarSize}px`;
+        dancerPhotoImage.sizes = "48px";
         dancerPhotoImage.srcset = String(item?.dancer?.avatarPhotoSrcSet || "");
-        dancerPhotoImage.width = avatarSize;
-        dancerPhotoImage.height = avatarSize;
+        dancerPhotoImage.width = 48;
+        dancerPhotoImage.height = 48;
         dancerPhotoImage.src = dancerPhotoUrl;
         dancerPhotoImage.alt = "";
         dancerPhotoImage.loading = "lazy";
