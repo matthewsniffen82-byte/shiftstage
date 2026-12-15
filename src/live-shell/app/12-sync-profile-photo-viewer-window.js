@@ -677,7 +677,9 @@
       const userId = following && isCustomerSession() ? authSession?.account?.id : "";
       if (!userId) {
         hint.workingAlertRequest = null;
-        hint.textContent = `Follow to get notified when ${name} is working.`;
+        hint.textContent = hint.dataset.tvWorkingAlert !== undefined
+          ? "Follow for shift alerts"
+          : `Follow to get notified when ${name} is working.`;
         return;
       }
       const request = {};

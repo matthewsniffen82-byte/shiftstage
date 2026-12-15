@@ -19,6 +19,19 @@ vm.runInContext([
   functionSource("profileTvViewerScrollTarget"),
 ].join("\n"), context);
 
+test("off-shift TV centers the white bell prompt without moving it above the seek bar", () => {
+  const styles = postcss.parse(css);
+  const copy = styles.nodes.find(rule => rule.selector?.endsWith(".home-tv-feed-copy:has(.home-tv-feed-inactive-profile)"));
+  const alert = copy.nodes.find(rule => rule.selector === "& .home-tv-feed-working-alert");
+  const bell = alert.nodes.find(rule => rule.selector === "& > .action-icon");
+  const value = (rule, prop) => rule.nodes.find(node => node.prop === prop)?.value;
+  assert.equal(value(copy, "translate"), "0 -10px");
+  assert.equal(value(alert, "color"), "var(--dancr-color-text-on-photo)");
+  assert.equal(value(alert, "align-items"), "center");
+  assert.equal(value(bell, "display"), "grid");
+  assert.equal(value(bell, "place-items"), "center");
+});
+
 test("live TV uses the profile's avatar and pin alignment without adding a second status dot", () => {
   const styles = postcss.parse(css);
   const liveRow = styles.nodes.find(rule => rule.selector?.endsWith(".home-tv-feed-context:has(> .home-tv-feed-live-profile)"));

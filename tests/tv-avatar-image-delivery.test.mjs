@@ -113,7 +113,7 @@ test('live TV cards put one avatar next to Working now and keep both profile lin
   assert.equal(find('working-alert'), undefined);
 });
 
-test('off-shift TV puts one linked avatar beside the status, then the personalized bell prompt', () => {
+test('off-shift TV puts one linked avatar beside the status, then the short shift alert prompt', () => {
   const { copy, find } = renderTvCard({ id: 'demo-id', stageName: 'Demo 2', avatarPhotoUrl: '/avatar' });
   const [identity, context] = copy.children;
   assert.deepEqual(identity.children, [find('dancer-copy')]);
@@ -126,7 +126,7 @@ test('off-shift TV puts one linked avatar beside the status, then the personaliz
   assert.equal(alert, find('working-alert'));
   assert.match(alert.innerHTML, /data-action-icon="bell"/);
   assert.equal(alert.children[0].dataset.dancerId, 'demo-id');
-  assert.equal(alert.children[0].textContent, 'Follow to get notified when Demo 2 is working.');
+  assert.equal(alert.children[0].textContent, 'Follow for shift alerts');
   assert.equal(find('club-row'), undefined);
   assert.equal(find('live-profile'), undefined);
 });

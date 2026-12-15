@@ -146,7 +146,7 @@ test('TV shares a delivery check across cards and ignores a late response after 
   finish(true);
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(checks, 1);
-  assert.equal(cards[0].textContent, 'Follow to get notified when Sample is working.');
+  assert.equal(cards[0].textContent, 'Follow for shift alerts');
   assert.equal(cards[1].textContent, 'You’ll be notified when Sample is working.');
 });
 
