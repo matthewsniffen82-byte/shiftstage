@@ -75,18 +75,30 @@ test("the home wordmark follows the hero headline within the existing header hei
   assert.equal(values("#brandHome .home-wordmark", desktop).width, "141px");
 
   const menu = values("#guestMenuBtn", mobile);
-  assert.equal(menu.position, "relative");
-  const shift = menu["inset-inline-start"].match(/^calc\(([\d.]+)px - ([\d.]+)vw\)$/);
+  assert.equal(menu["inset-inline-start"], undefined);
+  assert.equal(values(".utility-menu", mobile)["column-gap"], "4px");
+  const shift = menu["margin-inline-end"].match(/^calc\(([\d.]+)vw - ([\d.]+)px\)$/);
   assert.ok(shift, "the menu target follows the responsive wordmark");
   for (const width of [320, 360, 390, 412, 430, 720]) {
     const padding = 12 + 6; // Header and topbar
     const logoInset = padding + (width - 2 * padding) * 0.0272 - 6;
-    const targetInset = padding - (Number(shift[1]) - Number(shift[2]) * width / 100);
+    const targetInset = padding + Number(shift[1]) * width / 100 - Number(shift[2]);
     // The 22px SVG has 16-unit strokes with round caps in a 24-unit viewBox.
     const barsInset = targetInset + (44 - (16 + 1.8) * 22 / 24) / 2;
     assert.ok(Math.abs(barsInset - logoInset) < 1, `balanced header at ${width}px`);
     assert.ok(targetInset >= 5, `room for the focus outline at ${width}px`);
   }
+});
+
+test("Login / Join uses white text without changing its surface or the signed-in icon", () => {
+  const selector = "html body.dancr-button-system > .app > header #accountBtn:not(.account-icon-btn)";
+  let login;
+  consistency.walkRules(selector, rule => { login = rule; });
+  assert.equal(login.parent.params, "dancr-palette.discovery-header");
+  const paint = Object.fromEntries(login.nodes.filter(d => d.important).map(d => [d.prop, d.value]));
+  assert.equal(paint.color, "#fff");
+  assert.equal(paint["-webkit-text-fill-color"], "currentColor");
+  assert.doesNotMatch(login.toString(), /(?:background|border|box-shadow)\s*:/);
 });
 
 test("only the dimmed Android home logo restores violet, white and blended letter edges", async () => {

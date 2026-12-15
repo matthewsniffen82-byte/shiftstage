@@ -2114,13 +2114,14 @@ html body.dancr-button-system > .app > header #brandHome .home-wordmark {
     width: 141px;
   }
 }
-/* The mobile guest menu uses the same surface as Login / Join. */
 @media (max-width: 720px) {
+  html body.dancr-button-system > .app > header .utility-menu {
+    column-gap: 4px;
+  }
   html body.dancr-button-system > .app > header #guestMenuBtn {
-    /* Mirror the wordmark's inset with the visible bars, keeping the
-       44px target centered on them. The bars sit 14px inside the button. */
-    position: relative;
-    inset-inline-start: calc(21px - 2.72vw);
+    /* Keep the bars aligned with the wordmark while letting Login / Join
+       follow the menu to the right in the same flex row. */
+    margin-inline-end: calc(2.72vw - 21px);
     border: 1px solid rgba(255, 255, 255, 0.14) !important;
     border-radius: 999px !important;
     color: rgba(255, 255, 255, 0.9) !important;
@@ -2199,6 +2200,10 @@ html body.dancr-button-system > .app > header
     :is(.customer-quick-btn, #accountBtn.account-icon-btn):focus-visible {
     outline: 2px solid var(--dancr-color-brand-primary) !important;
     outline-offset: 1px !important;
+  }
+  html body.dancr-button-system > .app > header #accountBtn:not(.account-icon-btn) {
+    color: #fff !important;
+    -webkit-text-fill-color: currentColor !important;
   }
 }
 html body.dancr-button-system > .app > header
