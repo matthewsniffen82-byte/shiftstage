@@ -40,13 +40,15 @@ function shell(currentSession) {
   return { context, navigations, signIns };
 }
 
-test('the public menu has no VIP dashboard shortcut while Login / Join retains VIP sign-in', () => {
+test('the public menu has no VIP dashboard shortcut while Log in / Join retains VIP sign-in', () => {
   assert.doesNotMatch(home, /vipDashboardLink/);
   assert.match(home, /id="vipSignInLink" href="\/vip">VIP sign in<\/a>/);
   const signedOut = shell(null); signedOut.context.updateAccountHeader();
   assert.equal(signedOut.context.dashboardBtn.hidden, true);
   assert.equal(signedOut.context.guestMenuBtn.hidden, false);
-  assert.equal(signedOut.context.accountBtn.innerHTML, 'Login / Join');
+  assert.match(home, /id="accountBtn"[^>]*aria-label="Log in or join"[^>]*>Log in \/ Join<\/button>/);
+  assert.equal(signedOut.context.accountBtn.innerHTML, 'Log in / Join');
+  assert.equal(signedOut.context.accountBtn['aria-label'], 'Log in or join');
 });
 
 test('a verified VIP visit survives the main site, token refresh and Back with a VIP dashboard menu', () => withStorage(() => {
@@ -216,7 +218,7 @@ test('revocation, logout, other accounts and other roles cannot reuse a VIP navi
   assert.equal(readBrowserAuthSession(), null); assert.equal(rememberVipDashboard(guest.id, venueId), false);
   const signedOut = shell(null); signedOut.context.updateAccountHeader(); signedOut.context.openUnifiedDashboard('customer');
   assert.equal(signedOut.context.dashboardBtn.hidden, true);
-  assert.equal(signedOut.context.accountBtn.innerHTML, 'Login / Join');
+  assert.equal(signedOut.context.accountBtn.innerHTML, 'Log in / Join');
   assert.deepEqual(signedOut.signIns, ['customer']); assert.deepEqual(signedOut.navigations, []);
   for (const role of ['customer', 'dancer', 'venue']) {
     const current = { ...session(), account: { id: 'another-account', role }, vipNavigation: { accountId: guest.id, venueId } };

@@ -1994,20 +1994,19 @@ html body.dancer-directory-active.dancr-button-system > .app main.stack > sectio
 
 @media screen and (forced-colors: none) {
   @layer dancr-palette.android-discovery {
-    /* Signed-out header actions sit directly on the backdrop. The account
-     * button switches to its circular icon style after sign-in. */
-    html.is-android header .utility-menu > :is(#accountBtn:not(.account-icon-btn), #guestMenuBtn) {
+    /* Only the hamburger sits directly on the Android backdrop. */
+    html.is-android header .utility-menu > #guestMenuBtn {
       appearance: none !important;
       background: transparent !important;
       border-color: transparent !important;
       box-shadow: none !important;
       backdrop-filter: none !important;
     }
-    html.is-android header .utility-menu > :is(#accountBtn:not(.account-icon-btn), #guestMenuBtn)::before,
-    html.is-android header .utility-menu > :is(#accountBtn:not(.account-icon-btn), #guestMenuBtn)::after {
+    html.is-android header .utility-menu > #guestMenuBtn::before,
+    html.is-android header .utility-menu > #guestMenuBtn::after {
       content: none !important;
     }
-    html.is-android header .utility-menu > :is(#accountBtn:not(.account-icon-btn), #guestMenuBtn):focus-visible {
+    html.is-android header .utility-menu > #guestMenuBtn:focus-visible {
       outline: 2px solid var(--dancr-color-brand-primary) !important;
       outline-offset: -2px !important;
     }
@@ -2114,13 +2113,11 @@ html body.dancr-button-system > .app > header #brandHome .home-wordmark {
     width: 141px;
   }
 }
-/* The mobile guest menu uses the same surface as Login / Join. */
 @media (max-width: 720px) {
   html body.dancr-button-system > .app > header #guestMenuBtn {
-    /* Mirror the wordmark's inset with the visible bars, keeping the
-       44px target centered on them. The bars sit 14px inside the button. */
-    position: relative;
-    inset-inline-start: calc(21px - 2.72vw);
+    /* Move the pair together so the bars mirror the logo inset without
+       increasing the 12px gap between the two tap targets. */
+    margin-inline-end: calc(2.72vw - 21px);
     border: 1px solid rgba(255, 255, 255, 0.14) !important;
     border-radius: 999px !important;
     color: rgba(255, 255, 255, 0.9) !important;
@@ -2134,21 +2131,17 @@ html body.dancr-button-system > .app > header #brandHome .home-wordmark {
   }
 }
 
-/* Guest actions keep their gray surfaces with the shared violet accents. */
-html body.dancr-button-system > .app > header .topbar
-  :is(#accountBtn:not(.account-icon-btn), #guestMenuBtn) {
+html body.dancr-button-system > .app > header .topbar #guestMenuBtn {
   border-color: #4a365f !important;
 }
 html body.dancr-button-system > .app > header .topbar #guestMenuBtn svg {
   color: #fff !important;
 }
-html body.dancr-button-system > .app > header .topbar
-  :is(#accountBtn:not(.account-icon-btn), #guestMenuBtn):is([aria-expanded="true"], :focus-visible) {
+html body.dancr-button-system > .app > header .topbar #guestMenuBtn:is([aria-expanded="true"], :focus-visible) {
   border-color: #a78bfa !important;
 }
 @media (hover: hover) {
-  html body.dancr-button-system > .app > header .topbar
-    :is(#accountBtn:not(.account-icon-btn), #guestMenuBtn):hover {
+  html body.dancr-button-system > .app > header .topbar #guestMenuBtn:hover {
     border-color: #5a4075 !important;
   }
 }
@@ -2199,6 +2192,38 @@ html body.dancr-button-system > .app > header
     :is(.customer-quick-btn, #accountBtn.account-icon-btn):focus-visible {
     outline: 2px solid var(--dancr-color-brand-primary) !important;
     outline-offset: 1px !important;
+  }
+
+  /* Signed-out visitors get a text button in the same 44px row. */
+  html body.dancr-button-system > .app > header #accountBtn:not(.account-icon-btn) {
+    appearance: none !important;
+    box-sizing: border-box !important;
+    width: max-content !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    height: var(--dancr-target) !important;
+    min-height: var(--dancr-target) !important;
+    padding: 0 12px !important;
+    border: 1px solid var(--dancr-action-outline) !important;
+    border-radius: 10px !important;
+    clip-path: none !important;
+    background: var(--dancr-color-surface-raised) !important;
+    color: #fff !important;
+    -webkit-text-fill-color: currentColor !important;
+    font: var(--dancr-weight-semibold) var(--dancr-text-control)/1.2 var(--font-ui) !important;
+    white-space: nowrap !important;
+    text-shadow: none !important;
+    box-shadow: none !important;
+    transform: none !important;
+    &::before, &::after { content: none !important; }
+    &:is(:active, [aria-expanded="true"]) { background: var(--dancr-color-control-secondary) !important; }
+    @media (hover: hover) {
+      &:hover { background: var(--dancr-color-control-hover) !important; }
+    }
+    &:focus-visible {
+      outline: 2px solid var(--dancr-color-brand-primary) !important;
+      outline-offset: 2px !important;
+    }
   }
 }
 html body.dancr-button-system > .app > header

@@ -32330,7 +32330,7 @@
             </div>
           </div>
           <div class="utility-menu">
-            <button class="menu-btn dashboard-menu" id="accountBtn" type="button" aria-haspopup="true" aria-expanded="false">Login / Join</button>
+            <button class="menu-btn dashboard-menu" id="accountBtn" type="button" aria-label="Log in or join" aria-haspopup="true" aria-expanded="false">Log in / Join</button>
             <button class="menu-btn" id="guestMenuBtn" type="button" aria-label="Menu" aria-expanded="false" aria-controls="moreMenuPanel">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"></path></svg>
             </button>
@@ -41281,7 +41281,7 @@
             margin-inline: 12px !important;
           }
         }
-    header .utility-menu { display: flex; align-items: center; gap: 8px; }
+    header .utility-menu { display: flex; align-items: center; gap: 12px; }
     #guestMenuBtn { flex: 0 0 44px; width: 44px; height: 44px; border-color: rgba(255,255,255,.16); }
     #guestMenuBtn[hidden] { display: none; }
     #guestMenuBtn svg {
@@ -59319,8 +59319,8 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       accountBtn.hidden = false;
       guestMenuBtn.hidden = loggedIn;
       accountBtn.classList.toggle("account-icon-btn", loggedIn);
-      accountBtn.innerHTML = loggedIn ? accountIconMarkup() : "Login / Join";
-      accountBtn.setAttribute("aria-label", loggedIn ? "Account menu" : "Login or join");
+      accountBtn.innerHTML = loggedIn ? accountIconMarkup() : "Log in / Join";
+      accountBtn.setAttribute("aria-label", loggedIn ? "Account menu" : "Log in or join");
       if (loggedIn) {
         accountBtn.title = `${role} account`;
       } else {

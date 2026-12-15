@@ -75,13 +75,14 @@ test("the home wordmark follows the hero headline within the existing header hei
   assert.equal(values("#brandHome .home-wordmark", desktop).width, "141px");
 
   const menu = values("#guestMenuBtn", mobile);
-  assert.equal(menu.position, "relative");
-  const shift = menu["inset-inline-start"].match(/^calc\(([\d.]+)px - ([\d.]+)vw\)$/);
+  assert.equal(menu["inset-inline-start"], undefined, "the hamburger stays adjacent to the login button");
+  assert.match(liveShell, /header \.utility-menu \{[^}]*gap: 12px;/);
+  const shift = menu["margin-inline-end"].match(/^calc\(([\d.]+)vw - ([\d.]+)px\)$/);
   assert.ok(shift, "the menu target follows the responsive wordmark");
   for (const width of [320, 360, 390, 412, 430, 720]) {
     const padding = 12 + 6; // Header and topbar
     const logoInset = padding + (width - 2 * padding) * 0.0272 - 6;
-    const targetInset = padding - (Number(shift[1]) - Number(shift[2]) * width / 100);
+    const targetInset = padding + Number(shift[1]) * width / 100 - Number(shift[2]);
     // The 22px SVG has 16-unit strokes with round caps in a 24-unit viewBox.
     const barsInset = targetInset + (44 - (16 + 1.8) * 22 / 24) / 2;
     assert.ok(Math.abs(barsInset - logoInset) < 1, `balanced header at ${width}px`);

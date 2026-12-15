@@ -331,8 +331,8 @@
       accountBtn.hidden = false;
       guestMenuBtn.hidden = loggedIn;
       accountBtn.classList.toggle("account-icon-btn", loggedIn);
-      accountBtn.innerHTML = loggedIn ? accountIconMarkup() : "Login / Join";
-      accountBtn.setAttribute("aria-label", loggedIn ? "Account menu" : "Login or join");
+      accountBtn.innerHTML = loggedIn ? accountIconMarkup() : "Log in / Join";
+      accountBtn.setAttribute("aria-label", loggedIn ? "Account menu" : "Log in or join");
       if (loggedIn) {
         accountBtn.title = `${role} account`;
       } else {

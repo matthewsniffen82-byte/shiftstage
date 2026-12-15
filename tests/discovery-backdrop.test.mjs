@@ -18,11 +18,12 @@ async function pixel(image) {
   return data;
 }
 
-test('Android guest header actions have transparent faces and retain a visible keyboard focus ring', () => {
-  const guest = 'html.is-android header .utility-menu > :is(#accountBtn:not(.account-icon-btn), #guestMenuBtn)';
+test('only the Android hamburger has a transparent face and keeps its keyboard focus ring', () => {
+  const guest = 'html.is-android header .utility-menu > #guestMenuBtn';
   const paint = {};
   styles.walkRules(rule => {
     if (rule.parent.params !== 'dancr-palette.android-discovery') return;
+    assert.doesNotMatch(rule.selector, /#accountBtn:not\(\.account-icon-btn\)/);
     for (const selector of rule.selectors.filter(selector => selector.startsWith(guest))) {
       paint[selector] = Object.fromEntries(rule.nodes.filter(decl => decl.important).map(decl => [decl.prop, decl.value]));
     }
@@ -33,6 +34,25 @@ test('Android guest header actions have transparent faces and retain a visible k
   assert.equal(paint[guest + '::before'].content, 'none');
   assert.equal(paint[guest + '::after'].content, 'none');
   assert.ok(paint[guest + ':focus-visible'].outline.includes('solid'));
+});
+
+test('the signed-out action has a full-width label and a distinct 44px charcoal button', () => {
+  const selector = 'html body.dancr-button-system > .app > header #accountBtn:not(.account-icon-btn)';
+  let button;
+  styles.walkRules(selector, rule => { button = rule; });
+  assert.equal(button.parent.params, 'dancr-palette.discovery-header');
+  const paint = Object.fromEntries(button.nodes.filter(node => node.important).map(node => [node.prop, node.value]));
+  assert.equal(paint.background, 'var(--dancr-color-surface-raised)');
+  assert.equal(paint.color, '#fff');
+  assert.equal(paint.font, 'var(--dancr-weight-semibold) var(--dancr-text-control)/1.2 var(--font-ui)');
+  assert.equal(paint.border, '1px solid var(--dancr-action-outline)');
+  assert.equal(paint['border-radius'], '10px');
+  assert.equal(paint['clip-path'], 'none');
+  assert.equal(paint.width, 'max-content');
+  assert.equal(paint['max-width'], 'none');
+  assert.equal(paint['min-height'], 'var(--dancr-target)');
+  assert.match(tokens, /--dancr-target: 44px/);
+  assert.ok(button.nodes.some(node => node.selector === '&:focus-visible' && node.nodes.some(decl => decl.prop === 'outline' && decl.value.includes('solid'))));
 });
 
 test('Samsung discovery swatches match the page and selected Working Now colors', async () => {
