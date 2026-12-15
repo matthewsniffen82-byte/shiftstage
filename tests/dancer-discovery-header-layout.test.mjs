@@ -7,6 +7,30 @@ const liveShell = await readFile(new URL("../outputs/index.html", import.meta.ur
 const aesthetic = await readFile(new URL("../public/dancr-aesthetic.v1.css", import.meta.url), "utf8");
 const consistency = postcss.parse(await readFile(new URL("../public/dancr-ui-consistency.v1.css", import.meta.url), "utf8"));
 
+test("the home wordmark follows the hero headline within the existing header height", () => {
+  const header = "html body.dancr-button-system > .app > header ";
+  const values = (suffix, media) => {
+    const matches = [];
+    consistency.walkRules(header + suffix, rule => {
+      if (rule.parent.params === media) matches.push(rule);
+    });
+    assert.equal(matches.length, 1, suffix);
+    return Object.fromEntries(matches[0].nodes.map(node => [node.prop, node.value]));
+  };
+  const mobile = "(max-width: 720px)", desktop = "(min-width: 721px)";
+  assert.equal(values(".topbar").height, "52px");
+  assert.equal(values("#brandHome.brand").height, "44px");
+  assert.equal(values("#brandHome.brand")["justify-content"], "flex-start");
+  assert.equal(values("#brandHome.brand", mobile)["padding-inline"], "max(0px, calc(2.72% - 7.5px)) 0");
+  assert.equal(values("#brandHome.brand", desktop)["margin-inline-start"], "max(0px, calc(50% - 305px))");
+  assert.equal(values("#brandHome .mydancr-live-logo", mobile)["font-size"], "24px");
+  assert.equal(values("#brandHome .mydancr-live-logo", desktop)["font-size"], "33px");
+  const accent = values("#brandHome .mydancr-live-logo .violet-r");
+  assert.equal(accent.color, "color-mix(in srgb, var(--dancr-color-brand-primary) 70%, white)");
+  assert.equal(accent["-webkit-text-fill-color"], "currentColor");
+  assert.equal(accent["text-shadow"], undefined);
+});
+
 test("dancer discovery reuses canonical state and shared discovery-control dimensions", () => {
   assert.match(liveShell, /document\.body\.classList\.toggle\("dancer-directory-active", activeTab === "dancers"\)/);
   assert.match(liveShell, /<label id="citySelectLabel" for="citySelect">City<\/label>/);
