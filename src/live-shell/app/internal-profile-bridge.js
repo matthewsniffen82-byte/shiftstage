@@ -270,7 +270,6 @@
       if (photo) document.body.style.setProperty("--profile-opening-photo", `url('${safeCssUrl(tapped || photo)}')`);
       openProfileModal(profileId, { dashboardCard: pending });
       prepareOpeningCard(card, avatar);
-      window.parent.postMessage({ type: "mydancr:dashboard-profile-card", profileId }, window.location.origin);
     }
 
     function displayDashboardProfile(profileId) {
@@ -280,11 +279,12 @@
         modalProfileAvatar.style.visibility = "";
         if (!internalRosterProfile.mainPhotoUrl) document.body.style.removeProperty("--profile-opening-photo");
       }
-      openProfileModal(profileId, { fillCard });
+      const videosReady = openProfileModal(profileId, { fillCard });
       if (fillCard) {
         dashboardCardId = "";
         setProfileCardPending(false);
       }
+      return videosReady;
     }
 
     function openVipProfileCard(profileId, venueId, card, photo) {
@@ -310,7 +310,6 @@
       if (photo) document.body.style.setProperty("--profile-opening-photo", `url('${safeCssUrl(photo)}')`);
       openProfileModal(profileId);
       prepareOpeningCard(card, avatar);
-      window.parent.postMessage({ type: "mydancr:vip-profile-card", profileId, vipVenueId: venueId }, window.location.origin);
     }
 
     function prepareOpeningCard(card, avatar) {
@@ -347,7 +346,7 @@
           && vipProfilePrefetch?.accessToken === authSession?.accessToken) {
           internalVipRequest = nextVipRequest;
           syncVipProfileRequestUi();
-          window.parent.postMessage({ type: "mydancr:internal-profile-shown", profileId }, window.location.origin);
+          if (document.body.dataset.internalProfilePresented) notifyProfileShown(profileId);
           return;
         }
         internalProfileTargetId = profileId;
@@ -427,7 +426,7 @@
         document.body.style.removeProperty("--internal-profile-on-accent");
         document.body.style.removeProperty("--internal-request-ink");
         setInternalProfilePaint();
-        displayDashboardProfile(profileId);
+        const videosReady = displayDashboardProfile(profileId);
         // The public image can still be decoding when the dashboard hands off
         // the animation. Keep the card beneath it, just like the staff viewer.
         const cardPhoto = profileInitialPhotoUrl(event.data.initialPhotoUrl);
@@ -435,7 +434,7 @@
           document.body.style.setProperty("--profile-opening-photo", `url('${safeCssUrl(cardPhoto)}')`);
         }
         document.documentElement.classList.add("internal-profile-ready");
-        window.parent.postMessage({ type: "mydancr:internal-profile-shown", profileId }, window.location.origin);
+        await presentProfile(internalRosterProfile, sequence, [videosReady]);
       } catch (error) {
         if (sequence === internalProfileLoadSequence) throw error;
       } finally {
@@ -446,11 +445,51 @@
     // Staff and VIP video tiles need only an authorized poster. Keep the full files
     // off the gallery's connection until a clip is actually selected.
     // Decode offscreen before revealing the avatar or first row of tiles.
-    async function decodeProfileThumbnail(url) {
+    async function decodeProfileThumbnail(url, srcSet) {
       if (!url || !window.Image?.prototype?.decode) return true;
       const image = new window.Image();
+      if (srcSet) {
+        image.sizes = "96px";
+        image.srcset = srcSet;
+      }
       image.src = url;
       try { await image.decode(); return true; } catch { return false; }
+    }
+
+    function notifyProfileShown(profileId) {
+      window.parent.postMessage({ type: "mydancr:internal-profile-shown", profileId }, window.location.origin);
+    }
+
+    // Only the confirmed Home modal crosses the frame boundary. Resolve the
+    // opening row independently of later pages, video files and poster workers.
+    async function presentProfile(profile, sequence, critical, rowReady) {
+      if (document.body.dataset.internalProfilePresented) return;
+      const current = () => sequence === internalProfileLoadSequence && internalRosterProfile === profile;
+      const prepare = async () => {
+        await rowReady;
+        if (!current()) return;
+        const row = [...document.querySelectorAll("#modalGallery [data-profile-photo-index] img")].slice(0, 3);
+        const portrait = document.querySelector("#profileModal .profile-featured-photo");
+        const images = [portrait, ...row].filter(image => image?.decode);
+        await Promise.allSettled(images.map(image => image.decode()));
+      };
+      // A broken asset or slow secondary metric must not strand a verified
+      // profile. Never start this budget before the scoped read succeeds.
+      let timer;
+      try {
+        const ready = Promise.all([
+          ...critical, prepare(),
+          profile.dashboardProfile && decodeProfileThumbnail(profile.avatarPhotoUrl, profile.avatarPhotoSrcSet),
+        ]);
+        await Promise.race([ready, new Promise(resolve => { timer = window.setTimeout(resolve, 900); })]);
+      } finally {
+        window.clearTimeout(timer);
+      }
+      if (!current() || document.body.dataset.internalProfilePresented) return;
+      document.body.dataset.internalProfilePresented = "true";
+      setProfileMetricsPending(false);
+      notifyProfileShown(profile.id);
+      recordProfileOpen(profile, profile.city);
     }
 
     // Group the first three tiles without ever holding the profile or its
@@ -596,7 +635,7 @@
         syncInternalProfileRequestUi();
       }
       if (revision === internalProfileRevision && !internalProfileMediaIncomplete) {
-        window.parent.postMessage({ type: "mydancr:internal-profile-shown", profileId: source.id }, window.location.origin);
+        if (document.body.dataset.internalProfilePresented) notifyProfileShown(source.id);
         return;
       }
       internalProfileRevision = revision;
@@ -765,14 +804,6 @@
             border.append(face);
           }
         }
-        // A parent can lend its already displayed image only for the exact
-        // approved crop. Retire it on decode, replacement or withdrawal.
-        if (avatar.dataset) {
-          const preview = !viewed.avatarPhotoUrl && viewed.openingAvatar;
-          if (avatar.dataset.openingCrop !== preview) avatar.querySelector("img[data-opening-avatar]")?.remove();
-          if (preview) avatar.dataset.openingCrop = preview;
-          else delete avatar.dataset.openingCrop;
-        }
         const initials = avatar.querySelector("[data-dancer-avatar-border]");
         // A tap can beat the card's own lazy image. Reserve its space and
         // reveal initials only if both image requests finish without a photo.
@@ -856,17 +887,23 @@
         }
         paintPhotos(photo.id);
       };
+      const openingPhotos = [];
+      const startPhoto = photo => {
+        const read = loadPhoto(photo);
+        if (firstPhotos.has(photo.id)) openingPhotos.push(read);
+        return read;
+      };
       let nextPhoto = 0;
       const loadGallery = async () => {
         while (sequence === internalProfileLoadSequence && nextPhoto < gallery.length) {
-          await loadPhoto(gallery[nextPhoto++]);
+          await startPhoto(gallery[nextPhoto++]);
         }
       };
       // Guest URLs are local strings. Staff and VIP photos each need an
       // authorized download, so leave bandwidth for the portrait and avatar.
       const photosReady = Promise.all([
-        mainPhoto ? loadPhoto(mainPhoto) : null,
-        ...(token ? gallery.map(loadPhoto) : Array.from({ length: Math.min(gallery.length, 3) }, loadGallery)),
+        mainPhoto ? startPhoto(mainPhoto) : null,
+        ...(token ? gallery.map(startPhoto) : Array.from({ length: Math.min(gallery.length, 3) }, loadGallery)),
       ]).then(() => { photosLoading = false; publishPhotos(); });
       const imagesReady = Promise.all([avatarReady, photosReady]);
       let mediaReady;
@@ -902,7 +939,6 @@
             if (first?.dataset.photoUrl === portraitPreview) first.dataset.stableMediaKey = `photo:${mainPhoto.id}`;
           }
           setProfileCardPending(false);
-          recordProfileOpen(viewed, city);
           if (!working) void refreshOpenProfileWorkingAlert();
         }
         if (previous.mainPhotoUrl && !photos.some(photo => photo.imageUrl === previous.mainPhotoUrl)) {
@@ -926,21 +962,24 @@
       } else if (external) syncInternalProfilePublicMetrics(external);
       const pendingMetrics = !rosterOnly && !external && !!viewed.slug && !source.summaryOnly;
       setProfileMetricsPending(source.summaryOnly === true || pendingMetrics);
-      if (pendingMetrics) void loadInternalProfilePublicMetrics(viewed, sequence).finally(() => {
+      const metricsReady = pendingMetrics && loadInternalProfilePublicMetrics(viewed, sequence).finally(() => {
         if (sequence === internalProfileLoadSequence) setProfileMetricsPending(false);
       });
       document.documentElement.classList.add("internal-profile-ready");
-      window.parent.postMessage({ type: "mydancr:internal-profile-shown", profileId: source.id }, window.location.origin);
+      // Hidden frames can suspend requestAnimationFrame. Commit the first row
+      // explicitly before handing off, without waiting for the entire gallery.
+      const rowReady = token || photoOrder.length <= 3 ? photosReady : Promise.all(openingPhotos).then(() => {
+        if (photosLoading && !document.body.dataset.internalProfilePresented && !source.summaryOnly) publishPhotos();
+      });
+      const entrance = !source.summaryOnly && presentProfile(viewed, sequence, [avatarReady, metricsReady], rowReady);
       if (viewed.openingAvatar) {
         void decodeProfileThumbnail(crop).then(decoded => {
           if (decoded || sequence !== internalProfileLoadSequence || viewed.avatarPhotoUrl) return;
-          const avatar = document.getElementById("modalProfileAvatar");
-          if (avatar?.querySelector("img[data-opening-avatar]")) return;
           viewed.openingAvatar = "";
           syncAvatar();
         });
       }
-      await mediaReady;
+      await Promise.all([mediaReady, entrance]);
     }
 
     function syncInternalProfileDetails(previous, profile) {
@@ -1125,6 +1164,7 @@
       if (!internalProfileFrameId) return;
       const profileId = internalProfileTargetId;
       internalProfileLoadSequence += 1;
+      delete document.body.dataset.internalProfilePresented;
       if (dashboardCardId || internalRosterProfile) setProfileCardPending(false);
       dashboardCardId = "";
       internalRosterProfile = null;
@@ -1136,8 +1176,6 @@
       document.body.style.removeProperty("--profile-opening-photo");
       const avatar = document.getElementById("modalProfileAvatar");
       if (avatar) {
-        if (avatar.dataset) delete avatar.dataset.openingCrop;
-        avatar.querySelector?.("img[data-opening-avatar]")?.remove?.();
         avatar.style.visibility = "";
         avatar.style.backgroundImage = "";
       }

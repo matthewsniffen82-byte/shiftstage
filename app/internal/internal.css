@@ -19,25 +19,39 @@ body dialog.ir-profile-dialog.ir-full-profile-dialog{position:fixed;inset:0;widt
 html:has(dialog.ir-full-profile-dialog[open]) { overflow: hidden; overscroll-behavior: none; }
 body dialog.ir-full-profile-dialog::backdrop { background: transparent; }
 .ir-full-profile-dialog > .ir-full-profile-frame { position: absolute; inset: 0; }
-.ir-full-profile-dialog .profile-titlebar-avatar img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.ir-full-profile-dialog .ir-opening-context {
-  grid-area: 2 / 1 / 3 / -1;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 12px;
-  color: #e5e5e5;
-  font-size: 11px;
-  line-height: 1.4;
-}
-.ir-full-profile-dialog .ir-opening-context strong { font-size: 16px; }
-/* Reserve the two status lines until known, allowing longer club names to wrap. */
-.ir-full-profile-dialog .profile-working-destination:not([data-working-now="false"]):not(:has(.profile-live-state + .profile-working-copy)) {
-  height: calc(24px + var(--dancr-profile-status-venue-gap) + var(--dancr-profile-venue-min-height));
-}
 @layer dancr-palette {
-  html body.dancr-button-system .ir-full-profile-dialog :is(#profileBackdrop #profileModal, .public-profile-shell).profile-split-layout.profile-split-layout.profile-split-layout[data-profile-layout="portrait-details"] .profile-activity-metrics.is-internal-roster {
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  html body.dancr-button-system dialog.ir-full-profile-dialog[aria-busy="true"],
+  html body.dancr-button-system dialog.ir-full-profile-dialog::backdrop {
+    background: transparent !important;
   }
+}
+.ir-profile-opening {
+  position: absolute;
+  inset: auto 16px max(20px, env(safe-area-inset-bottom)) 16px;
+  margin: auto;
+  width: fit-content;
+  max-width: calc(100% - 32px);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 18px 6px 6px;
+  border: 1px solid var(--dancr-color-border);
+  border-radius: 32px;
+  background: var(--dancr-color-surface-card, #19191e);
+  box-shadow: 0 4px 20px #0006;
+  overflow-wrap: anywhere;
+}
+.ir-profile-opening .public-profile-close {
+  position: static;
+  flex: 0 0 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ir-profile-opening:not(:has(:focus-visible)) { animation: ir-opening-feedback 200ms step-end; }
+  @keyframes ir-opening-feedback { from { opacity: 0; } to { opacity: 1; } }
 }
 /* Keep the shared frame warm between selections. */
 body dialog.ir-full-profile-dialog:not([open]){display:block;visibility:hidden;pointer-events:none}

@@ -308,11 +308,12 @@ test("the embedded handoff keeps a matching decoded face and never lends it to a
   }
 });
 
-test("the embed carries the painted card only into a slow portrait and featured tile", () => {
+test("the embed carries the painted card only into a matching slow portrait and featured tile", () => {
   const f = fixture(); f.mount(); f.click();
   Object.assign(f.node("venue-profile-photo"), { complete: true, naturalWidth: 320 });
   const images = [false, true, false, false].map((avatar, index) => {
     const image = new EventTarget();
+    image.src = "https://www.mydancr.com/kelly.jpg";
     image.complete = index === 3;
     image.style = { setProperty(name, value) { this[name] = value; }, removeProperty(name) { delete this[name]; } };
     image.closest = selector => selector === "button" || avatar ? image : null;
@@ -331,6 +332,31 @@ test("the embed carries the painted card only into a slow portrait and featured 
     image.dispatchEvent(new Event("load"));
     assert.equal(image.style.background, undefined);
   }
+});
+
+test("the embedded first row holds matching variants while a replaced thumbnail is never borrowed", () => {
+  const f = fixture();
+  f.mount({ id: "kelly", nextThumbnails: ["/pin.jpg", "/third.jpg"] });
+  f.click();
+  const photos = ["pin", "third"].map((name, i) => {
+    Object.assign(f.node("venue-profile-thumbnail-" + (i + 2)), { complete: true, naturalWidth: 320 });
+    const button = { dataset: { mediaThumbIndex: String(i + 1) },
+      style: { setProperty(key, value) { this[key] = value; }, removeProperty(key) { delete this[key]; } } };
+    const image = Object.assign(new EventTarget(), {
+      src: "https://www.mydancr.com/full-" + name + ".jpg",
+      srcset: i === 0 ? "/pin.jpg 320w" : "/replacement.jpg 320w", style: {}, closest: () => button,
+    });
+    return { button, image };
+  });
+  f.frame().contentDocument = { querySelector: () => null, querySelectorAll(selector) {
+    assert.match(selector, /data-media-thumb-index='2'/);
+    return photos.map(item => item.image);
+  } };
+  f.receive("ready");
+  assert.match(photos[0].button.style.background, /pin\.jpg/);
+  assert.equal(photos[1].button.style.background, undefined);
+  photos[0].image.dispatchEvent(new Event("error"));
+  assert.equal(photos[0].button.style.background, undefined);
 });
 
 test("Escape or Back ignores a late viewer while the pending embed returns to its card", async () => {

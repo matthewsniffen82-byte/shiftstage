@@ -337,7 +337,7 @@ test("the activity panel sits below the portrait and uses masked violet icons", 
   assert.equal(value(icon, "display"), "block");
   assert.match(value(icon, "background"), /var\(--dancr-color-icon-feature/);
   assert.match(value(icon, "mask"), /var\(--profile-metric-icon\)/);
-  for (const file of ["public/venue-embed-profile.css", "app/internal/internal.css"]) {
+  for (const file of ["public/venue-embed-profile.css", "src/live-shell/styles/internal-profile-embed.css"]) {
     assert.match(read(file), /(?:\.profile-header-metrics|\.is-internal-roster)\s*\{\s*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/);
   }
 });

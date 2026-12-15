@@ -102,7 +102,7 @@ function fixture({ external = true, staff = false, mediaFailure = false, generic
     modalGallery: { dataset: {}, profileVisiblePhotoCount: 1 }, modalMediaPhotoCount: {}, modalMediaTvCount: {}, PROFILE_MEDIA_PAGE_SIZE: 12,
     safeCssUrl: value => value, avatarPhotoPosition: (x, y) => `${x}% ${y}%`,
     profilePhotoGalleryItems: profile => profile.submittedPhotos, renderProfileMediaLibrary() {}, syncProfileMediaTabCounts() {}, observeProfileMediaSentinel() {},
-    loadProfileMyDancrTv() {}, setModalPhoto() {}, setProfileMainPhoto() {}, portraitClass: ()=>'portrait',
+    loadProfileMyDancrTv() {}, recordProfileOpen() {}, setModalPhoto() {}, setProfileMainPhoto() {}, portraitClass: ()=>'portrait',
     closeProfileModal: () => context.bridge.closeInternalProfileFrame(),
     citySelect: { value: 'Las Vegas', options: [{ value: 'Las Vegas' }], append(option) { this.options.push(option); } }, openProfileModal: value => opens.push(value), showToast() {}, escapeHtml: value => String(value).replaceAll('<','&lt;').replaceAll('>','&gt;'),
   };
@@ -155,7 +155,7 @@ for (const staff of [false, true]) test(`${staff ? 'club' : 'public'} cards stay
   }
   assert.equal(empty.style.visibility, 'hidden');
   assert.equal(f.bridge.profile(), null);
-  assert.equal(f.messages.at(-1)[0].type, 'mydancr:dashboard-profile-card');
+  assert.ok(!f.messages.some(([event]) => event.type === 'mydancr:internal-profile-shown'), 'the preview stays offscreen');
   if (staff) receive(f.event());
   release();
   await new Promise(resolve => setImmediate(resolve));
@@ -457,6 +457,83 @@ test('native photos accept same-origin objects and public images without widenin
     /^src="https:\/\/images.example\/320.jpg" srcset="/, 'public responsive delivery is preserved');
 });
 
+for (const close of [false, true]) test(`dashboard waits for the Home image row and video metadata, with early close ${close}`, async () => {
+  const source = { id: profile.id, slug: 'star', stageName: 'Star', city: profile.city, verified: true };
+  const f = fixture({ generic: true, publicPayload: { ok: true, profile: source } });
+  let finishPhoto, finishVideo;
+  const row = new Promise(resolve => { finishPhoto = resolve; });
+  const videos = new Promise(resolve => { finishVideo = resolve; });
+  const images = [], views = [];
+  const image = i => ({ decode() { images.push(i); return i === 3 ? row : Promise.resolve(); } });
+  f.context.document.querySelector = selector => selector.includes('profile-featured-photo') ? image(0) : null;
+  f.context.document.querySelectorAll = selector => selector.includes('data-profile-photo-index') ? [1,2,3,4].map(image) : [];
+  f.context.openProfileModal = () => videos;
+  f.context.recordProfileOpen = profile => views.push(profile.id);
+  const opening = f.bridge.openPublicProfileMessage(f.event({ data: {
+    type: 'mydancr:public-profile-open', profileId: source.id, slug: source.slug,
+  } }));
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(images, [0,1,2,3], 'decode the portrait and first row while metadata loads');
+  assert.equal(f.body.dataset.internalProfilePresented, undefined);
+  assert.equal(f.messages.length, 0);
+  finishPhoto();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(f.messages.length, 0);
+  if (close) f.bridge.closeInternalProfileFrame();
+  finishVideo();
+  await opening;
+  assert.deepEqual(views, close ? [] : [source.id]);
+  assert.equal(f.body.dataset.internalProfilePresented, close ? undefined : 'true');
+  assert.deepEqual(f.messages.map(([event]) => event.type), [close ? 'mydancr:internal-profile-close' : 'mydancr:internal-profile-shown']);
+  f.bridge.closeInternalProfileFrame();
+  assert.equal(f.body.dataset.internalProfilePresented, undefined);
+});
+
+test('staff waits for scoped stats and the first row but later photos and posters never block entrance', async () => {
+  let finishMetrics, finishOther;
+  const metrics = new Promise(resolve => { finishMetrics = resolve; });
+  const other = new Promise(resolve => { finishOther = resolve; });
+  const f = fixture({ staff: true, generic: true, external: false,
+    publicPayload: { profile: { id: profile.id, profileViewsToday: 18, followerCount: 9 } },
+    mediaGate: url => url.startsWith('/api/public/dancers/') ? metrics
+      : url.includes(id(6)) || url.includes('video-poster') ? other : undefined });
+  const event = f.event();
+  event.data.profile = { ...profile, photos: [...profile.photos, { id: id(5) }, { id: id(6) }] };
+  // A prewarmed, hidden frame can have animation frames suspended.
+  f.context.window.requestAnimationFrame = () => 0;
+  const opening = f.bridge.openInternalProfileMessage(event);
+  try {
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(f.messages.length, 0);
+    finishMetrics();
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(f.messages.at(-1)[0].type, 'mydancr:internal-profile-shown');
+    assert.equal(f.bridge.profile().profileViewsToday, 18);
+    assert.equal(f.bridge.profile().requestsTonight, 2);
+    assert.deepEqual(Array.from(f.bridge.profile().galleryPhotoIds), [id(2), id(3), id(5)]);
+  } finally { finishMetrics(); finishOther(); await opening; }
+  assert.equal(f.bridge.profile().submittedPhotos.length, 4);
+  assert.equal(f.messages.length, 1);
+});
+
+test('a stalled image releases an authorized profile once and a late decode cannot reopen it', async () => {
+  const f = fixture({ staff: true });
+  let release, expire;
+  const stalled = new Promise(resolve => { release = resolve; });
+  f.context.document.querySelector = selector => selector.includes('profile-featured-photo') ? { decode: () => stalled } : null;
+  f.context.window.setTimeout = (fn, ms) => { if (ms === 900) expire = fn; };
+  const opening = f.bridge.openInternalProfileMessage(f.event());
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(f.messages.length, 0);
+  expire();
+  await opening;
+  assert.equal(f.messages.at(-1)[0].type, 'mydancr:internal-profile-shown');
+  f.bridge.closeInternalProfileFrame();
+  release();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(f.messages.map(([event]) => event.type), ['mydancr:internal-profile-shown', 'mydancr:internal-profile-close']);
+});
+
 test('customer profiles use one public read, retain public actions and use MyDancr colors', async () => {
   const source = { id: id(1), slug: 'star', stageName: 'Star', city: 'Las Vegas', verified: true, venueSlug: 'spearmint-rhino',
     primaryPhotoUrl: 'https://example.invalid/photo.jpg', locationStatus: 'club_confirmed', locationVerificationExpiresAt: new Date(Date.now() + 60_000).toISOString() };
@@ -742,7 +819,7 @@ test('VIP opens the homepage modal from the tapped card before the read and hydr
   assert.equal(f.city.style.visibility, 'hidden');
   assert.equal(f.fetches.length, 1);
   assert.deepEqual(f.views, []);
-  assert.equal(f.messages.at(-1)[0].type, 'mydancr:vip-profile-card');
+  assert.ok(!f.messages.some(([event]) => event.type === 'mydancr:internal-profile-shown'), 'no early VIP reveal');
   f.release(); await opening;
   assert.deepEqual(f.opens, [profile.id], 'no second open after the gallery arrives');
   assert.deepEqual(f.views, [profile.id]);
@@ -831,7 +908,7 @@ test('closing the VIP card during authorization never reveals late content or re
   assert.equal(f.gallery.inert, false);
   assert.deepEqual(f.views, []);
   assert.equal(f.fetches.length, 1);
-  assert.deepEqual(f.messages.map(([message]) => message.type), ['mydancr:vip-profile-card', 'mydancr:internal-profile-close']);
+  assert.deepEqual(f.messages.map(([message]) => message.type), ['mydancr:internal-profile-close']);
 });
 
 function mountHomepageModal(f) {
@@ -1137,6 +1214,7 @@ test('the guest summary reserves the city line until the full profile fills it i
   const summary = f.event();
   summary.data.profile = { ...profile, summaryOnly: true, city: '' };
   await f.bridge.openInternalProfileMessage(summary);
+  assert.equal(f.messages.length, 0, 'a table summary never reveals a partial profile');
   assert.equal(city.style.visibility, 'hidden');
   for (const count of [f.context.modalMediaPhotoCount, f.context.modalMediaTvCount]) {
     assert.equal(count.hidden, false);
@@ -1159,11 +1237,12 @@ for (const staff of [true, false]) test(`${staff ? 'club staff' : 'internal gues
   const crop = 'https://example.invalid/crop.jpg';
   event.data.profile = { ...profile, initialPhotoUrl: photo, initialAvatarUrl: crop };
   const opening = f.bridge.openInternalProfileMessage(event);
-  assert.equal(f.messages.at(-1)[0].type, 'mydancr:internal-profile-shown');
+  assert.equal(f.messages.length, 0);
   assert.equal(f.body.style.values['--profile-opening-photo'], `url('${photo}')`);
   assert.equal(avatar.style.backgroundImage, staff ? `url('${crop}')` : undefined);
   assert.equal(avatar.style.visibility, staff ? '' : 'hidden');
   await opening;
+  assert.equal(f.messages.at(-1)[0].type, 'mydancr:internal-profile-shown');
   assert.equal(f.opens.length, 1);
   const saved = `url('${f.bridge.profile().avatarPhotoUrl}')`;
   assert.equal(avatar.style.backgroundImage, staff ? `${saved}, url('${crop}')` : saved);
@@ -1174,16 +1253,14 @@ for (const staff of [true, false]) test(`${staff ? 'club staff' : 'internal gues
   assert.equal(f.body.style.values['--profile-opening-photo'], undefined);
 });
 
-for (const result of ['ready', 'late', 'close', 'failed']) test('staff avatar handoff without a timer: ' + result, async () => {
+for (const result of ['ready', 'late', 'close', 'failed']) test('staff keeps the approved crop until the protected avatar settles: ' + result, async () => {
   const f = fixture({ staff: true });
   const crop = 'https://example.invalid/approved-crop.jpg';
-  let release, carried = false;
+  let release;
   const saved = new Promise(resolve => { release = resolve; });
   const avatar = { dataset: {}, classList: { add() {}, remove() {} }, style: {
     setProperty() {}, removeProperty(key) { if (key === 'background-image') this.backgroundImage = ''; },
-  }, querySelector(selector) {
-    if (selector === 'img[data-opening-avatar]' && carried) return { remove() { carried = false; } };
-  } };
+  }, querySelector() {} };
   f.context.document.getElementById = name => name === 'modalProfileAvatar' ? avatar : null;
   f.context.window.Image = class {
     async decode() {
@@ -1192,29 +1269,21 @@ for (const result of ['ready', 'late', 'close', 'failed']) test('staff avatar ha
       if (result === 'failed') throw new Error('unavailable');
     }
   };
-  const schedule = f.context.window.setTimeout;
-  f.context.window.setTimeout = (fn, ms) => {
-    assert.notEqual(ms, 300, 'a slow image must not delay the profile');
-    return schedule(fn, ms);
-  };
   const event = f.event();
   event.data.profile = { ...profile, initialAvatarUrl: crop, photos: [], videos: [] };
   const opening = f.bridge.openInternalProfileMessage(event);
   try {
-    assert.equal(f.messages.at(-1)[0].type, 'mydancr:internal-profile-shown');
-    assert.equal(avatar.dataset.openingCrop, crop);
+    assert.equal(f.messages.length, 0);
     assert.equal(avatar.style.backgroundImage, `url('${crop}')`);
-    carried = true;
     if (result === 'late') {
       await new Promise(resolve => setImmediate(resolve));
       await f.bridge.openInternalProfileMessage(event);
-      assert.equal(carried, true);
+      assert.equal(f.messages.length, 0, 'repeat messages cannot skip the avatar wait');
       assert.equal(avatar.style.visibility, '');
     }
     if (result === 'close') f.bridge.closeInternalProfileFrame();
   } finally { release(); await opening; }
-  assert.equal(carried, result === 'failed');
-  assert.equal(avatar.dataset.openingCrop, result === 'failed' ? crop : undefined);
+  assert.deepEqual(f.messages.map(([message]) => message.type), [result === 'close' ? 'mydancr:internal-profile-close' : 'mydancr:internal-profile-shown']);
   if (result === 'close') assert.equal(avatar.style.backgroundImage, '');
   else if (result === 'failed') assert.equal(avatar.style.backgroundImage, `url('${crop}')`);
   else assert.match(avatar.style.backgroundImage, /^url\('blob:protected-media'\)/);
@@ -1525,20 +1594,21 @@ test('private galleries prioritize the main portrait and stop queued downloads o
   assert.equal(downloads().length, 4);
 });
 
-test('slow gallery and video downloads do not delay showing the staff profile', async () => {
+test('staff prepares the first photo row before revealing the profile and never downloads video files on open', async () => {
   let release;
   const gate = new Promise(resolve => { release = resolve; });
   const f = fixture({ staff: true, mediaGate: url => [id(3), id(4)].some(id => new URL(url, 'https://example.invalid').pathname.endsWith(id)) ? gate : undefined });
   const opening = f.bridge.openInternalProfileMessage(f.event());
   await new Promise(resolve => setImmediate(resolve));
   assert.deepEqual(f.opens, [profile.id]);
-  assert.equal(f.messages.at(-1)[0].type, 'mydancr:internal-profile-shown');
-  assert.equal(f.messages.at(-1)[0].profileId, profile.id);
+  assert.equal(f.messages.length, 0, 'an unfinished first row cannot open the dialog');
   assert.equal(f.bridge.profile().submittedPhotos.length, 1);
   assert.equal(f.bridge.profile().internalVideos.length, 1, 'clip metadata is available before its poster');
   assert.equal(f.bridge.profile().internalVideos[0].posterUrl, '');
   assert.equal(f.fetches.some(item => item.url.startsWith('/api/internal/video/')), false);
   release(); await opening;
+  assert.equal(f.messages.at(-1)[0].type, 'mydancr:internal-profile-shown');
+  assert.equal(f.messages.at(-1)[0].profileId, profile.id);
   assert.equal(f.bridge.profile().submittedPhotos.length, 2);
   assert.equal(f.bridge.profile().internalVideos.length, 1);
   assert.equal(f.bridge.profile().internalVideos[0].posterUrl, 'blob:protected-media');

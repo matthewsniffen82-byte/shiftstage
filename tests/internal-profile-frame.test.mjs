@@ -82,7 +82,7 @@ for (const publicSlug of [undefined, 'star']) test(`${publicSlug ? 'public' : 's
   const f = fixture(), calls = [];
   const dashboardCard = { stageName: 'Aria', city: 'Las Vegas' };
   const props = { profile: null, profileId: id, publicSlug, dashboardCard, initialPhotoUrl: 'https://example.invalid/card',
-    onDashboardCard: () => calls.push('card'), onReady: () => calls.push('ready'), onClose() {} };
+    onReady: () => calls.push('ready'), onClose() {} };
   f.render(props);
   const message = f.messages.at(-1);
   assert.equal(message.type, publicSlug ? 'mydancr:public-profile-open' : 'mydancr:dashboard-profile-card');
@@ -94,16 +94,19 @@ for (const publicSlug of [undefined, 'star']) test(`${publicSlug ? 'public' : 's
   f.send(paint, { source: {} });
   assert.deepEqual(calls, []);
   f.send(paint);
-  assert.deepEqual(calls, ['card']);
+  assert.deepEqual(calls, [], 'the old card signal must not reveal a partial profile');
   assert.equal(f.timers.size, 1);
   if (!publicSlug) {
     f.send({ type: 'mydancr:internal-profile-shown', profileId: id });
-    assert.deepEqual(calls, ['card']);
+    assert.deepEqual(calls, []);
+    f.render({ ...props, profile: { id, summaryOnly: true } });
+    f.send({ type: 'mydancr:internal-profile-shown', profileId: id });
+    assert.deepEqual(calls, [], 'a roster summary is not the full profile');
     f.render({ ...props, profile: { id } });
     assert.equal(f.messages.at(-1).type, 'mydancr:internal-profile-open');
   }
   f.send({ type: 'mydancr:internal-profile-shown', profileId: id });
-  assert.deepEqual(calls, ['card', 'ready']);
+  assert.deepEqual(calls, ['ready']);
 });
 
 test('customer profiles reuse the same frame with a public request and matching readiness', () => {
@@ -200,7 +203,7 @@ test('VIP warmup retries when the frame is ready and carries the loaded grid ima
   const vipCard = { stageName: 'Aria', venueName: 'Club', workingNow: true };
   let shown = 0;
   f.render({ profile: null, profileId: id, publicSlug: 'aria', vipVenueId: otherId, prefetchProfile: intent, initialPhotoUrl,
-    vipCard, onVipCard() { shown++; }, onClose() {} });
+    vipCard, onReady() { shown++; }, onClose() {} });
   assert.equal(f.messages.at(-1).type, 'mydancr:public-profile-open');
   assert.equal(f.messages.at(-1).initialPhotoUrl, initialPhotoUrl);
   assert.deepEqual(f.messages.at(-1).previewPhotoIds, intent.previewPhotoIds);
@@ -212,8 +215,9 @@ test('VIP warmup retries when the frame is ready and carries the loaded grid ima
   f.send(signal, { origin: 'https://other.invalid' });
   assert.equal(shown, 0);
   f.send(signal);
-  assert.equal(shown, 1);
+  assert.equal(shown, 0);
   assert.equal(f.timers.size, 1, 'the authorized read still has its timeout');
   f.send({ type: 'mydancr:internal-profile-shown', profileId: id });
+  assert.equal(shown, 1);
   assert.equal(f.timers.size, 0);
 });

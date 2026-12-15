@@ -143,17 +143,20 @@
           face.addEventListener("error", clear, { once: true });
         }
       }
-      const preview = document.getElementById("venue-profile-photo");
-      if (!preview.complete || !preview.naturalWidth) return;
-      const photo = safeImageUrl(preview.currentSrc || preview.src);
-      if (!photo) return;
-      // Only the verified, active frame gets the clicked card as an underlay.
-      // Do not fill unrelated media slots or a profile without a main photo.
-      const images = frame.contentDocument?.querySelectorAll?.(".profile-featured-photo, [data-featured=true] img");
+      // A pin, crop or approval may have changed during navigation. Carry
+      // decoded pixels only into the same approved asset, never by slot alone.
+      const images = frame.contentDocument?.querySelectorAll?.(
+        ".profile-featured-photo, [data-featured=true] img, .profile-media-grid-item.is-photo:is([data-media-thumb-index='1'], [data-media-thumb-index='2']) img"
+      );
       for (const image of images || []) {
         if (image.complete) continue;
         const target = image.closest("button");
         if (!target) continue;
+        const index = Number(target.dataset?.mediaThumbIndex || 0);
+        const preview = document.getElementById(index ? `venue-profile-thumbnail-${index + 1}` : "venue-profile-photo");
+        if (!preview?.complete || !preview.naturalWidth) continue;
+        const photo = safeImageUrl(preview.currentSrc || preview.src);
+        if (!photo || !(image.src === photo || image.currentSrc === photo || imageSources(image.srcset).some(source => source.url === photo))) continue;
         target.style.setProperty("background", `center top / cover no-repeat url(${JSON.stringify(photo)})`, "important");
         image.style.transition = "none";
         const clear = () => target.style.removeProperty("background");

@@ -135,7 +135,7 @@ test('admin profile overlays animate from the selected row and finish one dismis
   motion.attach(null);
 });
 
-test('closing the opening card ignores late readiness and stale exit events after a switch', () => {
+test('closing the profile ignores late readiness and stale exit events after a switch', () => {
   const f = fixture(), runs = [], closes = [];
   Object.assign(f.dialog, {
     ownerDocument: { defaultView: {} },
@@ -145,12 +145,12 @@ test('closing the opening card ignores late readiness and stale exit events afte
   const props = id => ({ profileId: id, profile: null, onClose: () => closes.push(id),
     loadingIdentity: { id, stageName: id, sourceRect: { left: 40, top: 200, right: 300, bottom: 260, width: 260, height: 60 } } });
   const first = f.render(props('one'));
-  viewer(first).props.onDashboardCard();
+  viewer(first).props.onReady();
   f.render(props('one')).props.onCancel({ preventDefault() {} });
   viewer(first).props.onReady();
   const closing = f.render(props('one'));
   assert.equal(viewer(closing).props.hidden, false);
-  assert.equal(closing.props['aria-busy'], true);
+  assert.equal(closing.props['aria-busy'], false);
   f.render(props('two'));
   runs[1].onfinish();
   assert.deepEqual(closes, []);
@@ -158,7 +158,7 @@ test('closing the opening card ignores late readiness and stale exit events afte
 });
 
 for (const audience of ['club preview', 'club dashboard', 'guest dashboard']) {
-  test(`${audience} keeps the identity fallback when there is no originating card`, () => {
+  test(`${audience} requires a confirmed profile even without an originating card`, () => {
     const f = fixture();
     const identity = { id: 'one', stageName: 'Bailey', photoUrl: 'https://example.invalid/bailey.jpg' };
     const props = { profileId: identity.id, prewarm: true, profile: null, onClose() {} };
@@ -172,16 +172,9 @@ for (const audience of ['club preview', 'club dashboard', 'guest dashboard']) {
     const pending = f.render(props);
     assert.equal(f.dialog.open, true);
     assert.equal(pending.props['aria-label'], 'Bailey’s full profile');
-    assert.equal(opening(pending).props['data-profile-layout'], 'portrait-details');
-    assert.match(JSON.stringify(opening(pending)), /bailey\.jpg/);
-    if (audience === 'club dashboard') {
-      const person = opening(pending).props.children.find(node => node?.props?.className === 'profile-portrait-info')
-        .props.children.props.children[0];
-      const avatar = person.props.children[0];
-      assert.equal(avatar.props.className, 'profile-titlebar-avatar');
-      assert.equal(avatar.props.style.visibility, 'hidden');
-      assert.equal(avatar.props.children, undefined, 'never borrow the portrait to fill an unknown crop');
-    }
+    assert.equal(opening(pending).props.className, 'ir-profile-opening');
+    assert.match(JSON.stringify(opening(pending)), /Bailey/);
+    assert.doesNotMatch(JSON.stringify(opening(pending)), /bailey\.jpg|profile-activity-metrics|profile-titlebar-avatar/);
     assert.equal(viewer(pending).props.hidden, true, 'previous frame content is hidden');
     viewer(pending).props.onReady();
     const full = f.render(props);
@@ -192,25 +185,21 @@ for (const audience of ['club preview', 'club dashboard', 'guest dashboard']) {
   });
 }
 
-for (const working of [true, false]) test(`club avatar stays in the same row when working status resolves to ${working}`, () => {
+for (const working of [true, false]) test(`club keeps the approved crop separate from the portrait while preparing the profile (working: ${working})`, () => {
   const f = fixture();
-  const loadingIdentity = { id: 'one', stageName: 'Aria', avatarUrl: 'https://example.invalid/aria-crop.jpg' };
-  const props = { profileId: 'one', prewarm: true, profile: null, loadingIdentity, onClose() {} };
-  const status = () => {
-    const info = opening(f.render(props)).props.children.find(child => child?.props?.className === 'profile-portrait-info');
-    const [person, shift] = info.props.children.props.children;
-    assert.ok(!person.props.children[0], 'avatar never mounts beside the name');
-    const row = shift.props.children.props.children[0];
-    assert.equal(row.type, 'span');
-    assert.equal(row.props.children[0].props.children.props.src, loadingIdentity.avatarUrl);
-    return row.props.children[1];
-  };
-  assert.equal(status(), null, 'no guessed availability');
-  props.profile = { id: 'one', stage_name: 'Aria', workingUntil: working ? new Date(Date.now() + 60000).toISOString() : null };
-  assert.equal(status(), working ? 'Working now' : 'Not working now');
+  const loadingIdentity = { id: 'one', stageName: 'Aria', avatarUrl: 'https://example.invalid/crop.jpg',
+    avatarPosition: '0% 23%', photoUrl: 'https://example.invalid/card.jpg', workingNow: working, sourceRect: {} };
+  const pending = f.render({ profileId: 'one', prewarm: true, profile: null, loadingIdentity, onClose() {} });
+  const frame = viewer(pending).props;
+  assert.equal(frame.hidden, true);
+  assert.equal(frame.dashboardCard.workingNow, working);
+  assert.equal(frame.dashboardCard.avatarUrl, loadingIdentity.avatarUrl);
+  assert.equal(frame.dashboardCard.avatarPosition, '0% 23%');
+  assert.equal(frame.initialPhotoUrl, loadingIdentity.photoUrl);
+  assert.doesNotMatch(JSON.stringify(opening(pending)), /\.jpg|profile-titlebar-avatar/);
 });
 
-for (const audience of ['guest dashboard', 'dancer dashboard', 'admin TV', 'club dashboard', 'internal roster', 'internal table']) test(`${audience} expands the card on the first render, before the full viewer responds`, () => {
+for (const audience of ['guest dashboard', 'dancer dashboard', 'admin TV', 'club dashboard', 'internal roster', 'internal table']) test(`${audience} animates once from the tapped portrait when the Home viewer is ready`, () => {
   const f = fixture();
   const runs = [];
   Object.assign(f.dialog, {
@@ -246,74 +235,33 @@ for (const audience of ['guest dashboard', 'dancer dashboard', 'admin TV', 'club
     if (audience === 'internal table') props.request = { tableLabel: 'Table 1', busy: false, message: '' };
     props.onReady = () => { props.loadingIdentity = null; };
   }
-  let pending = f.render(props);
+  const pending = f.render(props);
+  const frame = viewer(pending);
+  assert.equal(frame.props.hidden, true);
+  assert.equal(frame.props.initialPhotoUrl, props.loadingIdentity.photoUrl);
+  assert.equal(pending.props['aria-busy'], true);
+  assert.equal(f.dialog.open, true);
+  assert.equal(runs.length, 0, 'the tapped screen stays in place');
+  assert.doesNotMatch(JSON.stringify(opening(pending)), /profile-titlebar-avatar|profile-activity-metrics|profile-media-grid|aria\.jpg/);
   if (!props.token) {
-    const frame = viewer(pending);
-    assert.ok(!opening(pending), 'dashboard taps do not mount a temporary profile');
-    assert.equal(frame.props.hidden, true);
     assert.equal(frame.props.dashboardCard.stageName, 'Demo Aria');
     assert.equal(frame.props.dashboardCard.avatarPosition, props.loadingIdentity.avatarPosition);
     assert.equal(frame.props.dashboardCard.sourceCard, undefined);
     assert.equal(frame.props.dashboardCard.sourceRect, undefined);
-    assert.equal(runs.length, 0);
-    frame.props.onDashboardCard();
-    pending = f.render(props);
-    assert.equal(viewer(pending).props.hidden, false);
-    assert.equal(pending.props['aria-busy'], true);
-  } else {
-    const portrait = opening(pending).props.children[0].props.children;
-    assert.equal(portrait.props.src, props.loadingIdentity.photoUrl);
-    const pendingNodes = node => !node?.props ? [] : [node, ...[node.props.children].flat(Infinity).flatMap(pendingNodes)];
-    const nodes = pendingNodes(opening(pending));
-    const avatars = nodes.filter(node => node.props.className === 'profile-titlebar-avatar');
-    assert.equal(avatars.length, 1);
-    assert.equal(avatars[0].props.style.visibility, 'hidden', 'reserve the circle until the scoped avatar arrives');
-    assert.equal(avatars[0].props.children, undefined);
-    assert.equal(nodes.find(node => node.props.className === 'profile-live-state').props.children[0], avatars[0]);
-    const identity = nodes.find(node => node.props.className === 'profile-titlebar-identity');
-    assert.ok(pendingNodes(identity).some(node => node.props.className === 'profile-titlebar-city'));
-    assert.equal(portrait.props.fetchPriority, 'high');
-    const initial = JSON.stringify(opening(pending));
-    assert.equal(pending.props['aria-busy'], true);
-    assert.equal(opening(pending).props['aria-busy'], undefined, 'the shared details animation starts with the card');
-    for (const label of ['profile-titlebar-avatar', 'Demo Aria', 'Las Vegas', 'Working now', 'Example Club', 'Views today']) {
-      assert.ok(initial.includes(label), label);
-    }
-    assert.doesNotMatch(initial, /"DA"|spinner/, 'no initials or spinner');
-    const media = opening(pending).props.children.find(node => node?.props?.className?.includes('profile-opening-media'));
-    assert.equal(media.props.inert, true);
-    assert.equal(media.props.children[1].props.children.props.src, props.loadingIdentity.photoUrl);
-    assert.deepEqual(Array.from(media.props.children[0].props.children, tab => tab.props.children[1].props.children), ['Photos', 'Videos']);
-    assert.ok(initial.includes('Requests tonight'));
-    assert.ok(!initial.includes('Followers') && !initial.includes('Going'));
-    assert.equal(viewer(pending).props.hidden, true);
   }
-  assert.equal(viewer(pending).props.initialPhotoUrl, props.loadingIdentity.photoUrl);
-  assert.equal(f.dialog.open, true);
+  if (audience === 'club dashboard' || props.token) {
+    props.profile = { id: 'one', stage_name: 'Demo Aria', rosterStatus: 'Affiliated', workingUntil: null, requestsTonight: 4 };
+    const prepared = f.render(props);
+    assert.equal(viewer(prepared).props.profile.workingUntil, null);
+    assert.equal(viewer(prepared).props.hidden, true, 'wait for the media and stats handoff');
+  }
+  viewer(f.render(props)).props.onReady();
+  const full = f.render(props);
   assert.equal(runs.length, 1);
   assert.equal(runs[0].options.duration, 240);
   assert.equal(runs[0].options.easing, 'ease-out');
   assert.equal(runs[0].frames[0].scale, String(120 / 390));
   assert.equal(runs[0].frames[1].scale, '1');
-  if (audience === 'club dashboard') {
-    props.profile = { id: 'one', stage_name: 'Demo Aria', rosterStatus: 'Affiliated', workingUntil: null, requestsTonight: 4 };
-    pending = f.render(props);
-    assert.ok(!opening(pending));
-    assert.equal(viewer(pending).props.profile.workingUntil, null);
-    assert.equal(viewer(pending).props.hidden, false, 'the same card remains visible while details are painted');
-    assert.equal(f.dialog.open, true);
-  }
-  const animationName = 'profile-shift-in';
-  const frameFade = { animationName, currentTime: 0 };
-  const image = { src: props.loadingIdentity.avatarUrl, complete: true, naturalWidth: 320, style: {}, dataset: {} };
-  const target = { dataset: { openingCrop: image.src }, append(node) { this.copy = node; } };
-  const frame = { ...f.dialog.querySelector('iframe'), contentDocument: { querySelector: selector =>
-    selector.includes('modalProfileAvatar') ? target : { getAnimations: () => [frameFade] } } };
-  f.dialog.querySelector = selector => selector === 'iframe' ? frame : selector.endsWith(' img') ? image : { getAnimations: () => [{ animationName, currentTime: 120 }] };
-  viewer(pending).props.onReady();
-  const full = f.render(props);
-  assert.equal(frameFade.currentTime, props.token ? 120 : 0, 'only the table fallback needs an animation handoff');
-  assert.equal(target.copy, undefined);
   assert.equal(full.props['aria-busy'], false);
   assert.equal(viewer(full).props.hidden, false);
   assert.equal(f.dialog.open, true);
@@ -356,10 +304,6 @@ for (const token of [undefined, 'guest-token']) test(`a late ${token ? 'Internal
   const pending = f.render(second);
   assert.equal(viewer(pending).props.hidden, true);
   assert.match(JSON.stringify(token ? opening(pending) : viewer(pending).props.dashboardCard), /second/, 'no-photo card shows its name');
-  if (!token) {
-    viewer(pending).props.onDashboardCard();
-    f.render(second);
-  }
   pending.props.onCancel({ preventDefault() {} });
   assert.deepEqual(dismissed, ['pending']);
   const idle = { ...second, profileId: '', profile: null, loadingIdentity: null };
@@ -367,7 +311,7 @@ for (const token of [undefined, 'guest-token']) test(`a late ${token ? 'Internal
   viewer(pending).props.onReady();
   assert.equal(viewer(f.render(idle)).props.hidden, true);
   assert.equal(f.listeners.size, 0);
-  assert.deepEqual(f.events, token ? ['show', 'close'] : ['show', 'focus', 'close']);
+  assert.deepEqual(f.events, ['show', 'close']);
 });
 
 test('slow VIP opens can be cancelled with Back or Escape without refreshing the dashboard', () => {
@@ -376,24 +320,23 @@ test('slow VIP opens can be cancelled with Back or Escape without refreshing the
     const cancelled = [];
     const props = { profileId: 'one', profile: null, prewarm: true, vipVenueId: 'club', onClose: reason => cancelled.push(reason) };
     const pending = f.render(props);
-    viewer(pending).props.onVipCard();
-    const visible = f.render(props);
-    if (event === 'Back') viewer(visible).props.onClose();
-    else visible.props.onCancel({ preventDefault() {} });
+    if (event === 'Back') opening(pending).props.children[0].props.onClick();
+    else pending.props.onCancel({ preventDefault() {} });
     assert.deepEqual(cancelled, ['pending']);
     const idle = { ...props, profileId: '', vipVenueId: undefined };
     f.render(idle);
     assert.equal(f.listeners.size, 0);
     viewer(pending).props.onReady();
     assert.equal(viewer(f.render(idle)).props.hidden, true);
-    assert.deepEqual(f.events, ['show', 'focus', 'close']);
+    assert.deepEqual(f.events, ['show', 'close']);
   }
 });
 
-test('VIP uses the dialog expansion without the separate identity, status and action delays', () => {
+test('all roles use the Home entrance once the prepared profile becomes visible', () => {
   const animations = [];
   embedCss.walkRules(rule => {
-    if (rule.selector.includes('body[data-internal-vip-profile] #profileBackdrop.show #profileModal')) {
+    assert.ok(!rule.selector.includes('body[data-internal-vip-profile] #profileBackdrop.show #profileModal'));
+    if (rule.selector.includes('body:not([data-internal-profile-presented]) #profileBackdrop.show #profileModal')) {
       rule.walkDecls('animation', decl => animations.push([decl.value, decl.important]));
     }
   });
@@ -412,16 +355,16 @@ for (const reduced of [false, true]) test(`VIP opens the homepage viewer once wi
       sourceRect: { left: 20, top: 200, right: 140, bottom: 400, width: 120, height: 200 },
       workingNow: true, venueName: 'Club', city: 'Miami' }, onClose() {} };
   const pending = f.render(props);
-  assert.ok(!opening(pending));
-  assert.equal(f.dialog.open, false, 'never show an empty dialog');
+  assert.equal(viewer(pending).props.hidden, true);
+  assert.equal(transitions.length, 0, 'no partial VIP entrance');
   assert.deepEqual({ ...viewer(pending).props.vipCard }, { stageName: 'Aria', workingNow: true, venueName: 'Club', city: 'Miami' });
   assert.equal(viewer(pending).props.initialPhotoUrl, props.loadingIdentity.photoUrl);
-  viewer(pending).props.onVipCard();
+  viewer(pending).props.onReady();
   const first = f.render(props);
   assert.equal(f.dialog.open, true);
   assert.equal(viewer(first).props.hidden, false);
   assert.ok(!opening(first), 'only the live viewer exists during the read');
-  assert.equal(first.props['aria-busy'], true);
+  assert.equal(first.props['aria-busy'], false);
   assert.equal(transitions.length, reduced ? 0 : 1);
   if (!reduced) {
     assert.equal(transitions[0].options.duration, 240);
@@ -446,11 +389,11 @@ for (const reduced of [false, true]) test(`VIP opens the homepage viewer once wi
     assert.equal(closed, true);
   }
   f.render({ ...props, profileId: '' });
-  viewer(first).props.onVipCard();
+  viewer(first).props.onReady();
   assert.equal(viewer(f.render({ ...props, profileId: '' })).props.hidden, true);
 });
 
-test('reduced motion opens the card immediately with no transition', () => {
+test('reduced motion opens the confirmed profile with no transition', () => {
   const f = fixture();
   Object.assign(f.dialog, {
     ownerDocument: { defaultView: { matchMedia: () => ({ matches: true }) } },
@@ -458,17 +401,17 @@ test('reduced motion opens the card immediately with no transition', () => {
   });
   const sourceCard = { isConnected: true, getBoundingClientRect: () => ({}) };
   const props = { profileId: 'one', profile: null, loadingIdentity: { id: 'one', stageName: 'One', sourceCard } };
-  viewer(f.render(props)).props.onDashboardCard();
+  viewer(f.render(props)).props.onReady();
   const pending = f.render(props);
   assert.ok(!opening(pending));
   assert.equal(f.dialog.open, true);
   assert.equal(viewer(pending).props.hidden, false);
 });
 
-test('a broken card photo falls back to the selected name while the viewer loads', () => {
+test('an unconfirmed photo stays offscreen with the selected name while the viewer loads', () => {
   const f = fixture();
   const props = { profileId: 'one', profile: null, loadingIdentity: { id: 'one', stageName: 'Aria', photoUrl: '/card.jpg' } };
-  opening(f.render(props)).props.children[0].props.children.props.onError();
+  assert.doesNotMatch(JSON.stringify(opening(f.render(props))), /card\.jpg/);
   const pending = f.render(props);
   assert.match(JSON.stringify(opening(pending)), /Aria/);
   assert.equal(viewer(pending).props.hidden, true);
@@ -494,8 +437,7 @@ test('Back and Escape can dismiss a pending profile, and late readiness cannot r
   let closed = 0, prevented = 0;
   const props = { profileId: 'one', profile: null, loadingIdentity: { id: 'one', stageName: 'One' }, prewarm: true, onClose: () => closed++ };
   const pending = f.render(props);
-  const header = opening(pending).props.children.find(node => node.type === 'header');
-  header.props.children.props.children.props.onClick();
+  opening(pending).props.children[0].props.onClick();
   f.render({ ...props, profileId: '' });
   viewer(pending).props.onReady();
   assert.equal(f.dialog.open, false);

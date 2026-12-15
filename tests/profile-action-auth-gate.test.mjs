@@ -100,14 +100,15 @@ test("the live dancer profile back control exits shared links and remains toucha
   );
   assert.match(homeSource, /\.profile-header-report-action \{[^}]*min-height: 44px;/);
   assert.doesNotMatch(homeSource, /--profile-report-clearance: calc\(80px/);
-  assert.match(homeSource, /modalCloseButton\.addEventListener\("click"[\s\S]*?closeProfileModal\(\)/);
+  assert.match(homeSource, /modalCloseButton\.addEventListener\("click"[^}]*dismissProfileModal\(\)/);
+  assert.match(homeSource, /function dismissProfileModal\(\)[\s\S]*?if \(internalProfileFrameId && internalProfileTargetId\)[\s\S]*?"mydancr:internal-profile-close"[\s\S]*?return;\s+\}\s+closeProfileModal\(\);/);
   assert.match(
     homeSource,
     /modalCloseButton\.addEventListener\("pointerdown", \(event\) => \{\s+event\.stopPropagation\(\);\s+\}, \{ passive: true \}\);/,
   );
   assert.match(
     homeSource,
-    /document\.addEventListener\("click", \(event\) => \{[\s\S]*?event\.target\.closest\?\.\("#modalClose"\)[\s\S]*?closeProfileModal\(\);\s+\}, \{ capture: true \}\);/,
+    /document\.addEventListener\("click", \(event\) => \{[^}]*event\.target\.closest\?\.\("#modalClose"\)[^}]*dismissProfileModal\(\);\s+\}, \{ capture: true \}\);/,
   );
   assert.match(profilePageSource, /<ProfileCloseButton[\s\S]*?fallbackHref=\{`\/\?city=\$\{encodeURIComponent\(profile\.city\)\}&view=dancers`\}/);
   assert.match(profileNavigationSource, /className="public-profile-close"/);

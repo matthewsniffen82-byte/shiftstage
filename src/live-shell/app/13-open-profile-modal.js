@@ -72,7 +72,8 @@
         profileModalReturnTarget = profileModalReturnContext?.surface || "";
         savedScrollY = window.scrollY;
       }
-      if (!profile.vipCardPending && !options.dashboardCard) recordProfileOpen(profile, city, isPrivatePreview);
+      // Framed profiles record their view when the host can actually reveal them.
+      if (!internal && !profile.dashboardProfile) recordProfileOpen(profile, city, isPrivatePreview);
       const exactProfileIndex = discoveryMarket(city).dancers.findIndex((item) => (
         (profile.id && item.id === profile.id) ||
         (profile.slug && item.slug === profile.slug)
@@ -155,6 +156,9 @@
       modalMediaSocials.replaceChildren();
       modalMediaSocials.hidden = true;
 
+      // The dashboard host can join this same metadata read during its
+      // entrance. Home keeps rendering immediately from its warmed grid.
+      let videosReady;
       if (isPending && !isPrivatePreview) {
         modalBody.innerHTML = `
           <div class="lock-list">
@@ -166,7 +170,7 @@
       } else {
         modalBody.innerHTML = profileModalGridMarkup(profile, { preview: isPrivatePreview, status, city });
         if (!isPrivatePreview && !internal) void hydrateProfileClubDealQr(profileModal);
-        if (!profile.vipCardPending && !options.dashboardCard && !(internal && profile.internalVideos)) void loadProfileMyDancrTv(profile);
+        if (!profile.vipCardPending && !options.dashboardCard && !(internal && profile.internalVideos)) videosReady = loadProfileMyDancrTv(profile);
       }
 
       syncProfilePortraitDetails(options.fillCard);
@@ -176,7 +180,7 @@
       if (options.fillCard) {
         void refreshOpenProfileWorkingAlert();
         if (!internal && profile.shiftId) void refreshProfileGoingState(profile);
-        return;
+        return videosReady;
       }
       resetProfileModalScroll();
       profileBackdrop.classList.add("show");
@@ -193,6 +197,7 @@
       if (!isPending && !isPrivatePreview && !internal && profile.shiftId) {
         void refreshProfileGoingState(profile);
       }
+      return videosReady;
     }
 
     // The avatar carries the selected crop and can finish loading after the shift changes.

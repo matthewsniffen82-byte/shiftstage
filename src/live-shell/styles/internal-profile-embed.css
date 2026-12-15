@@ -16,9 +16,9 @@ html.internal-profile-embed body.dancr-button-system[data-internal-profile-audie
   :is(.profile-photo-viewer-like, .profile-photo-viewer-share, .profile-tv-viewer-like, .profile-tv-viewer-share) {
   display: none !important;
 }
-/* The VIP dialog already expands and fades the entire profile from the card.
-   Keep identity, status, actions and metrics together throughout that motion. */
-html.internal-profile-embed body[data-internal-vip-profile] #profileBackdrop.show #profileModal[data-profile-layout="portrait-details"] {
+/* Let Home's identity, shift and action fades start with the visible dialog,
+   even when a warm frame prepared its content long before the reveal. */
+html.internal-profile-embed body:not([data-internal-profile-presented]) #profileBackdrop.show #profileModal[data-profile-layout="portrait-details"] {
   animation: none !important;
 }
 /* Only table guests use neutral club surfaces. Staff and customer viewers inherit

@@ -39,11 +39,11 @@ export type PublicProfileActions = { following: boolean; notificationsEnabled: b
 export type VipProfileRequestAction = { added: boolean; disabled: boolean; message: string };
 
 /** Host the actual discovery profile viewer; the parent retains roster authorization/polling. */
-export function InternalFullProfile({ hidden = false, vipCard, onVipCard, dashboardCard, onDashboardCard, initialPhotoUrl, prefetchProfile, publicSlug, vipVenueId, publicActions, vipRequest, onVipRequest, profile, profileId = profile?.id || "", token, request, onRequest, onCancel, onReady, onError, onClose }: { hidden?: boolean; dashboardCard?: DashboardCard; onDashboardCard?: () => void; vipCard?: VipCard; onVipCard?: () => void; initialPhotoUrl?: string; prefetchProfile?: ProfileIntent; publicSlug?: string; vipVenueId?: string; publicActions?: PublicProfileActions; vipRequest?: VipProfileRequestAction; onVipRequest?: () => void; profile: InternalProfile | null; profileId?: string; token?: string; request?: InternalRequestAction; onRequest?: () => void; onCancel?: () => void; onReady?: () => void; onError?: () => void; onClose: () => void }) {
+export function InternalFullProfile({ hidden = false, vipCard, dashboardCard, initialPhotoUrl, prefetchProfile, publicSlug, vipVenueId, publicActions, vipRequest, onVipRequest, profile, profileId = profile?.id || "", token, request, onRequest, onCancel, onReady, onError, onClose }: { hidden?: boolean; dashboardCard?: DashboardCard; vipCard?: VipCard; initialPhotoUrl?: string; prefetchProfile?: ProfileIntent; publicSlug?: string; vipVenueId?: string; publicActions?: PublicProfileActions; vipRequest?: VipProfileRequestAction; onVipRequest?: () => void; profile: InternalProfile | null; profileId?: string; token?: string; request?: InternalRequestAction; onRequest?: () => void; onCancel?: () => void; onReady?: () => void; onError?: () => void; onClose: () => void }) {
   const frame = useRef<HTMLIFrameElement>(null);
   const sentVip = useRef<{ id: string; venue: string; request?: VipProfileRequestAction } | null>(null);
-  const latest = useRef({ profileId, profile, vipCard, onVipCard, dashboardCard, onDashboardCard, initialPhotoUrl, prefetchProfile, token, request, vipRequest, onVipRequest, onRequest, onCancel, onReady, onError, onClose });
-  latest.current = { profileId, profile, vipCard, onVipCard, dashboardCard, onDashboardCard, initialPhotoUrl, prefetchProfile, token, request, vipRequest, onVipRequest, onRequest, onCancel, onReady, onError, onClose };
+  const latest = useRef({ profileId, profile, vipCard, dashboardCard, initialPhotoUrl, prefetchProfile, token, request, vipRequest, onVipRequest, onRequest, onCancel, onReady, onError, onClose });
+  latest.current = { profileId, profile, vipCard, dashboardCard, initialPhotoUrl, prefetchProfile, token, request, vipRequest, onVipRequest, onRequest, onCancel, onReady, onError, onClose };
   const send = useCallback(() => {
     if (!profileId || !vipVenueId) sentVip.current = null;
     if (!profileId) {
@@ -107,9 +107,7 @@ export function InternalFullProfile({ hidden = false, vipCard, onVipCard, dashbo
         send(); prefetch();
       }
       if (!profileId || event.data?.profileId !== profileId) return;
-      if (!vipVenueId && latest.current.dashboardCard && event.data?.type === "mydancr:dashboard-profile-card") latest.current.onDashboardCard?.();
-      if (vipVenueId && event.data?.type === "mydancr:vip-profile-card" && event.data.vipVenueId === vipVenueId) latest.current.onVipCard?.();
-      if (event.data?.type === "mydancr:internal-profile-shown" && (publicSlug || vipVenueId || latest.current.profile?.id === profileId)) {
+      if (event.data?.type === "mydancr:internal-profile-shown" && (publicSlug || vipVenueId || (latest.current.profile?.id === profileId && !latest.current.profile.summaryOnly))) {
         window.clearTimeout(timer); latest.current.onReady?.();
       }
       if (event.data?.type === "mydancr:internal-profile-error") { window.clearTimeout(timer); latest.current.onError?.(); }
