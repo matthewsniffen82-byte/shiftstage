@@ -57,9 +57,13 @@ test("live TV uses the profile's avatar and pin alignment without adding a secon
   assert.equal(property(avatar, "width"), "var(--dancr-profile-avatar-size)");
   assert.equal(property(avatar, "height"), "var(--dancr-profile-avatar-size)");
   assert.equal(property(pair, "grid-template-columns"), "var(--dancr-profile-avatar-size) minmax(0, 1fr)");
-  assert.equal(property(pair, "gap"), "var(--dancr-profile-icon-gap)");
+  assert.equal(property(pair, "gap"), undefined, "the avatar and club have independent gaps");
+  const venue = styles.nodes.find(rule => rule.selectors?.some(s => s.endsWith(".profile-media-venue"))
+    && rule.selectors.some(s => s.endsWith(".home-tv-feed-club-row .home-tv-feed-venue")));
+  assert.equal(property(venue, "gap"), "var(--dancr-club-pin-gap)");
   assert.equal(property(nested(liveRow, "& .home-tv-feed-venue > svg"), "justify-self"), "center");
   const status = nested(liveRow, "& > .home-tv-feed-live-profile");
+  assert.equal(property(status, "gap"), "var(--dancr-profile-icon-gap)");
   const rings = status.nodes.find(rule => rule.selectors?.includes("& > .home-tv-feed-dancer-photo"));
   assert.ok(rings.selectors.includes("& > .home-tv-feed-schedule.is-now"));
   assert.equal(property(rings, "box-shadow"), "none");

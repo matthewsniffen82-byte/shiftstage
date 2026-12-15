@@ -7,6 +7,7 @@ import sharp from "sharp";
 
 const read = path => readFileSync(new URL("../" + path, import.meta.url), "utf8");
 const css = postcss.parse(read("public/dancer-profile-details.css"));
+const tokens = postcss.parse(read("public/dancr-brand-tokens.v1.css")).nodes.find(rule => rule.selector === ":root");
 const rules = [];
 css.walkRules(rule => { rules.push(rule); });
 
@@ -123,7 +124,8 @@ test("mobile portraits and live TV leave space for Spearmint Rhino beside Free E
   // At 360 CSS pixels the name uses about 119px. Allow for different button fonts.
   const px = key => parseFloat(value(root, "--dancr-profile-" + key));
   const inset = parseFloat(read("public/dancr-aesthetic.v1.css").match(/--dancr-discovery-inset: ([\d.]+)px/)[1]);
-  const row = 360 - 2 * (inset + px("copy-inset")) - px("avatar-size") - 2 * px("icon-gap");
+  const pinGap = parseFloat(value(tokens, "--dancr-club-pin-gap"));
+  const row = 360 - 2 * (inset + px("copy-inset")) - px("avatar-size") - px("icon-gap") - pinGap;
   for (const button of [101, 107, 112]) assert.ok(row - button >= 120);
 });
 
@@ -201,7 +203,7 @@ test("the action buttons clear a centered offer when a club wraps above its dist
   assert.match(value(tvDistance, "--dancr-media-actions-bottom"), /\+ 88px\)$/);
 });
 
-test("live portraits center the pin below the avatar and align the club with the pill", () => {
+test("live portraits center the pin below the avatar and move just the club and distance 4px closer", () => {
   const shift = findRule(/\.profile-portrait-copy > \.profile-shift-card$/);
   const row = findRule(/^&:has\(\.profile-modal-avatar, \.profile-titlebar-avatar\) :is\(\.profile-venue-destination, \.profile-working-copy\)$/);
   const venue = findRule(/\[data-profile-layout="portrait-details"\] :is\(\.profile-venue-destination, \.profile-working-copy\)$/);
@@ -211,8 +213,19 @@ test("live portraits center the pin below the avatar and align the club with the
   assert.equal(value(row, "display"), "grid");
   assert.equal(value(row, "grid-template-columns"), "var(--dancr-profile-avatar-size) minmax(0, 1fr)");
   assert.equal(value(pin, "justify-self"), "center");
-  assert.equal(value(venue, "gap"), "var(--dancr-profile-icon-gap)");
+  assert.equal(value(venue, "gap"), "var(--dancr-profile-icon-gap) var(--dancr-club-pin-gap)");
+  assert.equal(value(tokens, "--dancr-club-pin-gap"), "4px");
   assert.equal(value(distance, "grid-template-areas"), '"pin name" ". distance"');
+});
+
+test("other dancer cards and standalone TV use the same club pin spacing", () => {
+  const shared = postcss.parse(read("public/dancr-ui-consistency.v1.css"));
+  const links = shared.nodes.filter(rule => rule.nodes?.some(node =>
+    node.prop === "column-gap" && node.value === "var(--dancr-club-pin-gap)"));
+  const selectors = links.flatMap(rule => rule.selectors).join(" ");
+  for (const name of ["home-dancer-grid-venue", "tv-card-venue-line", "home-discovery-feed-venue", "card-venue-line"]) {
+    assert.ok(selectors.includes("." + name), name);
+  }
 });
 
 test("the live avatar sits 8px outside the centered Working now pill and replaces the dot", () => {

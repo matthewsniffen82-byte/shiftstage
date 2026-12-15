@@ -897,7 +897,7 @@ html body.dancr-button-system #results.home-tv-feed .home-tv-feed-club-row .home
   width: 100%;
   display: inline-flex;
   align-items: center;
-  gap: var(--dancr-profile-icon-gap);
+  gap: var(--dancr-club-pin-gap);
   color: #fff !important;
   -webkit-text-fill-color: currentColor !important;
   font-family: var(--dancr-profile-copy-font) !important;
@@ -919,11 +919,11 @@ html body.dancr-button-system #results.home-tv-feed .home-tv-feed-context:has(> 
     display: grid;
     grid-template-columns: var(--dancr-profile-avatar-size) minmax(0, 1fr);
     align-items: center;
-    gap: var(--dancr-profile-icon-gap);
   }
   & .home-tv-feed-venue > svg { justify-self: center; }
   & > .home-tv-feed-live-profile {
     grid-area: 1 / 1 / 2 / 2;
+    gap: var(--dancr-profile-icon-gap);
     min-width: 0;
     width: fit-content;
     max-width: 100%;

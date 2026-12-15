@@ -349,7 +349,7 @@ html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profil
     }
   }
 
-  /* Center the pin under the avatar and align the club with the pill's left edge. */
+  /* Center the pin under the avatar independently of the club's text gap. */
   &:has(.profile-modal-avatar, .profile-titlebar-avatar) :is(.profile-venue-destination, .profile-working-copy) {
     display: grid !important;
     grid-template-columns: var(--dancr-profile-avatar-size) minmax(0, 1fr) !important;
@@ -483,7 +483,7 @@ html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profil
   width: 100% !important;
   min-width: 0 !important;
   min-height: var(--dancr-profile-venue-min-height) !important;
-  gap: var(--dancr-profile-icon-gap) !important;
+  gap: var(--dancr-profile-icon-gap) var(--dancr-club-pin-gap) !important;
   color: var(--dancr-color-text-primary, #fff) !important;
 }
 

@@ -2584,6 +2584,16 @@ html body.dancr-button-system :is(#results, #customer-dashboard) .home-dancer-gr
   border-radius: 50%;
   background: #22c55e;
 }
+/* Use the profile pin spacing on other club links. The compact directory
+   keeps its own dot and pin columns below. */
+body .home-dancer-grid-venue,
+.tv-shell .tv-card-venue-line {
+  column-gap: var(--dancr-club-pin-gap);
+}
+body.dancr-button-system :is(.home-discovery-feed-venue, .dancer-card .card-venue-line):has(> [data-action-icon="pin"]) {
+  column-gap: var(--dancr-club-pin-gap) !important;
+}
+
 /* Center the full-size pin in the dot's 6px column. The name row leaves
    2px of margin and a 2px flex gap between the dot and the text. */
 #customer-dashboard .home-dancer-grid-card.is-compact-directory.is-now .home-dancer-grid-venue,
