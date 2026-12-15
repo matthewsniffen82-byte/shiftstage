@@ -4,6 +4,7 @@ import test from "node:test";
 import vm from "node:vm";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
+import postcss from "postcss";
 import ts from "typescript";
 import { RIDE_STATUSES, VENUE_OPERATIONS_CHANGED } from "../src/lib/dancr/venue-operations.ts";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -361,6 +362,27 @@ test('hidden guest tabs abort pending refreshes and ignore late private data',as
  const ui=fixture('VenueGuestListPanel',{...guestProps,active:false},()=>new Promise(done=>{resolve=done;}));
  assert.equal(ui.calls.length,0);ui.render({active:true});ui.render({active:false});assert.equal(ui.calls[0].options.signal.aborted,true);
  resolve(guestPage([guestRow(1)]));await ui.settle();assert.doesNotMatch(ui.html(),/Guest 1/);ui.close();
+});
+
+test("guest status filters keep each count in its own row on compact panels", async () => {
+  const counts = { generated: 925, redeemed: 1042, all: 1967 };
+  const ui = fixture("VenueGuestListPanel", guestProps, async () => guestPage([], { counts }));
+  await ui.settle();
+  for (const [label, count] of [["Awaiting admission", counts.generated], ["Admitted", counts.redeemed], ["All", counts.all]]) {
+    const [title, badge] = ui.button(label).props.children;
+    assert.equal(title.props.children, label);
+    assert.equal(badge.props.className, "venue-guest-count");
+    assert.equal(badge.props.children, count.toLocaleString());
+  }
+  ui.close();
+
+  const css = postcss.parse(readFileSync(new URL("../app/dashboard/venue-guest-list.css", import.meta.url), "utf8"));
+  const button = css.nodes.find(rule => rule.selector?.endsWith(".venue-guest-filters button"));
+  const styles = Object.fromEntries(button.nodes.map(decl => [decl.prop, decl.value]));
+  assert.equal(styles.display, "grid");
+  assert.equal(styles["grid-template-columns"], "minmax(0, 1fr)");
+  assert.equal(styles["grid-template-rows"], "1fr auto");
+  assert.equal(styles["place-items"], "center");
 });
 
 test("guest searches and status filters restart pagination and reach the server", async () => {
