@@ -137,6 +137,20 @@ test("mobile discovery uses the site inset and shared grid gap without changing 
   assert.doesNotMatch(liveShell, /#results\.home-dancer-grid\.home-dancer-three-column \{[\s\S]{0,350}?margin-inline: -/);
 });
 
+test("the public dancer grid and status buttons fill the same width as the city selector", () => {
+  const home = "#results.home-dancer-grid.home-dancer-three-column";
+  const tracks = consistency.nodes.find(rule => rule.selectors?.includes("html body.dancr-button-system " + home)
+    && rule.nodes.some(d => d.prop === "grid-template-columns"));
+  assert.equal(tracks.nodes.find(d => d.prop === "grid-template-columns").value, "repeat(3, var(--dancr-dancer-column-width))");
+  const directory = consistency.nodes.find(rule => rule.selector === "body.dancer-directory-active:not(.venue-grid-embed) " + home);
+  assert.equal(directory?.nodes.find(d => d.prop === "--dancr-dancer-column-width")?.value, "minmax(0, 1fr)",
+    "distribute fractional pixels across all three columns instead of leaving space at the sides");
+  assert.match(liveShell, /\.dancer-directory-filters,[^{]+\{\s*grid-column: 1 \/ -1;/);
+  consistency.walkRules(/\.dancer-directory-filters$/, rule => {
+    rule.walkDecls("width", decl => assert.equal(decl.value, "100%", "filters must stay within the grid"));
+  });
+});
+
 test("segmented dancer filters use semantic active colors and neutral inactive states", () => {
   assert.match(aesthetic, /data-dancer-directory-filter="now"\]\.is-active:not\(\.is-empty\)[\s\S]*?var\(--dancr-color-live\)/);
 
