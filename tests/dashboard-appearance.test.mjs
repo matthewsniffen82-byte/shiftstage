@@ -82,14 +82,17 @@ test("dashboards, Help and Messages, discovery and club embeds share one icon-on
   const circle = values("");
   assert.equal(circle.width, "44px");
   assert.equal(circle.height, "44px");
-  assert.equal(circle.padding, "0");
+  assert.equal(circle.padding, "2px");
+  assert.equal(circle.border, "0");
+  assert.equal(circle["background-clip"], "content-box");
   assert.equal(circle["border-radius"], "50%");
   assert.equal(circle.background, "var(--dash-raised, #1c1c22)");
   assert.equal(circle.color, "#e8e8e8");
   assert.equal(values("::before").content, "none");
   const arrow = values(" > svg");
-  assert.equal(arrow.width, "21px");
-  assert.equal(arrow.height, "21px");
+  assert.equal(arrow.width, "18px");
+  assert.equal(arrow.height, "18px");
+  assert.equal(arrow.flex, "0 0 18px");
   assert.equal(arrow["stroke-width"], "1.75");
   assert.equal(arrow.color, "inherit");
   for (const sheet of [shared, css("components/dashboard-android.css")]) {

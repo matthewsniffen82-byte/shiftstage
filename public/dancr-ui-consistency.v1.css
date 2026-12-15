@@ -3246,16 +3246,17 @@ html body.dancr-button-system #discoveryRefresh {
   }
 }
 
-/* Icon-only refresh controls share the Help & Messages circle, including on
- * discovery and embedded club pages where dashboard tokens are absent. */
+/* Inset the refresh circle to 40px inside the centered 44px touch target.
+ * Clip both the solid background and the Android dark-mode background image. */
 @layer dancr-palette.refresh-controls {
   body.dancr-button-system .mydancr-refresh-button:not(.has-label) {
     width: 44px !important;
     height: 44px !important;
-    padding: 0 !important;
+    padding: 2px !important;
     border: 0 !important;
     border-radius: 50% !important;
     background: var(--dash-raised, #1c1c22) !important;
+    background-clip: content-box !important;
     color: #e8e8e8 !important;
     box-shadow: none !important;
     -webkit-backdrop-filter: none !important;
@@ -3266,9 +3267,9 @@ html body.dancr-button-system #discoveryRefresh {
     display: none !important;
   }
   body.dancr-button-system .mydancr-refresh-button:not(.has-label) > svg {
-    width: 21px !important;
-    height: 21px !important;
-    flex: 0 0 21px !important;
+    width: 18px !important;
+    height: 18px !important;
+    flex: 0 0 18px !important;
     stroke-width: 1.75 !important;
     color: inherit !important;
     stroke: currentColor !important;
