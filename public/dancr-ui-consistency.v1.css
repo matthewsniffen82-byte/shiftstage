@@ -1594,10 +1594,10 @@ html body.dancr-button-system #results.venue-profile-overlay .venue-detail .venu
   text-align: center;
 }
 
-/* Add 10px to the effective 6px stack gap for 16px above the city filter. */
+/* The main stack supplies the gap between the artwork and its participation note. */
 html body.dancr-button-system > .app main.stack > .hero.reference-hero.uploaded-hero-ready {
   border-radius: 0 !important;
-  margin-block: 0 10px !important;
+  margin-block: 0 !important;
 }
 
 /* City stays visible; the existing filter toggle reveals the advanced controls. */
@@ -2855,7 +2855,7 @@ html body.dancer-directory-active.dancr-button-system > .app main.stack > sectio
 ) > .discovery-section-head > #tabCount {
   display: none !important;
 }
-html body.dancr-button-system > .app main.stack > section.stack > .discovery-roster-note {
+html body.dancr-button-system > .app main.stack > .discovery-roster-note {
   --dancr-text-caption: 10px;
   display: none;
   width: 100%;
@@ -2868,10 +2868,7 @@ html body.dancr-button-system > .app main.stack > section.stack > .discovery-ros
   line-height: 1.5;
   text-align: left;
 }
-html body.dancr-button-system > .app main.stack > section.stack:has(
-  > #results.home-dancer-grid > .dancer-directory-filters,
-  > #results:is(.home-venue-discovery-feed, .venue-card-grid, .home-tv-feed):not(.venue-profile-overlay)
-) > .discovery-roster-note {
+html body.dancr-button-system > .app main.stack:has(> section.stack > .discovery-section-head) > .discovery-roster-note {
   display: block;
 }
 html body.dancr-button-system #results.venue-card-grid > .venue-card {
@@ -4033,7 +4030,7 @@ body.dancr-button-system :is(
     margin-top: calc(var(--dancr-section-gap) - var(--dancr-heading-gap)) !important;
     row-gap: var(--dancr-heading-gap) !important;
   }
-  section.stack:has(> .discovery-section-head) > .discovery-roster-note {
+  main.stack > section.stack > .discovery-section-head {
     margin-block: 0 calc(var(--dancr-content-gap) - var(--dancr-heading-gap)) !important;
   }
   #results.venue-card-grid, .customer-favorite-club-grid:has(.club-brand-card) {
@@ -4067,11 +4064,11 @@ body.dancr-button-system :is(
     margin-block: 0 calc(var(--dancr-content-gap) - var(--dancr-heading-gap)) !important;
   }
 
-  /* Align all three headers. Keep TV's inset on the heading and note
-     so the video player retains its full-width snap targets. */
+  /* Align the participation note with the city controls on all three tabs.
+     Inset the TV heading separately to keep the player full width. */
   @media (max-width: 720px) {
     body:not(.venue-grid-embed) > .app > main.stack:has(> section.stack > .discovery-section-head)
-      > :is(.home-discovery-controls, .home-live-summary, section.stack:has(> .discovery-section-head:not(.tv-section-head))) {
+      > :is(.discovery-roster-note, .home-discovery-controls, .home-live-summary, section.stack:has(> .discovery-section-head:not(.tv-section-head))) {
       box-sizing: border-box !important;
       width: calc(100% - 2 * var(--dancr-page-inset)) !important;
       margin-inline: var(--dancr-page-inset) !important;
@@ -4083,7 +4080,7 @@ body.dancr-button-system :is(
       padding-inline: 0 !important;
     }
     body:not(.venue-grid-embed) > .app > main.stack > section.stack:has(> .tv-section-head)
-      > :is(.tv-section-head, .discovery-roster-note) {
+      > .tv-section-head {
       box-sizing: border-box !important;
       width: min(100%, calc(100vw - 2 * var(--dancr-page-inset, 16px))) !important;
       margin-inline: auto !important;

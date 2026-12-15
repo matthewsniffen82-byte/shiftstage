@@ -350,7 +350,7 @@ test("The mobile TV header aligns with the feed tabs while the player stays full
   assert.equal(stack.nodes.find(d => d.prop === "row-gap").value, "var(--dancr-heading-gap)");
   assert.equal(heading.nodes.find(d => d.prop === "margin-top").value, "calc(var(--dancr-section-gap) - var(--dancr-heading-gap))");
   assert.equal(heading.nodes.find(d => d.prop === "row-gap").value, "var(--dancr-heading-gap)");
-  const tv = rules.find(rule => rule.selector.includes("> :is(.tv-section-head, .discovery-roster-note)"));
+  const tv = rules.find(rule => rule.selector.endsWith("> .tv-section-head"));
   assert.equal(tv.parent.params, "(max-width: 720px)");
   const directory = tv.parent.nodes.find(rule => rule.selector?.endsWith(", #results.venue-card-grid)"));
   assert.match(directory.selector, /:is\(\.discovery-section-head:not\(\.tv-section-head\),/, "the full-width directory rule must skip TV");
@@ -363,27 +363,28 @@ test("The mobile TV header aligns with the feed tabs while the player stays full
   assert.doesNotMatch(tv.selector, /#results|home-tv-feed/);
 });
 
-test("Dancers, TV and Clubs share the full left-aligned participation note below the count", () => {
+test("Dancers, TV and Clubs share one left-aligned participation note between the hero and city filters", () => {
   const notes = [...liveShell.matchAll(/<p class="roster-participation-note( discovery-roster-note)?">([^<]*)<\/p>/g)];
   assert.equal(notes.length, 2, "one shared directory note and one separate club profile note");
   assert.equal(notes.find(note => note[1])[2], "Only participating MyDancr dancers are shown. Additional dancers may be working at each club.");
   assert.equal(notes.find(note => !note[1])[2], "Only participating MyDancr dancers are shown.");
-  const header = liveShell.slice(liveShell.indexOf('id="tabCount"'), liveShell.indexOf('id="results"'));
-  assert.match(header, /<\/div>\s*<p class="roster-participation-note discovery-roster-note">[^<]+<\/p>\s*<div id="homeTvFeeds"/);
+  const hero = liveShell.slice(liveShell.indexOf('<section class="hero reference-hero'), liveShell.indexOf('<section class="controls home-discovery-controls"'));
+  assert.match(hero, /<\/section>\s*<p class="roster-participation-note discovery-roster-note">[^<]+<\/p>\s*$/);
   assert.match(aesthetic, /\.venue-activity-section > \.roster-participation-note \{[^}]*margin: 1px 0;[^}]*text-align: center;/);
   const rules = new Map();
   consistency.walkRules((rule) => {
     rules.set(rule.selector.replace(/\s+/g, " "), Object.fromEntries(rule.nodes.map(d => [d.prop, d.value])));
   });
-  const note = rules.get("html body.dancr-button-system > .app main.stack > section.stack > .discovery-roster-note");
+  const note = rules.get("html body.dancr-button-system > .app main.stack > .discovery-roster-note");
   assert.equal(note["--dancr-text-caption"], "10px");
   assert.equal(note["font-size"], "var(--dancr-text-caption)");
   assert.equal(note["text-align"], "left");
   assert.equal(note.display, "none");
-  const [visible] = [...rules].find(([selector, style]) => selector.endsWith("> .discovery-roster-note") && style.display === "block");
-  assert.match(visible, /> #results\.home-dancer-grid > \.dancer-directory-filters/);
-  assert.match(visible, /\.home-venue-discovery-feed, \.venue-card-grid, \.home-tv-feed\):not\(\.venue-profile-overlay\)/);
-  const spacing = rules.get("section.stack:has(> .discovery-section-head) > .discovery-roster-note");
+  const visible = rules.get("html body.dancr-button-system > .app main.stack:has(> section.stack > .discovery-section-head) > .discovery-roster-note");
+  assert.equal(visible.display, "block");
+  const [, inset] = [...rules].find(([selector]) => selector.includes(":is(.discovery-roster-note, .home-discovery-controls,"));
+  assert.equal(inset["margin-inline"], "var(--dancr-page-inset)");
+  const spacing = rules.get("main.stack > section.stack > .discovery-section-head");
   assert.equal(spacing["margin-block"], "0 calc(var(--dancr-content-gap) - var(--dancr-heading-gap))");
   const feed = "html body.dancr-button-system > .app main.stack > section.stack:has(> #results:is(.home-venue-discovery-feed, .venue-card-grid, .home-tv-feed):not(.venue-profile-overlay))";
   assert.equal(rules.get(feed)["row-gap"], "var(--dancr-heading-gap)");
