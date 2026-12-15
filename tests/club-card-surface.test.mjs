@@ -80,6 +80,23 @@ test('scroll card control groups opt out of destination swipes while the logo an
   assert.doesNotMatch(html, /<(?:article|a class="club-brand-visual)[^>]*data-global-navigation-swipe/);
 });
 
+test('mobile Clubs scroll cards match the centered TV feed and bottom bar inset', async () => {
+  const css = postcss.parse(await readFile(new URL('../public/club-brand-cards.css', import.meta.url), 'utf8'));
+  const home = await readFile(new URL('../outputs/index.html', import.meta.url), 'utf8');
+  const tvWidth = home.match(/--home-tv-feed-width: ([^;]+);/)?.[1];
+  assert.ok(tvWidth);
+  let feed;
+  css.walkDecls('--club-feed-width', decl => { feed = decl.parent; });
+  assert.equal(feed.parent.params, '(max-width: 720px)');
+  assert.match(feed.selector, /> #results\.home-venue-discovery-feed:has\(> \.club-brand-card\)$/);
+  const styles = Object.fromEntries(feed.nodes.map(node => [node.prop, node.value]));
+  assert.equal(styles['--club-feed-width'], tvWidth);
+  assert.equal(styles['box-sizing'], 'border-box');
+  assert.equal(styles.width, 'var(--club-feed-width)');
+  assert.equal(styles['margin-inline'], 'calc((100% - var(--club-feed-width)) / 2)');
+  assert.equal(styles['padding-inline'], '1px');
+});
+
 test('scroll card button effects cannot blend into the club artwork or animate the whole card', async () => {
   const css = postcss.parse(await readFile(new URL('../public/club-brand-cards.css', import.meta.url), 'utf8'));
   const styles = {};

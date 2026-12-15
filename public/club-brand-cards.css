@@ -14,6 +14,18 @@ html body.dancr-button-system #customer-dashboard [data-venue-scroll-feed] {
   overflow: visible !important;
 }
 
+@media (max-width: 720px) {
+  /* Match TV and the inside of the bottom bar's 1px border. */
+  section.stack:has(> .discovery-section-head) > #results.home-venue-discovery-feed:has(> .club-brand-card) {
+    --club-feed-width: min(calc(100vw - 2 * var(--profile-frame-inset, 8px)), 700px);
+    box-sizing: border-box !important;
+    width: var(--club-feed-width) !important;
+    max-width: none !important;
+    margin-inline: calc((100% - var(--club-feed-width)) / 2) !important;
+    padding-inline: 1px !important;
+  }
+}
+
 html body.dancr-button-system :is(#results, #customer-dashboard, #adminDashboard) :is(.club-brand-card, .club-brand-hero) {
   box-sizing: border-box !important;
   position: relative !important;
