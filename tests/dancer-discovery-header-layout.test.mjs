@@ -111,6 +111,21 @@ test("the home wordmark follows the hero headline within the existing header hei
   assert.ok(Math.abs(innerSpace - 14) < 0.25);
 });
 
+test("iPhone aligns the hamburger strokes with the grid while preserving the full menu target", () => {
+  const selector = "html:not(.is-android) body.dancr-button-system > .app > header #guestMenuBtn:not([hidden])";
+  let rule;
+  consistency.walkRules(selector, node => { rule = node; });
+  const mobile = rule.nodes.find(node => node.name === "media");
+  assert.equal(mobile.params, "screen and (max-width: 720px) and (pointer: coarse) and (forced-colors: none)");
+  const values = node => Object.fromEntries(node.nodes.filter(d => d.type === "decl").map(d => [d.prop, d.value]));
+  assert.equal(values(mobile).translate, "var(--discovery-edge) 0");
+  assert.equal(values(mobile).background, "transparent");
+  assert.equal(values(mobile)["border-color"], "transparent");
+  assert.equal(values(mobile.nodes.find(node => node.selector === "& > svg")).translate, "calc(14px - var(--discovery-edge)) 0");
+  assert.equal(values(mobile.nodes.find(node => node.selector === "&:focus-visible"))["outline-offset"], "-2px");
+  assert.match(liveShell, /#guestMenuBtn \{[^}]*width: 44px; height: 44px;/);
+});
+
 test("Login / Join uses white text without changing its surface or the signed-in icon", () => {
   const selector = "html body.dancr-button-system > .app > header #accountBtn:not(.account-icon-btn)";
   let login;
