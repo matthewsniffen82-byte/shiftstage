@@ -365,9 +365,9 @@ export default function VenueNfcTagPanel({
           <button type="button" aria-pressed={workingOnly} onClick={() => { onWorkingOnlyChange(true); setVisibleCount(50); }}>Working now <b>{workingCount}</b></button>
         </div>
         <div className="venue-roster-filters" role="group" aria-label="Filter by current shift visibility">
-          {(["all", "internal", "external"] as const).map(value => <button key={value} type="button" aria-pressed={channel === value} onClick={() => { setChannel(value); setVisibleCount(50); }}>{value === "all" ? "All channels" : value === "internal" ? "Internal roster" : "Public on MyDancr"}</button>)}
+          {(["all", "internal", "external"] as const).map(value => <button key={value} type="button" aria-pressed={channel === value} onClick={() => { setChannel(value); setVisibleCount(50); }}>{value === "all" ? "All channels" : value === "internal" ? "Internal" : "External"}</button>)}
         </div>
-        <small>Dancers can appear in both lists.</small>
+        <small>Internal means the club roster. External means public on MyDancr. Dancers can appear in both lists.</small>
         <p className="venue-roster-results" role="status">{isRosterLoading ? "Loading dancers…" : `${rosterEntries.length} ${rosterEntries.length === 1 ? "dancer" : "dancers"}${search.trim() ? " matching your search" : workingOnly ? " working now" : " affiliated"}`}</p>
         <div className="venue-dancer-grid" aria-label="Dancer roster cards">
         {rosterEntries.slice(0, visibleCount).map(({ id, affiliation, dancer, checkIn }, index) => {
@@ -383,7 +383,7 @@ export default function VenueNfcTagPanel({
               </span>
               <span className="venue-card-caption">
                 <strong>{dancer?.stageName || "Dancer"}</strong>
-                {rosterStatus ? <small>{rosterStatus === "Affiliated" ? "Affiliated" : visibility.internal && visibility.external ? "Both audiences" : visibility.internal ? "Internal roster only" : "Public on MyDancr only"}</small> : null}
+                {rosterStatus ? <small>{rosterStatus}</small> : null}
                 <span className="venue-card-status" data-state={checkIn ? "working" : "inactive"}>{checkIn ? "● Working now" : "Not working now"}</span>
               </span>
             </span>;
@@ -396,7 +396,7 @@ export default function VenueNfcTagPanel({
             <div className="venue-card-popover"><div className="venue-card-details">
               <strong>{dancer?.stageName || "Dancer"}</strong>
               <span className="venue-card-status" data-state={checkIn ? "working" : "inactive"}>{checkIn ? "● Working now" : "Not working now"}</span>
-              {visibility.internal || visibility.external ? <small>{rosterStatus === "Affiliated" ? "Affiliated" : visibility.internal && visibility.external ? "Both audiences" : visibility.internal ? "Internal roster only" : "Public on MyDancr only"}</small> : null}
+              {visibility.internal || visibility.external ? <small>{rosterStatus}</small> : null}
               {checkedInAt ? <small>Checked in · <time dateTime={checkedInAt}>{new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", timeZoneName: "short", timeZone }).format(new Date(checkedInAt))}</time></small> : null}
               {dancer?.city ? <small>{dancer.city}</small> : null}
             </div>

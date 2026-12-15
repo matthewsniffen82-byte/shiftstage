@@ -115,7 +115,12 @@ test("live roster cards retain photos, shift details and permission-scoped profi
     const updated = render({ canManageRoster: true });
     const button = updated.find(node => node.type === 'ProfileButton');
     assert.equal(button.props.rosterStatus, expected);
-    assert.ok(nodes(button).some(node => node.props.children === expected), 'profile and grid use the same visibility label');
+    const caption = nodes(button).find(node => node.props.className === 'venue-card-caption');
+    assert.equal(nodes(caption).find(node => node.type === 'small').props.children, expected);
+    const details = updated.find(node => node.props.className === 'venue-card-details');
+    if (internalVisible || externalVisible) {
+      assert.ok(nodes(details).some(node => node.type === 'small' && node.props.children === expected), 'card menu shows the same active channels');
+    }
   }
   const workingUntil = fixture[0].workingUntil;
   Object.assign(fixture[0], { internalVisible: true, externalVisible: true, workingUntil: '2000-01-01T00:00:00Z' });
