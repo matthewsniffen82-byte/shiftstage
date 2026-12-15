@@ -352,7 +352,7 @@ test("Dancers, TV and Clubs share the full left-aligned participation note below
     rules.set(rule.selector.replace(/\s+/g, " "), Object.fromEntries(rule.nodes.map(d => [d.prop, d.value])));
   });
   const note = rules.get("html body.dancr-button-system > .app main.stack > section.stack > .discovery-roster-note");
-  assert.equal(note["--dancr-text-caption"], "var(--dancr-text-stat-label, 11px)");
+  assert.equal(note["--dancr-text-caption"], "10px");
   assert.equal(note["font-size"], "var(--dancr-text-caption)");
   assert.equal(note["text-align"], "left");
   assert.equal(note.display, "none");
