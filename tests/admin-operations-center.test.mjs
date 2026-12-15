@@ -47,7 +47,7 @@ test("admin UI provides the complete mobile operations workspace", () => {
   assert.match(client, /<AdminWorkspaceLoadingState workspace=\{workspace\}/);
   assert.match(client, /title="People"/);
   assert.match(client, /title="Clubs"/);
-  assert.match(client, /title="Subscriptions"/);
+  assert.match(client, /<WorkspaceHeader\s+title="Club subscriptions"/);
   assert.match(client, /title="Tools"/);
   assert.match(client, /Needs attention/);
   assert.match(client, /Live operations/);

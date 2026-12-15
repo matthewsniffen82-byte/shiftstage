@@ -35,6 +35,7 @@ before(async()=>{
   await db.exec(read('supabase/migrations/20261023042742_admin_operations_workspace.sql'));
   await db.exec(read('supabase/migrations/20261023163628_admin_media_dancer_grid.sql'));
   await db.exec(read('supabase/migrations/20261028044001_admin_media_club_approved_only.sql'));
+  await db.exec(read('supabase/migrations/20261215073953_exclude_hidden_videos_from_admin_media_workspace.sql'));
 });
 after(async()=>db?.close());
 beforeEach(async()=>{
@@ -92,6 +93,21 @@ test('dancer grid counts every upload before paging, separates equal names, and 
   await assert.rejects(grid(0,'staff','all',false,5),e=>e.code==='42501');
   await db.exec('set role authenticated');
   await assert.rejects(grid(),e=>e.code==='42501');
+});
+test('removed videos never count as stalled while unfinished files stay visible after 30 minutes',async()=>{
+  await db.query(`insert into mydancr_tv_videos(id,dancer_id,submitted_by,status,moderation_details,upload_validation_pending,updated_at)
+    values ($1,$6,$7,'hidden','{"fileChecksPassed":true}',false,now()-interval '2 days'),
+           ($2,$6,$7,'moderating','{}',false,now()-interval '45 minutes'),
+           ($3,$6,$7,'submitted','{"fileChecksPassed":true}',true,now()-interval '40 minutes'),
+           ($4,$6,$7,'moderating','{}',false,now()-interval '5 minutes'),
+           ($5,$6,$7,'submitted','{"fileChecksPassed":true}',false,now()-interval '1 hour')`,
+    [id(601),id(602),id(603),id(604),id(605),id(10),id(1)]);
+  const stalled=await db.query(`select queue_key from admin_media_workspace
+    where stage='processing' and updated_at < now()-interval '30 minutes' order by updated_at`);
+  assert.deepEqual(stalled.rows.map(row=>row.queue_key),['video:'+id(602),'video:'+id(603)]);
+  assert.equal((await db.query('select id from admin_media_workspace where id=$1',[id(601)])).rows.length,0);
+  assert.equal((await db.query('select stage from admin_media_workspace where id=$1',[id(605)])).rows[0].stage,'club');
+  assert.equal((await db.query('select status from mydancr_tv_videos where id=$1',[id(601)])).rows[0].status,'hidden');
 });
 test('admin dancer cards exclude unapproved photos and videos from every stage and count',async()=>{
   for(const [index,approved,history,processing] of [[0,true,false,false],[1,false,false,false],[2,true,true,false],[3,false,true,false],[4,false,false,true]]) {
