@@ -10,7 +10,7 @@ const [home, tvFeed] = await Promise.all([
 test("MyDancr TV matches the homepage header control sizing", () => {
   assert.match(
     home,
-    /id="brandHome"[^>]*>\s*<img class="home-wordmark"[^>]*width="814" height="199"/,
+    /id="brandHome"[^>]*>\s*<img class="home-wordmark"[^>]*width="814" height="253"/,
   );
   assert.match(
     tvFeed,

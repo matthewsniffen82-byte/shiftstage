@@ -29,23 +29,27 @@ test("the home wordmark follows the hero headline within the existing header hei
   assert.equal(logo["max-width"], "100%");
   assert.equal(logo.height, "auto");
   assert.equal(logo["pointer-events"], "none");
-  assert.equal(values("#brandHome .home-wordmark", desktop).width, "144px");
+  assert.equal(values("#brandHome .home-wordmark", desktop).width, "136px");
 });
 
-test("the self-contained wordmark keeps the colored prefix and light lettering at header sizes", async () => {
+test("the Marquee wordmark keeps white lettering and two clipped violet corners at header sizes", async () => {
   const svg = await readFile(new URL("../public/mydancr-wordmark.svg", import.meta.url), "utf8");
   assert.doesNotMatch(svg, /<(?:text|image|script)\b/);
-  for (const width of [96, 104, 144]) {
+  for (const width of [96, 104, 136]) {
     const { data, info } = await sharp(Buffer.from(svg)).resize(width).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
     assert.ok(info.height < 44);
-    let prefix = 0, lettering = 0;
+    const alpha = (x, y) => data[4 * (y * width + x) + 3];
+    assert.equal(alpha(1, 1), 0);
+    assert.equal(alpha(width - 2, info.height - 2), 0);
+    assert.equal(alpha(width - 2, 1), 255);
+    assert.equal(alpha(1, info.height - 2), 255);
+    let violet = 0, white = 0;
     for (let i = 0; i < data.length; i += 4) {
       if (data[i + 3] < 230) continue;
-      const x = (i / 4) % width;
-      if (x < width / 3 && data[i + 2] - data[i + 1] > 70) prefix++;
-      if (x > width / 3 && data[i + 1] > 235) lettering++;
+      if (data[i] === 0x6d && data[i + 1] === 0x28 && data[i + 2] === 0xff) violet++;
+      if (data[i] === 255 && data[i + 1] === 255 && data[i + 2] === 255) white++;
     }
-    assert.ok(prefix > width && lettering > width * 2, `Both parts must be visible at ${width}px`);
+    assert.ok(violet > width * 8 && white > width * 2, `Violet and white must both be visible at ${width}px`);
   }
 });
 
