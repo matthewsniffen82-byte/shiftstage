@@ -339,10 +339,11 @@ test("The mobile TV header aligns with the feed tabs while the player stays full
   assert.doesNotMatch(tv.selector, /#results|home-tv-feed/);
 });
 
-test("Dancers, TV and Clubs share a centered participation note between the heading and filters or results", () => {
-  const notes = [...liveShell.matchAll(/<p class="roster-participation-note(?: discovery-roster-note)?">([^<]*)<\/p>/g)];
+test("Dancers, TV and Clubs share the full left-aligned participation note below the count", () => {
+  const notes = [...liveShell.matchAll(/<p class="roster-participation-note( discovery-roster-note)?">([^<]*)<\/p>/g)];
   assert.equal(notes.length, 2, "one shared directory note and one separate club profile note");
-  for (const note of notes) assert.equal(note[1], "Only participating MyDancr dancers are shown.");
+  assert.equal(notes.find(note => note[1])[2], "Only participating MyDancr dancers are shown. Additional dancers may be working at each club.");
+  assert.equal(notes.find(note => !note[1])[2], "Only participating MyDancr dancers are shown.");
   const header = liveShell.slice(liveShell.indexOf('id="tabCount"'), liveShell.indexOf('id="results"'));
   assert.match(header, /<\/div>\s*<p class="roster-participation-note discovery-roster-note">[^<]+<\/p>\s*<div id="homeTvFeeds"/);
   assert.match(aesthetic, /\.venue-activity-section > \.roster-participation-note \{[^}]*margin: 1px 0;[^}]*text-align: center;/);
@@ -351,7 +352,7 @@ test("Dancers, TV and Clubs share a centered participation note between the head
     rules.set(rule.selector.replace(/\s+/g, " "), Object.fromEntries(rule.nodes.map(d => [d.prop, d.value])));
   });
   const note = rules.get("html body.dancr-button-system > .app main.stack > section.stack > .discovery-roster-note");
-  assert.equal(note["text-align"], "center");
+  assert.equal(note["text-align"], "left");
   assert.equal(note.display, "none");
   const [visible] = [...rules].find(([selector, style]) => selector.endsWith("> .discovery-roster-note") && style.display === "block");
   assert.match(visible, /> #results\.home-dancer-grid > \.dancer-directory-filters/);

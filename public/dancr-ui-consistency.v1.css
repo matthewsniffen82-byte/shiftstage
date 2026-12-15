@@ -2865,7 +2865,7 @@ html body.dancr-button-system > .app main.stack > section.stack > .discovery-ros
   font-size: 12px;
   font-weight: 400;
   line-height: 1.5;
-  text-align: center;
+  text-align: left;
 }
 html body.dancr-button-system > .app main.stack > section.stack:has(
   > #results.home-dancer-grid > .dancer-directory-filters,
