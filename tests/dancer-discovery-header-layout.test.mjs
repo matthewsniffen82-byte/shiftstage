@@ -8,6 +8,28 @@ const liveShell = await readFile(new URL("../outputs/index.html", import.meta.ur
 const aesthetic = await readFile(new URL("../public/dancr-aesthetic.v1.css", import.meta.url), "utf8");
 const consistency = postcss.parse(await readFile(new URL("../public/dancr-ui-consistency.v1.css", import.meta.url), "utf8"));
 
+test("the landing banner has one accessible headline and a separate Inter Medium city prompt", () => {
+  const hero = liveShell.match(/<section class="hero reference-hero uploaded-hero-ready">[\s\S]*?<\/section>/)[0];
+  assert.match(hero, /<img[^>]+alt=""/);
+  assert.match(hero, /<h2 aria-label="Know who’s working\.">\s*<svg[^>]+aria-hidden="true"/);
+  assert.deepEqual(Array.from(hero.matchAll(/<text [^>]+>([^<]+)<\/text>/g), match => match[1]), ["KNOW WHO’S", "WORKING"]);
+  assert.match(hero, /<\/h2>\s*<p>Choose your city<\/p>/);
+  assert.doesNotMatch(hero, /Plan your night/);
+
+  const styles = {};
+  consistency.walkRules(/\.discovery-hero-message/, rule => {
+    styles[rule.selector] = Object.fromEntries(rule.nodes.filter(d => d.important).map(d => [d.prop, d.value]));
+  });
+  assert.equal(styles[".reference-hero > .discovery-hero-message"].position, "absolute");
+  const heading = styles[".reference-hero .discovery-hero-message h2"];
+  const prompt = styles[".reference-hero .discovery-hero-message p"];
+  assert.equal(heading.display, "block");
+  assert.equal(heading["font-family"], "var(--font-headline)");
+  assert.equal(prompt.display, "block");
+  assert.equal(prompt.position, "absolute");
+  assert.equal(prompt.font, "var(--dancr-weight-medium) var(--dancr-text-body)/1.35 var(--font-ui)");
+});
+
 test("the home wordmark follows the hero headline within the existing header height", () => {
   const header = "html body.dancr-button-system > .app > header ";
   const values = (suffix, media) => {
