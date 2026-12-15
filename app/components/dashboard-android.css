@@ -312,6 +312,10 @@
       border-color: rgb(255 255 255 / 13%) !important;
       & > svg { filter: url("#auth-brand-violet") !important; }
     }
+    /* Match the Delete label without recoloring its surrounding tile. */
+    html[data-android-dimmed] .dashboard-shell .account-controls-panel .account-action-icon.is-delete > svg {
+      filter: url("#dashboard-delete-ink") !important;
+    }
     /* Guest Account and Alerts use one charcoal surface per section. The
        expanded content shares the summary's inset and outer corners. */
     html[data-android-dimmed] #customer-dashboard {

@@ -1,12 +1,30 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import postcss from "postcss";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { loadAgreementComponent } from "./helpers/dancer-agreement-ui.mjs";
 
 const elements = node => React.isValidElement(node) ? [node, ...React.Children.toArray(node.props.children).flatMap(elements)] : [];
 const agreement = JSON.parse(readFileSync(new URL("../src/content/legal/dancer-agreement.json", import.meta.url), "utf8"));
+
+test("the dimmed Android reader restores the document, contents, links and close glyph inside the dialog only", () => {
+  const styles = postcss.parse(readFileSync(new URL("../app/components/dancer-agreement-dialog.css", import.meta.url), "utf8"));
+  const rules = [];
+  styles.walkRules("html[data-android-dimmed] .dancer-agreement-dialog", rule => rules.push(rule));
+  const [dialog] = rules;
+  assert.equal(dialog.parent.params, "dancr-dashboard");
+  assert.equal(dialog.parent.parent.params, "screen and (forced-colors: none)");
+  const value = (selector, prop) => dialog.nodes.find(rule => rule.selector?.includes(selector))
+    ?.nodes.find(node => node.prop === prop && node.important)?.value;
+  assert.equal(value(".legal-contents", "background-image"), "var(--android-surface)");
+  assert.equal(value(".legal-document-content p", "color"), "rgb(255 255 255 / 88%)");
+  assert.equal(value(".legal-document-content p", "-webkit-text-fill-color"), "currentColor");
+  assert.equal(value(".legal-contents a", "color"), "#c4b5fd");
+  assert.equal(value(".legal-document-content a", "color"), "#c4b5fd");
+  assert.equal(value("[data-close-control] > svg", "filter"), "contrast(0) brightness(2)");
+});
 
 test("the direct agreement page keeps readable terms without an original-document download", () => {
   const Page = loadAgreementComponent("../dancer-agreement/page.tsx").default;

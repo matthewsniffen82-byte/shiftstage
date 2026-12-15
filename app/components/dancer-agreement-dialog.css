@@ -9,3 +9,26 @@ html body .dancer-agreement-dialog-header > button { display: grid; place-items:
 .dancer-agreement-dialog-body > p { color: var(--dancr-color-text-primary); line-height: 1.7; }
 .dancer-agreement-dialog :focus-visible { outline: 2px solid var(--dancr-color-icon-location); outline-offset: 3px; }
 @media (max-width: 600px) { .dancer-agreement-dialog-header { padding: 12px 14px; gap: 12px; } .dancer-agreement-dialog-body { padding: 20px 16px; scrollbar-gutter: auto; } }
+
+/* The reader is portaled to the body, outside the dashboard's text rules. */
+@media screen and (forced-colors: none) {
+  @layer dancr-dashboard {
+    html[data-android-dimmed] .dancer-agreement-dialog {
+      & .legal-contents {
+        background-image: var(--android-surface) !important;
+        border-color: var(--dancr-color-border) !important;
+      }
+      & :is(.legal-document-content p, .dancer-agreement-dialog-body > p, [role="alert"] p) {
+        color: rgb(255 255 255 / 88%) !important;
+        -webkit-text-fill-color: currentColor !important;
+      }
+      & :is(.legal-contents a, .legal-document-content a) {
+        color: #c4b5fd !important;
+        -webkit-text-fill-color: currentColor !important;
+        text-decoration-line: underline;
+      }
+      & .legal-contents nav a { text-wrap: balance; }
+      & [data-close-control] > svg { filter: contrast(0) brightness(2) !important; }
+    }
+  }
+}

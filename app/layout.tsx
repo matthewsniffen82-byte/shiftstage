@@ -85,6 +85,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             <filter id="dashboard-count-ink" colorInterpolationFilters="sRGB">
               <feColorMatrix type="matrix" values="0 0 0 0 .960784  0 0 0 0 .725490  0 0 0 0 .258824  0 0 0 1 0" />
             </filter>
+            <filter id="dashboard-delete-ink" colorInterpolationFilters="sRGB">
+              <feColorMatrix type="matrix" values="0 0 0 0 1  0 0 0 0 .450980  0 0 0 0 .490196  0 0 0 1 0" />
+            </filter>
           </defs>
         </svg>
         <DashboardAndroidPaint />

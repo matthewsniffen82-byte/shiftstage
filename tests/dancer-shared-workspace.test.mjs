@@ -189,7 +189,11 @@ test('dancer tab badges separate the number from the background and keep the ful
   assert.equal(badges()[0].props.children.type, 'span');
   assert.equal(badges()[0].props.children.props.children, '1');
   assert.equal(badges()[0].props['data-wide'], undefined);
+  const account = () => ui.nodes().find(node => node.props?.['aria-controls'] === 'dancer-destination-account');
+  assert.equal(account().props['aria-current'], undefined);
   ui.navigate('#dancer-notifications');
+  assert.equal(account().props['aria-current'], 'page');
+  assert.equal(badges()[0].props.children.props.children, '1');
   ui.update({ unreadCount: 105, requestCount: 2, profileCount: 12 });
   assert.deepEqual(badges().map(node => [node.props['aria-label'], node.props.children.props.children]), [
     ['2 pending requests', '2'], ['12 profile tasks', '12'], ['105 unread notifications', '99+'],

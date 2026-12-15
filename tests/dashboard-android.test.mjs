@@ -340,7 +340,7 @@ test("account controls and dancer resources override the shared action gradient 
   assert.equal(important(actions, "-webkit-text-fill-color"), "currentColor");
 });
 
-test("the dimmed account icons and resource chevron stay legible without filtering Delete", () => {
+test("dimmed account controls keep the trash icon red and the other icons violet", () => {
   const icons = [];
   sheet.walkRules(/\.account-security-icon/, rule => icons.push(rule));
   assert.equal(icons.length, 1);
@@ -348,6 +348,13 @@ test("the dimmed account icons and resource chevron stay legible without filteri
   assert.equal(important(icons[0], "background-image"), "var(--android-dialog)");
   const svg = icons[0].nodes.find(node => node.selector === "& > svg");
   assert.equal(important(svg, "filter"), 'url("#auth-brand-violet")');
+  const trash = [];
+  sheet.walkRules(/\.account-action-icon\.is-delete > svg/, rule => trash.push(rule));
+  assert.equal(important(trash[0], "filter"), 'url("#dashboard-delete-ink")');
+  const matrix = read("app/layout.tsx").split('id="dashboard-delete-ink"')[1].match(/values="([^"]+)"/)[1].split(/\s+/).map(Number);
+  const red = Buffer.from([4, 9, 14].map(i => Math.round(matrix[i] * 255))).toString("hex");
+  assert.ok(read("app/components/dashboard-tokens.css").includes("--dash-error: #" + red));
+  assert.deepEqual(matrix.slice(15), [0, 0, 0, 1, 0]);
   const chevron = dancerRule("> summary::after");
   assert.ok(chevron.selector.includes(".dancer-account-disclosure"));
   assert.ok(chevron.selector.includes(".dashboard-account-controls"));
@@ -682,6 +689,7 @@ test("dancer and VIP badges retain amber numbers on brown alongside VIP controls
   const root = rules.find(node => node.selector === "html[data-android-dimmed] #vip-dashboard");
   const badge = rules.find(node => node.selector?.includes(".dashboard-nav-count"));
   assert.ok(badge.selector.includes(".dancer-dashboard-nav") && badge.selector.includes(".vip-dashboard-nav"));
+  assert.doesNotMatch(badge.selector, /aria-current|aria-selected/);
   for (const [rule, name, hex] of [[badge, "--android-nav-badge", "382e1b"], [root, "--android-vip-edge", "434349"]]) {
     const tile = rule.nodes.find(node => node.prop === name);
     const encoded = tile.value.match(/base64,([^"]+)/)[1];
