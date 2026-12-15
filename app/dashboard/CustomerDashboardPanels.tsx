@@ -735,10 +735,13 @@ function FollowedDancerGridCard({
           </span>
         )}
       </span>
-      <button className="home-dancer-grid-quick-follow is-active" type="button" data-follow-control="icon"
+      <button className="feed-card-action home-dancer-grid-quick-follow is-active" type="button"
+        data-feed-action="follow" data-icon-only-action="true" data-profile={dancer.id}
         aria-label={`Unfollow ${dancerName}`} title={`Unfollow ${dancerName}`} aria-pressed={!unfollowing}
         aria-busy={unfollowing || undefined} disabled={pending} onClick={onUnfollow}>
-        <VenueCardIcon icon="check" />
+        <span className="action-icon action-icon-check" data-action-icon="check" aria-hidden="true">
+          <VenueCardIcon icon="check" />
+        </span>
       </button>
     </article>
   );

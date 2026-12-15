@@ -5,6 +5,7 @@ import postcss from 'postcss';
 
 const shared = postcss.parse(readFileSync(new URL('../public/dancr-ui-consistency.v1.css', import.meta.url), 'utf8'));
 const dashboard = postcss.parse(readFileSync(new URL('../app/dashboard/customer-night.css', import.meta.url), 'utf8'));
+const appearance = postcss.parse(readFileSync(new URL('../app/dashboard/customer-appearance.css', import.meta.url), 'utf8'));
 const menus = postcss.parse(readFileSync(new URL('../app/components/dashboard-menu.css', import.meta.url), 'utf8'));
 const venue = postcss.parse(readFileSync(new URL('../app/dashboard/venue-dancer-grid.css', import.meta.url), 'utf8'));
 const summary = 'body.dancr-button-system [data-compact-menu] > summary';
@@ -62,6 +63,26 @@ test('saved dancer cards share the home grid columns, gutters and caption withou
   assert.equal(declarations(rule(dashboard, '#customer-dashboard .customer-followed-dancer-card .home-dancer-grid-copy'))['pointer-events'].value, 'none');
   assert.equal(declarations(rule(dashboard, '#customer-dashboard .customer-followed-dancer-tile::after')).content.value, 'none');
   assert.equal(declarations(rule(dashboard, '#customer-dashboard .customer-followed-dancer-tile:focus-visible'))['outline-offset'].value, '-3px');
+});
+
+test('guest verification has no button surface and only the home follow circle paints over the photo', () => {
+  const controls = rule(appearance, '#customer-dashboard .customer-followed-dancer-card :is(.dancer-identity-badge, .home-dancer-grid-quick-follow)');
+  assert.equal(controls.parent.params, 'dancr-dashboard');
+  const paint = declarations(controls);
+  for (const [prop, value] of Object.entries({ background: 'transparent', border: '0', 'box-shadow': 'none' })) {
+    assert.equal(paint[prop].value, value);
+    assert.equal(paint[prop].important, true, 'dashboard palette uses important declarations');
+  }
+  assert.equal(paint.outline, undefined, 'leave keyboard focus visible');
+  const follow = 'html body.dancr-button-system :is(#results, #customer-dashboard) .home-dancer-grid-quick-follow';
+  const circle = declarations(rule(shared, follow + '::before'));
+  assert.equal(circle.inset.value, '4px 4px 16px 16px');
+  assert.equal(circle['border-radius'].value, '50%');
+  const tint = declarations(rule(shared, /:is\(#results, #customer-dashboard\) \.home-dancer-grid-quick-follow::before,/));
+  assert.equal(tint.background.value, 'var(--dancr-circle-background)');
+  assert.equal(tint['box-shadow'].value, 'var(--dancr-circle-shadow)');
+  const icon = rule(appearance, '#customer-dashboard .home-dancer-grid-quick-follow > .action-icon svg');
+  assert.equal(declarations(icon)['stroke-width'].value, '2.3');
 });
 
 test('opening the menu changes its color without moving the dots or face', () => {

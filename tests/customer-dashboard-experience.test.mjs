@@ -101,7 +101,9 @@ test("followed dancer tiles keep the profile link separate from their unfollow b
   assert.match(card, /home-dancer-grid-card is-compact-directory/);
   assert.match(card, /sizes="\(max-width: 720px\) calc\(\(100vw - 20px\) \/ 3\)/);
   assert.doesNotMatch(card, /customer-card-actions|customer-dancer-menu|customer-followed-dancer-status|Directions|Alerts on|Alerts off/);
-  assert.match(card, /<\/Link>[\s\S]*?<DancerIdentityBadge[\s\S]*?<button className="home-dancer-grid-quick-follow is-active"[\s\S]*?disabled=\{pending\} onClick=\{onUnfollow\}[\s\S]*?<VenueCardIcon icon="check"/);
+  assert.match(card, /<\/Link>[\s\S]*?<DancerIdentityBadge[\s\S]*?<button className="feed-card-action home-dancer-grid-quick-follow is-active"/);
+  assert.match(card, /data-feed-action="follow" data-icon-only-action="true" data-profile=\{dancer.id\}[\s\S]*?disabled=\{pending\} onClick=\{onUnfollow\}/);
+  assert.match(card, /<span className="action-icon action-icon-check" data-action-icon="check" aria-hidden="true">\s*<VenueCardIcon icon="check"/);
 });
 
 test("fictional club direction controls navigate to the shared MyDancr destination", () => {

@@ -13,6 +13,19 @@
     background: none !important;
     box-shadow: none !important;
   }
+  /* Keep dashboard button surfaces off both photo overlays. Only the home
+     grid's follow ::before paints a circle, inside the larger tap target. */
+  #customer-dashboard .customer-followed-dancer-card :is(.dancer-identity-badge, .home-dancer-grid-quick-follow) {
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+  }
+  /* The home shell supplies these action icon defaults outside the dashboard. */
+  #customer-dashboard .home-dancer-grid-quick-follow > .action-icon {
+    display: inline-flex;
+    z-index: 1;
+  }
+  #customer-dashboard .home-dancer-grid-quick-follow > .action-icon svg { stroke-width: 2.3; }
   #customer-dashboard #customer-account .customer-account-stack {
     gap: var(--dancr-card-gap) !important;
     margin-top: var(--dancr-card-gap) !important;
