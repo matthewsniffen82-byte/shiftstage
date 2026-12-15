@@ -270,6 +270,7 @@ export default function PublicDancerProfile({ profile, tvVideos, activeDeals = [
             {profileActions}
           </div>
         </div>
+        {vipRequest && <div id="vip-profile-feedback" className="vip-profile-request" />}
         {profileMetrics}
 
         <DancerProfileActionStatus />

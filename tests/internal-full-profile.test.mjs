@@ -459,8 +459,11 @@ test('VIP profiles replace Free Entry with a queue action and update Added witho
   assert.equal(f.messages.at(-1)[0].selected, true);
   assert.equal(f.messages.at(-1)[0].profileId, id(1));
   const button = { setAttribute(key, value) { this[key] = value; } }, status = {};
-  const action = { querySelector: selector => selector === '[data-vip-profile-request]' ? button : status };
-  f.context.document.querySelector = () => action;
+  const action = { querySelector: selector => selector === '[data-vip-profile-request]' ? button : null };
+  f.context.document.querySelector = selector => ({
+    '.vip-profile-queue': action,
+    '#profileModal > .internal-profile-request-status': status,
+  })[selector] ?? null;
   await f.bridge.openPublicProfileMessage({ ...event, data: { ...event.data, vipRequest: { added: true, disabled: false, message: '' } } });
   assert.equal(button['aria-pressed'], 'true');
   assert.equal(button.textContent, 'Requested');

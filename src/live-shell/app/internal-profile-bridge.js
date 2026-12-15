@@ -875,14 +875,20 @@
     function syncVipProfileRequestUi() {
       const actions = document.querySelector(".vip-profile-queue");
       if (!actions || !internalRosterProfile?.vipProfile) return;
-      if (!internalVipRequest) { actions.remove(); return; }
+      const feedback = document.querySelector("#profileModal > .internal-profile-request-status")
+        || actions.querySelector(".internal-profile-request-status");
+      if (!internalVipRequest) {
+        feedback?.remove();
+        actions.remove();
+        return;
+      }
       // Keep the same button focused as the dashboard confirms each selection.
       const button = actions.querySelector("[data-vip-profile-request]");
       const { added, disabled, message } = internalVipRequest;
       button.disabled = disabled;
       button.setAttribute("aria-pressed", String(added));
       button.textContent = added ? "Requested" : "Request";
-      actions.querySelector(".internal-profile-request-status").textContent = message;
+      if (feedback) feedback.textContent = message;
     }
 
     function sendVipProfileRequest() {

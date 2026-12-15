@@ -108,7 +108,7 @@ test('embedded and homepage portraits share placement and keep status messages o
     assert.equal(actions.props.goingEndpoint, embedded ? endpoint : undefined);
     const main = nodes.find(node => node.type === 'main');
     assert.ok([main.props.children].flat(Infinity).some(node => node?.type === 'DancerProfileActionStatus'));
-    const children = [main.props.children].flat(Infinity);
+    const children = [main.props.children].flat(Infinity).filter(Boolean);
     const metrics = children[children.indexOf(overlay) + 1];
     assert.equal(metrics.props.className, 'profile-header-metrics');
     assert.deepEqual(walk(metrics).filter(node => node.props?.['data-profile-metric']).map(node => node.props['data-profile-metric']),

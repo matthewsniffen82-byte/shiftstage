@@ -32,8 +32,10 @@ function harness({ request, account = guest, returnHref = '/vip?venueId=venue-2#
       }
     },
   };
+  const feedbackHost = { id: 'vip-profile-feedback' };
   const Component = compileVip('app/dancers/[slug]/VipProfileRequest.tsx', {
     react,
+    'react-dom': { createPortal: (children, host) => ({ type: 'portal', props: { children, host } }) },
     '@/src/lib/dancr/safe-return-path': returnPaths,
     '@/src/lib/dancr/vip-draft-storage': draftStorage,
     '@/src/lib/dancr/vip-dashboard': vipDashboard,
@@ -45,7 +47,7 @@ function harness({ request, account = guest, returnHref = '/vip?venueId=venue-2#
         return request ? request(url, options) : state('venue-2', { dancers: [{ id: 'dancer-1', canRequest: true, working_now: true }] });
       },
     },
-  }, { URL, window: {
+  }, { URL, document: { getElementById: id => id === feedbackHost.id ? feedbackHost : null }, window: {
     localStorage, location: { assign: href => navigations.push(href) },
     addEventListener: (name, cb) => listeners.set(name, cb),
     removeEventListener: name => listeners.delete(name),
@@ -134,8 +136,11 @@ test('a full queue is preserved, with a link back to change it', async () => {
   const h = harness({ values }); await h.settle();
   h.trigger().props.onClick(); h.render();
   assert.deepEqual(draftStorage.readVipWorkspace(storage, guest.id).drafts['venue-2'].selected, selected);
-  assert.match(h.nodes().find(node => node.props?.role === 'alert').props.children, /already has 10 dancers/);
-  assert.equal(h.nodes().find(node => node.type === 'a').props.href, '/vip?venueId=venue-2#vip-plan');
+  const portal = h.nodes().find(node => node.type === 'portal');
+  assert.equal(portal.props.host.id, 'vip-profile-feedback');
+  assert.match(nodes(portal).find(node => node.props?.role === 'alert').props.children, /already has 10 dancers/);
+  assert.equal(nodes(portal).find(node => node.type === 'a').props.href, '/vip?venueId=venue-2#vip-plan');
+  assert.equal(nodes(portal).includes(h.trigger()), false);
   assert.deepEqual(h.navigations, []);
   assert.equal(draftStorage.addVipDraftDancer({ selected, date: '', time: '' }, 'other-0').selected.length, 10);
 });
@@ -283,10 +288,15 @@ test('only dashboard VIP profiles replace their primary admission action', () =>
     { preview: true, vipReturnHref: '/vip?venueId=venue-2#vip-plan' }]) {
     const tree = nodes(Profile({ ...props, ...context }));
     assert.equal(tree.some(node => node.type === 'vip-profile-request'), false);
+    assert.equal(tree.some(node => node.props?.id === 'vip-profile-feedback'), false);
     assert.equal(tree.find(node => node.type === 'club-deal').props.ctaLabel, 'Free Entry');
   }
-  const action = nodes(Profile({ ...props, vipReturnHref: '/vip?venueId=venue-2#vip-plan' }))
-    .find(node => node.type === 'vip-profile-request');
+  const tree = nodes(Profile({ ...props, vipReturnHref: '/vip?venueId=venue-2#vip-plan' }));
+  const portrait = tree.find(node => node.props?.className === 'profile-portrait-info');
+  const feedback = tree.find(node => node.props?.id === 'vip-profile-feedback');
+  assert.ok(feedback);
+  assert.equal(nodes(portrait).includes(feedback), false);
+  const action = nodes(portrait).find(node => node.type === 'vip-profile-request');
   assert.equal(action.props.dancerId, 'dancer-1');
   assert.equal(action.props.returnHref, '/vip?venueId=venue-2#vip-plan');
 });

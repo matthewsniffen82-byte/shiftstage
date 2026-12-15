@@ -143,6 +143,21 @@ test('staff context and table actions stay with the identity and bottom analytic
   assert.equal(f.profileModal.querySelector(':scope > .profile-activity-metrics'), f.metrics);
 });
 
+test('VIP feedback stays below the portrait without moving the request control', () => {
+  const f = fixture();
+  const queue = new Element('vip-profile-queue');
+  const notice = new Element('internal-profile-request-status');
+  queue.append(notice);
+  f.request.append(queue);
+  f.sync();
+  notice.textContent = 'This queue is full.';
+  f.sync();
+  const copy = f.profileModal.querySelector('.profile-portrait-copy');
+  assert.equal(f.profileModal.querySelector(':scope > .internal-profile-request-status'), notice);
+  assert.equal(copy.querySelector('.internal-profile-request-status'), null);
+  assert.equal(copy.querySelector('.vip-profile-queue'), queue);
+});
+
 test('VIP identity and Request stay on the portrait and live metrics sit below it', () => {
   const f = fixture(); f.sync();
   const copy = f.profileModal.querySelector('.profile-portrait-copy');

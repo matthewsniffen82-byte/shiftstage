@@ -97,14 +97,17 @@ test("off-shift profiles align the status and alert with the live avatar and clu
 test("full-profile variants match the Home baseline without moving controls or requiring a shift", () => {
   const feed = postcss.parse(read("public/profile-media-card-feed.css"));
   const home = feed.nodes.find(rule => rule.selector?.includes(".profile-portrait-copy:has(> .profile-shift-card"));
-  const offShift = findRule(/^&:has\(> \.profile-shift-card \.profile-empty-state\)/);
-  const live = findRule(/^&:has\(> \.schedule-live,/);
-  assert.match(live.parent.selector, /internal-profile-embed/);
-  assert.match(live.parent.selector, /venue-embed-profile-page/);
-  for (const rule of [offShift, live]) {
-    assert.equal(value(rule, "translate"), value(home, "translate"));
-    assert.ok(rule.selector.endsWith("> :is(.profile-portrait-person, .profile-titlebar-person, .profile-shift-card)"));
-  }
+  const baseline = findRule(/^&:is\(\.public-profile-shell \*, html\.internal-profile-embed \*, #profileModal/);
+  assert.match(baseline.selector, /data-public-dancer-id=""/);
+  assert.match(baseline.selector, /\.profile-shift-card \.profile-empty-state/);
+  assert.equal(value(baseline, "translate"), value(home, "translate"));
+  assert.ok(baseline.selector.endsWith("> :is(.profile-portrait-person, .profile-titlebar-person, .profile-shift-card)"));
+  const empty = findRule(/^&:has\(> \.profile-shift-card > \.profile-working-destination:empty\)/);
+  assert.equal(value(empty, "grid-template-rows"), "auto");
+  assert.equal(value(empty.nodes.find(node => node.selector === "& > .profile-shift-card"), "display"), "none");
+  const feedback = findRule(/#vip-profile-feedback\)$/);
+  assert.equal(value(feedback, "grid-area"), "2 / 1 / 3 / -1");
+  assert.equal(value(feedback.nodes.find(node => node.selector === "&:empty"), "display"), "none");
   const preview = findRule(/^&:not\(:has\(> \.profile-shift-card\)\)/);
   assert.equal(value(preview, "row-gap"), "var(--dancr-profile-copy-gap)");
   assert.equal(value(preview.nodes.find(node => node.selector === "& > .profile-titlebar-avatar"), "grid-row"), "2");

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { DASHBOARD_SESSION_KEY, readSession, requestDashboardJson } from "@/app/dashboard/dashboard-session";
 import { safeLocalReturnPath } from "@/src/lib/dancr/safe-return-path";
 import type { VipState, VipVenue } from "@/src/lib/dancr/vip-types";
@@ -31,10 +32,12 @@ export default function VipProfileRequest({ dancerId, stageName, returnHref, chi
   const [revision, setRevision] = useState(0);
   const [error, setError] = useState("");
   const [queued, setQueued] = useState(false);
+  const [feedbackHost, setFeedbackHost] = useState<HTMLElement | null>(null);
   const venue = access?.accountId === accountId && access.venue.id === venueId ? access.venue : null;
   const queueHref = `/vip?venueId=${encodeURIComponent(venueId)}#vip-plan`;
 
   useEffect(() => {
+    setFeedbackHost(document.getElementById("vip-profile-feedback"));
     const sync = () => {
       const id = signedInCustomer();
       setAccountId(id);
@@ -95,11 +98,13 @@ export default function VipProfileRequest({ dancerId, stageName, returnHref, chi
       onClick={toggleRequest}>
       <span>{queued ? "Requested" : "Request"}</span>
     </button>
-    {loadError && <div role="alert" className="vip-profile-request-hint">{loadError}
-      <button type="button" onClick={() => setRevision(value => value + 1)}>Retry</button>
-    </div>}
-    {venue && unavailable && <p className="vip-profile-request-hint">Only dancers working now at {venue.name} can be requested.</p>}
-    {error && <p role="alert" className="vip-profile-request-hint">{error}</p>}
-    {error && <a className="vip-profile-request-hint" href={queueHref}>Open My dancers →</a>}
+    {feedbackHost && createPortal(<>
+      {loadError && <div role="alert" className="vip-profile-request-hint">{loadError}
+        <button type="button" onClick={() => setRevision(value => value + 1)}>Retry</button>
+      </div>}
+      {venue && unavailable && <p className="vip-profile-request-hint">Only dancers working now at {venue.name} can be requested.</p>}
+      {error && <p role="alert" className="vip-profile-request-hint">{error}</p>}
+      {error && <a className="vip-profile-request-hint" href={queueHref}>Open My dancers →</a>}
+    </>, feedbackHost)}
   </div>;
 }

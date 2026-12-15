@@ -129,8 +129,10 @@ html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profil
     --profile-rail-bottom: 104px;
   }
 
-  /* Keep off-shift details on the same baseline as the working portrait. */
-  &:has(> .profile-shift-card .profile-empty-state)
+  /* Use the Home offer baseline even without a deal, a status or a club.
+     Translate only the information so the action column stays centered. */
+  &:is(.public-profile-shell *, html.internal-profile-embed *, #profileModal[data-public-dancer-id=""] *,
+       :has(> .profile-shift-card .profile-empty-state))
     > :is(.profile-portrait-person, .profile-titlebar-person, .profile-shift-card) {
     translate: 0 -10px;
   }
@@ -139,13 +141,6 @@ html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profil
      Limit these adjustments to that frame and the other full-profile hosts. */
   &:is(html.internal-profile-embed *, .ir-full-profile-dialog *, .venue-embed-profile-page *,
        .dancer-profile-preview-overlay *, :has(> .vip-profile-request)) {
-    /* Match Home's live identity and club baseline even without Free Entry.
-       The request, feedback and action rail keep their own grid positions. */
-    &:has(> .schedule-live, > .profile-working-card.is-now, > .profile-shift-card .profile-live-state)
-      > :is(.profile-portrait-person, .profile-titlebar-person, .profile-shift-card) {
-      translate: 0 -10px;
-    }
-
     /* Use the available width for long names and staff details when the
        portrait has no side controls. A table request sits in the lower row. */
     &:not(:has(.profile-action-icon-control:not([hidden], [data-internal-table-request])))
@@ -158,6 +153,12 @@ html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profil
       row-gap: var(--dancr-profile-copy-gap) !important;
       & > .profile-titlebar-identity { grid-column: 1 / -1 !important; }
       & > .profile-titlebar-avatar { grid-row: 2 !important; }
+    }
+
+    /* A loading profile can have neither a status nor a club. */
+    &:has(> .profile-shift-card > .profile-working-destination:empty) {
+      grid-template-rows: auto;
+      & > .profile-shift-card { display: none !important; }
     }
 
     &:not(:has(> :is(.profile-tonight-deal, .internal-profile-request):not([hidden], :empty)))
@@ -679,9 +680,12 @@ html body.dancr-button-system #profileBackdrop #profileModal.profile-split-layou
 html body.dancr-button-system #profileBackdrop #profileModal.profile-split-layout.profile-split-layout.profile-split-layout[data-profile-layout="portrait-details"] .internal-profile-request [data-internal-table-request]:enabled:not([data-request-sent], [aria-busy="true"]) {
   box-shadow: 0 0 10px color-mix(in srgb, var(--internal-profile-accent, var(--dancr-color-brand-primary)) 36%, transparent), 0 0 20px color-mix(in srgb, var(--internal-profile-accent, var(--dancr-color-brand-primary)) 16%, transparent) !important;
 }
-html body.dancr-button-system #profileBackdrop #profileModal.profile-split-layout.profile-split-layout.profile-split-layout[data-profile-layout="portrait-details"] > p.internal-profile-request-status[role="status"] {
+html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profile-shell).profile-split-layout.profile-split-layout.profile-split-layout[data-profile-layout="portrait-details"] > :is(p.internal-profile-request-status[role="status"], #vip-profile-feedback) {
   grid-area: 2 / 1 / 3 / -1 !important;
   margin: 8px var(--dancr-profile-copy-inset) 0 !important;
+  overflow-wrap: anywhere;
+  &:empty { display: none !important; }
+  & > .vip-profile-request-hint { display: block; margin: 0 !important; }
 }
 
 /* Staff context stays with the identity so the same gradient protects every
@@ -734,17 +738,6 @@ html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profil
   max-height: none !important;
   padding-block: 8px !important;
   white-space: normal !important;
-}
-
-html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profile-shell).profile-split-layout.profile-split-layout.profile-split-layout[data-profile-layout="portrait-details"] .profile-portrait-copy :is(.vip-profile-request-hint, .vip-profile-queue .internal-profile-request-status) {
-  grid-column: 1 / -1 !important;
-  margin: 0 !important;
-  overflow-wrap: anywhere;
-  pointer-events: auto;
-}
-
-.profile-portrait-copy .vip-profile-queue .internal-profile-request-status:empty {
-  display: none !important;
 }
 
 html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profile-shell).profile-split-layout.profile-split-layout.profile-split-layout[data-profile-layout="portrait-details"] .profile-tonight-deal .profile-deal-availability-line {
@@ -853,8 +846,7 @@ html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profil
   --profile-action-bottom: calc(var(--profile-rail-bottom) + 2 * var(--profile-action-step));
 }
 
-/* VIP links have Follow and Share without a calendar between them. Anchor
-   Share beside the name even when an availability message adds a row. */
+/* VIP links have Follow and Share without a calendar between them. */
 html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profile-shell).profile-split-layout.profile-split-layout.profile-split-layout[data-profile-layout="portrait-details"] .profile-portrait-copy:has(.is-vip-profile) .profile-actions-compact :is(.profile-action-share-slot, .profile-share-action) {
   --profile-action-bottom: calc(100% - 36px);
 }
@@ -942,7 +934,7 @@ html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profil
   }
 
   [data-profile-layout="portrait-details"] :is(.profile-tonight-deal, .profile-action-icon-control, .profile-activity-metrics, .profile-header-metrics,
-      .vip-profile-request-action, .vip-profile-queue-action, .vip-profile-request-hint, .vip-profile-queue .internal-profile-request-status) {
+      .vip-profile-request-action, .vip-profile-queue-action, .vip-profile-request-hint, .internal-profile-request-status) {
     opacity: var(--profile-actions-opacity, 1) !important;
   }
 

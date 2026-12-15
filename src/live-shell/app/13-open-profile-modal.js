@@ -219,7 +219,8 @@
         portraitCopy.append(next);
       }
       syncProfilePortraitAvatar(portraitCopy);
-      const requestStatus = portraitCopy.querySelector(":scope > .internal-profile-request")?.querySelector(".internal-profile-request-status");
+      // Keep both table and VIP feedback in the row below the portrait.
+      const requestStatus = portraitCopy.querySelector(".internal-profile-request-status");
       if (requestStatus) {
         profileModal.querySelector(":scope > .internal-profile-request-status")?.remove();
         profileModal.append(requestStatus);
