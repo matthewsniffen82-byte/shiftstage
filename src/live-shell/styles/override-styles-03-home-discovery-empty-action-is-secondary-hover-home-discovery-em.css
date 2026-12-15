@@ -290,8 +290,9 @@
             scroll-margin-top: 0;
           }
           #results.home-tv-feed {
-            /* Center the feed on the same frame as the mobile dancer grid. */
-            --home-tv-feed-width: calc(100vw - 2 * var(--profile-frame-inset, 8px));
+            /* Use the dancer grid's margins and the bottom bar's width cap. */
+            --home-tv-feed-width: min(calc(100vw - 2 * var(--profile-frame-inset, 8px)), 700px);
+            box-sizing: border-box;
             position: relative !important;
             z-index: auto;
             inset: auto !important;
@@ -306,7 +307,8 @@
             grid-template-columns: minmax(0, 1fr) !important;
             grid-auto-rows: auto;
             gap: 12px !important;
-            padding: 0;
+            /* Match the visible glass inside the bar's translucent 1px border. */
+            padding: 0 1px;
             overflow: visible !important;
             overscroll-behavior-y: auto;
             overflow-anchor: none;

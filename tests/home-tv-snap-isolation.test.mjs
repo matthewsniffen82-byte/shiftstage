@@ -4,14 +4,19 @@ import test from "node:test";
 
 const homeSource = fs.readFileSync(new URL("../outputs/index.html", import.meta.url), "utf8");
 
-test("mobile TV uses the dancer grid width and keeps fullscreen edge to edge", () => {
+test("mobile TV aligns with the inside of the bottom bar and keeps fullscreen edge to edge", () => {
   const styles = fs.readFileSync(new URL("../public/dancr-ui-consistency.v1.css", import.meta.url), "utf8");
   const rowWidth = styles.match(/--dancer-row-width: ([^;]+);/)?.[1];
   assert.ok(rowWidth);
   const feed = homeSource.match(/#results\.home-tv-feed \{[^}]*--home-tv-feed-width:[^}]*\}/)?.[0];
-  assert.ok(feed?.includes("--home-tv-feed-width: " + rowWidth + ";"));
+  const bar = homeSource.match(/#discoveryTabs \{[^}]*position: fixed !important;[^}]*\}/)?.[0];
+  assert.match(bar, /width: min\(calc\(100% - 16px\), 700px\) !important;/);
+  assert.match(bar, /border: 1px solid/);
+  assert.ok(feed?.includes("--home-tv-feed-width: min(" + rowWidth + ", 700px);"));
+  assert.match(feed, /box-sizing: border-box;/);
+  assert.match(feed, /padding: 0 1px;/);
   assert.match(feed, /margin-inline: calc\(\(100% - var\(--home-tv-feed-width\)\) \/ 2\) !important;/);
-  assert.match(homeSource, /#results\.home-tv-feed\.is-fullscreen-feed \{[^}]*width: 100vw !important;[^}]*margin: 0 !important;/);
+  assert.match(homeSource, /#results\.home-tv-feed\.is-fullscreen-feed \{[^}]*width: 100vw !important;[^}]*margin: 0 !important;[^}]*padding: 0 !important;/);
 });
 
 test("MyDancr TV removes dancer-grid presentation before rendering its page feed", () => {
