@@ -355,7 +355,7 @@ html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profil
     &::after, & > :is(.profile-modal-avatar, .profile-titlebar-avatar) {
       box-sizing: border-box !important;
       border: 2px solid var(--dancr-color-live) !important;
-      box-shadow: 0 0 0 1px rgb(0 0 0 / 45%) !important;
+      box-shadow: none !important;
     }
 
     & > :is(.profile-modal-avatar, .profile-titlebar-avatar) {

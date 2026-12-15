@@ -133,6 +133,7 @@ test("Working now and its avatar share a green ring, including the modal photo b
   assert.equal(value(outline, "pointer-events"), "none");
   assert.equal(value(pair, "border"), "2px solid var(--dancr-color-live)");
   assert.equal(value(pair, "box-sizing"), "border-box");
+  assert.equal(value(pair, "box-shadow"), "none");
 
   const theme = postcss.parse(read("public/dancr-aesthetic.v1.css"));
   const filters = [];
