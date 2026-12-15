@@ -689,8 +689,8 @@
   html body.dancr-button-system :where(.dancer-directory-filter[aria-selected="true"]) {
     color: var(--dancr-color-text-primary) !important;
   }
-  /* Match the enabled Following tab. The label and count inherit this color. */
-  html body.dancr-button-system :where(.dancer-directory-filter[data-dancer-directory-filter="not_now"][aria-selected="false"]:enabled:not([aria-disabled="true"])) {
+  /* Both inactive directory tabs use the same white for their label and count. */
+  html body.dancr-button-system :where(.dancer-directory-filter[aria-selected="false"]:enabled:not([aria-disabled="true"])) {
     color: #fff !important;
   }
   /* Not Working keeps its gray fill with a violet border when selected. */

@@ -113,18 +113,21 @@ test('TV and Dancers use 36px rounded faces with 44px tap targets and preserve A
   assert.equal(target.background, 'none');
   assert.equal(target.color, '#fff');
   const palette = postcss.parse(await read('dancr-palette.v1.css'));
-  const inactiveStatus = '.dancer-directory-filter[data-dancer-directory-filter="not_now"][aria-selected="false"]:enabled:not([aria-disabled="true"])';
-  let statusColor, text;
+  const inactiveStatus = '.dancer-directory-filter[aria-selected="false"]:enabled:not([aria-disabled="true"])';
+  const selectedNow = '.dancer-directory-filter[data-dancer-directory-filter="now"][aria-selected="true"]';
+  let statusColor, liveColor, text;
   palette.walkRules(rule => {
     if (rule.selector.includes(inactiveStatus)) statusColor = declarations(rule).color;
+    if (rule.selector.endsWith(`:where(${selectedNow})`)) liveColor = declarations(rule).color;
     if (rule.selector.endsWith('> :where(.dancer-directory-filter-label, .dancer-directory-filter-count)')) text = declarations(rule);
   });
-  assert.equal(statusColor, target.color, 'inactive Not Working Now matches Following');
+  assert.equal(statusColor, target.color, 'both inactive dancer tabs match Following');
+  assert.equal(liveColor, 'var(--dancr-color-live)', 'selected Working Now stays green');
   assert.equal(text.color, 'inherit');
   assert.equal(text['-webkit-text-fill-color'], 'currentColor');
   const aesthetic = postcss.parse(await read('dancr-aesthetic.v1.css'));
-  aesthetic.walkRules(/data-android-dimmed.*dancer-directory-filter/s, rule => {
-    if (declarations(rule).color) assert.match(rule.selector, /data-dancer-directory-filter="now"/, 'only Working Now keeps the Android inactive tint');
+  aesthetic.walkRules(/data-android-dimmed.*dancer-directory-filter.*aria-selected="false"/s, rule => {
+    assert.equal(declarations(rule).color, undefined, 'Android leaves both inactive labels and counts white');
   });
   assert.equal(face.inset, 'var(--discovery-control-inset) 0');
   assert.equal(face['border-radius'], 'inherit');

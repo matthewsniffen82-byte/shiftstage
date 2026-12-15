@@ -14688,10 +14688,7 @@ html:is(.is-android, .android-rendering, .is-samsung-browser, .samsung-rendering
       color: rgb(255 255 255 / 82%) !important;
       -webkit-text-fill-color: currentColor !important;
     }
-    html[data-android-dimmed] body.dancr-button-system :is(
-      #tabCount,
-      #results .dancer-directory-filter[data-dancer-directory-filter="now"][aria-selected="false"]:enabled > :is(.dancer-directory-filter-label, .dancer-directory-filter-count)
-    ) {
+    html[data-android-dimmed] body.dancr-button-system #tabCount {
       color: rgb(255 255 255 / 76%) !important;
       -webkit-text-fill-color: currentColor !important;
     }
