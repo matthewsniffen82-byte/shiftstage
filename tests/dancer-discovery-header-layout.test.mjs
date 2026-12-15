@@ -272,6 +272,22 @@ test("discovery removes repeated heading totals and trims the visible filter fac
   assert.match(aesthetic, /button\.dancer-directory-filter\[role="tab"\]\[aria-selected\] \{[^}]*height: 44px !important;/);
 });
 
+test("live directory cards center the club pin under the dot and align all three text lines", () => {
+  const rule = suffix => consistency.nodes.find(node => node.selector?.endsWith(suffix));
+  const value = (node, prop) => node.nodes.find(decl => decl.prop === prop)?.value;
+  const dot = rule(".is-compact-directory .home-dancer-grid-availability");
+  const name = rule(".is-compact-directory .home-dancer-grid-name");
+  const venue = rule(".home-dancer-grid-venue:has(> .venue-dot)");
+  const gap = parseFloat(value(dot, "margin-inline-end")) + parseFloat(value(name, "gap"));
+  assert.match(venue.selector, /#results\.home-dancer-grid .*\.is-compact-directory\.is-now/);
+  assert.equal(value(venue, "display"), "grid");
+  assert.equal(value(venue, "grid-template-columns"), value(dot, "width") + " minmax(0, 1fr)");
+  assert.equal(value(venue, "gap"), gap + "px");
+  assert.equal(value(venue.nodes.find(node => node.selector === "& > .venue-dot"), "justify-self"), "center");
+  const distance = venue.nodes.find(node => node.selector === "& + .home-dancer-grid-distance");
+  assert.equal(value(distance, "padding-inline-start"), (parseFloat(value(dot, "width")) + gap) + "px");
+});
+
 test("the dancer discovery grid shares the wider gaps used by other media grids", () => {
   const selector = "html body.dancr-button-system #results.home-dancer-grid.home-dancer-three-column";
   const grid = consistency.nodes.find((node) => node.type === "rule" && node.selector.startsWith(selector + ","));

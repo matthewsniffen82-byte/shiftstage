@@ -34,6 +34,15 @@
   --dancr-profile-status-venue-gap: 2px;
 }
 
+/* Lift just the left column. The grid still sizes Free Entry's row from the
+ * full club name and distance, keeping the button and action rail in place. */
+.profile-portrait-copy:has(> .profile-shift-card:is(.schedule-live, .is-now)):has(> .profile-tonight-deal button:not([hidden]).free-entry-cta)
+  > :is(.profile-portrait-person, .profile-titlebar-person, .profile-shift-card),
+.home-tv-feed-copy:has(.home-tv-feed-live-profile):has(.home-tv-feed-deal-action:not([hidden]))
+  :is(.home-tv-feed-dancer, .home-tv-feed-live-profile, .home-tv-feed-venue) {
+  translate: 0 -10px;
+}
+
 body.dancr-button-system :is(#profilePhotoViewer, #profileTvViewer, .public-profile-shell .profile-media-viewer).profile-media-card-feed {
   background: var(--discovery-backdrop, #1c122b) !important;
 }

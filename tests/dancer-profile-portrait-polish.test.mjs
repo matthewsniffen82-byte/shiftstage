@@ -69,6 +69,18 @@ test("live profiles and TV tighten only the avatar-to-club gap and keep the deal
   assert.equal(value(findRule(/\.profile-portrait-copy > \.profile-tonight-deal$/), "align-self"), "center");
 });
 
+test("Free Entry stays in place while the live identity, status and club move up together", () => {
+  const feed = postcss.parse(read("public/profile-media-card-feed.css"));
+  const lift = feed.nodes.find(rule => rule.selector?.includes(".profile-portrait-copy:has(> .profile-shift-card"));
+  assert.equal(value(lift, "translate"), "0 -10px");
+  const [portrait, tv] = lift.selectors.map(selector => selector.replace(/\s+/g, " "));
+  assert.match(portrait, /:is\(\.schedule-live, \.is-now\)/);
+  assert.ok(portrait.includes(":has(> .profile-tonight-deal button:not([hidden]).free-entry-cta)"));
+  assert.ok(portrait.endsWith("> :is(.profile-portrait-person, .profile-titlebar-person, .profile-shift-card)"));
+  assert.ok(tv.includes(":has(.home-tv-feed-live-profile):has(.home-tv-feed-deal-action:not([hidden]))"));
+  assert.ok(tv.endsWith(" :is(.home-tv-feed-dancer, .home-tv-feed-live-profile, .home-tv-feed-venue)"));
+});
+
 test("the action buttons clear a centered offer when a club wraps above its distance", () => {
   const shell = findRule(/\[data-profile-layout="portrait-details"\]$/);
   const distance = findRule(/^&:has\(> \.profile-tonight-deal\):has\(\.profile-venue-distance:not\(\[hidden\]\)\)$/);

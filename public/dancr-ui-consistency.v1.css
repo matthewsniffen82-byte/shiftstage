@@ -2547,6 +2547,18 @@ html body.dancr-button-system #results .home-dancer-grid-card.is-compact-directo
   border-radius: 50%;
   background: #22c55e;
 }
+/* Center the full-size pin in the dot's 6px column. The name row leaves
+   2px of margin and a 2px flex gap between the dot and the text. */
+#results.home-dancer-grid .home-dancer-grid-card.is-compact-directory.is-now
+  .home-dancer-grid-venue:has(> .venue-dot) {
+  display: grid;
+  grid-template-columns: 6px minmax(0, 1fr);
+  align-items: center;
+  gap: 4px;
+
+  & > .venue-dot { justify-self: center; }
+  & + .home-dancer-grid-distance { padding-inline-start: 10px; }
+}
 /* The final directory row clears the fixed dock on every phone width. */
 @media (max-width: 720px) {
   html body.dancr-button-system.dancer-directory-active:not(.venue-grid-embed) > .app main.stack > section.stack
