@@ -114,7 +114,7 @@ test("directory heading, dynamic total, and segmented filters are compact and ac
   );
 });
 
-test("mobile discovery uses the site inset and shared grid gap without changing profile gutters", () => {
+test("mobile discovery aligns the city selector, heading and grid without changing profile gutters", () => {
   assert.match(aesthetic, /--dancer-discovery-content-gutter: 6px/);
   const mobileGutters = [];
   postcss.parse(aesthetic).walkDecls("--dancer-discovery-content-gutter", declaration => {
@@ -380,15 +380,29 @@ test("live directory cards center the club pin under the dot and align all three
   assert.equal(value(distance, "padding-inline-start"), (parseFloat(value(dot, "width")) + gap) + "px");
 });
 
-test("the dancer discovery grid shares the wider gaps used by other media grids", () => {
+test("the mobile dancer grid uses equal 6px gaps without shrinking the three portrait columns", () => {
   const selector = "html body.dancr-button-system #results.home-dancer-grid.home-dancer-three-column";
   const grid = consistency.nodes.find((node) => node.type === "rule" && node.selector.startsWith(selector + ","));
   assert.ok(grid);
   assert.deepEqual(Object.fromEntries(grid.nodes.map((node) => [node.prop, node.value])), {
     gap: "var(--dancr-media-grid-gap, 6px)",
-  }, "only spacing changes, not the columns or card dimensions");
+  });
+  const home = "body.dancer-directory-active:not(.venue-grid-embed)";
+  const mobile = {};
+  postcss.parse(aesthetic).walkAtRules("media", media => {
+    if (media.params !== "(max-width: 720px)") return;
+    media.walkRules(home + " > .app > main.stack", rule => {
+      rule.walkDecls("--dancr-page-inset", d => { mobile.inset = d.value; });
+    });
+    media.walkRules(home + " #results.home-dancer-grid.home-dancer-three-column", rule => {
+      rule.walkDecls("--dancr-media-grid-gap", d => { mobile.gap = d.value; });
+    });
+  });
+  assert.deepEqual(mobile, { inset: "15px", gap: "6px" });
+  assert.equal(2 * parseFloat(mobile.inset) + 2 * parseFloat(mobile.gap), 2 * 16 + 2 * 5,
+    "two margins and two gaps leave the same space for portraits at any viewport width");
   assert.match(aesthetic, /--dancr-media-grid-gap: var\(--dancr-grid-gap, 5px\);/);
   consistency.walkDecls("--dancr-media-grid-gap", () => {
-    assert.fail("discovery must inherit the shared gap instead of overriding it");
+    assert.fail("the shared grid rules should consume the gap set by the theme");
   });
 });

@@ -8590,6 +8590,16 @@ body.dancer-directory-active > .app > main.stack {
  * content gutter. Descendants fill this boundary instead of adding their own
  * page-level padding or expanding into the viewport edges. */
 @media (max-width: 720px) {
+  /* Move one pixel from each outer edge to the two gaps between portraits.
+     The three cards keep their width, and rows use the same gap as columns. */
+  body.dancer-directory-active:not(.venue-grid-embed) > .app > main.stack {
+    --dancr-page-inset: 15px;
+  }
+
+  body.dancer-directory-active:not(.venue-grid-embed) #results.home-dancer-grid.home-dancer-three-column {
+    --dancr-media-grid-gap: 6px;
+  }
+
   body.dancer-directory-active > .app > main.stack {
     /* Match the mobile controls to the directory and keep the scrollbar clear. */
     --dancer-discovery-content-gutter: var(--dancr-page-inset, 16px);
