@@ -384,7 +384,12 @@ body.dancr-button-system main#dancer-dashboard.dashboard-shell.dashboard-shell-d
 /* Match the public directory: three columns, shared gaps and page gutters.
    Apply dimensions to the frames so empty, pending, and approved photos never resize. */
 body.dancr-button-system main#dancer-dashboard.dashboard-shell.dashboard-shell-dancer .dancer-profile-workspace[data-onboarding] {
-  --setup-main-photo-width: calc((min(100vw, var(--profile-shell-max-width, 1180px)) - 2 * (var(--dancer-discovery-content-gutter, 6px) - var(--dancr-portrait-outset, 2px)) - 2 * var(--dancr-media-grid-gap, 7px)) / 3);
+  --setup-photo-inset: var(--dancr-discovery-inset, calc(var(--dancer-discovery-content-gutter, 6px) - var(--dancr-portrait-outset, 2px)));
+  --setup-photo-column: calc((min(100vw, var(--profile-shell-max-width, 1180px)) - 2 * var(--setup-photo-inset) - 2 * var(--dancr-media-grid-gap, 7px)) / 3);
+  --setup-main-photo-width: var(--setup-photo-column);
+  @supports (width: round(down, 50%, 1px)) {
+    --setup-main-photo-width: round(down, var(--setup-photo-column), 1px);
+  }
 }
 body.dancr-button-system main#dancer-dashboard.dashboard-shell.dashboard-shell-dancer .dancer-profile-workspace[data-onboarding],
 body.dancr-button-system main#dancer-dashboard.dashboard-shell.dashboard-shell-dancer .dancer-profile-workspace[data-onboarding] .dancer-workspace-edit {

@@ -76,7 +76,7 @@ test("the mobile wordmark follows the discovery inset and the desktop wordmark f
   assert.equal(values("#brandHome .home-wordmark", desktop).width, "141px");
 });
 
-test("the unboxed Android menu lines end at the 14px gutter inside a 44px target", () => {
+test("the unboxed Android menu lines end at the shared inset inside a 44px target", () => {
   let android;
   consistency.walkRules("html.is-android body.dancr-button-system > .app > header:has(#guestMenuBtn:not([hidden]))",
     rule => { android = rule; });
@@ -88,7 +88,9 @@ test("the unboxed Android menu lines end at the 14px gutter inside a 44px target
   assert.match(liveShell, /viewBox="0 0 24 24"[^>]*><path d="M4 6h16M4 12h16M4 18h16"/);
   assert.equal(Number(target), 44);
   const lineWidth = (16 + Number(stroke)) * Number(size) / 24;
-  assert.equal(Math.round((Number(target) - lineWidth) / 2), 14);
+  const glyphInset = Math.round((Number(target) - lineWidth) / 2);
+  const icon = android.parent.nodes.find(rule => rule.selector?.endsWith("header #guestMenuBtn svg"));
+  assert.equal(icon.nodes.find(d => d.prop === "translate").value, `calc(${glyphInset}px - var(--dancr-discovery-inset)) 0`);
 });
 
 test("only the dimmed Android home logo restores violet, white and blended letter edges", async () => {
@@ -214,14 +216,14 @@ test("mobile discovery aligns the city selector, heading and grid without changi
   assert.doesNotMatch(liveShell, /#results\.home-dancer-grid\.home-dancer-three-column \{[\s\S]{0,350}?margin-inline: -/);
 });
 
-test("the public dancer grid and status buttons fill the same width as the city selector", () => {
+test("the public dancer grid uses the full Club grid tracks and spans them with both filters", () => {
   const home = "#results.home-dancer-grid.home-dancer-three-column";
   const tracks = consistency.nodes.find(rule => rule.selectors?.includes("html body.dancr-button-system " + home)
     && rule.nodes.some(d => d.prop === "grid-template-columns"));
   assert.equal(tracks.nodes.find(d => d.prop === "grid-template-columns").value, "repeat(3, var(--dancr-dancer-column-width))");
-  const directory = consistency.nodes.find(rule => rule.selector === "body.dancer-directory-active:not(.venue-grid-embed) " + home);
-  assert.equal(directory?.nodes.find(d => d.prop === "--dancr-dancer-column-width")?.value, "minmax(0, 1fr)",
-    "distribute fractional pixels across all three columns instead of leaving space at the sides");
+  assert.match(tracks.selector, /\.venue-dancer-grid:not\(\.venue-performance-cards\)/);
+  assert.equal(tracks.nodes.find(d => d.prop === "justify-content").value, "center");
+  consistency.walkDecls("--dancr-dancer-column-width", d => assert.equal(d.parent.selector, ":root"));
   assert.match(liveShell, /\.dancer-directory-filters,[^{]+\{\s*grid-column: 1 \/ -1;/);
   consistency.walkRules(/\.dancer-directory-filters$/, rule => {
     rule.walkDecls("width", decl => assert.equal(decl.value, "100%", "filters must stay within the grid"));
@@ -466,7 +468,7 @@ test("live directory cards center the club pin under the dot and align all three
   assert.equal(value(distance, "padding-inline-start"), (parseFloat(value(dot, "width")) + gap) + "px");
 });
 
-test("Dancers, TV and Clubs share 14px mobile margins and the dancer grid keeps 7px gaps", async () => {
+test("Dancers, TV, Clubs and the full club card follow the dock edges with 7px grid gaps", async () => {
   const selector = "html body.dancr-button-system #results.home-dancer-grid.home-dancer-three-column";
   const grid = consistency.nodes.find((node) => node.type === "rule" && node.selector.startsWith(selector + ","));
   assert.ok(grid);
@@ -480,14 +482,27 @@ test("Dancers, TV and Clubs share 14px mobile margins and the dancer grid keeps 
     if (media.params !== "(max-width: 720px)") return;
     media.walkRules(":root", rule => {
       rule.walkDecls("--dancr-discovery-inset", d => { mobile.inset = d.value; });
+      rule.walkDecls("--profile-frame-inset", d => { mobile.club = d.value; });
     });
     media.walkRules("body:not(.venue-grid-embed) > .app > main.stack:has(> section.stack > .discovery-section-head)", rule => {
       rule.walkDecls("--dancr-page-inset", d => { mobile.page = d.value; });
     });
   });
-  assert.deepEqual(mobile, { inset: "14px", page: "var(--dancr-discovery-inset)", gap: "7px" });
-  assert.equal(2 * parseFloat(mobile.inset) + 2 * parseFloat(mobile.gap), 2 * 16 + 2 * 5,
-    "two margins and two gaps leave the same space for portraits at any viewport width");
+  const [, sides, cap] = liveShell.match(/#discoveryTabs \{[^}]*width: min\(calc\(100% - (\d+)px\), (\d+)px\)/).map(Number);
+  assert.deepEqual(mobile, {
+    inset: `max(${sides / 2}px, (100vw - ${cap}px) / 2)`,
+    page: "var(--dancr-discovery-inset)", club: "var(--dancr-discovery-inset)", gap: "7px",
+  });
+  assert.match(liveShell, /#results\.venue-profile-overlay \{[^}]*max\(var\(--profile-frame-inset, 8px\)/);
+  assert.match(consistency.toString(), /round\(down, calc\(\(100% - 2 \* var\(--dancr-media-grid-gap, 7px\)\) \/ 3\), 1px\)/);
+  for (const width of [320, 360, 375, 390, 412, 430, 600, 716, 718, 720]) {
+    const dock = Math.min(width - sides, cap);
+    const gap = parseFloat(mobile.gap);
+    const tile = Math.floor((dock - 2 * gap) / 3);
+    const remainder = dock - 3 * tile - 2 * gap;
+    assert.ok(remainder / 2 <= 1, "centering whole-pixel tracks leaves at most one pixel per side");
+    if (width === 360) assert.deepEqual([dock, tile], [344, 110]);
+  }
   assert.match(aesthetic, /--dancr-media-grid-gap: var\(--dancr-grid-gap, 7px\);/);
   consistency.walkDecls("--dancr-media-grid-gap", () => {
     assert.fail("the shared grid rules should consume the gap set by the theme");

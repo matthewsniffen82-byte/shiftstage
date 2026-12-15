@@ -836,20 +836,24 @@ test("the homepage hero keeps its artwork geometry without a wash or lower-edge 
   );
 });
 
-test("the mobile homepage aligns the hero lettering with discovery without cropping the artwork", () => {
+test("the mobile homepage aligns the hero lettering with discovery without cropping the artwork", async () => {
   const mobile = aesthetic.match(/@media \(max-width: 720px\)[\s\S]*?body > \.app main\.stack > \.hero\.reference-hero \{([^}]+)\}/)[1];
-  assert.match(mobile, /width: auto !important;/);
-  const [, offset, scale] = mobile.match(/margin-inline: max\(0px, calc\(\(var\(--dancr-discovery-inset\) - ([\d.]+)%\) \/ ([\d.]+)\)\) !important;/);
-  const inset = parseFloat(aesthetic.match(/--dancr-discovery-inset: ([\d.]+)px/)[1]);
-  const sizes = "(max-width: 720px) min(100vw, calc((100vw - " + 2 * inset + "px) / " + scale + ")), 640px";
+  assert.match(mobile, /width: 100% !important;/);
+  assert.match(mobile, /margin-inline: 0 !important;/);
+  const sizes = "(max-width: 720px) 100vw, 640px";
   assert.equal(liveApp.match(/<link [^>]*dancr-hero[^>]*imagesizes="([^"]+)"/)[1], sizes);
   assert.equal(liveApp.match(/<img[^>]*class="hero-art"[^>]*\ssizes="([^"]+)"/)[1], sizes);
+  const styles = await readFile(new URL("../public/dancr-ui-consistency.v1.css", import.meta.url), "utf8");
+  assert.match(liveApp, /viewBox="0 0 800 447" preserveAspectRatio="none"/);
+  assert.match(styles, /left: var\(--dancr-discovery-inset, 2.72%\)/);
+  const [, offset, span] = styles.match(/--hero-extra-width: calc\(\(([\d.]+)% - var\(--dancr-discovery-inset\)\) \/ ([\d.]+)\)/).map(Number);
+  const [, anchor] = styles.match(/inset: 0 auto 0 calc\(-([\d.]+) \* var\(--hero-extra-width\)\)/).map(Number);
   for (const width of [320, 360, 375, 390, 412, 430, 480, 515, 720]) {
-    const margin = Math.max(0, (inset - width * offset / 100) / scale);
-    const artwork = width - 2 * margin;
-    assert.ok(artwork <= width && artwork > width - 24);
-    assert.ok(Math.abs(artwork - Math.min(width, (width - 2 * inset) / scale)) < 0.01);
-    if (margin > 0) assert.ok(Math.abs(margin + artwork * 0.0272 - 14) < 0.01);
+    const inset = Math.max(8, (width - 700) / 2);
+    const extra = (width * offset / 100 - inset) / span;
+    const position = fraction => (width + extra) * fraction - anchor * extra;
+    assert.ok(Math.abs(position(0.0272) - inset) < 0.01);
+    assert.ok(Math.abs(position((19 + 339) / 800) - width * 358 / 800) < 0.01);
   }
 });
 

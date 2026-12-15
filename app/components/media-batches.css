@@ -13,7 +13,8 @@ html:has(.admin-shell > .media-batch-review .media-batch-grid > article) {
 @media (max-width: 720px) {
   :is(#venue-dashboard #venue-approvals, .admin-shell.dashboard-shell-admin) {
     --approval-grid-width: calc(100cqi - 2 * var(--dancr-page-inset, 16px));
-    --approval-panel-inset: min(.5rem, 8px);
+    /* Keep the extra border inside the shared 8px mobile margin. */
+    --approval-panel-inset: min(.5rem, var(--dancr-page-inset, 8px) - 1px);
   }
 }
 @media (min-width: 900px) {

@@ -521,7 +521,7 @@ html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profil
   width: auto !important;
   max-width: none !important;
   gap: 0 !important;
-  margin: var(--dancr-content-gap) var(--dancr-page-inset, 16px) 0 !important;
+  margin: var(--dancr-content-gap) var(--profile-discovery-offset, var(--dancr-page-inset, 16px)) 0 !important;
   padding: 12px 0 !important;
   height: auto !important;
   min-height: 0 !important;

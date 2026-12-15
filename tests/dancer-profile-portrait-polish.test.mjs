@@ -43,10 +43,13 @@ test("mobile portraits, controls and both media tabs share the home dancer grid 
   const media = findRule(/> :is\(\.profile-modal-media, \.profile-media-section\)$/);
   assert.equal(value(media, "margin"), "var(--dancr-content-gap) var(--profile-discovery-offset, 0px) 0");
   assert.equal(value(media, "padding"), "0");
+  const metrics = findRule(/:is\(\.profile-activity-metrics, \.profile-header-metrics\)$/);
+  assert.match(value(metrics, "margin"), /var\(--profile-discovery-offset,/);
   const grid = layout.nodes.find(rule => rule.selector?.endsWith(":is(#modalGallery, .profile-media-grid)")
     && rule.nodes.some(node => node.prop === "grid-template-columns"));
   assert.equal(value(grid, "width"), "100%");
-  assert.equal(value(grid, "grid-template-columns"), "repeat(3, minmax(0, 1fr))");
+  assert.equal(value(grid, "grid-template-columns"), "repeat(3, var(--dancr-dancer-column-width, minmax(0, 1fr)))");
+  assert.equal(value(grid, "justify-content"), "center");
   assert.equal(value(grid, "gap"), "var(--dancr-media-grid-gap, 7px)");
 });
 
@@ -123,7 +126,7 @@ test("mobile portraits and live TV leave space for Spearmint Rhino beside Free E
 
   // At 360 CSS pixels the name uses about 119px. Allow for different button fonts.
   const px = key => parseFloat(value(root, "--dancr-profile-" + key));
-  const inset = parseFloat(read("public/dancr-aesthetic.v1.css").match(/--dancr-discovery-inset: ([\d.]+)px/)[1]);
+  const inset = parseFloat(read("public/dancr-aesthetic.v1.css").match(/--dancr-discovery-inset: max\(([\d.]+)px/)[1]);
   const pinGap = parseFloat(value(tokens, "--dancr-club-pin-gap"));
   const row = 360 - 2 * (inset + px("copy-inset")) - px("avatar-size") - px("icon-gap") - pinGap;
   for (const button of [101, 107, 112]) assert.ok(row - button >= 120);

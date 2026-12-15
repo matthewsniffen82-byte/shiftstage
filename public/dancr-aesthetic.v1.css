@@ -1737,11 +1737,9 @@ body.dancr-button-system #results.venue-profile-overlay :is(
   }
 
   body > .app main.stack > .hero.reference-hero {
-    /* The lettering starts 2.72% inside the artwork. Size the entire banner
-       around its central 94.56% so the copy meets the discovery inset and
-       the original period, pole and intro lights scale together. */
-    width: auto !important;
-    margin-inline: max(0px, calc((var(--dancr-discovery-inset) - 2.72%) / 0.9456)) !important;
+    /* Keep the original artwork edge to edge. Its text overlay owns the inset. */
+    width: 100% !important;
+    margin-inline: 0 !important;
   }
 
   /* The full-profile shell is the mobile scroll viewport. Keep its fixed outer
@@ -8591,16 +8589,14 @@ body.dancer-directory-active > .app > main.stack {
   gap: 8px !important;
 }
 
-/* City, summary, heading, segmented filters, and cards share one mobile
- * content gutter. Descendants fill this boundary instead of adding their own
- * page-level padding or expanding into the viewport edges. */
+/* The mobile dock and full club frame share 8px edges and a 700px maximum.
+ * Resolve the inset here, before a dancer profile adds its own inner frame. */
 @media (max-width: 720px) {
-  /* Full dancer profiles can open outside the discovery stack. */
   :root {
-    --dancr-discovery-inset: 14px;
+    --dancr-discovery-inset: max(8px, (100vw - 700px) / 2);
+    --profile-frame-inset: var(--dancr-discovery-inset);
   }
 
-  /* Each inset plus one dancer grid gap stays at 21px. */
   body:not(.venue-grid-embed) > .app > main.stack:has(> section.stack > .discovery-section-head) {
     --dancr-page-inset: var(--dancr-discovery-inset);
   }
@@ -8608,6 +8604,16 @@ body.dancer-directory-active > .app > main.stack {
   :is(.dashboard-shell-venue, .dashboard-shell-customer, .vip-dashboard-shell,
       .admin-shell.dashboard-shell-admin, .ir-shell:not(.ir-embedded)) {
     --dancr-page-inset: 14px;
+  }
+
+  /* Keep the wider dashboard gutter on pages without portrait grids. */
+  :is(.dashboard-shell, .vip-dashboard-shell, .admin-shell, .ir-shell:not(.ir-embedded)):has(
+    .venue-dancer-grid, .venue-media-dancer-grid, .venue-media-review-grid, .admin-media-dancer-grid,
+    .admin-media-review-grid, .media-batch-review, .customer-followed-dancer-grid, [data-venue-scroll-feed], .vip-dancers,
+    .vip-request-dancers, .ir-directory-grid, .ir-profile-photos, .dancer-pending-media-grid,
+    .dancer-profile-workspace[data-media-layout], .dancer-club-preview-grid, .internal-main-photo-options
+  ) {
+    --dancr-page-inset: var(--dancr-discovery-inset);
   }
 
   body.dancer-directory-active > .app > main.stack {

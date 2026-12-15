@@ -50,7 +50,8 @@
   }
   .dancer-pending-media-grid {
     display: grid !important;
-    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    grid-template-columns: repeat(3, var(--dancr-dancer-column-width, minmax(0, 1fr))) !important;
+    justify-content: center;
     align-items: start;
     gap: var(--dancr-media-grid-gap, 7px) !important;
     box-sizing: border-box;
