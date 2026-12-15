@@ -2117,6 +2117,10 @@ html body.dancr-button-system > .app > header #brandHome .home-wordmark {
 /* The mobile guest menu uses the same surface as Login / Join. */
 @media (max-width: 720px) {
   html body.dancr-button-system > .app > header #guestMenuBtn {
+    /* Mirror the wordmark's inset with the visible bars, keeping the
+       44px target centered on them. The bars sit 14px inside the button. */
+    position: relative;
+    inset-inline-start: calc(21px - 2.72vw);
     border: 1px solid rgba(255, 255, 255, 0.14) !important;
     border-radius: 999px !important;
     color: rgba(255, 255, 255, 0.9) !important;

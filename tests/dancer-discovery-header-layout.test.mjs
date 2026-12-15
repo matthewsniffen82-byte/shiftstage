@@ -73,6 +73,20 @@ test("the home wordmark follows the hero headline within the existing header hei
   assert.equal(mobileLogo["background-color"], "var(--dancr-color-brand-primary)");
   assert.equal(mobileLogo["border-radius"], "4px");
   assert.equal(values("#brandHome .home-wordmark", desktop).width, "141px");
+
+  const menu = values("#guestMenuBtn", mobile);
+  assert.equal(menu.position, "relative");
+  const shift = menu["inset-inline-start"].match(/^calc\(([\d.]+)px - ([\d.]+)vw\)$/);
+  assert.ok(shift, "the menu target follows the responsive wordmark");
+  for (const width of [320, 360, 390, 412, 430, 720]) {
+    const padding = 12 + 6; // Header and topbar
+    const logoInset = padding + (width - 2 * padding) * 0.0272 - 6;
+    const targetInset = padding - (Number(shift[1]) - Number(shift[2]) * width / 100);
+    // The 22px SVG has 16-unit strokes with round caps in a 24-unit viewBox.
+    const barsInset = targetInset + (44 - (16 + 1.8) * 22 / 24) / 2;
+    assert.ok(Math.abs(barsInset - logoInset) < 1, `balanced header at ${width}px`);
+    assert.ok(targetInset >= 5, `room for the focus outline at ${width}px`);
+  }
 });
 
 test("only the dimmed Android home logo restores violet, white and blended letter edges", async () => {
