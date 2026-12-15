@@ -104,7 +104,7 @@
       profilePhotoViewer.removeAttribute("data-public-visibility-hidden");
       profilePhotoViewer.dataset.profileMediaHeading = `${modalName.textContent.trim() || "Dancer"} · Photos`;
       renderProfilePhotoViewerSlides();
-      void loadPublicMediaLikes(items.map((item) => ({
+      if (document.body.dataset.internalProfileAudience !== "staff") void loadPublicMediaLikes(items.map((item) => ({
         mediaType: "photo",
         mediaId: String(item.id || ""),
         likeCount: item.likeCount

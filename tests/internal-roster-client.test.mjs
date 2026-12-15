@@ -1867,7 +1867,8 @@ test("club cards show the matching dancer's details while the authorized profile
   const app = harness(() => new Promise(() => {}), {
     component: "VenueProfileProvider", session: { accessToken: "staff", account: { role: "venue" } },
     props: { venueName: "Club", workingNow: [{ dancerId: "first" }],
-      affiliations: [{ dancerId: "first", status: "active", dancer: { city: "Las Vegas" } }] },
+      affiliations: [{ dancerId: "first", status: "active", canViewProfile: true,
+        dancer: { id: "first", city: "Las Vegas", avatarUrl: "https://example.invalid/crop.jpg" } }] },
   });
   t.after(() => app.unmount()); await app.mount();
   const dialog = () => find(app.render(), node => node.type?.name === "ClubProfileDialog").props;
@@ -1875,9 +1876,11 @@ test("club cards show the matching dancer's details while the authorized profile
   assert.equal(dialog().profile, null);
   assert.equal(dialog().loadingIdentity.venueName, "Club");
   assert.equal(dialog().loadingIdentity.city, "Las Vegas");
+  assert.equal(dialog().loadingIdentity.avatarUrl, "https://example.invalid/crop.jpg");
   assert.equal(dialog().loadingIdentity.workingNow, true);
   app.render().props.value.open({ id: "second", stageName: "Second", workingNow: false });
   assert.equal(dialog().loadingIdentity.city, undefined);
+  assert.equal(dialog().loadingIdentity.avatarUrl, undefined);
   assert.equal(dialog().loadingIdentity.workingNow, false);
 });
 

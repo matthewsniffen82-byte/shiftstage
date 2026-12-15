@@ -365,13 +365,12 @@
 
     // Staff and VIP video tiles need only an authorized poster. Keep the full files
     // off the gallery's connection until a clip is actually selected.
-    // Decode visible VIP tiles offscreen so the grid can paint them together.
-    // The normal image loader still handles unsupported decoders and errors.
-    async function decodeVipThumbnail(url) {
-      if (!url || !window.Image?.prototype?.decode) return;
+    // Decode offscreen before revealing the staff avatar or a row of VIP tiles.
+    async function decodeProfileThumbnail(url) {
+      if (!url || !window.Image?.prototype?.decode) return true;
       const image = new window.Image();
       image.src = url;
-      try { await image.decode(); } catch {}
+      try { await image.decode(); return true; } catch { return false; }
     }
 
     // Group the first three tiles without ever holding the profile or its
@@ -423,7 +422,7 @@
         while (current() && next < posters.length) {
           const video = posters[next++];
           const url = await internalProfileMediaUrl("video-poster", video.id, "", "", 0, "low");
-          if (firstRow.includes(video) && current()) await decodeVipThumbnail(url);
+          if (firstRow.includes(video) && current()) await decodeProfileThumbnail(url);
           if (!current()) return;
           video.posterUrl = url;
           internalProfileMediaIncomplete ||= !url;
@@ -606,6 +605,8 @@
       };
       let avatarPending = true;
       let primaryPending = Boolean(mainPhoto);
+      const staffProfile = !viewed.internalGuestProfile;
+      const staffAvatarPreview = staffProfile && !previous ? profileInitialPhotoUrl(source.initialAvatarUrl) : "";
       // A URL (including an authenticated blob) can arrive before it decodes.
       // Only retain a thumbnail still present in this authorized photo list.
       const avatarPreview = photos.find(photo => photo.id === mainPhoto?.id)?.imageUrl;
@@ -616,7 +617,8 @@
       const syncAvatar = () => {
         const avatar = document.getElementById("modalProfileAvatar");
         if (!avatar) return;
-        const url = viewed.avatarPhotoUrl || viewed.mainPhotoUrl;
+        // A faster card or main photo must not briefly replace the staff avatar.
+        const url = viewed.avatarPhotoUrl || (staffProfile && avatarPending ? staffAvatarPreview : viewed.mainPhotoUrl);
         const initials = avatar.querySelector("[data-dancer-avatar-border]");
         // A tap can beat the card's own lazy image. Reserve its space and
         // reveal initials only if both image requests finish without a photo.
@@ -629,7 +631,7 @@
         if (!url) return;
         avatar.classList.add("has-photo");
         const image = `url('${safeCssUrl(url)}')`;
-        const fallback = avatarPreview || viewed.mainPhotoUrl;
+        const fallback = staffProfile ? "" : avatarPreview || viewed.mainPhotoUrl;
         avatar.style.backgroundImage = fallback && fallback !== url
           ? `${image}, url('${safeCssUrl(fallback)}')` : image;
         avatar.style.setProperty("--custom-photo-position", avatarPhotoPosition(viewed.avatarPhotoFocalX, viewed.avatarPhotoFocalY));
@@ -637,9 +639,10 @@
       };
       const avatarReady = avatarRequest.then(async avatarPhotoUrl => {
         if (sequence !== internalProfileLoadSequence) return;
-        if (viewed.vipProfile && avatarPreview && avatarPhotoUrl) {
-          await decodeVipThumbnail(avatarPhotoUrl);
+        if (avatarPhotoUrl && avatarPhotoUrl !== viewed.avatarPhotoUrl && (staffProfile || (viewed.vipProfile && avatarPreview))) {
+          const decoded = await decodeProfileThumbnail(avatarPhotoUrl);
           if (sequence !== internalProfileLoadSequence) return;
+          if (staffProfile && !decoded) avatarPhotoUrl = "";
         }
         avatarPending = false;
         internalProfileMediaIncomplete ||= !avatarPhotoUrl;
@@ -679,7 +682,7 @@
           return;
         }
         if (!isPrimary && firstRow.includes(photo.id)) {
-          await decodeVipThumbnail(result.imageUrl);
+          await decodeProfileThumbnail(result.imageUrl);
           if (sequence !== internalProfileLoadSequence) return;
         }
         loadedPhotos.set(photo.id, result);

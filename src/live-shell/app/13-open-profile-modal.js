@@ -37,6 +37,7 @@
       const profile = findProfile(profileReference, { includePending: isPrivatePreview });
       if (!profile) return;
       const internal = profile.internalRoster === true;
+      const staffProfile = internal && !profile.internalGuestProfile;
       const lastDancer = profileModal.dataset.publicDancerId;
       profileModal.dataset.profileLayout = "portrait-details";
       profileModal.querySelector(":scope > .internal-profile-request-status")?.remove();
@@ -53,7 +54,7 @@
       }
       // Dashboard previews retain the club identity but use MyDancr's palette.
       // Only guest Internal profiles inherit the club theme, including media overlays.
-      profileModal.dataset.venueBrand = profile.dashboardProfile || (internal && !profile.internalGuestProfile) ? "" : profile.venueSlug || "";
+      profileModal.dataset.venueBrand = profile.dashboardProfile || staffProfile ? "" : profile.venueSlug || "";
       profileModal.dataset.analyticsDancerId = isPrivatePreview || internal ? "" : String(profile.id || "");
       profileModal.dataset.publicDancerId = isPrivatePreview || internal ? "" : String(profile.id || "");
       profileModal.removeAttribute("data-public-visibility-hidden");
@@ -76,7 +77,8 @@
       const basePhoto = portraitClass(profileIndex);
       const visiblePhotoUrls = uploadedProfilePhotoUrls(profile, isPrivatePreview);
       const basePhotoUrl = visiblePhotoUrls[0] || (isPrivatePreview ? customPhotoUrl(profile, 0) : "");
-      const avatarPhotoUrl = (internal ? profile.avatarPhotoUrl : publicAvatarPhotoUrl(profile)) || basePhotoUrl;
+      // Staff avatars have a separate authorized source and fallback in the bridge.
+      const avatarPhotoUrl = (internal ? profile.avatarPhotoUrl : publicAvatarPhotoUrl(profile)) || (staffProfile ? "" : basePhotoUrl);
       savedScrollY = window.scrollY;
 
       modalName.textContent = profile.name;
@@ -679,7 +681,7 @@
       overlay.dataset.profileMediaHeading = `${profileName || "Dancer"} · Videos`;
       overlay.setAttribute("aria-label", `${profileName || "Dancer"} MyDancr TV video`);
       renderProfileTvViewerSlides(overlay, overlay.profileTvVideos, profileName || "Dancer");
-      void loadPublicMediaLikes(overlay.profileTvVideos.map((videoItem) => ({
+      if (document.body.dataset.internalProfileAudience !== "staff") void loadPublicMediaLikes(overlay.profileTvVideos.map((videoItem) => ({
         mediaType: "video",
         mediaId: String(videoItem.id || ""),
         likeCount: videoItem.likeCount

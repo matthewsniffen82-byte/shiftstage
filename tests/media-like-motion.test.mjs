@@ -160,6 +160,22 @@ test("scrolling, switching cards and slow taps break a pair without pausing vide
 });
 
 for (const kind of ["photo", "video"]) {
+  test("club staff " + kind + " skips the like gesture and retains video playback", () => {
+    const f = discovery(), { card } = cardFeed();
+    const source = readFileSync("src/live-shell/app/11-post-verified-shift.js", "utf8");
+    f.context.document.body = { dataset: { internalProfileAudience: "staff" } };
+    vm.runInContext(source.match(/    function bindProfileMediaCardTap\([^]*?\n    \}/)[0], f.context);
+    const video = kind === "video";
+    const media = card(f.player, video);
+    let plays = 0;
+    f.context.bindProfileMediaCardTap(f.player, media, kind, { id: "item" }, video ? () => plays++ : undefined);
+    assert.equal(media.listeners.dblclick, undefined);
+    if (video) media.listeners.click();
+    else assert.equal(media.listeners.click, undefined);
+    assert.equal(plays, video ? 1 : 0);
+    assert.deepEqual(f.posts, []);
+  });
+
   test("discovery profile " + kind + " double taps replay the heart but save only once", async () => {
     const f = discovery(), { card, expire } = cardFeed();
     const source = readFileSync("src/live-shell/app/11-post-verified-shift.js", "utf8");

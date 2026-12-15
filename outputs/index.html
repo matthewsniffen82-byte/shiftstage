@@ -41754,6 +41754,13 @@ html.internal-profile-embed #discoveryTabs,
 html.internal-profile-embed .preview-banner,
 html.internal-profile-embed .mydancr-preview-banner { display: none !important; }
 html.internal-profile-embed:not(.internal-profile-ready) body { visibility: hidden; }
+/* Club staff review media in the same viewers as guests. Keep the playback,
+   fullscreen and reporting controls available on every slide. */
+html.internal-profile-embed body.dancr-button-system[data-internal-profile-audience="staff"]
+  :is(#profilePhotoViewer, #profileTvViewer).profile-media-card-feed
+  :is(.profile-photo-viewer-like, .profile-photo-viewer-share, .profile-tv-viewer-like, .profile-tv-viewer-share) {
+  display: none !important;
+}
 /* The VIP dialog already expands and fades the entire profile from the card.
    Keep identity, status, actions and metrics together throughout that motion. */
 html.internal-profile-embed body[data-internal-vip-profile] #profileBackdrop.show #profileModal[data-profile-layout="portrait-details"] {
@@ -44277,13 +44284,12 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
 
     // Staff and VIP video tiles need only an authorized poster. Keep the full files
     // off the gallery's connection until a clip is actually selected.
-    // Decode visible VIP tiles offscreen so the grid can paint them together.
-    // The normal image loader still handles unsupported decoders and errors.
-    async function decodeVipThumbnail(url) {
-      if (!url || !window.Image?.prototype?.decode) return;
+    // Decode offscreen before revealing the staff avatar or a row of VIP tiles.
+    async function decodeProfileThumbnail(url) {
+      if (!url || !window.Image?.prototype?.decode) return true;
       const image = new window.Image();
       image.src = url;
-      try { await image.decode(); } catch {}
+      try { await image.decode(); return true; } catch { return false; }
     }
 
     // Group the first three tiles without ever holding the profile or its
@@ -44335,7 +44341,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         while (current() && next < posters.length) {
           const video = posters[next++];
           const url = await internalProfileMediaUrl("video-poster", video.id, "", "", 0, "low");
-          if (firstRow.includes(video) && current()) await decodeVipThumbnail(url);
+          if (firstRow.includes(video) && current()) await decodeProfileThumbnail(url);
           if (!current()) return;
           video.posterUrl = url;
           internalProfileMediaIncomplete ||= !url;
@@ -44518,6 +44524,8 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       };
       let avatarPending = true;
       let primaryPending = Boolean(mainPhoto);
+      const staffProfile = !viewed.internalGuestProfile;
+      const staffAvatarPreview = staffProfile && !previous ? profileInitialPhotoUrl(source.initialAvatarUrl) : "";
       // A URL (including an authenticated blob) can arrive before it decodes.
       // Only retain a thumbnail still present in this authorized photo list.
       const avatarPreview = photos.find(photo => photo.id === mainPhoto?.id)?.imageUrl;
@@ -44528,7 +44536,8 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       const syncAvatar = () => {
         const avatar = document.getElementById("modalProfileAvatar");
         if (!avatar) return;
-        const url = viewed.avatarPhotoUrl || viewed.mainPhotoUrl;
+        // A faster card or main photo must not briefly replace the staff avatar.
+        const url = viewed.avatarPhotoUrl || (staffProfile && avatarPending ? staffAvatarPreview : viewed.mainPhotoUrl);
         const initials = avatar.querySelector("[data-dancer-avatar-border]");
         // A tap can beat the card's own lazy image. Reserve its space and
         // reveal initials only if both image requests finish without a photo.
@@ -44541,7 +44550,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         if (!url) return;
         avatar.classList.add("has-photo");
         const image = `url('${safeCssUrl(url)}')`;
-        const fallback = avatarPreview || viewed.mainPhotoUrl;
+        const fallback = staffProfile ? "" : avatarPreview || viewed.mainPhotoUrl;
         avatar.style.backgroundImage = fallback && fallback !== url
           ? `${image}, url('${safeCssUrl(fallback)}')` : image;
         avatar.style.setProperty("--custom-photo-position", avatarPhotoPosition(viewed.avatarPhotoFocalX, viewed.avatarPhotoFocalY));
@@ -44549,9 +44558,10 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       };
       const avatarReady = avatarRequest.then(async avatarPhotoUrl => {
         if (sequence !== internalProfileLoadSequence) return;
-        if (viewed.vipProfile && avatarPreview && avatarPhotoUrl) {
-          await decodeVipThumbnail(avatarPhotoUrl);
+        if (avatarPhotoUrl && avatarPhotoUrl !== viewed.avatarPhotoUrl && (staffProfile || (viewed.vipProfile && avatarPreview))) {
+          const decoded = await decodeProfileThumbnail(avatarPhotoUrl);
           if (sequence !== internalProfileLoadSequence) return;
+          if (staffProfile && !decoded) avatarPhotoUrl = "";
         }
         avatarPending = false;
         internalProfileMediaIncomplete ||= !avatarPhotoUrl;
@@ -44591,7 +44601,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
           return;
         }
         if (!isPrimary && firstRow.includes(photo.id)) {
-          await decodeVipThumbnail(result.imageUrl);
+          await decodeProfileThumbnail(result.imageUrl);
           if (sequence !== internalProfileLoadSequence) return;
         }
         loadedPhotos.set(photo.id, result);
@@ -56484,7 +56494,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
     function bindProfileMediaCardTap(slide, media, mediaType, item, playback) {
       const mediaId = String(item.id || "");
       const gesture = window.MyDancrActionFeedback?.profileMediaTap;
-      if (!mediaId || !gesture) {
+      if (!mediaId || !gesture || document.body?.dataset?.internalProfileAudience === "staff") {
         if (playback) media.addEventListener("click", playback);
         return;
       }
@@ -56754,7 +56764,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       profilePhotoViewer.removeAttribute("data-public-visibility-hidden");
       profilePhotoViewer.dataset.profileMediaHeading = `${modalName.textContent.trim() || "Dancer"} · Photos`;
       renderProfilePhotoViewerSlides();
-      void loadPublicMediaLikes(items.map((item) => ({
+      if (document.body.dataset.internalProfileAudience !== "staff") void loadPublicMediaLikes(items.map((item) => ({
         mediaType: "photo",
         mediaId: String(item.id || ""),
         likeCount: item.likeCount
@@ -57626,6 +57636,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       const profile = findProfile(profileReference, { includePending: isPrivatePreview });
       if (!profile) return;
       const internal = profile.internalRoster === true;
+      const staffProfile = internal && !profile.internalGuestProfile;
       const lastDancer = profileModal.dataset.publicDancerId;
       profileModal.dataset.profileLayout = "portrait-details";
       profileModal.querySelector(":scope > .internal-profile-request-status")?.remove();
@@ -57642,7 +57653,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       }
       // Dashboard previews retain the club identity but use MyDancr's palette.
       // Only guest Internal profiles inherit the club theme, including media overlays.
-      profileModal.dataset.venueBrand = profile.dashboardProfile || (internal && !profile.internalGuestProfile) ? "" : profile.venueSlug || "";
+      profileModal.dataset.venueBrand = profile.dashboardProfile || staffProfile ? "" : profile.venueSlug || "";
       profileModal.dataset.analyticsDancerId = isPrivatePreview || internal ? "" : String(profile.id || "");
       profileModal.dataset.publicDancerId = isPrivatePreview || internal ? "" : String(profile.id || "");
       profileModal.removeAttribute("data-public-visibility-hidden");
@@ -57665,7 +57676,8 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       const basePhoto = portraitClass(profileIndex);
       const visiblePhotoUrls = uploadedProfilePhotoUrls(profile, isPrivatePreview);
       const basePhotoUrl = visiblePhotoUrls[0] || (isPrivatePreview ? customPhotoUrl(profile, 0) : "");
-      const avatarPhotoUrl = (internal ? profile.avatarPhotoUrl : publicAvatarPhotoUrl(profile)) || basePhotoUrl;
+      // Staff avatars have a separate authorized source and fallback in the bridge.
+      const avatarPhotoUrl = (internal ? profile.avatarPhotoUrl : publicAvatarPhotoUrl(profile)) || (staffProfile ? "" : basePhotoUrl);
       savedScrollY = window.scrollY;
 
       modalName.textContent = profile.name;
@@ -58268,7 +58280,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       overlay.dataset.profileMediaHeading = `${profileName || "Dancer"} · Videos`;
       overlay.setAttribute("aria-label", `${profileName || "Dancer"} MyDancr TV video`);
       renderProfileTvViewerSlides(overlay, overlay.profileTvVideos, profileName || "Dancer");
-      void loadPublicMediaLikes(overlay.profileTvVideos.map((videoItem) => ({
+      if (document.body.dataset.internalProfileAudience !== "staff") void loadPublicMediaLikes(overlay.profileTvVideos.map((videoItem) => ({
         mediaType: "video",
         mediaId: String(videoItem.id || ""),
         likeCount: videoItem.likeCount

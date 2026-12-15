@@ -9,6 +9,13 @@ html.internal-profile-embed #discoveryTabs,
 html.internal-profile-embed .preview-banner,
 html.internal-profile-embed .mydancr-preview-banner { display: none !important; }
 html.internal-profile-embed:not(.internal-profile-ready) body { visibility: hidden; }
+/* Club staff review media in the same viewers as guests. Keep the playback,
+   fullscreen and reporting controls available on every slide. */
+html.internal-profile-embed body.dancr-button-system[data-internal-profile-audience="staff"]
+  :is(#profilePhotoViewer, #profileTvViewer).profile-media-card-feed
+  :is(.profile-photo-viewer-like, .profile-photo-viewer-share, .profile-tv-viewer-like, .profile-tv-viewer-share) {
+  display: none !important;
+}
 /* The VIP dialog already expands and fades the entire profile from the card.
    Keep identity, status, actions and metrics together throughout that motion. */
 html.internal-profile-embed body[data-internal-vip-profile] #profileBackdrop.show #profileModal[data-profile-layout="portrait-details"] {

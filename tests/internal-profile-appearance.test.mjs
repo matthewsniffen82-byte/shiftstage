@@ -9,6 +9,14 @@ import ts from 'typescript';
 const require = createRequire(import.meta.url);
 const embedCss = postcss.parse(readFileSync('src/live-shell/styles/internal-profile-embed.css', 'utf8'));
 
+test('only club staff lose the photo and video Like and Share controls', () => {
+  const rule = embedCss.nodes.find(node => node.selector?.includes('[data-internal-profile-audience="staff"]')
+    && node.selector.includes('.profile-photo-viewer-like'));
+  assert.ok(rule.selector.includes(':is(#profilePhotoViewer, #profileTvViewer)'));
+  assert.ok(rule.selector.endsWith(':is(.profile-photo-viewer-like, .profile-photo-viewer-share, .profile-tv-viewer-like, .profile-tv-viewer-share)'));
+  assert.ok(rule.nodes.some(node => node.prop === 'display' && node.value === 'none' && node.important));
+});
+
 test('Android Request uses the club accent and contrasting text even without a photo dimming signal', () => {
   const filters = new Map();
   embedCss.walkDecls('filter', decl => {
@@ -111,6 +119,14 @@ for (const audience of ['club preview', 'club dashboard', 'guest dashboard']) {
     assert.equal(pending.props['aria-label'], 'Bailey’s full profile');
     assert.equal(opening(pending).props['data-profile-layout'], 'portrait-details');
     assert.match(JSON.stringify(opening(pending)), /bailey\.jpg/);
+    if (audience === 'club dashboard') {
+      const person = opening(pending).props.children.find(node => node?.props?.className === 'profile-portrait-info')
+        .props.children.props.children[0];
+      const avatar = person.props.children[0];
+      assert.equal(avatar.props.className, 'profile-titlebar-avatar');
+      assert.equal(avatar.props.style.visibility, 'hidden');
+      assert.equal(avatar.props.children, undefined, 'never borrow the portrait to fill an unknown crop');
+    }
     assert.equal(viewer(pending).props.hidden, true, 'previous frame content is hidden');
     viewer(pending).props.onReady();
     const full = f.render(props);
@@ -145,6 +161,7 @@ for (const audience of ['customer dashboard', 'club dashboard', 'internal roster
     loadingIdentity: { id: 'one', stageName: 'Demo Aria', photoUrl: 'https://example.invalid/aria.jpg', sourceCard,
       venueName: 'Example Club', city: 'Las Vegas', workingNow: true, rosterStatus: 'Affiliated',
       performanceScore: { value: 80, period: '7d', early: true } } };
+  if (audience === 'club dashboard') props.loadingIdentity.avatarUrl = 'https://example.invalid/aria-crop.jpg';
   if (audience === 'customer dashboard') props.publicSlug = 'demo-aria';
   if (audience.startsWith('internal')) {
     props.token = 'guest-token';
@@ -159,6 +176,7 @@ for (const audience of ['customer dashboard', 'club dashboard', 'internal roster
   const nodes = pendingNodes(opening(pending));
   const avatars = nodes.filter(node => node.props.className === 'profile-titlebar-avatar has-photo');
   assert.equal(avatars.length, 1);
+  assert.equal(avatars[0].props.children.props.src, props.loadingIdentity.avatarUrl || portrait.props.src);
   assert.equal(nodes.find(node => node.props.className === 'profile-live-state').props.children[0], avatars[0]);
     const identity = nodes.find(node => node.props.className === 'profile-titlebar-identity');
     assert.ok(pendingNodes(identity).some(node => node.props.className === 'profile-titlebar-city'));

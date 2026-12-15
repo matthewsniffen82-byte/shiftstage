@@ -12,6 +12,7 @@ export type PerformanceScoreContext = { value: number | null; period: DancerScor
 export type InternalProfile = {
   summaryOnly?: boolean;
   initialPhotoUrl?: string; id: string; slug?: string; stage_name: string; city: string; venueName: string;
+  initialAvatarUrl?: string;
   internalAccent?: string | null;
   labelAccent?: string;
   venueSlug?: string;

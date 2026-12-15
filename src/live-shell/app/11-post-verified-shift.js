@@ -877,7 +877,7 @@
     function bindProfileMediaCardTap(slide, media, mediaType, item, playback) {
       const mediaId = String(item.id || "");
       const gesture = window.MyDancrActionFeedback?.profileMediaTap;
-      if (!mediaId || !gesture) {
+      if (!mediaId || !gesture || document.body?.dataset?.internalProfileAudience === "staff") {
         if (playback) media.addEventListener("click", playback);
         return;
       }

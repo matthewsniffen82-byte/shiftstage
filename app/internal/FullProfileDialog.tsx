@@ -10,7 +10,7 @@ import "../../public/dancer-profile-layout.css";
 import "../../public/dancer-profile-details.css";
 
 export type ProfileSelection = {
-  id: string; stageName: string; photoUrl?: string; sourceCard?: HTMLElement; sourceRect?: DOMRect;
+  id: string; stageName: string; photoUrl?: string; avatarUrl?: string; sourceCard?: HTMLElement; sourceRect?: DOMRect;
   city?: string | null; venueName?: string | null; workingNow?: boolean;
   vipSummary?: VipProfileSummary;
   tableRequest?: Profile["tableRequest"]; rosterStatus?: Profile["rosterStatus"]; performanceScore?: Profile["performanceScore"];
@@ -87,9 +87,11 @@ export function ClubProfileDialog({ prewarm = false, prefetchProfile, publicSlug
   }, [profileId, visible]);
 
   const dismiss = () => onClose(ready ? undefined : "pending");
-  const avatar = photo && <span className="profile-titlebar-avatar has-photo" data-working-now={working} aria-hidden="true">
-    <img src={photo} alt="" fetchPriority="high" loading="eager" referrerPolicy="no-referrer" />
-  </span>;
+  // Start the saved crop alongside the portrait. A club card can show a different photo.
+  const avatarUrl = staff ? card?.avatarUrl || selected?.initialAvatarUrl : photo;
+  const avatar = avatarUrl ? <span className="profile-titlebar-avatar has-photo" data-working-now={working} aria-hidden="true">
+    <img src={avatarUrl} alt="" fetchPriority="high" loading="eager" referrerPolicy="no-referrer" />
+  </span> : staff && <span className="profile-titlebar-avatar" aria-hidden="true" style={{ visibility: "hidden" }} />;
   return (
     <dialog className="ir-profile-dialog ir-full-profile-dialog" ref={profileDialog} onCancel={event => { event.preventDefault(); dismiss(); }} aria-label={profileId ? `${name}’s full profile` : "Dancer profile"} aria-busy={!!profileId && !ready}>
       {profileId && !ready && !vipVenueId && <div key={profileId} className="public-profile-shell profile-split-layout" data-profile-layout="portrait-details">

@@ -998,19 +998,51 @@ for (const staff of [true, false]) test(`${staff ? 'club staff' : 'internal gues
   f.context.document.getElementById = id => id === 'modalProfileAvatar' ? avatar : null;
   const photo = staff ? 'blob:https://example.invalid/card' : 'https://example.invalid/api/internal/photo/first?width=320';
   const event = f.event();
-  event.data.profile = { ...profile, initialPhotoUrl: photo };
+  const crop = 'https://example.invalid/crop.jpg';
+  event.data.profile = { ...profile, initialPhotoUrl: photo, initialAvatarUrl: crop };
   const opening = f.bridge.openInternalProfileMessage(event);
   assert.equal(f.messages.at(-1)[0].type, 'mydancr:internal-profile-shown');
   assert.equal(f.body.style.values['--profile-opening-photo'], `url('${photo}')`);
-  assert.equal(avatar.style.backgroundImage, `url('${photo}')`);
+  assert.equal(avatar.style.backgroundImage, `url('${staff ? crop : photo}')`);
   assert.equal(initials.textContent, '');
   await opening;
   assert.equal(f.opens.length, 1);
-  assert.equal(avatar.style.backgroundImage, `url('${f.bridge.profile().avatarPhotoUrl}'), url('${photo}')`);
+  const saved = `url('${f.bridge.profile().avatarPhotoUrl}')`;
+  assert.equal(avatar.style.backgroundImage, staff ? saved : `${saved}, url('${photo}')`);
   assert.equal(f.body.style.values['--profile-opening-photo'], `url('${photo}')`);
   f.bridge.closeInternalProfileFrame();
   assert.equal(avatar.style.backgroundImage, '');
   assert.equal(f.body.style.values['--profile-opening-photo'], undefined);
+});
+
+for (const result of ['ready', 'failed', 'closed']) test('staff avatar stays independent of the main photo during decode: ' + result, async () => {
+  let release;
+  const gate = new Promise(resolve => { release = resolve; });
+  const f = fixture({ staff: true });
+  const avatar = { classList: { add() {} }, style: { setProperty() {} }, querySelector() {} };
+  f.context.document.getElementById = name => name === 'modalProfileAvatar' ? avatar : null;
+  // Hold the crop after its download. The main photo is free to paint first.
+  f.context.window.Image = class {
+    async decode() {
+      await gate;
+      if (result === 'failed') throw new Error('Invalid image');
+    }
+  };
+  const opening = f.bridge.openInternalProfileMessage(f.event());
+  try {
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(f.bridge.profile().mainPhotoUrl, 'blob:protected-media');
+    assert.equal(avatar.style.visibility, 'hidden');
+    assert.equal(avatar.style.backgroundImage, undefined);
+    if (result === 'closed') f.bridge.closeInternalProfileFrame();
+  } finally { release(); await opening; }
+  assert.equal(avatar.style.visibility, '');
+  if (result === 'closed') assert.equal(avatar.style.backgroundImage, '');
+  else {
+    assert.equal(f.bridge.profile().avatarPhotoUrl, result === 'failed' ? '' : 'blob:protected-media');
+    assert.equal(avatar.style.backgroundImage, "url('blob:protected-media')");
+    f.bridge.closeInternalProfileFrame();
+  }
 });
 
 test('a withdrawn photo and replaced avatar cannot linger under a new avatar on roster refresh', async () => {
@@ -1290,6 +1322,7 @@ for (const delayed of ['avatar', 'main', 'gallery']) test(`a slow ${delayed} loa
     await new Promise(resolve => setImmediate(resolve));
     assert.equal(f.opens.length, 1);
     if (delayed !== 'avatar') assert.equal(avatar.style.backgroundImage, "url('blob:protected-media')");
+    else assert.equal(avatar.style.visibility, 'hidden', 'the faster portrait cannot fill the avatar');
     if (delayed !== 'main') assert.equal(paintedMain, 'blob:protected-media');
     if (delayed !== 'gallery') assert.ok(f.bridge.profile().submittedPhotos.some(photo => photo.id === id(3)));
     assert.equal(f.fetches.some(item => item.url.startsWith('/api/internal/video/')), false, 'video downloads cannot compete with pending images');

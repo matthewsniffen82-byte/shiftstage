@@ -779,8 +779,10 @@ export function VenueProfileProvider({ children, venueName, affiliations, workin
   // Results, requests and roster cards all share the dashboard's existing snapshot.
   // This is display data only. The viewer still requires its own authorized read.
   const affiliation = selection && affiliations?.find(item => item.dancerId === selection.id && item.status === "active");
+  const avatarUrl = affiliation?.canViewProfile && affiliation.dancer?.id === selection?.id
+    ? affiliation.dancer?.avatarUrl || undefined : undefined;
   const identity = selection && {
-    ...selection, venueName: selection.venueName || venueName,
+    ...selection, avatarUrl, venueName: selection.venueName || venueName,
     city: selection.city || affiliation?.dancer?.city,
     workingNow: selection.workingNow ?? (workingNow?.some(shift => shift.dancerId === selection.id)
       ? true : affiliation?.workingUntil ? Date.parse(affiliation.workingUntil) > Date.now() : undefined),
@@ -788,7 +790,7 @@ export function VenueProfileProvider({ children, venueName, affiliations, workin
   return <VenueProfileContext.Provider value={actions}>
     {children}
     {error ? <p role="status" className="ir-notice">{error}</p> : null}
-    <ClubProfileDialog prewarm profile={profile ? { ...profile, tableRequest: selection?.tableRequest, rosterStatus: selection?.rosterStatus, performanceScore: selection?.performanceScore } : null} profileId={selection?.id || ""} loadingIdentity={identity} onError={fail} onClose={close} />
+    <ClubProfileDialog prewarm profile={profile ? { ...profile, initialAvatarUrl: avatarUrl, tableRequest: selection?.tableRequest, rosterStatus: selection?.rosterStatus, performanceScore: selection?.performanceScore } : null} profileId={selection?.id || ""} loadingIdentity={identity} onError={fail} onClose={close} />
   </VenueProfileContext.Provider>;
 }
 
