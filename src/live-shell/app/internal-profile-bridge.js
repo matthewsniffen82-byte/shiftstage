@@ -7,6 +7,7 @@
     let internalProfileMediaIncomplete = false;
     let internalProfileLoadSequence = 0;
     let internalProfileTargetId = "";
+    let dashboardCardId = "";
     let internalProfileToken = "";
     let internalVipVenueId = "";
     let internalProfileMediaController = new AbortController();
@@ -208,16 +209,60 @@
       return { followerCount, profileViewsToday, metricsUnavailable: false };
     }
 
-    function setVipCardPending(pending, summary) {
+    function setProfileCardPending(pending, summary) {
       // Only the card and local queue are available before the scoped read.
       // Keep Back available and prevent opening unverified media or actions.
       document.querySelectorAll("#modalImage, #modalGallery, #profileModal .profile-modal-media-tabs, #profileModal .profile-options, #profileModal [data-open-venue]")
         .forEach(node => { node.inert = pending; });
+      // A link without a thumbnail says nothing about approved photos.
+      const empty = document.querySelector("#profileModal .profile-featured-empty");
+      if (empty) empty.style.visibility = pending ? "hidden" : "";
       if (pending) {
         modalMediaEmpty.hidden = true;
         if (summary && [summary.photoCount, summary.videoCount].every(value => Number.isSafeInteger(value) && value >= 0)) {
           syncProfileMediaTabCounts(summary.photoCount, summary.videoCount);
         } else modalMediaPhotoCount.hidden = modalMediaTvCount.hidden = true;
+      }
+    }
+
+    // Draw only the fields the dashboard already displayed. The card is never
+    // registered as a profile, so it cannot authorize actions, analytics or media.
+    function openDashboardCard(profileId, card, photoUrl, isPublic) {
+      if (internalProfileFrameId !== "viewer" || !card || internalRosterProfile || dashboardCardId
+        || internalProfileTargetId !== profileId || internalProfileToken || internalVipVenueId) return;
+      const name = typeof card.stageName === "string" && card.stageName.trim();
+      if (!name) return;
+      dashboardCardId = profileId;
+      const photo = profileInitialPhotoUrl(photoUrl);
+      const avatar = isPublic ? photo : profileInitialPhotoUrl(card.avatarUrl) || photo;
+      const pending = {
+        id: profileId, name, city: selectedCity(), venue: typeof card.venueName === "string" ? card.venueName : "",
+        internalRoster: true, dashboardCardPending: true, publicCardPending: isPublic,
+        hidden: true, isPublic: false, metricsUnavailable: true, scheduled: card.workingNow === true,
+        mainPhotoUrl: photo, avatarPhotoUrl: avatar, galleryPhotoUrls: photo ? [photo] : [],
+        ...(!isPublic && { tableRequest: card.tableRequest, rosterStatus: card.rosterStatus, performanceScore: card.performanceScore }),
+      };
+      document.body.dataset.internalProfileAudience = isPublic ? "public" : "staff";
+      if (photo) document.body.style.setProperty("--profile-opening-photo", `url('${safeCssUrl(photo)}')`);
+      openProfileModal(profileId, { dashboardCard: pending });
+      prepareOpeningCard(card, avatar);
+      if (avatar && !isPublic && /^\d+(?:\.\d+)?% \d+(?:\.\d+)?%$/.test(card.avatarPosition || "")) {
+        modalProfileAvatar.style.setProperty("--custom-photo-position", card.avatarPosition);
+      }
+      window.parent.postMessage({ type: "mydancr:dashboard-profile-card", profileId }, window.location.origin);
+    }
+
+    function displayDashboardProfile(profileId) {
+      const fillCard = dashboardCardId === profileId;
+      if (fillCard) {
+        modalCity.style.visibility = "";
+        modalProfileAvatar.style.visibility = "";
+        if (!internalRosterProfile.mainPhotoUrl) document.body.style.removeProperty("--profile-opening-photo");
+      }
+      openProfileModal(profileId, { fillCard });
+      if (fillCard) {
+        dashboardCardId = "";
+        setProfileCardPending(false);
       }
     }
 
@@ -240,13 +285,18 @@
       document.body.dataset.internalProfileAudience = "guest";
       if (photo) document.body.style.setProperty("--profile-opening-photo", `url('${safeCssUrl(photo)}')`);
       openProfileModal(profileId);
-      setVipCardPending(true, card.summary);
+      prepareOpeningCard(card, photo);
+      window.parent.postMessage({ type: "mydancr:vip-profile-card", profileId, vipVenueId: venueId }, window.location.origin);
+    }
+
+    function prepareOpeningCard(card, photo) {
+      setProfileCardPending(true, card.summary);
       // Show the authorized roster's city with the name. A request without
       // roster details must never flash the viewer's default city.
       const city = typeof card.city === "string" && card.city.trim();
       if (city) modalCity.textContent = city;
       modalCity.style.visibility = city ? "" : "hidden";
-      if (!photo) modalProfileAvatar.style.visibility = "hidden";
+      modalProfileAvatar.style.visibility = photo ? "" : "hidden";
       if (typeof card.workingNow !== "boolean") {
         const shift = document.querySelector("#profileModal .profile-shift-card");
         if (shift) shift.style.visibility = "hidden";
@@ -254,13 +304,12 @@
         if (photo) modalProfileAvatar.style.visibility = "visible";
       }
       document.documentElement.classList.add("internal-profile-ready");
-      window.parent.postMessage({ type: "mydancr:vip-profile-card", profileId, vipVenueId: venueId }, window.location.origin);
     }
 
     // Customer cards use the same warm viewer, but only the public profile API
     // can supply their content. They never enter the staff media path.
-    async function openPublicProfileMessage(event) {
-      if (internalProfileFrameId !== "viewer" || event.origin !== window.location.origin || event.source !== window.parent
+    async function openPublicProfileMessage(event, signal) {
+      if (signal?.aborted || internalProfileFrameId !== "viewer" || event.origin !== window.location.origin || event.source !== window.parent
         || event.data?.type !== "mydancr:public-profile-open"
         || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(event.data.profileId || "")
         || (!event.data.vipVenueId && (typeof event.data.slug !== "string" || !event.data.slug || event.data.slug.length > 200))) return;
@@ -303,7 +352,7 @@
         syncVipProfileRequestUi();
         return;
       }
-      if (internalProfileTargetId) closeInternalProfileFrame(false);
+      if (internalProfileTargetId && dashboardCardId !== profileId) closeInternalProfileFrame(false);
       internalProfileTargetId = profileId;
       internalProfileRevision = revision;
       internalVipVenueId = vipVenueId || "";
@@ -318,7 +367,8 @@
       const controller = internalProfileMediaController;
       const timeout = window.setTimeout(() => controller.abort(), 15000);
       try {
-        const payload = await (press?.request || readPublicProfile(slug, controller.signal));
+        const read = press?.request || readPublicProfile(slug, controller.signal);
+        const payload = await read;
         if (sequence !== internalProfileLoadSequence) return;
         const source = payload?.profile;
         if (controller.signal.aborted || !payload?.ok || source?.id !== profileId || source.verified !== true) throw new Error("Profile unavailable.");
@@ -351,7 +401,7 @@
         document.body.style.removeProperty("--internal-profile-on-accent");
         document.body.style.removeProperty("--internal-request-ink");
         setInternalProfilePaint();
-        openProfileModal(profileId);
+        displayDashboardProfile(profileId);
         // The public image can still be decoding when the dashboard hands off
         // the animation. Keep the card beneath it, just like the staff viewer.
         const cardPhoto = profileInitialPhotoUrl(event.data.initialPhotoUrl);
@@ -445,8 +495,8 @@
       await Promise.all([loadPoster(), loadPoster()]);
     }
 
-    async function openInternalProfileMessage(event) {
-      if (!internalProfileFrameId || event.origin !== window.location.origin || event.source !== window.parent
+    async function openInternalProfileMessage(event, signal) {
+      if (signal?.aborted || !internalProfileFrameId || event.origin !== window.location.origin || event.source !== window.parent
         || event.data?.type !== "mydancr:internal-profile-open"
         || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(event.data?.profile?.id || "")
         || (internalProfileFrameId !== "viewer" && event.data.profile.id !== internalProfileFrameId)) return;
@@ -768,7 +818,7 @@
       }
       citySelect.value = city;
       if (!previous) {
-        openProfileModal(source.id);
+        displayDashboardProfile(source.id);
         if (viewed.mainPhotoUrl) {
           // Keep the authorized card visible under the full photo until it decodes.
           document.body.style.setProperty("--profile-opening-photo", `url('${safeCssUrl(viewed.mainPhotoUrl)}')`);
@@ -784,7 +834,7 @@
             const first = modalGallery.querySelector('[data-profile-photo-index="0"]');
             if (first?.dataset.photoUrl === avatarPreview) first.dataset.stableMediaKey = `photo:${mainPhoto.id}`;
           }
-          setVipCardPending(false);
+          setProfileCardPending(false);
           recordProfileOpen(viewed, city);
           if (!working) void refreshOpenProfileWorkingAlert();
         }
@@ -1004,7 +1054,8 @@
       if (!internalProfileFrameId) return;
       const profileId = internalProfileTargetId;
       internalProfileLoadSequence += 1;
-      if (internalRosterProfile?.vipCardPending) setVipCardPending(false);
+      if (dashboardCardId || internalRosterProfile?.vipCardPending) setProfileCardPending(false);
+      dashboardCardId = "";
       internalRosterProfile = null;
       internalTableRequest = null;
       internalVipRequest = null;
@@ -1124,7 +1175,19 @@
         }
         const targetId = event.data?.profileId || event.data?.profile?.id;
         if (targetId && targetId !== internalProfileTargetId) syncInternalProfileCardSize();
-        const opening = event.data?.type === "mydancr:public-profile-open" ? openPublicProfileMessage(event) : openInternalProfileMessage(event);
+        // Paint the tapped card even if the scoped profile reader is still downloading.
+        const publicOpen = event.data?.type === "mydancr:public-profile-open";
+        const staffCard = event.data?.type === "mydancr:dashboard-profile-card";
+        if (staffCard || (publicOpen && !event.data.vipVenueId && event.data.dashboardCard)) {
+          if (internalProfileFrameId !== "viewer" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(targetId || "")) return;
+          if (internalProfileTargetId && internalProfileTargetId !== targetId) closeInternalProfileFrame(false);
+          internalProfileTargetId = targetId;
+          openDashboardCard(targetId, staffCard ? event.data.card : event.data.dashboardCard, event.data.initialPhotoUrl, publicOpen);
+          if (staffCard) return;
+        }
+        // Clearing the frame must also invalidate a read queued behind the feature script.
+        const signal = internalProfileMediaController.signal;
+        const opening = publicOpen ? openPublicProfileMessage(event, signal) : openInternalProfileMessage(event, signal);
         void opening.catch(() => {
           const profileId = event.data?.profileId || event.data?.profile?.id;
           if (profileId !== internalProfileTargetId) return;

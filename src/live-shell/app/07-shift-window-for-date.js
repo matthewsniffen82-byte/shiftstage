@@ -109,9 +109,8 @@
     }
 
     function isWorkingTonight(profile, city = selectedCity()) {
-      // The opening VIP card only has the roster's working_now flag. The
-      // authorized profile supplies the actual shift timestamps in its place.
-      if (profile?.internalRoster && profile.vipCardPending) return profile.scheduled === true;
+      // Opening cards have only a display flag until the profile supplies shift timestamps.
+      if (profile?.internalRoster && (profile.vipCardPending || profile.dashboardCardPending)) return profile.scheduled === true;
       if (profile?.workingStatus === "ended" || profile?.endedAt || profile?.checkedOutAt) return false;
       return isShiftLocationVerificationCurrent(profile);
     }

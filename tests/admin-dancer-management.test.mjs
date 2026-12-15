@@ -130,5 +130,9 @@ test("the dancer directory serializes profile loads and destructive actions", ()
   assert.match(directory, /method: "PATCH",\s+signal: request\.controller\.signal/);
   assert.match(directory, /method: "DELETE",\s+signal: action\.controller\.signal/);
   assert.match(directory, /actionAbortRef\.current\?\.abort\(\)/);
-  assert.match(directory, /if \(controlsBusy\) return;/);
+  // Dismissal can cancel a pending read, never a review or a mutation.
+  assert.ok(directory.includes('const loadingProfile = actionBusyKey === `profile:${selectedId}`'));
+  assert.match(directory, /const dismissalBlocked = reviewBusy \|\| Boolean\(actionBusyKey && !loadingProfile\)/);
+  assert.match(directory, /function closeProfile\(\) \{\s+if \(dismissalBlocked\) return;\s+if \(loadingProfile\) \{\s+actionSequenceRef\.current \+= 1;\s+actionAbortRef\.current\?\.abort\(\);\s+actionInFlightRef\.current = false;/);
+  assert.match(directory, /aria-label="Close full profile"\s+disabled=\{dismissalBlocked\}/);
 });

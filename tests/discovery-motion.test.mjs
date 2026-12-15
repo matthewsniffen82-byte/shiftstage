@@ -131,7 +131,7 @@ test("opening a scrolled grid row expands from the tapped position before scroll
         card.getBoundingClientRect = element(130, top + 1600, 120, 220).getBoundingClientRect;
       },
     });
-    vm.runInContext(source.slice(start, end), context);
+    vm.runInContext(`(() => {${source.slice(start, end)}})()`, context);
     assert.equal(locked, true);
     assert.equal(backdrop.animations.length, 1, `missing expansion at y=${top}`);
     assert.deepEqual(backdrop.animations[0].frames, expected.frames);

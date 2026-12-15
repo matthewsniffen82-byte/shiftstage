@@ -106,10 +106,56 @@ function fixture({ external = true, staff = false, mediaFailure = false, generic
     closeProfileModal: () => context.bridge.closeInternalProfileFrame(),
     citySelect: { value: 'Las Vegas', options: [{ value: 'Las Vegas' }], append(option) { this.options.push(option); } }, openProfileModal: value => opens.push(value), showToast() {}, escapeHtml: value => String(value).replaceAll('<','&lt;').replaceAll('>','&gt;'),
   };
-  vm.runInNewContext(source + '\nthis.bridge={requestVipProfile,profileInitialPhotoUrl,openPublicProfileMessage,openInternalProfileMessage,closeInternalProfileFrame,startInternalProfileAuth,internalProfileMatches,sendInternalTableRequest,internalProfileRequestActionsMarkup,sendVipProfileRequest,vipProfileRequestActionsMarkup,profile:()=>internalRosterProfile};', context);
+  vm.runInNewContext(source + '\nthis.bridge={initializeInternalProfileFrame,requestVipProfile,profileInitialPhotoUrl,openPublicProfileMessage,openInternalProfileMessage,closeInternalProfileFrame,startInternalProfileAuth,internalProfileMatches,sendInternalTableRequest,internalProfileRequestActionsMarkup,sendVipProfileRequest,vipProfileRequestActionsMarkup,profile:()=>internalRosterProfile};', context);
   const event = (overrides = {}) => ({ origin: 'https://example.invalid', source: parent, data: { type: 'mydancr:internal-profile-open', profile, token: staff ? '' : id(9), request: staff ? undefined : { tableLabel: 'Table 1', busy: false, message: '' } }, ...overrides });
   return { context, body: context.document.body, bridge: context.bridge, event, opens, messages, fetches, market, publicProfile, recover: () => { mediaFailure = false; } };
 }
+
+for (const staff of [false, true]) test(`${staff ? 'club' : 'public'} cards stay display-only until the scoped read fills the same modal`, async () => {
+  let receive, release;
+  const gate = new Promise(resolve => { release = resolve; });
+  const f = fixture({ generic: true, staff, mediaGate: () => gate,
+    publicPayload: { ok: true, profile: { id: profile.id, slug: profile.slug, stageName: 'Confirmed', verified: true, city: 'Las Vegas' } } });
+  const paints = [], controls = {}, empty = { style: {} };
+  Object.assign(f.context, {
+    loadShellStyles: async () => {}, canWarmAdjacentVideo: () => false,
+    modalMediaEmpty: {}, modalCity: { style: {} }, modalProfileAvatar: { style: { setProperty() {} } },
+    openProfileModal: (id, options) => paints.push({ id, options }),
+  });
+  f.context.document.addEventListener = () => {};
+  f.context.document.querySelectorAll = selector => selector.includes('#modalImage') ? [controls] : [];
+  f.context.document.querySelector = selector => selector.includes('profile-featured-empty') ? empty : null;
+  f.context.window.addEventListener = (type, handler) => { if (type === 'message') receive = handler; };
+  f.bridge.initializeInternalProfileFrame();
+  const card = { stageName: 'Aria', venueName: 'Club', city: 'Las Vegas', workingNow: true,
+    rosterStatus: 'Affiliated', avatarPosition: '32% 17%', avatarUrl: 'https://example.invalid/avatar' };
+  const data = { profileId: profile.id, initialPhotoUrl: 'https://example.invalid/card',
+    ...(staff ? { type: 'mydancr:dashboard-profile-card', card }
+      : { type: 'mydancr:public-profile-open', slug: profile.slug, dashboardCard: card }) };
+  receive(f.event({ data, source: {} }));
+  receive(f.event({ data, origin: 'https://foreign.invalid' }));
+  assert.equal(paints.length, 0);
+  receive(f.event({ data }));
+  assert.equal(paints.length, 1);
+  const pending = paints[0].options.dashboardCard;
+  assert.equal(pending.name, 'Aria');
+  assert.equal(pending.mainPhotoUrl, data.initialPhotoUrl);
+  assert.equal(pending.avatarPhotoUrl, staff ? card.avatarUrl : data.initialPhotoUrl);
+  assert.equal(pending.rosterStatus, staff ? 'Affiliated' : undefined);
+  assert.equal(controls.inert, true);
+  assert.equal(empty.style.visibility, 'hidden');
+  assert.equal(f.bridge.profile(), null);
+  assert.equal(f.messages.at(-1)[0].type, 'mydancr:dashboard-profile-card');
+  if (staff) receive(f.event());
+  release();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(f.bridge.profile()?.id, profile.id);
+  assert.equal(controls.inert, false);
+  assert.equal(empty.style.visibility, '');
+  assert.equal(paints.length, 2);
+  assert.equal(paints[1].options.fillCard, true);
+  assert.equal(f.messages.at(-1)[0].type, 'mydancr:internal-profile-shown');
+});
 
 for (const focal of [null, [22, 8]]) test(`the profile circle uses ${focal ? 'saved avatar framing' : 'the centered default'} without reopening`, async () => {
   const f = fixture();

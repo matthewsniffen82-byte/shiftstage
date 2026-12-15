@@ -2523,12 +2523,16 @@ function useAdminProfileMotion() {
   const origin = useRef<HTMLElement | null>(null);
   const overlay = useRef<HTMLDivElement | null>(null);
   const animation = useRef<Animation | undefined>(undefined);
+  function profileBounds(trigger: HTMLElement) {
+    const portrait = trigger.closest(".dancer-directory-row")?.querySelector(".dancer-roster-avatar");
+    return (portrait || trigger).getBoundingClientRect();
+  }
   const attach = useCallback((node: HTMLDivElement | null) => {
     animation.current?.cancel();
     animation.current = undefined;
     overlay.current = node;
     if (node && origin.current?.isConnected) {
-      animation.current = profileActionFeedback.profileTransition(node, origin.current.getBoundingClientRect());
+      animation.current = profileActionFeedback.profileTransition(node, profileBounds(origin.current));
     }
   }, []);
   function dismiss(close: () => void) {
@@ -2536,7 +2540,7 @@ function useAdminProfileMotion() {
     if (node?.inert) return;
     if (!node || !origin.current?.isConnected) return close();
     animation.current?.cancel();
-    const exit = profileActionFeedback.profileTransition(node, origin.current.getBoundingClientRect(), true);
+    const exit = profileActionFeedback.profileTransition(node, profileBounds(origin.current), true);
     if (!exit) return close();
     node.inert = true;
     animation.current = exit;
@@ -4618,8 +4622,16 @@ function DancerDirectory({
     }
   }
 
+  const loadingProfile = actionBusyKey === `profile:${selectedId}`;
+  const dismissalBlocked = reviewBusy || Boolean(actionBusyKey && !loadingProfile);
   function closeProfile() {
-    if (controlsBusy) return;
+    if (dismissalBlocked) return;
+    if (loadingProfile) {
+      actionSequenceRef.current += 1;
+      actionAbortRef.current?.abort();
+      actionInFlightRef.current = false;
+      setActionBusyKey("");
+    }
     onProfileClose?.();
     setSelectedId("");
     setProfile(null);
@@ -4668,6 +4680,8 @@ function DancerDirectory({
     }
   }
 
+  const selectedCard = selectedId ? roster?.items.find(item => item.id === selectedId) : null;
+  const profileName = asText(profile?.stageName || profile?.stage_name) || selectedCard?.stageName;
   return (
     <div className="dancer-management">
       <div className="admin-roster-shortcuts">
@@ -4724,18 +4738,21 @@ function DancerDirectory({
       </div>
       {roster && roster.totalPages > 1 ? <nav className="dancer-roster-pagination" aria-label="Dancer roster pages"><button type="button" className="secondary-action" disabled={page <= 1} onClick={() => setPage((value) => Math.max(1, value - 1))}>Previous</button><span>Page {roster.page} of {roster.totalPages}</span><button type="button" className="secondary-action" disabled={page >= roster.totalPages} onClick={() => setPage((value) => Math.min(roster.totalPages, value + 1))}>Next</button></nav> : null}
       {selectedId ? (
-        <div ref={motion.attach} className="admin-preview-overlay" role="dialog" aria-modal="true" aria-label="Full dancer profile" onClick={() => { if (!controlsBusy) motion.dismiss(closeProfile); }}>
+        <div ref={motion.attach} className="admin-preview-overlay" role="dialog" aria-modal="true" aria-label="Full dancer profile" onClick={() => { if (!dismissalBlocked) motion.dismiss(closeProfile); }}>
           <div className="admin-preview-modal admin-profile-modal" onClick={(event) => event.stopPropagation()}>
             <button
               className="admin-preview-close"
               type="button"
               onClick={() => motion.dismiss(closeProfile)}
               data-close-control="" aria-label="Close full profile"
-              disabled={controlsBusy}
+              disabled={dismissalBlocked}
             >
               <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 6 12 12M18 6 6 18" /></svg>
             </button>
-            <h3>{profile ? `${asText(profile.stageName || profile.stage_name) || "Dancer"} — full profile` : "Full dancer profile"}</h3>
+            <div className="admin-profile-identity">
+              {selectedCard?.avatarUrl && <span className="dancer-roster-avatar"><VenueGridImage src={selectedCard.avatarUrl} srcSet={selectedCard.avatarSrcSet || undefined} /></span>}
+              <h3>{profileName ? `${profileName} — full profile` : "Full dancer profile"}</h3>
+            </div>
             {status ? <p role={status.startsWith("Unable") ? "alert" : "status"}>{status}</p> : null}
             {profile ? (
               <>
@@ -5331,6 +5348,9 @@ function AdminStyles() {
       .admin-preview-link { display: grid; gap: 10px; padding: 12px; border-radius: 8px; border: 1px solid rgba(255,255,255,.1); background: rgba(255,255,255,.045); color: var(--dancr-color-text-primary); overflow-wrap: anywhere; }
       .admin-preview-link p { margin: 0; color: var(--dancr-color-text-muted); }
       .admin-preview-link a { justify-self: start; color: #090911; background: #f7f2ff; border-radius: 999px; padding: 10px 14px; text-decoration: none; font-weight: 700; }
+      html:has(.admin-preview-overlay .admin-profile-modal) { overflow: hidden; }
+      .admin-profile-identity { display: flex; align-items: center; gap: 12px; padding-right: 44px; }
+      .admin-profile-identity .dancer-roster-avatar { flex: none; }
       .admin-profile-modal { width: min(920px, 100%); max-height: 92vh; }
       .admin-dancer-tabs { position: sticky; top: -16px; z-index: 4; display: flex; gap: 6px; overflow-x: auto; padding: 10px 0; background: #08080c; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.35) transparent; }
       .admin-dancer-tabs button { flex: 0 0 auto; min-height: 36px; padding: 0 10px; color: var(--dancr-color-text-muted); border: 1px solid rgba(255,255,255,.1); background: rgba(255,255,255,.04); font-size: 11px; }

@@ -672,7 +672,7 @@
 
     function profileActivityMetricsMarkup(profile, city = selectedCity()) {
       const followerCount = followerNumber(profile, city);
-      if (profile.internalRoster) return `
+      if (profile.internalRoster && !profile.publicCardPending) return `
         <dl class="profile-activity-metrics is-internal${profile.vipProfile ? "" : " is-internal-roster"}" aria-label="Profile activity">
           ${profile.vipProfile ? `<div data-profile-metric="followers"><dd id="modalFollowerCount" aria-live="polite">${profile.metricsUnavailable ? "—" : followerCount.toLocaleString()}</dd><dt id="modalFollowerLabel">${followerCount === 1 ? "Follower" : "Followers"}</dt></div>` : ""}
           <div data-profile-metric="requests"><dd id="internalRequestsTonight" aria-live="polite">${Number.isSafeInteger(profile.requestsTonight) && profile.requestsTonight >= 0 ? profile.requestsTonight.toLocaleString() : "—"}</dd><dt>Requests tonight</dt></div>

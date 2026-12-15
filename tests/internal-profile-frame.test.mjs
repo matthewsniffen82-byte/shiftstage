@@ -78,6 +78,34 @@ test('ready, error and close events from old profiles or other frames cannot aff
   assert.equal(f.messages.at(-1).type, 'mydancr:internal-profile-clear');
 });
 
+for (const publicSlug of [undefined, 'star']) test(`${publicSlug ? 'public' : 'staff'} card acknowledgements require the same viewer and dancer, and cannot signal authorization`, () => {
+  const f = fixture(), calls = [];
+  const dashboardCard = { stageName: 'Aria', city: 'Las Vegas' };
+  const props = { profile: null, profileId: id, publicSlug, dashboardCard, initialPhotoUrl: 'https://example.invalid/card',
+    onDashboardCard: () => calls.push('card'), onReady: () => calls.push('ready'), onClose() {} };
+  f.render(props);
+  const message = f.messages.at(-1);
+  assert.equal(message.type, publicSlug ? 'mydancr:public-profile-open' : 'mydancr:dashboard-profile-card');
+  assert.deepEqual(message.dashboardCard || message.card, dashboardCard);
+  assert.equal(message.initialPhotoUrl, props.initialPhotoUrl);
+  const paint = { type: 'mydancr:dashboard-profile-card', profileId: id };
+  f.send({ ...paint, profileId: otherId });
+  f.send(paint, { origin: 'https://foreign.invalid' });
+  f.send(paint, { source: {} });
+  assert.deepEqual(calls, []);
+  f.send(paint);
+  assert.deepEqual(calls, ['card']);
+  assert.equal(f.timers.size, 1);
+  if (!publicSlug) {
+    f.send({ type: 'mydancr:internal-profile-shown', profileId: id });
+    assert.deepEqual(calls, ['card']);
+    f.render({ ...props, profile: { id } });
+    assert.equal(f.messages.at(-1).type, 'mydancr:internal-profile-open');
+  }
+  f.send({ type: 'mydancr:internal-profile-shown', profileId: id });
+  assert.deepEqual(calls, ['card', 'ready']);
+});
+
 test('customer profiles reuse the same frame with a public request and matching readiness', () => {
   const f = fixture(), calls = [];
   const idle = f.render({ profile: null, onClose() {} });

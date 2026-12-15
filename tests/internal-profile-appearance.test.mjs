@@ -118,9 +118,11 @@ test('admin profile overlays animate from the selected row and finish one dismis
     animate(frames, options) { const run = { frames, options, cancel() {} }; runs.push(run); return run; },
   };
   const motion = context.motion;
-  motion.origin.current = { isConnected: true, getBoundingClientRect: () =>
-    ({ left: 40, top: 200, right: 300, bottom: 260, width: 260, height: 60 }) };
+  const avatar = { getBoundingClientRect: () => ({ left: 40, top: 200, right: 92, bottom: 252, width: 52, height: 52 }) };
+  motion.origin.current = { isConnected: true, closest: () => ({ querySelector: () => avatar }),
+    getBoundingClientRect: () => assert.fail('the portrait takes precedence over the entire row') };
   motion.attach(node);
+  assert.equal(runs[0].frames[0].scale, String(52 / 390));
   let closed = 0;
   motion.dismiss(() => closed++);
   motion.dismiss(() => closed++);
@@ -142,9 +144,12 @@ test('closing the opening card ignores late readiness and stale exit events afte
   const props = id => ({ profileId: id, profile: null, onClose: () => closes.push(id),
     loadingIdentity: { id, stageName: id, sourceRect: { left: 40, top: 200, right: 300, bottom: 260, width: 260, height: 60 } } });
   const first = f.render(props('one'));
-  first.props.onCancel({ preventDefault() {} });
+  viewer(first).props.onDashboardCard();
+  f.render(props('one')).props.onCancel({ preventDefault() {} });
   viewer(first).props.onReady();
-  assert.equal(viewer(f.render(props('one'))).props.hidden, true);
+  const closing = f.render(props('one'));
+  assert.equal(viewer(closing).props.hidden, false);
+  assert.equal(closing.props['aria-busy'], true);
   f.render(props('two'));
   runs[1].onfinish();
   assert.deepEqual(closes, []);
@@ -204,7 +209,7 @@ for (const working of [true, false]) test(`club avatar stays in the same row whe
   assert.equal(status(), working ? 'Working now' : 'Not working now');
 });
 
-for (const audience of ['customer dashboard', 'club dashboard', 'internal roster', 'internal table']) test(`${audience} expands the card on the first render, before the full viewer responds`, () => {
+for (const audience of ['guest dashboard', 'dancer dashboard', 'admin TV', 'club dashboard', 'internal roster', 'internal table']) test(`${audience} expands the card on the first render, before the full viewer responds`, () => {
   const f = fixture();
   const runs = [];
   Object.assign(f.dialog, {
@@ -220,7 +225,7 @@ for (const audience of ['customer dashboard', 'club dashboard', 'internal roster
     isConnected: true,
     getBoundingClientRect: () => ({ left: 20, top: 200, right: 140, bottom: 400, width: 120, height: 200 }),
   };
-  if (audience === 'customer dashboard') {
+  if (audience === 'guest dashboard') {
     const portrait = { getBoundingClientRect: sourceCard.getBoundingClientRect };
     sourceCard.querySelector = () => portrait;
     sourceCard.getBoundingClientRect = () => assert.fail('a wide row must expand from its photo');
@@ -233,7 +238,7 @@ for (const audience of ['customer dashboard', 'club dashboard', 'internal roster
     props.loadingIdentity.avatarUrl = 'https://example.invalid/aria-crop.jpg';
     props.loadingIdentity.avatarPosition = '42% 15%';
   }
-  if (audience === 'customer dashboard') props.publicSlug = 'demo-aria';
+  if (!audience.startsWith('internal') && audience !== 'club dashboard') props.publicSlug = 'demo-aria';
   if (audience.startsWith('internal')) {
     props.token = 'guest-token';
     props.profile = { id: 'one', stage_name: 'Demo Aria', summaryOnly: true };
@@ -241,37 +246,49 @@ for (const audience of ['customer dashboard', 'club dashboard', 'internal roster
     props.onReady = () => { props.loadingIdentity = null; };
   }
   let pending = f.render(props);
-  const portrait = opening(pending).props.children[0].props.children;
-  assert.equal(portrait.props.src, props.loadingIdentity.photoUrl);
-  const pendingNodes = node => !node?.props ? [] : [node, ...[node.props.children].flat(Infinity).flatMap(pendingNodes)];
-  const nodes = pendingNodes(opening(pending));
-  const avatars = nodes.filter(node => node.props.className === 'profile-titlebar-avatar has-photo');
-  assert.equal(avatars.length, 1);
-  assert.equal(avatars[0].props.children.props.src, props.loadingIdentity.avatarUrl || portrait.props.src);
-  assert.equal(avatars[0].props.children.props.style.objectPosition, props.loadingIdentity.avatarPosition);
-  assert.equal(nodes.find(node => node.props.className === 'profile-live-state').props.children[0], avatars[0]);
+  if (!props.token) {
+    const frame = viewer(pending);
+    assert.ok(!opening(pending), 'dashboard taps do not mount a temporary profile');
+    assert.equal(frame.props.hidden, true);
+    assert.equal(frame.props.dashboardCard.stageName, 'Demo Aria');
+    assert.equal(frame.props.dashboardCard.avatarPosition, props.loadingIdentity.avatarPosition);
+    assert.equal(frame.props.dashboardCard.sourceCard, undefined);
+    assert.equal(frame.props.dashboardCard.sourceRect, undefined);
+    assert.equal(runs.length, 0);
+    frame.props.onDashboardCard();
+    pending = f.render(props);
+    assert.equal(viewer(pending).props.hidden, false);
+    assert.equal(pending.props['aria-busy'], true);
+  } else {
+    const portrait = opening(pending).props.children[0].props.children;
+    assert.equal(portrait.props.src, props.loadingIdentity.photoUrl);
+    const pendingNodes = node => !node?.props ? [] : [node, ...[node.props.children].flat(Infinity).flatMap(pendingNodes)];
+    const nodes = pendingNodes(opening(pending));
+    const avatars = nodes.filter(node => node.props.className === 'profile-titlebar-avatar has-photo');
+    assert.equal(avatars.length, 1);
+    assert.equal(avatars[0].props.children.props.src, props.loadingIdentity.avatarUrl || portrait.props.src);
+    assert.equal(avatars[0].props.children.props.style.objectPosition, props.loadingIdentity.avatarPosition);
+    assert.equal(nodes.find(node => node.props.className === 'profile-live-state').props.children[0], avatars[0]);
     const identity = nodes.find(node => node.props.className === 'profile-titlebar-identity');
     assert.ok(pendingNodes(identity).some(node => node.props.className === 'profile-titlebar-city'));
-  assert.equal(portrait.props.fetchPriority, 'high');
-  const initial = JSON.stringify(opening(pending));
-  assert.equal(pending.props['aria-busy'], true);
-  assert.equal(opening(pending).props['aria-busy'], undefined, 'the shared details animation starts with the card');
-  for (const label of ['profile-titlebar-avatar', 'Demo Aria', 'Las Vegas', 'Working now', 'Example Club', 'Views today']) {
-    assert.ok(initial.includes(label), label);
+    assert.equal(portrait.props.fetchPriority, 'high');
+    const initial = JSON.stringify(opening(pending));
+    assert.equal(pending.props['aria-busy'], true);
+    assert.equal(opening(pending).props['aria-busy'], undefined, 'the shared details animation starts with the card');
+    for (const label of ['profile-titlebar-avatar', 'Demo Aria', 'Las Vegas', 'Working now', 'Example Club', 'Views today']) {
+      assert.ok(initial.includes(label), label);
+    }
+    assert.doesNotMatch(initial, /"DA"|spinner/, 'no initials or spinner');
+    const media = opening(pending).props.children.find(node => node?.props?.className?.includes('profile-opening-media'));
+    assert.equal(media.props.inert, true);
+    assert.equal(media.props.children[1].props.children.props.src, props.loadingIdentity.photoUrl);
+    assert.deepEqual(Array.from(media.props.children[0].props.children, tab => tab.props.children[1].props.children), ['Photos', 'Videos']);
+    assert.ok(initial.includes('Requests tonight'));
+    assert.ok(!initial.includes('Followers') && !initial.includes('Going'));
+    assert.equal(viewer(pending).props.hidden, true);
   }
-  assert.doesNotMatch(initial, /"DA"|spinner/, 'no initials or spinner');
-  const media = opening(pending).props.children.find(node => node?.props?.className?.includes('profile-opening-media'));
-  assert.equal(media.props.inert, true);
-  assert.equal(media.props.children[1].props.children.props.src, props.loadingIdentity.photoUrl);
-  assert.deepEqual(Array.from(media.props.children[0].props.children, tab => tab.props.children[1].props.children), ['Photos', 'Videos']);
-  assert.equal(initial.includes('Followers'), audience === 'customer dashboard');
-  assert.equal(initial.includes('Requests tonight'), audience !== 'customer dashboard');
-  assert.equal(initial.includes('Going'), audience === 'customer dashboard');
-  assert.equal(initial.includes('Affiliated'), audience === 'club dashboard');
-  assert.equal(initial.includes('Overall score'), audience === 'club dashboard');
   assert.equal(viewer(pending).props.initialPhotoUrl, props.loadingIdentity.photoUrl);
   assert.equal(f.dialog.open, true);
-  assert.equal(viewer(pending).props.hidden, true);
   assert.equal(runs.length, 1);
   assert.equal(runs[0].options.duration, 240);
   assert.equal(runs[0].options.easing, 'ease-out');
@@ -280,9 +297,9 @@ for (const audience of ['customer dashboard', 'club dashboard', 'internal roster
   if (audience === 'club dashboard') {
     props.profile = { id: 'one', stage_name: 'Demo Aria', rosterStatus: 'Affiliated', workingUntil: null, requestsTonight: 4 };
     pending = f.render(props);
-    assert.match(JSON.stringify(opening(pending)), /Not working now/);
-    assert.doesNotMatch(JSON.stringify(opening(pending)), /Example Club/);
-    assert.equal(viewer(pending).props.hidden, true, 'the authorized response alone does not expose an unpainted frame');
+    assert.ok(!opening(pending));
+    assert.equal(viewer(pending).props.profile.workingUntil, null);
+    assert.equal(viewer(pending).props.hidden, false, 'the same card remains visible while details are painted');
     assert.equal(f.dialog.open, true);
   }
   const animationName = 'profile-shift-in';
@@ -294,8 +311,9 @@ for (const audience of ['customer dashboard', 'club dashboard', 'internal roster
   f.dialog.querySelector = selector => selector === 'iframe' ? frame : selector.endsWith(' img') ? image : { getAnimations: () => [{ animationName, currentTime: 120 }] };
   viewer(pending).props.onReady();
   const full = f.render(props);
-  assert.equal(frameFade.currentTime, 120, 'the status continues halfway through the same card expansion');
-  assert.equal(target.copy, audience === 'club dashboard' ? image : undefined, 'a staff crop survives the handoff');
+  assert.equal(frameFade.currentTime, props.token ? 120 : 0, 'only the table fallback needs an animation handoff');
+  assert.equal(target.copy, undefined);
+  assert.equal(full.props['aria-busy'], false);
   assert.equal(viewer(full).props.hidden, false);
   assert.equal(f.dialog.open, true);
   assert.ok(!opening(full));
@@ -332,7 +350,11 @@ for (const token of [undefined, 'guest-token']) test(`a late ${token ? 'Internal
   old.props.onReady();
   const pending = f.render(second);
   assert.equal(viewer(pending).props.hidden, true);
-  assert.match(JSON.stringify(opening(pending)), /second/, 'no-photo card shows its name');
+  assert.match(JSON.stringify(token ? opening(pending) : viewer(pending).props.dashboardCard), /second/, 'no-photo card shows its name');
+  if (!token) {
+    viewer(pending).props.onDashboardCard();
+    f.render(second);
+  }
   pending.props.onCancel({ preventDefault() {} });
   assert.deepEqual(dismissed, ['pending']);
   const idle = { ...second, profileId: '', profile: null, loadingIdentity: null };
@@ -340,7 +362,7 @@ for (const token of [undefined, 'guest-token']) test(`a late ${token ? 'Internal
   viewer(pending).props.onReady();
   assert.equal(viewer(f.render(idle)).props.hidden, true);
   assert.equal(f.listeners.size, 0);
-  assert.deepEqual(f.events, ['show', 'close']);
+  assert.deepEqual(f.events, token ? ['show', 'close'] : ['show', 'focus', 'close']);
 });
 
 test('slow VIP opens can be cancelled with Back or Escape without refreshing the dashboard', () => {
@@ -428,15 +450,17 @@ test('reduced motion opens the card immediately with no transition', () => {
     animate: () => assert.fail('reduced motion must not animate'),
   });
   const sourceCard = { isConnected: true, getBoundingClientRect: () => ({}) };
-  const pending = f.render({ profileId: 'one', profile: null, loadingIdentity: { id: 'one', stageName: 'One', sourceCard } });
-  assert.ok(opening(pending));
+  const props = { profileId: 'one', profile: null, loadingIdentity: { id: 'one', stageName: 'One', sourceCard } };
+  viewer(f.render(props)).props.onDashboardCard();
+  const pending = f.render(props);
+  assert.ok(!opening(pending));
   assert.equal(f.dialog.open, true);
-  assert.equal(viewer(pending).props.hidden, true);
+  assert.equal(viewer(pending).props.hidden, false);
 });
 
 test('a broken card photo falls back to the selected name while the viewer loads', () => {
   const f = fixture();
-  const props = { profileId: 'one', profile: null, loadingIdentity: { id: 'one', stageName: 'Aria', sourceCard: {}, photoUrl: '/card.jpg' } };
+  const props = { profileId: 'one', profile: null, loadingIdentity: { id: 'one', stageName: 'Aria', photoUrl: '/card.jpg' } };
   opening(f.render(props)).props.children[0].props.children.props.onError();
   const pending = f.render(props);
   assert.match(JSON.stringify(opening(pending)), /Aria/);

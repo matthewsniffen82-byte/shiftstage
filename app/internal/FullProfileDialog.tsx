@@ -45,11 +45,11 @@ export function ClubProfileDialog({ prewarm = false, prefetchProfile, publicSlug
   const originRect = useRef<DOMRect | undefined>(undefined);
   const lastDancer = useRef("");
   const [shownId, setShownId] = useState("");
-  const [vipCardId, setVipCardId] = useState("");
+  const [paintedCardId, setPaintedCardId] = useState("");
   const [failedPhoto, setFailedPhoto] = useState("");
   const [viewerAttempt, setViewerAttempt] = useState(0);
   const ready = !!profileId && shownId === profileId;
-  const visible = ready || Boolean(vipVenueId && profileId && vipCardId === profileId);
+  const visible = ready || Boolean(profileId && paintedCardId === profileId);
   const card = loadingIdentity?.id === profileId ? loadingIdentity : null;
   const selected = profile?.id === profileId ? profile : null;
   const labelAccent = selected?.internalAccent || selected?.labelAccent;
@@ -60,6 +60,13 @@ export function ClubProfileDialog({ prewarm = false, prefetchProfile, publicSlug
   const photo = initialPhoto === failedPhoto ? "" : initialPhoto;
   const sourceCard = card?.sourceCard;
   const sourceRect = card?.sourceRect;
+  // Dashboard cards paint in the discovery viewer itself. Standalone links and
+  // table guests can still arrive without a source card or an initialized viewer.
+  const dashboardCard = !token && !vipVenueId && card && (sourceCard || sourceRect) ? card : null;
+  const direct = Boolean(vipVenueId || dashboardCard);
+  function showCard() {
+    if (profileId && lastDancer.current === profileId && !closing.current) setPaintedCardId(profileId);
+  }
   const city = selected?.city || card?.city;
   const venueName = selected?.venueName || card?.venueName;
   const working = selected?.workingUntil !== undefined && !selected.summaryOnly
@@ -72,7 +79,7 @@ export function ClubProfileDialog({ prewarm = false, prefetchProfile, publicSlug
   function revealProfile() {
     if (ready || !profileId || lastDancer.current !== profileId || closing.current) return;
     const dialog = profileDialog.current;
-    if (dialog && !vipVenueId) {
+    if (dialog && !direct) {
       const frame = dialog.querySelector("iframe");
       profileActionFeedback.continueProfileEntrance(dialog, frame);
       if (staff) carryOpeningAvatar(dialog, frame);
@@ -89,9 +96,9 @@ export function ClubProfileDialog({ prewarm = false, prefetchProfile, publicSlug
       originRect.current = profileOrigin(sourceCard, sourceRect);
       if (dialog) dialog.inert = false;
     }
-    if (profileId && (!vipVenueId || visible)) {
+    if (profileId && (!direct || visible)) {
       if (dialog && !dialog.open) {
-        // VIP expands the homepage viewer itself as soon as it has the card.
+        // Expand the homepage viewer as soon as its card is painted.
         // The authorization response only fills in that same mounted view.
         // A row can be much wider than its portrait. A one-time activation
         // link may also have disappeared in the same click that opened us.
@@ -110,8 +117,8 @@ export function ClubProfileDialog({ prewarm = false, prefetchProfile, publicSlug
     }
     lastDancer.current = profileId;
     if (shownId && !ready) setShownId("");
-    if (vipCardId && vipCardId !== profileId) setVipCardId("");
-  }, [profileId, ready, shownId, sourceCard, sourceRect, vipCardId, vipVenueId, visible]);
+    if (paintedCardId && paintedCardId !== profileId) setPaintedCardId("");
+  }, [profileId, ready, shownId, sourceCard, sourceRect, paintedCardId, direct, visible]);
 
   useLayoutEffect(() => {
     if (visible) profileDialog.current?.querySelector("iframe")?.focus({ preventScroll: true });
@@ -145,7 +152,7 @@ export function ClubProfileDialog({ prewarm = false, prefetchProfile, publicSlug
   </span> : staff && <span className="profile-titlebar-avatar" aria-hidden="true" style={{ visibility: "hidden" }} />;
   return (
     <dialog className="ir-profile-dialog ir-full-profile-dialog" ref={profileDialog} onCancel={event => { event.preventDefault(); dismiss(); }} aria-label={profileId ? `${name}’s full profile` : "Dancer profile"} aria-busy={!!profileId && !ready}>
-      {profileId && !ready && !vipVenueId && <div key={profileId} className="public-profile-shell profile-split-layout" data-profile-layout="portrait-details">
+      {profileId && !ready && !direct && <div key={profileId} className="public-profile-shell profile-split-layout" data-profile-layout="portrait-details">
         <div className="profile-featured-column">
           {photo && <img className="profile-featured-photo" src={photo} fetchPriority="high" data-image-state="ready" alt="" referrerPolicy="no-referrer" onError={() => setFailedPhoto(photo)} />}
         </div>
@@ -212,11 +219,17 @@ export function ClubProfileDialog({ prewarm = false, prefetchProfile, publicSlug
       {prewarm || profileId ? <InternalFullProfile key={viewerAttempt} hidden={!visible}
         vipCard={vipVenueId && card ? { stageName: card.stageName, city: card.city, venueName: card.venueName, workingNow: card.workingNow,
           ...(card.vipSummary && { summary: card.vipSummary }) } : undefined}
-        onVipCard={() => { if (profileId && lastDancer.current === profileId) setVipCardId(profileId); }}
+        onVipCard={showCard}
+        dashboardCard={dashboardCard ? {
+          stageName: dashboardCard.stageName, city: dashboardCard.city, workingNow: dashboardCard.workingNow,
+          venueName: dashboardCard.venueName, avatarUrl: dashboardCard.avatarUrl, avatarPosition: dashboardCard.avatarPosition,
+          tableRequest: dashboardCard.tableRequest, rosterStatus: dashboardCard.rosterStatus, performanceScore: dashboardCard.performanceScore,
+        } : undefined}
+        onDashboardCard={showCard}
         prefetchProfile={prefetchProfile} initialPhotoUrl={card?.photoUrl} profileId={profileId} publicSlug={publicSlug}
         vipVenueId={vipVenueId} publicActions={publicActions} vipRequest={vipRequest} onVipRequest={onVipRequest}
         profile={profile} token={token} request={request} onRequest={onRequest} onCancel={onCancel} onReady={revealProfile}
-        onError={() => { setShownId(""); setVipCardId(""); setViewerAttempt(attempt => attempt + 1); (onError || onClose)(); }}
+        onError={() => { setShownId(""); setPaintedCardId(""); setViewerAttempt(attempt => attempt + 1); (onError || onClose)(); }}
         onClose={dismiss} /> : null}
     </dialog>
   );

@@ -34,7 +34,7 @@
     function openProfileModal(profileReference, options = {}) {
       let city = citySelect.value;
       const isPrivatePreview = Boolean(options.preview);
-      const profile = findProfile(profileReference, { includePending: isPrivatePreview });
+      const profile = options.dashboardCard || findProfile(profileReference, { includePending: isPrivatePreview });
       if (!profile) return;
       const internal = profile.internalRoster === true;
       const staffProfile = internal && !profile.internalGuestProfile;
@@ -43,7 +43,7 @@
       profileModal.querySelector(":scope > .internal-profile-request-status")?.remove();
       profileModal.querySelector(":scope > .profile-activity-metrics")?.remove();
       // Restore shared identity before replacing the previous profile's body.
-      const previousPortraitInfo = profileModal.querySelector(":scope > .profile-portrait-info");
+      const previousPortraitInfo = !options.fillCard && profileModal.querySelector(":scope > .profile-portrait-info");
       if (previousPortraitInfo) {
         const identity = previousPortraitInfo.querySelector(".modal-identity");
         if (identity) profileModal.querySelector(".modal-identity-stack").prepend(identity);
@@ -60,9 +60,12 @@
       profileModal.removeAttribute("data-public-visibility-hidden");
       void loadShellStyles("profile").catch(error => showToast(error.message));
       city = profileDiscoveryCity(profile, city);
-      profileModalReturnContext = captureProfileReturnContext(options.returnTo || "");
-      profileModalReturnTarget = profileModalReturnContext?.surface || "";
-      if (!profile.vipCardPending) recordProfileOpen(profile, city, isPrivatePreview);
+      if (!options.fillCard) {
+        profileModalReturnContext = captureProfileReturnContext(options.returnTo || "");
+        profileModalReturnTarget = profileModalReturnContext?.surface || "";
+        savedScrollY = window.scrollY;
+      }
+      if (!profile.vipCardPending && !options.dashboardCard) recordProfileOpen(profile, city, isPrivatePreview);
       const exactProfileIndex = discoveryMarket(city).dancers.findIndex((item) => (
         (profile.id && item.id === profile.id) ||
         (profile.slug && item.slug === profile.slug)
@@ -79,7 +82,6 @@
       const basePhotoUrl = visiblePhotoUrls[0] || (isPrivatePreview ? customPhotoUrl(profile, 0) : "");
       // Staff avatars have a separate authorized source and fallback in the bridge.
       const avatarPhotoUrl = (internal ? profile.avatarPhotoUrl : publicAvatarPhotoUrl(profile)) || (staffProfile ? "" : basePhotoUrl);
-      savedScrollY = window.scrollY;
 
       modalName.textContent = profile.name;
       // Start the responsive portrait before the gallery queues its thumbnails.
@@ -156,14 +158,21 @@
       } else {
         modalBody.innerHTML = profileModalGridMarkup(profile, { preview: isPrivatePreview, status, city });
         if (!isPrivatePreview && !internal) void hydrateProfileClubDealQr(profileModal);
-        if (!profile.vipCardPending && !(internal && profile.internalVideos)) void loadProfileMyDancrTv(profile);
+        if (!profile.vipCardPending && !options.dashboardCard && !(internal && profile.internalVideos)) void loadProfileMyDancrTv(profile);
       }
 
       syncProfilePortraitDetails();
 
+      // A dashboard card is already the open homepage modal. Fill its existing
+      // portrait and controls without replaying the entrance or moving focus.
+      if (options.fillCard) {
+        void refreshOpenProfileWorkingAlert();
+        if (!internal && profile.shiftId) void refreshProfileGoingState(profile);
+        return;
+      }
       resetProfileModalScroll();
       profileBackdrop.classList.add("show");
-      void refreshOpenProfileWorkingAlert();
+      if (!options.dashboardCard) void refreshOpenProfileWorkingAlert();
       profileBackdrop.setAttribute("aria-hidden", "false");
       // Measure the visible card while the grid still has its scroll position.
       // Locking the page to one viewport can push lower rows off screen.
