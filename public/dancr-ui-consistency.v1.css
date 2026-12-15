@@ -586,7 +586,6 @@ body.dancr-button-system .profile-share-dialog-status:empty { display: none; }
       #profileShareChoiceOverlay .profile-qr-action.primary, #profileQrOverlay .profile-qr-action.primary,
       .profile-share-dialog-actions > button.primary,
       #venueSelectDialog #venueSelectDone, #distanceSelectDialog #distanceSelectApply,
-      #homeTvFeeds button[aria-pressed="true"],
       .guest-account-prompt .guest-account-primary, .dancer-identity-explanation button,
       #signupEmailConfirmation button[type="submit"], .public-contact-actions button[type="submit"],
       .content-report-sheet #contentReportSubmit, .mydancr-third-party-social-continue,
@@ -1699,12 +1698,12 @@ html body.dancr-button-system > .app main.stack > .home-discovery-controls #city
     background-clip: padding-box !important;
     border: solid transparent !important;
     border-width: var(--discovery-control-inset, 2px) 0 !important;
-    border-radius: 10px / calc(10px + var(--discovery-control-inset, 2px)) !important;
+    border-radius: 8px / calc(8px + var(--discovery-control-inset, 2px)) !important;
   }
   html.is-android body.dancr-button-system > .app button[data-dancer-directory-filter="not_now"]::before {
     background: none !important;
     inset: 0 !important;
-    border-radius: 10px !important;
+    border-radius: 8px !important;
   }
 
 }
@@ -1948,7 +1947,7 @@ html body.dancer-directory-active.dancr-button-system > .app main.stack > sectio
   --discovery-control-edge: #44414d;
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
-  border-radius: 10px !important;
+  border-radius: 8px !important;
   color: #c6c3cf !important;
   font-size: clamp(11px, 2.8vw, 12px) !important;
   font-weight: 600 !important;
@@ -3926,13 +3925,6 @@ body.dancr-button-system :is(
   section.stack:has(> .discovery-section-head) > .venue-directory-roster-note {
     margin-block: 0 calc(var(--dancr-content-gap) - var(--dancr-heading-gap)) !important;
   }
-  #results.home-dancer-grid .dancer-directory-filters {
-    gap: var(--dancr-action-gap) !important;
-  }
-  #results .dancer-directory-filter[role="tab"],
-  #results .dancer-directory-filter[role="tab"]::before {
-    border-radius: 999px !important;
-  }
   #results.venue-card-grid, .customer-favorite-club-grid:has(.club-brand-card) {
     gap: var(--dancr-card-gap) !important;
   }
@@ -3978,6 +3970,12 @@ body.dancr-button-system :is(
       width: 100% !important;
       margin-inline: 0 !important;
       padding-inline: 0 !important;
+    }
+    /* Rounding the three photo columns can leave up to 2px outside the grid.
+       Keep the filters aligned with the header and TV tabs at those widths. */
+    body:not(.venue-grid-embed) #results.home-dancer-grid > .dancer-directory-filters {
+      justify-self: center;
+      width: min(calc(100% + 2px), calc(100vw - 2 * var(--dancr-page-inset, 16px))) !important;
     }
     body:not(.venue-grid-embed) > .app > main.stack > section.stack:has(> .tv-section-head)
       > :is(.tv-section-head, .venue-directory-roster-note) {
@@ -4279,9 +4277,12 @@ body.dancr-button-system :is(
       & .home-discovery-controls :is(#citySelectButton, #homeFilterToggle),
       & #homeAdvancedFilters :is(#locationBtn, #distanceSelectButton, #venueSelectButton),
       & #moreMenuPanel .utility-menu-dashboard:not(:hover, :focus-visible, :active),
-      & #homeTvFeeds button[aria-pressed="false"],
+      & #homeTvFeeds button[aria-pressed="false"]::before,
       & #distanceSelectDialog .distance-picker-options input:not(:checked) + span {
         background: transparent var(--android-glass) !important;
+      }
+      & #homeTvFeeds button[aria-pressed="true"]::before {
+        filter: url("#auth-brand-violet") !important;
       }
       & :is(#citySelectOptions, #venueSelectOptions) [role="option"][aria-selected="true"],
       & #distanceSelectDialog .distance-picker-options input:checked + span {

@@ -93,7 +93,7 @@ test('discovery selections keep light violet checks and a matching tint when And
   assert.match(rows.join(' '), /#distanceSelectDialog .*input:checked \+ span/);
 });
 
-test('TV feed choices have separate equal-width buttons and retain their colors on dimmed Android', async () => {
+test('TV and Dancers use 36px rounded faces with 44px tap targets and preserve Android colors', async () => {
   const sheet = postcss.parse(await read('../src/live-shell/styles/override-styles-01-main-stack-main-stack.css'));
   const declarations = rule => Object.fromEntries(rule.nodes.filter(n => n.type === 'decl').map(n => [n.prop, n.value]));
   const rules = new Map();
@@ -104,19 +104,35 @@ test('TV feed choices have separate equal-width buttons and retain their colors 
   assert.equal(group.margin, '0 auto calc(var(--dancr-content-gap, 16px) - var(--dancr-heading-gap, 8px))');
   for (const prop of ['background', 'border', 'padding']) assert.equal(group[prop], undefined);
   const button = 'html body.dancr-button-system #homeTvFeeds button[data-tv-mode]';
-  assert.equal(rules.get(button)['min-height'], 'var(--dancr-target, 44px)');
-  assert.equal(rules.get(button).color, '#fff');
-  assert.equal(rules.get(button).background, 'var(--dancr-action-glass)');
-  assert.match(rules.get(button).border, /--dancr-action-outline/);
-  assert.match(rules.get(button + '[aria-pressed="true"]').background, /--dancr-color-brand-primary/);
+  const target = rules.get(button);
+  const face = rules.get(button + '::before');
+  assert.equal(target['min-height'], 'var(--dancr-target, 44px)');
+  assert.equal(target['--discovery-control-inset'], '4px');
+  assert.equal(target['margin-block'], 'calc(-1 * var(--discovery-control-inset))');
+  assert.equal(target['border-radius'], '8px');
+  assert.equal(target.background, 'none');
+  assert.equal(target.color, '#fff');
+  assert.equal(face.inset, 'var(--discovery-control-inset) 0');
+  assert.equal(face['border-radius'], 'inherit');
+  assert.equal(face['pointer-events'], 'none');
+  assert.equal(face.background, 'var(--dancr-action-glass)');
+  assert.match(face.border, /--dancr-action-outline/);
+  assert.match(rules.get(button + '[aria-pressed="true"]::before').background, /--dancr-color-brand-primary/);
   assert.match(rules.get('#homeTvFeeds button:focus-visible').outline, /solid/);
 
+  const directory = styles.nodes.find(rule => rule.selector?.endsWith('.home-dancer-grid .dancer-directory-filters'));
+  const dancer = styles.nodes.find(rule => rule.selector?.endsWith('button.dancer-directory-filter[role="tab"][aria-selected]'));
+  assert.equal(declarations(directory).gap, group.gap);
+  for (const property of ['--discovery-control-inset', 'border-radius']) {
+    assert.equal(declarations(dancer)[property], target[property]);
+  }
   let activeFace, inactive;
   styles.walkRules(rule => {
-    if (rule.selector.includes('#homeTvFeeds button[aria-pressed="true"]')) {
-      activeFace = rule.nodes.find(n => n.selector === '&::before');
+    if (rule.selectors.includes('& #homeTvFeeds button[aria-pressed="true"]::before')) activeFace = rule;
+    if (rule.selectors.includes('& #homeTvFeeds button[aria-pressed="false"]::before')) inactive = rule;
+    if (rule.selector.includes('.dancer-directory-filter[role="tab"]')) {
+      assert.notEqual(declarations(rule)['border-radius'], '999px', 'a later layer must not restore pill corners');
     }
-    if (rule.selectors.includes('& #homeTvFeeds button[aria-pressed="false"]')) inactive = rule;
   });
   assert.equal(declarations(activeFace).filter, 'url("#auth-brand-violet")');
   assert.equal(declarations(inactive).background, 'transparent var(--android-glass)');

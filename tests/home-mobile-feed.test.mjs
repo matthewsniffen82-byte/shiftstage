@@ -62,12 +62,14 @@ test("the Home TV button renders a larger mobile snap-scroll feed without leavin
   );
   assert.match(
     homeSource,
-    /const profileHref = dancerSlug[\s\S]*?`\/\?city=\$\{encodeURIComponent\(dancerCity\)\}&profile=\$\{encodeURIComponent\(dancerSlug\)\}`[\s\S]*?: "#"[\s\S]*?dancer\.href = profileHref/,
+    /const profileHref = dancerSlug[\s\S]*?`\/\?city=\$\{encodeURIComponent\(dancerCity\)\}&profile=\$\{encodeURIComponent\(dancerSlug\)\}`[\s\S]*?: "#"[\s\S]*?const profileLink = [\s\S]*?link\.href = profileHref/,
   );
   assert.match(
     homeSource,
-    /const openDancerProfile = \(event\) => \{[\s\S]*?discoveryMarket\(selectedCity\(\)\)\?\.dancers\.find[\s\S]*?profileItem\.slug === dancerSlug && isApprovedPublicProfile\(profileItem\)[\s\S]*?event\.preventDefault\(\);[\s\S]*?openProfileModal\(profileReferenceValue\(profile\), \{ sourceCard: event\.currentTarget \}\)[\s\S]*?dancer\.addEventListener\("click", openDancerProfile\)/,
+    /const openDancerProfile = \(event\) => \{[\s\S]*?discoveryMarket\(selectedCity\(\)\)\?\.dancers\.find[\s\S]*?profileItem\.slug === dancerSlug && isApprovedPublicProfile\(profileItem\)[\s\S]*?event\.preventDefault\(\);[\s\S]*?openProfileModal\(profileReferenceValue\(profile\), \{ sourceCard: copy \}\)[\s\S]*?link\.addEventListener\("click", openDancerProfile\)/,
   );
+  assert.match(homeSource, /profileLink\("home-tv-feed-dancer-name",/);
+  assert.match(homeSource, /profileLink\("home-tv-feed-live-profile",/);
   assert.match(homeSource, /venue\.href = venueExperienceHref\([\s\S]*?\{ slug: venueSlug, name: venueName \}[\s\S]*?item\?\.dancer\?\.city \|\| citySelect\.value/);
   assert.match(homeSource, /"Working Now"[\s\S]*?dateLabel \? `Upcoming · \$\{dateLabel\}` : "Upcoming"/);
   assert.match(
