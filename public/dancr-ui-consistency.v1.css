@@ -4084,19 +4084,10 @@ body.dancr-button-system :is(
       margin-inline: 0 !important;
       padding-inline: 0 !important;
     }
-    /* Keep the original club content width inside the wider section. */
+    /* Keep club scroll cards at the page inset inside the wider section. */
     section.stack:has(> .discovery-section-head) > #results.home-venue-discovery-feed {
       width: calc(100vw - 2 * var(--dancr-page-inset)) !important;
       margin-inline: auto !important;
-    }
-    /* TV leaves 1px inside each edge of its frame. Give the extra width
-       to the padding so the club content keeps its original position. */
-    section.stack:has(> .discovery-section-head) > #results.home-venue-discovery-feed > .club-brand-card {
-      --club-card-width: calc(min(calc(100vw - 2 * var(--profile-frame-inset, 8px)), 700px) - 2px);
-      --club-card-outset: calc((var(--club-card-width) - 100%) / 2);
-      width: var(--club-card-width) !important;
-      margin-inline: calc(-1 * var(--club-card-outset)) !important;
-      padding-inline: calc(var(--dancr-card-padding) + var(--club-card-outset)) !important;
     }
     body:not(.venue-grid-embed) > .app > main.stack > section.stack:has(> .tv-section-head)
       > .tv-section-head {
