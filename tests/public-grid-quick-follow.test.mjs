@@ -107,5 +107,5 @@ test("quick-follow CSS is overlay-only with a 44px touch target and 24px visible
   assert.equal(button.border, "0");
   assert.equal(values(rules.find(rule => rule.selector.endsWith("::before"))).inset, "4px 4px 16px 16px");
   assert.ok(rules.some(rule => rule.selector.endsWith(":focus-visible")));
-  layer.walkRules(rule => assert.ok(rule.selector.includes("#results .home-dancer-grid"), "Never style dashboard/internal cards"));
+  layer.walkRules(rule => assert.ok(rule.selector.includes(":is(#results, #customer-dashboard) .home-dancer-grid"), "Only the public and guest discovery cards use this control"));
 });

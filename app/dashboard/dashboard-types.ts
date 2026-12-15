@@ -57,6 +57,7 @@ export type SavedDancerSummary = SavedImageSummary & {
   id?: string | null;
   slug?: string | null;
   stageName?: string | null;
+  identityVerified?: boolean;
   city?: string | null;
   nextShift?: SavedShiftSummary | null;
 };

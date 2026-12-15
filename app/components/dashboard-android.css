@@ -464,7 +464,7 @@
     /* Restore preview exposure without filtering overlays, crop canvases,
        videos, captions or QR codes. */
     html[data-android-dimmed] :is(.dashboard-shell, .admin-shell, .vip-dashboard-shell, .ir-staff)
-      :is(.venue-card-photo img[data-venue-image-state="ready"], .customer-followed-dancer-tile img,
+      :is(.venue-card-photo img[data-venue-image-state="ready"],
         .admin-media-dancer-card > img, .admin-media-preview > img, .venue-lineup-avatar-photo[data-image-state="ready"],
         img[data-vip-photo-ready="true"], .dashboard-identity-avatar img) {
       filter: brightness(1.42) !important;

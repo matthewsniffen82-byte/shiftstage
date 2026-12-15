@@ -68,17 +68,18 @@ test("followed dancers and clubs are grouped by city without location-based dist
   assert.match(dashboard, /function groupFollowedVenuesByCity[\s\S]*?left\.venue\?\.name[\s\S]*?right\.venue\?\.name[\s\S]*?customerDashboardCollator\.compare\(left\.city, right\.city\)/);
   assert.match(dashboard, /customer-followed-city-list[\s\S]*?customer-followed-city-heading[\s\S]*?customer-saved-card-grid customer-followed-dancer-grid/);
   assert.match(dashboard, /followedVenueCityGroups\.map[\s\S]*?customer-followed-city-heading[\s\S]*?group\.follows\.length === 1 \? "club" : "clubs"/);
-  assert.match(nightStyles, /\.customer-followed-dancer-grid \{[^}]*grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
-  assert.match(nightStyles, /\.customer-followed-dancer-tile \{[^}]*aspect-ratio:9\/16;[^}]*overflow:hidden;[^}]*outline:1px solid/);
-  assert.match(nightStyles, /\.customer-followed-dancer-tile>\.customer-saved-card-image \{[^}]*position:absolute;[^}]*height:100%;[^}]*object-fit:cover;/);
+  assert.match(nightStyles, /\.customer-followed-dancer-tile \{[^}]*aspect-ratio: 9 \/ 16;[^}]*overflow: hidden;/);
+  assert.match(nightStyles, /\.customer-followed-dancer-tile > \.customer-saved-card-image \{[^}]*position: absolute;[^}]*height: 100%;[^}]*object-fit: cover;/);
   assert.doesNotMatch(dashboard, /navigator\.geolocation\.getCurrentPosition|customerVenueDistance|Refresh distance|Show distance|Distances updated from your current location/);
 });
 
-test("guest Saved panels share the VIP Alerts card treatment without duplicate section headers", () => {
+test("guest Saved gives populated dancer grids the full width and keeps framed empty states", () => {
   assert.match(dashboard, /id="customer-followed-dancers" hidden=\{noCityMatches \|\| savedFilter !== "dancers"\}/);
   assert.match(dashboard, /id="customer-followed-clubs" hidden=\{noCityMatches \|\| savedFilter !== "clubs"\}/);
   assert.doesNotMatch(dashboard, /<span>Your people<\/span>|<span>Your clubs<\/span>|className="customer-section-count"/);
-  assert.match(dashboard, /function CustomerFollowedDancersPanel[\s\S]*?<div className="customer-saved-panel"/);
+  const dancers = dashboard.slice(dashboard.indexOf("function CustomerFollowedDancersPanel"), dashboard.indexOf("function CustomerFollowedClubsPanel"));
+  assert.match(dancers, /if \(!followedDancers.length\)[\s\S]*?<div className="customer-saved-panel"/);
+  assert.doesNotMatch(dancers.slice(dancers.indexOf("const followedDancerCityGroups")), /customer-saved-panel/);
   assert.match(dashboard, /function CustomerFollowedClubsPanel[\s\S]*?<div className="customer-saved-panel"/);
   const panel = surfaces.match(/\.vip-updates \.notification-panel,\s*#customer-view-saved :is\(\.customer-saved-panel, \.saved-deal-panel\) \{([^}]*)\}/)?.[1] || "";
   assert.match(panel, /padding: var\(--dash-pad\)/);
@@ -88,8 +89,7 @@ test("guest Saved panels share the VIP Alerts card treatment without duplicate s
   assert.match(panel, /background: var\(--dash-card\)/);
   assert.match(tokens, /--dash-radius: 16px/);
   assert.match(savedStyles, /\.customer-followed-city-heading span[^{}]*\{[^}]*white-space: nowrap/);
-  assert.match(nightStyles, /\.customer-followed-dancer-status\.is-working \{ color:var\(--dancr-color-success\)/);
-  assert.match(nightStyles, /\.customer-followed-dancer-status:is\(\.is-upcoming,\.is-quiet\) \{ color:/);
+  assert.doesNotMatch(savedStyles, /customer-followed-dancer-grid:has\(> :only-child\)/);
 });
 
 test("followed dancer tiles keep the profile link separate from their unfollow button", () => {
@@ -98,12 +98,10 @@ test("followed dancer tiles keep the profile link separate from their unfollow b
   const card = dashboard.slice(cardStart, cardEnd);
   assert.ok(cardStart >= 0 && cardEnd > cardStart);
   assert.match(card, /<Link[\s\S]*?className="customer-followed-dancer-tile"[\s\S]*?href=\{customerDancerHref\(dancer\)\}/);
-  assert.match(card, /customer-followed-dancer-status is-\$\{statusTone\}[\s\S]*?customer-followed-dancer-time/);
-  assert.match(card, /sizes="\(max-width: 620px\) 29vw, \(max-width: 1100px\) 30vw, 300px"/);
-  assert.doesNotMatch(card, /customer-card-actions|Directions|Alerts on|Alerts off/);
-  assert.match(card, /<\/Link>\s*<details className="customer-card-menu customer-dancer-menu"[^>]*>[\s\S]*?<button[\s\S]*?className="customer-dancer-unfollow"[\s\S]*?aria-label=\{`Unfollow \$\{dancerName\}`\}[\s\S]*?disabled=\{pending\}[\s\S]*?onClick=\{onUnfollow\}/);
-  assert.match(card, /unfollowing \? "Unfollowing…" : "Unfollow"/);
-  assert.match(dashboard, /aria-label=\{`More options for \$\{dancerName\}`\}/);
+  assert.match(card, /home-dancer-grid-card is-compact-directory/);
+  assert.match(card, /sizes="\(max-width: 720px\) calc\(\(100vw - 20px\) \/ 3\)/);
+  assert.doesNotMatch(card, /customer-card-actions|customer-dancer-menu|customer-followed-dancer-status|Directions|Alerts on|Alerts off/);
+  assert.match(card, /<\/Link>[\s\S]*?<DancerIdentityBadge[\s\S]*?<button className="home-dancer-grid-quick-follow is-active"[\s\S]*?disabled=\{pending\} onClick=\{onUnfollow\}[\s\S]*?<VenueCardIcon icon="check"/);
 });
 
 test("fictional club direction controls navigate to the shared MyDancr destination", () => {
@@ -121,7 +119,7 @@ test("saved customer data includes approved responsive imagery and the next real
   assert.match(customerService, /\.from\("shifts"\)[\s\S]*?\.eq\("status", "posted"\)[\s\S]*?\.gt\("ends_at", new Date\(\)\.toISOString\(\)\)/);
   assert.match(customerService, /avatar_storage_path, dancer_photos\(storage_path, is_primary, review_status, sort_order\)/);
   assert.match(customerService, /function getSavedDancerImages[\s\S]*?\.from\("dancer_profiles"\)[\s\S]*?\.in\("id", dancerIds\)/);
-  assert.match(customerService, /if \(!isApprovedPublicDancerRow\(dancer\)\) continue/);
+  assert.match(customerService, /\.filter\(isApprovedPublicDancerRow\)[\s\S]*?getVerifiedDancerUserIds\(client, eligible\.map/);
   assert.match(customerService, /photo\.review_status === "approved"/);
   assert.match(customerService, /const image = responsivePublicImage\(client, "dancer-photos", primaryPhoto\?\.storage_path, \{ avatar: true \}\)\s*\|\| responsivePublicImage\(client, "dancer-photos", dancer\.avatar_storage_path, \{ avatar: true \}\)/);
   assert.match(customerService, /goingSignals: goingSignals\.map\(attachGoingImage\)/);

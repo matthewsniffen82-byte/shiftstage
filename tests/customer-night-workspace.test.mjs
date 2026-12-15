@@ -34,6 +34,7 @@ function harness(name = 'CustomerPanel', props = {}, hash = '') {
     exports, window, Date, Intl, AbortController, HTMLDetailsElement: class {}, document: { getElementById: () => null },
     require: path => path === '../components/dashboard-help-scope' ? { useDashboardHelpArea() {} } : path === 'react' ? react : path === 'react/jsx-runtime' ? { jsx, jsxs: jsx } : path === './customer-dashboard-view' ? { customerDashboardDestination }
       : path === '../components/dashboard-ui' ? { switchDashboardTab() {} }
+      : path === '../components/DancerIdentityBadge' ? { DancerIdentityBadge: 'identity-badge' }
       : path === 'next/link' ? { default: 'a' } : path.endsWith('/navigation') ? { homeDiscoveryHref: (view, city = 'Las Vegas') => `/?view=${view}&city=${city}` }
       : path === './DashboardShared' ? { customerDancerHref: d => `/dancers/${d.slug}`, customerVenueHref: v => `/venues/${v.slug}`, customerInitials: () => 'A' }
       : path.endsWith('/static-asset-cache.mjs') ? { versionedStaticAssetUrl }
@@ -289,11 +290,32 @@ test('plans preview the next outing, expand without duplicates and retain cancel
 
 test('unfollow stays outside the card link and both controls retain independent actions', () => {
   let removed=0;
-  const ui=harness('FollowedDancerGridCard',{dancer:{id:'1',slug:'star',stageName:'Star',nextShift:shift()},onUnfollow:()=>removed++,pending:false,unfollowing:false});
+  const ui=harness('FollowedDancerGridCard',{dancer:{id:'1',slug:'star',stageName:'Star',identityVerified:true,nextShift:shift()},onUnfollow:()=>removed++,pending:false,unfollowing:false});
   const link=ui.nodes().find(n=>n.props?.className==='customer-followed-dancer-tile');
   assert.equal(link.props.href,'/dancers/star');
-  assert.ok(![link.props.children].flat(Infinity).some(n=>n?.type==='button'));
-  ui.nodes().find(n=>n.type==='button').props.onClick(); assert.equal(removed,1);
+  assert.equal(link.props['data-profile-working'], true);
+  assert.equal(link.props['data-profile-venue'], 'Echo House');
+  assert.ok(!ui.nodes(link).some(n=>['button', 'identity-badge'].includes(n.type)));
+  assert.ok(ui.nodes().some(n=>n.props?.className==='home-dancer-grid-availability'));
+  assert.ok(ui.nodes().some(n=>n.props?.['data-action-icon']==='pin'));
+  assert.ok(ui.nodes().some(n=>n.type==='identity-badge' && n.props.verified && n.props.compact));
+  const unfollow = () => ui.nodes().find(n=>n.props?.['aria-label']==='Unfollow Star');
+  assert.equal(unfollow().props['aria-pressed'], true);
+  unfollow().props.onClick(); assert.equal(removed,1);
+  ui.update({pending:true, unfollowing:true});
+  assert.equal(unfollow().props.disabled, true);
+  assert.equal(unfollow().props['aria-busy'], true);
+});
+
+test('saved dancer cards hide the live dot and club when off shift', () => {
+  const dancer = { id:'1', slug:'star', stageName:'Star' };
+  const ui = harness('FollowedDancerGridCard', { dancer });
+  for (const nextShift of [null, shift({checkedInAt:null}), shift({checkedOutAt:new Date().toISOString()}), shift({endsAt:new Date(0).toISOString()})]) {
+    ui.update({ dancer: { ...dancer, nextShift } });
+    assert.ok(!ui.nodes().some(n=>['home-dancer-grid-availability', 'home-dancer-grid-venue'].includes(n.props?.className)));
+    assert.equal(ui.nodes().find(n=>n.props?.className==='home-dancer-grid-name-text').props.children, 'Star');
+    assert.equal(ui.nodes().find(n=>n.type==='a').props['data-profile-working'], false);
+  }
 });
 
 test('the empty Deals card gives one prompt and keeps load failures distinct', () => {

@@ -137,6 +137,7 @@
   /* Before discovery switches to its desktop layout, the public feed sits
      inside a 780px shell with 18px gutters. Phones already share the page inset. */
   @media (780px <= width < 900px) {
+    #customer-followed-dancers .customer-followed-city-list,
     #customer-followed-clubs .customer-followed-city-list {
       max-width: calc(780px - 2 * 18px);
       margin-inline: auto;
@@ -160,7 +161,7 @@
     color: #c4c4c4 !important;
   }
   #customer-saved-deals .customer-empty-state > a { margin-top: 4px; }
-  .customer-followed-dancer-tile, .customer-saved-card-grid .club-brand-card {
+  .customer-saved-card-grid .club-brand-card {
     border-radius: var(--dash-inset) !important;
     box-shadow: none !important;
   }
@@ -184,6 +185,3 @@
 }
 .customer-next-plan { display: block; margin-top: 4px; font-weight: 400; overflow-wrap: anywhere; }
 body.dancr-button-system #customer-dashboard .customer-plans > summary > span:first-child { margin-left: 0; color: inherit; font: inherit; min-width: 0; }
-@media (max-width: 600px) {
-  body.dancr-button-system main#customer-dashboard #customer-followed-dancers .customer-followed-dancer-grid:has(> :only-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}

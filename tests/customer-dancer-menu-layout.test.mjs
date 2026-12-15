@@ -8,7 +8,6 @@ const dashboard = postcss.parse(readFileSync(new URL('../app/dashboard/customer-
 const menus = postcss.parse(readFileSync(new URL('../app/components/dashboard-menu.css', import.meta.url), 'utf8'));
 const venue = postcss.parse(readFileSync(new URL('../app/dashboard/venue-dancer-grid.css', import.meta.url), 'utf8'));
 const summary = 'body.dancr-button-system [data-compact-menu] > summary';
-const dancer = 'body.dancr-button-system main#customer-dashboard.dashboard-shell.dashboard-shell-customer .customer-dancer-menu>summary';
 const trigger = 'html body.dancr-button-system :is(summary.dashboard-menu-trigger, button.dashboard-menu-trigger)';
 
 function rule(styles, selector) {
@@ -46,7 +45,23 @@ test('dashboard menus match the venue card face inside a 44px corner tap target'
   for (const property of ['display', 'place-items', 'width', 'height', 'border', 'border-radius', 'background', 'color', 'font', 'text-shadow']) {
     assert.equal(compact(face[property].value), compact(expectedFace[property].value), property);
   }
-  assert.equal(declarations(rule(dashboard, dancer)).margin.value, '0 0 0 auto', 'customer menus stay at the right edge');
+});
+
+test('saved dancer cards share the home grid columns, gutters and caption without blocking profile taps', () => {
+  const grid = {};
+  shared.walkRules(/\.customer-followed-dancer-grid/, entry => {
+    assert.match(entry.selector, /#results\.home-dancer-grid\.home-dancer-three-column/);
+    Object.assign(grid, declarations(entry));
+  });
+  assert.equal(grid['grid-template-columns'].value, 'repeat(3, var(--dancr-dancer-column-width))');
+  assert.equal(grid['column-gap'].value, 'var(--dancr-media-grid-gap, 3px)');
+  assert.equal(grid['justify-content'].value, 'center');
+  const caption = rule(shared, /#customer-dashboard \.home-dancer-grid-card \.home-dancer-grid-copy/);
+  assert.match(caption.selector, /#results\.home-dancer-grid/);
+  assert.equal(declarations(caption).padding.value, '32px 6px 8px');
+  assert.equal(declarations(rule(dashboard, '#customer-dashboard .customer-followed-dancer-card .home-dancer-grid-copy'))['pointer-events'].value, 'none');
+  assert.equal(declarations(rule(dashboard, '#customer-dashboard .customer-followed-dancer-tile::after')).content.value, 'none');
+  assert.equal(declarations(rule(dashboard, '#customer-dashboard .customer-followed-dancer-tile:focus-visible'))['outline-offset'].value, '-3px');
 });
 
 test('opening the menu changes its color without moving the dots or face', () => {

@@ -7,7 +7,7 @@ import { isPublicDancerProfileEligible } from "../src/lib/dancr/profile-approval
 
 const source = readFileSync(new URL("../src/lib/dancr/customer.ts", import.meta.url), "utf8");
 const home = readFileSync(new URL("../outputs/index.html", import.meta.url), "utf8");
-const publicDancer = id => ({ id, slug: id, stage_name: id, city: "Las Vegas", status: "approved", verification_status: "approved", is_public: true, disabled_at: null, venue_approved_at: null, dancer_photos: [] });
+const publicDancer = id => ({ id, user_id: "owner-" + id, slug: id, stage_name: id, city: "Las Vegas", status: "approved", verification_status: "approved", is_public: true, disabled_at: null, venue_approved_at: null, dancer_photos: [] });
 function savedFixture() {
   const queries = [];
   const rows = [publicDancer("one"), publicDancer("two"), publicDancer("three"),
@@ -51,7 +51,13 @@ function savedFixture() {
   vm.runInNewContext(ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, {
     exports, console,
     require: name => ({
-      "./public": { isApprovedPublicDancerRow: isPublicDancerProfileEligible },
+      "./public": {
+        isApprovedPublicDancerRow: isPublicDancerProfileEligible,
+        async getVerifiedDancerUserIds(_client, ids) {
+          assert.deepEqual(Array.from(ids), ["owner-one", "owner-two", "owner-three"]);
+          return new Set(["owner-one"]);
+        },
+      },
       "./responsive-image": { responsivePublicImage: () => null },
       "./customer-venue-activity": { getSavedVenueActivity: async () => new Map() },
     })[name] || {},
@@ -64,12 +70,15 @@ test("saved follows survive an omitted embedded profile and use the approved dis
   const saved = await f.getCustomerSavedItems(f.customer, "signed-in-customer", f.publicReader);
   assert.equal(saved.follows.length, 6, "A missing profile must not erase its saved follow");
   assert.deepEqual(Array.from(saved.follows.slice(0, 3), follow => follow.dancer.stageName), ["one", "two", "three"]);
+  assert.deepEqual(Array.from(saved.follows.slice(0, 3), follow => follow.dancer.identityVerified), [true, false, false]);
+  assert.doesNotMatch(JSON.stringify(saved), /owner-|user_id/);
   assert.ok(saved.follows.slice(3).every(follow => follow.dancer === null), "Private, disabled and unapproved profile details stay hidden");
   const publicQuery = f.queries.find(query => query.kind === "public" && query.table === "dancer_profiles");
   for (const [key, value] of [["status", "approved"], ["verification_status", "approved"], ["is_public", true], ["disabled_at", null]]) {
     assert.ok(publicQuery.filters.some(filter => filter[0] === key && filter[1] === value));
   }
   assert.ok(!publicQuery.fields.includes("real_name"));
+  assert.match(publicQuery.fields, /\buser_id\b/);
   assert.ok(!publicQuery.filters.some(([key]) => key === "venue_approved_at"), "Approved discovery profiles do not require a club check-in to stay followed");
 });
 

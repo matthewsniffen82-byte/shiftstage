@@ -2348,6 +2348,7 @@ html:is(.is-android, .android-rendering, .is-samsung-browser, .samsung-rendering
  * video and venue imagery remain source-accurate. The modal avatar's ring
  * gets the photo filter, so match it on the adjacent Working now ring. */
 #profileBackdrop .profile-schedule-primary:where(:has(> .profile-modal-avatar.has-photo))::after,
+#customer-dashboard .customer-followed-dancer-tile > img,
 :is(
   #results .home-dancer-grid-photo.has-custom-photo,
   #results .home-feed-card .portrait.has-custom-photo,
@@ -8495,6 +8496,7 @@ html:is(
   #profileBackdrop .profile-modal-avatar.has-photo,
   #profileBackdrop .gallery .thumb .portrait.has-custom-photo,
   #profileBackdrop .profile-photo-viewer-slide-image,
+  #customer-dashboard .customer-followed-dancer-tile > img,
   .public-profile-shell .profile-titlebar-avatar img,
   .public-profile-shell .profile-featured-photo[data-image-state="ready"],
   .public-profile-shell .profile-media-grid-item img,
@@ -10299,6 +10301,7 @@ body.dancr-button-system > .app main.stack > section.stack
     img.home-dancer-grid-photo,
   html body.dancr-button-system #results.venue-profile-overlay .venue-dancer-grid
     :is(.home-dancer-grid-card, .home-dancer-grid-link, .home-dancer-grid-photo),
+  html body.dancr-button-system #customer-dashboard .customer-followed-dancer-tile > img,
   html body.dancr-button-system #profileBackdrop #profileModal.profile-split-layout #modalGallery
     :is(.thumb, img.portrait),
   html body.dancr-button-system .public-profile-shell.profile-split-layout .profile-media-grid
@@ -14642,6 +14645,7 @@ html:is(.is-android, .android-rendering, .is-samsung-browser, .samsung-rendering
   @layer dancr-palette.android-discovery {
     /* Foreground photos retain about 70% of their brightness. Replace the
        existing 1.24 lift on the same element, never on both image and parent. */
+    html[data-android-dimmed] body.dancr-button-system #customer-dashboard .customer-followed-dancer-tile > img,
     html[data-android-dimmed] body.dancr-button-system :is(
       #results img.home-dancer-grid-photo.has-custom-photo,
       #results .home-discovery-feed-slide:not(.home-venue-discovery-slide) img.home-discovery-feed-photo.has-custom-photo,
@@ -14670,6 +14674,7 @@ html:is(.is-android, .android-rendering, .is-samsung-browser, .samsung-rendering
       [data-profile-photo-card] > .profile-photo-viewer-slide-image.has-custom-photo {
       filter: brightness(2.28) contrast(1.03) !important;
     }
+    html[data-android-dimmed] body.dancr-button-system #customer-dashboard :is(.home-dancer-grid-quick-follow, .home-dancer-grid-venue) svg,
     html[data-android-dimmed] body.dancr-button-system :is(
       #results .home-dancer-grid-quick-follow svg,
       #results .home-dancer-grid-venue .venue-dot svg,
@@ -14681,7 +14686,7 @@ html:is(.is-android, .android-rendering, .is-samsung-browser, .samsung-rendering
       filter: brightness(1.43) !important;
     }
     /* Leave the live dots, purple pins and any selected state colors alone. */
-    html[data-android-dimmed] body.dancr-button-system #results .home-dancer-grid-venue > span:not(.venue-dot, [data-action-icon]) {
+    html[data-android-dimmed] body.dancr-button-system :is(#results, #customer-dashboard) .home-dancer-grid-venue > span:not(.venue-dot, [data-action-icon]) {
       color: rgb(255 255 255 / 82%) !important;
       -webkit-text-fill-color: currentColor !important;
     }

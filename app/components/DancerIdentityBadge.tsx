@@ -1,6 +1,6 @@
-export function DancerIdentityBadge({ verified }: { verified?: boolean }) {
+export function DancerIdentityBadge({ verified, compact = false }: { verified?: boolean; compact?: boolean }) {
   if (verified !== true) return null;
-  return <button type="button" className="dancer-identity-badge is-profile" data-identity-verified-badge=""
+  return <button type="button" className={compact ? "dancer-identity-badge" : "dancer-identity-badge is-profile"} data-identity-verified-badge=""
     aria-label="ID verified. Learn about verification" aria-haspopup="dialog"
     title="Identity and age 18+ verified through Ondato.">
     <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">

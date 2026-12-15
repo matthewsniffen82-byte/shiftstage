@@ -1,6 +1,6 @@
 import { isPublicVenueRow } from "./venue-public-visibility";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { formatVenueHours, isApprovedPublicDancerRow, isShiftPubliclyVisible } from "./public";
+import { formatVenueHours, getVerifiedDancerUserIds, isApprovedPublicDancerRow, isShiftPubliclyVisible } from "./public";
 import { responsivePublicImage } from "./responsive-image";
 import { isActiveNfcPresence } from "./shift-presence";
 import { verifiedVenueLogoUrl } from "./venue-branding";
@@ -404,7 +404,7 @@ async function getSavedDancerImages(client: DancrClient, dancerIds: string[]) {
 
   const current = await client
     .from("dancer_profiles")
-    .select("id, slug, stage_name, city, status, verification_status, venue_approved_at, disabled_at, is_public, avatar_storage_path, dancer_photos(storage_path, is_primary, review_status, sort_order)")
+    .select("id, user_id, slug, stage_name, city, status, verification_status, venue_approved_at, disabled_at, is_public, avatar_storage_path, dancer_photos(storage_path, is_primary, review_status, sort_order)")
     .in("id", dancerIds)
     .eq("status", "approved")
     .eq("verification_status", "approved")
@@ -416,9 +416,11 @@ async function getSavedDancerImages(client: DancrClient, dancerIds: string[]) {
 
   if (error) throw error;
 
-  for (const dancer of data || []) {
-    if (!isApprovedPublicDancerRow(dancer)) continue;
-    const summary = toDancerSummary(client, dancer);
+  const eligible = (data || []).filter(isApprovedPublicDancerRow);
+  if (!eligible.length) return images;
+  const verified = await getVerifiedDancerUserIds(client, eligible.map(dancer => dancer.user_id));
+  for (const dancer of eligible) {
+    const summary = toDancerSummary(client, dancer, verified.has(dancer.user_id));
     if (summary) images.set(String(dancer.id), summary);
   }
   return images;
@@ -461,7 +463,7 @@ async function getSavedDancerSchedules(client: DancrClient, dancerIds: string[])
   return schedules;
 }
 
-function toDancerSummary(client: DancrClient, value: any) {
+function toDancerSummary(client: DancrClient, value: any, identityVerified = false) {
   const dancer = single(value);
   if (!isApprovedPublicDancerRow(dancer)) return null;
   const image = savedDancerImageSummary(client, dancer);
@@ -470,6 +472,7 @@ function toDancerSummary(client: DancrClient, value: any) {
     id: dancer.id,
     slug: dancer.slug,
     stageName: dancer.stage_name,
+    identityVerified,
     city: dancer.city,
     status: dancer.status,
     ...image,

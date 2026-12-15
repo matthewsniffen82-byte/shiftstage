@@ -1,5 +1,6 @@
 "use client";
 import { dashboardBadge, switchDashboardTab } from "../components/dashboard-ui";
+import { DancerIdentityBadge } from "../components/DancerIdentityBadge";
 import { useDashboardHelpArea } from "../components/dashboard-help-scope";
 import { useVisibleAutoRefresh } from "../components/useVisibleAutoRefresh";
 import { revealGridPhoto } from "@/src/lib/defer-media-load";
@@ -532,7 +533,7 @@ function CustomerNightPanel({
         {group.plans.map(item => {
           const shift = item.shift!, dancer = shift.dancer, venue = shift.venue;
           const shiftLabel = customerShiftLabel(shift);
-          const portrait = <SavedCardImage image={dancer} name={String(dancer.stageName || "Dancer")} sizes="72px" />;
+          const portrait = <SavedCardImage image={dancer} fallback={customerInitials(String(dancer.stageName || "Dancer"))} sizes="72px" />;
           return <article className="customer-night-card" key={item.shiftId} data-public-dancer-id={dancer.id}>
             <div className="customer-night-identity">
               {dancer.slug ? <Link className="customer-night-portrait" href={customerDancerHref(dancer)} prefetch={false} data-profile-id={dancer.id} data-profile-name={dancer.stageName}
@@ -570,10 +571,18 @@ function CustomerFollowedDancersPanel({
   saved?: LoadState["saved"];
 }) {
   const followedDancers = saved?.follows || [];
+  const loading = isLoading ? <div className="customer-loading-state">Loading followed dancers…</div> : null;
+  if (!followedDancers.length) {
+    return (
+      <div className="customer-saved-panel" tabIndex={-1}>
+        {loading ?? <CustomerSavedEmpty label="No followed dancers yet" href={homeDiscoveryHref("dancers")} cta="Browse dancers" />}
+      </div>
+    );
+  }
   const followedDancerCityGroups = groupFollowedDancersByCity(followedDancers);
 
   return (
-    <div className="customer-saved-panel" tabIndex={-1}>
+    <>
       <div className="customer-followed-city-list">
         {followedDancerCityGroups.map((group, groupIndex) => (
           <section className="customer-followed-city-group" key={group.city}>
@@ -608,10 +617,9 @@ function CustomerFollowedDancersPanel({
             </div>
           </section>
         ))}
-        {!followedDancers.length && !isLoading ? <CustomerSavedEmpty label="No followed dancers yet" href={homeDiscoveryHref("dancers")} cta="Browse dancers" /> : null}
       </div>
-      {isLoading ? <div className="customer-loading-state">Loading followed dancers…</div> : null}
-    </div>
+      {loading}
+    </>
   );
 }
 
@@ -691,45 +699,47 @@ function FollowedDancerGridCard({
   pending: boolean;
   unfollowing: boolean;
 }) {
-  const shift = dancer.nextShift?.status === "posted" && new Date(dancer.nextShift.endsAt).getTime() > Date.now() ? dancer.nextShift : null;
-  const shiftLabel = shift ? customerShiftLabel(shift) : "";
-  const isWorkingNow = shift?.status === "posted" && shiftLabel === "Working now";
-  const statusLabel = isWorkingNow ? "Working now" : "Not working now";
-  const statusTone = isWorkingNow ? "working" : shift ? "upcoming" : "quiet";
+  const shift = dancer.nextShift;
+  const isWorkingNow = shift?.status === "posted" && customerShiftLabel(shift) === "Working now";
+  const venue = isWorkingNow ? shift.venue.name?.trim() : undefined;
   const dancerName = String(dancer.stageName || "Dancer");
 
   return (
-    <article className="customer-followed-dancer-card" data-public-dancer-id={dancer.id}>
-    <Link
-      aria-label={`Open ${dancerName} profile`}
-      className="customer-followed-dancer-tile"
-      href={customerDancerHref(dancer)} prefetch={false} data-profile-id={dancer.id} data-profile-name={dancer.stageName}
-      data-profile-city={dancer.city} data-profile-working={isWorkingNow} data-profile-venue={shift?.venue.name}
-    >
-      <SavedCardImage
-        image={dancer}
-        name={dancerName}
-        priority={priority}
-        sizes="(max-width: 620px) 29vw, (max-width: 1100px) 30vw, 300px"
-      />
-      <span className="customer-followed-dancer-copy">
-        <span className={`customer-followed-dancer-status is-${statusTone}`}>{statusLabel}</span>
-        <strong>{dancerName}</strong>
-        {shift?.venue.name ? <small>{shift.venue.name}</small> : null}
-        {shift && !isWorkingNow ? <small className="customer-followed-dancer-time">{shiftLabel}</small> : null}
+    <article className={`customer-followed-dancer-card home-dancer-grid-card is-compact-directory ${isWorkingNow ? "is-now" : "is-open"}`}
+      data-public-dancer-id={dancer.id} aria-label={`${dancerName}, ${isWorkingNow ? "Working now" : "Not working now"}`}>
+      <Link
+        aria-label={`Open ${dancerName} profile`}
+        className="customer-followed-dancer-tile"
+        href={customerDancerHref(dancer)} prefetch={false} data-profile-id={dancer.id} data-profile-name={dancer.stageName}
+        data-profile-city={dancer.city} data-profile-working={isWorkingNow} data-profile-venue={venue}
+      >
+        <SavedCardImage
+          image={dancer}
+          fallback={dancerName.trim().charAt(0)}
+          priority={priority}
+          sizes="(max-width: 720px) calc((100vw - 20px) / 3), (max-width: 1280px) calc((100vw - 64px) / 3), 390px"
+        />
+      </Link>
+      <span className="home-dancer-grid-copy">
+        <strong className="home-dancer-grid-name">
+          {isWorkingNow && <span className="home-dancer-grid-availability" role="img" aria-label="Working now" title="Working now" />}
+          <span className="home-dancer-grid-name-text">{dancerName}</span>
+          <DancerIdentityBadge verified={dancer.identityVerified} compact />
+        </strong>
+        {venue && venue.toLowerCase() !== "venue pending" && (
+          <span className="home-dancer-grid-venue">
+            <span className="venue-dot" data-action-icon="pin" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none"><path d="M12 21s6-5.3 6-11a6 6 0 0 0-12 0c0 5.7 6 11 6 11Z" /><circle cx="12" cy="10" r="2.2" /></svg>
+            </span>
+            <span>{venue}</span>
+          </span>
+        )}
       </span>
-    </Link>
-    <details className="customer-card-menu customer-dancer-menu" data-compact-menu name="customer-card-options"><summary className="dashboard-menu-trigger" aria-label={`More options for ${dancerName}`}><span className="dashboard-menu-dots" aria-hidden="true">•••</span></summary><div><button
-      className="customer-dancer-unfollow"
-      type="button"
-      aria-label={`Unfollow ${dancerName}`}
-      aria-busy={unfollowing || undefined}
-      disabled={pending}
-      onClick={onUnfollow}
-    >
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="9" cy="7" r="3" /><path d="M3 20v-2a6 6 0 0 1 12 0v2M17 11h5" /></svg>
-      {unfollowing ? "Unfollowing…" : "Unfollow"}
-    </button></div></details>
+      <button className="home-dancer-grid-quick-follow is-active" type="button" data-follow-control="icon"
+        aria-label={`Unfollow ${dancerName}`} title={`Unfollow ${dancerName}`} aria-pressed={!unfollowing}
+        aria-busy={unfollowing || undefined} disabled={pending} onClick={onUnfollow}>
+        <VenueCardIcon icon="check" />
+      </button>
     </article>
   );
 }
@@ -880,12 +890,12 @@ function CustomerDirectionsButton({
 
 function SavedCardImage({
   image,
-  name,
+  fallback,
   priority = false,
   sizes = "(max-width: 860px) calc(100vw - 72px), (max-width: 1200px) 30vw, 340px",
 }: {
   image: SavedImageSummary;
-  name: string;
+  fallback: string;
   priority?: boolean;
   sizes?: string;
 }) {
@@ -906,7 +916,7 @@ function SavedCardImage({
       />
     );
   }
-  return <span className="customer-saved-card-image fallback" aria-hidden="true">{customerInitials(name)}</span>;
+  return <span className="customer-saved-card-image fallback" aria-hidden="true">{fallback}</span>;
 }
 
 function CustomerSavedEmpty({ cta, href, label }: { cta: string; href: string; label: string }) {

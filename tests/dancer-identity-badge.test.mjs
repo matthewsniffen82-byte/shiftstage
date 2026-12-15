@@ -146,6 +146,8 @@ test("profile badges show only an icon with an accessible label and require succ
   const { DancerIdentityBadge } = loadTs("app/components/DancerIdentityBadge.tsx");
   assert.equal(DancerIdentityBadge({ verified: false }), null);
   assert.equal(DancerIdentityBadge({}), null);
+  assert.equal(DancerIdentityBadge({ verified: true, compact: true }).props.className, "dancer-identity-badge");
+  assert.equal(DancerIdentityBadge({ verified: true }).props.className, "dancer-identity-badge is-profile");
   const { window } = badgeFixture();
   for (const html of [renderToStaticMarkup(DancerIdentityBadge({ verified: true })), window.MydancrIdentityBadge.markup(true, true)]) {
     assert.equal(html.replace(/<[^>]+>/g, "").trim(), "", "the visible badge contains no wording");

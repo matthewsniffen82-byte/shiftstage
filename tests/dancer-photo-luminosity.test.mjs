@@ -177,6 +177,7 @@ test("dimmed discovery corrects the photo once and isolates the stronger avatar 
   });
   const photos = filters.get("brightness(1.77) contrast(1.03)");
   assert.match(photos, /#results img\.home-dancer-grid-photo/);
+  assert.match(photos, /#customer-dashboard \.customer-followed-dancer-tile > img/);
   assert.match(photos, /#profileBackdrop \.modal-image\.has-custom-photo:not\(\.is-video-media\)/);
   assert.doesNotMatch(photos, /#profileBackdrop [^,]*\.profile-featured-photo/);
   assert.match(photos, /\.public-profile-shell \.profile-media-grid-item\.is-photo img/);
@@ -186,6 +187,7 @@ test("dimmed discovery corrects the photo once and isolates the stronger avatar 
   assert.doesNotMatch(viewer, /#profileBackdrop|video/);
   assert.match(homeSource, /document\.body\.appendChild\(profilePhotoViewer\)/);
   assert.match(filters.get("brightness(1.43)"), /home-dancer-grid-quick-follow svg/);
+  assert.match(filters.get("brightness(1.43)"), /#customer-dashboard :is\(\.home-dancer-grid-quick-follow, \.home-dancer-grid-venue\)/);
 });
 
 test("venue-card heroes avoid Android-only logo correction and whole-card backdrop compositing", () => {
