@@ -178,12 +178,6 @@
         flex: 1 1 auto !important;
       }
 
-      header .logo-image-button .mydancr-live-logo {
-        font-size: clamp(31px, 9vw, 42px) !important;
-        letter-spacing: -0.068em !important;
-        white-space: nowrap !important;
-      }
-
       header .customer-quick-actions {
         gap: 4px !important;
       }

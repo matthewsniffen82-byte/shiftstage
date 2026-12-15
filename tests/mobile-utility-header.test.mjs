@@ -45,17 +45,12 @@ test("the brand remains a restrained Home control", () => {
     mobileHeader,
     /header #brandHome\.brand,[\s\S]*?width: 108px !important;[\s\S]*?height: 44px !important;[\s\S]*?justify-content: flex-start !important;[\s\S]*?border: 0 !important;[\s\S]*?background: transparent !important;[\s\S]*?box-shadow: none !important;/,
   );
-  assert.match(
-    mobileHeader,
-    /header #brandHome \.mydancr-live-logo \{[\s\S]*?font-size: 20px !important;[\s\S]*?letter-spacing: -0\.07em !important;[\s\S]*?rgba\(255, 255, 255, 0\.18\)/,
-  );
-  assert.match(
-    mobileHeader,
-    /header #brandHome \.mydancr-live-logo \.violet-r \{[\s\S]*?color: var\(--dancr-color-brand-primary\) !important;[\s\S]*?var\(--dancr-color-brand-primary-medium\)/,
-  );
+  const brand = homeSource.match(/<button[^>]*id="brandHome"[^>]*>[\s\S]*?<\/button>/)?.[0] || "";
+  assert.match(brand, /aria-label="Go to MyDancr home"/);
+  assert.match(brand, /<img class="home-wordmark" src="\/mydancr-wordmark\.svg"[^>]*alt="MyDancr"/);
   assert.match(
     lateMobileHeader,
-    /header #brandHome\.brand \{[\s\S]*?width: 108px !important;[\s\S]*?flex: 0 0 108px !important;[\s\S]*?header #brandHome \.mydancr-live-logo \{\s*font-size: 20px !important;/,
+    /header #brandHome\.brand \{[\s\S]*?width: 108px !important;[\s\S]*?flex: 0 0 108px !important;/,
   );
   assert.match(homeSource, /brandHome\.addEventListener\("click", returnToHomeDiscoveryMain\)/);
 });

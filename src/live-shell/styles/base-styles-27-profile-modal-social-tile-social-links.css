@@ -670,21 +670,6 @@
         overflow: visible !important;
       }
 
-      header #brandHome .mydancr-live-logo {
-        font-size: 20px !important;
-        letter-spacing: -0.07em !important;
-        text-shadow: 0 0 8px rgba(255, 255, 255, 0.18) !important;
-      }
-
-      header #brandHome .mydancr-live-logo .violet-r {
-        color: var(--dancr-color-brand-primary) !important;
-        -webkit-text-fill-color: var(--dancr-color-brand-primary) !important;
-        background: none !important;
-        text-shadow:
-          0 0 8px var(--dancr-color-brand-primary-medium),
-          0 0 16px var(--dancr-color-brand-glow-soft) !important;
-      }
-
       header #brandHome:hover,
       header #brandHome:focus-visible,
       header #brandHome:active {

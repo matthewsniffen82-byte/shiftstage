@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import postcss from "postcss";
+import sharp from "sharp";
 
 const liveShell = await readFile(new URL("../outputs/index.html", import.meta.url), "utf8");
 const aesthetic = await readFile(new URL("../public/dancr-aesthetic.v1.css", import.meta.url), "utf8");
@@ -21,14 +22,31 @@ test("the home wordmark follows the hero headline within the existing header hei
   assert.equal(values(".topbar").height, "52px");
   assert.equal(values("#brandHome.brand").height, "44px");
   assert.equal(values("#brandHome.brand")["justify-content"], "flex-start");
-  assert.equal(values("#brandHome.brand", mobile)["padding-inline"], "max(0px, calc(2.72% - 7.5px)) 0");
-  assert.equal(values("#brandHome.brand", desktop)["margin-inline-start"], "max(0px, calc(50% - 305px))");
-  assert.equal(values("#brandHome .mydancr-live-logo", mobile)["font-size"], "24px");
-  assert.equal(values("#brandHome .mydancr-live-logo", desktop)["font-size"], "33px");
-  const accent = values("#brandHome .mydancr-live-logo .violet-r");
-  assert.equal(accent.color, "var(--dancr-color-brand-primary)");
-  assert.equal(accent["-webkit-text-fill-color"], "currentColor");
-  assert.equal(accent["text-shadow"], undefined);
+  assert.equal(values("#brandHome.brand", mobile)["padding-inline"], "max(0px, calc(2.72% - 6px)) 0");
+  assert.equal(values("#brandHome.brand", desktop)["margin-inline-start"], "max(0px, calc(50% - 303px))");
+  const logo = values("#brandHome .home-wordmark");
+  assert.equal(logo.width, "104px");
+  assert.equal(logo["max-width"], "100%");
+  assert.equal(logo.height, "auto");
+  assert.equal(logo["pointer-events"], "none");
+  assert.equal(values("#brandHome .home-wordmark", desktop).width, "144px");
+});
+
+test("the self-contained wordmark keeps the colored prefix and light lettering at header sizes", async () => {
+  const svg = await readFile(new URL("../public/mydancr-wordmark.svg", import.meta.url), "utf8");
+  assert.doesNotMatch(svg, /<(?:text|image|script)\b/);
+  for (const width of [96, 104, 144]) {
+    const { data, info } = await sharp(Buffer.from(svg)).resize(width).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    assert.ok(info.height < 44);
+    let prefix = 0, lettering = 0;
+    for (let i = 0; i < data.length; i += 4) {
+      if (data[i + 3] < 230) continue;
+      const x = (i / 4) % width;
+      if (x < width / 3 && data[i + 2] - data[i + 1] > 70) prefix++;
+      if (x > width / 3 && data[i + 1] > 235) lettering++;
+    }
+    assert.ok(prefix > width && lettering > width * 2, `Both parts must be visible at ${width}px`);
+  }
 });
 
 test("dancer discovery reuses canonical state and shared discovery-control dimensions", () => {
