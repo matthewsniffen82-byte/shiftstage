@@ -2071,6 +2071,7 @@ html body.dancr-button-system > .app > header #brandHome.brand {
   height: 44px !important;
   min-height: 44px !important;
   max-height: 44px !important;
+  padding: 0 !important;
   justify-content: flex-start !important;
   border: 0 !important;
   background: transparent !important;
@@ -2080,7 +2081,7 @@ html body.dancr-button-system > .app > header #brandHome.brand {
 }
 html body.dancr-button-system > .app > header #brandHome .home-wordmark {
   display: block;
-  width: 104px;
+  width: 108px;
   max-width: 100%;
   height: auto;
   pointer-events: none;
@@ -2088,7 +2089,7 @@ html body.dancr-button-system > .app > header #brandHome .home-wordmark {
 /* The headline starts 2.72% into the artwork. The topbar adds a 6px inset. */
 @media (max-width: 720px) {
   html body.dancr-button-system > .app > header #brandHome.brand {
-    padding-inline: max(0px, calc(2.72% - 6px)) 0 !important;
+    margin-inline-start: max(0px, calc(2.72% - 6px));
   }
 }
 @media (min-width: 721px) {
@@ -2098,10 +2099,9 @@ html body.dancr-button-system > .app > header #brandHome .home-wordmark {
     max-width: 160px !important;
     /* The centered 640px hero puts the headline 17px inside its left edge. */
     margin-inline-start: max(0px, calc(50% - 303px));
-    padding: 0 !important;
   }
   html body.dancr-button-system > .app > header #brandHome .home-wordmark {
-    width: 136px;
+    width: 141px;
   }
 }
 /* The mobile guest menu uses the same surface as Login / Join. */

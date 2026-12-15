@@ -22,20 +22,21 @@ test("the home wordmark follows the hero headline within the existing header hei
   assert.equal(values(".topbar").height, "52px");
   assert.equal(values("#brandHome.brand").height, "44px");
   assert.equal(values("#brandHome.brand")["justify-content"], "flex-start");
-  assert.equal(values("#brandHome.brand", mobile)["padding-inline"], "max(0px, calc(2.72% - 6px)) 0");
+  assert.equal(values("#brandHome.brand").padding, "0");
+  assert.equal(values("#brandHome.brand", mobile)["margin-inline-start"], "max(0px, calc(2.72% - 6px))");
   assert.equal(values("#brandHome.brand", desktop)["margin-inline-start"], "max(0px, calc(50% - 303px))");
   const logo = values("#brandHome .home-wordmark");
-  assert.equal(logo.width, "104px");
+  assert.equal(logo.width, "108px");
   assert.equal(logo["max-width"], "100%");
   assert.equal(logo.height, "auto");
   assert.equal(logo["pointer-events"], "none");
-  assert.equal(values("#brandHome .home-wordmark", desktop).width, "136px");
+  assert.equal(values("#brandHome .home-wordmark", desktop).width, "141px");
 });
 
 test("the Marquee wordmark keeps white lettering and two clipped violet corners at header sizes", async () => {
   const svg = await readFile(new URL("../public/mydancr-wordmark.svg", import.meta.url), "utf8");
   assert.doesNotMatch(svg, /<(?:text|image|script)\b/);
-  for (const width of [96, 104, 136]) {
+  for (const [width, padding] of [[96, 8], [108, 10], [141, 13]]) {
     const { data, info } = await sharp(Buffer.from(svg)).resize(width).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
     assert.ok(info.height < 44);
     const alpha = (x, y) => data[4 * (y * width + x) + 3];
@@ -44,11 +45,19 @@ test("the Marquee wordmark keeps white lettering and two clipped violet corners 
     assert.equal(alpha(width - 2, 1), 255);
     assert.equal(alpha(1, info.height - 2), 255);
     let violet = 0, white = 0;
+    let left = width, right = width;
     for (let i = 0; i < data.length; i += 4) {
       if (data[i + 3] < 230) continue;
       if (data[i] === 0x6d && data[i + 1] === 0x28 && data[i + 2] === 0xff) violet++;
+      if (data[i + 1] > 150) {
+        const x = (i / 4) % width;
+        left = Math.min(left, x);
+        right = Math.min(right, width - 1 - x);
+      }
       if (data[i] === 255 && data[i + 1] === 255 && data[i + 2] === 255) white++;
     }
+    assert.ok(Math.abs(left - right) <= 1, `Centered lettering at ${width}px`);
+    assert.equal(Math.min(left, right), padding, `Violet side padding at ${width}px`);
     assert.ok(violet > width * 8 && white > width * 2, `Violet and white must both be visible at ${width}px`);
   }
 });

@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 814 253" width="814" height="253">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 846 253" width="846" height="253">
   <title>MyDancr</title>
-  <path fill="#6D28FF" transform="translate(1.5 1.5)" d="M38 0H811V212L773 250H0V38Z"/>
-  <g fill="#FFFFFF" transform="translate(47.872 211.2) scale(.242 -.242)">
+  <path fill="#6D28FF" transform="translate(1.5 1.5)" d="M38 0H843V212L805 250H0V38Z"/>
+  <g fill="#FFFFFF" transform="translate(63.872 211.2) scale(.242 -.242)">
     <path d="M41 700L198 700L268 199L270 199L340 700L497 700L497 0L393 0L393 530L391 530L311 0L219 0L139 530L137 530L137 0L41 0Z"/>
     <path transform="translate(534 0)" d="M142 298L9 700L126 700L201 443L203 443L278 700L385 700L252 298L252 0L142 0Z"/>
     <path transform="translate(937 0)" d="M41 700L209 700Q291 700 332 656Q373 612 373 527L373 173Q373 88 332 44Q291 0 209 0L41 0ZM207 100Q234 100 248.5 116Q263 132 263 168L263 532Q263 568 248.5 584Q234 600 207 600L151 600L151 100Z"/>
