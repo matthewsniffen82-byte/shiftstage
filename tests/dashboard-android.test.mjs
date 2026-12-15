@@ -107,22 +107,49 @@ test("dimmed Guest Account and Alerts share a single card per disclosure and leg
   sheet.walkRules(/#customer-view-account/, rule => actions.push(rule));
   const buttons = actions.find(rule => rule.selector.includes(".customer-credential-option"));
   assert.equal(buttons.parent.params, "dancr-actions");
+  assert.ok(buttons.selector.includes(".account-action-button"));
   assert.match(buttons.selector, /button:not\(\.account-form-primary\)/);
+  assert.doesNotMatch(buttons.selector, /\.customer-privacy-choice/);
   assert.equal(important(buttons.nodes.find(node => node.selector === "&::before"), "content"), "none");
-  const neutral = buttons.nodes.find(node => node.selector?.startsWith("&:enabled"));
+  const neutral = buttons.nodes.find(node => important(node, "background-image") === "var(--android-control)");
+  assert.ok(neutral.selector.includes(":is(:enabled, a[href])"));
   assert.match(neutral.selector, /:not\(\.danger-button/);
-  assert.equal(important(neutral, "background-image"), "var(--android-control)");
+  assert.match(neutral.selector, /\[aria-disabled="true"\].*\[aria-busy="true"\]/);
 });
 
-test("dimmed Guest alert switches restore the tracks independently of their labels", () => {
+test("dimmed Guest permission and alert switches share track colors and leave the label area clear", () => {
+  const controls = [];
+  sheet.walkRules(/\.customer-privacy-choice > button\[role="switch"\]/, rule => controls.push(rule));
+  const control = controls.find(rule => rule.selector.includes("#customer-dashboard"));
+  assert.equal(important(control, "background"), "transparent");
+  assert.equal(important(control.nodes.find(node => node.selector === "&::before"), "content"), "none");
   const tracks = [];
   sheet.walkRules(/\.customer-notification-switch\[aria-checked=/, rule => tracks.push(rule));
   for (const checked of [true, false]) {
     const track = tracks.find(rule => rule.selector.includes(`.customer-notification-switch[aria-checked="${checked}"] > .customer-switch-track`));
     assert.ok(track.selector.includes("#customer-notification-preferences"));
+    assert.ok(track.selector.includes(`.customer-privacy-choice > [role="switch"][aria-checked="${checked}"] > .customer-switch-track`));
     if (checked) assert.equal(important(track.nodes.find(node => node.selector === "&::before"), "background"), "var(--android-brand)");
     else assert.equal(important(track, "background-image"), "var(--android-button)");
   }
+});
+
+test("dimmed Guest Alerts restores header and link contrast and aligns the email shortcut", () => {
+  const rules = [];
+  sheet.walkRules(rule => rules.push(rule));
+  const shortcut = rules.find(rule => rule.selector.includes(".customer-email-choice > .account-action-button"));
+  assert.equal(important(shortcut, "margin-inline-start"), "auto");
+  const alerts = rules.find(rule => rule.selector.includes("#customer-alerts-panel .notification-settings-button"));
+  assert.equal(alerts.parent.params, "dancr-actions");
+  assert.equal(important(alerts, "background-image"), "var(--android-raised)");
+  assert.equal(important(alerts, "color"), "var(--dash-main)");
+  assert.equal(important(alerts, "border-color"), "var(--dash-edge)");
+  assert.ok(alerts.selector.includes('.dashboard-identity-back-row > button[aria-haspopup="dialog"]'));
+  assert.ok(rules.some(rule => rule.selector.includes(".customer-dashboard-avatar") && important(rule, "background-image") === "var(--android-raised)"));
+  const chevron = rules.find(rule => rule.selector.includes(".customer-privacy-about"));
+  assert.doesNotMatch(chevron.selector, /#customer-notification-preferences/);
+  const indicator = rules.find(rule => rule.selector === "& #customer-notification-preferences > summary::after");
+  assert.equal(indicator.nodes.find(node => node.prop === "filter").value, "contrast(0) brightness(2)");
 });
 
 test("dimmed Saved clubs apply the brand violet only to the directions pin artwork", () => {
