@@ -191,6 +191,29 @@ test('plans show one Free Entry action per outing only for clubs with a verified
   assert.equal(entryLinks().length,0,'removed offers lose their action on refresh');
 });
 
+test('saved clubs use the full discovery width in every city and keep the panel for loading and empty states', () => {
+  const clubs = harness('CustomerFollowedClubsPanel', { isLoading: true });
+  const panel = () => clubs.nodes().find(node => node.props?.className === 'customer-saved-panel');
+  assert.ok(panel());
+  assert.ok(clubs.nodes().some(node => node.props?.className === 'customer-loading-state'));
+
+  const venueFollows = ['Las Vegas', 'Miami'].map((city, index) => ({
+    venue: { id: String(index), slug: 'club-' + index, name: 'Club ' + index, city },
+  }));
+  clubs.update({ saved: { venueFollows }, isLoading: false });
+  assert.equal(panel(), undefined, 'a second surface would take 21px off each side of the card');
+  const feeds = clubs.nodes().filter(node => node.props?.['data-venue-scroll-feed']);
+  assert.equal(feeds.length, 2);
+  for (const feed of feeds) {
+    assert.equal(feed.props.className, 'home-discovery-feed home-venue-discovery-feed');
+    assert.equal(feed.props.children[0].type.name, 'SavedVenueCard');
+  }
+
+  clubs.update({ saved: { venueFollows: [] } });
+  assert.ok(panel());
+  assert.equal(component(clubs, 'CustomerSavedEmpty').props.cta, 'Browse clubs');
+});
+
 test('saved club entry buttons open that club’s current offer while keeping club and directions actions', () => {
   const venue = {id:'club',slug:'echo',name:'Echo House',city:'Las Vegas',activity:{workingNowCount:96}};
   const other = {id:'other',slug:'other',name:'Other Club',city:'Las Vegas'};

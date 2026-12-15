@@ -134,6 +134,14 @@
     white-space: nowrap;
   }
   .customer-followed-city-group { gap: 14px !important; }
+  /* Before discovery switches to its desktop layout, the public feed sits
+     inside a 780px shell with 18px gutters. Phones already share the page inset. */
+  @media (780px <= width < 900px) {
+    #customer-followed-clubs .customer-followed-city-list {
+      max-width: calc(780px - 2 * 18px);
+      margin-inline: auto;
+    }
+  }
   /* The public feed reserves space for a bottom dock that is outside this card. */
   #customer-followed-clubs .home-venue-discovery-feed { padding-bottom: 0 !important; }
   .customer-followed-city-heading {

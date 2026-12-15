@@ -631,10 +631,20 @@ function CustomerFollowedClubsPanel({
   saved?: LoadState["saved"];
 }) {
   const followedVenues = saved?.venueFollows || [];
+  const loading = isLoading ? <div className="customer-loading-state">Loading clubs you follow…</div> : null;
+  if (!followedVenues.length) {
+    return (
+      <div className="customer-saved-panel" tabIndex={-1}>
+        {loading ?? <CustomerSavedEmpty label="You’re not following any clubs yet" href={homeDiscoveryHref("venues")} cta="Browse clubs" />}
+      </div>
+    );
+  }
+
+  // The public scroll cards supply their own surface and need the full page width.
   const followedVenueCityGroups = groupFollowedVenuesByCity(followedVenues);
 
   return (
-    <div className="customer-saved-panel" tabIndex={-1}>
+    <>
       <div className="customer-followed-city-list">
         {followedVenueCityGroups.map((group, groupIndex) => (
           <section className="customer-followed-city-group" key={group.city}>
@@ -664,10 +674,9 @@ function CustomerFollowedClubsPanel({
             </div>
           </section>
         ))}
-        {!followedVenues.length && !isLoading ? <CustomerSavedEmpty label="You’re not following any clubs yet" href={homeDiscoveryHref("venues")} cta="Browse clubs" /> : null}
       </div>
-      {isLoading ? <div className="customer-loading-state">Loading clubs you follow…</div> : null}
-    </div>
+      {loading}
+    </>
   );
 }
 
