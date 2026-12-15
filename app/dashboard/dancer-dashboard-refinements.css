@@ -277,11 +277,6 @@
       &:focus-visible { outline: 2px solid var(--dash-violet) !important; outline-offset: -4px; }
     }
   }
-  #dancer-dashboard .dancer-profile-shortcuts #dancer-view-profile {
-    color: #fff !important;
-    background: var(--dash-violet) !important;
-    font-weight: 600 !important;
-  }
 }
 
 @media screen and (forced-colors: none) {
@@ -292,22 +287,6 @@
         color: rgb(255 255 255 / 78%) !important;
       }
       & #dancer-share-qr img { filter: brightness(2); }
-    }
-  }
-  @layer dancr-actions {
-    html[data-android-dimmed] #dancer-dashboard #dancer-view-profile {
-      position: relative !important;
-      isolation: isolate !important;
-      &::before {
-        content: "" !important;
-        position: absolute !important;
-        inset: 0 !important;
-        z-index: -1 !important;
-        pointer-events: none;
-        border-radius: inherit;
-        background: var(--dash-violet) !important;
-        filter: url("#auth-brand-violet") !important;
-      }
     }
   }
 }

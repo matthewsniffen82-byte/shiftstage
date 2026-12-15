@@ -150,6 +150,17 @@ test("dashboard polish leaves media sizing, crops, and roster grid density to th
   }));
 });
 
+test("View profile shares the other dancer shortcuts’ neutral styling, including on dimmed Android", () => {
+  for (const sheet of [shared, css("components/dashboard-android.css"), css("dashboard/dancer-appearance.css"),
+    css("dashboard/dancer-dashboard-refinements.css")]) {
+    sheet.walkRules(/#dancer-view-profile|\.dancer-profile-public-link/, rule => {
+      rule.walkDecls(/^(?:background(?:-.*)?|filter|color|font-weight)$/, decl => {
+        assert.fail(decl.error("View profile should inherit the shared shortcut style").message);
+      });
+    });
+  }
+});
+
 test("compact layouts give shortcuts, counts, and pickup periods room for complete labels", () => {
   const mobile = [];
   eachDashboardLayer(layer => layer.walkAtRules("media", media => {

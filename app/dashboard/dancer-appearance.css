@@ -101,11 +101,6 @@
     gap: 8px !important;
   }
   .dancer-profile-shortcuts:not(:has(.dancer-profile-public-link)) { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
-  .dashboard-shell-dancer .dancer-profile-shortcuts a.dancer-profile-public-link {
-    background: var(--dash-violet) !important;
-    color: #fff !important;
-    font-weight: 600 !important;
-  }
   @media (max-width: 620px) {
     #dancer-dashboard .dancer-profile-shortcuts { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
     .dancer-profile-shortcuts > :last-child:nth-child(odd) { grid-column: 1 / -1; }
