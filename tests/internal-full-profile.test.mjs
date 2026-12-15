@@ -128,7 +128,8 @@ for (const staff of [false, true]) test(`${staff ? 'club' : 'public'} cards stay
   f.context.window.addEventListener = (type, handler) => { if (type === 'message') receive = handler; };
   f.bridge.initializeInternalProfileFrame();
   const card = { stageName: 'Aria', venueName: 'Club', city: 'Las Vegas', workingNow: true,
-    rosterStatus: 'Affiliated', avatarPosition: '32% 17%', avatarUrl: 'https://example.invalid/avatar' };
+    rosterStatus: 'Affiliated', avatarPosition: '32% 17%', avatarUrl: 'https://example.invalid/avatar',
+    avatarSrcSet: 'https://example.invalid/avatar-96 96w' };
   const data = { profileId: profile.id, initialPhotoUrl: 'https://example.invalid/card',
     ...(staff ? { type: 'mydancr:dashboard-profile-card', card }
       : { type: 'mydancr:public-profile-open', slug: profile.slug, dashboardCard: card }) };
@@ -140,7 +141,9 @@ for (const staff of [false, true]) test(`${staff ? 'club' : 'public'} cards stay
   const pending = paints[0].options.dashboardCard;
   assert.equal(pending.name, 'Aria');
   assert.equal(pending.mainPhotoUrl, data.initialPhotoUrl);
-  assert.equal(pending.avatarPhotoUrl, staff ? card.avatarUrl : data.initialPhotoUrl);
+  assert.equal(pending.avatarPhotoUrl, card.avatarUrl);
+  assert.deepEqual([pending.avatarPhotoFocalX, pending.avatarPhotoFocalY], [32, 17]);
+  assert.equal(pending.avatarPhotoSrcSet, staff ? '' : card.avatarSrcSet);
   assert.equal(pending.rosterStatus, staff ? 'Affiliated' : undefined);
   assert.equal(controls.inert, true);
   assert.equal(empty.style.visibility, 'hidden');
@@ -786,8 +789,9 @@ test('closing the VIP card during authorization never reveals late content or re
   assert.deepEqual(f.messages.map(([message]) => message.type), ['mydancr:vip-profile-card', 'mydancr:internal-profile-close']);
 });
 
-test('the real homepage modal renders VIP identity, portrait and Request in one entrance', async () => {
-  const f = vipCardFixture(), c = f.context, entrances = [], portraits = [];
+function mountHomepageModal(f) {
+  const c = f.context, entrances = [], portraits = [];
+  const images = readFileSync('src/live-shell/app/03-submit-password-recovery-form.js', 'utf8');
   const grid = readFileSync('src/live-shell/app/12-sync-profile-photo-viewer-window.js', 'utf8');
   const shifts = readFileSync('src/live-shell/app/07-shift-window-for-date.js', 'utf8');
   const fn = (source, name) => source.match(new RegExp('    function ' + name + '\\([^]*?\\n    }'))[0];
@@ -799,7 +803,7 @@ test('the real homepage modal renders VIP identity, portrait and Request in one 
     profileModal: { dataset: {}, removeAttribute() {}, querySelector: selector => selector === '.profile-featured-column' ? featured : null },
     loadShellStyles: async () => {}, captureProfileReturnContext() {}, modalName: { closest() {} }, modalStatus: {},
     modalProfileMetrics: { querySelector() {} }, modalRank: { setAttribute() {}, removeAttribute() {} },
-    modalProfileAvatar: { dataset: {}, style: { setProperty() {} }, setAttribute() {} }, modalProfileAvatarBorder: {},
+    modalProfileAvatar: { dataset: {}, style: { setProperty(key, value) { this[key] = value; }, removeProperty(key) { delete this[key]; } }, setAttribute() {} }, modalProfileAvatarBorder: {},
     profileActivityMetricsMarkup: () => '', setProfileMainPhoto: url => portraits.push(url), profilePhotoSrcSet: () => '',
     initializeProfileMediaLibrary() { c.modalGallery.profileTvVideos = []; }, setProfileMediaTab() {},
     modalMediaSocials: { replaceChildren() {} }, modalBody: body, profileLocationStatusTile: () => '',
@@ -809,7 +813,47 @@ test('the real homepage modal renders VIP identity, portrait and Request in one 
     refreshOpenProfileWorkingAlert() {}, resetProfileModalScroll() {}, focusProfileModalStart() {}, syncOverlayScrollLock() {},
   });
   vm.runInNewContext([fn(shifts, 'isWorkingTonight'), fn(grid, 'uploadedProfilePhotoUrls'), fn(grid, 'shiftsMarkup'),
+    fn(images, 'avatarPhotoPosition'), fn(images, 'responsiveCssImageSet'), fn(grid, 'publicAvatarPhotoSrcSet'),
+    fn(grid, 'publicAvatarPhotoUrl'), fn(grid, 'publicProfilePhotoUrl'), fn(grid, 'publicProfilePhotoSrcSet'),
     fn(grid, 'profileModalGridMarkup'), fn(modalSource, 'profileAvatarPreview'), fn(modalSource, 'openProfileModal')].join('\n'), c);
+  return { c, entrances, portraits, featured, body };
+}
+
+for (const known of [true, false]) test(`guest avatar ${known ? 'keeps its crop through a delayed read' : 'waits for missing crop data'} without showing the card portrait`, async () => {
+  let receive, release;
+  const gate = new Promise(resolve => { release = resolve; });
+  const confirmed = { id: profile.id, slug: profile.slug, stageName: 'Aria', city: 'Las Vegas', verified: true,
+    primaryPhotoUrl: 'https://example.invalid/portrait', avatarPhotoUrl: 'https://example.invalid/avatar',
+    avatarPhotoSrcSet: 'https://example.invalid/avatar-small 96w', avatarPhotoFocalX: 0, avatarPhotoFocalY: 27 };
+  const f = fixture({ generic: true, publicPayload: { ok: true, profile: confirmed }, mediaGate: () => gate });
+  const { c, portraits } = mountHomepageModal(f);
+  Object.assign(c, {
+    canWarmAdjacentVideo: () => false, modalCity: { style: {} }, modalMediaEmpty: {},
+    isShiftLocationVerificationCurrent: () => false, recordProfileOpen() {}, profileModalGridMarkup: () => '', hydrateProfileClubDealQr() {},
+  });
+  c.document.addEventListener = () => {};
+  c.window.addEventListener = (name, handler) => { if (name === 'message') receive = handler; };
+  f.bridge.initializeInternalProfileFrame();
+  const card = { stageName: 'Aria', city: 'Las Vegas', workingNow: false,
+    avatarUrl: known ? confirmed.avatarPhotoUrl : '', avatarSrcSet: known ? confirmed.avatarPhotoSrcSet : '', avatarPosition: known ? '0% 27%' : undefined };
+  receive(f.event({ data: { type: 'mydancr:public-profile-open', profileId: profile.id, slug: profile.slug,
+    initialPhotoUrl: 'https://example.invalid/card', dashboardCard: card } }));
+  const avatar = c.modalProfileAvatar;
+  const rendered = () => [avatar.style.backgroundImage, avatar.style['--custom-photo-position'], avatar.style.visibility];
+  const expected = ["image-set(url('https://example.invalid/avatar-small') 1x)", '0% 27%', ''];
+  assert.deepEqual(rendered(), known ? expected : [undefined, undefined, 'hidden']);
+  assert.deepEqual(portraits, ['https://example.invalid/card']);
+  release();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(c.modalProfileAvatar, avatar);
+  assert.deepEqual(rendered(), expected);
+  assert.deepEqual(portraits, ['https://example.invalid/card', confirmed.primaryPhotoUrl]);
+  assert.equal(f.messages.at(-1)[0].type, 'mydancr:internal-profile-shown');
+});
+
+test('the real homepage modal renders VIP identity, portrait and Request in one entrance', async () => {
+  const f = vipCardFixture();
+  const { c, entrances, portraits, featured, body } = mountHomepageModal(f);
   const opening = f.bridge.openPublicProfileMessage(f.event({ data: f.data }));
   assert.deepEqual(portraits, [f.data.initialPhotoUrl]);
   assert.equal(c.modalName.textContent, profile.stage_name);

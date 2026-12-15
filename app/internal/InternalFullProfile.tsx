@@ -30,7 +30,7 @@ export type InternalProfile = {
 export type InternalRequestAction = { tableLabel: string; busy: boolean; confirmed?: boolean; message: string };
 type VipCard = { stageName: string; city?: string | null; venueName?: string | null; workingNow?: boolean; summary?: VipProfileSummary };
 type DashboardCard = Omit<VipCard, "summary"> & Pick<InternalProfile, "tableRequest" | "rosterStatus" | "performanceScore"> & {
-  avatarUrl?: string; avatarPosition?: string;
+  avatarUrl?: string; avatarSrcSet?: string; avatarPosition?: string;
 };
 export type VipProfileIntent = { id: string; venueId: string; previewPhotoIds?: string[] };
 export type ProfileIntent = VipProfileIntent | { id: string; slug: string };

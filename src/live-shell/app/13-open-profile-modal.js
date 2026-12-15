@@ -121,8 +121,9 @@
       modalProfileAvatar.dataset.upcoming = String(modalHasUpcomingShift);
       modalProfileAvatarBorder.textContent = avatarPhotoUrl ? "" : profile.name.split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
       if (avatarPhotoUrl) {
-        const avatarImage = (!internal && responsiveCssImageSet(publicAvatarPhotoSrcSet(profile), 96)) || `url('${safeCssUrl(avatarPhotoUrl)}')`;
-        const preview = profile.dashboardProfile ? "var(--profile-opening-photo, none)" : profileAvatarPreview(options.sourceCard, profile);
+        const avatarImage = ((!internal || profile.publicCardPending) && responsiveCssImageSet(publicAvatarPhotoSrcSet(profile), 96)) || `url('${safeCssUrl(avatarPhotoUrl)}')`;
+        // The dashboard's opening portrait belongs under the large photo only.
+        const preview = profileAvatarPreview(options.sourceCard, profile);
         modalProfileAvatar.style.backgroundImage = preview && preview !== avatarImage
           ? `${avatarImage}, ${preview}` : avatarImage;
         modalProfileAvatar.style.setProperty(

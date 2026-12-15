@@ -58,11 +58,14 @@ function savedFixture() {
           return new Set(["owner-one"]);
         },
       },
-      "./responsive-image": { responsivePublicImage: () => null },
+      "./responsive-image": { responsivePublicImage: (_, bucket, path) => path ? {
+        imageUrl: 'https://example.invalid/' + path, imageSrcSet: 'https://example.invalid/' + path + ' 96w',
+        imageFocalX: 36, imageFocalY: 19, masterImageUrl: 'unneeded-original',
+      } : null },
       "./customer-venue-activity": { getSavedVenueActivity: async () => new Map() },
     })[name] || {},
   });
-  return { customer: client("customer"), publicReader: client("public"), queries, ...exports };
+  return { customer: client("customer"), publicReader: client("public"), queries, rows, ...exports };
 }
 
 test("saved follows survive an omitted embedded profile and use the approved discovery projection", async () => {
@@ -80,6 +83,28 @@ test("saved follows survive an omitted embedded profile and use the approved dis
   assert.ok(!publicQuery.fields.includes("real_name"));
   assert.match(publicQuery.fields, /\buser_id\b/);
   assert.ok(!publicQuery.filters.some(([key]) => key === "venue_approved_at"), "Approved discovery profiles do not require a club check-in to stay followed");
+});
+
+test("the guest read keeps the primary portrait separate from a dedicated profile crop", async () => {
+  const f = savedFixture();
+  f.rows[0].dancer_photos = [
+    { storage_path: 'unapproved', review_status: 'pending', is_primary: true },
+    { storage_path: 'portrait', review_status: 'approved', is_primary: true },
+  ];
+  f.rows[0].avatar_storage_path = 'avatar';
+  f.rows[1].dancer_photos = [{ storage_path: 'primary-only', review_status: 'approved' }];
+  f.rows[2].avatar_storage_path = 'avatar-only';
+  const { follows } = await f.getCustomerSavedItems(f.customer, 'signed-in-customer', f.publicReader);
+  const [both, primary, avatar] = follows.map(row => row.dancer);
+  assert.equal(both.imageUrl, 'https://example.invalid/portrait');
+  assert.equal(both.avatar.imageUrl, 'https://example.invalid/avatar');
+  assert.equal(both.avatar.imageSrcSet, 'https://example.invalid/avatar 96w');
+  assert.deepEqual([both.avatar.imageFocalX, both.avatar.imageFocalY], [36, 19]);
+  assert.equal(primary.imageUrl, 'https://example.invalid/primary-only');
+  assert.equal(avatar.imageUrl, 'https://example.invalid/avatar-only');
+  assert.equal(primary.avatar, null);
+  assert.equal(avatar.avatar, null);
+  assert.doesNotMatch(JSON.stringify(follows), /unapproved|unneeded-original|avatar_storage_path/);
 });
 
 function extract(start, end) {

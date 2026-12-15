@@ -48,10 +48,18 @@ export function DashboardProfileViewer({ children, owner, saved, onSavedChange }
     setIntent(undefined);
     setError("");
     const follow = saved?.follows?.find(item => (item.dancerId || item.dancer?.id) === id);
+    const dancer = (follow?.dancer?.id === id ? follow.dancer : null)
+      || saved?.favorites?.find(item => item.dancer?.id === id)?.dancer
+      || saved?.goingSignals?.find(item => item.shift?.dancer?.id === id)?.shift?.dancer
+      || saved?.venueFollows?.flatMap(item => item.venue?.activity?.workingDancers || []).find(item => item.id === id);
+    const avatar = dancer?.avatar || dancer;
     setSelection({ id, slug, sourceCard, sourceRect: !image ? sourceCard.getBoundingClientRect?.() : undefined,
-      stageName: preview?.stageName || link.dataset.profileName || follow?.dancer?.stageName || "Dancer",
-      photoUrl: image?.currentSrc || image?.src || preview?.photoUrl || follow?.dancer?.imageUrl || "",
-      city: preview?.city || link.dataset.profileCity || follow?.dancer?.city, venueName: link.dataset.profileVenue,
+      avatarUrl: saved ? avatar?.imageUrl || "" : preview?.avatarUrl,
+      avatarSrcSet: avatar?.imageSrcSet || undefined,
+      avatarPosition: avatar ? `${avatar.imageFocalX ?? 50}% ${avatar.imageFocalY ?? 50}%` : preview?.avatarPosition,
+      stageName: preview?.stageName || link.dataset.profileName || dancer?.stageName || "Dancer",
+      photoUrl: image?.currentSrc || image?.src || preview?.photoUrl || dancer?.imageUrl || "",
+      city: preview?.city || link.dataset.profileCity || dancer?.city, venueName: link.dataset.profileVenue,
       workingNow: link.dataset.profileWorking === undefined ? undefined : link.dataset.profileWorking === "true",
       actions: { following: !!follow, notificationsEnabled: follow?.notificationsEnabled === true,
         going: !!saved?.goingSignals?.some(item => item.shift?.dancer?.id === id && item.shift?.status === "posted") } });

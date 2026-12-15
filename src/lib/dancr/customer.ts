@@ -488,10 +488,19 @@ function savedDancerImageSummary(client: DancrClient, dancer: any) {
     })[0];
   // Older saved portraits may not have stored variants. Offer the same
   // thumbnail widths as the club lineup, using the original approved path.
-  const image = responsivePublicImage(client, "dancer-photos", primaryPhoto?.storage_path, { avatar: true })
-    || responsivePublicImage(client, "dancer-photos", dancer.avatar_storage_path, { avatar: true });
+  const primary = responsivePublicImage(client, "dancer-photos", primaryPhoto?.storage_path, { avatar: true });
+  const avatar = responsivePublicImage(client, "dancer-photos", dancer.avatar_storage_path, { avatar: true });
+  const image = primary || avatar;
 
   return {
+    // The card uses the portrait. The profile circle can have its own crop.
+    // Only include a second set of image sources when they differ.
+    avatar: avatar && avatar.imageUrl !== image?.imageUrl ? {
+      imageUrl: avatar.imageUrl,
+      imageSrcSet: avatar.imageSrcSet,
+      imageFocalX: avatar.imageFocalX,
+      imageFocalY: avatar.imageFocalY,
+    } : null,
     imageFocalX: image?.imageFocalX ?? 50,
     imageFocalY: image?.imageFocalY ?? 50,
     imageUrl: image?.imageUrl || null,

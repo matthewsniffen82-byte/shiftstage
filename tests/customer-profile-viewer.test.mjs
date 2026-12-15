@@ -55,6 +55,32 @@ test("all customer cards use one warm viewer and keep the dashboard mounted", ()
   assert.equal(f.render().props.children[0].props.children, f.children);
 });
 
+test("guest links carry the matching avatar, responsive sources and crop separately from the tapped portrait", () => {
+  const avatar = { imageUrl: "https://example.invalid/avatar.jpg", imageSrcSet: "https://example.invalid/small.jpg 96w", imageFocalX: 0, imageFocalY: 27 };
+  const dancer = { id, imageUrl: "https://example.invalid/portrait.jpg", avatar };
+  for (const saved of [
+    { follows: [{ dancerId: id, dancer }] },
+    { favorites: [{ dancer }] },
+    { goingSignals: [{ shift: { dancer } }] },
+    { venueFollows: [{ venue: { activity: { workingDancers: [{ id, ...avatar }] } } }] },
+    { follows: [{ dancer: { id, ...avatar, avatar: null } }] },
+  ]) {
+    const f = fixture({ saved });
+    f.render().props.children[0].props.onClickCapture(f.event());
+    const selection = f.render().props.children[2].props.loadingIdentity;
+    assert.equal(selection.photoUrl, "https://example.invalid/card.jpg");
+    assert.equal(selection.avatarUrl, avatar.imageUrl);
+    assert.equal(selection.avatarSrcSet, avatar.imageSrcSet);
+    assert.equal(selection.avatarPosition, "0% 27%");
+  }
+});
+
+test("a missing guest crop cannot borrow a different dancer's avatar", () => {
+  const f = fixture({ saved: { follows: [{ dancerId: id, dancer: { id: "another", imageUrl: "https://example.invalid/other.jpg" } }] } });
+  f.render().props.children[0].props.onClickCapture(f.event());
+  assert.equal(f.render().props.children[2].props.loadingIdentity.avatarUrl, "");
+});
+
 test("dashboard public links animate in place from a disappearing activation link", () => {
   const owner = { id, stageName: "Star", city: "Miami", photoUrl: "https://example.invalid/main.jpg" };
   const f = fixture({ owner });

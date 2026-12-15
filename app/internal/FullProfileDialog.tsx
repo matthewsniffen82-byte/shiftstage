@@ -10,7 +10,7 @@ import "../../public/dancer-profile-layout.css";
 import "../../public/dancer-profile-details.css";
 
 export type ProfileSelection = {
-  id: string; stageName: string; photoUrl?: string; avatarUrl?: string; avatarPosition?: string; sourceCard?: HTMLElement; sourceRect?: DOMRect;
+  id: string; stageName: string; photoUrl?: string; avatarUrl?: string; avatarSrcSet?: string; avatarPosition?: string; sourceCard?: HTMLElement; sourceRect?: DOMRect;
   city?: string | null; venueName?: string | null; workingNow?: boolean;
   vipSummary?: VipProfileSummary;
   tableRequest?: Profile["tableRequest"]; rosterStatus?: Profile["rosterStatus"]; performanceScore?: Profile["performanceScore"];
@@ -221,7 +221,8 @@ export function ClubProfileDialog({ prewarm = false, prefetchProfile, publicSlug
         onVipCard={showCard}
         dashboardCard={dashboardCard ? {
           stageName: dashboardCard.stageName, city: dashboardCard.city, workingNow: dashboardCard.workingNow,
-          venueName: dashboardCard.venueName, avatarUrl: dashboardCard.avatarUrl, avatarPosition: dashboardCard.avatarPosition,
+          venueName: dashboardCard.venueName, avatarUrl: dashboardCard.avatarUrl,
+          avatarSrcSet: dashboardCard.avatarSrcSet, avatarPosition: dashboardCard.avatarPosition,
           tableRequest: dashboardCard.tableRequest, rosterStatus: dashboardCard.rosterStatus, performanceScore: dashboardCard.performanceScore,
         } : undefined}
         onDashboardCard={showCard}

@@ -123,7 +123,9 @@ test("saved customer data includes approved responsive imagery and the next real
   assert.match(customerService, /function getSavedDancerImages[\s\S]*?\.from\("dancer_profiles"\)[\s\S]*?\.in\("id", dancerIds\)/);
   assert.match(customerService, /\.filter\(isApprovedPublicDancerRow\)[\s\S]*?getVerifiedDancerUserIds\(client, eligible\.map/);
   assert.match(customerService, /photo\.review_status === "approved"/);
-  assert.match(customerService, /const image = responsivePublicImage\(client, "dancer-photos", primaryPhoto\?\.storage_path, \{ avatar: true \}\)\s*\|\| responsivePublicImage\(client, "dancer-photos", dancer\.avatar_storage_path, \{ avatar: true \}\)/);
+  assert.match(customerService, /const primary = responsivePublicImage\(client, "dancer-photos", primaryPhoto\?\.storage_path, \{ avatar: true \}\)/);
+  assert.match(customerService, /const avatar = responsivePublicImage\(client, "dancer-photos", dancer\.avatar_storage_path, \{ avatar: true \}\)/);
+  assert.match(customerService, /const image = primary \|\| avatar/);
   assert.match(customerService, /goingSignals: goingSignals\.map\(attachGoingImage\)/);
   assert.match(customerService, /responsivePublicImage\(client, "venue-cover-images"/);
   assert.match(customerService, /nextShift: schedules\.get\(dancer\.id\) \|\| null/);

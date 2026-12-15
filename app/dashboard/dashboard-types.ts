@@ -54,6 +54,7 @@ export type SavedShiftSummary = {
 
 
 export type SavedDancerSummary = SavedImageSummary & {
+  avatar?: SavedImageSummary | null;
   id?: string | null;
   slug?: string | null;
   stageName?: string | null;

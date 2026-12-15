@@ -234,21 +234,23 @@
       if (!name) return;
       dashboardCardId = profileId;
       const photo = profileInitialPhotoUrl(photoUrl);
-      const avatar = isPublic ? photo : profileInitialPhotoUrl(card.avatarUrl) || photo;
+      // An empty avatar means the guest has no trusted crop yet. Reserve the
+      // circle until the profile arrives instead of briefly showing a different face.
+      const avatar = profileInitialPhotoUrl(card.avatarUrl) || (isPublic && card.avatarUrl !== undefined ? "" : photo);
+      const crop = /^(\d+(?:\.\d+)?)% (\d+(?:\.\d+)?)%$/.exec(card.avatarPosition || "");
       const pending = {
         id: profileId, name, city: selectedCity(), venue: typeof card.venueName === "string" ? card.venueName : "",
         internalRoster: true, dashboardCardPending: true, publicCardPending: isPublic,
         hidden: true, isPublic: false, metricsUnavailable: true, scheduled: card.workingNow === true,
         mainPhotoUrl: photo, avatarPhotoUrl: avatar, galleryPhotoUrls: photo ? [photo] : [],
+        avatarPhotoSrcSet: isPublic && avatar && typeof card.avatarSrcSet === "string" ? card.avatarSrcSet : "",
+        avatarPhotoFocalX: crop ? Number(crop[1]) : 50, avatarPhotoFocalY: crop ? Number(crop[2]) : 50,
         ...(!isPublic && { tableRequest: card.tableRequest, rosterStatus: card.rosterStatus, performanceScore: card.performanceScore }),
       };
       document.body.dataset.internalProfileAudience = isPublic ? "public" : "staff";
       if (photo) document.body.style.setProperty("--profile-opening-photo", `url('${safeCssUrl(photo)}')`);
       openProfileModal(profileId, { dashboardCard: pending });
       prepareOpeningCard(card, avatar);
-      if (avatar && !isPublic && /^\d+(?:\.\d+)?% \d+(?:\.\d+)?%$/.test(card.avatarPosition || "")) {
-        modalProfileAvatar.style.setProperty("--custom-photo-position", card.avatarPosition);
-      }
       window.parent.postMessage({ type: "mydancr:dashboard-profile-card", profileId }, window.location.origin);
     }
 
