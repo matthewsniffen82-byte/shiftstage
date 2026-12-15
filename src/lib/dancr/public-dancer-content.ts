@@ -9,24 +9,33 @@ import { dancerProfileMediaVenue } from "./dancer-profile-media-scope";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { DancerProfile, VenueSummary } from "./types";
 
-export async function loadPublicDancerContent(client: SupabaseClient, profile: DancerProfile, venueId?: string, loadedVenue?: VenueSummary) {
+// Start the same venue-scoped TV read alongside the portrait actions. The
+// opening page can stream it to the gallery without blocking the photo tab.
+export async function loadPublicDancerOpening(client: SupabaseClient, profile: DancerProfile, venueId?: string, loadedVenue?: VenueSummary) {
   const activeShift = profile.upcomingShifts.find(shift => isActiveNfcPresence(shift));
   let secondaryUnavailable = false;
   const optionalFailure = () => {
     if (!secondaryUnavailable) console.warn("PUBLIC_PROFILE_SECONDARY_CONTENT_UNAVAILABLE");
     secondaryUnavailable = true;
   };
-  const [activeDeals, tvVideos, actionVenue] = await Promise.all([
+  const pendingVideos = getPublicMyDancrTvFeed(client, {
+    city: profile.city,
+    dancerId: profile.id,
+    venueId: dancerProfileMediaVenue(profile, venueId),
+    includeDeals: false,
+    limit: MAX_DANCER_PROFILE_VIDEOS,
+  }).then(videos => ({
+    tvVideos: videos.map(({ id, videoUrl, posterUrl, durationSeconds, likeCount, isPinned, publishedAt, mobilePlaybackAvailable }) =>
+      ({ id, videoUrl, posterUrl, durationSeconds, likeCount, isPinned, publishedAt, mobilePlaybackAvailable })),
+    unavailable: false,
+  })).catch(() => {
+    console.warn("PUBLIC_PROFILE_VIDEOS_UNAVAILABLE");
+    return { tvVideos: [], unavailable: true };
+  });
+  const [activeDeals, actionVenue] = await Promise.all([
     activeShift?.venueId
       ? getActiveClubDealsForVenue(client, activeShift.venueId).catch(() => { optionalFailure(); return []; })
       : Promise.resolve([]),
-    getPublicMyDancrTvFeed(client, {
-      city: profile.city,
-      dancerId: profile.id,
-      venueId: dancerProfileMediaVenue(profile, venueId),
-      includeDeals: false, // The profile loads its own deals once above.
-      limit: MAX_DANCER_PROFILE_VIDEOS,
-    }).catch(() => { optionalFailure(); return []; }),
     loadedVenue && loadedVenue.id === activeShift?.venueId && loadedVenue.slug === activeShift.venueSlug
       ? loadedVenue
       : activeShift?.venueSlug
@@ -45,5 +54,12 @@ export async function loadPublicDancerContent(client: SupabaseClient, profile: D
       })]))
     : {};
 
-  return { activeDeals: activeDeals.map(toPublicClubDeal), tvVideos: tvVideos.map(video => ({ id: video.id, videoUrl: video.videoUrl, posterUrl: video.posterUrl, durationSeconds: video.durationSeconds, likeCount: video.likeCount, isPinned: video.isPinned, publishedAt: video.publishedAt })), actionVenue, dealAttributionTokens, secondaryUnavailable };
+  return { activeDeals: activeDeals.map(toPublicClubDeal), pendingVideos, actionVenue, dealAttributionTokens, secondaryUnavailable };
+}
+
+// Presence checks must still verify the complete media set before responding.
+export async function loadPublicDancerContent(...args: Parameters<typeof loadPublicDancerOpening>) {
+  const { pendingVideos, ...content } = await loadPublicDancerOpening(...args);
+  const { tvVideos, unavailable } = await pendingVideos;
+  return { ...content, tvVideos, secondaryUnavailable: unavailable || content.secondaryUnavailable };
 }

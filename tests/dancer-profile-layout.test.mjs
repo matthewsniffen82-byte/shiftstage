@@ -650,7 +650,7 @@ test("the in-profile TV tab is dancer-only, opens scroll cards, and does not alt
   );
   assert.match(profileMedia, /role="tablist"/);
   assert.match(profileMedia, /aria-label=\{`Photos, \$\{photoMedia\.length\}`\}/);
-  assert.match(profileMedia, /aria-label=\{`Videos, \$\{videoMedia\.length\}`\}/);
+  assert.match(profileMedia, /aria-label=\{videosLoading \? "Loading profile videos" : videosUnavailable \? "Videos unavailable" : `Videos, \$\{videoMedia\.length\}`\}/);
   assert.match(profileMedia, /className="profile-media-tab-icon"[\s\S]*?<rect x="3" y="4"/);
   assert.match(profileMedia, /className="profile-media-tab-play"/);
   assert.match(profileMedia, /className="profile-media-tab-count"/);

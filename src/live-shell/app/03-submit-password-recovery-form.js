@@ -882,7 +882,8 @@
         avatarPhotoUrl: item.avatarPhotoUrl || item.primaryPhotoUrl || galleryPhotoUrls[0] || "",
         avatarPhotoFocalX: item.avatarPhotoFocalX ?? item.primaryPhotoFocalX ?? 50,
         avatarPhotoFocalY: item.avatarPhotoFocalY ?? item.primaryPhotoFocalY ?? 50,
-        avatarPhotoSrcSet: item.avatarPhotoSrcSet || item.primaryPhotoSrcSet || "",
+        avatarPhotoSrcSet: item.avatarPhotoSrcSet ||
+          (!item.avatarPhotoUrl || item.avatarPhotoUrl === item.primaryPhotoUrl ? item.primaryPhotoSrcSet : "") || "",
         galleryPhotoUrls,
         galleryPhotoSrcSets: Array.isArray(item.galleryPhotoSrcSets) ? item.galleryPhotoSrcSets : [],
         galleryPhotoIds: Array.isArray(item.galleryPhotoIds) ? item.galleryPhotoIds : [],

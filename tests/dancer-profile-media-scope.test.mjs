@@ -43,7 +43,7 @@ test('explicit club links retain their club and missing profiles remain missing'
   assert.equal(scope.dancerProfileMediaVenue(null), undefined);
 });
 
-function fixture(initial = profile([shift(clubA)]), { empty = false, fail = false } = {}) {
+function fixture(initial = profile([shift(clubA)]), { empty = false, fail = false, videoGate } = {}) {
   let current = initial;
   const lookups = [], videoReads = [];
   const client = { rpc: async (name, args) => {
@@ -63,7 +63,9 @@ function fixture(initial = profile([shift(clubA)]), { empty = false, fail = fals
     '@/src/lib/dancr/public-club-deal': { toPublicClubDeal: deal => deal },
     '@/src/lib/dancr/tv': { getPublicMyDancrTvFeed: async (_, options) => {
       assert.equal(options.includeDeals, false);
-      videoReads.push(options.venueId); return [{ id: options.venueId === clubA ? 'video-a' : 'video-b', videoUrl: 'approved-video' }];
+      videoReads.push(options.venueId);
+      if (videoGate) await videoGate;
+      return [{ id: options.venueId === clubA ? 'video-a' : 'video-b', videoUrl: 'approved-video', mobilePlaybackAvailable: true, privateField: 'omit' }];
     } },
     'next/server': { NextResponse: { json: (body, options = {}) => ({ body, status: options.status || 200, headers: options.headers }) } },
     '@/src/lib/api': { apiError: () => ({ status: 500 }) },
@@ -91,7 +93,7 @@ test('page and JSON automatically switch photos, main and avatar for A/B/A witho
     assert.equal(response.headers['Cache-Control'], 'private, no-store');
     assert.deepEqual(original.galleryPhotoIds, ['a', 'b', 'both']);
     assert.equal(original.primaryPhotoUrl, 'a.jpg');
-    assert.equal(page.props.tvVideos[0].id, club === clubA ? 'video-a' : 'video-b');
+    assert.equal((await page.props.pendingVideos).tvVideos[0].id, club === clubA ? 'video-a' : 'video-b');
   }
   assert.deepEqual(f.videoReads, [clubA, clubB, clubA]);
 });
@@ -130,6 +132,22 @@ test('invalid club links are rejected before a permission lookup', async () => {
   const f = fixture(); await assert.rejects(f.page({ venue: 'invalid' }), /not found/);
   assert.equal((await f.api('?venue=invalid')).status, 400); assert.equal(f.lookups.length, 0);
 });
+test('a direct profile returns approved photos while the separate video read is still pending', async () => {
+  let release;
+  const f = fixture(undefined, { videoGate: new Promise(resolve => { release = resolve; }) });
+  const opening = f.page();
+  try {
+    const page = await Promise.race([opening, new Promise(resolve => setImmediate(() => resolve(null)))]);
+    assert.equal(page?.props.profile.primaryPhotoUrl, 'a.jpg');
+    assert.equal(page.props.tvVideos.length, 0);
+    assert.deepEqual(f.videoReads, [clubA]);
+  } finally { release(); }
+  const result = await (await opening).props.pendingVideos;
+  assert.equal(result.unavailable, false);
+  assert.equal(result.tvVideos[0].mobilePlaybackAvailable, true);
+  assert.equal('privateField' in result.tvVideos[0], false);
+});
+
 test('video content resolves active club even when its caller supplies no club', async () => {
   const f = fixture(); await f.content.loadPublicDancerContent(f.client, profile([shift(clubB)]));
   assert.deepEqual(f.videoReads, [clubB]);

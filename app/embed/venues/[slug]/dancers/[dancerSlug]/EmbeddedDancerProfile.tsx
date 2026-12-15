@@ -19,10 +19,10 @@ export default function EmbeddedDancerProfile({ venueSlug, returnHref, accent, m
   venueSlug: string;
   returnHref: string;
   accent: string;
-  mediaRevision: string;
+  mediaRevision?: string;
 }) {
   const scope = `${venueSlug}/${props.profile.slug}`;
-  const [current, setCurrent] = useState({ scope, available: true, profile: props.profile, tvVideos: props.tvVideos });
+  const [current, setCurrent] = useState({ scope, available: true, profile: props.profile, tvVideos: props.tvVideos, pendingVideos: props.pendingVideos });
   const clubAccent = normalizeGuestAccent(accent) || DEFAULT_GUEST_ACCENT;
   const accentText = guestAccentText(clubAccent);
   const closeProfile = () => {
@@ -33,7 +33,7 @@ export default function EmbeddedDancerProfile({ venueSlug, returnHref, accent, m
     let busy = false;
     let revision = mediaRevision;
     const controller = new AbortController();
-    setCurrent({ scope, available: true, profile: props.profile, tvVideos: props.tvVideos });
+    setCurrent({ scope, available: true, profile: props.profile, tvVideos: props.tvVideos, pendingVideos: props.pendingVideos });
     const unavailable = () => { if (!disposed) setCurrent(previous => ({ ...previous, available: false })); };
     async function checkPresence() {
       if (document.hidden || busy) return;
@@ -54,6 +54,7 @@ export default function EmbeddedDancerProfile({ venueSlug, returnHref, accent, m
         const unchanged = data.mediaRevision === revision;
         setCurrent(previous => unchanged && previous.available ? previous : {
           scope, available: true, profile: { ...props.profile, ...data.media.profile }, tvVideos: data.media.tvVideos,
+          pendingVideos: undefined,
         });
         revision = data.mediaRevision;
       } catch {
@@ -78,7 +79,7 @@ export default function EmbeddedDancerProfile({ venueSlug, returnHref, accent, m
       document.removeEventListener("keydown", closeOnEscape);
       document.removeEventListener("visibilitychange", checkPresence);
     };
-  }, [venueSlug, scope, props.profile, props.tvVideos, mediaRevision]);
+  }, [venueSlug, scope, props.profile, props.tvVideos, props.pendingVideos, mediaRevision]);
 
   return (
     <div className="venue-embed-profile-page" data-venue-slug={venueSlug} ref={mountGuestDisplay}
@@ -93,6 +94,7 @@ export default function EmbeddedDancerProfile({ venueSlug, returnHref, accent, m
         }
       }}>
       {current.scope === scope && current.available ? <PublicDancerProfile {...props} profile={current.profile} tvVideos={current.tvVideos} embedded
+        pendingVideos={current.pendingVideos}
         goingEndpoint={`/api/public/venue-grid/${encodeURIComponent(venueSlug)}/dancers/${encodeURIComponent(props.profile.slug)}/going`}
         onClose={closeProfile} /> : (
         <section className="venue-embed-profile-unavailable">

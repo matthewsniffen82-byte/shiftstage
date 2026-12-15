@@ -62,6 +62,7 @@ type DancerPhotoCarouselProps = {
     isPinned?: boolean;
     publishedAt?: string;
   }>;
+  pendingVideos?: Promise<ProfileVideoResult>;
   stageName: string;
   viewerStatus?: string;
   viewerCity?: string;
@@ -71,6 +72,27 @@ type DancerPhotoCarouselProps = {
   prioritizeInitialPhotos?: boolean;
   featured?: boolean;
 };
+
+type ProfileVideoResult = {
+  tvVideos: NonNullable<DancerPhotoCarouselProps["videos"]>;
+  unavailable: boolean;
+};
+
+// Resolve into the existing gallery. A new profile or a fresher club snapshot
+// must win even if the previous server stream completes after the handoff.
+function useProfileVideos(request: Promise<ProfileVideoResult> | undefined) {
+  const [result, setResult] = useState<{ request: Promise<ProfileVideoResult>; data: ProfileVideoResult } | null>(null);
+  useEffect(() => {
+    if (!request) return;
+    let active = true;
+    const update = (data: ProfileVideoResult) => {
+      if (active) setResult({ request, data });
+    };
+    void request.then(update, () => update({ tvVideos: [], unavailable: true }));
+    return () => { active = false; };
+  }, [request]);
+  return result && result.request === request ? result.data : null;
+}
 
 type PhotoMedia = {
   id: string;
@@ -133,7 +155,8 @@ export function DancerPhotoCarousel({
   trackVideoViews = true,
   showSocialActions = true,
   photos,
-  videos = [],
+  videos: suppliedVideos = [],
+  pendingVideos,
   stageName,
   viewerStatus = "No shift posted",
   viewerCity = "",
@@ -143,6 +166,10 @@ export function DancerPhotoCarousel({
   prioritizeInitialPhotos = false,
   featured = false,
 }: DancerPhotoCarouselProps) {
+  const videoResult = useProfileVideos(pendingVideos);
+  const videos = videoResult?.tvVideos ?? suppliedVideos;
+  const videosLoading = Boolean(pendingVideos && !videoResult);
+  const videosUnavailable = videoResult?.unavailable;
   const photoMedia = useMemo<PhotoMedia[]>(
     () =>
       orderPinnedMedia(photos
@@ -1005,7 +1032,8 @@ export function DancerPhotoCarousel({
         </button>
         <button
           aria-controls={panelId}
-          aria-label={`Videos, ${videoMedia.length}`}
+          aria-busy={videosLoading || undefined}
+          aria-label={videosLoading ? "Loading profile videos" : videosUnavailable ? "Videos unavailable" : `Videos, ${videoMedia.length}`}
           aria-selected={activeTab === "video"}
           className={activeTab === "video" ? "active" : ""}
           disabled={!videoMedia.length}
@@ -1020,7 +1048,7 @@ export function DancerPhotoCarousel({
           </svg>
           <span className="profile-media-tab-label">Videos</span>
           <span aria-hidden="true" className="profile-media-tab-count">
-            {videoMedia.length}
+            {videosLoading ? "…" : videosUnavailable ? "—" : videoMedia.length}
           </span>
         </button>
       </div>
@@ -1110,12 +1138,13 @@ export function DancerPhotoCarousel({
             Showing {visibleItemCount} of {activeItems.length} {activeTab === "photo" ? "photos" : "videos"}
           </span>
         ) : null}
-        {!activeItems.length ? (
+        {!activeItems.length && !videosLoading && !videosUnavailable ? (
           <p className="profile-media-empty">
             No approved {activeTab === "photo" ? "photos" : "videos"} yet.
           </p>
         ) : null}
       </div>
+      {videosUnavailable ? <p role="status">Videos are temporarily unavailable. Reload the page to try again.</p> : null}
       {viewer && activeViewerItem ? (
         <ProfileMediaDealHost deal={viewerStatus === "Working Now" ? viewerDeal : null}>
           {(openDeal) => (

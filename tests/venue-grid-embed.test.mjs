@@ -713,6 +713,22 @@ test("approved media refresh updates the mounted profile and withdraws removed i
   f.cleanup();
 });
 
+test("a fresh club media check supersedes an unfinished opening video stream, even after a withdrawal", async () => {
+  const f = embeddedProfileFixture();
+  await settle();
+  const opening = Promise.withResolvers();
+  f.respond(() => Response.json({ ok: true, mediaRevision: f.revision, media: embedMedia.venueEmbedMediaSnapshot(publicProfile, []) }));
+  const first = f.render({ mediaRevision: undefined, pendingVideos: opening.promise }).props.children[0];
+  assert.equal(first.props.pendingVideos, opening.promise);
+  await settle();
+  opening.resolve({ tvVideos: [{ id: "withdrawn" }], unavailable: false });
+  await settle();
+  const current = f.render().props.children[0];
+  assert.equal(current.props.pendingVideos, undefined);
+  assert.equal(current.props.tvVideos.length, 0);
+  f.cleanup();
+});
+
 test("a failed check can recover, but a response for another dancer cannot restore access", async () => {
   const f = embeddedProfileFixture(); await settle();
   f.respond(() => Response.json({ ok: false }, { status: 503 })); await f.timers[0].fn();
@@ -836,7 +852,9 @@ test("embedded profile uses the full shared component, preserves media and retur
     "@/src/lib/dancr/venue-branding": { canonicalVenueSlug },
     "@/src/lib/dancr/venue-guest-colors": { getVenueGuestColors: async () => ({ embedAccent: "#ff0000" }) },
     "@/src/lib/dancr/venue-embed-media.mjs": embedMedia,
-    "@/src/lib/dancr/public-dancer-content": { loadPublicDancerContent: async () => { contentReads++; return { tvVideos: [{ id: "v1", videoUrl: "/api/media/dancer-video?id=v1" }], secondaryUnavailable: false }; } },
+    "@/src/lib/dancr/public-dancer-content": { loadPublicDancerOpening: async () => { contentReads++; return {
+      pendingVideos: Promise.resolve({ tvVideos: [{ id: "v1", videoUrl: "/api/media/dancer-video?id=v1" }], unavailable: false }), secondaryUnavailable: false,
+    }; } },
     "./EmbeddedDancerProfile": { default: component, __esModule: true },
     "@/public/profile-media-owner-controls.css": {}, "@/public/profile-media-card-feed.css": {},
     "@/public/profile-actions-compact.css": {}, "@/public/dancer-profile-layout.css": {}, "@/public/dancer-profile-details.css": {}, "@/public/venue-embed-profile.css": {},
@@ -848,8 +866,9 @@ test("embedded profile uses the full shared component, preserves media and retur
   assert.equal(result.props.profile.venueName, "Echo House");
   assert.equal(result.props.profile.upcomingShifts[0].venueName, "Echo House");
   assert.equal(result.props.profile.photos.length, source.photos.length);
-  assert.equal(result.props.tvVideos[0].videoUrl, "/api/public/venue-embed-media/video?id=v1");
-  assert.equal(result.props.mediaRevision, embedMedia.venueEmbedMediaRevision(result.props.profile, result.props.tvVideos));
+  assert.equal(result.props.tvVideos.length, 0);
+  assert.equal((await result.props.pendingVideos).tvVideos[0].videoUrl, "/api/public/venue-embed-media/video?id=v1");
+  assert.equal(result.props.mediaRevision, undefined, "the first complete presence read supersedes the pending video list");
   assert.equal(result.props.returnHref, "/embed/venues/echo-house");
   const dashboardPreview = await render({ demo: "1", location: "boise", from: "club-dashboard" });
   assert.equal(dashboardPreview.props.returnHref, "/embed/venues/echo-house?from=club-dashboard");

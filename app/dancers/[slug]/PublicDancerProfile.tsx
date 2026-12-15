@@ -27,6 +27,7 @@ import type { DancerProfile, PublicClubDeal, ShiftSummary, VenueSummary } from "
 export type PublicDancerProfileProps = {
   profile: DancerProfile;
   tvVideos: NonNullable<ComponentProps<typeof DancerPhotoCarousel>["videos"]>;
+  pendingVideos?: ComponentProps<typeof DancerPhotoCarousel>["pendingVideos"];
   activeDeals?: PublicClubDeal[];
   actionVenue?: VenueSummary | null;
   dealAttributionTokens?: Record<string, string>;
@@ -41,7 +42,7 @@ export type PublicDancerProfileProps = {
   onClose?: () => void;
 };
 
-export default function PublicDancerProfile({ profile, tvVideos, activeDeals = [], actionVenue = null, dealAttributionTokens = {}, secondaryUnavailable = false, vipReturnHref = "", venueReturnHref = "", dancerReturnHref = "", preview = false, embedded = false, goingEndpoint, venueDirectionsHref, onClose }: PublicDancerProfileProps) {
+export default function PublicDancerProfile({ profile, tvVideos, pendingVideos, activeDeals = [], actionVenue = null, dealAttributionTokens = {}, secondaryUnavailable = false, vipReturnHref = "", venueReturnHref = "", dancerReturnHref = "", preview = false, embedded = false, goingEndpoint, venueDirectionsHref, onClose }: PublicDancerProfileProps) {
   const heroPhoto =
     profile.primaryPhotoUrl || profile.photos[0]?.imageUrl || "";
   const heroPhotoSrcSet =
@@ -285,6 +286,7 @@ export default function PublicDancerProfile({ profile, tvVideos, activeDeals = [
           featured
           dancerId={profile.id}
           prioritizeInitialPhotos
+          pendingVideos={pendingVideos}
           photos={gallery.map((photo) => ({
             id: photo.id,
             imageUrl: photo.imageUrl,

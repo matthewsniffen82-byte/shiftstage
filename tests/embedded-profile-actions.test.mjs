@@ -201,12 +201,13 @@ test("VIP-linked profiles retain Follow and Share with Request as their only vis
 });
 
 // Render the already-open media component without a browser, network or effects.
-function mediaMarkup(kind, embedded, expanded) {
+function mediaMarkup(kind, embedded, expanded, overrides = {}) {
   let stateIndex = 0;
   const { DancerPhotoCarousel } = load("app/dancers/[slug]/DancerPhotoCarousel.tsx", {
     react: { ...React, useState(initial) {
       const index = stateIndex++;
-      return React.useState(index === 1 ? { kind, index: 0 } : index === 2 ? expanded : initial);
+      // Streamed video result, active tab, viewer selection, fullscreen.
+      return React.useState(kind && index === 2 ? { kind, index: 0 } : index === 3 ? expanded : initial);
     } },
     "react-dom": { flushSync: noop, preload: noop },
     "@/app/components/MediaLikeButton": { HeartIcon: () => h("svg"), MediaLikeButton: () => h("button", { "aria-label": "Like media" }) },
@@ -237,8 +238,25 @@ function mediaMarkup(kind, embedded, expanded) {
     viewerVenue: { name: "Spearmint Rhino", href: embedded ? directions : "/venues/rhino", directions: embedded },
     photos: [{ id: "photo-one", imageUrl: "/photo.jpg" }],
     videos: [{ id: "video-one", videoUrl: "/video.mp4", durationSeconds: 10 }],
+    ...overrides,
   }));
 }
+
+test("direct and embedded photo tabs render the portrait and first three tiles while video data is pending", () => {
+  for (const embedded of [true, false]) {
+    const html = mediaMarkup(null, embedded, false, {
+      featured: true, prioritizeInitialPhotos: true, videos: [], pendingVideos: new Promise(() => {}),
+      photos: ["main", "two", "three", "four"].map((id, i) => ({ id, imageUrl: "/" + id + ".jpg", isPrimary: !i })),
+    });
+    assert.match(html, /class="profile-featured-photo"[^>]*src="\/main.jpg"/);
+    assert.match(html, /aria-label="Photos, 4"/);
+    assert.match(html, /aria-busy="true" aria-label="Loading profile videos"/);
+    assert.match(html, /class="profile-media-tab-count">…</);
+    const tiles = html.slice(html.indexOf('class="profile-media-grid"'));
+    assert.equal((tiles.match(/fetchPriority="high"/gi) || []).length, 3);
+    assert.doesNotMatch(html, /Videos, 0|No approved|No videos/);
+  }
+});
 
 for (const kind of ["photo", "video"]) {
   for (const expanded of [false, true]) {

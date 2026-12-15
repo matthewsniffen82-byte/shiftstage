@@ -16,7 +16,7 @@ const Page = compileVip('app/dancers/[slug]/page.tsx', {
   '@/src/lib/dancr/dancer-profile-media-scope': { dancerProfileMediaVenue: () => undefined },
   '@/src/lib/supabase/admin': { createAdminSupabaseClient: () => ({}) },
   '@/src/lib/dancr/public': { getDancerProfile: async () => profile },
-  '@/src/lib/dancr/public-dancer-content': { loadPublicDancerContent: async () => ({ tvVideos: [] }) },
+  '@/src/lib/dancr/public-dancer-content': { loadPublicDancerOpening: async () => ({ pendingVideos: Promise.resolve({ tvVideos: [], unavailable: false }) }) },
   './PublicDancerProfile': { __esModule: true, default: PublicProfile },
   '@/src/lib/dancr/safe-return-path': returnPaths,
   './ProfileNavigationActions': { ProfileCloseButton: 'profile-close-button' },

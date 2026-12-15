@@ -4,7 +4,7 @@ import test from "node:test";
 import vm from "node:vm";
 import ts from "typescript";
 
-const source = ["11-post-verified-shift", "12-sync-profile-photo-viewer-window", "13-open-profile-modal"]
+const source = ["03-submit-password-recovery-form", "05-real-dancer-dashboard-metrics", "11-post-verified-shift", "12-sync-profile-photo-viewer-window", "13-open-profile-modal"]
   .map(name => readFileSync(`src/live-shell/app/${name}.js`, "utf8")).join("\n");
 function functions(names, globals) {
   const context = vm.createContext(globals);
@@ -15,6 +15,49 @@ function functions(names, globals) {
   }
   return context;
 }
+
+test("a dedicated avatar without sizes never borrows the main portrait or a previous owner crop", () => {
+  const own = { id: "one", avatarPhotoUrl: "new-crop", mainPhotoUrl: "hero", mainPhotoSrcSet: "hero-small 320w" };
+  const { mapLiveDancer, mergeAuthenticatedDancerIntoDiscovery } = functions(
+    ["mapLiveDancer", "mergeAuthenticatedDancerIntoDiscovery"],
+    { formatLiveDistance: () => "", isDancerSession: () => true, activeDancerCity: () => "Vegas", activeDancerProfile: () => own },
+  );
+  const row = { id: own.id, primaryPhotoUrl: "hero", primaryPhotoSrcSet: "hero-small 320w" };
+  const map = fields => mapLiveDancer({ ...row, ...fields }, false, 0, {});
+  assert.equal(map({}).avatarPhotoSrcSet, "hero-small 320w");
+  assert.equal(map({ avatarPhotoUrl: "separate" }).avatarPhotoSrcSet, "");
+  const previous = map({ avatarPhotoUrl: "old-crop", avatarPhotoSrcSet: "old-crop-small 96w" });
+  const [merged] = mergeAuthenticatedDancerIntoDiscovery("Vegas", [previous]);
+  assert.equal(merged.avatarPhotoUrl, "new-crop");
+  assert.equal(merged.avatarPhotoSrcSet, "");
+});
+
+test("a late video stream cannot populate a new dancer or override a fresh club snapshot", async () => {
+  const carousel = readFileSync("app/dancers/[slug]/DancerPhotoCarousel.tsx", "utf8");
+  const hook = ts.transpile(carousel.match(/function useProfileVideos\([^]*?\n\}/)[0], { target: ts.ScriptTarget.ES2022 });
+  let result = null, cleanup, current;
+  const read = vm.runInNewContext(hook + "\nuseProfileVideos", {
+    useState: () => [result, next => { result = next; }],
+    useEffect: (effect, [request]) => {
+      if (current !== request) { cleanup?.(); current = request; cleanup = effect(); }
+    },
+  });
+  const first = Promise.withResolvers(), second = Promise.withResolvers();
+  assert.equal(read(first.promise), null);
+  assert.equal(read(second.promise), null);
+  first.resolve({ tvVideos: [{ id: "old" }] });
+  await first.promise;
+  assert.equal(result, null);
+  second.resolve({ tvVideos: [{ id: "current" }] });
+  await second.promise;
+  assert.equal(read(second.promise).tvVideos[0].id, "current");
+  assert.equal(read(undefined), null, "a newer complete snapshot takes precedence");
+  const failure = Promise.reject(new Error("stream error"));
+  assert.equal(read(failure), null);
+  await failure.catch(() => {});
+  assert.equal(read(failure).unavailable, true);
+  assert.equal(read(failure).tvVideos.length, 0);
+});
 
 test("the opening avatar reuses only the tapped dancer's selected responsive image", () => {
   const { profileAvatarPreview } = functions(["profileAvatarPreview"], { safeCssUrl: value => value });

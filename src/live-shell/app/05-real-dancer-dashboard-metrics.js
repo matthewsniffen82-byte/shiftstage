@@ -407,6 +407,8 @@
         profile.name === ownProfile.name
       ));
       if (ownIndex < 0) return [...liveDancers, ownProfile];
+      const live = liveDancers[ownIndex];
+      const avatarUrl = ownProfile.avatarPhotoUrl || live.avatarPhotoUrl || ownProfile.mainPhotoUrl || live.mainPhotoUrl || "";
       const privatePhotoState = {
         dancer_photos: Array.isArray(ownProfile.dancer_photos) ? ownProfile.dancer_photos : [],
         submittedPhotos: Array.isArray(ownProfile.submittedPhotos) ? ownProfile.submittedPhotos : [],
@@ -416,10 +418,12 @@
         mainPhotoUrl: ownProfile.mainPhotoUrl || liveDancers[ownIndex].mainPhotoUrl || "",
         mainPhotoFocalX: ownProfile.mainPhotoFocalX ?? liveDancers[ownIndex].mainPhotoFocalX ?? 50,
         mainPhotoFocalY: ownProfile.mainPhotoFocalY ?? liveDancers[ownIndex].mainPhotoFocalY ?? 50,
-        avatarPhotoUrl: ownProfile.avatarPhotoUrl || liveDancers[ownIndex].avatarPhotoUrl || ownProfile.mainPhotoUrl || liveDancers[ownIndex].mainPhotoUrl || "",
+        avatarPhotoUrl: avatarUrl,
         avatarPhotoFocalX: ownProfile.avatarPhotoFocalX ?? liveDancers[ownIndex].avatarPhotoFocalX ?? ownProfile.mainPhotoFocalX ?? 50,
         avatarPhotoFocalY: ownProfile.avatarPhotoFocalY ?? liveDancers[ownIndex].avatarPhotoFocalY ?? ownProfile.mainPhotoFocalY ?? 50,
-        avatarPhotoSrcSet: ownProfile.avatarPhotoSrcSet || liveDancers[ownIndex].avatarPhotoSrcSet || ownProfile.mainPhotoSrcSet || "",
+        avatarPhotoSrcSet: (avatarUrl === ownProfile.avatarPhotoUrl && ownProfile.avatarPhotoSrcSet)
+          || (avatarUrl === live.avatarPhotoUrl && live.avatarPhotoSrcSet)
+          || (avatarUrl === ownProfile.mainPhotoUrl && ownProfile.mainPhotoSrcSet) || "",
         galleryPhotoUrls: Array.isArray(ownProfile.galleryPhotoUrls) && ownProfile.galleryPhotoUrls.length
           ? ownProfile.galleryPhotoUrls
           : liveDancers[ownIndex].galleryPhotoUrls || []

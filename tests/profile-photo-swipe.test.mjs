@@ -138,7 +138,7 @@ test("the profile presents approved photos and dancer-only videos as separate th
   assert.match(publicPhotoCarousel, /type MediaTab = ProfileMedia\["kind"\]/);
   assert.match(publicPhotoCarousel, /className="profile-media-tabs"/);
   assert.match(publicPhotoCarousel, /aria-label=\{`Photos, \$\{photoMedia\.length\}`\}/);
-  assert.match(publicPhotoCarousel, /aria-label=\{`Videos, \$\{videoMedia\.length\}`\}/);
+  assert.match(publicPhotoCarousel, /aria-label=\{videosLoading \? "Loading profile videos" : videosUnavailable \? "Videos unavailable" : `Videos, \$\{videoMedia\.length\}`\}/);
   assert.match(publicPhotoCarousel, /className="profile-media-tab-label">Photos<\/span>/);
   assert.match(publicPhotoCarousel, /className="profile-media-tab-label">Videos<\/span>/);
   assert.match(publicPhotoCarousel, /className="profile-media-tab-icon"/);

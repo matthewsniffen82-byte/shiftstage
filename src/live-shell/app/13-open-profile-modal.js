@@ -156,9 +156,6 @@
       modalMediaSocials.replaceChildren();
       modalMediaSocials.hidden = true;
 
-      // The dashboard host can join this same metadata read during its
-      // entrance. Home keeps rendering immediately from its warmed grid.
-      let videosReady;
       if (isPending && !isPrivatePreview) {
         modalBody.innerHTML = `
           <div class="lock-list">
@@ -170,7 +167,7 @@
       } else {
         modalBody.innerHTML = profileModalGridMarkup(profile, { preview: isPrivatePreview, status, city });
         if (!isPrivatePreview && !internal) void hydrateProfileClubDealQr(profileModal);
-        if (!profile.vipCardPending && !options.dashboardCard && !(internal && profile.internalVideos)) videosReady = loadProfileMyDancrTv(profile);
+        if (!profile.vipCardPending && !options.dashboardCard && !(internal && profile.internalVideos)) void loadProfileMyDancrTv(profile);
       }
 
       syncProfilePortraitDetails(options.fillCard);
@@ -180,7 +177,7 @@
       if (options.fillCard) {
         void refreshOpenProfileWorkingAlert();
         if (!internal && profile.shiftId) void refreshProfileGoingState(profile);
-        return videosReady;
+        return;
       }
       resetProfileModalScroll();
       profileBackdrop.classList.add("show");
@@ -197,7 +194,6 @@
       if (!isPending && !isPrivatePreview && !internal && profile.shiftId) {
         void refreshProfileGoingState(profile);
       }
-      return videosReady;
     }
 
     // The avatar carries the selected crop and can finish loading after the shift changes.

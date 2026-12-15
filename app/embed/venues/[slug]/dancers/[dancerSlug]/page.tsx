@@ -1,11 +1,11 @@
 import { restrictClubProfile } from "@/src/lib/dancr/club-media-permissions";
 import { notFound } from "next/navigation";
 import { getDancerProfile, getVenueProfile } from "@/src/lib/dancr/public";
-import { loadPublicDancerContent } from "@/src/lib/dancr/public-dancer-content";
+import { loadPublicDancerOpening } from "@/src/lib/dancr/public-dancer-content";
 import { isActiveNfcPresence } from "@/src/lib/dancr/shift-presence";
 import { canonicalVenueSlug } from "@/src/lib/dancr/venue-branding";
 import { getVenueGuestColors } from "@/src/lib/dancr/venue-guest-colors";
-import { venueEmbedMediaRevision, venueEmbedMediaSnapshot } from "@/src/lib/dancr/venue-embed-media.mjs";
+import { venueEmbedMediaSnapshot } from "@/src/lib/dancr/venue-embed-media.mjs";
 import { createAdminSupabaseClient } from "@/src/lib/supabase/admin";
 import EmbeddedDancerProfile from "./EmbeddedDancerProfile";
 import "@/public/profile-media-owner-controls.css";
@@ -34,11 +34,11 @@ export default async function EmbeddedDancerPage({ params, searchParams }: {
   // Only publicly visible dancers currently working at this exact club.
   if (!venue || !source || source.venueId !== venue.id || !isActiveNfcPresence(source)) notFound();
   const query = await searchParams;
-  const [content, colors] = await Promise.all([
-    loadPublicDancerContent(client, source, venue.id, venue),
+  const [{ pendingVideos, ...content }, colors] = await Promise.all([
+    loadPublicDancerOpening(client, source, venue.id, venue),
     getVenueGuestColors(client, venue.id),
   ]);
-  const media = venueEmbedMediaSnapshot(source, content.tvVideos);
+  const media = venueEmbedMediaSnapshot(source, []);
   const profile = { ...source, ...media.profile };
   const returnQuery = new URLSearchParams();
   if (query.from === "club-dashboard") returnQuery.set("from", "club-dashboard");
@@ -49,8 +49,10 @@ export default async function EmbeddedDancerPage({ params, searchParams }: {
     profile={profile}
     {...content}
     tvVideos={media.tvVideos}
+    pendingVideos={pendingVideos.then(({ tvVideos, unavailable }) => ({
+      tvVideos: venueEmbedMediaSnapshot(source, tvVideos).tvVideos, unavailable,
+    }))}
     venueSlug={slug}
-    mediaRevision={venueEmbedMediaRevision(source, content.tvVideos)}
     returnHref={returnHref}
     venueDirectionsHref={venueDirectionsHref}
     accent={colors.embedAccent || "#6d28ff"}
