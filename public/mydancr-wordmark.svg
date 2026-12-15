@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 846 253" width="846" height="253">
   <title>MyDancr</title>
-  <path fill="#6D28FF" transform="translate(1.5 1.5)" d="M54.833 0H827.333A15.667 15.667 0 0 1 843 15.667V195.167L788.167 250H15.667A15.667 15.667 0 0 1 0 234.333V54.833Z"/>
+  <rect fill="#6D28FF" x="1.5" y="1.5" width="843" height="250" rx="31.333"/>
   <g fill="#FFFFFF" transform="translate(63.872 211.2) scale(.242 -.242)">
     <path d="M41 700L198 700L268 199L270 199L340 700L497 700L497 0L393 0L393 530L391 530L311 0L219 0L139 530L137 530L137 0L41 0Z"/>
     <path transform="translate(534 0)" d="M142 298L9 700L126 700L201 443L203 443L278 700L385 700L252 298L252 0L142 0Z"/>
