@@ -2089,10 +2089,20 @@ html body.dancr-button-system > .app > header #brandHome .home-wordmark {
   height: auto;
   pointer-events: none;
 }
-/* The headline starts 2.72% into the artwork. The topbar adds a 6px inset. */
+/* Give the mobile logo and actions the same outer edges as discovery. */
 @media (max-width: 720px) {
-  html body.dancr-button-system > .app > header #brandHome.brand {
-    margin-inline-start: max(0px, calc(2.72% - 6px));
+  html body.dancr-button-system > .app > header {
+    padding-inline: var(--dancr-discovery-inset) !important;
+  }
+  html body.dancr-button-system > .app > header .topbar {
+    padding-inline: 0 !important;
+  }
+  /* Android's unboxed menu has 14px of space on each side of its
+   * 16px glyph inside the 44px tap target. Count that space only once. */
+  @media screen and (forced-colors: none) {
+    html.is-android body.dancr-button-system > .app > header:has(#guestMenuBtn:not([hidden])) {
+      padding-inline-end: 0 !important;
+    }
   }
   /* Extend the violet above and below the lettering without stretching the SVG. */
   html body.dancr-button-system > .app > header #brandHome .home-wordmark {

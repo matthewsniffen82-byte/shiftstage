@@ -12,6 +12,19 @@ html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profil
   background: var(--dancr-color-background, #000) !important;
   color: var(--dancr-color-text-primary, #fff) !important;
   padding-bottom: calc(104px + env(safe-area-inset-bottom, 0px)) !important;
+
+  @media (max-width: 720px) {
+    /* Inset only the portrait and its overlays. The frame already supplies
+       part of the discovery margin, including on standalone profile pages. */
+    & > :is(.profile-featured-column, .profile-portrait-info) {
+      width: auto !important;
+      justify-self: stretch !important;
+    }
+    & > :is(.profile-featured-column, .profile-portrait-info),
+    & :is(.profile-modal-header-controls, .profile-titlebar-controls) {
+      margin-inline: calc(var(--dancr-discovery-inset) - var(--profile-frame-inset)) !important;
+    }
+  }
 }
 
 html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profile-shell).profile-split-layout.profile-split-layout.profile-split-layout[data-profile-layout="portrait-details"]::before {

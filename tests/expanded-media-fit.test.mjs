@@ -6,7 +6,7 @@ const [live, profile, tvStrip, dashboard] = await Promise.all([
   readFile(new URL("../outputs/index.html", import.meta.url), "utf8"),
   readFile(new URL("../app/dancers/[slug]/page.tsx", import.meta.url), "utf8"),
   readFile(new URL("../app/components/TvVideoStrip.tsx", import.meta.url), "utf8"),
-  readFile(new URL("../app/dashboard/DashboardClient.tsx", import.meta.url), "utf8"),
+  readFile(new URL("../public/dashboard-base.css", import.meta.url), "utf8"),
 ]);
 
 test("expanded profile photos and videos fill edge-to-edge without changing thumbnail crops", () => {

@@ -452,6 +452,21 @@
       else dancer.append(dancerPhoto, dancerCopy);
       copy.appendChild(dancer);
 
+      if (dancerSlug && !dancerIsWorkingNow && !scheduleContext) {
+        const status = document.createElement("span");
+        status.className = "home-tv-feed-off-status";
+        status.textContent = "Not working now";
+        dancer.appendChild(status);
+
+        const notice = document.createElement("div");
+        notice.className = "home-tv-feed-working-alert";
+        notice.innerHTML = actionIconMarkup("bell");
+        const message = document.createElement("span");
+        message.textContent = `Follow to get notified when ${dancerName} is working.`;
+        notice.appendChild(message);
+        copy.appendChild(notice);
+      }
+
       if (scheduleContext || venueName) {
         const context = document.createElement("div");
         context.className = "home-tv-feed-context";

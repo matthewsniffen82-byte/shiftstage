@@ -45,11 +45,11 @@ test("the banner exposes the original glowing period, dancer and pole in the art
   assert.ok(points.every(([x]) => x < 60), "the artwork on the right stays visible");
 });
 
-test("the home wordmark follows the hero headline within the existing header height", () => {
+test("the mobile wordmark follows the discovery inset and the desktop wordmark follows the hero", () => {
   const header = "html body.dancr-button-system > .app > header ";
   const values = (suffix, media) => {
     const matches = [];
-    consistency.walkRules(header + suffix, rule => {
+    consistency.walkRules((header + suffix).trim(), rule => {
       if (rule.parent.params === media) matches.push(rule);
     });
     assert.equal(matches.length, 1, suffix);
@@ -60,7 +60,8 @@ test("the home wordmark follows the hero headline within the existing header hei
   assert.equal(values("#brandHome.brand").height, "44px");
   assert.equal(values("#brandHome.brand")["justify-content"], "flex-start");
   assert.equal(values("#brandHome.brand").padding, "0");
-  assert.equal(values("#brandHome.brand", mobile)["margin-inline-start"], "max(0px, calc(2.72% - 6px))");
+  assert.equal(values("", mobile)["padding-inline"], "var(--dancr-discovery-inset)");
+  assert.equal(values(".topbar", mobile)["padding-inline"], "0");
   assert.equal(values("#brandHome.brand", desktop)["margin-inline-start"], "max(0px, calc(50% - 303px))");
   const logo = values("#brandHome .home-wordmark");
   assert.equal(logo.width, "108px");
@@ -73,6 +74,21 @@ test("the home wordmark follows the hero headline within the existing header hei
   assert.equal(mobileLogo["background-color"], "var(--dancr-color-brand-primary)");
   assert.equal(mobileLogo["border-radius"], "4px");
   assert.equal(values("#brandHome .home-wordmark", desktop).width, "141px");
+});
+
+test("the unboxed Android menu lines end at the 14px gutter inside a 44px target", () => {
+  let android;
+  consistency.walkRules("html.is-android body.dancr-button-system > .app > header:has(#guestMenuBtn:not([hidden]))",
+    rule => { android = rule; });
+  assert.equal(android.parent.parent.params, "(max-width: 720px)");
+  assert.equal(android.parent.params, "screen and (forced-colors: none)");
+  assert.equal(android.nodes.find(node => node.prop === "padding-inline-end").value, "0");
+  const target = liveShell.match(/#guestMenuBtn \{[^}]*width: (\d+)px;/)[1];
+  const [, size, stroke] = liveShell.match(/#guestMenuBtn svg \{[^}]*width: (\d+)px;[^}]*stroke-width: ([\d.]+);/);
+  assert.match(liveShell, /viewBox="0 0 24 24"[^>]*><path d="M4 6h16M4 12h16M4 18h16"/);
+  assert.equal(Number(target), 44);
+  const lineWidth = (16 + Number(stroke)) * Number(size) / 24;
+  assert.equal(Math.round((Number(target) - lineWidth) / 2), 14);
 });
 
 test("only the dimmed Android home logo restores violet, white and blended letter edges", async () => {
@@ -462,11 +478,14 @@ test("Dancers, TV and Clubs share 14px mobile margins and the dancer grid keeps 
   tokens.walkDecls("--dancr-grid-gap", d => { mobile.gap = d.value; });
   postcss.parse(aesthetic).walkAtRules("media", media => {
     if (media.params !== "(max-width: 720px)") return;
+    media.walkRules(":root", rule => {
+      rule.walkDecls("--dancr-discovery-inset", d => { mobile.inset = d.value; });
+    });
     media.walkRules("body:not(.venue-grid-embed) > .app > main.stack:has(> section.stack > .discovery-section-head)", rule => {
-      rule.walkDecls("--dancr-page-inset", d => { mobile.inset = d.value; });
+      rule.walkDecls("--dancr-page-inset", d => { mobile.page = d.value; });
     });
   });
-  assert.deepEqual(mobile, { inset: "14px", gap: "7px" });
+  assert.deepEqual(mobile, { inset: "14px", page: "var(--dancr-discovery-inset)", gap: "7px" });
   assert.equal(2 * parseFloat(mobile.inset) + 2 * parseFloat(mobile.gap), 2 * 16 + 2 * 5,
     "two margins and two gaps leave the same space for portraits at any viewport width");
   assert.match(aesthetic, /--dancr-media-grid-gap: var\(--dancr-grid-gap, 7px\);/);

@@ -22,6 +22,23 @@ function value(rule, property) {
   return declaration.value;
 }
 
+test("mobile main photos and their controls share the discovery edges without resizing the gallery", () => {
+  const layout = postcss.parse(read("public/dancer-profile-layout.css"));
+  const frame = layout.nodes.flatMap(node => node.nodes || []).find(rule =>
+    rule.nodes?.some(d => d.prop === "--profile-frame-inset"));
+  assert.equal(value(frame, "padding"), "8px var(--profile-frame-inset) 0");
+
+  const photo = findRule(/^& > :is\(\.profile-featured-column, \.profile-portrait-info\)$/);
+  assert.equal(value(photo, "width"), "auto");
+  assert.equal(value(photo, "justify-self"), "stretch");
+  const inset = findRule(/^& > :is\(\.profile-featured-column, \.profile-portrait-info\),/);
+  assert.equal(inset.parent, photo.parent);
+  assert.equal(inset.parent.params, "(max-width: 720px)");
+  assert.match(inset.parent.parent.selector, /:is\(#profileBackdrop #profileModal, \.public-profile-shell\).*\[data-profile-layout="portrait-details"\]$/);
+  assert.deepEqual(inset.selectors, [photo.selector, "& :is(.profile-modal-header-controls, .profile-titlebar-controls)"]);
+  assert.equal(value(inset, "margin-inline"), "calc(var(--dancr-discovery-inset) - var(--profile-frame-inset))");
+});
+
 test("dimmed Android restores the same Working now fill on profiles and TV without filtering the text or dot", async () => {
   const badge = findRule(/\.schedule-live > \.profile-schedule-primary, \.profile-working-destination > \.profile-live-state\)$/);
   const feed = postcss.parse(read("public/profile-media-card-feed.css"));

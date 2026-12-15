@@ -329,6 +329,17 @@ html body.dancr-button-system #results.home-tv-feed .home-tv-feed-slide:not(:has
 }
 #results.home-tv-feed:is(.is-fullscreen-feed, :fullscreen, :-webkit-full-screen) {
   --dancr-media-copy-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  & .home-tv-feed-slide {
+    --home-tv-action-inset-left: calc(var(--dancr-profile-copy-inset) + env(safe-area-inset-left, 0px));
+    --home-tv-action-inset-right: calc(var(--dancr-profile-copy-inset) + env(safe-area-inset-right, 0px));
+    & .home-tv-feed-copy {
+      padding-left: var(--home-tv-action-inset-left) !important;
+      right: var(--home-tv-action-inset-right) !important;
+    }
+  }
+  & .home-tv-feed-copy:has(.home-tv-feed-live-profile):not(:has(.home-tv-feed-deal-action)) {
+    padding-bottom: calc(var(--dancr-media-copy-bottom) + var(--dancr-action-gap)) !important;
+  }
 }
 
 /* The transparent 28px seek target extends above its visible track. Keep it
@@ -392,6 +403,42 @@ html body.dancr-button-system #results.home-tv-feed .home-tv-feed-dancer {
 html body.dancr-button-system #results.home-tv-feed .home-tv-feed-dancer-photo {
   width: var(--dancr-profile-avatar-size);
   height: var(--dancr-profile-avatar-size);
+}
+
+/* Both TV modes use the portrait's identity above the off-shift avatar.
+ * Leave the seek target clear and keep the five actions beside the copy. */
+html body.dancr-button-system #results.home-tv-feed .home-tv-feed-slide:has(.home-tv-feed-off-status) {
+  --dancr-media-actions-bottom: calc(var(--dancr-media-copy-bottom) + 72px);
+  & .home-tv-feed-copy {
+    padding-bottom: calc(var(--dancr-media-copy-bottom) + var(--dancr-content-gap)) !important;
+    row-gap: 2px !important;
+  }
+  & .home-tv-feed-dancer {
+    gap: var(--dancr-profile-copy-gap) var(--dancr-profile-icon-gap);
+  }
+  & .home-tv-feed-dancer-copy {
+    grid-area: 1 / 1 / 2 / -1;
+  }
+  & .home-tv-feed-off-status {
+    color: #d0d2dc;
+    font: var(--dancr-profile-status-weight) var(--dancr-profile-status-size)/var(--dancr-profile-status-line-height) var(--dancr-profile-copy-font);
+    text-shadow: 0 1px 3px rgb(0 0 0 / 70%);
+  }
+  & .home-tv-feed-working-alert {
+    display: none;
+    align-items: center;
+    gap: 2px;
+    min-width: 0;
+    max-width: min(100%, 520px);
+    overflow-wrap: anywhere;
+    color: #e5e5e5;
+    font: 500 11px/1.35 var(--dancr-profile-copy-font);
+    text-shadow: 0 1px 3px rgb(0 0 0 / 70%);
+    & :is(.action-icon, svg) { width: 14px; height: 14px; flex: 0 0 14px; }
+  }
+  &:has(.home-tv-feed-follow-action[aria-pressed="false"]) .home-tv-feed-working-alert {
+    display: flex;
+  }
 }
 
 .profile-media-card-feed :is(.profile-photo-viewer-copy, .profile-tv-viewer-copy, .profile-media-viewer-copy) strong {

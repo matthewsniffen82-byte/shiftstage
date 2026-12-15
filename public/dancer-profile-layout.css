@@ -965,7 +965,7 @@ html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profil
   max-width: 730px !important;
   min-height: 0 !important;
   margin-inline: auto !important;
-  padding: 8px 5px 0 !important;
+  padding: 8px var(--profile-frame-inset) 0 !important;
   gap: 0 !important;
 }
 

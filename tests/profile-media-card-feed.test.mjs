@@ -19,6 +19,32 @@ vm.runInContext([
   functionSource("profileTvViewerScrollTarget"),
 ].join("\n"), context);
 
+test("off-shift TV stacks the identity above the status in scrolling and fullscreen modes", () => {
+  const styles = postcss.parse(css);
+  const off = styles.nodes.find(rule => rule.selector?.endsWith(".home-tv-feed-slide:has(.home-tv-feed-off-status)"));
+  assert.equal(off.parent, styles);
+  assert.doesNotMatch(off.selector, /fullscreen/);
+  const property = (selector, name) => off.nodes.find(node => node.selector === selector)
+    .nodes.find(node => node.prop === name)?.value;
+  assert.equal(property("& .home-tv-feed-dancer-copy", "grid-area"), "1 / 1 / 2 / -1");
+  assert.equal(property("& .home-tv-feed-dancer", "gap"), "var(--dancr-profile-copy-gap) var(--dancr-profile-icon-gap)");
+  assert.equal(property("& .home-tv-feed-copy", "padding-bottom"), "calc(var(--dancr-media-copy-bottom) + var(--dancr-content-gap))");
+  assert.equal(property("& .home-tv-feed-working-alert", "display"), "none");
+  assert.equal(property('&:has(.home-tv-feed-follow-action[aria-pressed="false"]) .home-tv-feed-working-alert', "display"), "flex");
+});
+
+test("fullscreen TV keeps the identity and offer aligned with the controls inside device safe areas", () => {
+  const full = postcss.parse(css).nodes.find(node => node.selector === "#results.home-tv-feed:is(.is-fullscreen-feed, :fullscreen, :-webkit-full-screen)");
+  const slide = full.nodes.find(node => node.selector === "& .home-tv-feed-slide");
+  const copy = slide.nodes.find(node => node.selector === "& .home-tv-feed-copy");
+  for (const side of ["left", "right"]) {
+    assert.equal(slide.nodes.find(node => node.prop === "--home-tv-action-inset-" + side)?.value,
+      "calc(var(--dancr-profile-copy-inset) + env(safe-area-inset-" + side + ", 0px))");
+    assert.equal(copy.nodes.find(node => node.prop === (side === "left" ? "padding-left" : "right"))?.value,
+      "var(--home-tv-action-inset-" + side + ")");
+  }
+});
+
 test("live TV uses the profile's avatar and pin alignment without adding a second status dot", () => {
   const styles = postcss.parse(css);
   const liveRow = styles.nodes.find(rule => rule.selector?.endsWith(".home-tv-feed-context:has(> .home-tv-feed-live-profile)"));
