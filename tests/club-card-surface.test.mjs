@@ -80,6 +80,24 @@ test('scroll card control groups opt out of destination swipes while the logo an
   assert.doesNotMatch(html, /<(?:article|a class="club-brand-visual)[^>]*data-global-navigation-swipe/);
 });
 
+test('mobile Clubs scroll cards match TV edges without widening the content', async () => {
+  const css = postcss.parse(await readFile(new URL('../public/dancr-ui-consistency.v1.css', import.meta.url), 'utf8'));
+  const home = await readFile(new URL('../outputs/index.html', import.meta.url), 'utf8');
+  const tv = home.match(/#results\.home-tv-feed \{[^}]*--home-tv-feed-width: ([^;]+);[^}]*padding: 0 (\d+)px;/);
+  assert.ok(tv);
+  let card;
+  css.walkDecls('--club-card-width', decl => { card = decl.parent; });
+  assert.equal(card.parent.params, '(max-width: 720px)');
+  assert.match(card.selector, /> #results\.home-venue-discovery-feed > \.club-brand-card$/);
+  assert.deepEqual(Object.fromEntries(card.nodes.map(d => [d.prop, d.value])), {
+    '--club-card-width': 'calc(' + tv[1] + ' - ' + 2 * Number(tv[2]) + 'px)',
+    '--club-card-outset': 'calc((var(--club-card-width) - 100%) / 2)',
+    width: 'var(--club-card-width)',
+    'margin-inline': 'calc(-1 * var(--club-card-outset))',
+    'padding-inline': 'calc(var(--dancr-card-padding) + var(--club-card-outset))',
+  });
+});
+
 test('scroll card button effects cannot blend into the club artwork or animate the whole card', async () => {
   const css = postcss.parse(await readFile(new URL('../public/club-brand-cards.css', import.meta.url), 'utf8'));
   const styles = {};
