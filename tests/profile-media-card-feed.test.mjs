@@ -19,32 +19,6 @@ vm.runInContext([
   functionSource("profileTvViewerScrollTarget"),
 ].join("\n"), context);
 
-test("off-shift TV stacks the identity above the status in scrolling and fullscreen modes", () => {
-  const styles = postcss.parse(css);
-  const off = styles.nodes.find(rule => rule.selector?.endsWith(".home-tv-feed-slide:has(.home-tv-feed-off-status)"));
-  assert.equal(off.parent, styles);
-  assert.doesNotMatch(off.selector, /fullscreen/);
-  const property = (selector, name) => off.nodes.find(node => node.selector === selector)
-    .nodes.find(node => node.prop === name)?.value;
-  assert.equal(property("& .home-tv-feed-dancer-copy", "grid-area"), "1 / 1 / 2 / -1");
-  assert.equal(property("& .home-tv-feed-dancer", "gap"), "var(--dancr-profile-copy-gap) var(--dancr-profile-icon-gap)");
-  assert.equal(property("& .home-tv-feed-copy", "padding-bottom"), "calc(var(--dancr-media-copy-bottom) + var(--dancr-content-gap))");
-  assert.equal(property("& .home-tv-feed-working-alert", "display"), "none");
-  assert.equal(property('&:has(.home-tv-feed-follow-action[aria-pressed="false"]) .home-tv-feed-working-alert', "display"), "flex");
-});
-
-test("fullscreen TV keeps the identity and offer aligned with the controls inside device safe areas", () => {
-  const full = postcss.parse(css).nodes.find(node => node.selector === "#results.home-tv-feed:is(.is-fullscreen-feed, :fullscreen, :-webkit-full-screen)");
-  const slide = full.nodes.find(node => node.selector === "& .home-tv-feed-slide");
-  const copy = slide.nodes.find(node => node.selector === "& .home-tv-feed-copy");
-  for (const side of ["left", "right"]) {
-    assert.equal(slide.nodes.find(node => node.prop === "--home-tv-action-inset-" + side)?.value,
-      "calc(var(--dancr-profile-copy-inset) + env(safe-area-inset-" + side + ", 0px))");
-    assert.equal(copy.nodes.find(node => node.prop === (side === "left" ? "padding-left" : "right"))?.value,
-      "var(--home-tv-action-inset-" + side + ")");
-  }
-});
-
 test("live TV uses the profile's avatar and pin alignment without adding a second status dot", () => {
   const styles = postcss.parse(css);
   const liveRow = styles.nodes.find(rule => rule.selector?.endsWith(".home-tv-feed-context:has(> .home-tv-feed-live-profile)"));
@@ -57,13 +31,9 @@ test("live TV uses the profile's avatar and pin alignment without adding a secon
   assert.equal(property(avatar, "width"), "var(--dancr-profile-avatar-size)");
   assert.equal(property(avatar, "height"), "var(--dancr-profile-avatar-size)");
   assert.equal(property(pair, "grid-template-columns"), "var(--dancr-profile-avatar-size) minmax(0, 1fr)");
-  assert.equal(property(pair, "gap"), undefined, "the avatar and club have independent gaps");
-  const venue = styles.nodes.find(rule => rule.selectors?.some(s => s.endsWith(".profile-media-venue"))
-    && rule.selectors.some(s => s.endsWith(".home-tv-feed-club-row .home-tv-feed-venue")));
-  assert.equal(property(venue, "gap"), "var(--dancr-club-pin-gap)");
+  assert.equal(property(pair, "gap"), "var(--dancr-profile-icon-gap)");
   assert.equal(property(nested(liveRow, "& .home-tv-feed-venue > svg"), "justify-self"), "center");
   const status = nested(liveRow, "& > .home-tv-feed-live-profile");
-  assert.equal(property(status, "gap"), "var(--dancr-profile-icon-gap)");
   const rings = status.nodes.find(rule => rule.selectors?.includes("& > .home-tv-feed-dancer-photo"));
   assert.ok(rings.selectors.includes("& > .home-tv-feed-schedule.is-now"));
   assert.equal(property(rings, "box-shadow"), "none");

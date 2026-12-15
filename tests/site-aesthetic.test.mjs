@@ -836,25 +836,11 @@ test("the homepage hero keeps its artwork geometry without a wash or lower-edge 
   );
 });
 
-test("the mobile homepage aligns the hero lettering with discovery without cropping the artwork", async () => {
-  const mobile = aesthetic.match(/@media \(max-width: 720px\)[\s\S]*?body > \.app main\.stack > \.hero\.reference-hero \{([^}]+)\}/)[1];
-  assert.match(mobile, /width: 100% !important;/);
-  assert.match(mobile, /margin-inline: 0 !important;/);
-  const sizes = "(max-width: 720px) 100vw, 640px";
-  assert.equal(liveApp.match(/<link [^>]*dancr-hero[^>]*imagesizes="([^"]+)"/)[1], sizes);
-  assert.equal(liveApp.match(/<img[^>]*class="hero-art"[^>]*\ssizes="([^"]+)"/)[1], sizes);
-  const styles = await readFile(new URL("../public/dancr-ui-consistency.v1.css", import.meta.url), "utf8");
-  assert.match(liveApp, /viewBox="0 0 800 447" preserveAspectRatio="none"/);
-  assert.match(styles, /left: var\(--dancr-discovery-inset, 2.72%\)/);
-  const [, offset, span] = styles.match(/--hero-extra-width: calc\(\(([\d.]+)% - var\(--dancr-discovery-inset\)\) \/ ([\d.]+)\)/).map(Number);
-  const [, anchor] = styles.match(/inset: 0 auto 0 calc\(-([\d.]+) \* var\(--hero-extra-width\)\)/).map(Number);
-  for (const width of [320, 360, 375, 390, 412, 430, 480, 515, 720]) {
-    const inset = Math.max(8, (width - 700) / 2);
-    const extra = (width * offset / 100 - inset) / span;
-    const position = fraction => (width + extra) * fraction - anchor * extra;
-    assert.ok(Math.abs(position(0.0272) - inset) < 0.01);
-    assert.ok(Math.abs(position((19 + 339) / 800) - width * 358 / 800) < 0.01);
-  }
+test("the mobile homepage keeps the complete hero artwork inside the page gutter", () => {
+  assert.match(
+    aesthetic,
+    /@media \(max-width: 720px\)[\s\S]*?body > \.app main\.stack > \.hero\.reference-hero \{[\s\S]*?width: auto !important;[\s\S]*?margin-inline: 12px !important;/,
+  );
 });
 
 test("the city selector is compact, neutral, and reports only real active filters", () => {

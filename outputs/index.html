@@ -30,7 +30,7 @@
   <link rel="manifest" id="homeScreenManifest">
   <link rel="icon" href="/mydancr-icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/mydancr-icon-180.png" sizes="180x180">
-  <link rel="preload" as="image" type="image/webp" fetchpriority="high" imagesrcset="/outputs/dancr-hero-480-10b0c648e5b6.webp 480w, /outputs/dancr-hero-800-5d40507eaa79.webp 800w, /outputs/dancr-hero-1280-70c171eee35b.webp 1280w, /outputs/dancr-hero.webp?v=exact-20260830-q84 1590w" imagesizes="(max-width: 720px) 100vw, 640px">
+  <link rel="preload" as="image" type="image/webp" fetchpriority="high" imagesrcset="/outputs/dancr-hero-480-10b0c648e5b6.webp 480w, /outputs/dancr-hero-800-5d40507eaa79.webp 800w, /outputs/dancr-hero-1280-70c171eee35b.webp 1280w, /outputs/dancr-hero.webp?v=exact-20260830-q84 1590w" imagesizes="(max-width: 720px) calc(100vw - 24px), 640px">
   <meta property="og:title" content="mydancr">
   <meta property="og:site_name" content="mydancr">
   <meta property="og:description" content="Choose your city. See who's working now.">
@@ -32358,7 +32358,7 @@
           class="hero-art"
           src="/outputs/dancr-hero.webp?v=exact-20260830-q84"
           srcset="/outputs/dancr-hero-480-10b0c648e5b6.webp 480w, /outputs/dancr-hero-800-5d40507eaa79.webp 800w, /outputs/dancr-hero-1280-70c171eee35b.webp 1280w, /outputs/dancr-hero.webp?v=exact-20260830-q84 1590w"
-          sizes="(max-width: 720px) 100vw, 640px"
+          sizes="(max-width: 720px) calc(100vw - 24px), 640px"
           alt=""
           width="1590"
           height="889"
@@ -32369,7 +32369,7 @@
         >
         <div class="discovery-hero-message">
           <h2 aria-label="Know who’s working.">
-            <svg viewBox="0 0 800 447" preserveAspectRatio="none" aria-hidden="true" focusable="false" fill="currentColor">
+            <svg viewBox="0 0 800 447" aria-hidden="true" focusable="false" fill="currentColor">
               <text x="18" y="185" font-size="86" textLength="452" lengthAdjust="spacingAndGlyphs">KNOW WHO’S</text>
               <text x="19" y="265" font-size="90" textLength="339" lengthAdjust="spacingAndGlyphs">WORKING</text>
             </svg>
@@ -32887,8 +32887,8 @@
           display: grid;
           grid-template-columns: repeat(2, minmax(0, 1fr));
           gap: 8px;
-          width: 100%;
-          /* The results stack supplies the page inset and one gap below. */
+          width: min(100%, calc(100vw - 2 * var(--dancr-page-inset, 16px)));
+          /* The note already provides the top spacing. The stack supplies one gap below. */
           margin: 0 auto calc(var(--dancr-content-gap, 16px) - var(--dancr-heading-gap, 8px));
           color-scheme: only dark;
         }
@@ -35274,12 +35274,12 @@
             position: relative !important;
             z-index: auto;
             inset: auto !important;
-            width: 100% !important;
+            width: calc(100% + 14px) !important;
             max-width: none !important;
             height: auto !important;
             min-height: 0;
             max-height: none;
-            margin: 0 0 calc(112px + env(safe-area-inset-bottom, 0px)) !important;
+            margin: 0 -7px calc(112px + env(safe-area-inset-bottom, 0px)) !important;
             display: grid !important;
             grid-template-columns: minmax(0, 1fr) !important;
             grid-auto-rows: auto;
@@ -66300,21 +66300,6 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       if (liveProfile) dancer.append(dancerCopy);
       else dancer.append(dancerPhoto, dancerCopy);
       copy.appendChild(dancer);
-
-      if (dancerSlug && !dancerIsWorkingNow && !scheduleContext) {
-        const status = document.createElement("span");
-        status.className = "home-tv-feed-off-status";
-        status.textContent = "Not working now";
-        dancer.appendChild(status);
-
-        const notice = document.createElement("div");
-        notice.className = "home-tv-feed-working-alert";
-        notice.innerHTML = actionIconMarkup("bell");
-        const message = document.createElement("span");
-        message.textContent = `Follow to get notified when ${dancerName} is working.`;
-        notice.appendChild(message);
-        copy.appendChild(notice);
-      }
 
       if (scheduleContext || venueName) {
         const context = document.createElement("div");

@@ -44,10 +44,10 @@ body.dancr-button-system main#dancer-dashboard .dancer-profile-workspace .dancer
   }
   html body.dancr-button-system #dancer-dashboard .dancer-media-library-heading {
     position:sticky; top:0; z-index:10; box-sizing:border-box; width:100%; max-width:720px;
-    gap:8px; margin:0 auto !important; padding:calc(10px + env(safe-area-inset-top,0px)) var(--dancr-discovery-inset,16px) 10px !important;
+    gap:8px; margin:0 auto !important; padding:calc(10px + env(safe-area-inset-top,0px)) 16px 10px !important;
     background:var(--dancr-color-background,#08080b) !important;
   }
-  .dancer-media-library-content { box-sizing:border-box; width:100%; max-width:720px; margin:0 auto; padding:0 var(--dancr-discovery-inset,16px) calc(24px + env(safe-area-inset-bottom,0px)); }
+  .dancer-media-library-content { box-sizing:border-box; width:100%; max-width:720px; margin:0 auto; padding:0 16px calc(24px + env(safe-area-inset-bottom,0px)); }
   html body.dancr-button-system #dancer-dashboard .dancer-media-library-content > .dancer-media-library-hint {
     margin:0 0 8px !important; font-size:13px !important; line-height:1.4 !important;
   }

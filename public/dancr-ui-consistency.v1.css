@@ -2089,23 +2089,10 @@ html body.dancr-button-system > .app > header #brandHome .home-wordmark {
   height: auto;
   pointer-events: none;
 }
-/* Give the mobile logo and actions the same outer edges as discovery. */
+/* The headline starts 2.72% into the artwork. The topbar adds a 6px inset. */
 @media (max-width: 720px) {
-  html body.dancr-button-system > .app > header {
-    padding-inline: var(--dancr-discovery-inset) !important;
-  }
-  html body.dancr-button-system > .app > header .topbar {
-    padding-inline: 0 !important;
-  }
-  /* Keep the entire 44px target on screen. Align the visible lines of
-     Android's unboxed icon, which normally end 14px inside that target. */
-  @media screen and (forced-colors: none) {
-    html.is-android body.dancr-button-system > .app > header:has(#guestMenuBtn:not([hidden])) {
-      padding-inline-end: 0 !important;
-    }
-    html.is-android body.dancr-button-system > .app > header #guestMenuBtn svg {
-      translate: calc(14px - var(--dancr-discovery-inset)) 0;
-    }
+  html body.dancr-button-system > .app > header #brandHome.brand {
+    margin-inline-start: max(0px, calc(2.72% - 6px));
   }
   /* Extend the violet above and below the lettering without stretching the SVG. */
   html body.dancr-button-system > .app > header #brandHome .home-wordmark {
@@ -2456,44 +2443,27 @@ html body.dancr-button-system :is(
   }
 }
 
+/* The public directory shares its outer edges with the city selector. Its
+   full-span filters and three portraits use the entire row, including any remainder. */
+body.dancer-directory-active:not(.venue-grid-embed) #results.home-dancer-grid.home-dancer-three-column {
+  --dancr-dancer-column-width: minmax(0, 1fr);
+}
+
 html body.dancr-button-system #results.home-dancer-grid.home-dancer-three-column,
 html body.dancr-button-system #customerDashboard :is(#dashTonightList, #dashFollowedList).card-grid,
 html body.dancr-button-system :is(
-  .venue-dancer-grid:not(.venue-performance-cards),
+  .venue-dancer-grid:not(.venue-performance-cards, .media-batch-grid),
+  .media-batch-grid.venue-dancer-grid:has(> .venue-dancer-card),
   .ir-directory-grid,
-  .ir-profile-photos,
   .customer-followed-dancer-grid,
   .vip-dancers,
   .vip-request-dancers,
   .venue-media-dancer-grid,
-  .venue-media-review-grid,
-  .admin-media-dancer-grid,
-  .admin-media-review-grid,
-  .profile-media-grid,
-  .is-compact .profile-upload-items:not([data-setup-strip]),
-  .dancer-profile-workspace[data-media-layout] .profile-upload-items:not([data-setup-strip]),
-  .dancer-club-preview-grid,
-  .internal-main-photo-options
+  .admin-media-dancer-grid
 ) {
   grid-template-columns: repeat(3, var(--dancr-dancer-column-width)) !important;
   justify-content: center;
   column-gap: var(--dancr-media-grid-gap, 7px) !important;
-}
-
-/* The VIP planner and visits have different levels of nested padding.
-   Center each portrait row in the same space as the dashboard controls. */
-@media (max-width: 720px) {
-  #vip-dashboard {
-    container-type: inline-size;
-  }
-  html body.dancr-button-system #vip-dashboard .vip-request-list {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  html body.dancr-button-system #vip-dashboard.vip-dashboard-shell :is(.vip-roster-scroll, .vip-request-dancers) {
-    box-sizing: border-box;
-    width: 100cqi;
-    margin-inline: calc((100% - 100cqi) / 2);
-  }
 }
 
 html body.dancr-button-system #customerDashboard :is(#dashTonightList, #dashFollowedList).card-grid > .dancer-card {
@@ -2604,16 +2574,6 @@ html body.dancr-button-system :is(#results, #customer-dashboard) .home-dancer-gr
   border-radius: 50%;
   background: #22c55e;
 }
-/* Use the profile pin spacing on other club links. The compact directory
-   keeps its own dot and pin columns below. */
-body .home-dancer-grid-venue,
-.tv-shell .tv-card-venue-line {
-  column-gap: var(--dancr-club-pin-gap);
-}
-body.dancr-button-system :is(.home-discovery-feed-venue, .dancer-card .card-venue-line):has(> [data-action-icon="pin"]) {
-  column-gap: var(--dancr-club-pin-gap) !important;
-}
-
 /* Center the full-size pin in the dot's 6px column. The name row leaves
    2px of margin and a 2px flex gap between the dot and the text. */
 #customer-dashboard .home-dancer-grid-card.is-compact-directory.is-now .home-dancer-grid-venue,
@@ -3829,18 +3789,6 @@ body.dancr-button-system :is(
     z-index: 0 !important;
     aspect-ratio: 1590 / 889;
     color: #fff !important;
-    @media (max-width: 720px) {
-      /* Keep the end of WORKING at 358/800 (44.75%) beside the original
-         dot. The span from the 2.72% left edge to that point is 42.03%. */
-      overflow: clip;
-      & h2 {
-        --hero-extra-width: calc((2.72% - var(--dancr-discovery-inset)) / 0.4203);
-        position: absolute !important;
-        inset: 0 auto 0 calc(-0.4475 * var(--hero-extra-width));
-        width: calc(100% + var(--hero-extra-width));
-      }
-      & svg { height: 100%; }
-    }
   }
   /* Follow the three lines of printed text. The middle edge stops just
      past the G, before the artwork's glowing period at 46.37% / 57.97%. */
@@ -3873,7 +3821,7 @@ body.dancr-button-system :is(
     display: block !important;
     position: absolute !important;
     top: 63.3%;
-    left: var(--dancr-discovery-inset, 2.72%);
+    left: 2.72%;
     max-width: 60% !important;
     margin: 0 !important;
     color: inherit !important;
@@ -4116,19 +4064,26 @@ body.dancr-button-system :is(
     margin-block: 0 calc(var(--dancr-content-gap) - var(--dancr-heading-gap)) !important;
   }
 
-  /* Give Dancers, TV and Clubs one shared inset for the controls and results. */
+  /* Align the participation note with the city controls on all three tabs.
+     Inset the TV heading separately to keep the player full width. */
   @media (max-width: 720px) {
     body:not(.venue-grid-embed) > .app > main.stack:has(> section.stack > .discovery-section-head)
-      > :is(.discovery-roster-note, .home-discovery-controls, .home-live-summary, section.stack:has(> .discovery-section-head)) {
+      > :is(.discovery-roster-note, .home-discovery-controls, .home-live-summary, section.stack:has(> .discovery-section-head:not(.tv-section-head))) {
       box-sizing: border-box !important;
       width: calc(100% - 2 * var(--dancr-page-inset)) !important;
       margin-inline: var(--dancr-page-inset) !important;
       padding-inline: 0 !important;
     }
-    section.stack:has(> .discovery-section-head) > :is(.discovery-section-head, #results.venue-card-grid) {
-      box-sizing: border-box !important;
+    section.stack:has(> .discovery-section-head) > :is(.discovery-section-head:not(.tv-section-head), #results.venue-card-grid) {
       width: 100% !important;
       margin-inline: 0 !important;
+      padding-inline: 0 !important;
+    }
+    body:not(.venue-grid-embed) > .app > main.stack > section.stack:has(> .tv-section-head)
+      > .tv-section-head {
+      box-sizing: border-box !important;
+      width: min(100%, calc(100vw - 2 * var(--dancr-page-inset, 16px))) !important;
+      margin-inline: auto !important;
       padding-inline: 0 !important;
     }
     :is(.dashboard-shell, .admin-shell, .vip-dashboard-shell, .pickup-inbox, .ir-shell:not(.ir-embedded)) {

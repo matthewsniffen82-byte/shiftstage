@@ -127,13 +127,8 @@ body.dancr-button-system main#venue-dashboard.dashboard-shell.dashboard-shell-ve
    retaining the existing inset for headings, filters and staff instructions. */
 body.dancr-button-system main#venue-dashboard.dashboard-shell.dashboard-shell-venue .venue-nfc-roster .venue-roster-content > .venue-dancer-grid,
 body.dancr-button-system main#venue-dashboard.dashboard-shell.dashboard-shell-venue #table-requests.ir-panel > .venue-dancer-grid {
-  --roster-outset: var(--dash-pad);
-  @media (max-width: 720px) {
-    /* The panel's 1px border also sits inside the mobile page margin. */
-    --roster-outset: calc(var(--dash-pad) + 1px);
-  }
-  width: calc(100% + 2 * var(--roster-outset)) !important;
-  margin-inline: calc(0px - var(--roster-outset)) !important;
+  width: calc(100% + 2 * var(--dash-pad)) !important;
+  margin-inline: calc(0px - var(--dash-pad)) !important;
 }
 body.dancr-button-system main#venue-dashboard.dashboard-shell.dashboard-shell-venue #venue-account .info-panel {
   border: 1px solid var(--dancr-color-border) !important;

@@ -77,10 +77,7 @@ function renderTvCard(dancer, live = false) {
     return element;
   };
   const document = { createElement, addEventListener() {} };
-  const context = vm.createContext({
-    window: { document }, document, avatarPhotoPosition: (x = 50, y = 50) => `${x}% ${y}%`,
-    citySelect: { value: 'Las Vegas' }, actionIconMarkup: name => `<span data-action-icon="${name}"></span>`,
-  });
+  const context = vm.createContext({ window: { document }, document, avatarPhotoPosition: (x = 50, y = 50) => `${x}% ${y}%`, citySelect: { value: 'Las Vegas' } });
   vm.runInContext(readFileSync('public/dancer-identity-badge.js', 'utf8'), context);
   vm.runInContext(factory, context);
   const item = { id: 'video', dancer: { slug: 'dancer', stageName: 'Dancer', ...dancer }, shift: { isActive: live } };
@@ -109,21 +106,6 @@ test('live TV cards put one avatar next to Working now and keep both profile lin
   assert.equal(status.href, find('dancer-name').href);
   assert.equal(status.handlers.click, find('dancer-name').handlers.click);
   assert.equal(find('meta').textContent, 'Las Vegas');
-  assert.equal(find('off-status'), undefined);
-  assert.equal(find('working-alert'), undefined);
-});
-
-test('off-shift TV uses the same avatar and adds the profile status and follow notice only for linked dancers', () => {
-  const { copy, find } = renderTvCard({ stageName: 'Dee & Co', avatarPhotoUrl: '/avatar' });
-  assert.deepEqual(copy.children, [find('dancer'), find('working-alert')]);
-  assert.deepEqual(find('dancer').children, [find('dancer-photo'), find('dancer-copy'), find('off-status')]);
-  assert.equal(find('off-status').textContent, 'Not working now');
-  assert.match(find('working-alert').innerHTML, /data-action-icon="bell"/);
-  assert.equal(find('working-alert').children.at(-1).textContent, 'Follow to get notified when Dee & Co is working.');
-  assert.equal(find('context'), undefined);
-  const placeholder = renderTvCard({ slug: '' });
-  assert.equal(placeholder.find('off-status'), undefined);
-  assert.equal(placeholder.find('working-alert'), undefined);
 });
 
 test('TV only renders the real verification button next to the name for verified dancers', () => {

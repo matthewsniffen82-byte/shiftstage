@@ -57,14 +57,7 @@ test("rosters, saved cards, galleries, TV and review grids share one gap on both
     rule.walkDecls("gap", node => feedGaps.push(node.value));
   });
   assert.deepEqual(feedGaps, [gap]);
-  const columns = homeFinishes.nodes.find(rule => rule.selector?.includes(homeGrid)
-    && rule.nodes.some(d => d.prop === "grid-template-columns"));
-  for (const selector of [".venue-dancer-grid:not(.venue-performance-cards)", ".vip-dancers",
-    ".vip-request-dancers", ".ir-directory-grid", ".customer-followed-dancer-grid", ".venue-media-review-grid",
-    ".admin-media-review-grid", ".profile-media-grid", ".profile-upload-items:not([data-setup-strip])", ".dancer-club-preview-grid"]) {
-    assert.ok(columns.selector.includes(selector), selector);
-  }
-  assert.equal(columns.nodes.find(d => d.prop === "justify-content").value, "center");
+  const columns = homeFinishes.nodes.find(rule => rule.selector?.includes(".media-batch-grid.venue-dancer-grid"));
   assert.equal(columns.nodes.find(node => node.prop === "column-gap").value, gap);
 });
 
@@ -98,9 +91,6 @@ test("live venue grids recover the panel inset without moving headings or filter
     if (rule.selector.includes(".venue-roster-content > .venue-dancer-grid")) {
       assert.ok(rule.selector.includes("#table-requests.ir-panel > .venue-dancer-grid"));
       assert.doesNotMatch(rule.selector, /venue-dancer-approvals|media-batch-grid/, "review grids use the review panel inset");
-      const mobile = rule.nodes.find(node => node.params === "(max-width: 720px)");
-      assert.equal(rule.nodes.find(node => node.prop === "--roster-outset").value, panelInset);
-      assert.equal(mobile.nodes.find(node => node.prop === "--roster-outset").value, `calc(${panelInset} + 1px)`);
       rule.walkDecls("width", ({ value, important }) => {
         gridWidth = value;
         assert.ok(important, "override the shared public grid width");
@@ -112,8 +102,8 @@ test("live venue grids recover the panel inset without moving headings or filter
     }
   });
   assert.equal(panelInset, "var(--dash-pad)");
-  assert.equal(gridWidth, "calc(100% + 2 * var(--roster-outset))");
-  assert.equal(gridMargin, "calc(0px - var(--roster-outset))");
+  assert.equal(gridWidth, `calc(100% + 2 * ${panelInset})`);
+  assert.equal(gridMargin, `calc(0px - ${panelInset})`);
 });
 
 test("club approvals use the full review width from opening, and admin portraits retain the same width", () => {

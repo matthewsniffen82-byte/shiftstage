@@ -1,7 +1,7 @@
 /* One club identity header for website embeds and the internal table roster. */
 html body.venue-grid-embed > .app main.stack,
 html body.dancr-button-system .ir-shell.ir-guest {
-  --venue-roster-gutter: var(--dancr-discovery-inset, calc(clamp(12px, 3vw, 26px) - var(--dancr-portrait-outset, 2px)));
+  --venue-roster-gutter: calc(clamp(12px, 3vw, 26px) - var(--dancr-portrait-outset, 2px));
   --venue-roster-width: 1040px;
   --venue-roster-content-width: calc(var(--venue-roster-width) - 2 * var(--venue-roster-gutter));
 }

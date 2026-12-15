@@ -7,7 +7,6 @@ import sharp from "sharp";
 
 const read = path => readFileSync(new URL("../" + path, import.meta.url), "utf8");
 const css = postcss.parse(read("public/dancer-profile-details.css"));
-const tokens = postcss.parse(read("public/dancr-brand-tokens.v1.css")).nodes.find(rule => rule.selector === ":root");
 const rules = [];
 css.walkRules(rule => { rules.push(rule); });
 
@@ -22,36 +21,6 @@ function value(rule, property) {
   assert.ok(declaration, "Missing " + property + " on " + rule.selector);
   return declaration.value;
 }
-
-test("mobile portraits, controls and both media tabs share the home dancer grid edges", () => {
-  const layout = postcss.parse(read("public/dancer-profile-layout.css"));
-  const frame = layout.nodes.flatMap(node => node.nodes || []).find(rule =>
-    rule.nodes?.some(d => d.prop === "--profile-frame-inset"));
-  assert.equal(value(frame, "padding"), "8px var(--profile-frame-inset) 0");
-
-  const photo = findRule(/^& > :is\(\.profile-featured-column, \.profile-portrait-info\)$/);
-  assert.equal(value(photo, "width"), "auto");
-  assert.equal(value(photo, "justify-self"), "stretch");
-  const inset = findRule(/^& > :is\(\.profile-featured-column, \.profile-portrait-info\),/);
-  assert.equal(inset.parent, photo.parent);
-  assert.equal(inset.parent.params, "(max-width: 720px)");
-  assert.match(inset.parent.parent.selector, /:is\(#profileBackdrop #profileModal, \.public-profile-shell\).*\[data-profile-layout="portrait-details"\]$/);
-  assert.deepEqual(inset.selectors, [photo.selector, "& :is(.profile-modal-header-controls, .profile-titlebar-controls)"]);
-  assert.equal(value(inset.parent, "--profile-discovery-offset"), "calc(var(--dancr-discovery-inset) - var(--profile-frame-inset))");
-  assert.equal(value(inset, "margin-inline"), "var(--profile-discovery-offset)");
-
-  const media = findRule(/> :is\(\.profile-modal-media, \.profile-media-section\)$/);
-  assert.equal(value(media, "margin"), "var(--dancr-content-gap) var(--profile-discovery-offset, 0px) 0");
-  assert.equal(value(media, "padding"), "0");
-  const metrics = findRule(/:is\(\.profile-activity-metrics, \.profile-header-metrics\)$/);
-  assert.match(value(metrics, "margin"), /var\(--profile-discovery-offset,/);
-  const grid = layout.nodes.find(rule => rule.selector?.endsWith(":is(#modalGallery, .profile-media-grid)")
-    && rule.nodes.some(node => node.prop === "grid-template-columns"));
-  assert.equal(value(grid, "width"), "100%");
-  assert.equal(value(grid, "grid-template-columns"), "repeat(3, var(--dancr-dancer-column-width, minmax(0, 1fr)))");
-  assert.equal(value(grid, "justify-content"), "center");
-  assert.equal(value(grid, "gap"), "var(--dancr-media-grid-gap, 7px)");
-});
 
 test("dimmed Android restores the same Working now fill on profiles and TV without filtering the text or dot", async () => {
   const badge = findRule(/\.schedule-live > \.profile-schedule-primary, \.profile-working-destination > \.profile-live-state\)$/);
@@ -110,26 +79,6 @@ test("Free Entry stays in place while the live identity, status and club move up
   assert.ok(portrait.endsWith("> :is(.profile-portrait-person, .profile-titlebar-person, .profile-shift-card)"));
   assert.ok(tv.includes(":has(.home-tv-feed-live-profile):has(.home-tv-feed-deal-action:not([hidden]))"));
   assert.ok(tv.endsWith(" :is(.home-tv-feed-dancer, .home-tv-feed-live-profile, .home-tv-feed-venue)"));
-});
-
-test("mobile portraits and live TV leave space for Spearmint Rhino beside Free Entry", () => {
-  const feed = postcss.parse(read("public/profile-media-card-feed.css"));
-  const root = feed.nodes.find(rule => rule.selector === ":root");
-  const mobile = feed.nodes.filter(rule => rule.params === "(max-width: 720px)").flatMap(rule => rule.nodes);
-  const offer = mobile.find(rule => rule.nodes?.some(node => node.prop === "--dancr-profile-deal-column"));
-  assert.deepEqual(offer.selectors, [
-    ".profile-portrait-copy:has(> .profile-tonight-deal button.free-entry-cta:not([hidden]))",
-    ".home-tv-feed-context:has(> .home-tv-feed-live-profile):has(.home-tv-feed-deal-action:not([hidden]))",
-  ]);
-  assert.equal(value(offer, "--dancr-profile-deal-column"), "max-content");
-  assert.equal(value(offer, "--dancr-profile-column-gap"), "var(--dancr-profile-icon-gap)");
-
-  // At 360 CSS pixels the name uses about 119px. Allow for different button fonts.
-  const px = key => parseFloat(value(root, "--dancr-profile-" + key));
-  const inset = parseFloat(read("public/dancr-aesthetic.v1.css").match(/--dancr-discovery-inset: max\(([\d.]+)px/)[1]);
-  const pinGap = parseFloat(value(tokens, "--dancr-club-pin-gap"));
-  const row = 360 - 2 * (inset + px("copy-inset")) - px("avatar-size") - px("icon-gap") - pinGap;
-  for (const button of [101, 107, 112]) assert.ok(row - button >= 120);
 });
 
 test("off-shift profiles align the status and alert with the live avatar and club columns", () => {
@@ -206,7 +155,7 @@ test("the action buttons clear a centered offer when a club wraps above its dist
   assert.match(value(tvDistance, "--dancr-media-actions-bottom"), /\+ 88px\)$/);
 });
 
-test("live portraits center the pin below the avatar and move just the club and distance 4px closer", () => {
+test("live portraits center the pin below the avatar and align the club with the pill", () => {
   const shift = findRule(/\.profile-portrait-copy > \.profile-shift-card$/);
   const row = findRule(/^&:has\(\.profile-modal-avatar, \.profile-titlebar-avatar\) :is\(\.profile-venue-destination, \.profile-working-copy\)$/);
   const venue = findRule(/\[data-profile-layout="portrait-details"\] :is\(\.profile-venue-destination, \.profile-working-copy\)$/);
@@ -216,19 +165,8 @@ test("live portraits center the pin below the avatar and move just the club and 
   assert.equal(value(row, "display"), "grid");
   assert.equal(value(row, "grid-template-columns"), "var(--dancr-profile-avatar-size) minmax(0, 1fr)");
   assert.equal(value(pin, "justify-self"), "center");
-  assert.equal(value(venue, "gap"), "var(--dancr-profile-icon-gap) var(--dancr-club-pin-gap)");
-  assert.equal(value(tokens, "--dancr-club-pin-gap"), "4px");
+  assert.equal(value(venue, "gap"), "var(--dancr-profile-icon-gap)");
   assert.equal(value(distance, "grid-template-areas"), '"pin name" ". distance"');
-});
-
-test("other dancer cards and standalone TV use the same club pin spacing", () => {
-  const shared = postcss.parse(read("public/dancr-ui-consistency.v1.css"));
-  const links = shared.nodes.filter(rule => rule.nodes?.some(node =>
-    node.prop === "column-gap" && node.value === "var(--dancr-club-pin-gap)"));
-  const selectors = links.flatMap(rule => rule.selectors).join(" ");
-  for (const name of ["home-dancer-grid-venue", "tv-card-venue-line", "home-discovery-feed-venue", "card-venue-line"]) {
-    assert.ok(selectors.includes("." + name), name);
-  }
 });
 
 test("the live avatar sits 8px outside the centered Working now pill and replaces the dot", () => {
