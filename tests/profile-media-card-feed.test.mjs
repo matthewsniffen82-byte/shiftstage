@@ -71,6 +71,9 @@ test("TV keeps the pin and bell centered while the club and alert start 8px left
   assert.equal(property(schedule, "min-height"), "var(--dancr-profile-pill-height)");
   const inactive = nested(status, "& > .home-tv-feed-schedule.is-inactive");
   assert.equal(property(inactive, "background"), "none");
+  assert.equal(property(inactive, "color"), "var(--dancr-color-text-secondary)");
+  assert.equal(property(inactive, "-webkit-text-fill-color"), "currentColor");
+  assert.equal(property(inactive, "text-shadow"), "0 1px 3px var(--dancr-color-black-strong)");
   const rings = status.nodes.find(rule => rule.selectors?.includes("& > .home-tv-feed-dancer-photo"));
   assert.ok(rings.selectors.includes("& > .home-tv-feed-schedule.is-now"));
   assert.equal(property(rings, "box-shadow"), "none");

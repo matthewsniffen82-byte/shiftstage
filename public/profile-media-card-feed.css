@@ -903,14 +903,15 @@ html body.dancr-button-system #results.home-tv-feed .home-tv-feed-context:has(> 
       padding: 0;
       border: 0;
       background: none;
-      color: var(--dancr-color-text-muted);
+      color: var(--dancr-color-text-secondary);
+      -webkit-text-fill-color: currentColor;
+      text-shadow: 0 1px 3px var(--dancr-color-black-strong);
     }
   }
 }
 html body.dancr-button-system #results.home-tv-feed .home-tv-feed-copy:has(.home-tv-feed-inactive-profile) {
   & .home-tv-feed-inactive-profile {
     max-width: calc(100% - 60px);
-    text-shadow: 0 1px 3px rgb(0 0 0 / 40%);
   }
   & .home-tv-feed-dancer-photo [data-dancer-avatar-border] {
     border-color: var(--dancr-color-border) !important;
