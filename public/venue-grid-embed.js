@@ -147,9 +147,8 @@
       if (previous.exit && animate) return;
       const card = previous.trigger?.closest(".home-dancer-grid-card");
       if (animate && dialog.open && card?.isConnected) {
-        previous.animation?.cancel();
+        const exit = root.MyDancrActionFeedback?.profileTransition(dialog, card.getBoundingClientRect(), true, { opening: previous.animation });
         previous.animation = null;
-        const exit = root.MyDancrActionFeedback?.profileTransition(dialog, card.getBoundingClientRect(), true);
         if (exit) {
           root.clearTimeout(previous.timer);
           previous.exit = exit;

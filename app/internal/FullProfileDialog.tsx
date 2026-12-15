@@ -130,16 +130,15 @@ export function ClubProfileDialog({ prewarm = false, prefetchProfile, publicSlug
     const finish = () => onClose(ready ? undefined : "pending");
     const target = profileOrigin(sourceCard, originRect.current);
     if (!dialog?.open || !target) return finish();
-    opening.current?.cancel();
+    const exit = profileActionFeedback.profileTransition(dialog, target, true, { opening: opening.current });
     opening.current = undefined;
-    const exit = profileActionFeedback.profileTransition(dialog, target, true);
     if (!exit) return finish();
     closing.current = exit;
     dialog.inert = true;
     exit.onfinish = exit.oncancel = () => {
       if (closing.current !== exit) return;
-      closing.current = undefined;
-      dialog.inert = false;
+      // Leave the final frame in place until the selection change releases it.
+      exit.onfinish = exit.oncancel = null;
       finish();
     };
   };

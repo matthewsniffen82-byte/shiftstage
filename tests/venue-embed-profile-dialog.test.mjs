@@ -168,7 +168,8 @@ test("a card opens over the preserved grid and Back restores scroll and keyboard
   assert.equal(f.timers.size, 0);
   f.receive("close");
   assert.equal(f.animations[1].options.duration, 180);
-  assert.deepEqual(f.animations[1].frames[1], f.animations[0].frames[0]);
+  assert.deepEqual({ ...f.animations[1].frames[1] }, { ...f.animations[0].frames[0], opacity: 0 });
+  assert.equal(f.animations[1].options.fill, "forwards");
   assert.equal(frame.isConnected, true, "keep the live profile until it reaches its card");
   f.receive("close");
   assert.equal(f.animations.length, 2);

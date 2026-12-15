@@ -52,7 +52,8 @@ test("profile moves from the selected card and releases its visual exit on finis
   assert.equal(opening.frames[1].scale, "1");
   motion.profile(backdrop);
   const exit = backdrop.animations[1];
-  assert.deepEqual(exit.frames, opening.frames.slice().reverse());
+  assert.deepEqual(exit.frames, [opening.frames[1], { ...opening.frames[0], opacity: 0 }]);
+  assert.equal(exit.options.fill, "forwards");
   assert.ok(backdrop.inert && backdrop.classes.has("is-returning"));
   motion.profile(backdrop, card);
   assert.ok(exit.cancelled);
@@ -61,8 +62,30 @@ test("profile moves from the selected card and releases its visual exit on finis
   exit.oncancel();
   assert.ok(backdrop.inert);
   backdrop.animations.at(-1).onfinish();
+  assert.ok(backdrop.animations.at(-1).cancelled, "the hidden backdrop releases its exit before it is reused");
   assert.equal(backdrop.inert, false);
   assert.equal(backdrop.classes.size, 0);
+});
+
+test("Back during expansion closes from the current frame and never jumps to full size", () => {
+  const { motion } = fixture();
+  const card = element(30, 180, 110, 200), backdrop = element();
+  const halfway = { opacity: "0.62", scale: "0.65", translate: "-55px -60px", clipPath: "inset(10px round 12px)" };
+  const style = { ...halfway };
+  backdrop.ownerDocument.defaultView.getComputedStyle = () => style;
+  motion.profile(backdrop, card);
+  const opening = backdrop.animations[0];
+  opening.playState = "running";
+  opening.cancel = () => Object.assign(style, opening.frames[1]);
+  motion.profile(backdrop);
+  const exit = backdrop.animations[1];
+  assert.deepEqual(style, opening.frames[1]);
+  assert.deepEqual(exit.frames[0], halfway, "copy computed values before cancelling the opening");
+  assert.equal(exit.frames[1].opacity, 0);
+  assert.equal(exit.options.fill, "forwards");
+  exit.onfinish();
+  motion.profile(backdrop, card);
+  assert.equal(backdrop.animations[2].frames[1].opacity, 1);
 });
 
 test("a profile handoff keeps the tap's timing and never replays completed details", () => {

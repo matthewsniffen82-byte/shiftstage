@@ -127,7 +127,8 @@ test('admin profile overlays animate from the selected row and finish one dismis
   motion.dismiss(() => closed++);
   motion.dismiss(() => closed++);
   assert.deepEqual(runs.map(run => run.options.duration), [240, 180]);
-  assert.deepEqual(runs[1].frames, [...runs[0].frames].reverse());
+  assert.deepEqual(runs[1].frames, [runs[0].frames[1], { ...runs[0].frames[0], opacity: 0 }]);
+  assert.equal(runs[1].options.fill, 'forwards');
   assert.equal(closed, 0);
   runs[1].onfinish();
   assert.equal(closed, 1);
@@ -329,11 +330,15 @@ for (const audience of ['guest dashboard', 'dancer dashboard', 'admin TV', 'club
   assert.equal(closed, 0, 'the viewer stays painted while shrinking');
   assert.equal(runs.length, 2);
   assert.equal(runs[1].options.duration, 180);
-  assert.deepEqual(runs[1].frames, [...runs[0].frames].reverse());
+  assert.deepEqual(runs[1].frames, [runs[0].frames[1], { ...runs[0].frames[0], opacity: 0 }]);
+  assert.equal(runs[1].options.fill, 'forwards');
   runs[1].animation.onfinish();
   assert.equal(closed, 1);
+  assert.equal(f.dialog.inert, true, 'the exit stays inert until React clears the selection');
+  assert.deepEqual(f.events, ['show', 'focus', 'cancel'], 'hold the exit across a delayed React commit');
   f.render({ ...props, profileId: '' });
-  assert.deepEqual(f.events, ['show', 'focus', 'cancel', 'close']);
+  assert.deepEqual(f.events, ['show', 'focus', 'cancel', 'cancel', 'close']);
+  assert.equal(f.dialog.inert, false);
 });
 
 for (const token of [undefined, 'guest-token']) test(`a late ${token ? 'Internal' : 'dashboard'} viewer cannot replace another dancer or take focus after cancellation`, () => {
@@ -435,6 +440,8 @@ for (const reduced of [false, true]) test(`VIP opens the homepage viewer once wi
   assert.equal(closed, reduced, 'reduced motion closes immediately');
   if (!reduced) {
     assert.equal(transitions[1].options.duration, 180);
+    assert.equal(transitions[1].options.fill, 'forwards');
+    assert.equal(transitions[1].frames.at(-1).opacity, 0);
     transitions[1].animation.onfinish();
     assert.equal(closed, true);
   }

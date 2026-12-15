@@ -5,7 +5,7 @@ declare module "@/public/profile-action-feedback" {
     switchDancer(panel: HTMLElement | null): Animation | undefined;
     openDeal(sheet: HTMLElement | null, trigger?: HTMLElement | null): Animation | undefined;
     savedPass(card: Element | null): Animation | undefined;
-    profileTransition(backdrop: HTMLElement, from?: DOMRectReadOnly, closing?: boolean): Animation | undefined;
+    profileTransition(backdrop: HTMLElement, from?: DOMRectReadOnly, closing?: boolean, options?: { opening?: Animation }): Animation | undefined;
     continueProfileEntrance(dialog: HTMLDialogElement, frame: HTMLIFrameElement | null): void;
     openMediaTransition(viewer: HTMLElement | null, thumb: HTMLElement, index: number): void;
     closeMediaTransition(viewer: HTMLElement | null, index: number, finish: () => void): boolean;

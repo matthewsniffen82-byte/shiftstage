@@ -63,7 +63,15 @@
     ], 280);
   }
 
-  function profileTransition(backdrop, from, closing = false, media) {
+  function profileTransition(backdrop, from, closing = false, { media, opening } = {}) {
+    // Back can land midway through the expansion. Read the painted values
+    // before cancelling it, then measure the untransformed viewport below.
+    let interrupted;
+    if (closing && opening?.playState === "running" && motionAllowed(backdrop)) {
+      const { translate, scale, clipPath, opacity } = backdrop.ownerDocument.defaultView.getComputedStyle(backdrop);
+      interrupted = { translate, scale, clipPath, opacity };
+    }
+    opening?.cancel();
     if (!from || !motionAllowed(backdrop)) return;
     const to = backdrop.getBoundingClientRect();
     if (!from.width || !from.height || !to.width || !to.height ||
@@ -89,11 +97,14 @@
     const compact = {
       translate: `${dx}px ${dy}px`, scale: String(scale),
       clipPath: `inset(${cy - halfHeight}px ${to.width - cx - halfWidth}px ${to.height - cy - halfHeight}px ${cx - halfWidth}px round 24px)`,
-      opacity: media ? .85 : .25
+      opacity: media ? .85 : closing ? 0 : .25
     };
     const full = { translate: "0px 0px", scale: "1", clipPath: "inset(0px 0px round 0px)", opacity: 1 };
-    return backdrop.animate(closing ? [full, compact] : [compact, full], {
-      duration: closing ? 180 : 240, easing: "ease-out"
+    // The finish event and React's dialog removal can be a paint apart.
+    // Hold the transparent frame so the full-screen profile cannot flash back.
+    return backdrop.animate(closing ? [interrupted || full, compact] : [compact, full], {
+      duration: closing ? 180 : 240, easing: "ease-out",
+      ...(closing && !media && { fill: "forwards" })
     });
   }
 
@@ -145,7 +156,7 @@
     viewer.ownerDocument.defaultView.requestAnimationFrame(() => {
       if (mediaTransitions.get(viewer) !== state || state.closing || !viewer.isConnected || viewer.hidden) return;
       const art = viewerArtwork(viewer, index);
-      if (art) state.animation = profileTransition(viewer, from, false, art);
+      if (art) state.animation = profileTransition(viewer, from, false, { media: art });
     });
   }
 
@@ -168,7 +179,7 @@
     } else {
       animation?.cancel();
       const art = viewerArtwork(viewer, index);
-      state.animation = art && profileTransition(viewer, target.getBoundingClientRect(), true, art);
+      state.animation = art && profileTransition(viewer, target.getBoundingClientRect(), true, { media: art });
     }
     if (!state.animation) {
       mediaTransitions.delete(viewer);

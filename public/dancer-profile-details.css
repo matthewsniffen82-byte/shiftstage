@@ -918,7 +918,7 @@ html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profil
 /* Run the entrance on the stable container. A new count, request button or
    shift card inherits the current fade instead of starting over on refresh. */
 @media (prefers-reduced-motion: no-preference) {
-  :is(#profileBackdrop.show #profileModal, .public-profile-shell:not([aria-busy="true"]))[data-profile-layout="portrait-details"] {
+  :is(#profileBackdrop.show #profileModal, #profileBackdrop.is-returning #profileModal, .public-profile-shell:not([aria-busy="true"]))[data-profile-layout="portrait-details"] {
     animation:
       profile-identity-in 210ms ease-out backwards,
       profile-shift-in 210ms ease-out 80ms backwards,

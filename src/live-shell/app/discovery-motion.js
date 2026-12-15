@@ -127,11 +127,15 @@
         const closing = card === undefined;
         const origin = closing ? profileCard : card;
         profileCard = closing ? null : card;
-        running.get(backdrop)?.cancel();
+        const previous = running.get(backdrop);
+        running.delete(backdrop);
         backdrop.classList.remove("is-returning");
         backdrop.inert = false;
-        if (!origin?.isConnected || reduced?.matches || !backdrop.animate || document.hidden) return;
-        const animation = window.MyDancrActionFeedback?.profileTransition?.(backdrop, origin.getBoundingClientRect(), closing);
+        if (!origin?.isConnected || reduced?.matches || !backdrop.animate || document.hidden) {
+          previous?.cancel();
+          return;
+        }
+        const animation = window.MyDancrActionFeedback?.profileTransition?.(backdrop, origin.getBoundingClientRect(), closing, { opening: previous });
         if (!animation) return;
         running.set(backdrop, animation);
         if (!closing) return;
@@ -142,8 +146,10 @@
         backdrop.classList.add("is-returning");
         animation.onfinish = animation.oncancel = () => {
           if (running.get(backdrop) !== animation) return;
+          running.delete(backdrop);
           backdrop.classList.remove("is-returning");
           backdrop.inert = false;
+          animation.cancel();
         };
       }
 

@@ -2539,15 +2539,14 @@ function useAdminProfileMotion() {
     const node = overlay.current;
     if (node?.inert) return;
     if (!node || !origin.current?.isConnected) return close();
-    animation.current?.cancel();
-    const exit = profileActionFeedback.profileTransition(node, profileBounds(origin.current), true);
+    const exit = profileActionFeedback.profileTransition(node, profileBounds(origin.current), true, { opening: animation.current });
     if (!exit) return close();
     node.inert = true;
     animation.current = exit;
     exit.onfinish = exit.oncancel = () => {
       if (animation.current !== exit) return;
-      animation.current = undefined;
-      node.inert = false;
+      // The ref cleanup releases the held exit when the overlay unmounts.
+      exit.onfinish = exit.oncancel = null;
       close();
     };
   }
