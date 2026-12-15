@@ -121,8 +121,9 @@ test("status tabs count their cards while the heading keeps the whole discovery 
     fixture.state.dancerDirectoryFilter = filter;
     fixture.state.render();
     assert.equal(fixture.state.headerCount, "14 dancers");
-    assert.equal((fixture.markup.match(/Only participating MyDancr dancers are shown\./g) || []).length, 1,
-      "the roster clarification must appear once when either status tab is selected");
+    assert.doesNotMatch(fixture.markup, /Only participating MyDancr dancers are shown\./,
+      "switching status tabs must not duplicate the shared notice below the filters");
+    assert.match(fixture.markup, /^\s*<div class="dancer-directory-filters"/);
     assert.equal((fixture.markup.match(/<article /g) || []).length, count);
     assert.deepEqual([...fixture.markup.matchAll(/<strong>([^<]+)<\/strong>/g)].map((match) => match[1]), labels);
     assert.deepEqual([...fixture.markup.matchAll(/<article data-profile="([^"]+)"/g)].map(match => match[1]),
@@ -300,7 +301,7 @@ test("pins Star first within the selected status while preserving all other danc
   fixture.state.profiles = profiles.filter(profile => profile !== star);
   fixture.state.render();
   assert.deepEqual(names(), ["A", "B", "C"], "do not inject Star into a scope she does not belong to");
-  assert.match(fixture.markup, /Only participating MyDancr dancers are shown\./);
+  assert.doesNotMatch(fixture.markup, /roster-participation-note/);
 });
 
 test("pinning uses Star's exact identity rather than a matching name or photo", () => {

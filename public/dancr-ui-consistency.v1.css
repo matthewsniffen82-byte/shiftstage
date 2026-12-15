@@ -1930,7 +1930,8 @@ html body.dancer-directory-active.dancr-button-system > .app main.stack > sectio
   position: relative;
   isolation: isolate;
   gap: 8px !important;
-  margin-block: 0 !important;
+  /* The photo grid already supplies one gap below the filters. */
+  margin-block: 0 calc(var(--dancr-content-gap) - var(--dancr-media-grid-gap, 5px)) !important;
   padding: 0 !important;
   border: 0 !important;
   background: none !important;
@@ -1945,6 +1946,8 @@ html body.dancer-directory-active.dancr-button-system > .app main.stack > sectio
   --discovery-control-inset: 4px;
   --discovery-control-face: #15151b;
   --discovery-control-edge: #44414d;
+  /* Match TV's visible spacing while keeping the 44px tap area. */
+  margin-block: calc(-1 * var(--discovery-control-inset));
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
   border-radius: 8px !important;
@@ -2261,7 +2264,7 @@ html body.dancr-button-system > .app > main.stack {
 }
 /* Replace the legacy negative margins with one small gap on discovery pages. */
 html body.dancr-button-system > .app > main.stack:has(> section.stack > .discovery-section-head) {
-  row-gap: 4px !important;
+  row-gap: var(--dancr-heading-gap) !important;
 }
 html body.dancr-button-system > .app > main.stack:has(> section.stack > .discovery-section-head)
   > :is(.home-discovery-controls, #homeLiveSummary) {
@@ -2290,7 +2293,7 @@ html body.dancer-directory-active.dancr-button-system > .app main.stack > #homeL
   display: none !important;
 }
 html body.dancer-directory-active.dancr-button-system > .app main.stack > section.stack {
-  gap: 4px !important;
+  row-gap: var(--dancr-heading-gap) !important;
 }
 html body.dancer-directory-active.dancr-button-system > .app main.stack > section.stack
   > .content-head.discovery-section-head {
@@ -2384,21 +2387,6 @@ html body.dancer-directory-active.dancr-button-system > .app main.stack > sectio
   > #results.home-dancer-grid .dancer-directory-filters > button.dancer-directory-filter[role="tab"][data-dancer-directory-filter="now"][aria-selected="true"]:not(.is-empty)
   > .dancer-directory-filter-status {
   background: var(--dancr-color-live) !important;
-}
-html body.dancer-directory-active.dancr-button-system > .app main.stack > section.stack
-  > #results.home-dancer-grid > .dancer-directory-filters {
-  margin-bottom: 0 !important;
-}
-html body.dancer-directory-active.dancr-button-system > .app main.stack > section.stack
-  > #results.home-dancer-grid > .roster-participation-note {
-  /* The note is inside the photo grid, so each side already has one grid gap. */
-  margin: calc(var(--dancr-heading-gap) - var(--dancr-media-grid-gap, 5px)) 0
-    calc(var(--dancr-content-gap) - var(--dancr-media-grid-gap, 5px)) !important;
-  color: #b3b5c2;
-  font-size: 12px;
-  font-weight: 400;
-  line-height: 1.45;
-  text-align: center;
 }
 
 /* Photo and video collections share comfortable spacing across discovery, dashboards,
@@ -2800,14 +2788,14 @@ html body.dancr-button-system header #customerNotificationsQuickPanel .customer-
   padding: 8px 10px;
 }
 
-/* Keep the Clubs and TV headings, shared roster disclaimer, and first card close together. */
+/* Let the discovery stack supply the same heading gap as on Dancers. */
 html body.dancr-button-system > .app main.stack > section.stack:has(> #results:is(.home-venue-discovery-feed, .venue-card-grid, .home-tv-feed):not(.venue-profile-overlay)) {
-  row-gap: 4px !important;
+  row-gap: var(--dancr-heading-gap) !important;
 }
 html body.dancr-button-system > .app main.stack > section.stack:has(> #results:is(.home-venue-discovery-feed, .venue-card-grid, .home-tv-feed):not(.venue-profile-overlay))
   > .content-head.discovery-section-head {
   margin-block: 0 !important;
-  padding-block: 2px 4px !important;
+  padding-block: 0 !important;
 }
 html body.dancr-button-system > .app main.stack > section.stack
   > .content-head.discovery-section-head.tv-section-head {
@@ -2853,11 +2841,11 @@ html body.dancer-directory-active.dancr-button-system > .app main.stack > sectio
 ) > .discovery-section-head > #tabCount {
   display: none !important;
 }
-html body.dancr-button-system > .app main.stack > section.stack > .venue-directory-roster-note {
+html body.dancr-button-system > .app main.stack > section.stack > .discovery-roster-note {
   display: none;
   width: 100%;
   min-width: 0;
-  margin: 0 0 4px;
+  margin: 0;
   padding: 0;
   color: #b3b5c2;
   font-size: 12px;
@@ -2865,8 +2853,10 @@ html body.dancr-button-system > .app main.stack > section.stack > .venue-directo
   line-height: 1.5;
   text-align: center;
 }
-html body.dancr-button-system > .app main.stack > section.stack:has(> #results:is(.home-venue-discovery-feed, .venue-card-grid, .home-tv-feed):not(.venue-profile-overlay))
-  > .venue-directory-roster-note {
+html body.dancr-button-system > .app main.stack > section.stack:has(
+  > #results.home-dancer-grid > .dancer-directory-filters,
+  > #results:is(.home-venue-discovery-feed, .venue-card-grid, .home-tv-feed):not(.venue-profile-overlay)
+) > .discovery-roster-note {
   display: block;
 }
 html body.dancr-button-system #results.venue-card-grid > .venue-card {
@@ -3963,7 +3953,7 @@ body.dancr-button-system :is(
     margin-top: calc(var(--dancr-section-gap) - var(--dancr-heading-gap)) !important;
     row-gap: var(--dancr-heading-gap) !important;
   }
-  section.stack:has(> .discovery-section-head) > .venue-directory-roster-note {
+  section.stack:has(> .discovery-section-head) > .discovery-roster-note {
     margin-block: 0 calc(var(--dancr-content-gap) - var(--dancr-heading-gap)) !important;
   }
   #results.venue-card-grid, .customer-favorite-club-grid:has(.club-brand-card) {
@@ -4019,7 +4009,7 @@ body.dancr-button-system :is(
       width: min(calc(100% + 2px), calc(100vw - 2 * var(--dancr-page-inset, 16px))) !important;
     }
     body:not(.venue-grid-embed) > .app > main.stack > section.stack:has(> .tv-section-head)
-      > :is(.tv-section-head, .venue-directory-roster-note) {
+      > :is(.tv-section-head, .discovery-roster-note) {
       box-sizing: border-box !important;
       width: min(100%, calc(100vw - 2 * var(--dancr-page-inset, 16px))) !important;
       margin-inline: auto !important;

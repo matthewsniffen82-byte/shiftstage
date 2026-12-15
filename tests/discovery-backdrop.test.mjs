@@ -123,7 +123,7 @@ test('TV and Dancers use 36px rounded faces with 44px tap targets and preserve A
   const directory = styles.nodes.find(rule => rule.selector?.endsWith('.home-dancer-grid .dancer-directory-filters'));
   const dancer = styles.nodes.find(rule => rule.selector?.endsWith('button.dancer-directory-filter[role="tab"][aria-selected]'));
   assert.equal(declarations(directory).gap, group.gap);
-  for (const property of ['--discovery-control-inset', 'border-radius']) {
+  for (const property of ['--discovery-control-inset', 'border-radius', 'margin-block']) {
     assert.equal(declarations(dancer)[property], target[property]);
   }
   let activeFace, inactive;

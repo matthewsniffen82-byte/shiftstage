@@ -36618,7 +36618,6 @@
         }
         #results.home-dancer-grid.home-dancer-three-column > .home-dancer-grid-heading,
         #results.home-dancer-grid.home-dancer-three-column > .dancer-directory-filters,
-        #results.home-dancer-grid.home-dancer-three-column > .roster-participation-note,
         #results.home-dancer-grid.home-dancer-three-column > .dancer-directory-filter-empty {
           grid-column: 1 / -1;
         }
@@ -42036,7 +42035,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
           <div class="count" id="tabCount">0 results</div>
           <button class="mydancr-refresh-button" id="discoveryRefresh" type="button" data-discovery-refresh aria-label="Refresh dancers" title="Refresh dancers" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 12a9 9 0 1 1-9-9c2.5 0 4.9 1 6.7 2.8L21 8"></path><path d="M21 3v5h-5"></path></svg></button>
         </div>
-        <p class="roster-participation-note venue-directory-roster-note">Only participating MyDancr dancers are shown.</p>
+        <p class="roster-participation-note discovery-roster-note">Only participating MyDancr dancers are shown.</p>
         <div id="homeTvFeeds" role="group" aria-label="MyDancr TV feeds" hidden>
           <button type="button" data-tv-mode="for-you" aria-pressed="true">For You</button>
           <button type="button" data-tv-mode="following" data-account-action="tv-following" aria-pressed="false">Following<span class="tv-new-dot" aria-hidden="true" hidden></span></button>
@@ -64099,7 +64098,6 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       results.setAttribute("aria-label", `Approved dancers ${locationPhrase}, filtered by working status`);
       const gridMarkup = `
         ${dancerDirectoryFilterMarkup(profiles, city)}
-        <p class="roster-participation-note">Only participating MyDancr dancers are shown.</p>
         ${sectionMarkup}
         ${visibleCount ? "" : `<div class="dancer-directory-filter-empty home-results-empty" role="status">${escapeHtml(moreProfiles ? "Checking the remaining dancers…" : emptyLabels[dancerDirectoryFilter] || `No dancers ${locationPhrase} yet.`)}</div>`}
       `;

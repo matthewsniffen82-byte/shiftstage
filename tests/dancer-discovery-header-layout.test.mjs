@@ -251,7 +251,7 @@ test("dancer introduction has consistent gaps and no floating baseline-aligned c
     return Object.fromEntries(found.nodes.map((node) => [node.prop, node.value]));
   };
   assert.equal(values(prefix + "#homeLiveSummary")["margin-block"], "0");
-  assert.equal(values(prefix + "section.stack").gap, "4px");
+  assert.equal(values(prefix + "section.stack")["row-gap"], "var(--dancr-heading-gap)");
   const head = prefix + "section.stack > .content-head.discovery-section-head";
   assert.equal(values(head)["padding-block"], "0");
   assert.equal(values(head)["margin-block"], "0");
@@ -269,7 +269,7 @@ test("The mobile TV header aligns with the feed tabs while the player stays full
   assert.equal(stack.nodes.find(d => d.prop === "row-gap").value, "var(--dancr-heading-gap)");
   assert.equal(heading.nodes.find(d => d.prop === "margin-top").value, "calc(var(--dancr-section-gap) - var(--dancr-heading-gap))");
   assert.equal(heading.nodes.find(d => d.prop === "row-gap").value, "var(--dancr-heading-gap)");
-  const tv = rules.find(rule => rule.selector.includes("> :is(.tv-section-head, .venue-directory-roster-note)"));
+  const tv = rules.find(rule => rule.selector.includes("> :is(.tv-section-head, .discovery-roster-note)"));
   assert.equal(tv.parent.params, "(max-width: 720px)");
   const directory = tv.parent.nodes.find(rule => rule.selector?.endsWith(", #results.venue-card-grid)"));
   assert.match(directory.selector, /:is\(\.discovery-section-head:not\(\.tv-section-head\),/, "the full-width directory rule must skip TV");
@@ -282,34 +282,30 @@ test("The mobile TV header aligns with the feed tabs while the player stays full
   assert.doesNotMatch(tv.selector, /#results|home-tv-feed/);
 });
 
-test("the participation note is centered on Dancers, TV, Clubs and the open club with the same spacing", () => {
-  const notes = [...liveShell.matchAll(/<p class="roster-participation-note(?: venue-directory-roster-note)?">([^<]*)<\/p>/g)];
-  assert.equal(notes.length, 3, "dancer directory, club directory and club profile");
+test("Dancers, TV and Clubs share a centered participation note between the heading and filters or results", () => {
+  const notes = [...liveShell.matchAll(/<p class="roster-participation-note(?: discovery-roster-note)?">([^<]*)<\/p>/g)];
+  assert.equal(notes.length, 2, "one shared directory note and one separate club profile note");
   for (const note of notes) assert.equal(note[1], "Only participating MyDancr dancers are shown.");
+  const header = liveShell.slice(liveShell.indexOf('id="tabCount"'), liveShell.indexOf('id="results"'));
+  assert.match(header, /<\/div>\s*<p class="roster-participation-note discovery-roster-note">[^<]+<\/p>\s*<div id="homeTvFeeds"/);
   assert.match(aesthetic, /\.venue-activity-section > \.roster-participation-note \{[^}]*margin: 1px 0;[^}]*text-align: center;/);
-  const prefix = "html body.dancer-directory-active.dancr-button-system > .app main.stack > section.stack > #results.home-dancer-grid > ";
   const rules = new Map();
   consistency.walkRules((rule) => {
-    if (rule.parent.type === "root") rules.set(rule.selector.replace(/\s+/g, " "), rule);
+    rules.set(rule.selector.replace(/\s+/g, " "), Object.fromEntries(rule.nodes.map(d => [d.prop, d.value])));
   });
-  const note = rules.get(prefix + ".roster-participation-note");
-  const shared = rules.get("html body.dancr-button-system > .app main.stack > section.stack > .venue-directory-roster-note");
-  for (const rule of [note, shared]) assert.equal(rule.nodes.find(node => node.prop === "text-align").value, "center");
-  assert.ok([...rules.keys()].some(selector => selector.includes(".home-venue-discovery-feed, .venue-card-grid, .home-tv-feed") && selector.endsWith("> .venue-directory-roster-note")));
-  const filters = rules.get(prefix + ".dancer-directory-filters");
-  assert.ok(note);
-  assert.ok(filters);
-  const margin = note.nodes.find((node) => node.prop === "margin");
-  assert.equal(margin.value.replace(/\s+/g, " "), "calc(var(--dancr-heading-gap) - var(--dancr-media-grid-gap, 5px)) 0 calc(var(--dancr-content-gap) - var(--dancr-media-grid-gap, 5px))");
-  assert.ok(margin.important);
-  const filterMargin = filters.nodes.find((node) => node.prop === "margin-bottom");
-  assert.equal(filterMargin.value, "0", "avoid adding the old filter margin above the disclaimer");
-  assert.ok(filterMargin.important);
-  consistency.walkRules(rule => {
-    if (rule.selector.endsWith(".dancer-directory-filters")) {
-      rule.walkDecls("margin-bottom", decl => assert.equal(decl.value, "0"));
-    }
-  });
+  const note = rules.get("html body.dancr-button-system > .app main.stack > section.stack > .discovery-roster-note");
+  assert.equal(note["text-align"], "center");
+  assert.equal(note.display, "none");
+  const [visible] = [...rules].find(([selector, style]) => selector.endsWith("> .discovery-roster-note") && style.display === "block");
+  assert.match(visible, /> #results\.home-dancer-grid > \.dancer-directory-filters/);
+  assert.match(visible, /\.home-venue-discovery-feed, \.venue-card-grid, \.home-tv-feed\):not\(\.venue-profile-overlay\)/);
+  const spacing = rules.get("section.stack:has(> .discovery-section-head) > .discovery-roster-note");
+  assert.equal(spacing["margin-block"], "0 calc(var(--dancr-content-gap) - var(--dancr-heading-gap))");
+  const feed = "html body.dancr-button-system > .app main.stack > section.stack:has(> #results:is(.home-venue-discovery-feed, .venue-card-grid, .home-tv-feed):not(.venue-profile-overlay))";
+  assert.equal(rules.get(feed)["row-gap"], "var(--dancr-heading-gap)");
+  assert.equal(rules.get(feed + " > .content-head.discovery-section-head")["padding-block"], "0");
+  const filters = rules.get("html body.dancer-directory-active.dancr-button-system > .app main.stack > section.stack > #results.home-dancer-grid .dancer-directory-filters");
+  assert.equal(filters["margin-block"], "0 calc(var(--dancr-content-gap) - var(--dancr-media-grid-gap, 5px))");
 });
 
 test("public and Internal participation notes use the same 80% white on light and dark devices", () => {
