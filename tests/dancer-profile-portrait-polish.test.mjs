@@ -115,6 +115,31 @@ test("full-profile variants match the Home baseline without moving controls or r
   }
 });
 
+test("TV matches the Home portrait bottom inset and offer height while leaving the seek track clear", () => {
+  const home = findRule(/> \.profile-portrait-info$/);
+  const inset = value(home, "padding").split(" ")[2];
+  const feed = postcss.parse(read("public/profile-media-card-feed.css"));
+  const tv = feed.nodes.find(rule => rule.selector === "#results.home-tv-feed");
+  const copy = feed.nodes.find(rule => rule.selector?.endsWith(".home-tv-feed .home-tv-feed-copy"));
+  const fullscreen = feed.nodes.find(rule => rule.selector?.startsWith("#results.home-tv-feed:is(.is-fullscreen-feed"));
+  assert.equal(value(tv, "--dancr-media-copy-bottom"), inset);
+  assert.equal(value(copy, "bottom"), "0");
+  assert.equal(value(copy, "padding-bottom"), "var(--dancr-media-copy-bottom)");
+  assert.equal(value(fullscreen, "--dancr-media-copy-bottom"), "calc(" + inset + " + env(safe-area-inset-bottom, 0px))");
+
+  const actions = feed.nodes.find(node => node.name === "layer" && node.params === "dancr-actions");
+  const offer = actions.nodes.find(rule => rule.selector?.endsWith(".home-tv-feed-deal-action"));
+  const homeOffer = findRule(/\.profile-portrait-copy :is\(\.free-entry-cta,/);
+  for (const prop of ["min-height", "height"]) assert.equal(value(offer, prop), value(homeOffer, prop));
+
+  const base = postcss.parse(read("src/live-shell/styles/override-styles-01-main-stack-main-stack.css"));
+  const layer = selector => Number(value(base.nodes.find(rule => rule.selector === selector), "z-index"));
+  const track = base.nodes.find(rule => rule.selector === ".home-tv-feed-progress");
+  assert.ok(parseFloat(value(track, "bottom")) + parseFloat(value(track, "height")) < parseFloat(inset));
+  const seek = Number(value(feed.nodes.find(rule => rule.selector?.endsWith(".home-tv-feed-scrubber")), "z-index"));
+  assert.ok(layer(".home-tv-feed-poster") < seek && seek < layer(".home-tv-feed-copy"));
+});
+
 test("the action buttons clear a centered offer when a club wraps above its distance", () => {
   const shell = findRule(/\[data-profile-layout="portrait-details"\]$/);
   const distance = findRule(/^&:has\(> \.profile-tonight-deal\):has\(\.profile-venue-distance:not\(\[hidden\]\)\)$/);

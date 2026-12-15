@@ -322,12 +322,27 @@ html body.dancr-button-system #results.home-tv-feed .home-tv-feed-slide:not(:has
   --dancr-media-actions-bottom: 38px;
 }
 
+/* Match the Home portrait's bottom inset. In fullscreen the seek bar and
+ * the information move together above the device's safe area. */
+#results.home-tv-feed {
+  --dancr-media-copy-bottom: 12px;
+}
+#results.home-tv-feed:is(.is-fullscreen-feed, :fullscreen, :-webkit-full-screen) {
+  --dancr-media-copy-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+}
+
+/* The transparent 28px seek target extends above its visible track. Keep it
+ * above the video and poster, but below the tappable club and profile links. */
+#results.home-tv-feed .home-tv-feed-scrubber {
+  z-index: 3;
+}
+
 /* Lift the five controls together above Free Entry, including in fullscreen. */
 #results.home-tv-feed .home-tv-feed-slide:has(.home-tv-feed-deal-action) {
-  --dancr-media-actions-bottom: calc(var(--dancr-media-copy-bottom, 38px) + 74px);
+  --dancr-media-actions-bottom: calc(var(--dancr-media-copy-bottom) + 74px);
   /* Allow a two-line club name and distance below the 48px live row. */
   &:has(.home-tv-feed-live-profile):has(.home-tv-feed-venue-distance:not([hidden])) {
-    --dancr-media-actions-bottom: calc(var(--dancr-media-copy-bottom, 38px) + 88px);
+    --dancr-media-actions-bottom: calc(var(--dancr-media-copy-bottom) + 88px);
   }
 }
 
@@ -353,7 +368,7 @@ html body.dancr-button-system #results.home-tv-feed .home-tv-feed-copy {
   right: var(--dancr-profile-copy-inset) !important;
   bottom: 0 !important;
   padding-right: 0 !important;
-  padding-bottom: var(--dancr-media-copy-bottom, 38px) !important;
+  padding-bottom: var(--dancr-media-copy-bottom) !important;
   padding-left: var(--dancr-profile-copy-inset) !important;
   row-gap: var(--dancr-profile-copy-gap) !important;
 }
@@ -668,8 +683,7 @@ body.dancr-button-system :is(#profilePhotoViewer, #profileTvViewer, .public-prof
   object-fit: cover !important;
   background-size: cover !important;
 }
-html body.dancr-button-system .profile-media-card-feed.is-media-fullscreen,
-html body.dancr-button-system #results.home-tv-feed:is(.is-fullscreen-feed, :fullscreen, :-webkit-full-screen) {
+html body.dancr-button-system .profile-media-card-feed.is-media-fullscreen {
   /* The normal inset already clears the home indicator. Count the safe area
    * once so iPhone does not lift the information above Android's placement. */
   --dancr-media-copy-bottom: max(38px, env(safe-area-inset-bottom, 0px));
@@ -910,6 +924,14 @@ html body.dancr-button-system #results.home-tv-feed .home-tv-feed-club-row .home
   cursor: pointer;
   pointer-events: auto;
 }
+/* The general 48px action minimum would lower the centered button's bottom
+ * edge by 2px compared with the 44px Home offer. */
+@layer dancr-actions {
+  #results.home-tv-feed .home-tv-feed-club-row .home-tv-feed-deal-action {
+    min-height: var(--dancr-media-entry-height) !important;
+    height: var(--dancr-media-entry-height) !important;
+  }
+}
 html body.dancr-button-system #results.home-tv-feed .home-tv-feed-club-row .home-tv-feed-deal-action > .free-entry-label {
   font: inherit !important;
 }
@@ -923,8 +945,7 @@ html body.dancr-button-system .profile-media-card-feed .profile-media-entry > sp
 .profile-media-card-feed .profile-media-entry:disabled { opacity: .5; cursor: wait; }
 @media (max-width: 720px) {
   html body.dancr-button-system .profile-media-card-feed :is(.profile-photo-viewer-copy, .profile-tv-viewer-copy, .profile-media-viewer-copy) { padding: 64px 0 38px var(--dancr-profile-copy-inset); }
-  html body.dancr-button-system .profile-media-card-feed.is-media-fullscreen,
-  html body.dancr-button-system #results.home-tv-feed:is(.is-fullscreen-feed, :fullscreen, :-webkit-full-screen) {
+  html body.dancr-button-system .profile-media-card-feed.is-media-fullscreen {
     --dancr-media-copy-bottom: max(56px, env(safe-area-inset-bottom, 0px));
   }
 }
