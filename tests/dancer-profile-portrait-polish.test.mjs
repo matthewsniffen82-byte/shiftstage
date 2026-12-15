@@ -22,6 +22,26 @@ function value(rule, property) {
   return declaration.value;
 }
 
+test("mobile profile portraits follow TV while both galleries use Home's centered dancer columns", () => {
+  const home = postcss.parse(read("public/dancr-ui-consistency.v1.css"));
+  const directory = home.nodes.find(rule => rule.selector?.includes("#results.home-dancer-grid.home-dancer-three-column")
+    && rule.nodes.some(node => node.prop === "grid-template-columns"));
+  const gallery = findRule(/^& :is\(#modalGallery, \.profile-media-grid\)$/);
+  const frame = gallery.parent;
+  assert.equal(frame.parent.params, "(max-width: 720px)");
+  assert.match(frame.selector, /#profileBackdrop #profileModal, \.public-profile-shell/);
+  assert.match(frame.selector, /:not\(\.dancer-profile-preview-shell\)/);
+  assert.equal(value(frame, "--profile-frame-inset"), "inherit");
+  assert.equal(value(frame, "--profile-photo-width"), "calc(min(100vw - 2 * var(--profile-frame-inset, 8px), 700px) - 2px)");
+  assert.equal(value(frame, "padding-inline"), "var(--profile-photo-inset)");
+  const media = frame.nodes.find(rule => rule.selector?.includes(".profile-modal-media, .profile-media-section"));
+  assert.equal(value(media, "margin-inline"), "calc(var(--profile-frame-inset, 8px) - var(--profile-photo-inset))");
+  for (const property of ["grid-template-columns", "justify-content"]) {
+    assert.equal(value(gallery, property), value(directory, property));
+    assert.ok(gallery.nodes.find(node => node.prop === property).important, "override legacy modal alignment");
+  }
+});
+
 test("dimmed Android restores the same Working now fill on profiles and TV without filtering the text or dot", async () => {
   const badge = findRule(/\.schedule-live > \.profile-schedule-primary, \.profile-working-destination > \.profile-live-state\)$/);
   const feed = postcss.parse(read("public/profile-media-card-feed.css"));

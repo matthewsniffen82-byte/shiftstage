@@ -900,6 +900,29 @@ html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profil
   grid-area: 12 / 1 / 13 / -1 !important;
 }
 
+@media (max-width: 720px) {
+  html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profile-shell).profile-split-layout.profile-split-layout.profile-split-layout[data-profile-layout="portrait-details"]:not(.dancer-profile-preview-shell) {
+    /* Use the Home frame. TV paints its picture 1px inside the capped feed. */
+    --profile-frame-inset: inherit !important;
+    --profile-photo-width: calc(min(100vw - 2 * var(--profile-frame-inset, 8px), 700px) - 2px);
+    --profile-photo-inset: calc((100vw - var(--profile-photo-width)) / 2);
+    padding-inline: var(--profile-photo-inset) !important;
+
+    /* Preserve the activity panel's original 5px frame plus page inset. */
+    & :is(.profile-activity-metrics, .profile-header-metrics) {
+      margin-inline: calc(5px + var(--dancr-page-inset, 16px) - var(--profile-photo-inset)) !important;
+    }
+
+    & > :is(.profile-modal-media, .profile-media-section) {
+      margin-inline: calc(var(--profile-frame-inset, 8px) - var(--profile-photo-inset)) !important;
+    }
+    & :is(#modalGallery, .profile-media-grid) {
+      grid-template-columns: repeat(3, var(--dancr-dancer-column-width)) !important;
+      justify-content: center !important;
+    }
+  }
+}
+
 /* The private dashboard preview has identity and media, but no shift or metrics. */
 .dancer-profile-preview-overlay .profile-portrait-copy {
   grid-template-rows: auto !important;
