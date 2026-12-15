@@ -97,31 +97,41 @@ test("the home wordmark follows the hero headline within the existing header hei
 
   const menu = values("#guestMenuBtn", mobile);
   assert.equal(menu["inset-inline-start"], undefined);
-  assert.equal(values(".utility-menu", mobile)["column-gap"], "4px");
+  assert.equal(values(".utility-menu", mobile)["column-gap"], "var(--guest-menu-gap)");
+  assert.equal(values(".utility-menu", mobile)["--guest-menu-gap"], "4px");
   assert.equal(menu["margin-inline-end"], undefined);
-  const android = {};
-  consistency.walkRules(/^html\.is-android body\.dancr-button-system > \.app > header/, rule => {
-    if (rule.parent.params !== "screen and (max-width: 720px) and (forced-colors: none)") return;
-    rule.walkDecls(d => { android[d.prop] = d.value; });
-  });
-  assert.equal(android["padding-inline-end"], "0");
-  assert.equal(android.translate, "calc(14px - var(--discovery-edge)) 0");
-  // The 22px menu SVG has 16-unit strokes with round caps in a 24-unit viewBox.
-  const innerSpace = (44 - (16 + 1.8) * 22 / 24) / 2;
-  assert.ok(Math.abs(innerSpace - 14) < 0.25);
 });
 
-test("iPhone aligns the hamburger strokes with the grid while preserving the full menu target", () => {
+test("Android centers the hamburger over the filter without shifting Login / Join or overlapping its target", () => {
+  const header = "html.is-android body.dancr-button-system > .app > header";
+  const media = "screen and (max-width: 720px) and (forced-colors: none)";
+  const mobileRule = (selector, params = media) => {
+    let match;
+    consistency.walkRules(selector, rule => { if (rule.parent.params === params) match = rule; });
+    assert.ok(match, selector);
+    return match;
+  };
+  const value = (rule, prop) => rule.nodes.find(d => d.prop === prop)?.value;
+  const filter = mobileRule("html body.dancr-button-system > .app main.stack > .home-discovery-controls #homeFilterToggle", "(max-width: 720px)");
+  assert.equal(value(filter, "width"), "44px");
+  assert.match(liveShell, /#guestMenuBtn \{[^}]*width: 44px; height: 44px;/);
+  assert.equal(value(mobileRule(header + ":has(#guestMenuBtn:not([hidden]))"), "padding-inline-end"), "0");
+  const menu = mobileRule(header + " #guestMenuBtn");
+  assert.equal(value(menu, "translate"), "calc(-1 * var(--guest-menu-gap)) 0");
+  const icon = menu.nodes.find(node => node.selector === "& > svg");
+  assert.equal(value(icon, "translate"), "calc(var(--guest-menu-gap) - var(--discovery-edge)) 0");
+});
+
+test("iPhone keeps the hamburger centered in the same 44px column as the filter", () => {
   const selector = "html:not(.is-android) body.dancr-button-system > .app > header #guestMenuBtn:not([hidden])";
   let rule;
   consistency.walkRules(selector, node => { rule = node; });
   const mobile = rule.nodes.find(node => node.name === "media");
   assert.equal(mobile.params, "screen and (max-width: 720px) and (pointer: coarse) and (forced-colors: none)");
   const values = node => Object.fromEntries(node.nodes.filter(d => d.type === "decl").map(d => [d.prop, d.value]));
-  assert.equal(values(mobile).translate, "var(--discovery-edge) 0");
+  mobile.walkDecls("translate", () => assert.fail("Keep the menu and its icon at the header inset"));
   assert.equal(values(mobile).background, "transparent");
   assert.equal(values(mobile)["border-color"], "transparent");
-  assert.equal(values(mobile.nodes.find(node => node.selector === "& > svg")).translate, "calc(14px - var(--discovery-edge)) 0");
   assert.equal(values(mobile.nodes.find(node => node.selector === "&:focus-visible"))["outline-offset"], "-2px");
   assert.match(liveShell, /#guestMenuBtn \{[^}]*width: 44px; height: 44px;/);
 });
