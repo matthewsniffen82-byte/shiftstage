@@ -1868,7 +1868,11 @@ test("club cards show the matching dancer's details while the authorized profile
     component: "VenueProfileProvider", session: { accessToken: "staff", account: { role: "venue" } },
     props: { venueName: "Club", workingNow: [{ dancerId: "first" }],
       affiliations: [{ dancerId: "first", status: "active", canViewProfile: true,
-        dancer: { id: "first", city: "Las Vegas", avatarUrl: "https://example.invalid/crop.jpg" } }] },
+        profileAvatar: { useMainPhoto: false, focalX: 50, focalY: 50 },
+        dancer: { id: "first", city: "Las Vegas", avatarUrl: "https://example.invalid/crop.jpg" } },
+        { dancerId: "second", status: "active", canViewProfile: true,
+          profileAvatar: { useMainPhoto: true, focalX: 42, focalY: 15 },
+          dancer: { id: "second", mainPhotoUrl: "/approved.jpg", avatarUrl: "/stale.jpg" } }] },
   });
   t.after(() => app.unmount()); await app.mount();
   const dialog = () => find(app.render(), node => node.type?.name === "ClubProfileDialog").props;
@@ -1880,8 +1884,11 @@ test("club cards show the matching dancer's details while the authorized profile
   assert.equal(dialog().loadingIdentity.workingNow, true);
   app.render().props.value.open({ id: "second", stageName: "Second", workingNow: false });
   assert.equal(dialog().loadingIdentity.city, undefined);
-  assert.equal(dialog().loadingIdentity.avatarUrl, undefined);
+  assert.equal(dialog().loadingIdentity.avatarUrl, "/approved.jpg");
+  assert.equal(dialog().loadingIdentity.avatarPosition, "42% 15%");
   assert.equal(dialog().loadingIdentity.workingNow, false);
+  app.render().props.value.open({ id: "third", stageName: "Third" });
+  assert.equal(dialog().loadingIdentity.avatarUrl, undefined);
 });
 
 test("shared venue preparation drops scrolls, abandoned presses and mismatched dancers or sessions", async t => {

@@ -4,11 +4,12 @@ import { createHash, createHmac, randomBytes } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { requireVenueAccess } from "./venue-access";
 import { deliverNotificationRows } from "./notification-delivery";
-import { responsivePublicImage } from "./responsive-image";
+import { parseResponsiveImageManifest, responsivePublicImage } from "./responsive-image";
 import { safeErrorMetadata } from "../security/safe-error-metadata";
 import { venueRosterMembers } from "./internal-roster";
 import { mainPhotoPreviews, rejectedClubPhotoKeys } from "./media-review-main-photo";
-import { venueRosterMainPhotos } from "./venue-roster-photos";
+import { venueRosterPhotoSources } from "./venue-roster-photos";
+import { internalAvatarPath } from "./internal-main-photo";
 
 type DancrClient = SupabaseClient;
 
@@ -313,9 +314,9 @@ export async function getVenueDancerVerificationState(
   });
 
   const activeDancers = roster.filter(row => row.status === "active" && !row.revokedAt && row.dancer?.id);
-  const mainPhotos = await venueRosterMainPhotos(client, String(venue.id), activeDancers.map(row => String(row.dancer!.id)));
+  const mainPhotos = await venueRosterPhotoSources(client, String(venue.id), activeDancers.map(row => String(row.dancer!.id)));
   for (const row of activeDancers) {
-    row.dancer = { ...row.dancer!, mainPhotoUrl: mainPhotos.get(String(row.dancer!.id)) || null };
+    row.dancer = { ...row.dancer!, mainPhotoUrl: mainPhotos.get(String(row.dancer!.id))?.url || null };
   }
 
   // Active, unrevoked affiliations are also in this club's media review scope.
@@ -339,7 +340,19 @@ export async function getVenueDancerVerificationState(
 
   return {
     venue: mapVenue(venue),
-    affiliations: roster,
+    affiliations: roster.map((row, index) => {
+      if (!row.canViewProfile || row.status !== "active" || row.revokedAt || !row.dancer) return row;
+      const main = mainPhotos.get(String(row.dancer.id));
+      const source = affiliations[index].dancer_profiles;
+      const identity = Array.isArray(source) ? source[0] : source;
+      if (!main || !identity) return row;
+      const path = internalAvatarPath(main.photo, identity);
+      const framing = parseResponsiveImageManifest(path);
+      return { ...row, profileAvatar: {
+        useMainPhoto: path === main.photo.storage_path,
+        focalX: framing?.focalX ?? 50, focalY: framing?.focalY ?? 50,
+      } };
+    }),
     verification: rawToken
       ? await previewDancerVenueVerification(client, managerUserId, rawToken, venue.id)
       : null,
@@ -647,7 +660,7 @@ const AFFILIATION_COLUMNS = `
   reentry_blocked,
   updated_at,
   venues!inner(id, slug, name, city, state),
-  dancer_profiles!inner(id, user_id, stage_name, slug, city, avatar_storage_path, avatar_source_photo_id)
+  dancer_profiles!inner(id, user_id, stage_name, slug, city, avatar_storage_path, avatar_source_photo_id, avatar_source_storage_path)
 `;
 
 function mapAffiliation(client: DancrClient, row: any, rejectedPhotos?: Set<string> | null) {

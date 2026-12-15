@@ -70,7 +70,8 @@ test("venue roster cards prefer full approved main photos and retain responsive 
   assert.match(service, /responsivePublicImage\(client, DANCER_PHOTO_BUCKET, dancer\?\.avatar_storage_path, \{ preview: true \}\)/);
   assert.match(service, /avatarUrl: avatar\?\.imageUrl \|\| null/);
   assert.match(service, /avatarSrcSet: avatar\?\.imageSrcSet \|\| null/);
-  assert.match(service, /venueRosterMainPhotos\(client, String\(venue.id\), activeDancers/);
+  assert.match(service, /venueRosterPhotoSources\(client, String\(venue.id\), activeDancers/);
+  assert.match(service, /mainPhotoUrl: mainPhotos\.get\(String\(row\.dancer!\.id\)\)\?\.url \|\| null/);
   assert.match(venuePanel, /dancer\?\.mainPhotoUrl \|\| dancer\?\.avatarUrl/);
   assert.match(venuePanel, /sizes="\(max-width: 620px\) 30vw, 320px"/);
 });

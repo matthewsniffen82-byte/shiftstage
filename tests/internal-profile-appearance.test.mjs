@@ -161,7 +161,10 @@ for (const audience of ['customer dashboard', 'club dashboard', 'internal roster
     loadingIdentity: { id: 'one', stageName: 'Demo Aria', photoUrl: 'https://example.invalid/aria.jpg', sourceCard,
       venueName: 'Example Club', city: 'Las Vegas', workingNow: true, rosterStatus: 'Affiliated',
       performanceScore: { value: 80, period: '7d', early: true } } };
-  if (audience === 'club dashboard') props.loadingIdentity.avatarUrl = 'https://example.invalid/aria-crop.jpg';
+  if (audience === 'club dashboard') {
+    props.loadingIdentity.avatarUrl = 'https://example.invalid/aria-crop.jpg';
+    props.loadingIdentity.avatarPosition = '42% 15%';
+  }
   if (audience === 'customer dashboard') props.publicSlug = 'demo-aria';
   if (audience.startsWith('internal')) {
     props.token = 'guest-token';
@@ -177,6 +180,7 @@ for (const audience of ['customer dashboard', 'club dashboard', 'internal roster
   const avatars = nodes.filter(node => node.props.className === 'profile-titlebar-avatar has-photo');
   assert.equal(avatars.length, 1);
   assert.equal(avatars[0].props.children.props.src, props.loadingIdentity.avatarUrl || portrait.props.src);
+  assert.equal(avatars[0].props.children.props.style.objectPosition, props.loadingIdentity.avatarPosition);
   assert.equal(nodes.find(node => node.props.className === 'profile-live-state').props.children[0], avatars[0]);
     const identity = nodes.find(node => node.props.className === 'profile-titlebar-identity');
     assert.ok(pendingNodes(identity).some(node => node.props.className === 'profile-titlebar-city'));

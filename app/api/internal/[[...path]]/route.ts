@@ -183,7 +183,10 @@ export async function GET(request: Request, context: Context) {
       if (!storagePath) return json({ ok: false, error: "Media unavailable." }, 404);
       // Select only a pre-generated, watermarked variant of the authorized photo.
       // Full-profile media without a requested width keeps its original source.
-      const useMainPhotoCrop = path[0] === "avatar" && storagePath === scopedMainPhotos.get(path[1])?.storage_path;
+      // Like Home, the club dashboard uses the approved main image with its
+      // saved focal point when a matching dancer-selected crop is unavailable.
+      const useMainPhotoCrop = (scope.link || vipVenueId !== null) && path[0] === "avatar"
+        && storagePath === scopedMainPhotos.get(path[1])?.storage_path;
       const imagePath = useMainPhotoCrop ? `${storagePath}.avatar.jpg` : width === null ? storagePath : photoVariant(storagePath, width);
       const bucket = poster ? MYDANCR_TV_POSTER_BUCKET : video ? "mydancr-tv-videos" : "dancer-photos";
       return serveInternalMedia(request, {

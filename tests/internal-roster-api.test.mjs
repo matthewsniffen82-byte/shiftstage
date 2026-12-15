@@ -105,6 +105,24 @@ test('internal avatars use the saved crop only for its exact approved main photo
  }
 });
 
+test('staff use the Home avatar or the approved main photo without a separate automatic crop', async () => {
+ for (const valid of [true, false]) {
+  const main = 'private/main.r640.m800x1400.f42x15.jpg';
+  const f = fixture({ photoPath: main });
+  Object.assign(f.tables.dancer_profiles[0], { avatar_storage_path: 'private/saved-avatar.webp',
+   avatar_source_photo_id: id(6), avatar_source_storage_path: valid ? main : 'previous-main' });
+  const { profile } = await (await f.get(['profile', id(5)], '', 'staff')).json();
+  assert.equal((await f.get(['avatar', id(5)], '?width=320', 'staff')).status, 200);
+  const source = f.calls.find(call => call.name === 'signMedia').path;
+  if (valid) assert.equal(source, 'private/saved-avatar.webp');
+  else {
+   assert.deepEqual([profile.avatarPhotoFocalX, profile.avatarPhotoFocalY], [42, 15]);
+   assert.match(source, /^private\/main\./);
+   assert.doesNotMatch(source, /\.avatar\.jpg/);
+  }
+ }
+});
+
 test('legacy avatars carry their focal point and fall back to the approved source without shifting portrait cards', async () => {
  const photoPath='private/main.r640.m800x1400.f42x15.jpg';
  const f=fixture({photoPath, upstreamStatus:[404,200]});

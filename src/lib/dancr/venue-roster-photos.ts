@@ -5,7 +5,13 @@ import { safeErrorMetadata } from "../security/safe-error-metadata";
 
 /** Call after venue access is checked, with its active affiliations or check-ins. */
 export async function venueRosterMainPhotos(client: SupabaseClient, venueId: string, dancerIds: string[]) {
-  const result = new Map<string, string>();
+  const sources = await venueRosterPhotoSources(client, venueId, dancerIds);
+  return new Map([...sources].map(([id, source]) => [id, source.url]));
+}
+
+/** Keep source IDs and paths server-side so the opening avatar can be checked against the same photo. */
+export async function venueRosterPhotoSources(client: SupabaseClient, venueId: string, dancerIds: string[]) {
+  const result = new Map<string, { url: string; photo: { id: string; storage_path: string } }>();
   const ids = [...new Set(dancerIds.filter(Boolean))];
   for (let offset = 0; offset < ids.length; offset += 24) {
     try {
@@ -20,7 +26,7 @@ export async function venueRosterMainPhotos(client: SupabaseClient, venueId: str
       const urls = new Map((data || []).filter(item => !item.error && item.signedUrl).map(item => [item.path, item.signedUrl]));
       for (const [dancerId, photo] of entries) {
         const url = urls.get(photo.storage_path);
-        if (url) result.set(dancerId, url);
+        if (url) result.set(dancerId, { url, photo });
       }
     } catch (error) {
       // A photo service failure must not erase the roster or its controls.

@@ -203,6 +203,8 @@ test("staff, cancelled confirmations, and abandoned responses cannot remove rost
 });
 
 const service = read("../src/lib/dancr/venue-affiliations.ts");
+const avatarSources = {};
+vm.runInNewContext(compile(read("../src/lib/dancr/internal-main-photo.ts")), { exports: avatarSources, require: () => ({}) });
 const loadRoster = compile(service.slice(service.indexOf("export async function getVenueDancerVerificationState("), service.indexOf("export async function approveDancerVenueVerification(")));
 function rosterQueryFixture(rows, failPage = -1, { permissions = ["view_roster"], previews = new Map(), previewError = null, mainPhotos = new Map() } = {}) {
   const calls = [];
@@ -226,9 +228,14 @@ function rosterQueryFixture(rows, failPage = -1, { permissions = ["view_roster"]
     return query;
   } };
   vm.runInNewContext(loadRoster, {
-    exports, venueRosterMembers: async () => [],
+    exports, venueRosterMembers: async () => rows.filter(row => row.dancer_id).map(row => ({ id: row.dancer_id })),
     requireManagedVenue: async () => ({ venue: { id: "own-venue" }, access: { permissions } }), AFFILIATION_COLUMNS: "id",
-    venueRosterMainPhotos: async (_client, venueId, ids) => { mainPhotoCalls.push({ venueId, ids: Array.from(ids) }); return mainPhotos; },
+    venueRosterPhotoSources: async (_client, venueId, ids) => {
+      mainPhotoCalls.push({ venueId, ids: Array.from(ids) });
+      return new Map([...mainPhotos].map(([id, url]) => [id, { url, photo: { id: "main", storage_path: "private/main" } }]));
+    },
+    internalAvatarPath: avatarSources.internalAvatarPath,
+    parseResponsiveImageManifest: path => path === "private/main" ? { focalX: 42, focalY: 15 } : null,
     rejectedClubPhotoKeys: async () => new Set(),
     mainPhotoPreviews: async (_client, ids) => {
       previewCalls.push(Array.from(ids));
@@ -236,10 +243,23 @@ function rosterQueryFixture(rows, failPage = -1, { permissions = ["view_roster"]
       return previews;
     },
     console: { warn() {} }, safeErrorMetadata: () => ({}),
-    mapVenue: row => row, mapAffiliation: (_client, row) => row,
+    mapVenue: row => row, mapAffiliation: (_client, row) => ({ ...row, dancer_profiles: undefined }),
   });
   return { load: () => exports.getVenueDancerVerificationState(client, "manager"), calls, previewCalls, mainPhotoCalls };
 }
+
+test("opening a staff profile uses only the saved crop for the current approved photo version", async () => {
+  for (const valid of [true, false]) {
+    const f = rosterQueryFixture([{ id: "a", dancer_id: "kelly", status: "active", dancer: { id: "kelly" },
+      dancer_profiles: { avatar_storage_path: "private/crop", avatar_source_photo_id: "main",
+        avatar_source_storage_path: valid ? "private/main" : "private/old" } }],
+    -1, { mainPhotos: new Map([["kelly", "/signed.jpg"]]) });
+    const { affiliations } = await f.load();
+    assert.deepEqual({ ...affiliations[0].profileAvatar }, valid
+      ? { useMainPhoto: false, focalX: 50, focalY: 50 } : { useMainPhoto: true, focalX: 42, focalY: 15 });
+    assert.doesNotMatch(JSON.stringify(affiliations), /private\//);
+  }
+});
 
 test("club roster selects the approved full main even when an avatar already exists", async () => {
   const f = rosterQueryFixture([

@@ -5,6 +5,7 @@ export type VenueDancerAffiliation = {
   reentryBlocked?: boolean;
   approvedAt?: string | null;
   canViewProfile?: boolean;
+  profileAvatar?: { useMainPhoto: boolean; focalX: number; focalY: number };
   workingUntil?: string | null;
   internalVisible?: boolean;
   externalVisible?: boolean;
