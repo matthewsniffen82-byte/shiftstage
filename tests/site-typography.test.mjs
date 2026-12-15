@@ -31,6 +31,8 @@ test("text roles use the local type scale and reserve extra bold for the wordmar
     "stat-label": 11, caption: 12, navigation: 12, support: 13, body: 14,
     reading: 15, input: 16, title: 18, section: 20, page: 24,
   })) assert.equal(tokens["--dancr-text-" + name], size + "px");
+  assert.equal(tokens["--dancr-text-discovery-title"], "clamp(27px, 7.4vw, 34px)");
+  assert.equal(role(".discovery-section-head > #tabTitle")["font-size"], "var(--dancr-text-discovery-title)");
   assert.equal(tokens["--dancr-profile-name-size"], "clamp(30px, 8.6vw, 40px)");
   assert.equal(tokens["--font-headline"], '"Bebas Neue", var(--font-display)');
   assert.equal(tokens["--font-name"], "var(--font-headline)");

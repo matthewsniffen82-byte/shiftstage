@@ -256,6 +256,15 @@ test("expanded discovery filters stay compact and expose truthful reset state", 
   assert.match(aesthetic, /#locationBtn\.location-btn \.icon \{[\s\S]*?color: var\(--dancr-color-info\) !important;/);
 });
 
+test("the discovery refresh circle follows the first title line on Dancers, TV and Clubs", () => {
+  const title = consistency.nodes.find(rule => rule.selector?.endsWith(".content-head:has(> #discoveryRefresh:not([hidden])) > #tabTitle"));
+  const button = consistency.nodes.find(rule => rule.selector === "html body.dancr-button-system #discoveryRefresh");
+  const value = (rule, prop) => rule.nodes.find(node => node.prop === prop)?.value;
+  assert.equal(value(title, "align-self"), "start");
+  assert.equal(value(button, "align-self"), "start");
+  assert.equal(value(button, "top"), "calc(var(--dancr-text-discovery-title) * .15 - 2px)");
+});
+
 test("phone discovery counts share a caption and keep refresh in a separate column", () => {
   const rules = [];
   consistency.walkRules((rule) => {
@@ -283,7 +292,8 @@ test("phone discovery counts share a caption and keep refresh in a separate colu
   assert.equal(count["white-space"], "normal");
   const refresh = values(ruleFor(" > #discoveryRefresh"));
   assert.equal(refresh["grid-area"], "refresh");
-  assert.equal(refresh["align-self"], "center");
+  assert.equal(refresh["align-self"], undefined, "retain first-line alignment even when the heading wraps");
+  assert.equal(refresh["justify-self"], "end");
   const caption = consistency.nodes.find(rule => rule.selector?.endsWith(".discovery-section-head > #tabCount:not(.is-tv-venue-filter)"));
   assert.equal(values(caption)["font-size"], "11px");
   assert.equal(values(caption).border, "0");

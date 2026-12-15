@@ -3200,11 +3200,16 @@ html body.dancr-button-system > .app main.stack > section.stack > .content-head:
   gap: 6px 10px !important;
 }
 html body.dancr-button-system > .app main.stack > section.stack > .content-head:has(> #discoveryRefresh:not([hidden])) > #tabTitle {
+  align-self: start;
   min-width: 0;
   white-space: normal !important;
 }
 html body.dancr-button-system #discoveryRefresh {
   grid-column: -2;
+  align-self: start;
+  /* In a 1.1 line, Bebas Neue capitals start 0.15em below the top.
+     Subtract the circle's 2px inset and leave the grid height unchanged. */
+  top: calc(var(--dancr-text-discovery-title) * .15 - 2px);
   margin: 0 !important;
 }
 
@@ -3241,7 +3246,6 @@ html body.dancr-button-system #discoveryRefresh {
   html body.dancr-button-system > .app main.stack > section.stack
     > .content-head.discovery-section-head:has(> #discoveryRefresh:not([hidden])) > #discoveryRefresh {
     grid-area: refresh;
-    align-self: center;
     justify-self: end;
   }
 }
