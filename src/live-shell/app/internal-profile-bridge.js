@@ -373,6 +373,23 @@
       try { await image.decode(); return true; } catch { return false; }
     }
 
+    // The dashboard already shows the crop in a separate document. Give this
+    // frame a paint with either copy decoded before retiring that opening view.
+    function waitForStaffAvatar(previewReady, avatarReady) {
+      return new Promise(resolve => {
+        // A stalled image or throttled frame must not block the profile.
+        const timer = window.setTimeout(resolve, 300);
+        const copies = [previewReady, avatarReady];
+        Promise.race(copies).then(async ready => {
+          if (!ready) await Promise.all(copies);
+          window.requestAnimationFrame(() => {
+            window.clearTimeout(timer);
+            resolve();
+          });
+        });
+      });
+    }
+
     // Group the first three tiles without ever holding the profile or its
     // controls. A slow download gets at most 80ms to join a ready sibling.
     function thumbnailPaint(sequence, firstRow, paint) {
@@ -499,7 +516,9 @@
         syncInternalProfileRequestUi();
       }
       if (revision === internalProfileRevision && !internalProfileMediaIncomplete) {
-        window.parent.postMessage({ type: "mydancr:internal-profile-shown", profileId: source.id }, window.location.origin);
+        if (!internalRosterProfile?.staffAvatarOpening) {
+          window.parent.postMessage({ type: "mydancr:internal-profile-shown", profileId: source.id }, window.location.origin);
+        }
         return;
       }
       internalProfileRevision = revision;
@@ -606,7 +625,12 @@
       let avatarPending = true;
       let primaryPending = Boolean(mainPhoto);
       const staffProfile = !viewed.internalGuestProfile;
-      const staffAvatarPreview = staffProfile && !previous ? profileInitialPhotoUrl(source.initialAvatarUrl) : "";
+      // A same-revision roster update can arrive before the protected crop.
+      // Never carry the opening image across an avatar change or withdrawal.
+      const crop = staffProfile ? profileInitialPhotoUrl(source.initialAvatarUrl) : "";
+      const sameCrop = previous?.avatarRevision === source.avatarRevision && previous?.staffAvatarPreview === crop;
+      viewed.staffAvatarPreview = !previous || sameCrop ? crop : "";
+      viewed.staffAvatarOpening = Boolean(viewed.staffAvatarPreview && (!previous || previous.staffAvatarOpening) && window.Image?.prototype?.decode);
       // A URL (including an authenticated blob) can arrive before it decodes.
       // Only retain a thumbnail still present in this authorized photo list.
       const avatarPreview = photos.find(photo => photo.id === mainPhoto?.id)?.imageUrl;
@@ -618,12 +642,12 @@
         const avatar = document.getElementById("modalProfileAvatar");
         if (!avatar) return;
         // A faster card or main photo must not briefly replace the staff avatar.
-        const url = viewed.avatarPhotoUrl || (staffProfile && avatarPending ? staffAvatarPreview : viewed.mainPhotoUrl);
+        const url = viewed.avatarPhotoUrl || viewed.staffAvatarPreview || (staffProfile && avatarPending ? "" : viewed.mainPhotoUrl);
         const initials = avatar.querySelector("[data-dancer-avatar-border]");
         // A tap can beat the card's own lazy image. Reserve its space and
         // reveal initials only if both image requests finish without a photo.
         avatar.style.visibility = !url && (avatarPending || primaryPending) ? "hidden" : "";
-        if (!url && (previous?.mainPhotoUrl || previous?.avatarPhotoUrl)) {
+        if (!url && (previous?.mainPhotoUrl || previous?.avatarPhotoUrl || previous?.staffAvatarPreview || crop)) {
           avatar.classList.remove("has-photo");
           avatar.style.removeProperty("background-image");
           if (initials) initials.textContent = viewed.name.split(/\s+/).slice(0, 2).map(part => part[0]).join("").toUpperCase();
@@ -631,7 +655,7 @@
         if (!url) return;
         avatar.classList.add("has-photo");
         const image = `url('${safeCssUrl(url)}')`;
-        const fallback = staffProfile ? "" : avatarPreview || viewed.mainPhotoUrl;
+        const fallback = staffProfile ? viewed.staffAvatarPreview : avatarPreview || viewed.mainPhotoUrl;
         avatar.style.backgroundImage = fallback && fallback !== url
           ? `${image}, url('${safeCssUrl(fallback)}')` : image;
         avatar.style.setProperty("--custom-photo-position", avatarPhotoPosition(viewed.avatarPhotoFocalX, viewed.avatarPhotoFocalY));
@@ -780,6 +804,18 @@
       } else if (external) syncInternalProfilePublicMetrics(external);
       else void loadInternalProfilePublicMetrics(viewed, sequence);
       document.documentElement.classList.add("internal-profile-ready");
+      if (viewed.staffAvatarOpening) {
+        const previewReady = decodeProfileThumbnail(crop).then(decoded => {
+          if (!decoded && sequence === internalProfileLoadSequence) {
+            viewed.staffAvatarPreview = "";
+            syncAvatar();
+          }
+          return decoded;
+        });
+        await waitForStaffAvatar(previewReady, avatarReady.then(() => Boolean(viewed.avatarPhotoUrl)));
+        if (sequence !== internalProfileLoadSequence) return;
+        viewed.staffAvatarOpening = false;
+      }
       window.parent.postMessage({ type: "mydancr:internal-profile-shown", profileId: source.id }, window.location.origin);
       await mediaReady;
     }

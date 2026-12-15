@@ -137,6 +137,24 @@ for (const audience of ['club preview', 'club dashboard', 'guest dashboard']) {
   });
 }
 
+for (const working of [true, false]) test(`club avatar stays in the same row when working status resolves to ${working}`, () => {
+  const f = fixture();
+  const loadingIdentity = { id: 'one', stageName: 'Aria', avatarUrl: 'https://example.invalid/aria-crop.jpg' };
+  const props = { profileId: 'one', prewarm: true, profile: null, loadingIdentity, onClose() {} };
+  const status = () => {
+    const info = opening(f.render(props)).props.children.find(child => child?.props?.className === 'profile-portrait-info');
+    const [person, shift] = info.props.children.props.children;
+    assert.ok(!person.props.children[0], 'avatar never mounts beside the name');
+    const row = shift.props.children.props.children[0];
+    assert.equal(row.type, 'span');
+    assert.equal(row.props.children[0].props.children.props.src, loadingIdentity.avatarUrl);
+    return row.props.children[1];
+  };
+  assert.equal(status(), null, 'no guessed availability');
+  props.profile = { id: 'one', stage_name: 'Aria', workingUntil: working ? new Date(Date.now() + 60000).toISOString() : null };
+  assert.equal(status(), working ? 'Working now' : 'Not working now');
+});
+
 for (const audience of ['customer dashboard', 'club dashboard', 'internal roster', 'internal table']) test(`${audience} expands the card on the first render, before the full viewer responds`, () => {
   const f = fixture();
   const runs = [];

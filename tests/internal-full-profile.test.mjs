@@ -1008,11 +1008,96 @@ for (const staff of [true, false]) test(`${staff ? 'club staff' : 'internal gues
   await opening;
   assert.equal(f.opens.length, 1);
   const saved = `url('${f.bridge.profile().avatarPhotoUrl}')`;
-  assert.equal(avatar.style.backgroundImage, staff ? saved : `${saved}, url('${photo}')`);
+  assert.equal(avatar.style.backgroundImage, `${saved}, url('${staff ? crop : photo}')`);
   assert.equal(f.body.style.values['--profile-opening-photo'], `url('${photo}')`);
   f.bridge.closeInternalProfileFrame();
   assert.equal(avatar.style.backgroundImage, '');
   assert.equal(f.body.style.values['--profile-opening-photo'], undefined);
+});
+
+for (const first of ['preview', 'protected', 'failed preview', 'close', 'timeout']) test('staff avatar handoff: ' + first, async () => {
+  const f = fixture({ staff: true });
+  const crop = 'https://example.invalid/approved-crop.jpg';
+  const avatar = { classList: { add() {}, remove() {} }, style: {
+    setProperty() {}, removeProperty(key) { if (key === 'background-image') this.backgroundImage = ''; },
+  }, querySelector() {} };
+  f.context.document.getElementById = name => name === 'modalProfileAvatar' ? avatar : null;
+  let releaseCrop, releaseSaved, timeout;
+  const preview = new Promise(resolve => { releaseCrop = resolve; });
+  const saved = new Promise(resolve => { releaseSaved = resolve; });
+  f.context.window.Image = class {
+    async decode() {
+      if (this.src !== crop) return saved;
+      await preview;
+      if (first === 'failed preview') throw new Error('unavailable crop');
+    }
+  };
+  const schedule = f.context.window.setTimeout;
+  f.context.window.setTimeout = (fn, ms) => {
+    if (ms === 300) { timeout = fn; return; }
+    return schedule(fn, ms);
+  };
+  const event = f.event();
+  event.data.profile = { ...profile, initialAvatarUrl: crop };
+  const shown = () => f.messages.filter(([message]) => message.type === 'mydancr:internal-profile-shown').length;
+  const flush = () => new Promise(resolve => setImmediate(resolve));
+  const opening = f.bridge.openInternalProfileMessage(event);
+  try {
+    await flush();
+    await f.bridge.openInternalProfileMessage(event);
+    assert.equal(shown(), 0, 'a duplicate profile message cannot dismiss the opening crop');
+    assert.equal(avatar.style.backgroundImage, `url('${crop}')`);
+    if (first === 'close') f.bridge.closeInternalProfileFrame();
+    else if (first === 'timeout') timeout();
+    else if (first === 'protected') releaseSaved();
+    else releaseCrop();
+    await flush();
+    if (first === 'failed preview') {
+      assert.equal(shown(), 0);
+      releaseSaved();
+      await flush();
+    }
+    assert.equal(shown(), first === 'close' ? 0 : 1);
+    if (first === 'preview') assert.equal(avatar.style.backgroundImage, `url('${crop}')`);
+    if (first === 'protected') assert.match(avatar.style.backgroundImage, /^url\('blob:protected-media'\)/);
+  } finally {
+    releaseCrop();
+    releaseSaved();
+    await opening;
+    await flush();
+  }
+  assert.equal(shown(), first === 'close' ? 0 : 1);
+  const background = first === 'failed preview' ? "url('blob:protected-media')" : `url('blob:protected-media'), url('${crop}')`;
+  assert.equal(avatar.style.backgroundImage, first === 'close' ? '' : background);
+});
+
+test('staff keeps the approved preview during a roster refresh but drops it on avatar replacement', async () => {
+  let release;
+  const gate = new Promise(resolve => { release = resolve; });
+  const f = fixture({ staff: true, mediaGate: path => path.includes('/avatar/') ? gate : null });
+  const avatar = { classList: { add() {}, remove() {} }, style: {
+    setProperty() {}, removeProperty(key) { if (key === 'background-image') this.backgroundImage = ''; },
+  }, querySelector() {} };
+  f.context.document.getElementById = name => name === 'modalProfileAvatar' ? avatar : null;
+  const crop = 'https://example.invalid/current-crop.jpg';
+  f.context.window.Image = class {
+    async decode() { if (this.src !== crop) throw new Error('protected crop unavailable'); }
+  };
+  const event = f.event();
+  event.data.profile = { ...profile, initialAvatarUrl: crop };
+  const opening = f.bridge.openInternalProfileMessage(event);
+  await new Promise(resolve => setImmediate(resolve));
+  event.data.profile = { ...event.data.profile, stage_name: 'Updated dancer' };
+  const refresh = f.bridge.openInternalProfileMessage(event);
+  assert.equal(avatar.style.backgroundImage, `url('${crop}')`);
+  release();
+  await Promise.all([opening, refresh]);
+  assert.equal(avatar.style.backgroundImage, `url('${crop}')`, 'a failed replacement cannot blank the valid preview');
+  event.data.profile = { ...event.data.profile, avatarRevision: 'new avatar' };
+  const update = f.bridge.openInternalProfileMessage(event);
+  assert.equal(avatar.style.backgroundImage, '');
+  await update;
+  assert.doesNotMatch(avatar.style.backgroundImage, /current-crop/);
 });
 
 for (const result of ['ready', 'failed', 'closed']) test('staff avatar stays independent of the main photo during decode: ' + result, async () => {

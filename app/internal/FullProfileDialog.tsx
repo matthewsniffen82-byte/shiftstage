@@ -89,6 +89,8 @@ export function ClubProfileDialog({ prewarm = false, prefetchProfile, publicSlug
   const dismiss = () => onClose(ready ? undefined : "pending");
   // Start the saved crop alongside the portrait. A club card can show a different photo.
   const avatarUrl = staff ? card?.avatarUrl || selected?.initialAvatarUrl : photo;
+  // Keep the same image mounted in the status row while availability resolves.
+  const avatarInStatus = working !== undefined || (staff && !!avatarUrl);
   const avatar = avatarUrl ? <span className="profile-titlebar-avatar has-photo" data-working-now={working} aria-hidden="true">
     <img src={avatarUrl} alt="" fetchPriority="high" loading="eager" referrerPolicy="no-referrer" style={{ objectPosition: card?.avatarPosition }} />
   </span> : staff && <span className="profile-titlebar-avatar" aria-hidden="true" style={{ visibility: "hidden" }} />;
@@ -105,7 +107,7 @@ export function ClubProfileDialog({ prewarm = false, prefetchProfile, publicSlug
         </div></header>
         <div className="profile-portrait-info"><div className="profile-portrait-copy">
           <div className="profile-titlebar-person">
-            {working === undefined && avatar}
+            {!avatarInStatus && avatar}
             <div className="profile-titlebar-identity" style={labelStyle}>
               <h1>{name}</h1>
               <span className="profile-titlebar-city">{city || "\u00a0"}</span>
@@ -118,8 +120,9 @@ export function ClubProfileDialog({ prewarm = false, prefetchProfile, publicSlug
           </div>
           <div className="profile-shift-card">
             <div className="profile-working-destination" data-working-now={working}>
-              {working === true && <span className="profile-live-state">{avatar}Working now</span>}
-              {working === false && <span className="profile-empty-state">{avatar}Not working now</span>}
+              {avatarInStatus && <span className={working ? "profile-live-state" : "profile-empty-state"}>
+                {avatar}{working === undefined ? null : working ? "Working now" : "Not working now"}
+              </span>}
               {venueName && working !== false && <span className="profile-working-copy">
                 <svg aria-hidden="true" className="profile-venue-pin" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                   <path d="M12 21s7-6.1 7-12A7 7 0 1 0 5 9c0 5.9 7 12 7 12Z" /><circle cx="12" cy="9" r="2.4" />
