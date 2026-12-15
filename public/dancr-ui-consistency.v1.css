@@ -3758,51 +3758,6 @@ body.dancr-button-system :is(
 /* Shared layout for the standalone directory, direct links and React routes.
    Keep state, media sizing, overlays and club-specific paints with their owners. */
 @layer dancr-nightlife {
-  /* Cover the printed copy only. The right side of the original artwork
-     and the entrance animation keep their existing position and scale. */
-  .reference-hero > .discovery-hero-message {
-    position: absolute !important;
-    inset: 0 0 auto;
-    width: 100%;
-    z-index: 0 !important;
-    aspect-ratio: 1590 / 889;
-    background: linear-gradient(to right, #000 59.5%, transparent 68%);
-    color: #fff !important;
-  }
-  .reference-hero .discovery-hero-message h2 {
-    display: block !important;
-    margin: 0 !important;
-    max-width: none !important;
-    color: inherit !important;
-    font-family: var(--font-headline) !important;
-    letter-spacing: -1px !important;
-    text-shadow: none !important;
-  }
-  .discovery-hero-message svg {
-    display: block;
-    width: 100%;
-    height: auto;
-  }
-  .discovery-hero-message circle {
-    filter: drop-shadow(0 0 3px #be57ff) drop-shadow(0 0 8px #8700ff) drop-shadow(0 0 16px #5c00ff);
-  }
-  .reference-hero .discovery-hero-message p {
-    display: block !important;
-    position: absolute !important;
-    top: 63.3%;
-    left: 2.72%;
-    max-width: 60% !important;
-    margin: 0 !important;
-    color: inherit !important;
-    font: var(--dancr-weight-medium) var(--dancr-text-body)/1.35 var(--font-ui) !important;
-    letter-spacing: normal !important;
-    text-shadow: none !important;
-  }
-  /* High contrast can remove the gradient that covers the printed words. */
-  @media (forced-colors: active) {
-    .reference-hero > .hero-art { clip-path: inset(0 0 0 60%) !important; }
-  }
-
   @media screen and (forced-colors: none) {
     /* Use native white text and apply the same opacity after Android paints it.
        The Internal preview message shares the class but has its own styling. */
