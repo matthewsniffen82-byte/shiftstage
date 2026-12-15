@@ -462,7 +462,11 @@ test("CSS motion is opt-in, keeps the hero untouched and only fades ready portra
   const motion = css.nodes.find(node => node.params === "(prefers-reduced-motion: no-preference)");
   const selectors = [];
   motion.walkRules(rule => selectors.push(rule.selector));
-  for (const control of [".dancer-directory-filter", ".mobile-nav-selection-halo", ".free-entry-cta", ".home-tv-feed-deal-action",
+  const filters = motion.nodes.find(rule => rule.selectors?.includes("#results .dancer-directory-filter::before"));
+  assert.ok(filters.selectors.includes("#homeClubFilters button[data-club-hours]::before"));
+  assert.ok(filters.selectors.includes("#homeTvFeeds button[data-tv-mode]::before"));
+  assert.match(filters.nodes.find(node => node.prop === "transition").value, /background-color 180ms ease/);
+  for (const control of [".mobile-nav-selection-halo", ".free-entry-cta", ".home-tv-feed-deal-action",
     "#citySelectPanel", "#homeAdvancedFilters", "#distanceSelectDialog", "#venueSelectDialog"]) {
     assert.ok(selectors.some(selector => selector.includes(control)), control);
   }

@@ -1689,24 +1689,6 @@ html body.dancr-button-system > .app main.stack > .home-discovery-controls #city
   }
 }
 
-@layer dancr-palette.android-discovery {
-  /* Android dark mode recolors a gray pseudo-element differently from the
-   * city selector's real button fill. Transparent borders keep the inset
-   * faces inside the same touch targets; ::before draws only their edges. */
-  html.is-android body.dancr-button-system > .app button[data-dancer-directory-filter="not_now"] {
-    background: var(--dancr-control-secondary-background) !important;
-    background-clip: padding-box !important;
-    border: solid transparent !important;
-    border-width: var(--discovery-control-inset, 2px) 0 !important;
-    border-radius: 8px / calc(8px + var(--discovery-control-inset, 2px)) !important;
-  }
-  html.is-android body.dancr-button-system > .app button[data-dancer-directory-filter="not_now"]::before {
-    background: none !important;
-    inset: 0 !important;
-    border-radius: 8px !important;
-  }
-
-}
 html body.dancr-button-system > .app main.stack > .home-discovery-controls #homeAdvancedFilters {
   grid-column: 1 / -1;
   display: none !important;
@@ -1944,32 +1926,14 @@ html body.dancer-directory-active.dancr-button-system > .app main.stack > sectio
 html body.dancer-directory-active.dancr-button-system > .app main.stack > section.stack
   > #results.home-dancer-grid .dancer-directory-filters > button.dancer-directory-filter[role="tab"][aria-selected] {
   --discovery-control-inset: 4px;
-  --discovery-control-face: #15151b;
-  --discovery-control-edge: #44414d;
   /* Match TV's visible spacing while keeping the 44px tap area. */
   margin-block: calc(-1 * var(--discovery-control-inset));
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
   border-radius: 8px !important;
-  color: #c6c3cf !important;
+  color: #fff !important;
   font-size: clamp(11px, 2.8vw, 12px) !important;
   font-weight: 600 !important;
-}
-html body.dancer-directory-active.dancr-button-system > .app main.stack > section.stack
-  > #results.home-dancer-grid .dancer-directory-filters > button.dancer-directory-filter[role="tab"][aria-selected]::before {
-  inset-inline: 0 !important;
-  border: 1px solid var(--discovery-control-edge) !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06) !important;
-}
-html body.dancer-directory-active.dancr-button-system > .app main.stack > section.stack
-  > #results.home-dancer-grid .dancer-directory-filters > button.dancer-directory-filter[role="tab"][aria-selected="true"] {
-  --discovery-control-face: #202026;
-  color: #f5f3f8 !important;
-}
-html body.dancer-directory-active.dancr-button-system > .app main.stack > section.stack
-  > #results.home-dancer-grid .dancer-directory-filters > button.dancer-directory-filter[role="tab"][data-dancer-directory-filter="now"][aria-selected="true"]:not(.is-empty) {
-  --discovery-control-face: #0a2117;
-  color: #22c55e !important;
 }
 html body.dancer-directory-active.dancr-button-system > .app main.stack > section.stack
   > #results.home-dancer-grid .dancer-directory-filters > button.dancer-directory-filter[role="tab"][aria-selected]
@@ -1989,7 +1953,7 @@ html body.dancer-directory-active.dancr-button-system > .app main.stack > sectio
   width: 5px;
   height: 5px;
   flex-basis: 5px;
-  background: currentColor !important;
+  background: var(--dancr-color-live) !important;
 }
 
 @media screen and (forced-colors: none) {
@@ -2019,10 +1983,6 @@ html body.dancer-directory-active.dancr-button-system > .app main.stack > sectio
       & body.dancr-button-system:not(.venue-grid-embed) > .app > header {
         background-image: var(--android-base) !important;
       }
-    }
-    /* Same translucent live-green tint as the selected Working Now face. */
-    html.is-samsung-browser #results .dancer-directory-filter[data-dancer-directory-filter="now"][aria-selected="true"]::before {
-      background-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADUlEQVQImWNQOhqnCQADwQFvLAmW/QAAAABJRU5ErkJggg==") !important;
     }
     @media (max-width: 720px) {
       /* Raster version of the dock's two translucent gradients. Content
@@ -2355,71 +2315,6 @@ html body.dancer-directory-active.dancr-button-system > .app main.stack > sectio
   padding: 0 !important;
   font-size: 11px !important;
   font-weight: 500 !important;
-}
-html body.dancer-directory-active.dancr-button-system > .app main.stack > section.stack
-  > #results.home-dancer-grid .dancer-directory-filters > button.dancer-directory-filter[role="tab"][aria-selected="true"],
-html body.dancer-directory-active.dancr-button-system > .app main.stack > section.stack
-  > #results.home-dancer-grid .dancer-directory-filters > button.dancer-directory-filter[role="tab"][data-dancer-directory-filter="now"][aria-selected="true"]:not(.is-empty) {
-  --discovery-control-face: #27272f;
-  --discovery-control-edge: #73717d;
-  color: #f5f3f8 !important;
-}
-html body.dancer-directory-active.dancr-button-system > .app main.stack > section.stack
-  > #results.home-dancer-grid .dancer-directory-filters > button.dancer-directory-filter[role="tab"][data-dancer-directory-filter="now"][aria-selected="true"]:not(.is-empty) {
-  --discovery-control-edge: #48755c;
-  color: var(--dancr-color-live) !important;
-}
-/* Match iPhone status-button fills to the dark Android reference. */
-@supports (-webkit-touch-callout: none) {
-  html body.dancer-directory-active.dancr-button-system > .app main.stack > section.stack
-    > #results.home-dancer-grid .dancer-directory-filters > button.dancer-directory-filter[role="tab"][aria-selected] {
-    --discovery-control-face: #08070e;
-  }
-  html body.dancer-directory-active.dancr-button-system > .app main.stack > section.stack
-    > #results.home-dancer-grid .dancer-directory-filters > button.dancer-directory-filter[role="tab"][aria-selected="true"],
-  html body.dancer-directory-active.dancr-button-system > .app main.stack > section.stack
-    > #results.home-dancer-grid .dancer-directory-filters > button.dancer-directory-filter[role="tab"][data-dancer-directory-filter="now"][aria-selected="true"]:not(.is-empty) {
-    --discovery-control-face: #08090e;
-  }
-}
-
-/* Both inactive status controls share an inbox-dark face and readable labels. */
-html body.dancer-directory-active.dancr-button-system > .app main.stack > section.stack
-  > #results.home-dancer-grid .dancer-directory-filters > button.dancer-directory-filter[role="tab"][data-dancer-directory-filter][aria-selected="false"]:not(:disabled):not([aria-disabled="true"]) {
-  --discovery-control-face: #08070e;
-  --discovery-control-edge: #4a365f;
-  color: #d4cedf !important;
-}
-html body.dancer-directory-active.dancr-button-system > .app main.stack > section.stack
-  > #results.home-dancer-grid .dancer-directory-filters > button.dancer-directory-filter[role="tab"][aria-selected="false"]
-  > .dancer-directory-filter-count {
-  color: #bdb5c9 !important;
-}
-@media (hover: hover) {
-  html body.dancer-directory-active.dancr-button-system > .app main.stack > section.stack
-    > #results.home-dancer-grid .dancer-directory-filters > button.dancer-directory-filter[role="tab"][data-dancer-directory-filter][aria-selected="false"]:not(:disabled):not([aria-disabled="true"]):hover {
-    --discovery-control-face: #100c17;
-    --discovery-control-edge: #5a4075;
-    color: #f5f3f8 !important;
-  }
-}
-/* Selected status colors stay distinct from the shared inactive appearance. */
-html body.dancer-directory-active.dancr-button-system > .app main.stack > section.stack
-  > #results.home-dancer-grid .dancer-directory-filters > button.dancer-directory-filter[role="tab"][data-dancer-directory-filter="not_now"][aria-selected="true"] {
-  --discovery-control-face: #22152f;
-  --discovery-control-edge: #5a4075;
-  color: #f5f3f8 !important;
-}
-
-html body.dancer-directory-active.dancr-button-system > .app main.stack > section.stack
-  > #results.home-dancer-grid .dancer-directory-filters > button.dancer-directory-filter[role="tab"][aria-selected]:active::before {
-  transform: translateY(1px) !important;
-  box-shadow: inset 0 2px 4px rgba(0, 0, 0, .4) !important;
-}
-html body.dancer-directory-active.dancr-button-system > .app main.stack > section.stack
-  > #results.home-dancer-grid .dancer-directory-filters > button.dancer-directory-filter[role="tab"][data-dancer-directory-filter="now"][aria-selected="true"]:not(.is-empty)
-  > .dancer-directory-filter-status {
-  background: var(--dancr-color-live) !important;
 }
 
 /* Card collections share the same row and column gap. Each grid still owns
@@ -3967,22 +3862,6 @@ body.dancr-button-system :is(
     .home-discovery-controls :is(#citySelectButton[aria-expanded="true"], #homeFilterToggle:is(.has-active-filters, .is-open)) {
       box-shadow: inset 0 0 0 1px var(--dancr-color-brand-primary) !important;
     }
-    .dancer-directory-filter[aria-selected="false"] {
-      --discovery-control-face: var(--dancr-action-glass) !important;
-      --discovery-control-edge: var(--dancr-action-outline) !important;
-    }
-    .dancer-directory-filter[aria-selected="true"][data-dancer-directory-filter="not_now"] {
-      --discovery-control-face: var(--dancr-color-control-selected-soft) !important;
-      --discovery-control-edge: var(--dancr-color-brand-primary) !important;
-    }
-
-    html:not(.is-android) .dancer-directory-filter[data-dancer-directory-filter="not_now"]::before {
-      background: var(--discovery-control-face) !important;
-    }
-    html.is-android .dancer-directory-filter[data-dancer-directory-filter="not_now"] {
-      background-color: var(--discovery-control-face) !important;
-      background-image: none !important;
-    }
     .discovery-section-head > #tabCount:not(.is-tv-venue-filter),
     :is(.profile-modal-media-tabs, .profile-media-tabs) button.active .profile-media-tab-count {
       color: var(--dancr-color-section-label) !important;
@@ -4524,11 +4403,13 @@ body.dancr-button-system :is(
       & .home-discovery-controls :is(#citySelectButton, #homeFilterToggle),
       & #homeAdvancedFilters :is(#locationBtn, #distanceSelectButton, #venueSelectButton),
       & #moreMenuPanel .utility-menu-dashboard:not(:hover, :focus-visible, :active),
+      & #results.home-dancer-grid button[data-dancer-directory-filter][aria-pressed="false"]::before,
       & #homeClubFilters button[aria-pressed="false"]::before,
       & #homeTvFeeds button[aria-pressed="false"]::before,
       & #distanceSelectDialog .distance-picker-options input:not(:checked) + span {
         background: transparent var(--android-glass) !important;
       }
+      & #results.home-dancer-grid button[data-dancer-directory-filter][aria-pressed="true"]::before,
       & #homeClubFilters button[aria-pressed="true"]::before,
       & #homeTvFeeds button[aria-pressed="true"]::before {
         filter: url("#auth-brand-violet") !important;

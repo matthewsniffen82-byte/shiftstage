@@ -581,13 +581,13 @@
   }
   /* Override the actual Android paint variables, not just the button backing. */
   html body.dancr-button-system
-    :where(#citySelectButton, #homeFilterToggle, .city-picker-option, .dancer-directory-filter, #distanceSelectButton, #venueSelectButton, #locationBtn, #homeFilterReset) {
+    :where(#citySelectButton, #homeFilterToggle, .city-picker-option, #distanceSelectButton, #venueSelectButton, #locationBtn, #homeFilterReset) {
     --discovery-control-face: var(--dancr-palette-surface, var(--dancr-color-surface)) !important;
     --discovery-control-edge: var(--dancr-color-border) !important;
     --picker-face: var(--dancr-palette-surface, var(--dancr-color-surface)) !important;
   }
   html body.dancr-button-system
-    :where(.dancer-directory-filter[aria-selected="true"], .dancer-directory-filter.is-active, #homeFilterToggle.has-active-filters) {
+    :where(#homeFilterToggle.has-active-filters) {
     --discovery-control-face: var(--dancr-color-brand-primary) !important;
     --discovery-control-edge: var(--dancr-color-brand-primary) !important;
     color: var(--dancr-color-text-primary) !important;
@@ -646,11 +646,10 @@
     outline-color: var(--dancr-color-brand-primary) !important;
   }
   /* Neutral boxes use the page's dark color scheme for their visible faces
-     and backing. Working Now keeps its existing paint. */
+     and backing. */
   html body.dancr-button-system :where(
     #citySelectButton, #homeFilterToggle, #distanceSelectButton, #venueSelectButton,
     #locationBtn, #homeFilterReset, .city-picker-option,
-    .dancer-directory-filter[data-dancer-directory-filter="not_now"][aria-selected="false"],
     #accountBtn, #guestMenuBtn, #customerNotificationQuickBtn, #dancerProfileShareQuickBtn, #customerDealQuickBtn,
     .mydancr-refresh-button
   ) {
@@ -658,8 +657,7 @@
   }
   html body.dancr-button-system :where(
     #citySelectButton, #homeFilterToggle, #distanceSelectButton, #venueSelectButton,
-    #locationBtn, #homeFilterReset, .city-picker-option,
-    .dancer-directory-filter[data-dancer-directory-filter="not_now"][aria-selected="false"]
+    #locationBtn, #homeFilterReset, .city-picker-option
   ) {
     --discovery-control-face: var(--dancr-color-control-secondary) !important;
   }
@@ -668,58 +666,21 @@
     #locationBtn, #homeFilterReset, .city-picker-option,
     #accountBtn, #guestMenuBtn, #customerNotificationQuickBtn, #dancerProfileShareQuickBtn, #customerDealQuickBtn,
     .mydancr-refresh-button
-  )::before,
-  html body.dancr-button-system .dancer-directory-filter[data-dancer-directory-filter="not_now"][aria-selected="false"]::before {
+  )::before {
     color-scheme: only dark !important;
     background: var(--dancr-control-secondary-background) !important;
   }
-  /* The visible mobile face is a separate layer. Paint it directly so it
-     cannot keep an old plum gradient while the button backing changes. */
+  /* Dancers, TV and Clubs share the same inset button faces in the home shell. */
   html body.dancr-button-system :where(.dancer-directory-filter) {
+    color-scheme: only dark !important;
     background: transparent !important;
-    color: var(--dancr-color-text-muted) !important;
+    color: #fff !important;
     box-shadow: none !important;
     filter: none !important;
-  }
-  html body.dancr-button-system :where(.dancer-directory-filter)::before {
-    background: var(--discovery-control-face) !important;
-    border-color: var(--discovery-control-edge) !important;
-    box-shadow: none !important;
-  }
-  html body.dancr-button-system :where(.dancer-directory-filter[aria-selected="true"]) {
-    color: var(--dancr-color-text-primary) !important;
-  }
-  /* Both inactive directory tabs use the same white for their label and count. */
-  html body.dancr-button-system :where(.dancer-directory-filter[aria-selected="false"]:enabled:not([aria-disabled="true"])) {
-    color: #fff !important;
-  }
-  /* Not Working keeps its gray fill with a violet border when selected. */
-  html body.dancr-button-system :where(.dancer-directory-filter[data-dancer-directory-filter="not_now"][aria-selected="true"]) {
-    color-scheme: only dark !important;
-    --discovery-control-face: var(--dancr-color-control-secondary) !important;
-    --discovery-control-edge: var(--dancr-color-brand-primary) !important;
-    color: var(--dancr-color-text-primary) !important;
-  }
-  html body.dancr-button-system :where(.dancer-directory-filter[data-dancer-directory-filter="not_now"][aria-selected="true"])::before {
-    color-scheme: only dark !important;
-    background: var(--dancr-control-secondary-background) !important;
-  }
-  /* Selected Working Now stays green even when the current result count is zero. */
-  html body.dancr-button-system :where(.dancer-directory-filter[data-dancer-directory-filter="now"][aria-selected="true"]) {
-    --discovery-control-face: color-mix(in srgb, var(--dancr-color-live) 16%, transparent) !important;
-    --discovery-control-edge: color-mix(in srgb, var(--dancr-color-live) 38%, var(--dancr-color-border)) !important;
-    color: var(--dancr-color-live) !important;
-  }
-  html body.dancr-button-system :where(.dancer-directory-filter[data-dancer-directory-filter="now"][aria-selected="true"])::before {
-    background: linear-gradient(var(--discovery-control-face), var(--discovery-control-face)) !important;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06) !important;
   }
   html body.dancr-button-system :where(.dancer-directory-filter) > :where(.dancer-directory-filter-label, .dancer-directory-filter-count) {
     color: inherit !important;
     -webkit-text-fill-color: currentColor !important;
-  }
-  html body.dancr-button-system :where(.dancer-directory-filter[data-dancer-directory-filter="not_now"]) > .dancer-directory-filter-status {
-    background: currentColor !important;
   }
   html body.dancr-button-system
     :where(#accountBtn, #guestMenuBtn, #customerNotificationQuickBtn, #dancerProfileShareQuickBtn, #customerDealQuickBtn) {
@@ -1064,11 +1025,10 @@
     stroke: currentColor !important;
   }
   /* Filled neutral controls have no contrasting perimeter. Preserve the
-     violet edge for selection/focus, and never target Working Now. */
+     violet edge for selection/focus. */
   html body.dancr-button-system :where(
     #citySelectButton, #homeFilterToggle, #distanceSelectButton, #venueSelectButton,
     #locationBtn, #homeFilterReset, .city-picker-option,
-    .dancer-directory-filter[data-dancer-directory-filter="not_now"][aria-selected="false"],
     #accountBtn, #guestMenuBtn, #customerNotificationQuickBtn, #dancerProfileShareQuickBtn, #customerDealQuickBtn,
     .mydancr-refresh-button
   ):not(:where([aria-expanded="true"], [aria-selected="true"], [aria-pressed="true"], .active, .is-active, .is-open, .has-active-filters, :focus-visible)) {
@@ -1079,7 +1039,6 @@
   html body.dancr-button-system :where(
     #citySelectButton, #homeFilterToggle, #distanceSelectButton, #venueSelectButton,
     #locationBtn, #homeFilterReset, .city-picker-option,
-    .dancer-directory-filter[data-dancer-directory-filter="not_now"][aria-selected="false"],
     #accountBtn, #guestMenuBtn, #customerNotificationQuickBtn, #dancerProfileShareQuickBtn, #customerDealQuickBtn,
     .mydancr-refresh-button
   ):not(:where([aria-expanded="true"], [aria-selected="true"], [aria-pressed="true"], .active, .is-active, .is-open, .has-active-filters, :focus-visible))::before {

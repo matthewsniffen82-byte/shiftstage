@@ -10,27 +10,11 @@
           pointer-events: none;
         }
 
-        @property --working-filter-color {
-          syntax: "<color>";
-          inherits: false;
-          initial-value: transparent;
-        }
-
         @media (prefers-reduced-motion: no-preference) {
-          #results .dancer-directory-filter,
-          #results .dancer-directory-filter > span {
-            transition: color 180ms ease, border-color 180ms ease;
-          }
-          #results .dancer-directory-filter::before {
-            transition: --working-filter-color 180ms ease, background-color 180ms ease, border-color 180ms ease;
-          }
-          /* Interpolate the color used by both gradient stops. Samsung keeps
-             its existing raster overlay in the Android palette layer. */
-          @layer dancr-palette {
-            html body.dancr-button-system #results .dancer-directory-filter[data-dancer-directory-filter="now"]::before {
-              --working-filter-color: var(--discovery-control-face);
-              background: linear-gradient(var(--working-filter-color), var(--working-filter-color)) !important;
-            }
+          #results .dancer-directory-filter::before,
+          #homeClubFilters button[data-club-hours]::before,
+          #homeTvFeeds button[data-tv-mode]::before {
+            transition: background-color 180ms ease, border-color 180ms ease;
           }
 
           /* Fade only the image that crossed from loading to ready. Keep touch

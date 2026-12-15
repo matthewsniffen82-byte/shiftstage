@@ -35,20 +35,17 @@ test('Android guest header actions have transparent faces and retain a visible k
   assert.ok(paint[guest + ':focus-visible'].outline.includes('solid'));
 });
 
-test('Samsung discovery swatches match the page and selected Working Now colors', async () => {
-  for (const [selector, token, alpha] of [
-    ['html:is(.is-samsung-browser, [data-android-dimmed]):not(.internal-profile-embed)', '--dancr-color-background', 255],
-    ['html.is-samsung-browser #results .dancer-directory-filter[data-dancer-directory-filter="now"][aria-selected="true"]::before', '--dancr-color-live', Math.round(255 * 0.16)],
-  ]) {
-    let image;
-    styles.walkRules(rule => {
-      if (rule.selectors.includes(selector)) rule.walkDecls('background-image', decl => { image = decl.value; });
-    });
-    const data = await pixel(image === 'var(--android-base)' ? tiles.get('--android-base') : image);
-    const expected = tokens.match(new RegExp(token + ': #(\\w{6});'))[1];
-    assert.equal(data.subarray(0, 3).toString('hex'), expected);
-    assert.equal(data[3], alpha);
-  }
+test('Samsung discovery uses the page color without a separate Working Now swatch', async () => {
+  const selector = 'html:is(.is-samsung-browser, [data-android-dimmed]):not(.internal-profile-embed)';
+  let image;
+  styles.walkRules(rule => {
+    if (rule.selectors.includes(selector)) rule.walkDecls('background-image', decl => { image = decl.value; });
+    assert.ok(!rule.selector.includes('html.is-samsung-browser #results .dancer-directory-filter['));
+  });
+  assert.equal(image, 'var(--android-base)');
+  const data = await pixel(tiles.get('--android-base'));
+  assert.equal(data.subarray(0, 3).toString('hex'), tokens.match(/--dancr-color-background: #(\w{6});/)[1]);
+  assert.equal(data[3], 255);
 });
 
 test('Samsung uses the black page tile behind discovery, including after dimming is detected', async () => {
@@ -109,8 +106,10 @@ test('Clubs, TV and Dancers use 36px rounded faces with 44px tap targets and pre
   for (const prop of ['background', 'border', 'padding']) assert.equal(group[prop], undefined);
   const button = 'html body.dancr-button-system #homeTvFeeds button[data-tv-mode]';
   const clubButton = 'html body.dancr-button-system #homeClubFilters button[data-club-hours]';
+  const dancerButton = 'html body.dancr-button-system #results.home-dancer-grid button[data-dancer-directory-filter]';
   for (const suffix of ['', '::before', '[aria-pressed="true"]::before']) {
     assert.deepEqual(rules.get(clubButton + suffix), rules.get(button + suffix));
+    if (suffix) assert.deepEqual(rules.get(dancerButton + suffix), rules.get(button + suffix));
   }
   const target = rules.get(button);
   const face = rules.get(button + '::before');
@@ -121,16 +120,15 @@ test('Clubs, TV and Dancers use 36px rounded faces with 44px tap targets and pre
   assert.equal(target.background, 'none');
   assert.equal(target.color, '#fff');
   const palette = postcss.parse(await read('dancr-palette.v1.css'));
-  const inactiveStatus = '.dancer-directory-filter[aria-selected="false"]:enabled:not([aria-disabled="true"])';
-  const selectedNow = '.dancer-directory-filter[data-dancer-directory-filter="now"][aria-selected="true"]';
-  let statusColor, liveColor, text;
+  let statusColor, text;
   palette.walkRules(rule => {
-    if (rule.selector.includes(inactiveStatus)) statusColor = declarations(rule).color;
-    if (rule.selector.endsWith(`:where(${selectedNow})`)) liveColor = declarations(rule).color;
+    if (rule.selector === 'html body.dancr-button-system :where(.dancer-directory-filter)') statusColor = declarations(rule).color;
     if (rule.selector.endsWith('> :where(.dancer-directory-filter-label, .dancer-directory-filter-count)')) text = declarations(rule);
   });
-  assert.equal(statusColor, target.color, 'both inactive dancer tabs match Following');
-  assert.equal(liveColor, 'var(--dancr-color-live)', 'selected Working Now stays green');
+  assert.equal(statusColor, target.color, 'both dancer filters use the same white text as TV');
+  const dot = styles.nodes.find(rule => rule.selector?.includes('[data-dancer-directory-filter="now"][aria-selected="true"]:not(.is-empty)')
+    && rule.selector.endsWith('> .dancer-directory-filter-status'));
+  assert.equal(declarations(dot).background, 'var(--dancr-color-live)');
   assert.equal(text.color, 'inherit');
   assert.equal(text['-webkit-text-fill-color'], 'currentColor');
   const aesthetic = postcss.parse(await read('dancr-aesthetic.v1.css'));
@@ -159,6 +157,8 @@ test('Clubs, TV and Dancers use 36px rounded faces with 44px tap targets and pre
       assert.notEqual(declarations(rule)['border-radius'], '999px', 'a later layer must not restore pill corners');
     }
   });
+  assert.ok(activeFace.selectors.includes('& #results.home-dancer-grid button[data-dancer-directory-filter][aria-pressed="true"]::before'));
+  assert.ok(inactive.selectors.includes('& #results.home-dancer-grid button[data-dancer-directory-filter][aria-pressed="false"]::before'));
   assert.ok(activeFace.selectors.includes('& #homeClubFilters button[aria-pressed="true"]::before'));
   assert.ok(inactive.selectors.includes('& #homeClubFilters button[aria-pressed="false"]::before'));
   assert.equal(declarations(activeFace).filter, 'url("#auth-brand-violet")');
