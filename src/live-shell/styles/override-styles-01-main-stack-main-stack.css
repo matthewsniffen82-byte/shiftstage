@@ -339,8 +339,8 @@
           display: grid;
           grid-template-columns: repeat(2, minmax(0, 1fr));
           gap: 8px;
-          width: min(100%, calc(100vw - 2 * var(--dancr-page-inset, 16px)));
-          /* The note already provides the top spacing. The stack supplies one gap below. */
+          width: 100%;
+          /* The results stack supplies the page inset and one gap below. */
           margin: 0 auto calc(var(--dancr-content-gap, 16px) - var(--dancr-heading-gap, 8px));
           color-scheme: only dark;
         }

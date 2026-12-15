@@ -342,7 +342,7 @@ test("dancer introduction has consistent gaps and no floating baseline-aligned c
   assert.equal(values(head + " > #tabCount").padding, "0");
 });
 
-test("The mobile TV header aligns with the feed tabs while the player stays full width", () => {
+test("Mobile TV uses the dancer grid inset once for the heading, feed tabs and video cards", () => {
   const rules = [];
   consistency.walkRules(rule => rules.push(rule));
   const heading = rules.find(rule => rule.selector === "main.stack > section.stack:has(> .discovery-section-head)");
@@ -350,17 +350,16 @@ test("The mobile TV header aligns with the feed tabs while the player stays full
   assert.equal(stack.nodes.find(d => d.prop === "row-gap").value, "var(--dancr-heading-gap)");
   assert.equal(heading.nodes.find(d => d.prop === "margin-top").value, "calc(var(--dancr-section-gap) - var(--dancr-heading-gap))");
   assert.equal(heading.nodes.find(d => d.prop === "row-gap").value, "var(--dancr-heading-gap)");
-  const tv = rules.find(rule => rule.selector.endsWith("> .tv-section-head"));
-  assert.equal(tv.parent.params, "(max-width: 720px)");
-  const directory = tv.parent.nodes.find(rule => rule.selector?.endsWith(", #results.venue-card-grid)"));
-  assert.match(directory.selector, /:is\(\.discovery-section-head:not\(\.tv-section-head\),/, "the full-width directory rule must skip TV");
+  const inset = rules.find(rule => rule.selector.endsWith(".home-live-summary, section.stack:has(> .discovery-section-head))"));
+  assert.equal(inset.parent.params, "(max-width: 720px)");
+  assert.equal(inset.nodes.find(d => d.prop === "width").value, "calc(100% - 2 * var(--dancr-page-inset))");
+  assert.equal(inset.nodes.find(d => d.prop === "margin-inline").value, "var(--dancr-page-inset)");
+  const directory = inset.parent.nodes.find(rule => rule.selector?.endsWith(":is(.discovery-section-head, #results.venue-card-grid)"));
   assert.equal(directory.nodes.find(d => d.prop === "width").value, "100%");
-  const tabsWidth = liveShell.match(/#homeTvFeeds:not\(\[hidden\]\)\s*\{[^}]*?\bwidth:\s*([^;]+)/)[1];
-  assert.match(tabsWidth, /var\(--dancr-page-inset, 16px\)/);
-  assert.equal(tv.nodes.find(d => d.prop === "width").value, tabsWidth);
-  assert.equal(tv.nodes.find(d => d.prop === "margin-inline").value, "auto");
-  assert.equal(tv.nodes.find(d => d.prop === "padding-inline").value, "0");
-  assert.doesNotMatch(tv.selector, /#results|home-tv-feed/);
+  assert.equal(directory.nodes.find(d => d.prop === "margin-inline").value, "0");
+  assert.match(liveShell, /#homeTvFeeds:not\(\[hidden\]\)\s*\{[^}]*?\bwidth: 100%;/);
+  assert.match(liveShell, /#results\.home-tv-feed \{[^}]*width: 100% !important;[^}]*margin: 0 0 calc\(112px \+ env\(safe-area-inset-bottom, 0px\)\) !important;/);
+  assert.match(liveShell, /#results\.home-tv-feed\.is-fullscreen-feed \{[^}]*width: 100vw !important;[^}]*margin: 0 !important;/);
 });
 
 test("Dancers, TV and Clubs share one centered participation note between the hero and city filters", () => {
