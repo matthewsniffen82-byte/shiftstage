@@ -104,14 +104,16 @@ test("only the dimmed Android home logo restores violet, white and blended lette
 
   const definition = liveShell.match(/<filter id="home-wordmark-colors"[\s\S]*?<\/filter>/)?.[0];
   assert.match(definition, /color-interpolation-filters="sRGB"/);
-  const swatches = ["#4b08df", "#b2b2b2", "#7f5dc9", "#6d28ff", "#ffffff"];
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="6" height="1">
+  // Include the lighter violet and near-white sampled from Samsung dark mode.
+  const swatches = ["#4b08df", "#b2b2b2", "#7f5dc9", "#6d28ff", "#ffffff", "#8134fe", "#fdf9fd"];
+  const width = swatches.length + 1; // Leave the last pixel transparent.
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="1">
     <defs>${definition}</defs><g filter="url(#home-wordmark-colors)">
     ${swatches.map((fill, x) => `<rect x="${x}" width="1" height="1" fill="${fill}"/>`).join("")}
     </g></svg>`;
   const pixels = await sharp(Buffer.from(svg)).ensureAlpha().raw().toBuffer();
-  assert.deepEqual(Array.from({ length: 6 }, (_, x) => pixels.toString("hex", x * 4, x * 4 + 4)),
-    ["6d28ffff", "ffffffff", "b693ffff", "6d28ffff", "ffffffff", "00000000"]);
+  assert.deepEqual(Array.from({ length: width }, (_, x) => pixels.toString("hex", x * 4, x * 4 + 4)),
+    ["6d28ffff", "ffffffff", "b693ffff", "6d28ffff", "ffffffff", "6d28ffff", "ffffffff", "00000000"]);
 });
 
 test("the Marquee wordmark keeps four evenly rounded corners and balanced padding at header sizes", async () => {

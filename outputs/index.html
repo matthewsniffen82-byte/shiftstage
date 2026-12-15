@@ -43520,11 +43520,15 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
 
     <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
       <defs>
-        <!-- White and dimmed gray have equal blue and green. The violet
-             has 215 more blue than green, and 146 less red than white.
-             Use that difference to recover both colors and the glyph edges. -->
+        <!-- The blue-green difference runs from 215 for violet to 0 for white.
+             Expand that range by 10% at each end so Samsung's color shifts
+             still land on the solid fills. Keep blended edges and alpha. -->
         <filter id="home-wordmark-colors" color-interpolation-filters="sRGB">
-          <feColorMatrix type="matrix" values="0 .67907 -.67907 0 1  0 1 -1 0 1  0 0 0 0 1  0 0 0 1 0" />
+          <feColorMatrix type="matrix" values="0 1.423256 -1.423256 0 1.1  0 1.423256 -1.423256 0 1.1  0 0 0 0 1  0 0 0 1 0" />
+          <feComponentTransfer>
+            <feFuncR type="table" tableValues=".427451 1" />
+            <feFuncG type="table" tableValues=".156863 1" />
+          </feComponentTransfer>
         </filter>
         <filter id="auth-brand-violet" color-interpolation-filters="sRGB">
           <feColorMatrix type="matrix" values="0 0 0 0 .427451  0 0 0 0 .156863  0 0 0 0 1  0 0 0 1 0" />
