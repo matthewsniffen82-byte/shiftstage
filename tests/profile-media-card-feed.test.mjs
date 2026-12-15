@@ -42,7 +42,7 @@ test("the shift prompt occupies the club row in scrolling and fullscreen TV card
   assert.equal(value(link, "margin-block"), "calc((var(--dancr-profile-venue-min-height) - var(--dancr-target)) / 2)");
 });
 
-test("live TV uses the profile's avatar and pin alignment without adding a second status dot", () => {
+test("TV keeps the pin and bell centered while the club and alert start 8px left of the status", () => {
   const styles = postcss.parse(css);
   const liveRow = styles.nodes.find(rule => rule.selector?.endsWith(".home-tv-feed-context:has(> .home-tv-feed-live-profile)"));
   const property = (rule, name) => rule.nodes.find(node => node.prop === name)?.value;
@@ -54,7 +54,7 @@ test("live TV uses the profile's avatar and pin alignment without adding a secon
   assert.equal(property(avatar, "width"), "var(--dancr-profile-avatar-size)");
   assert.equal(property(avatar, "height"), "var(--dancr-profile-avatar-size)");
   assert.equal(property(pair, "grid-template-columns"), "var(--dancr-profile-avatar-size) minmax(0, 1fr)");
-  assert.equal(property(pair, "gap"), "var(--dancr-profile-icon-gap)");
+  assert.equal(property(pair, "column-gap"), "0");
   assert.equal(property(pair, "display"), "grid");
   assert.equal(property(pair, "align-items"), "center");
   assert.ok(pair.selectors.includes("& > .home-tv-feed-working-alert"));
@@ -63,6 +63,8 @@ test("live TV uses the profile's avatar and pin alignment without adding a secon
   assert.equal(property(icons, "justify-self"), "center");
   const status = liveRow.nodes.find(rule => rule !== pair && rule.selectors?.includes("& > .home-tv-feed-live-profile"));
   assert.ok(status.selectors.includes("& > .home-tv-feed-inactive-profile"));
+  assert.equal(property(status, "column-gap"), "var(--dancr-profile-icon-gap)");
+  assert.equal(property(nested(styles, ":root"), "--dancr-profile-icon-gap"), "8px");
   assert.ok(pair.selectors.includes("& > .home-tv-feed-inactive-profile"));
   const schedule = nested(status, "& > .home-tv-feed-schedule");
   assert.equal(property(schedule, "grid-area"), "auto");
