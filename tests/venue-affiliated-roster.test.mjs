@@ -100,25 +100,34 @@ test("live roster cards retain photos, shift details and permission-scoped profi
   const dedicatedRoster = render({ view: 'roster' }).find(node => node.props.className === 'venue-nfc-roster');
   assert.equal(dedicatedRoster.props.open, true, 'the dedicated roster stays visible because its summary is hidden');
   assert.equal(nodes(dedicatedRoster).find(node => node.type === 'summary').props.hidden, true);
+  const channelFilters = nodes(dedicatedRoster).find(node => node.props['aria-label'] === 'Filter by current shift visibility');
+  assert.deepEqual(nodes(channelFilters).filter(node => node.type === 'button').map(node => node.props.children), ['All channels', 'Internal', 'External']);
   const cards = tree.filter(node => node.props.className === 'venue-dancer-card');
   assert.equal(cards.length, 2);
   assert.equal(nodes(cards[0]).find(node => node.type === 'ProfileButton').props.dancerId, 'one');
-  assert.equal(nodes(cards[0]).find(node => node.type === 'ProfileButton').props.rosterStatus, 'Both');
-  for (const [internalVisible, externalVisible, expected] of [[true, false, 'Club roster only'], [false, true, 'Public MyDancr only'], [false, false, 'Affiliated']]) {
+  for (const [internalVisible, externalVisible, expected] of [
+    [true, true, 'Internal + External'],
+    [true, false, 'Internal only'],
+    [false, true, 'External only'],
+    [false, false, 'Affiliated'],
+  ]) {
     Object.assign(fixture[0], { internalVisible, externalVisible });
     const updated = render({ canManageRoster: true });
     const button = updated.find(node => node.type === 'ProfileButton');
     assert.equal(button.props.rosterStatus, expected);
     assert.ok(nodes(button).some(node => node.props.children === expected), 'profile and grid use the same visibility label');
   }
-  Object.assign(fixture[0], { internalVisible: true, externalVisible: true });
+  const workingUntil = fixture[0].workingUntil;
+  Object.assign(fixture[0], { internalVisible: true, externalVisible: true, workingUntil: '2000-01-01T00:00:00Z' });
+  assert.equal(render({ workingNow: [] }).find(node => node.type === 'ProfileButton').props.rosterStatus, 'Affiliated', 'an expired check-in does not keep its channel label');
+  fixture[0].workingUntil = workingUntil;
   assert.equal(nodes(cards[0]).find(node => node.type === 'img').props.src, '/bella-full.jpg');
   assert.equal(nodes(cards[0]).find(node => node.type === 'img').props.srcSet, undefined, 'avatar variants must not override the full main image');
   assert.equal(nodes(cards[1]).find(node => node.type === 'img').props.src, '/ivy.jpg', 'an unavailable main image retains the existing fallback');
-  assert.ok(nodes(cards[0]).some(node => node.props.children === 'Both'));
   const caption = nodes(cards[0]).find(node => node.props.className === 'venue-card-caption');
   assert.ok(nodes(caption).some(node => node.props.children === '● Working now'));
   const menu = nodes(cards[0]).find(node => node.type === 'details');
+  assert.ok(nodes(menu).some(node => node.props.children === 'Internal + External'));
   assert.equal(nodes(cards[0]).find(node => node.props.className === 'venue-card-details'),
     nodes(menu).find(node => node.props.className === 'venue-card-details'), 'full shift details stay in the menu, not below the card');
   assert.equal(nodes(cards[0]).find(node => node.type === 'time').props.dateTime, '2026-10-13T03:00:00Z');

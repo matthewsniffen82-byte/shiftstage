@@ -84,6 +84,8 @@ test("results show four priority metrics and seven compact automatic categories,
   assert.deepEqual(categories.map(node=>nodes(node).find(child=>child.type==='summary').props.children[0].props.children),
     ['Roster activity','Guest list & entries','VIP demand','Table requests','Customer interest','Transportation demand','Dancer contribution']);
   assert.ok(categories.every(node=>node.props.open===undefined));
+  const rosterLabels = nodes(categories[0]).filter(node => node.type === "span").map(node => node.props.children);
+  for (const label of ["Internal only", "External only", "Internal + External"]) assert.ok(rosterLabels.includes(label));
   assert.equal(tree.find(node => node.type === "DancerPerformance").props.dancers, performance.dancers);
   assert.deepEqual(tree.filter(node => node.type === "MostRequestedDancers").map(node => node.props.channel), ["vip", "internal"]);
   assert.ok(tree.filter(node => node.type === "MostRequestedDancers").every(node => node.props.dancers === performance.dancers));

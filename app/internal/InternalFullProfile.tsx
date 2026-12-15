@@ -6,7 +6,7 @@ import type { DancerScorePeriod } from "@/src/lib/dancr/venue-dancer-scores";
 import type { VipProfileSummary } from "@/src/lib/dancr/vip-types";
 
 export type TableRequestContext = { id: string; tableLabel: string; state: "pending" | "acknowledged" | "arrived" | "closed"; sample?: boolean };
-export type RosterStatus = "Club roster only" | "Public MyDancr only" | "Both" | "Affiliated";
+export type RosterStatus = "Internal only" | "External only" | "Internal + External" | "Affiliated";
 export type PerformanceScoreContext = { value: number | null; period: DancerScorePeriod; early: boolean };
 
 export type InternalProfile = {

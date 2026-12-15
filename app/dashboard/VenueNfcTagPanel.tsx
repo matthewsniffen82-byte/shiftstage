@@ -365,14 +365,17 @@ export default function VenueNfcTagPanel({
           <button type="button" aria-pressed={workingOnly} onClick={() => { onWorkingOnlyChange(true); setVisibleCount(50); }}>Working now <b>{workingCount}</b></button>
         </div>
         <div className="venue-roster-filters" role="group" aria-label="Filter by current shift visibility">
-          {(["all", "internal", "external"] as const).map(value => <button key={value} type="button" aria-pressed={channel === value} onClick={() => { setChannel(value); setVisibleCount(50); }}>{value === "all" ? "All channels" : value === "internal" ? "Club roster" : "Public MyDancr"}</button>)}
+          {(["all", "internal", "external"] as const).map(value => <button key={value} type="button" aria-pressed={channel === value} onClick={() => { setChannel(value); setVisibleCount(50); }}>{value === "all" ? "All channels" : value === "internal" ? "Internal" : "External"}</button>)}
         </div>
-        <small>Dancers who choose Both appear in each list.</small>
+        <small>Internal is the club roster. External is public MyDancr. Dancers can appear in both lists.</small>
         <p className="venue-roster-results" role="status">{isRosterLoading ? "Loading dancers…" : `${rosterEntries.length} ${rosterEntries.length === 1 ? "dancer" : "dancers"}${search.trim() ? " matching your search" : workingOnly ? " working now" : " affiliated"}`}</p>
         <div className="venue-dancer-grid" aria-label="Dancer roster cards">
         {rosterEntries.slice(0, visibleCount).map(({ id, affiliation, dancer, checkIn }, index) => {
           const visibility = rosterChannelVisibility(affiliation);
-          const rosterStatus = visibility.internal && visibility.external ? "Both" : visibility.internal ? "Club roster only" : visibility.external ? "Public MyDancr only" : affiliation?.status === "active" ? "Affiliated" : null;
+          const rosterStatus = visibility.internal && visibility.external ? "Internal + External"
+            : visibility.internal ? "Internal only"
+            : visibility.external ? "External only"
+            : affiliation?.status === "active" ? "Affiliated" : null;
           const checkedInAt = typeof checkIn?.checkedInAt === "string" && Number.isFinite(Date.parse(checkIn.checkedInAt)) ? checkIn.checkedInAt : null;
           const identity = <span className="venue-card-portrait">
               <span className="venue-card-photo" aria-hidden="true">
