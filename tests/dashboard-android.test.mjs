@@ -296,6 +296,19 @@ test("dimmed Account keeps switch labels separate from the active and inactive t
   assert.ok(!on.nodes.some(node => node.prop === "filter"));
 });
 
+test("Dancer Results separates the date and club controls with the page background", () => {
+  const appearance = postcss.parse(read("app/dashboard/dancer-appearance.css"));
+  const toolbar = [];
+  appearance.walkRules(".dancer-analytics-toolbar", rule => toolbar.push(rule));
+  assert.equal(important(toolbar[0], "background"), "var(--dancr-color-background)");
+  const backgrounds = [];
+  sheet.walkRules(/\.dancer-analytics-toolbar[,)]/, rule => backgrounds.push(important(rule, "background-image")));
+  assert.deepEqual(backgrounds, ["var(--android-base)"]);
+  const controls = dancerRule(".dancer-analytics-toolbar > .dancer-analytics-period,");
+  assert.ok(controls.selector.includes(".dancer-results-club,"));
+  assert.equal(important(controls, "background-image"), "var(--android-card)");
+});
+
 test("dimmed Results highlights just the selected date range and keeps data cards neutral", () => {
   const period = ".dancer-analytics-toolbar > .dancer-analytics-period > button";
   const active = dancerRule(period + '[aria-pressed="true"]::before');

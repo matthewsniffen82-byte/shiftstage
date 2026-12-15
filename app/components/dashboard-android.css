@@ -17,7 +17,8 @@
     html[data-android-dimmed]:has(:is(.dashboard-shell, .admin-shell, .vip-dashboard-shell, .ir-staff, .pickup-inbox)),
     html[data-android-dimmed] body:has(:is(.dashboard-shell, .admin-shell, .vip-dashboard-shell, .ir-staff, .pickup-inbox)),
     html[data-android-dimmed] :is(.dashboard-shell, .admin-shell, .vip-dashboard-shell, .ir-shell.ir-staff,
-      .pickup-page:has(.pickup-inbox), .internal-page-surface:has(.ir-staff), .venue-workspace-toolbar, .pickup-period) {
+      .pickup-page:has(.pickup-inbox), .internal-page-surface:has(.ir-staff),
+      .venue-workspace-toolbar, .dancer-analytics-toolbar, .pickup-period) {
       background-image: var(--android-base) !important;
     }
 
@@ -406,7 +407,7 @@
       #dancer-visibility-sharing > .dashboard-section,
       #dancer-destination-account > :is(#dancer-connected-clubs, #dancer-verification),
       .dancer-profile-workspace:not([data-onboarding]) > .dancer-workspace-footer,
-      .dancer-analytics-toolbar, .dancer-analytics-toolbar > .dancer-analytics-period, .dancer-results-club,
+      .dancer-analytics-toolbar > .dancer-analytics-period, .dancer-results-club,
       .dancer-results-channels, .dancer-results-trend > .dancer-analytics-period,
       .dancer-analytics-audience > dl:not(.dancer-audience-counts) > div,
       .dancer-results-shifts > li, .dancer-results-shifts dl > div, .dancer-analytics-content > ul > li

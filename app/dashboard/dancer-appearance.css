@@ -1,6 +1,8 @@
 @layer dancr-dashboard {
   .dashboard-shell-dancer .dancer-daily-card { padding: var(--dash-pad) !important; }
   .dancer-daily-card > header { gap: 8px; align-items: center; }
+  /* Keep scrolling content out of the gap between the two sticky controls. */
+  .dancer-analytics-toolbar { background: var(--dancr-color-background) !important; }
   .dancer-daily-card > header p, .dancer-results-note, .dancer-results-range {
     color: var(--dash-secondary) !important;
     font-size: 13px !important;
