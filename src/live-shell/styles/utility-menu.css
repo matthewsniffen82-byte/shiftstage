@@ -1,4 +1,4 @@
-    header .utility-menu { display: flex; align-items: center; gap: 12px; }
+    header .utility-menu { display: flex; align-items: center; gap: 8px; }
     #guestMenuBtn { flex: 0 0 44px; width: 44px; height: 44px; border-color: rgba(255,255,255,.16); }
     #guestMenuBtn[hidden] { display: none; }
     #guestMenuBtn svg {
