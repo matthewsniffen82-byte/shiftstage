@@ -83,6 +83,58 @@ function dancerRule(selector) {
 
 const important = (rule, prop) => rule.nodes.find(node => node.prop === prop && node.important)?.value;
 
+test("dimmed Guest Account and Alerts share a single card per disclosure and legible controls", () => {
+  const guest = sheet.nodes.find(node => node.name === "media").nodes
+    .find(node => node.params === "dancr-dashboard").nodes
+    .find(node => node.selector === "html[data-android-dimmed] #customer-dashboard");
+  const card = guest.nodes.find(node => node.selector?.includes(".customer-account-details"));
+  for (const selector of [".dashboard-settings-link", ".customer-account-disclosure", "#customer-support", "#customer-notification-preferences"]) {
+    assert.ok(card.selector.includes(selector), selector);
+  }
+  assert.equal(important(card, "background-image"), "var(--android-card)");
+  const inset = guest.nodes.find(node => node.selector?.includes(".customer-privacy-content"));
+  assert.ok(inset.selector.includes(".info-panel"));
+  assert.equal(important(inset, "background"), "transparent");
+  assert.equal(important(inset, "padding"), "var(--dash-pad)");
+  const title = guest.nodes.find(node => node.selector?.includes("#customer-notification-preferences .customer-alert-preferences-heading h2"));
+  assert.equal(important(title, "display"), "none");
+  const disclosure = guest.nodes.find(node => node.selector?.includes(".customer-privacy-about"));
+  const arrow = disclosure.nodes.find(node => node.selector === "& > summary::after");
+  assert.equal(arrow.nodes.find(node => node.prop === "filter").value, "contrast(0) brightness(2)");
+  assert.equal(important(disclosure.nodes.find(node => node.selector === "&[open] > summary::after"), "transform"), "rotate(225deg)");
+
+  const actions = [];
+  sheet.walkRules(/#customer-view-account/, rule => actions.push(rule));
+  const buttons = actions.find(rule => rule.selector.includes(".customer-credential-option"));
+  assert.equal(buttons.parent.params, "dancr-actions");
+  assert.match(buttons.selector, /button:not\(\.account-form-primary\)/);
+  assert.equal(important(buttons.nodes.find(node => node.selector === "&::before"), "content"), "none");
+  const neutral = buttons.nodes.find(node => node.selector?.startsWith("&:enabled"));
+  assert.match(neutral.selector, /:not\(\.danger-button/);
+  assert.equal(important(neutral, "background-image"), "var(--android-control)");
+});
+
+test("dimmed Guest alert switches restore the tracks independently of their labels", () => {
+  const tracks = [];
+  sheet.walkRules(/\.customer-notification-switch\[aria-checked=/, rule => tracks.push(rule));
+  for (const checked of [true, false]) {
+    const track = tracks.find(rule => rule.selector.includes(`.customer-notification-switch[aria-checked="${checked}"] > .customer-switch-track`));
+    assert.ok(track.selector.includes("#customer-notification-preferences"));
+    if (checked) assert.equal(important(track.nodes.find(node => node.selector === "&::before"), "background"), "var(--android-brand)");
+    else assert.equal(important(track, "background-image"), "var(--android-button)");
+  }
+});
+
+test("dimmed Saved clubs apply the brand violet only to the directions pin artwork", () => {
+  const pins = [];
+  sheet.walkRules(/#customer-view-saved .*\[data-action-icon="pin"\]/, rule => pins.push(rule));
+  assert.equal(pins.length, 1);
+  assert.equal(pins[0].selector, 'html[data-android-dimmed] #customer-view-saved .club-secondary-actions [data-action-icon="pin"] > svg');
+  assert.equal(important(pins[0], "filter"), 'url("#auth-brand-violet")');
+  assert.match(read("app/layout.tsx"), /<filter id="auth-brand-violet"/);
+  assert.match(read("app/dashboard/CustomerDashboardPanels.tsx"), /data-action-icon="pin"[^>]*><VenueCardIcon icon="pin"/);
+});
+
 test("Free Entry and ride forms restore dimmed cards, violet controls and distinct radio states", () => {
   const paint = read("app/components/DashboardAndroidPaint.tsx");
   assert.ok(paint.includes("deals\\/transportation"));

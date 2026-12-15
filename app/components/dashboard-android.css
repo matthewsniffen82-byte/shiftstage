@@ -87,6 +87,10 @@
     html[data-android-dimmed] #customer-saved-deals :is(.customer-empty-state p, .saved-deal-privacy-note, .saved-deal-venue) {
       color: var(--dash-secondary) !important;
     }
+    /* Saved clubs render the directions pin as an SVG without the public feed's canvas. */
+    html[data-android-dimmed] #customer-view-saved .club-secondary-actions [data-action-icon="pin"] > svg {
+      filter: url("#auth-brand-violet") !important;
+    }
     html[data-android-dimmed] .dashboard-shell-venue :is(.venue-page-preview p, .venue-refresh-control small,
         .venue-roster-content > small, .venue-roster-results, .venue-roster-controls label,
         .venue-guest-date-controls label, .venue-ride-filter, .venue-guest-empty p,
@@ -312,6 +316,72 @@
       border-color: rgb(255 255 255 / 13%) !important;
       & > svg { filter: url("#auth-brand-violet") !important; }
     }
+    /* Guest Account and Alerts use one charcoal surface per section. The
+       expanded content shares the summary's inset and outer corners. */
+    html[data-android-dimmed] #customer-dashboard {
+      & :is(.customer-account-stack > .customer-account-details, .customer-account-stack > .dashboard-settings-link,
+        .customer-account-disclosure, #customer-support, #customer-notification-preferences) {
+        background-image: var(--android-card) !important;
+        border-color: var(--dash-edge) !important;
+        border-radius: var(--dash-radius) !important;
+      }
+      & :is(.customer-account-disclosure, #customer-notification-preferences) > :is(.info-panel, .customer-privacy-content) {
+        margin: 0 !important;
+        padding: var(--dash-pad) !important;
+        border: 0 !important;
+        border-top: 1px solid var(--dash-divider) !important;
+        border-radius: 0 !important;
+        background: transparent !important;
+        box-shadow: none !important;
+      }
+      /* The disclosure summary already names this panel. */
+      & #customer-notification-preferences .customer-alert-preferences-heading h2 { display: none !important; }
+      & #customer-notification-preferences .customer-preference-master {
+        padding-inline: 0 !important;
+        border: 0 !important;
+        border-bottom: 1px solid var(--dash-divider) !important;
+        border-radius: 0 !important;
+      }
+      & #customer-account .account-status-pill {
+        background-image: var(--android-button) !important;
+        color: var(--dash-main) !important;
+      }
+      & :is(.customer-account-email > span, .customer-email-choice > p:not(.customer-email-state),
+        .customer-email-preferences > p:not([role]), .customer-privacy-choice :is(p, small),
+        #customer-support :is(p, small), .account-controls-heading p, .account-action-details small,
+        .customer-alert-preferences-heading p, .customer-preference-row small, .customer-delivery-heading p,
+        #customer-notification-preferences > summary > span) {
+        color: var(--dash-secondary) !important;
+        -webkit-text-fill-color: currentColor !important;
+      }
+      & :is(.customer-account-disclosure, .customer-privacy-about, #customer-notification-preferences) {
+        & > summary {
+          justify-content: space-between;
+          list-style: none;
+          color: var(--dash-main) !important;
+        }
+        & > summary::after {
+          content: "" !important;
+          flex: none;
+          width: 8px;
+          height: 8px;
+          margin: 0 4px;
+          border: solid #fff;
+          border-width: 0 2px 2px 0;
+          transform: rotate(45deg) !important;
+          filter: contrast(0) brightness(2);
+        }
+        &[open] > summary::after { transform: rotate(225deg) !important; }
+      }
+      & :is(.customer-credential-chevron, .dashboard-settings-link > span) { filter: contrast(0) brightness(2); }
+      & .customer-credential-icon { filter: brightness(1.42); }
+      & .customer-email-choice > button { margin-inline-start: auto !important; }
+      @media (max-width: 600px) {
+        & .customer-privacy-choice > button { width: 100% !important; }
+      }
+    }
+
+    html[data-android-dimmed] #customer-notification-preferences .customer-notification-switch[aria-checked="false"] > .customer-switch-track,
     html[data-android-dimmed] .dashboard-shell-venue .venue-notification-switch[aria-checked="false"] > .venue-switch-track,
     html[data-android-dimmed] .vip-notification-preferences [aria-checked="false"] > .customer-switch-track,
     html[data-android-dimmed] #dancer-dashboard #dancer-destination-account
@@ -417,6 +487,7 @@
       .venue-workspace-toolbar > .venue-analytics-period > button[aria-pressed="true"],
       .dashboard-shell-venue .venue-notification-switch[aria-checked="true"] > .venue-switch-track,
       .dashboard-shell-venue .venue-team-role-card.is-selected,
+      :where(#customer-notification-preferences) .customer-notification-switch[aria-checked="true"] > .customer-switch-track,
       :where(#dancer-dashboard #dancer-destination-account) .dancer-notification-switch[aria-checked="true"] > .dancer-switch-track,
       .vip-dashboard-shell .vip-roster-filters button[aria-pressed="true"],
       .vip-notification-preferences [aria-checked="true"] > .customer-switch-track,
@@ -505,6 +576,24 @@
     html[data-android-dimmed] #venue-page-previews .venue-publication-actions > button:enabled:not([aria-disabled="true"], [aria-busy="true"]) {
       background-image: var(--android-button) !important;
       border-color: var(--dash-edge) !important;
+    }
+    /* The older Guest button overlay obscures the compensated face. Keep
+       primary form submissions on the violet treatment above. */
+    html[data-android-dimmed] #customer-dashboard :is(#customer-view-account, #customer-view-alerts)
+      :is(.account-action-button, #customer-support > button, .customer-credential-option,
+        .customer-credential-form-actions > button:not(.account-form-primary), .customer-push-device-button,
+        .customer-privacy-choice > button, .customer-privacy-content > button) {
+      &::before { content: none !important; }
+      &:enabled:not(.danger-button, .is-complete, [aria-expanded="true"], [aria-disabled="true"], [aria-busy="true"]) {
+        background-image: var(--android-control) !important;
+        border-color: transparent !important;
+        color: #fff !important;
+        -webkit-text-fill-color: currentColor !important;
+      }
+      &.danger-button:enabled {
+        background-image: var(--android-raised) !important;
+        border-color: rgb(255 115 125 / 65%) !important;
+      }
     }
     html[data-android-dimmed] .dashboard-shell .account-controls-panel
       .account-action-button:not(.danger-button, :disabled, [aria-disabled="true"], [aria-busy="true"]),
