@@ -67,6 +67,7 @@ test("Home and Monitoring identify failed checks without exposing configuration 
   assert.match(panel, /data-badge="4 checks"/);
   assert.match(panel, /Last checked/);
   for (const html of [render(monitoring), panel]) {
+    assert.match(html, /2 integration settings · 2 database checks/);
     assert.match(html, /Provider A.*Configuration incomplete/);
     assert.match(html, /Table A.*Database count unavailable/);
     assert.doesNotMatch(html, /private-setting|private-query|Last checks passed/);
@@ -79,6 +80,9 @@ for (const [name, monitoring] of [
   ["malformed discarded record", {integrations: [integration, null], database: [database]}],
 ]) {
   test(`unavailable monitoring never displays a healthy indicator: ${name}`, () => {
+    const panel = renderToStaticMarkup(React.createElement(MonitoringPanel, { monitoring }));
+    assert.match(panel, /Not confirmed/);
+    assert.doesNotMatch(panel, /Last checks passed/);
     const markup = render(monitoring);
     assert.doesNotMatch(markup, /health-dot healthy|Core services are operational/);
     assert.match(markup, /Status checks unavailable/);

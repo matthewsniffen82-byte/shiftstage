@@ -1886,19 +1886,19 @@ function monitoringChecks(monitoring: Record<string, unknown> | null) {
     || integrations.some((item) => typeof item.ok !== "boolean")
     || database.some((item) => typeof item.ok !== "boolean"
       || (item.ok === true && (typeof item.count !== "number" || !Number.isSafeInteger(item.count) || item.count < 0)));
-  return { integrations, database, problems, unavailable };
+  const summary = `${integrations.length} integration ${integrations.length === 1 ? "setting" : "settings"} · ${database.length} database ${database.length === 1 ? "check" : "checks"}`;
+  return { total: integrations.length + database.length, summary, problems, unavailable };
 }
 
 function MonitoringPanel({ monitoring }: { monitoring: Record<string, unknown> | null }) {
-  const { integrations, database, problems, unavailable } = monitoringChecks(monitoring);
-  const total = integrations.length + database.length;
+  const { total, summary, problems, unavailable } = monitoringChecks(monitoring);
   return <Panel id="admin-monitoring" title="Monitoring" badge={unavailable ? "Not confirmed" : `${total} checks`}>
     {monitoring?.checkedAt ? <p className="data-freshness">Last checked {formatDate(monitoring.checkedAt)}</p> : null}
     {unavailable ? <p role="status">Some checks are unavailable.</p> : null}
     {problems.map(({ section, message }) => <div className="health-warning" key={section + message}>
       <strong>{section}</strong><span>{message}</span>
     </div>)}
-    {!unavailable && <p>{database.length} database checks · {integrations.length} integration settings</p>}
+    {!unavailable && <p>{summary}</p>}
     {!unavailable && !problems.length && <p>Last checks passed.</p>}
   </Panel>;
 }
@@ -1912,7 +1912,7 @@ function SystemHealthSummary({
   warnings: Array<{ section: string; message: string }>;
   onOpenSystem: () => void;
 }) {
-  const { integrations, database, problems, unavailable } = monitoringChecks(monitoring);
+  const { summary, problems, unavailable } = monitoringChecks(monitoring);
   const issues = warnings.length + problems.length;
   const confirmed = !issues && !unavailable;
   return (
@@ -1921,7 +1921,7 @@ function SystemHealthSummary({
         <span className={confirmed ? "health-dot healthy" : "health-dot warning"} aria-hidden="true" />
         <div>
           <strong>{issues ? "Checks need attention" : unavailable ? "Status checks unavailable" : "Last checks passed"}</strong>
-          <small>{integrations.length} integration {integrations.length === 1 ? "setting" : "settings"} · {database.length} database {database.length === 1 ? "check" : "checks"}</small>
+          <small>{summary}</small>
         </div>
       </div>
       {[...warnings, ...problems].slice(0, 4).map((warning) => (
