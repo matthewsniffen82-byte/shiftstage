@@ -75,6 +75,30 @@ test("the home wordmark follows the hero headline within the existing header hei
   assert.equal(values("#brandHome .home-wordmark", desktop).width, "141px");
 });
 
+test("only the dimmed Android home logo restores violet, white and blended letter edges", async () => {
+  const filters = [];
+  consistency.walkDecls("filter", decl => {
+    if (decl.value === 'url("#home-wordmark-colors")') filters.push(decl);
+  });
+  assert.equal(filters.length, 1);
+  const [filter] = filters;
+  assert.ok(filter.important);
+  assert.equal(filter.parent.selector, "& > .app > header #brandHome > .home-wordmark");
+  assert.match(filter.parent.parent.selector, /^html\[data-android-dimmed\]/);
+  assert.equal(filter.parent.parent.parent.parent.params, "screen and (forced-colors: none)");
+
+  const definition = liveShell.match(/<filter id="home-wordmark-colors"[\s\S]*?<\/filter>/)?.[0];
+  assert.match(definition, /color-interpolation-filters="sRGB"/);
+  const swatches = ["#4b08df", "#b2b2b2", "#7f5dc9", "#6d28ff", "#ffffff"];
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="6" height="1">
+    <defs>${definition}</defs><g filter="url(#home-wordmark-colors)">
+    ${swatches.map((fill, x) => `<rect x="${x}" width="1" height="1" fill="${fill}"/>`).join("")}
+    </g></svg>`;
+  const pixels = await sharp(Buffer.from(svg)).ensureAlpha().raw().toBuffer();
+  assert.deepEqual(Array.from({ length: 6 }, (_, x) => pixels.toString("hex", x * 4, x * 4 + 4)),
+    ["6d28ffff", "ffffffff", "b693ffff", "6d28ffff", "ffffffff", "00000000"]);
+});
+
 test("the Marquee wordmark keeps four evenly rounded corners and balanced padding at header sizes", async () => {
   const svg = await readFile(new URL("../public/mydancr-wordmark.svg", import.meta.url), "utf8");
   assert.doesNotMatch(svg, /<(?:text|image|script)\b/);

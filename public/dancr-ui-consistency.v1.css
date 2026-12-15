@@ -4378,6 +4378,9 @@ body.dancr-button-system :is(
       }
     }
     html[data-android-dimmed]:not(.internal-profile-embed) body.dancr-button-system:not(.venue-grid-embed) {
+      & > .app > header #brandHome > .home-wordmark {
+        filter: url("#home-wordmark-colors") !important;
+      }
       & :is(#citySelectPanel.is-open, #homeAdvancedFilters.is-open, #venueSelectDialog, #distanceSelectDialog, #moreMenuPanel) {
         background-image: var(--android-dialog) !important;
       }
