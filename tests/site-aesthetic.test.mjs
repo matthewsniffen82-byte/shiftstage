@@ -836,11 +836,21 @@ test("the homepage hero keeps its artwork geometry without a wash or lower-edge 
   );
 });
 
-test("the mobile homepage keeps the complete hero artwork inside the page gutter", () => {
-  assert.match(
-    aesthetic,
-    /@media \(max-width: 720px\)[\s\S]*?body > \.app main\.stack > \.hero\.reference-hero \{[\s\S]*?width: auto !important;[\s\S]*?margin-inline: 12px !important;/,
-  );
+test("the mobile homepage aligns the hero lettering with discovery without cropping the artwork", () => {
+  const mobile = aesthetic.match(/@media \(max-width: 720px\)[\s\S]*?body > \.app main\.stack > \.hero\.reference-hero \{([^}]+)\}/)[1];
+  assert.match(mobile, /width: auto !important;/);
+  const [, offset, scale] = mobile.match(/margin-inline: max\(0px, calc\(\(var\(--dancr-discovery-inset\) - ([\d.]+)%\) \/ ([\d.]+)\)\) !important;/);
+  const inset = parseFloat(aesthetic.match(/--dancr-discovery-inset: ([\d.]+)px/)[1]);
+  const sizes = "(max-width: 720px) min(100vw, calc((100vw - " + 2 * inset + "px) / " + scale + ")), 640px";
+  assert.equal(liveApp.match(/<link [^>]*dancr-hero[^>]*imagesizes="([^"]+)"/)[1], sizes);
+  assert.equal(liveApp.match(/<img[^>]*class="hero-art"[^>]*\ssizes="([^"]+)"/)[1], sizes);
+  for (const width of [320, 360, 375, 390, 412, 430, 480, 515, 720]) {
+    const margin = Math.max(0, (inset - width * offset / 100) / scale);
+    const artwork = width - 2 * margin;
+    assert.ok(artwork <= width && artwork > width - 24);
+    assert.ok(Math.abs(artwork - Math.min(width, (width - 2 * inset) / scale)) < 0.01);
+    if (margin > 0) assert.ok(Math.abs(margin + artwork * 0.0272 - 14) < 0.01);
+  }
 });
 
 test("the city selector is compact, neutral, and reports only real active filters", () => {

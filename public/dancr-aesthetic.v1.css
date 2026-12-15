@@ -1737,8 +1737,11 @@ body.dancr-button-system #results.venue-profile-overlay :is(
   }
 
   body > .app main.stack > .hero.reference-hero {
+    /* The lettering starts 2.72% inside the artwork. Size the entire banner
+       around its central 94.56% so the copy meets the discovery inset and
+       the original period, pole and intro lights scale together. */
     width: auto !important;
-    margin-inline: 12px !important;
+    margin-inline: max(0px, calc((var(--dancr-discovery-inset) - 2.72%) / 0.9456)) !important;
   }
 
   /* The full-profile shell is the mobile scroll viewport. Keep its fixed outer
