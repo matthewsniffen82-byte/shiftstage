@@ -147,7 +147,6 @@ body.dancr-button-system main#venue-dashboard.dashboard-shell.dashboard-shell-ve
 body.dancr-button-system main#venue-dashboard.dashboard-shell.dashboard-shell-venue .dashboard-group-heading { margin: 8px 0 -4px !important; color: var(--dancr-color-text-muted) !important; font-size: 11px !important; font-weight: 600 !important; letter-spacing: .11em; text-transform: uppercase; }
 body.dancr-button-system main#venue-dashboard.dashboard-shell.dashboard-shell-venue .venue-icon-heading { display: flex; align-items: center; gap: 9px; }
 body.dancr-button-system main#venue-dashboard.dashboard-shell.dashboard-shell-venue .venue-section-heading { flex-wrap: wrap; gap: 8px 12px !important; margin-bottom: 10px; }
-body.dancr-button-system main#venue-dashboard.dashboard-shell.dashboard-shell-venue .venue-text-link { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-size: 12px; color: var(--dancr-color-text-primary); text-decoration: none; }
 body.dancr-button-system main#venue-dashboard.dashboard-shell.dashboard-shell-venue .venue-shift-overview { min-width: 0; }
 body.dancr-button-system main#venue-dashboard.dashboard-shell.dashboard-shell-venue .venue-shift-overview .venue-section-heading { margin: 0 0 6px; }
 body.dancr-button-system main#venue-dashboard.dashboard-shell.dashboard-shell-venue :is(.venue-value-metrics, .venue-value-supporting, .venue-tonight-metrics) { gap: 8px !important; padding: 0; border: 0; border-radius: 0; background: transparent; overflow: visible; }

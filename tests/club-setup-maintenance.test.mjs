@@ -131,9 +131,19 @@ test('Club contains contacts and one deal review inside the publication package'
   assert.equal(p.nodes.find(n=>n.props?.id==='venue-club-deals').props.open,true);
   const contacts=p.nodes.find(n=>n.type==='VenueContactsSection'); assert.equal(contacts.props.active,true);
   assert.equal(panel(club,[],'staff').nodes.some(n=>n.type==='VenueContactsSection'),false);
-  const linked=panel(club,[],'owner','#venue-customers');
-  assert.equal(linked.nodes.find(n=>n.type==='VenueContactsSection').props.active,true);
-  assert.equal(linked.nodes.find(n=>n.props?.id==='venue-workspace-tonight').props.hidden,true);
+});
+
+test('owners and managers can open Club contacts without a shortcut in Results', () => {
+  for (const role of ['owner', 'manager']) {
+    const results = panel(club, [], role, '#venue-overview');
+    const tab = results.nodes.find(n => n.props?.id === 'venue-workspace-business');
+    assert.equal(tab.props.hidden, false);
+    assert.ok(nodes(tab).some(n => n.props?.id === 'venue-overview'));
+    assert.equal(nodes(tab).some(n => n.props?.href === '#venue-customers'), false);
+    const linked = panel(club, [], role, '#venue-customers');
+    assert.equal(linked.nodes.find(n => n.type === 'VenueContactsSection').props.active, true);
+    assert.equal(linked.nodes.find(n => n.props?.id === 'venue-workspace-tonight').props.hidden, true);
+  }
 });
 
 test('review opens the private preview before club information and keeps approval after the package', () => {

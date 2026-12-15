@@ -484,8 +484,7 @@ export function VenuePanel({
         id="venue-workspace-business"
         role="tabpanel"
       >
-        {(activeWorkspace === "business" || openedWorkspaces.includes("business")) && <>
-        <section className="info-panel" id="venue-overview" aria-labelledby="venue-results-heading">
+        {(activeWorkspace === "business" || openedWorkspaces.includes("business")) && <section className="info-panel" id="venue-overview" aria-labelledby="venue-results-heading">
           <h2 className="venue-icon-heading" id="venue-results-heading"><VenueDashboardIcon section="analytics" />Results</h2>
           {reports.status && <p role="status">{reports.status}</p>}
           {analytics?.valueReport ? <VenueValueAnalytics
@@ -498,9 +497,7 @@ export function VenuePanel({
             totalFollowers={Number(analytics.totalFollowers || 0)}
             conversion={readOptionalNumber(analytics.claimToAdmissionPercent)}
           /> : !reports.status && <p role="status">Loading results…</p>}
-        </section>
-        {(venueRole === "owner" || venueRole === "manager") && <a className="venue-text-link" href="#venue-customers">View shared contacts →</a>}
-        </>}
+        </section>}
       </section>
 
       <section className="venue-manage-panel" hidden={activeWorkspace !== "venue"} id="venue-workspace-venue" role="tabpanel" aria-labelledby="venue-workspace-venue-tab">
