@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -45 814 199" width="814" height="199" fill="#f9f7ff" fill-rule="evenodd">
+  <title>MyDancr</title>
+  <defs>
+    <linearGradient id="my" gradientUnits="userSpaceOnUse" x1="18" y1="-8" x2="198" y2="162">
+      <stop stop-color="#8077ff"/>
+      <stop offset=".5" stop-color="#9e57ff"/>
+      <stop offset="1" stop-color="#fb86e8"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(14 0) skewX(-8)">
+    <g fill="url(#my)">
+      <path d="M0 100V0H24V13C30 4 41-2 53-2C67-2 76 3 82 14C91 3 102-2 116-2C139-2 151 13 151 36V91L125 103V42C125 28 119 21 107 21C95 21 88 30 88 44V100H62V43C62 28 56 21 44 21C32 21 26 30 26 44V100Z"/>
+      <path d="M163 0H189V53C189 69 196 77 210 77C224 77 233 67 233 51V0H260V87C260 124 238 142 202 142H126C104 142 90 146 80 151C97 129 121 118 150 118H198C221 118 232 109 233 90V87C226 96 215 101 202 101C178 101 163 84 163 58Z"/>
+    </g>
+    <path transform="translate(271 0)" d="M79-30L105-42V100H80V88C73 97 62 102 48 102C21 102 0 80 0 50S21-2 48-2C62-2 73 3 79 12ZM53 21C37 21 26 33 26 50S37 79 53 79S80 67 80 50S69 21 53 21Z"/>
+    <path transform="translate(385 0)" d="M80 0H105V100H80V88C73 97 62 102 48 102C21 102 0 80 0 50S21-2 48-2C62-2 73 3 80 12ZM53 21C37 21 26 33 26 50S37 79 53 79S80 67 80 50S69 21 53 21Z"/>
+    <path transform="translate(502 0)" d="M0 0H25V13C32 3 43-2 56-2C80-2 94 14 94 40V100H68V45C68 29 61 21 48 21S26 30 26 46V100H0Z"/>
+    <path transform="translate(606 0)" d="M100 25L78 37C73 27 66 21 54 21C38 21 26 33 26 50S38 79 54 79C66 79 74 73 79 63L101 75C92 92 75 102 53 102C22 102 0 80 0 50S23-2 53-2C75-2 92 9 100 25Z"/>
+    <path transform="translate(717 0)" d="M0 0H25V18C34 4 48-2 67-2H78L65 25H57C37 25 27 36 27 56V88L0 100Z"/>
+  </g>
+</svg>

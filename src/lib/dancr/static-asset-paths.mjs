@@ -30,6 +30,7 @@ export const staticAssetPaths = [
   "/mydancr-push-invitations.js",
   "/mydancr-push-invitations.css",
   "/mydancr-performance.js",
+  "/mydancr-wordmark.svg",
   "/mydancr-icon.svg",
   "/mydancr-icon-180.png",
   "/mydancr-icon-192.png",

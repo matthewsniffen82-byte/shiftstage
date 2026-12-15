@@ -2078,18 +2078,17 @@ html body.dancr-button-system > .app > header #brandHome.brand {
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
 }
-html body.dancr-button-system > .app > header #brandHome .mydancr-live-logo .violet-r {
-  color: var(--dancr-color-brand-primary) !important;
-  -webkit-text-fill-color: currentColor !important;
+html body.dancr-button-system > .app > header #brandHome .home-wordmark {
+  display: block;
+  width: 104px;
+  max-width: 100%;
+  height: auto;
+  pointer-events: none;
 }
-/* The headline starts 2.72% into the artwork. Account for the topbar's
-   extra 6px inset and the space before the first stroke of Manrope's m. */
+/* The headline starts 2.72% into the artwork. The topbar adds a 6px inset. */
 @media (max-width: 720px) {
   html body.dancr-button-system > .app > header #brandHome.brand {
-    padding-inline: max(0px, calc(2.72% - 7.5px)) 0 !important;
-  }
-  html body.dancr-button-system > .app > header #brandHome .mydancr-live-logo {
-    font-size: 24px !important;
+    padding-inline: max(0px, calc(2.72% - 6px)) 0 !important;
   }
 }
 @media (min-width: 721px) {
@@ -2098,11 +2097,11 @@ html body.dancr-button-system > .app > header #brandHome .mydancr-live-logo .vio
     min-width: 160px !important;
     max-width: 160px !important;
     /* The centered 640px hero puts the headline 17px inside its left edge. */
-    margin-inline-start: max(0px, calc(50% - 305px));
+    margin-inline-start: max(0px, calc(50% - 303px));
     padding: 0 !important;
   }
-  html body.dancr-button-system > .app > header #brandHome .mydancr-live-logo {
-    font-size: 33px !important;
+  html body.dancr-button-system > .app > header #brandHome .home-wordmark {
+    width: 144px;
   }
 }
 /* The mobile guest menu uses the same surface as Login / Join. */
