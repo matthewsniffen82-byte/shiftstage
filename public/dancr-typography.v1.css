@@ -276,6 +276,10 @@
     line-height: var(--dancr-leading-body) !important;
     letter-spacing: normal !important;
   }
+  .roster-participation-note,
+  .ir-guest .ir-roster-scope-note:not([role="status"]) {
+    font-size: var(--dancr-text-caption) !important;
+  }
   :is(small, .eyebrow, .auth-kicker, .reset-brand, .dashboard-identity-label,
     .dashboard-identity-subtitle, .venue-embed-credit, .ir-brand-caption) {
     font-size: var(--dancr-text-caption) !important;

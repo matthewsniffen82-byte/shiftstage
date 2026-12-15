@@ -46,6 +46,19 @@ test("text roles use the local type scale and reserve extra bold for the wordmar
   });
 });
 
+test("participation disclaimers override paragraph sizing on discovery, club profiles and guest rosters", () => {
+  const notes = [];
+  sheet.walkRules(rule => {
+    if (rule.selectors.includes(".roster-participation-note")) notes.push(rule);
+  });
+  assert.equal(notes.length, 1);
+  const [note] = notes;
+  assert.deepEqual(note.selectors, [".roster-participation-note", '.ir-guest .ir-roster-scope-note:not([role="status"])']);
+  assert.equal(note.parent.params, "dancr-typography");
+  assert.deepEqual(note.nodes.map(d => [d.prop, d.value, d.important]), [["font-size", "var(--dancr-text-caption)", true]]);
+  assert.equal(role(":root")["--dancr-text-caption"], "12px");
+});
+
 test("profile, media and TV names match and compact text keeps its own scale", () => {
   const name = role("#modalName", ".profile-titlebar-identity h1", ".profile-media-identity strong",
     ".home-tv-feed-dancer-name", ".tv-card-stage-name");
