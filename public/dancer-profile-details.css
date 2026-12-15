@@ -14,15 +14,17 @@ html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profil
   padding-bottom: calc(104px + env(safe-area-inset-bottom, 0px)) !important;
 
   @media (max-width: 720px) {
-    /* Inset only the portrait and its overlays. The frame already supplies
-       part of the discovery margin, including on standalone profile pages. */
+    /* The outer frame already supplies part of the mobile discovery inset.
+       Use the remainder for the portrait, its controls and both media tabs. */
+    --profile-discovery-offset: calc(var(--dancr-discovery-inset) - var(--profile-frame-inset));
+
     & > :is(.profile-featured-column, .profile-portrait-info) {
       width: auto !important;
       justify-self: stretch !important;
     }
     & > :is(.profile-featured-column, .profile-portrait-info),
     & :is(.profile-modal-header-controls, .profile-titlebar-controls) {
-      margin-inline: calc(var(--dancr-discovery-inset) - var(--profile-frame-inset)) !important;
+      margin-inline: var(--profile-discovery-offset) !important;
     }
   }
 }
@@ -893,7 +895,7 @@ html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profil
 
 html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profile-shell).profile-split-layout.profile-split-layout.profile-split-layout[data-profile-layout="portrait-details"] > :is(.profile-modal-media, .profile-media-section) {
   grid-area: 10 / 1 / 11 / -1 !important;
-  margin: var(--dancr-content-gap) 0 0 !important;
+  margin: var(--dancr-content-gap) var(--profile-discovery-offset, 0px) 0 !important;
   padding: 0 !important;
   border-top: 0 !important;
 }

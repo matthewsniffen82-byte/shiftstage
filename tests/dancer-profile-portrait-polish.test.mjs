@@ -22,7 +22,7 @@ function value(rule, property) {
   return declaration.value;
 }
 
-test("mobile main photos and their controls share the discovery edges without resizing the gallery", () => {
+test("mobile portraits, controls and both media tabs share the home dancer grid edges", () => {
   const layout = postcss.parse(read("public/dancer-profile-layout.css"));
   const frame = layout.nodes.flatMap(node => node.nodes || []).find(rule =>
     rule.nodes?.some(d => d.prop === "--profile-frame-inset"));
@@ -36,7 +36,17 @@ test("mobile main photos and their controls share the discovery edges without re
   assert.equal(inset.parent.params, "(max-width: 720px)");
   assert.match(inset.parent.parent.selector, /:is\(#profileBackdrop #profileModal, \.public-profile-shell\).*\[data-profile-layout="portrait-details"\]$/);
   assert.deepEqual(inset.selectors, [photo.selector, "& :is(.profile-modal-header-controls, .profile-titlebar-controls)"]);
-  assert.equal(value(inset, "margin-inline"), "calc(var(--dancr-discovery-inset) - var(--profile-frame-inset))");
+  assert.equal(value(inset.parent, "--profile-discovery-offset"), "calc(var(--dancr-discovery-inset) - var(--profile-frame-inset))");
+  assert.equal(value(inset, "margin-inline"), "var(--profile-discovery-offset)");
+
+  const media = findRule(/> :is\(\.profile-modal-media, \.profile-media-section\)$/);
+  assert.equal(value(media, "margin"), "var(--dancr-content-gap) var(--profile-discovery-offset, 0px) 0");
+  assert.equal(value(media, "padding"), "0");
+  const grid = layout.nodes.find(rule => rule.selector?.endsWith(":is(#modalGallery, .profile-media-grid)")
+    && rule.nodes.some(node => node.prop === "grid-template-columns"));
+  assert.equal(value(grid, "width"), "100%");
+  assert.equal(value(grid, "grid-template-columns"), "repeat(3, minmax(0, 1fr))");
+  assert.equal(value(grid, "gap"), "var(--dancr-media-grid-gap, 7px)");
 });
 
 test("dimmed Android restores the same Working now fill on profiles and TV without filtering the text or dot", async () => {
@@ -96,6 +106,25 @@ test("Free Entry stays in place while the live identity, status and club move up
   assert.ok(portrait.endsWith("> :is(.profile-portrait-person, .profile-titlebar-person, .profile-shift-card)"));
   assert.ok(tv.includes(":has(.home-tv-feed-live-profile):has(.home-tv-feed-deal-action:not([hidden]))"));
   assert.ok(tv.endsWith(" :is(.home-tv-feed-dancer, .home-tv-feed-live-profile, .home-tv-feed-venue)"));
+});
+
+test("mobile portraits and live TV leave space for Spearmint Rhino beside Free Entry", () => {
+  const feed = postcss.parse(read("public/profile-media-card-feed.css"));
+  const root = feed.nodes.find(rule => rule.selector === ":root");
+  const mobile = feed.nodes.filter(rule => rule.params === "(max-width: 720px)").flatMap(rule => rule.nodes);
+  const offer = mobile.find(rule => rule.nodes?.some(node => node.prop === "--dancr-profile-deal-column"));
+  assert.deepEqual(offer.selectors, [
+    ".profile-portrait-copy:has(> .profile-tonight-deal button.free-entry-cta:not([hidden]))",
+    ".home-tv-feed-context:has(> .home-tv-feed-live-profile):has(.home-tv-feed-deal-action:not([hidden]))",
+  ]);
+  assert.equal(value(offer, "--dancr-profile-deal-column"), "max-content");
+  assert.equal(value(offer, "--dancr-profile-column-gap"), "var(--dancr-profile-icon-gap)");
+
+  // At 360 CSS pixels the name uses about 119px. Allow for different button fonts.
+  const px = key => parseFloat(value(root, "--dancr-profile-" + key));
+  const inset = parseFloat(read("public/dancr-aesthetic.v1.css").match(/--dancr-discovery-inset: ([\d.]+)px/)[1]);
+  const row = 360 - 2 * (inset + px("copy-inset")) - px("avatar-size") - 2 * px("icon-gap");
+  for (const button of [101, 107, 112]) assert.ok(row - button >= 120);
 });
 
 test("off-shift profiles align the status and alert with the live avatar and club columns", () => {

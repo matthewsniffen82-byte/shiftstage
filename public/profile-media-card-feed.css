@@ -505,6 +505,14 @@ html body.dancr-button-system #results.home-tv-feed .home-tv-feed-slide:has(.hom
     --dancr-scroll-card-height: clamp(520px, calc(100svh - 64px), 1040px);
   }
 
+  /* Let the club use the space left over by the compact Free Entry button.
+   * Longer names can still wrap, and other actions keep their own column. */
+  .profile-portrait-copy:has(> .profile-tonight-deal button.free-entry-cta:not([hidden])),
+  .home-tv-feed-context:has(> .home-tv-feed-live-profile):has(.home-tv-feed-deal-action:not([hidden])) {
+    --dancr-profile-deal-column: max-content;
+    --dancr-profile-column-gap: var(--dancr-profile-icon-gap);
+  }
+
   .profile-media-card-feed {
     --profile-media-card-gap: 12px;
   }
