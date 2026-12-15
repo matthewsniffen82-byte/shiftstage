@@ -336,35 +336,43 @@ test("expanded discovery filters stay compact and expose truthful reset state", 
   assert.match(aesthetic, /#locationBtn\.location-btn \.icon \{[\s\S]*?color: var\(--dancr-color-info\) !important;/);
 });
 
-test("Dancers, TV and Clubs use the full phone heading with the count underneath", () => {
+test("mobile discovery keeps the count at the right when it fits and wraps it whole on narrow rows", () => {
   assert.doesNotMatch(liveShell, /id="discoveryRefresh"/);
   assert.doesNotMatch(consistency.toString(), /#discoveryRefresh/);
   assert.match(liveShell, /<button id="homeTvNewVideos" type="button" hidden>New videos<\/button>/);
   const rules = [];
   consistency.walkRules((rule) => {
-    if (rule.parent.type === "atrule" && rule.parent.params === "(max-width: 600px)" && rule.selector.includes("> .content-head.discovery-section-head")) rules.push(rule);
+    if (rule.parent.type === "atrule" && ["(max-width: 600px)", "(max-width: 720px)"].includes(rule.parent.params)
+      && rule.selector.includes("> .content-head.discovery-section-head")) rules.push(rule);
   });
   const ruleFor = (suffix) => rules.find((rule) => rule.selector.endsWith(suffix));
   const values = (rule) => Object.fromEntries(rule.nodes.map((node) => [node.prop, node.value]));
-  const head = ruleFor("> .content-head.discovery-section-head");
+  const child = (rule, id) => values(rule.nodes.find(node => node.selector === "& > #" + id));
+  const head = ruleFor(".discovery-section-head:not(:has(> #homeTvNewVideos:not([hidden])))");
   assert.ok(head);
+  assert.equal(head.parent.params, "(max-width: 720px)");
   assert.doesNotMatch(head.selector, /dancer-directory-active|tv-section-head/);
-  assert.equal(values(head)["grid-template-columns"], "minmax(0, 1fr)");
-  assert.equal(values(head)["grid-template-areas"], '"title" "count"');
-  assert.equal(values(head).gap, "2px 8px");
-  const title = values(ruleFor(" > #tabTitle"));
-  assert.equal(title["grid-area"], "title");
+  assert.equal(values(head).display, "flex");
+  assert.equal(values(head)["flex-wrap"], "wrap");
+  assert.equal(values(head)["min-height"], "0");
+  assert.equal(values(head).gap, "2px 10px");
+  const title = child(head, "tabTitle");
+  assert.equal(title.flex, "1 1 auto");
+  assert.equal(title["overflow-wrap"], "anywhere");
   assert.equal(title["font-size"], undefined, "placement does not restyle headings");
+  const count = child(head, "tabCount");
+  assert.equal(count.flex, "0 0 auto");
+  assert.equal(count["max-width"], "100%");
   const dancerTitle = values(rules.find(rule => rule.selector.includes("dancer-directory-active") && rule.selector.endsWith(" > #tabTitle")));
   assert.equal(dancerTitle["font-size"], "22px");
   assert.equal(dancerTitle.overflow, "visible");
   assert.equal(values(ruleFor(" > #tabTitle .tab-title-city"))["white-space"], "normal");
-  const count = values(ruleFor(" > #tabCount"));
-  assert.equal(count["grid-area"], "count");
-  assert.equal(count["align-self"], "start");
-  assert.equal(count["justify-self"], "start");
-  assert.equal(count["white-space"], "normal");
-  const update = values(ruleFor(" > #homeTvNewVideos"));
+  const withUpdate = ruleFor(".discovery-section-head:has(> #homeTvNewVideos:not([hidden]))");
+  assert.equal(withUpdate.parent.params, "(max-width: 600px)");
+  assert.equal(values(withUpdate)["grid-template-areas"], '"title" "count"');
+  assert.equal(child(withUpdate, "tabTitle")["grid-area"], "title");
+  assert.equal(child(withUpdate, "tabCount")["grid-area"], "count");
+  const update = child(withUpdate, "homeTvNewVideos");
   assert.equal(update["grid-column"], "2");
   assert.equal(update["grid-row"], "1 / span 2");
   const caption = consistency.nodes.find(rule => rule.selector?.endsWith(".discovery-section-head > #tabCount:not(.is-tv-venue-filter)"));
@@ -405,6 +413,8 @@ test("The mobile TV header aligns with the feed tabs while the player stays full
   const stack = rules.find(rule => rule.selector === "main.stack:has(> section.stack > .discovery-section-head)");
   assert.equal(stack.nodes.find(d => d.prop === "row-gap").value, "var(--dancr-heading-gap)");
   assert.equal(heading.nodes.find(d => d.prop === "margin-top").value, "calc(var(--dancr-section-gap) - var(--dancr-heading-gap))");
+  const compact = heading.nodes.find(node => node.params === "(max-width: 720px)");
+  assert.equal(compact.nodes.find(d => d.prop === "margin-top").value, "calc(var(--dancr-section-gap) - var(--dancr-heading-gap) - 8px)");
   assert.equal(heading.nodes.find(d => d.prop === "row-gap").value, "var(--dancr-heading-gap)");
   const tv = rules.find(rule => rule.selector.endsWith("> .tv-section-head"));
   assert.equal(tv.parent.params, "(max-width: 720px)");
@@ -434,7 +444,7 @@ test("Dancers, TV and Clubs share one centered participation note between the he
     rules.set(rule.selector.replace(/\s+/g, " "), Object.fromEntries(rule.nodes.map(d => [d.prop, d.value])));
   });
   const note = rules.get("html body.dancr-button-system > .app main.stack > .discovery-roster-note");
-  assert.equal(note["--dancr-text-caption"], "9px");
+  assert.equal(note["--dancr-text-caption"], "10px");
   assert.equal(note["font-size"], "var(--dancr-text-caption)");
   assert.equal(note["text-align"], "center");
   assert.equal(note.display, "none");

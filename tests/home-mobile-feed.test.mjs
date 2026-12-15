@@ -942,7 +942,7 @@ test("dancer grid hierarchy stays readable without changing the production card 
 test("bottom navigation keeps every destination on one uniform baseline", () => {
   assert.match(
     homeSource,
-    /#discoveryTabs \.tab,\s*#discoveryTabs \.home-bottom-tv \{[\s\S]*?height: 65px !important[\s\S]*?grid-template-rows: 36px 16px !important[\s\S]*?background: transparent !important/,
+    /#discoveryTabs \.tab,\s*#discoveryTabs \.home-bottom-tv \{[\s\S]*?height: 56px !important[\s\S]*?grid-template-rows: 36px 16px !important[\s\S]*?background: transparent !important/,
   );
   assert.match(
     homeSource,

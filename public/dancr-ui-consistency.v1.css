@@ -2929,7 +2929,7 @@ html body.dancer-directory-active.dancr-button-system > .app main.stack > sectio
   display: none !important;
 }
 html body.dancr-button-system > .app main.stack > .discovery-roster-note {
-  --dancr-text-caption: 9px;
+  --dancr-text-caption: 10px;
   display: none;
   width: 100%;
   min-width: 0;
@@ -3289,17 +3289,46 @@ html body.dancr-button-system > .app main.stack > section.stack > .content-head.
   .discovery-section-head > #homeTvNewVideos { grid-column: 3; grid-row: 1; }
 }
 
-/* The title and caption use the full phone width until TV has an update. */
+/* Let the title take the remaining space. A count that cannot fit moves
+   intact to the left of the next line. Keep TV updates in their own column. */
+@media (max-width: 720px) {
+  html body.dancr-button-system > .app main.stack > section.stack
+    > .content-head.discovery-section-head:not(:has(> #homeTvNewVideos:not([hidden]))) {
+    display: flex !important;
+    flex-wrap: wrap;
+    min-height: 0 !important;
+    gap: 2px 10px !important;
+
+    & > #tabTitle {
+      flex: 1 1 auto;
+      align-self: center;
+      overflow-wrap: anywhere;
+    }
+    & > #tabCount {
+      flex: 0 0 auto;
+      max-width: 100%;
+      white-space: normal !important;
+    }
+  }
+}
+
 @media (max-width: 600px) {
   html body.dancr-button-system > .app main.stack > section.stack
-    > .content-head.discovery-section-head {
+    > .content-head.discovery-section-head:has(> #homeTvNewVideos:not([hidden])) {
     grid-template-columns: minmax(0, 1fr) !important;
     grid-template-areas: "title" "count";
     gap: 2px 8px !important;
-  }
-  html body.dancr-button-system > .app main.stack > section.stack
-    > .content-head.discovery-section-head > #tabTitle {
-    grid-area: title;
+    & > #tabTitle { grid-area: title; }
+    & > #tabCount {
+      grid-area: count;
+      justify-self: start;
+      white-space: normal !important;
+    }
+    & > #homeTvNewVideos {
+      grid-column: 2;
+      grid-row: 1 / span 2;
+      justify-self: end;
+    }
   }
   html body.dancer-directory-active.dancr-button-system > .app main.stack > section.stack
     > .content-head.discovery-section-head > #tabTitle {
@@ -3311,19 +3340,6 @@ html body.dancr-button-system > .app main.stack > section.stack > .content-head.
   html body.dancer-directory-active.dancr-button-system > .app main.stack > section.stack
     > .content-head.discovery-section-head > #tabTitle .tab-title-city {
     white-space: normal !important;
-  }
-  html body.dancr-button-system > .app main.stack > section.stack
-    > .content-head.discovery-section-head > #tabCount {
-    grid-area: count;
-    align-self: start !important;
-    justify-self: start;
-    white-space: normal !important;
-  }
-  html body.dancr-button-system > .app main.stack > section.stack
-    > .content-head.discovery-section-head > #homeTvNewVideos {
-    grid-column: 2;
-    grid-row: 1 / span 2;
-    justify-self: end;
   }
 }
 
@@ -4102,6 +4118,9 @@ body.dancr-button-system :is(
   main.stack > section.stack:has(> .discovery-section-head) {
     margin-top: calc(var(--dancr-section-gap) - var(--dancr-heading-gap)) !important;
     row-gap: var(--dancr-heading-gap) !important;
+    @media (max-width: 720px) {
+      margin-top: calc(var(--dancr-section-gap) - var(--dancr-heading-gap) - 8px) !important;
+    }
   }
   main.stack > section.stack > .discovery-section-head {
     margin-block: 0 calc(var(--dancr-content-gap) - var(--dancr-heading-gap)) !important;

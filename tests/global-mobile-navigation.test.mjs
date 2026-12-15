@@ -58,11 +58,11 @@ test("mobile destinations use native navigation for the checked-in discovery she
 test("iPhone and Android keep the same compact floating glass dock", () => {
   assert.match(
     navigationSource,
-    /\.global-mobile-bottom-nav \{[\s\S]*?bottom: calc\(8px \+ env\(safe-area-inset-bottom\)\)[\s\S]*?width: min\(calc\(100% - 16px\), 700px\)[\s\S]*?height: 72px[\s\S]*?border: 1px solid rgba\(248, 250, 252, 0\.16\)[\s\S]*?rgba\(8, 8, 11, 0\.94\)[\s\S]*?0 18px 46px rgba\(0, 0, 0, 0\.46\)[\s\S]*?inset 0 1px 0 rgba\(255, 255, 255, 0\.13\)[\s\S]*?inset 0 0 0 1px rgba\(255, 255, 255, 0\.026\)[\s\S]*?backdrop-filter: none;/,
+    /\.global-mobile-bottom-nav \{[\s\S]*?bottom: calc\(8px \+ env\(safe-area-inset-bottom\)\)[\s\S]*?width: min\(calc\(100% - 16px\), 700px\)[\s\S]*?height: 62px[\s\S]*?border: 1px solid rgba\(248, 250, 252, 0\.16\)[\s\S]*?rgba\(8, 8, 11, 0\.94\)[\s\S]*?0 18px 46px rgba\(0, 0, 0, 0\.46\)[\s\S]*?inset 0 1px 0 rgba\(255, 255, 255, 0\.13\)[\s\S]*?inset 0 0 0 1px rgba\(255, 255, 255, 0\.026\)[\s\S]*?backdrop-filter: none;/,
   );
   assert.match(
     homeSource,
-    /#discoveryTabs \{[\s\S]*?bottom: calc\(8px \+ env\(safe-area-inset-bottom\)\)[\s\S]*?width: min\(calc\(100% - 16px\), 700px\) !important[\s\S]*?height: 72px[\s\S]*?border: 1px solid rgba\(248,250,252,\.16\) !important[\s\S]*?rgba\(8,8,11,\.94\)[\s\S]*?0 18px 46px rgba\(0,0,0,\.46\)[\s\S]*?inset 0 1px 0 rgba\(255,255,255,\.13\)[\s\S]*?inset 0 0 0 1px rgba\(255,255,255,\.026\) !important[\s\S]*?backdrop-filter: none !important;/,
+    /#discoveryTabs \{[\s\S]*?bottom: calc\(8px \+ env\(safe-area-inset-bottom\)\)[\s\S]*?width: min\(calc\(100% - 16px\), 700px\) !important[\s\S]*?height: 62px[\s\S]*?border: 1px solid rgba\(248,250,252,\.16\) !important[\s\S]*?rgba\(8,8,11,\.94\)[\s\S]*?0 18px 46px rgba\(0,0,0,\.46\)[\s\S]*?inset 0 1px 0 rgba\(255,255,255,\.13\)[\s\S]*?inset 0 0 0 1px rgba\(255,255,255,\.026\) !important[\s\S]*?backdrop-filter: none !important;/,
   );
   assert.match(
     navigationSource,
@@ -86,7 +86,7 @@ test("iPhone and Android keep the same compact floating glass dock", () => {
   );
   assert.match(
     navigationSource,
-    /Safari's reported safe area creates a second visual lift[\s\S]*?@supports \(-webkit-touch-callout: none\) \{[\s\S]*?\.global-mobile-bottom-nav \{[\s\S]*?bottom: 14px;[\s\S]*?\.global-mobile-swipe-indicator \{[\s\S]*?bottom: 97px;/,
+    /Safari's reported safe area creates a second visual lift[\s\S]*?@supports \(-webkit-touch-callout: none\) \{[\s\S]*?\.global-mobile-bottom-nav \{[\s\S]*?bottom: 14px;[\s\S]*?\.global-mobile-swipe-indicator \{[\s\S]*?bottom: 87px;/,
   );
   assert.match(
     homeSource,
@@ -123,7 +123,7 @@ test("the mobile discovery dock shows focus on icons without clipped tab divider
 test("mobile destinations use prominent, consistent controls on every app surface", () => {
   assert.match(
     navigationSource,
-    /\.global-mobile-bottom-nav a \{[\s\S]*?height: 65px;[\s\S]*?grid-template-rows: 36px 16px;[\s\S]*?font-size: var\(--dancr-text-navigation\);[\s\S]*?line-height: 16px;/,
+    /\.global-mobile-bottom-nav a \{[\s\S]*?height: 56px;[\s\S]*?grid-template-rows: 36px 16px;[\s\S]*?font-size: var\(--dancr-text-navigation\);[\s\S]*?line-height: 16px;/,
   );
   assert.match(
     navigationSource,
@@ -139,7 +139,7 @@ test("mobile destinations use prominent, consistent controls on every app surfac
   );
   assert.match(
     homeSource,
-    /#discoveryTabs \.tab,[\s\S]*?#discoveryTabs \.home-bottom-tv \{[\s\S]*?height: 65px !important;[\s\S]*?grid-template-rows: 36px 16px !important;[\s\S]*?font-size: var\(--dancr-text-navigation\) !important;/,
+    /#discoveryTabs \.tab,[\s\S]*?#discoveryTabs \.home-bottom-tv \{[\s\S]*?height: 56px !important;[\s\S]*?grid-template-rows: 36px 16px !important;[\s\S]*?font-size: var\(--dancr-text-navigation\) !important;/,
   );
   assert.match(
     homeSource,

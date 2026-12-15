@@ -50,7 +50,7 @@ test("standalone TV cards use the same sound, avatar, and title scale", () => {
   );
 });
 
-test("TV card frame shares profile sizing while bottom navigation stays unchanged", () => {
+test("TV cards share profile sizing and clear the compact dock in the installed app", () => {
   assert.match(
     homeSource,
     /\.home-tv-feed-slide \{[\s\S]*?height: var\(--dancr-scroll-card-height\);/,
@@ -59,5 +59,9 @@ test("TV card frame shares profile sizing while bottom navigation stays unchange
     homeSource,
     /#results\.home-tv-feed > \.home-tv-feed-slide \{[\s\S]*?height: var\(--dancr-scroll-card-height\) !important;/,
   );
-  assert.match(homeSource, /#discoveryTabs \{[\s\S]*?height: 72px;/);
+  assert.match(homeSource, /#discoveryTabs \{[^}]*\bheight: 62px;/);
+  assert.match(
+    homeSource,
+    /--home-tv-installed-bottom: calc\(62px \+ var\(--home-tv-installed-dock-bottom\) \+ 12px\);/,
+  );
 });

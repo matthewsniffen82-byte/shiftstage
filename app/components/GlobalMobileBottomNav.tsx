@@ -421,7 +421,7 @@ export function GlobalMobileBottomNav() {
 
         @media (max-width: 720px) {
           body {
-            padding-bottom: calc(94px + env(safe-area-inset-bottom)) !important;
+            padding-bottom: calc(84px + env(safe-area-inset-bottom)) !important;
           }
 
           .global-mobile-swipe-indicator {
@@ -431,7 +431,7 @@ export function GlobalMobileBottomNav() {
             position: fixed;
             z-index: 1499;
             left: 50%;
-            bottom: calc(91px + env(safe-area-inset-bottom));
+            bottom: calc(81px + env(safe-area-inset-bottom));
             min-height: 34px;
             display: inline-flex;
             align-items: center;
@@ -489,12 +489,12 @@ export function GlobalMobileBottomNav() {
             left: 50%;
             bottom: calc(8px + env(safe-area-inset-bottom));
             width: min(calc(100% - 16px), 700px);
-            height: 72px;
+            height: 62px;
             display: grid;
             grid-template-columns: repeat(3, minmax(0, 1fr));
             align-items: center;
             gap: 0;
-            padding: 3px 4px;
+            padding: 2px 4px;
             overflow: hidden;
             border: 1px solid rgba(248, 250, 252, 0.16);
             border-radius: 25px;
@@ -545,7 +545,7 @@ export function GlobalMobileBottomNav() {
             }
 
             .global-mobile-swipe-indicator {
-              bottom: 97px;
+              bottom: 87px;
             }
           }
 
@@ -599,15 +599,15 @@ export function GlobalMobileBottomNav() {
             --mobile-nav-active-violet-glow: rgba(109, 40, 255, 0.20);
             --mobile-nav-active-violet-depth: rgba(109, 40, 255, 0.12);
             width: 100%;
-            height: 65px;
+            height: 56px;
             min-width: 0;
             display: grid;
             grid-template-rows: 36px 16px;
             align-content: center;
             align-items: center;
             justify-items: center;
-            gap: 2px;
-            padding: 3px 1px 2px;
+            gap: 0;
+            padding: 2px 1px;
             color: var(--mobile-nav-accent-soft);
             font-family: var(--font-ui);
             font-size: var(--dancr-text-navigation);
