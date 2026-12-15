@@ -30,6 +30,11 @@ test("the home wordmark follows the hero headline within the existing header hei
   assert.equal(logo["max-width"], "100%");
   assert.equal(logo.height, "auto");
   assert.equal(logo["pointer-events"], "none");
+  const mobileLogo = values("#brandHome .home-wordmark", mobile);
+  assert.equal(mobileLogo.height, "34px");
+  assert.equal(mobileLogo["object-fit"], "contain");
+  assert.equal(mobileLogo["background-color"], "var(--dancr-color-brand-primary)");
+  assert.equal(mobileLogo["border-radius"], "4px");
   assert.equal(values("#brandHome .home-wordmark", desktop).width, "141px");
 });
 
