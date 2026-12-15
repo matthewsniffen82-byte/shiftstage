@@ -114,7 +114,7 @@ test("directory heading, dynamic total, and segmented filters are compact and ac
   );
 });
 
-test("mobile discovery uses the site inset and shared grid gap without changing profile gutters", () => {
+test("mobile dancer discovery aligns the controls and grid at 12px without changing profile gutters", () => {
   assert.match(aesthetic, /--dancer-discovery-content-gutter: 6px/);
   const mobileGutters = [];
   postcss.parse(aesthetic).walkDecls("--dancer-discovery-content-gutter", declaration => {
@@ -124,6 +124,13 @@ test("mobile discovery uses the site inset and shared grid gap without changing 
   assert.equal(mobileGutters.length, 1);
   assert.equal(mobileGutters[0].value, "var(--dancr-page-inset, 16px)");
   assert.equal(mobileGutters[0].parent.parent.params, "(max-width: 720px)");
+  const insets = [];
+  consistency.walkDecls("--dancr-page-inset", declaration => {
+    insets.push([declaration.parent.selector, declaration.parent.parent.params, declaration.value]);
+  });
+  assert.deepEqual(insets, [
+    ["body.dancer-directory-active:not(.venue-grid-embed) > .app > main.stack", "(max-width: 720px)", "12px"],
+  ]);
   assert.match(aesthetic, /--dancr-media-grid-gap: var\(--dancr-grid-gap, 5px\)/);
   assert.match(
     aesthetic,
@@ -380,7 +387,7 @@ test("live directory cards center the club pin under the dot and align all three
   assert.equal(value(distance, "padding-inline-start"), (parseFloat(value(dot, "width")) + gap) + "px");
 });
 
-test("the dancer discovery grid shares the wider gaps used by other media grids", () => {
+test("only the public home dancer grid uses 3px gaps between portraits", () => {
   const selector = "html body.dancr-button-system #results.home-dancer-grid.home-dancer-three-column";
   const grid = consistency.nodes.find((node) => node.type === "rule" && node.selector.startsWith(selector + ","));
   assert.ok(grid);
@@ -388,7 +395,11 @@ test("the dancer discovery grid shares the wider gaps used by other media grids"
     gap: "var(--dancr-media-grid-gap, 6px)",
   }, "only spacing changes, not the columns or card dimensions");
   assert.match(aesthetic, /--dancr-media-grid-gap: var\(--dancr-grid-gap, 5px\);/);
-  consistency.walkDecls("--dancr-media-grid-gap", () => {
-    assert.fail("discovery must inherit the shared gap instead of overriding it");
+  const overrides = [];
+  consistency.walkDecls("--dancr-media-grid-gap", declaration => {
+    overrides.push([declaration.parent.selector, declaration.value]);
   });
+  assert.deepEqual(overrides, [
+    ["body.dancer-directory-active:not(.venue-grid-embed) #results.home-dancer-grid.home-dancer-three-column", "3px"],
+  ]);
 });

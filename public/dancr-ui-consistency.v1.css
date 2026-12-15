@@ -2434,9 +2434,14 @@ html body.dancr-button-system :is(
   }
 }
 
-/* The public directory shares its outer edges with the city selector. Its
-   full-span filters and three portraits use the entire row, including any remainder. */
+/* Keep the city picker, filters and portraits aligned on the home Dancers tab. */
+@media (max-width: 720px) {
+  body.dancer-directory-active:not(.venue-grid-embed) > .app > main.stack {
+    --dancr-page-inset: 12px;
+  }
+}
 body.dancer-directory-active:not(.venue-grid-embed) #results.home-dancer-grid.home-dancer-three-column {
+  --dancr-media-grid-gap: 3px;
   --dancr-dancer-column-width: minmax(0, 1fr);
 }
 
