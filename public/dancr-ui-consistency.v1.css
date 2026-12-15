@@ -2856,13 +2856,14 @@ html body.dancer-directory-active.dancr-button-system > .app main.stack > sectio
   display: none !important;
 }
 html body.dancr-button-system > .app main.stack > section.stack > .discovery-roster-note {
+  --dancr-text-caption: var(--dancr-text-stat-label, 11px);
   display: none;
   width: 100%;
   min-width: 0;
   margin: 0;
   padding: 0;
   color: #b3b5c2;
-  font-size: 12px;
+  font-size: var(--dancr-text-caption);
   font-weight: 400;
   line-height: 1.5;
   text-align: left;
