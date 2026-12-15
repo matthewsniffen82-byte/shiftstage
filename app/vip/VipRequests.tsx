@@ -30,8 +30,8 @@ function RequestedDancers({ request, showCards, featured, onPrepareDancer, onOpe
     <ul className="vip-request-dancers" aria-labelledby={`vip-requested-${request.id}`}>
       {request.dancers.map((dancer, index) => {
         const { id, stageName } = dancer;
-        const photoUrl = featured && dancer.photoUrl !== undefined ? dancer.photoUrl
-          : `/api/internal/avatar/${id}?width=320&vipVenueId=${request.venue_id}`;
+        if (dancer.photoUrl === null) return <li key={id} className="vip-request-name">{stageName}</li>;
+        const photoUrl = dancer.photoUrl ?? `/api/internal/avatar/${id}?width=320&vipVenueId=${request.venue_id}`;
         const portrait = <>
           <span className="vip-avatar" aria-hidden="true">
             <VipDancerPhoto dancer={{ stage_name: stageName, photoUrl }} width={180} height={320} eager={featured && index < 3} />
@@ -62,7 +62,7 @@ function RequestCard({ request, highlight, onReview, busy = false, venueName, fe
     </div>
     {onReview && request.nickname && <small>Guest: {request.guest_name}</small>}
     <p className="vip-request-time"><time dateTime={request.starts_at}>{featured ? <><span>{new Intl.DateTimeFormat("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric", timeZone: request.timezone }).format(new Date(request.starts_at))}</span><strong>{new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", timeZone: request.timezone }).format(new Date(request.starts_at))}</strong></> : formatVipDate(request.starts_at, request.timezone)}</time><small>{request.timezone.replaceAll("_", " ")}</small></p>
-    {renderDancers ? renderDancers(request) : <RequestedDancers request={request} showCards={!onReview && (featured === true || request.status === "pending")} featured={featured} onPrepareDancer={onPrepareDancer} onOpenDancer={onOpenDancer} />}
+    {renderDancers ? renderDancers(request) : <RequestedDancers request={request} showCards={!onReview} featured={featured} onPrepareDancer={onPrepareDancer} onOpenDancer={onOpenDancer} />}
     {request.notes && <p className="vip-note">{request.notes}</p>}
     {request.response_note && <p className="vip-note"><strong>Club response</strong><br />{request.response_note}</p>}
     {request.status === "pending" && !onReview && <small>Awaiting club review. Dancer availability is subject to confirmation.</small>}

@@ -12,7 +12,7 @@ export default function VipDancerPhoto({ dancer, width, height, eager = false }:
   const initialEager = useRef(eager);
   const [photo, setPhoto] = useState<{ source: string; blobUrl: string } | null>(null);
   const [failed, setFailed] = useState(false);
-  const protectedPhoto = dancer.photoUrl?.startsWith("/api/internal/avatar/") === true;
+  const protectedPhoto = /^\/api\/internal\/(?:avatar|photo)\//.test(dancer.photoUrl ?? "");
   useEffect(() => {
     setPhoto(null); setFailed(false);
     if (!protectedPhoto || !dancer.photoUrl) return;

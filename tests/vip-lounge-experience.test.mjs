@@ -209,5 +209,23 @@ test('next visit exposes public portraits on first render and prioritizes only t
     assert.equal(/fetchPriority="high"/i.test(image), i < 3);
   });
   assert.doesNotMatch(html, />DE<|\/api\/internal\/avatar/);
-  assert.match(html, /aria-label="Open Unavailable profile"/);
+  assert.match(html, /<li class="vip-request-name">Unavailable<\/li>/);
+  assert.doesNotMatch(html, /aria-label="Open Unavailable profile"/);
+});
+
+test('past and upcoming visits keep their own actions alongside the same profile cards', () => {
+  const Cards = compileVip('app/vip/VipRequests.tsx', { '@/src/lib/dancr/vip-types': types, '@/src/lib/dancr/vip-calendar': { vipCalendar },
+    './VipDancerPhoto': compileVip('app/vip/VipDancerPhoto.tsx').default }).default;
+  const dancers = [{ ...visit.dancers[0], photoUrl: '/photos/aria' }, { id: 'former', stageName: 'Former', photoUrl: null }];
+  for (const future of [true, false]) {
+    const starts_at = future ? '2099-01-01T07:00:00Z' : '2020-01-01T07:00:00Z';
+    const html = renderToStaticMarkup(React.createElement(Cards, {
+      requests: [{ ...visit, starts_at, dancers }], venueName: 'Club', onOpenDancer() {}, onRepeat() {},
+    }));
+    assert.match(html, /Open Aria profile.*src="\/photos\/aria".*<strong>Aria<\/strong>/);
+    assert.match(html, /<li class="vip-request-name">Former<\/li>/);
+    assert.doesNotMatch(html, /Open Former profile/);
+    assert.equal(html.includes('Add to calendar'), future);
+    assert.equal(html.includes('Request these dancers again'), !future);
+  }
 });

@@ -37,8 +37,8 @@ const requestFilters: Array<{ id: VipRequestFilter; label: string }> = [
 
 function requestedProfileMember(state: VipState, requestId: string, dancerId: string) {
   const nextVisit = state.summary?.nextVisit;
-  const visit = nextVisit?.id === requestId ? nextVisit : state.requests.find(item => item.id === requestId && item.status === "pending");
-  if (visit?.venue_id === state.selectedVenueId) return visit.dancers.find(member => member.id === dancerId);
+  const visit = nextVisit?.id === requestId ? nextVisit : state.requests.find(item => item.id === requestId);
+  if (visit?.venue_id === state.selectedVenueId) return visit.dancers.find(member => member.id === dancerId && member.photoUrl !== null);
 }
 
 function vipProfileOrigin(sourceCard?: HTMLElement) {
@@ -101,8 +101,8 @@ export default function VipDashboard({ account, onSignOut, signingOut, accountEr
   const hasDraft = draft.selected.length > 0 || !!draft.date || !!draft.time;
   const selectedProfile = profileSelection && profileSelection.accountId === account.id && profileSelection.venueId === venue?.id ? profileSelection : null;
   const profileDancer = data?.dancers.find(dancer => dancer.id === selectedProfile?.id);
-  const profilePreview = profileDancer ?? (selectedProfile?.requestId && data?.summary?.nextVisit?.id === selectedProfile.requestId
-    ? data.summary.nextVisit.dancers.find(member => member.id === selectedProfile.id)?.preview : undefined);
+  const profilePreview = selectedProfile?.requestId && data
+    ? requestedProfileMember(data, selectedProfile.requestId, selectedProfile.id)?.preview : profileDancer;
   const profileQueued = !!selectedProfile && draft.selected.includes(selectedProfile.id);
   const draftSnapshot = useRef({ drafts, editing });
   const selectionNames = useRef(new Map<string, string>());
@@ -334,7 +334,7 @@ export default function VipDashboard({ account, onSignOut, signingOut, accountEr
     if (disabled || !venue || !data || request.venue_id !== venue.id || readSession()?.account?.id !== account.id) return;
     const member = requestedProfileMember(data, request.id, memberId);
     if (!member) return;
-    const previewPhotoIds = data.summary?.nextVisit?.id === request.id ? member.preview?.previewPhotoIds : undefined;
+    const previewPhotoIds = member.preview?.previewPhotoIds;
     setProfileIntent(previous => previous?.id === memberId && previous.venueId === venue.id ? previous
       : { id: memberId, venueId: venue.id, ...(previewPhotoIds && { previewPhotoIds }) });
   }

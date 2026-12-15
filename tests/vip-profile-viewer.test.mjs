@@ -119,6 +119,30 @@ test('pending request cards open from the displayed portrait and stay open throu
   ui.unmount();
 });
 
+test('confirmed visits open only their current club profiles and close a profile when access ends', async () => {
+  const member = { id: dancers[0].id, stageName: 'Aria', photoUrl: '/main.jpg',
+    preview: { city: 'Las Vegas', profileImages: { portraitUrl: '/main.jpg' }, previewPhotoIds: ['photo'] } };
+  let visit = { id: 'confirmed', venue_id: venues[0].id, status: 'confirmed', dancers: [member] };
+  const ui = dashboardHarness({ hash: '#vip-requests', initialVenueId: venues[0].id,
+    request: async () => state(venues[0].id, { dancers: [], requests: [visit] }) });
+  await ui.settle();
+  const open = ui.requests().props.onOpenDancer;
+  open({ ...visit, venue_id: venues[1].id }, member); ui.render();
+  assert.equal(ui.profileViewer().props.profileId, '');
+  open(visit, member); ui.render();
+  const viewer = ui.profileViewer().props;
+  assert.equal(viewer.profileId, member.id);
+  assert.equal(viewer.loadingIdentity.photoUrl, member.photoUrl);
+  assert.deepEqual(viewer.prefetchProfile.previewPhotoIds, ['photo']);
+  assert.equal(viewer.vipRequest, undefined);
+  visit = { ...visit, dancers: [{ id: member.id, stageName: member.stageName, photoUrl: null }] };
+  ui.event('focus'); await ui.settle();
+  assert.equal(ui.profileViewer().props.profileId, '');
+  ui.requests().props.onOpenDancer(visit, member); ui.render();
+  assert.equal(ui.profileViewer().props.profileId, '');
+  ui.unmount();
+});
+
 test('Overview opens the confirmed visit’s dancers even when the requests list and followed roster are empty', async () => {
   const profileImages = { portraitUrl: '/main.jpg', avatar: { url: '/aria.jpg', focalX: 0, focalY: 12, revision: 'current' } };
   const member = { id: dancers[0].id, stageName: 'Aria', preview: { city: 'Miami', working_now: false, profileImages,

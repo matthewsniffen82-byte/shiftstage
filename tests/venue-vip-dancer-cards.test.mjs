@@ -93,7 +93,7 @@ test('venue requests render every dancer as a shared portrait and profile target
   assert.match(venue, /Decline/);
 });
 
-test('pending VIP visits show the saved dancers in order using portraits scoped to the request club', () => {
+test('VIP request filters all show ordered portrait cards and keep visit actions separate', () => {
   const photoUrls = [];
   const GuestRequests = compileVip('app/vip/VipRequests.tsx', {
     '@/src/lib/dancr/vip-types': types,
@@ -101,16 +101,27 @@ test('pending VIP visits show the saved dancers in order using portraits scoped 
   }).default;
   const visit = { id: 'visit', venue_id: 'club', starts_at: '2026-11-11T04:00:00Z', timezone: 'America/Los_Angeles',
     dancers: [{ id: 'coco', stageName: 'Coco' }, { id: 'aria', stageName: 'Demo Aria' }] };
-  const render = status => renderToStaticMarkup(React.createElement(GuestRequests, { requests: [{ ...visit, status }] }));
+  const render = (status, dancers = visit.dancers) => renderToStaticMarkup(React.createElement(GuestRequests, {
+    requests: [{ ...visit, status, dancers }], onOpenDancer() {},
+  }));
   const pending = render('pending');
   assert.equal((pending.match(/<li class="vip-dancer">/g) || []).length, 2);
   assert.match(pending, /<strong>Coco<\/strong>.*<strong>Demo Aria<\/strong>/);
   assert.deepEqual(photoUrls, ['/api/internal/avatar/coco?width=320&vipVenueId=club', '/api/internal/avatar/aria?width=320&vipVenueId=club']);
   assert.doesNotMatch(pending, /Confirm request|data-profile-id/);
   for (const status of ['confirmed', 'declined', 'cancelled']) {
-    assert.match(render(status), /Coco, Demo Aria/);
+    const html = render(status, visit.dancers.map(d => ({ ...d, photoUrl: '/portrait/' + d.id })));
+    assert.equal((html.match(/<li class="vip-dancer">/g) || []).length, 2);
+    assert.match(html, /Open Coco profile.*Open Demo Aria profile/);
+    assert.doesNotMatch(html, /vip-dancer-select|vip-dancer-follow|Confirm request/);
+    assert.deepEqual(photoUrls.slice(-2), ['/portrait/coco', '/portrait/aria']);
   }
-  assert.equal(photoUrls.length, 2);
+  const css = postcss.parse(readFileSync('app/vip/vip-premium.css', 'utf8'));
+  const grid = css.nodes.find(rule => rule.selector === '.vip-request-dancers');
+  assert.equal(grid.nodes.find(n => n.prop === 'grid-template-columns').value, 'repeat(3, minmax(0, 1fr))');
+  const cards = css.nodes.find(rule => rule.selectors?.includes('.vip-request-dancers .vip-dancer'));
+  assert.ok(cards.selectors.includes('.vip-dancers > .vip-dancer'));
+  assert.equal(cards.nodes.find(n => n.prop === 'aspect-ratio').value, '9 / 16');
 });
 
 test('VIP request grids recover nested padding and retain the shared three-column card geometry', () => {

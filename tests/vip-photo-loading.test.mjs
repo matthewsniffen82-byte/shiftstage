@@ -38,7 +38,7 @@ test('VIP photos defer private requests, preserve authorization, and clean up lo
     setTimeout, clearTimeout, URL: { createObjectURL: () => 'blob:authorized', revokeObjectURL: value => revoked.push(value) },
     fetch: async (url, options) => { calls.push({ url, options }); return { ok: true, blob: async () => ({}) }; },
   }).default;
-  const render = (eager = false) => Photo({ dancer: { stage_name: 'Aria', photoUrl: '/api/internal/avatar/dancer' }, width: 56, height: 72, eager });
+  const render = (eager = false, photoUrl = '/api/internal/avatar/dancer') => Photo({ dancer: { stage_name: 'Aria', photoUrl }, width: 56, height: 72, eager });
   const tree = render(); assert.equal(tree.props.ref.current, element); assert.equal(tree.props.style.height, 72);
   assert.equal(tree.props.children, undefined);
   let cleanup = effect(); assert.equal(calls.length, 0);
@@ -53,4 +53,11 @@ test('VIP photos defer private requests, preserve authorization, and clean up lo
   assert.equal(calls.length, 2, 'the featured row starts its private fetch without waiting for an intersection');
   assert.equal(calls[1].options.priority, 'high');
   await new Promise(resolve => setImmediate(resolve)); cleanup();
+  const portrait = '/api/internal/photo/main?width=320&vipVenueId=club&dancerId=dancer';
+  render(false, portrait); cleanup = effect();
+  assert.equal(calls.length, 2);
+  notify([{ isIntersecting: true }]); await new Promise(resolve => setImmediate(resolve));
+  assert.equal(calls[2].url, portrait);
+  assert.equal(calls[2].options.headers.authorization, 'Bearer vip-token');
+  cleanup();
 });

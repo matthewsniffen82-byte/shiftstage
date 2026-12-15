@@ -221,13 +221,21 @@ test('next visit resolves requested portraits together using current club eligib
   assert.ok(result.summary.nextVisit.dancers.slice(2).every(dancer => !dancer.preview));
   assert.ok(!JSON.stringify(result).includes('storage_path'));
   assert.deepEqual(Array.from(result.summary.nextVisit.dancers, d => d.photoUrl), [
-    `/api/internal/avatar/nova?width=320&vipVenueId=${venues[0].id}`, '/photo/aria/photo.jpg?width=320', null, null, null,
+    `/api/internal/photo/nova?width=320&vipVenueId=${venues[0].id}&dancerId=nova`, '/photo/aria/main.jpg?width=320', null, null, null,
   ]);
   assert.equal(db.calls.filter(call => call.rpc === 'vip_eligible_dancers').length, 1);
   assert.equal(batches.length, 1);
   assert.equal(batches[0].venue, venues[0].id);
   assert.ok(!batches[0].ids.includes('former'));
   assert.doesNotMatch(JSON.stringify(result), /untrusted\.test|private\/main|hidden\/main/);
+  db.tables.venue_vip_requests.push({ ...db.tables.venue_vip_requests.at(-1), id: 'later', starts_at: '2099-02-01T00:00:00Z' });
+  const upcoming = await api.getVipState(db.client, guest.id, new URLSearchParams({ view: 'requests', status: 'upcoming' }));
+  assert.equal(upcoming.dancers.length, 0, 'the VIP does not receive a roster with the visit page');
+  assert.equal(upcoming.requests.length, 2);
+  for (const request of upcoming.requests) assert.deepEqual(request.dancers, result.summary.nextVisit.dancers);
+  assert.equal(batches.length, 2, 'one additional batch covers both visits');
+  assert.equal(new Set(batches[1].ids).size, batches[1].ids.length);
+  assert.doesNotMatch(JSON.stringify(upcoming), /untrusted\.test|private\/main|hidden\/main/);
   aria.avatar_source_photo_id = 'previous-main';
   const updated = (await overview()).summary.nextVisit.dancers[1];
   assert.equal(updated.photoUrl, '/photo/aria/main.jpg?width=320');

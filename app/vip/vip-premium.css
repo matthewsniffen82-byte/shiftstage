@@ -175,6 +175,7 @@ body.dancr-button-system #vip-dashboard .vip-dancer-follow[aria-busy=true] { opa
 .vip-request-dancers .vip-dancer { box-sizing: border-box; width: 100%; height: auto; align-self: start; aspect-ratio: 9 / 16; }
 .vip-dashboard-shell .vip-request-dancers button.vip-profile-link { width: 100%; height: 100%; margin: 0; padding: 0; border: 0; text-align: start; }
 .vip-request-dancers .vip-avatar { text-align: center; }
+.vip-request-dancers .vip-request-name { align-self: center; padding: 6px; text-align: center; overflow-wrap: anywhere; color: var(--vip-muted); }
 .vip-dashboard-shell .vip-request .vip-request-time { margin-top: 20px; font-size: 20px; color: var(--dancr-color-text-primary); letter-spacing: -.02em; }
 .vip-dashboard-shell .vip-request-time small { letter-spacing: 0; font-size: 11px; }
 .vip-dashboard-shell .vip-note { border-color: var(--dancr-color-border); margin: 15px 0; }
