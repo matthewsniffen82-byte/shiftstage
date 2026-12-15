@@ -376,7 +376,7 @@ test("Dancers, TV and Clubs share one centered participation note between the he
     rules.set(rule.selector.replace(/\s+/g, " "), Object.fromEntries(rule.nodes.map(d => [d.prop, d.value])));
   });
   const note = rules.get("html body.dancr-button-system > .app main.stack > .discovery-roster-note");
-  assert.equal(note["--dancr-text-caption"], "10px");
+  assert.equal(note["--dancr-text-caption"], "9px");
   assert.equal(note["font-size"], "var(--dancr-text-caption)");
   assert.equal(note["text-align"], "center");
   assert.equal(note.display, "none");

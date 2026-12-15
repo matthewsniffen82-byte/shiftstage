@@ -2856,7 +2856,7 @@ html body.dancer-directory-active.dancr-button-system > .app main.stack > sectio
   display: none !important;
 }
 html body.dancr-button-system > .app main.stack > .discovery-roster-note {
-  --dancr-text-caption: 10px;
+  --dancr-text-caption: 9px;
   display: none;
   width: 100%;
   min-width: 0;
