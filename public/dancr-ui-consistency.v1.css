@@ -2089,10 +2089,16 @@ html body.dancr-button-system > .app > header #brandHome .home-wordmark {
   height: auto;
   pointer-events: none;
 }
-/* The headline starts 2.72% into the artwork. The topbar adds a 6px inset. */
 @media (max-width: 720px) {
-  html body.dancr-button-system > .app > header #brandHome.brand {
-    margin-inline-start: max(0px, calc(2.72% - 6px));
+  /* Whole-pixel portrait columns leave about 1px inside the grid frame. */
+  body > .app {
+    --discovery-edge: calc(var(--profile-frame-inset, 8px) + 1px);
+  }
+  html body.dancr-button-system > .app > header {
+    padding-inline: var(--discovery-edge) !important;
+  }
+  html body.dancr-button-system > .app > header .topbar {
+    padding-inline: 0 !important;
   }
   /* Extend the violet above and below the lettering without stretching the SVG. */
   html body.dancr-button-system > .app > header #brandHome .home-wordmark {
@@ -2100,6 +2106,16 @@ html body.dancr-button-system > .app > header #brandHome .home-wordmark {
     object-fit: contain;
     background-color: var(--dancr-color-brand-primary);
     border-radius: 4px;
+  }
+}
+/* Align the visible strokes of the unboxed Android menu while keeping the
+   full 44px target on screen. The centered icon has 14px of space per side. */
+@media screen and (max-width: 720px) and (forced-colors: none) {
+  html.is-android body.dancr-button-system > .app > header:has(#guestMenuBtn:not([hidden])) {
+    padding-inline-end: 0 !important;
+  }
+  html.is-android body.dancr-button-system > .app > header #guestMenuBtn svg {
+    translate: calc(14px - var(--discovery-edge)) 0;
   }
 }
 @media (min-width: 721px) {
@@ -2119,9 +2135,6 @@ html body.dancr-button-system > .app > header #brandHome .home-wordmark {
     column-gap: 4px;
   }
   html body.dancr-button-system > .app > header #guestMenuBtn {
-    /* Keep the bars aligned with the wordmark while letting Login / Join
-       follow the menu to the right in the same flex row. */
-    margin-inline-end: calc(2.72vw - 21px);
     border: 1px solid rgba(255, 255, 255, 0.14) !important;
     border-radius: 999px !important;
     color: rgba(255, 255, 255, 0.9) !important;
@@ -2643,14 +2656,14 @@ html body.dancr-button-system :is(#results, #customer-dashboard) .home-dancer-gr
     aspect-ratio: 9 / 16;
   }
 
-  /* The spanning Home controls stay at the width of the city selector. */
+  /* Span exactly the three portrait tracks, including their rounded widths. */
   html body.dancr-button-system.dancer-directory-active:not(.venue-grid-embed) > .app main.stack > section.stack
     > #results.home-dancer-grid.home-dancer-three-column {
     padding-bottom: calc(104px + env(safe-area-inset-bottom, 0px)) !important;
     scroll-padding-bottom: calc(104px + env(safe-area-inset-bottom, 0px));
 
     & > :is(.dancer-directory-filters, .dancer-directory-filter-empty, .dancer-directory-pagination) {
-      width: min(100%, calc(100vw - 2 * var(--dancer-discovery-content-gutter))) !important;
+      width: 100% !important;
       justify-self: center;
     }
   }
@@ -3881,7 +3894,7 @@ body.dancr-button-system :is(
     display: block !important;
     position: absolute !important;
     top: 63.3%;
-    left: 2.72%;
+    left: var(--discovery-edge, 2.72%);
     max-width: 60% !important;
     margin: 0 !important;
     color: inherit !important;
@@ -4124,20 +4137,42 @@ body.dancr-button-system :is(
     margin-block: 0 calc(var(--dancr-content-gap) - var(--dancr-heading-gap)) !important;
   }
 
-  /* Align the participation note with the city controls on all three tabs.
-     Inset the TV heading separately to keep the player full width. */
+  /* Line up the mobile discovery controls with the visible portrait edges. */
   @media (max-width: 720px) {
+    body:not(.venue-grid-embed) > .app > main.stack > .hero.reference-hero {
+      margin-inline: 0 !important;
+    }
+    /* The title starts at 2.72% and the G ends at 44.75% beside the original
+       glowing dot. Scale about the G's baseline so the artwork stays intact. */
+    body:not(.venue-grid-embed) .reference-hero > .discovery-hero-message {
+      overflow: clip;
+      & h2 {
+        --title-growth: calc((2.72vw - var(--discovery-edge)) / 0.4203);
+        position: absolute !important;
+        left: calc(-0.4475 * var(--title-growth));
+        top: calc(-0.33125 * var(--title-growth));
+        width: calc(100% + var(--title-growth));
+      }
+    }
+    body:not(.venue-grid-embed) > .app > main.stack > section.stack:has(> .tv-section-head) {
+      --dancr-page-inset: var(--discovery-edge);
+    }
     body:not(.venue-grid-embed) > .app > main.stack:has(> section.stack > .discovery-section-head)
-      > :is(.discovery-roster-note, .home-discovery-controls, .home-live-summary, section.stack:has(> .discovery-section-head:not(.tv-section-head))) {
+      > :is(.discovery-roster-note, .home-discovery-controls, .home-live-summary, section.stack:has(> .discovery-section-head)) {
       box-sizing: border-box !important;
-      width: calc(100% - 2 * var(--dancr-page-inset)) !important;
-      margin-inline: var(--dancr-page-inset) !important;
+      width: calc(100% - 2 * var(--discovery-edge)) !important;
+      margin-inline: var(--discovery-edge) !important;
       padding-inline: 0 !important;
     }
     section.stack:has(> .discovery-section-head) > :is(.discovery-section-head:not(.tv-section-head), #results.venue-card-grid) {
       width: 100% !important;
       margin-inline: 0 !important;
       padding-inline: 0 !important;
+    }
+    /* Keep the original club content width inside the wider section. */
+    section.stack:has(> .discovery-section-head) > #results.home-venue-discovery-feed {
+      width: calc(100vw - 2 * var(--dancr-page-inset)) !important;
+      margin-inline: auto !important;
     }
     /* TV leaves 1px inside each edge of its frame. Give the extra width
        to the padding so the club content keeps its original position. */

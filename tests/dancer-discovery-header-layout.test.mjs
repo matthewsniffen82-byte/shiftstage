@@ -27,6 +27,7 @@ test("the landing banner has one accessible headline and a separate Inter Medium
   assert.equal(heading["font-family"], "var(--font-headline)");
   assert.equal(prompt.display, "block");
   assert.equal(prompt.position, "absolute");
+  assert.equal(prompt.left, "var(--discovery-edge, 2.72%)");
   assert.equal(prompt.font, "var(--dancr-weight-medium) var(--dancr-text-body)/1.35 var(--font-ui)");
 });
 
@@ -45,11 +46,30 @@ test("the banner exposes the original glowing period, dancer and pole in the art
   assert.ok(points.every(([x]) => x < 60), "the artwork on the right stays visible");
 });
 
+test("mobile hero text starts at the grid edge while the end of WORKING stays beside the dot", () => {
+  let title;
+  consistency.walkRules("& h2", rule => {
+    if (rule.parent.selector?.endsWith(".reference-hero > .discovery-hero-message")) title = rule;
+  });
+  assert.equal(title.parent.parent.params, "(max-width: 720px)");
+  const css = Object.fromEntries(title.nodes.map(d => [d.prop, d.value]));
+  assert.equal(css["--title-growth"], "calc((2.72vw - var(--discovery-edge)) / 0.4203)");
+  assert.equal(css.width, "calc(100% + var(--title-growth))");
+  assert.equal(css.left, "calc(-0.4475 * var(--title-growth))");
+  assert.equal(css.top, "calc(-0.33125 * var(--title-growth))");
+  for (const width of [320, 360, 430, 720]) {
+    const growth = (width * 0.0272 - 9) / 0.4203;
+    const x = fraction => (width + growth) * fraction - growth * 0.4475;
+    assert.ok(Math.abs(x(0.0272) - 9) < 0.01);
+    assert.ok(Math.abs(x((19 + 339) / 800) - width * 0.4475) < 0.01);
+  }
+});
+
 test("the home wordmark follows the hero headline within the existing header height", () => {
   const header = "html body.dancr-button-system > .app > header ";
   const values = (suffix, media) => {
     const matches = [];
-    consistency.walkRules(header + suffix, rule => {
+    consistency.walkRules((header + suffix).trim(), rule => {
       if (rule.parent.params === media) matches.push(rule);
     });
     assert.equal(matches.length, 1, suffix);
@@ -60,7 +80,8 @@ test("the home wordmark follows the hero headline within the existing header hei
   assert.equal(values("#brandHome.brand").height, "44px");
   assert.equal(values("#brandHome.brand")["justify-content"], "flex-start");
   assert.equal(values("#brandHome.brand").padding, "0");
-  assert.equal(values("#brandHome.brand", mobile)["margin-inline-start"], "max(0px, calc(2.72% - 6px))");
+  assert.equal(values("", mobile)["padding-inline"], "var(--discovery-edge)");
+  assert.equal(values(".topbar", mobile)["padding-inline"], "0");
   assert.equal(values("#brandHome.brand", desktop)["margin-inline-start"], "max(0px, calc(50% - 303px))");
   const logo = values("#brandHome .home-wordmark");
   assert.equal(logo.width, "108px");
@@ -77,17 +98,17 @@ test("the home wordmark follows the hero headline within the existing header hei
   const menu = values("#guestMenuBtn", mobile);
   assert.equal(menu["inset-inline-start"], undefined);
   assert.equal(values(".utility-menu", mobile)["column-gap"], "4px");
-  const shift = menu["margin-inline-end"].match(/^calc\(([\d.]+)vw - ([\d.]+)px\)$/);
-  assert.ok(shift, "the menu target follows the responsive wordmark");
-  for (const width of [320, 360, 390, 412, 430, 720]) {
-    const padding = 12 + 6; // Header and topbar
-    const logoInset = padding + (width - 2 * padding) * 0.0272 - 6;
-    const targetInset = padding + Number(shift[1]) * width / 100 - Number(shift[2]);
-    // The 22px SVG has 16-unit strokes with round caps in a 24-unit viewBox.
-    const barsInset = targetInset + (44 - (16 + 1.8) * 22 / 24) / 2;
-    assert.ok(Math.abs(barsInset - logoInset) < 1, `balanced header at ${width}px`);
-    assert.ok(targetInset >= 5, `room for the focus outline at ${width}px`);
-  }
+  assert.equal(menu["margin-inline-end"], undefined);
+  const android = {};
+  consistency.walkRules(/^html\.is-android body\.dancr-button-system > \.app > header/, rule => {
+    if (rule.parent.params !== "screen and (max-width: 720px) and (forced-colors: none)") return;
+    rule.walkDecls(d => { android[d.prop] = d.value; });
+  });
+  assert.equal(android["padding-inline-end"], "0");
+  assert.equal(android.translate, "calc(14px - var(--discovery-edge)) 0");
+  // The 22px menu SVG has 16-unit strokes with round caps in a 24-unit viewBox.
+  const innerSpace = (44 - (16 + 1.8) * 22 / 24) / 2;
+  assert.ok(Math.abs(innerSpace - 14) < 0.25);
 });
 
 test("Login / Join uses white text without changing its surface or the signed-in icon", () => {
@@ -203,7 +224,7 @@ test("directory heading, dynamic total, and segmented filters are compact and ac
   );
 });
 
-test("the mobile discovery section and heading keep the page gutter around the wider dancer row", () => {
+test("the mobile discovery section and heading start with a shared page gutter", () => {
   assert.match(aesthetic, /--dancer-discovery-content-gutter: 6px/);
   const mobileGutters = [];
   postcss.parse(aesthetic).walkDecls("--dancer-discovery-content-gutter", declaration => {
@@ -243,8 +264,7 @@ test("Home shares the Club portrait columns on mobile and keeps the status butto
     node.nodes.some(rule => rule.selector?.endsWith("> " + home)));
   const grid = mobile.nodes.find(rule => rule.selector?.endsWith("> " + home));
   const filters = grid.nodes.find(rule => rule.selector?.includes(".dancer-directory-filters"));
-  assert.equal(filters.nodes.find(d => d.prop === "width").value,
-    "min(100%, calc(100vw - 2 * var(--dancer-discovery-content-gutter)))");
+  assert.equal(filters.nodes.find(d => d.prop === "width").value, "100%");
   assert.equal(filters.nodes.find(d => d.prop === "justify-self").value, "center");
 });
 
@@ -388,6 +408,8 @@ test("The mobile TV header aligns with the feed tabs while the player stays full
   assert.equal(heading.nodes.find(d => d.prop === "row-gap").value, "var(--dancr-heading-gap)");
   const tv = rules.find(rule => rule.selector.endsWith("> .tv-section-head"));
   assert.equal(tv.parent.params, "(max-width: 720px)");
+  const tvStack = tv.parent.nodes.find(rule => rule.selector?.endsWith("section.stack:has(> .tv-section-head)"));
+  assert.equal(tvStack.nodes.find(d => d.prop === "--dancr-page-inset").value, "var(--discovery-edge)");
   const directory = tv.parent.nodes.find(rule => rule.selector?.endsWith(", #results.venue-card-grid)"));
   assert.match(directory.selector, /:is\(\.discovery-section-head:not\(\.tv-section-head\),/, "the full-width directory rule must skip TV");
   assert.equal(directory.nodes.find(d => d.prop === "width").value, "100%");
@@ -418,8 +440,10 @@ test("Dancers, TV and Clubs share one centered participation note between the he
   assert.equal(note.display, "none");
   const visible = rules.get("html body.dancr-button-system > .app main.stack:has(> section.stack > .discovery-section-head) > .discovery-roster-note");
   assert.equal(visible.display, "block");
-  const [, inset] = [...rules].find(([selector]) => selector.includes(":is(.discovery-roster-note, .home-discovery-controls,"));
-  assert.equal(inset["margin-inline"], "var(--dancr-page-inset)");
+  const [selector, inset] = [...rules].find(([selector]) => selector.includes(":is(.discovery-roster-note, .home-discovery-controls,"));
+  assert.ok(selector.endsWith("section.stack:has(> .discovery-section-head))"), "include the TV section in the shared width");
+  assert.equal(inset["margin-inline"], "var(--discovery-edge)");
+  assert.equal(inset.width, "calc(100% - 2 * var(--discovery-edge))");
   const spacing = rules.get("main.stack > section.stack > .discovery-section-head");
   assert.equal(spacing["margin-block"], "0 calc(var(--dancr-content-gap) - var(--dancr-heading-gap))");
   const feed = "html body.dancr-button-system > .app main.stack > section.stack:has(> #results:is(.home-venue-discovery-feed, .venue-card-grid, .home-tv-feed):not(.venue-profile-overlay))";
@@ -487,7 +511,7 @@ test("live directory cards center the club pin under the dot and align all three
   assert.equal(value(distance, "padding-inline-start"), (parseFloat(value(dot, "width")) + gap) + "px");
 });
 
-test("mobile controls keep 14px margins while the three portraits use the Club frame and 7px gaps", async () => {
+test("mobile controls follow the visible portrait edges with the Club frame and 7px gaps", async () => {
   const selector = "html body.dancr-button-system #results.home-dancer-grid.home-dancer-three-column";
   const grid = consistency.nodes.find((node) => node.type === "rule" && node.selector.startsWith(selector + ","));
   assert.ok(grid);
@@ -506,6 +530,12 @@ test("mobile controls keep 14px margins while the three portraits use the Club f
     });
   });
   assert.deepEqual(mobile, { inset: "14px", frame: "8px", gap: "7px" });
+  let edge;
+  consistency.walkDecls("--discovery-edge", d => {
+    assert.equal(d.parent.parent.params, "(max-width: 720px)");
+    edge = d.value;
+  });
+  assert.equal(edge, "calc(var(--profile-frame-inset, 8px) + 1px)");
   assert.match(liveShell, /#results\.venue-profile-overlay \{[^}]*max\(var\(--profile-frame-inset, 8px\)/);
   assert.match(consistency.toString(), /round\(down, calc\(\(100% - 2 \* var\(--dancr-media-grid-gap, 7px\)\) \/ 3\), 1px\)/);
   const [frame, inset, gap] = [mobile.frame, mobile.inset, mobile.gap].map(parseFloat);
@@ -513,8 +543,7 @@ test("mobile controls keep 14px margins while the three portraits use the Club f
     const row = viewport - 2 * frame;
     const tile = Math.floor((row - 2 * gap) / 3);
     const occupied = 3 * tile + 2 * gap;
-    const controls = Math.min(occupied, viewport - 2 * inset);
-    assert.equal((viewport - controls) / 2, inset);
+    assert.ok(Math.abs((viewport - occupied) / 2 - (frame + 1)) <= 1, "aligned at " + viewport + "px");
     if (viewport === 360) assert.equal(tile, 110);
     for (const padding of [inset, 21, 42, 64]) {
       const margin = (viewport - 2 * padding - row) / 2;
