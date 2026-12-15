@@ -47,7 +47,18 @@ test("dimmed Android restores the same Working now fill on profiles and TV witho
   assert.deepEqual(pixel.map(channel => channel / 2), face);
 });
 
-test("live portraits use the original status gap and keep the deal centered", () => {
+test("live profiles and TV tighten only the avatar-to-club gap and keep the deal centered", () => {
+  const feed = postcss.parse(read("public/profile-media-card-feed.css"));
+  const gap = "--dancr-profile-status-venue-gap";
+  const live = feed.nodes.find(rule => rule.selectors?.includes(".home-tv-feed-context:has(> .home-tv-feed-live-profile)"));
+  assert.equal(value(feed.nodes.find(rule => rule.selector === ":root"), gap), "6px");
+  assert.equal(value(live, gap), "2px");
+  assert.deepEqual(live.selectors, [
+    ".home-tv-feed-context:has(> .home-tv-feed-live-profile)",
+    ".profile-portrait-copy > .profile-shift-card:has(.profile-modal-avatar, .profile-titlebar-avatar)",
+  ]);
+  const tv = feed.nodes.find(rule => rule.selector?.endsWith("#results.home-tv-feed .home-tv-feed-context"));
+  assert.equal(value(tv, "gap"), "var(--dancr-profile-status-venue-gap) var(--dancr-profile-column-gap)");
   const shift = findRule(/\.profile-portrait-copy > \.profile-shift-card$/);
   assert.equal(value(shift, "gap"), "var(--dancr-profile-status-venue-gap)");
   assert.equal(value(findRule(/\.profile-working-destination$/), "gap"), "var(--dancr-profile-status-venue-gap)");
@@ -191,11 +202,13 @@ test("the dashboard, public and branded Back arrows match the homepage through t
   assert.match(glyphs.toString(), /contrast\(0\) brightness\(2\)/);
 });
 
-test("Dancer appears above the name in light violet on public and VIP profiles and keeps the shadow black on Android", () => {
+test("Dancer appears in light violet on profiles and linked TV cards and keeps the shadow black on Android", () => {
   const shared = postcss.parse(read("public/dancr-ui-consistency.v1.css"));
   const colors = [];
+  const tvLabel = '.home-tv-feed-dancer-copy:has([data-profile-reference]:not([data-profile-reference=""]))::before';
   let label, dimmed;
   shared.walkRules(/:is\(\.modal-identity, \.profile-titlebar-identity\)::before/, rule => {
+    assert.ok(rule.selector.includes(tvLabel), "linked TV cards share the profile label and Android correction");
     rule.walkDecls("color", decl => colors.push(decl.value));
     if (rule.nodes.some(node => node.prop === "content" && node.value === '"Dancer" / ""')) label = rule;
     if (rule.nodes.some(node => node.prop === "filter")) dimmed = rule;

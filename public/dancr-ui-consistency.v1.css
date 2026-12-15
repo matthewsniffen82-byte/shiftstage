@@ -3874,6 +3874,7 @@ body.dancr-button-system :is(
      city selection and accessible name continue to come from the page. */
   .discovery-section-head > #tabTitle::before,
   .ir-guest .ir-roster-section::before,
+  .home-tv-feed-dancer-copy:has([data-profile-reference]:not([data-profile-reference=""]))::before,
   .profile-split-layout[data-profile-layout="portrait-details"] :is(.modal-identity, .profile-titlebar-identity)::before {
     display: block;
     color: var(--dancr-color-section-label);
@@ -3891,6 +3892,7 @@ body.dancr-button-system :is(
     content: "Discover" / "";
     margin-bottom: 5px;
   }
+  .home-tv-feed-dancer-copy:has([data-profile-reference]:not([data-profile-reference=""]))::before,
   .profile-split-layout[data-profile-layout="portrait-details"] :is(.modal-identity, .profile-titlebar-identity)::before {
     content: "Dancer" / "";
     text-shadow: 0 1px 4px #000;
@@ -4256,8 +4258,10 @@ body.dancr-button-system :is(
       border-color: rgb(255 255 255 / 6%) !important;
       & > div + div::before { background: rgb(255 255 255 / 12%) !important; }
     }
-    /* Match the section label in the public and VIP viewers. Club-branded
+    /* Match the section label in the public, TV and VIP viewers. Club-branded
        profiles supply their own accent. Apply the black shadow after the tint. */
+    html:is([data-android-dimmed], .is-samsung-browser)
+      .home-tv-feed-dancer-copy:has([data-profile-reference]:not([data-profile-reference=""]))::before,
     html:is([data-android-dimmed], .is-samsung-browser) body.dancr-button-system:not(.venue-grid-embed, [data-internal-profile-branded])
       .profile-split-layout[data-profile-layout="portrait-details"]:not(:where(.ir-shell *, .venue-embed-profile-page *))
       :is(.modal-identity, .profile-titlebar-identity)::before {

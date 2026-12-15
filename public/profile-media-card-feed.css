@@ -28,6 +28,12 @@
   --profile-media-card-header: calc(72px + env(safe-area-inset-top, 0px));
 }
 
+/* The 48px avatar already leaves room below the centered Working now pill. */
+.home-tv-feed-context:has(> .home-tv-feed-live-profile),
+.profile-portrait-copy > .profile-shift-card:has(.profile-modal-avatar, .profile-titlebar-avatar) {
+  --dancr-profile-status-venue-gap: 2px;
+}
+
 body.dancr-button-system :is(#profilePhotoViewer, #profileTvViewer, .public-profile-shell .profile-media-viewer).profile-media-card-feed {
   background: var(--discovery-backdrop, #1c122b) !important;
 }
