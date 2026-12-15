@@ -502,6 +502,28 @@ test("Tonight restores all three guest panels, active controls and contrasting c
   assert.match(faces.get("var(--android-control)").join(" "), /venue-guest-filters button\[aria-pressed="false"\]::before/);
 });
 
+test("dimmed Club VIP access uses one charcoal face for management and the inactive request filter", () => {
+  const rules = [];
+  sheet.walkRules(rule => {
+    if (rule.parent.params === "dancr-actions" && rule.selector.startsWith("html[data-android-dimmed]")) rules.push(rule);
+  });
+  for (const selector of [
+    '.venue-vip > button[aria-controls="venue-vip-management"]:enabled',
+    '.venue-vip-request-filters > button[aria-pressed="false"]:enabled',
+  ]) {
+    const control = rules.find(rule => rule.selector.includes(selector));
+    assert.ok(control, selector);
+    assert.equal(important(control, "background-image"), "var(--android-button)");
+    assert.equal(important(control, "border"), "1px solid var(--dash-edge)");
+    assert.equal(important(control.nodes.find(node => node.selector === "&::before"), "content"), "none");
+    assert.ok(!control.selector.includes('[aria-pressed="true"]'));
+  }
+  const invite = rules.find(rule => rule.selector.includes("#venue-vip .venue-vip-header .vip-primary:enabled"));
+  assert.ok(invite);
+  assert.equal(important(invite, "background"), "transparent");
+  assert.equal(important(invite, "border"), "0");
+});
+
 test("dimmed Club dashboard keeps the correct section surfaces, icons and selected Results period", () => {
   const rules = [];
   sheet.walkRules(rule => rules.push(rule));

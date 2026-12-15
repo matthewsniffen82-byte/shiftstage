@@ -225,14 +225,9 @@
         .venue-guests-tabs, .venue-analytics-period) > button:not([aria-pressed="true"])::before {
       content: none !important;
     }
-    /* Tonight uses different control faces for admissions and VIP visit filters.
-       Restore the face below the label, keeping counts and focus rings separate. */
+    /* Admissions filters keep their count and focus ring above the control fill. */
     html[data-android-dimmed] .dashboard-shell-venue .venue-guest-filters button[aria-pressed="false"]::before {
       background-image: var(--android-control) !important;
-    }
-    html[data-android-dimmed] .dashboard-shell-venue .venue-vip-request-filters button[aria-pressed="false"]::before {
-      /* The inactive request filter uses #08080c. */
-      background-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADElEQVQImWMQEJAAAABsADn1QV95AAAAAElFTkSuQmCC") !important;
     }
     html[data-android-dimmed] .dashboard-shell-venue .venue-vip-tabs button[aria-selected="false"] {
       background-image: var(--android-button) !important;
@@ -529,7 +524,8 @@
   /* Match the shared action layer so its normal gradient cannot cover
      the compensated face. View all keeps its outlined treatment. */
   @layer dancr-actions {
-    html[data-android-dimmed] #vip-dashboard .vip-mobile-continue .vip-primary:enabled {
+    html[data-android-dimmed] #vip-dashboard .vip-mobile-continue .vip-primary:enabled,
+    html[data-android-dimmed] #venue-vip .venue-vip-header .vip-primary:enabled {
       /* Let the corrected violet face reach the edges of the button. */
       background: transparent !important;
       border: 0 !important;
@@ -553,6 +549,8 @@
     }
     /* Use a single face even where the older venue controls add a gradient. */
     html[data-android-dimmed] .dashboard-shell-venue :is(
+      .venue-vip > button[aria-controls="venue-vip-management"]:enabled,
+      .venue-vip-request-filters > button[aria-pressed="false"]:enabled,
       #table-requests .ir-alert-controls > button:enabled,
       .venue-contract-preview,
       .venue-deal-request-actions > button[aria-expanded="false"][data-action-state="idle"]:enabled,
@@ -565,6 +563,7 @@
       &::before { content: none !important; }
     }
     html[data-android-dimmed] .dashboard-shell-venue :is(
+      .venue-vip-request-filters > button[aria-pressed="false"],
       .venue-campaign-content form button[type="submit"], .venue-campaign-send, .venue-campaign-toggle,
       #table-requests .ir-alert-controls > button, #venue-deal-request-form button[type="submit"]
     ):disabled {
