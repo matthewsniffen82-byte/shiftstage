@@ -14632,9 +14632,7 @@ body.dancr-button-system .tv-like-heart :is(.action-icon-heart, svg) {
 html:is(.is-android, .android-rendering, .is-samsung-browser, .samsung-rendering)
   body.dancr-button-system > .app main.stack :is(
     #homeLiveSummary #homeLiveRadius,
-    .content-head.discovery-section-head > #tabCount,
-    #results.home-dancer-grid .dancer-directory-filter[data-dancer-directory-filter="not_now"]:not(.is-active):not(:disabled)
-      > :is(.dancer-directory-filter-label, .dancer-directory-filter-count)
+    .content-head.discovery-section-head > #tabCount
   ) {
   color: #c0beca !important;
 }
@@ -14692,7 +14690,7 @@ html:is(.is-android, .android-rendering, .is-samsung-browser, .samsung-rendering
     }
     html[data-android-dimmed] body.dancr-button-system :is(
       #tabCount,
-      #results .dancer-directory-filter[aria-selected="false"]:enabled > :is(.dancer-directory-filter-label, .dancer-directory-filter-count)
+      #results .dancer-directory-filter[data-dancer-directory-filter="now"][aria-selected="false"]:enabled > :is(.dancer-directory-filter-label, .dancer-directory-filter-count)
     ) {
       color: rgb(255 255 255 / 76%) !important;
       -webkit-text-fill-color: currentColor !important;
