@@ -2,10 +2,10 @@ export const CLUB_PRIVACY_CHANGED_EVENT = "mydancr:club-privacy-changed";
 
 export type ClubUpdatePreference = {
   id: string; channel: "email" | "text"; destination: string;
-  consentedAt: string; withdrawnAt: string | null;
+  consentedAt: string; withdrawnAt: string | null; canRestart: boolean;
 };
 export type CustomerClubPrivacy = {
-  venue_id: string; venue_name: string;
+  venue_id: string; venue_name: string; following: boolean; active: boolean;
   share: { name: string; email: string; city: string; consentedAt: string } | null;
   subscriptions: ClubUpdatePreference[];
 };
