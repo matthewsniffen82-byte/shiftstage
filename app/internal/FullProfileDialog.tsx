@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState } from "react";
+import { type CSSProperties, useLayoutEffect, useRef, useState } from "react";
 import type { VipProfileSummary } from "@/src/lib/dancr/vip-types";
 import profileActionFeedback from "@/public/profile-action-feedback";
 import { InternalFullProfile, type InternalProfile as Profile, type InternalRequestAction, type PublicProfileActions, type VipProfileRequestAction, type ProfileIntent } from "./InternalFullProfile";
@@ -31,6 +31,9 @@ export function ClubProfileDialog({ prewarm = false, prefetchProfile, publicSlug
   const visible = ready || Boolean(vipVenueId && profileId && vipCardId === profileId);
   const card = loadingIdentity?.id === profileId ? loadingIdentity : null;
   const selected = profile?.id === profileId ? profile : null;
+  const labelAccent = selected?.internalAccent || selected?.labelAccent;
+  const labelStyle = labelAccent && /^#[0-9a-f]{6}$/i.test(labelAccent)
+    ? { "--profile-label-accent": labelAccent } as CSSProperties : undefined;
   const name = selected?.stage_name || card?.stageName || "Dancer";
   const initialPhoto = card?.photoUrl || selected?.initialPhotoUrl;
   const photo = initialPhoto === failedPhoto ? "" : initialPhoto;
@@ -100,8 +103,8 @@ export function ClubProfileDialog({ prewarm = false, prefetchProfile, publicSlug
         </div></header>
         <div className="profile-portrait-info"><div className="profile-portrait-copy">
           <div className="profile-titlebar-person">
-            {working !== true && avatar}
-            <div className="profile-titlebar-identity">
+            {working === undefined && avatar}
+            <div className="profile-titlebar-identity" style={labelStyle}>
               <h1>{name}</h1>
               <span className="profile-titlebar-city">{city || "\u00a0"}</span>
             </div>
@@ -114,7 +117,7 @@ export function ClubProfileDialog({ prewarm = false, prefetchProfile, publicSlug
           <div className="profile-shift-card">
             <div className="profile-working-destination" data-working-now={working}>
               {working === true && <span className="profile-live-state">{avatar}Working now</span>}
-              {working === false && <span className="profile-empty-state">Not working now</span>}
+              {working === false && <span className="profile-empty-state">{avatar}Not working now</span>}
               {venueName && working !== false && <span className="profile-working-copy">
                 <svg aria-hidden="true" className="profile-venue-pin" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                   <path d="M12 21s7-6.1 7-12A7 7 0 1 0 5 9c0 5.9 7 12 7 12Z" /><circle cx="12" cy="9" r="2.4" />

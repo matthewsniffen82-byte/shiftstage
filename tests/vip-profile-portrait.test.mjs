@@ -86,7 +86,20 @@ test('live shifts move the avatar into the pill while keeping the city with the 
     assert.equal(f.modalProfileAvatar.ariaHidden, 'true');
     assert.equal(f.profileModal.querySelector('.profile-tonight-deal'), f.request);
   }
-  f.modalBody.append(new Element('profile-shift-card schedule-empty'));
+  const empty = new Element('profile-shift-card schedule-empty');
+  const status = new Element('profile-empty-state');
+  const alert = new Element('profile-empty-copy profile-working-alert');
+  empty.append(status, alert);
+  f.modalBody.append(empty);
+  f.sync();
+  assert.deepEqual(person.children, [f.identity]);
+  assert.deepEqual(empty.children, [status, alert]);
+  assert.deepEqual(status.children, [f.modalProfileAvatar]);
+  assert.equal(f.modalProfileAvatar.ariaHidden, null);
+  assert.equal(f.profileModal.querySelector('.profile-tonight-deal'), f.request);
+
+  // A profile without a status row still has its original avatar.
+  f.modalBody.append(new Element('profile-shift-card'));
   f.sync();
   assert.equal(person.firstElementChild, f.modalProfileAvatar);
   assert.equal(f.modalProfileAvatar.ariaHidden, null);

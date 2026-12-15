@@ -180,7 +180,9 @@
     // Keep that same node and let the live label announce the status once.
     function syncProfilePortraitAvatar(portraitCopy) {
       const badge = portraitCopy.querySelector(":scope > .schedule-live")?.querySelector(".profile-schedule-primary");
-      const host = badge || portraitCopy.querySelector(".profile-portrait-person");
+      const host = badge
+        || portraitCopy.querySelector(":scope > .schedule-empty")?.querySelector(".profile-empty-state")
+        || portraitCopy.querySelector(".profile-portrait-person");
       if (host && modalProfileAvatar.parentElement !== host) host.prepend(modalProfileAvatar);
       modalProfileAvatar.ariaHidden = badge ? "true" : null;
     }

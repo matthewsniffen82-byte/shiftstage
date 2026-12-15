@@ -136,7 +136,6 @@ export default function PublicDancerProfile({ profile, tvVideos, activeDeals = [
   );
   const profileIdentity = (
     <div className="profile-titlebar-person">
-      {!activeShift && profileAvatar}
       <div className="profile-titlebar-identity">
         <div className="dancer-identity-name">
           <h1>{profile.stageName}</h1>
@@ -179,7 +178,7 @@ export default function PublicDancerProfile({ profile, tvVideos, activeDeals = [
     </div>
   ) : (
     <div className="profile-shift-card profile-schedule-empty is-empty has-working-alert" aria-label="Schedule status">
-      <span className="profile-empty-state">Not working now</span>
+      <span className="profile-empty-state">{profileAvatar}Not working now</span>
       <DancerWorkingAlertHint stageName={profile.stageName} preview={preview} />
     </div>
   );

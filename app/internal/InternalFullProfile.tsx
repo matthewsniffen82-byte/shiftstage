@@ -13,6 +13,7 @@ export type InternalProfile = {
   summaryOnly?: boolean;
   initialPhotoUrl?: string; id: string; slug?: string; stage_name: string; city: string; venueName: string;
   internalAccent?: string | null;
+  labelAccent?: string;
   venueSlug?: string;
   tableRequest?: TableRequestContext;
   rosterStatus?: RosterStatus | null;

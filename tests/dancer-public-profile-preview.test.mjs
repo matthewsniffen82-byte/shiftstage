@@ -47,18 +47,24 @@ test('public page and preview retain the same identity, media and activity compo
   assert.equal(preview.find(n => n.type === 'DancerProfileActions').props.preview, true);
 });
 
-test('off-shift portraits keep the avatar beside the name and activity below the photo', () => {
+test('off-shift portraits keep the avatar beside the status and activity below the photo', () => {
   const nodes = walk(PublicProfile({ profile, tvVideos: [] }));
   const overlay = nodes.find(node => node.props?.className === 'profile-portrait-info');
   assert.ok(overlay);
   const content = walk(overlay);
   assert.equal(content.find(node => node.type === 'h1').props.children, 'Kay');
   assert.equal(content.find(node => node.props?.className === 'profile-titlebar-city').props.children.at(-1), 'Las Vegas');
-  assert.equal(content.find(node => node.props?.className === 'profile-empty-state').props.children, 'Not working now');
+  const status = content.find(node => node.props?.className === 'profile-empty-state');
+  const [avatar, label] = status.props.children;
+  assert.equal(label, 'Not working now');
+  assert.equal(avatar.props['data-dancer-avatar'], '');
+  assert.equal(avatar.props['data-working-now'], undefined);
+  assert.equal(content.filter(node => node.type === 'DancerWorkingAlertHint').length, 1);
+  assert.equal(content.some(node => node.type === 'Deal' || node.props?.className === 'profile-working-copy'), false);
   const copy = walk(content.find(node => node.props?.className === 'profile-portrait-copy'));
   assert.equal(copy.some(node => node.props?.['data-profile-metric']), false);
   const person = copy.find(node => node.props?.className === 'profile-titlebar-person');
-  assert.equal(walk(person).filter(node => node.props?.['data-dancer-avatar'] === '').length, 1);
+  assert.equal(walk(person).includes(avatar), false);
   assert.ok(walk(person).some(node => node.props?.className === 'profile-titlebar-city'));
   assert.equal(copy.filter(node => node.type === 'DancerProfileActions').length, 1);
   assert.equal(copy.filter(node => node.props?.['data-dancer-avatar'] === '').length, 1);

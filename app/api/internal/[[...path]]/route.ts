@@ -144,7 +144,12 @@ export async function GET(request: Request, context: Context) {
         admin.from("mydancr_tv_videos").select("id,caption,duration_seconds,like_count,is_pinned,published_at,storage_path,moderation_details").eq("dancer_id", path[1]).eq("status", "approved").lte("published_at", new Date().toISOString()).or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`).order("published_at", { ascending: false }).limit(12),
         vipVenueId !== null ? 0 : internalRequestsTonight(admin, scope.venueId, path[1], requestShift),
         scope.link ? internalTableRequestStates(admin, scope.venueId, scope.link.id) : null,
-        scope.link ? getVenueGuestColors(admin, scope.venueId) : null,
+        // Staff profiles use the club accent only for the Dancer label.
+        // An unavailable color must not block a staff profile from opening.
+        vipVenueId === null ? getVenueGuestColors(admin, scope.venueId).catch(error => {
+          if (scope.link) throw error;
+          return null;
+        }) : null,
       ]);
       for (const result of [identity, photos, links, clips]) if (result.error) throw result.error;
       const socials = (links.data || []).flatMap(link => {
@@ -158,7 +163,9 @@ export async function GET(request: Request, context: Context) {
       const avatarPath = internalAvatarPath(scopedMainPhotos.get(id), identity.data!);
       return json({ ok: true, profile: {
         id, slug, stage_name, city, ...(vipVenueId !== null ? { is_public } : {}),
-        internalAccent: colors?.internalAccent ?? null, venueSlug: scope.venueSlug, ...internalAvatarMetadata(avatarPath),
+        internalAccent: scope.link ? colors?.internalAccent ?? null : null,
+        ...(!scope.link && colors?.internalAccent ? { labelAccent: colors.internalAccent } : {}),
+        venueSlug: scope.venueSlug, ...internalAvatarMetadata(avatarPath),
         workingUntil: member.working_until, venueName: scope.venueName, requestsTonight,
         requestStatus: tableRequests?.get(id)?.status || null, requestId: tableRequests?.get(id)?.id || null,
         photos: (photos.data || []).filter(photo => permissions.get(id)?.photoIds.has(photo.id)), socialLinks: socials, videos,

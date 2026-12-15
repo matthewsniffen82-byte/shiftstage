@@ -225,7 +225,7 @@ test("profile actions keep customer and safety controls visible while Tonight ow
   assert.match(profileActions, /live-actions profile-actions-compact\$\{hasLiveActions \? " has-live-shift" : hasScheduledActions \? " has-upcoming-shift" : " is-no-live-shift"\}/);
   assert.match(profileActions, /profile-action-going[\s\S]*?profile-action-unavailable/);
   assert.doesNotMatch(profileActions, /<small className="profile-action-requirement">No shift posted<\/small>/);
-  assert.match(profilePage, /className="profile-shift-card profile-schedule-empty is-empty has-working-alert" aria-label="Schedule status"[\s\S]*?className="profile-empty-state">Not working now<[\s\S]*?<DancerWorkingAlertHint stageName=\{profile\.stageName\}/);
+  assert.match(profilePage, /className="profile-shift-card profile-schedule-empty is-empty has-working-alert" aria-label="Schedule status"[\s\S]*?className="profile-empty-state">\{profileAvatar\}Not working now<[\s\S]*?<DancerWorkingAlertHint stageName=\{profile\.stageName\}/);
   assert.doesNotMatch(profilePage, /profile-tonight-travel-actions is-no-schedule/);
   assert.match(profilePage, /\.live-actions\.is-no-live-shift \{ grid-template-columns: repeat\(3, minmax\(0, 1fr\)\); \}/);
 });

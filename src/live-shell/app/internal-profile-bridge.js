@@ -20,15 +20,26 @@
 
     // Restore the saved accent after browser recoloring without changing the
     // shape of the pin, tab underline or Request button in this reusable frame.
-    function setInternalProfilePaint(accent) {
+    function setInternalProfilePaint(accent, labelAccent) {
       const branded = /^#[0-9a-f]{6}$/i.test(accent);
       if (branded) document.body.dataset.internalProfileBranded = "true";
       else delete document.body.dataset.internalProfileBranded;
-      const matrix = document.getElementById("internal-profile-brand-color");
-      if (!matrix) return;
-      const color = branded ? accent : "#6d28ff";
-      const [r, g, b] = [1, 3, 5].map(offset => parseInt(color.slice(offset, offset + 2), 16) / 255);
-      matrix.setAttribute("values", `0 0 0 0 ${r}  0 0 0 0 ${g}  0 0 0 0 ${b}  0 0 0 1 0`);
+      function paint(id, color) {
+        const matrix = document.getElementById(id);
+        if (!matrix) return;
+        const [r, g, b] = [1, 3, 5].map(offset => parseInt(color.slice(offset, offset + 2), 16) / 255);
+        matrix.setAttribute("values", `0 0 0 0 ${r}  0 0 0 0 ${g}  0 0 0 0 ${b}  0 0 0 1 0`);
+      }
+      paint("internal-profile-brand-color", branded ? accent : "#6d28ff");
+      // A staff label must not recolor the actions, metrics or media tabs.
+      if (!branded && typeof labelAccent === "string" && /^#[0-9a-f]{6}$/i.test(labelAccent)) {
+        document.body.dataset.internalProfileLabel = "true";
+        document.body.style.setProperty("--profile-label-accent", labelAccent);
+        paint("internal-profile-label-color", labelAccent);
+      } else {
+        delete document.body.dataset.internalProfileLabel;
+        document.body.style.removeProperty("--profile-label-accent");
+      }
     }
 
     const vipProfileUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -235,6 +246,8 @@
       if (typeof card.workingNow !== "boolean") {
         const shift = document.querySelector("#profileModal .profile-shift-card");
         if (shift) shift.style.visibility = "hidden";
+        // The known photo now lives inside the pending status row.
+        if (photo) modalProfileAvatar.style.visibility = "visible";
       }
       document.documentElement.classList.add("internal-profile-ready");
       window.parent.postMessage({ type: "mydancr:vip-profile-card", profileId, vipVenueId: venueId }, window.location.origin);
@@ -450,7 +463,7 @@
       document.body.style.removeProperty("--venue-guest-on-accent");
       // Only the authorized profile's saved accent can color its tabs and location pin.
       const mediaAccent = typeof source.internalAccent === "string" ? source.internalAccent.trim() : "";
-      setInternalProfilePaint(mediaAccent);
+      setInternalProfilePaint(mediaAccent, !token && !internalVipVenueId ? source.labelAccent : null);
       if (/^#[0-9a-f]{6}$/i.test(mediaAccent)) {
         document.body.style.setProperty("--profile-media-tab-indicator-image", `linear-gradient(${mediaAccent}, ${mediaAccent})`);
         document.body.style.setProperty("--internal-profile-accent", mediaAccent);

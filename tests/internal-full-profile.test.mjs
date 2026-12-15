@@ -127,6 +127,29 @@ for (const focal of [null, [22, 8]]) test(`the profile circle uses ${focal ? 'sa
   assert.equal(f.opens.length, 1);
 });
 
+test('the staff Dancer label uses its own club color and clears it between profiles', async () => {
+  const f = fixture({ staff: true });
+  let matrix;
+  f.context.document.getElementById = id => id === 'internal-profile-label-color' ? {
+    setAttribute(name, value) { if (name === 'values') matrix = value.trim().split(/\s+/).map(Number); },
+  } : null;
+  const open = labelAccent => f.bridge.openInternalProfileMessage(f.event({
+    data: { ...f.event().data, profile: { ...profile, labelAccent } },
+  }));
+  await open('#c99842');
+  assert.equal(f.body.dataset.internalProfileLabel, 'true');
+  assert.equal(f.body.style.values['--profile-label-accent'], '#c99842');
+  assert.equal(Buffer.from([4, 9, 14].map(i => Math.round(matrix[i] * 255))).toString('hex'), 'c99842');
+  assert.equal(f.body.style.values['--internal-profile-accent'], undefined);
+  assert.equal(f.body.dataset.internalProfileBranded, undefined);
+  await open('red;display:none');
+  assert.equal(f.body.dataset.internalProfileLabel, undefined);
+  assert.equal(f.body.style.values['--profile-label-accent'], undefined);
+  await open('#ff8800');
+  f.bridge.closeInternalProfileFrame();
+  assert.equal(f.body.style.values['--profile-label-accent'], undefined);
+});
+
 test('Internal tabs, location pins and Request follow the saved accent, update in place and clear on close', async () => {
   const f = fixture();
   let matrix;
@@ -595,6 +618,19 @@ function vipCardFixture(options = {}) {
   f.context.modalGallery.querySelector = selector => selector === '[data-profile-photo-index="0"]' ? thumb : null;
   return { ...f, data, views, city, image, gallery, thumb, release };
 }
+
+test('a VIP opening photo remains visible while an unknown status is hidden', async () => {
+  const f = vipCardFixture();
+  delete f.data.vipCard.workingNow;
+  f.context.shiftStatus = () => ({});
+  f.context.shiftsMarkup = () => 'Working now';
+  const opening = f.bridge.openPublicProfileMessage(f.event({ data: f.data }));
+  assert.equal(f.context.document.querySelector('#profileModal .profile-shift-card').style.visibility, 'hidden');
+  assert.equal(f.context.modalProfileAvatar.style.visibility, 'visible');
+  f.release();
+  await opening;
+  assert.equal(f.messages.at(-1)[0].type, 'mydancr:internal-profile-shown');
+});
 
 test('VIP opens the homepage modal from the tapped card before the read and hydrates it exactly once', async () => {
   const f = vipCardFixture();

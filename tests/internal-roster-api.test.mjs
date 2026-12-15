@@ -277,7 +277,7 @@ test('media metadata and live roster membership load together before any storage
  assert.ok(f.calls.some(call=>call.name==='signMedia'));
 });
 
-test('guest colors use only the authorized table club and are absent from staff responses',async()=>{
+test('only full staff profiles receive a label accent, scoped to the authorized club',async()=>{
  const f=fixture();
  const guest=await (await f.get(['link',id(3)],'?venueId='+id(88))).json();
  assert.equal(guest.internalAccent,'#c99842'); assert.equal(JSON.stringify(guest).includes('#123456'),false);
@@ -287,9 +287,20 @@ test('guest colors use only the authorized table club and are absent from staff 
  const before=f.calls.filter(c=>c.name==='guestColors').length;
  const staff=await (await f.get([], '', 'staff')).json();
  assert.equal(staff.internalAccent,undefined);
- await f.get(['profile',id(5)],'', 'staff');
  await f.get(['link',id(99)]);
  assert.equal(f.calls.filter(c=>c.name==='guestColors').length,before);
+ const full=await (await f.get(['profile',id(5)],'?venueId='+id(88), 'staff')).json();
+ assert.equal(full.profile.internalAccent,null);
+ assert.equal(full.profile.labelAccent,'#c99842');
+ assert.equal(JSON.stringify(full).includes('#123456'),false);
+ assert.equal(f.calls.filter(c=>c.name==='guestColors').at(-1).venueId,id(2));
+});
+
+test('staff profiles remain available when no label accent can be loaded',async()=>{
+ const f=fixture({beforeRead:async source=>{if(source==='guestColors') throw Error('unavailable');}});
+ const full=await (await f.get(['profile',id(5)],'','staff')).json();
+ assert.equal(full.profile.id,id(5));
+ assert.equal(full.profile.labelAccent,undefined);
 });
 
 for (const status of ['pending','acknowledged','cancelled']) test(`table guests can cancel only their exact ${status} request and retry safely`,async()=>{
@@ -602,6 +613,7 @@ test('VIP profile and media reads require current membership and privacy, and ca
  const f=fixture();const query='?vipVenueId='+id(2);
  const response=await f.get(['profile',id(5)],query,'vip');assert.equal(response.status,200);
  const payload=await response.json();assert.equal(payload.profile.requestsTonight,0);assert.equal(payload.profile.internalAccent,null);
+ assert.equal(payload.profile.labelAccent,undefined);
  assert.doesNotMatch(JSON.stringify(payload),/PRIVATE NAME|PRIVATE EMAIL/);
  assert.equal((await f.get(['photo',id(6)],query,'vip')).status,200);
  assert.equal((await f.get(['photo',id(6)],query+'&dancerId='+id(5),'vip')).status,200);

@@ -128,6 +128,43 @@ html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profil
   &:has(> .profile-tonight-deal):has(.profile-venue-distance:not([hidden])) {
     --profile-rail-bottom: 104px;
   }
+
+  /* Keep off-shift details on the same baseline as the working portrait. */
+  &:has(> .profile-shift-card .profile-empty-state)
+    > :is(.profile-portrait-person, .profile-titlebar-person, .profile-shift-card) {
+    translate: 0 -10px;
+  }
+
+  /* The dashboard viewer runs the same modal as Home in a separate frame.
+     Limit these adjustments to that frame and the other full-profile hosts. */
+  &:is(html.internal-profile-embed *, .ir-full-profile-dialog *, .venue-embed-profile-page *,
+       .dancer-profile-preview-overlay *, :has(> .vip-profile-request)) {
+    /* Match Home's live identity and club baseline even without Free Entry.
+       The request, feedback and action rail keep their own grid positions. */
+    &:has(> .schedule-live, > .profile-working-card.is-now, > .profile-shift-card .profile-live-state)
+      > :is(.profile-portrait-person, .profile-titlebar-person, .profile-shift-card) {
+      translate: 0 -10px;
+    }
+
+    /* Use the available width for long names and staff details when the
+       portrait has no side controls. A table request sits in the lower row. */
+    &:not(:has(.profile-action-icon-control:not([hidden], [data-internal-table-request])))
+      > :is(.profile-portrait-person, .profile-titlebar-person) {
+      padding-inline-end: 0 !important;
+    }
+
+    /* A private preview can have just the identity and photo. */
+    &:not(:has(> .profile-shift-card)) > .profile-titlebar-person:has(> .profile-titlebar-avatar) {
+      row-gap: var(--dancr-profile-copy-gap) !important;
+      & > .profile-titlebar-identity { grid-column: 1 / -1 !important; }
+      & > .profile-titlebar-avatar { grid-row: 2 !important; }
+    }
+
+    &:not(:has(> :is(.profile-tonight-deal, .internal-profile-request):not([hidden], :empty)))
+      > .profile-shift-card {
+      grid-column: 1 / -1 !important;
+    }
+  }
 }
 
 html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profile-shell).profile-split-layout.profile-split-layout.profile-split-layout[data-profile-layout="portrait-details"] :is(.profile-portrait-person, .profile-titlebar-person) {
@@ -194,8 +231,31 @@ html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profil
   text-shadow: 0 1px 3px rgb(0 0 0 / 40%) !important;
   z-index: 2 !important;
 
-  /* The live avatar sits in the status row, leaving the name both columns. */
+  /* With the avatar in the status row, the name spans both columns. */
   &:first-child { grid-column: 1 / -1 !important; }
+
+  /* Use the existing Dancer label once, directly above the name. Keep the
+     opening portrait and the loaded viewer on the same club accent. */
+  &:is(.public-profile-shell *, html.internal-profile-embed *, .profile-portrait-copy:has(> .schedule-empty) *)::before {
+    order: -1;
+    align-self: flex-start;
+    color: var(--profile-label-accent, var(--dancr-color-section-label)) !important;
+  }
+  &:is(.venue-embed-profile-page *) {
+    --profile-label-accent: var(--embed-accent, var(--dancr-color-section-label));
+  }
+  &:is(.ir-guest .ir-full-profile-dialog *) {
+    --profile-label-accent: var(--venue-guest-accent, var(--dancr-color-section-label));
+  }
+}
+
+/* Keep Android's public violet correction off a staff-only club label. */
+@media screen and (forced-colors: none) {
+  html.internal-profile-embed:is(.is-android, .is-samsung-browser, [data-android-dimmed])
+    body[data-internal-profile-label] #profileBackdrop #profileModal .modal-identity::before {
+    text-shadow: none;
+    filter: url("#internal-profile-label") drop-shadow(0 1px 4px #000) !important;
+  }
 }
 
 html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profile-shell).profile-split-layout.profile-split-layout.profile-split-layout[data-profile-layout="portrait-details"] :is(#modalName, .profile-titlebar-identity h1) {
@@ -248,6 +308,30 @@ html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profil
   /* This is unboxed text over the photo, not the original rounded status card. */
   border-radius: 0 !important;
   overflow: visible !important;
+
+  & .profile-empty-state:not([hidden]):has(> :is(.profile-modal-avatar, .profile-titlebar-avatar)) {
+    display: flex !important;
+    align-items: center !important;
+    gap: var(--dancr-profile-icon-gap) !important;
+    margin: 0 !important;
+    white-space: normal !important;
+
+    /* Use the live pin and club columns for the existing bell and alert. */
+    & + .profile-working-alert:not([hidden]):has(> svg) {
+      display: grid !important;
+      grid-template-columns: var(--dancr-profile-avatar-size) minmax(0, 1fr) !important;
+      align-items: center !important;
+      gap: var(--dancr-profile-icon-gap) !important;
+      min-height: var(--dancr-profile-venue-min-height) !important;
+      width: 100% !important;
+      & > svg { justify-self: center !important; }
+      & > span {
+        grid-column: 2;
+        white-space: normal !important;
+        overflow-wrap: anywhere;
+      }
+    }
+  }
 
   /* Center the pin under the avatar and align the club with the pill's left edge. */
   &:has(.profile-modal-avatar, .profile-titlebar-avatar) :is(.profile-venue-destination, .profile-working-copy) {
@@ -642,10 +726,10 @@ html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profil
 }
 html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profile-shell).profile-split-layout.profile-split-layout.profile-split-layout[data-profile-layout="portrait-details"] .profile-portrait-copy :is(.vip-profile-queue-action, .vip-profile-request-action) {
   grid-area: 2 / 2 / 3 / 3 !important;
-  align-self: center;
+  align-self: center !important;
+  justify-self: end !important;
   pointer-events: auto;
-  width: 100% !important;
-  min-width: 0 !important;
+  margin: 0 !important;
   height: auto !important;
   max-height: none !important;
   padding-block: 8px !important;

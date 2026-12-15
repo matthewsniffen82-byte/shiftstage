@@ -81,6 +81,40 @@ test("Free Entry stays in place while the live identity, status and club move up
   assert.ok(tv.endsWith(" :is(.home-tv-feed-dancer, .home-tv-feed-live-profile, .home-tv-feed-venue)"));
 });
 
+test("off-shift profiles align the status and alert with the live avatar and club columns", () => {
+  const status = findRule(/^& \.profile-empty-state/);
+  const alert = status.nodes.find(node => node.selector?.startsWith("& + .profile-working-alert"));
+  const club = findRule(/^&:has\(\.profile-modal-avatar, \.profile-titlebar-avatar\) :is\(\.profile-venue-destination/);
+  assert.equal(status.parent, club.parent);
+  assert.equal(value(status, "align-items"), "center");
+  assert.equal(value(status, "gap"), "var(--dancr-profile-icon-gap)");
+  assert.equal(value(alert, "grid-template-columns"), value(club, "grid-template-columns"));
+  assert.equal(value(alert, "gap"), value(status, "gap"));
+  assert.equal(value(alert.nodes.find(node => node.selector === "& > svg"), "justify-self"), "center");
+  assert.equal(value(alert.nodes.find(node => node.selector === "& > span"), "white-space"), "normal");
+});
+
+test("full-profile variants match the Home baseline without moving controls or requiring a shift", () => {
+  const feed = postcss.parse(read("public/profile-media-card-feed.css"));
+  const home = feed.nodes.find(rule => rule.selector?.includes(".profile-portrait-copy:has(> .profile-shift-card"));
+  const offShift = findRule(/^&:has\(> \.profile-shift-card \.profile-empty-state\)/);
+  const live = findRule(/^&:has\(> \.schedule-live,/);
+  assert.match(live.parent.selector, /internal-profile-embed/);
+  assert.match(live.parent.selector, /venue-embed-profile-page/);
+  for (const rule of [offShift, live]) {
+    assert.equal(value(rule, "translate"), value(home, "translate"));
+    assert.ok(rule.selector.endsWith("> :is(.profile-portrait-person, .profile-titlebar-person, .profile-shift-card)"));
+  }
+  const preview = findRule(/^&:not\(:has\(> \.profile-shift-card\)\)/);
+  assert.equal(value(preview, "row-gap"), "var(--dancr-profile-copy-gap)");
+  assert.equal(value(preview.nodes.find(node => node.selector === "& > .profile-titlebar-avatar"), "grid-row"), "2");
+  const request = findRule(/\.profile-portrait-copy :is\(\.vip-profile-queue-action, \.vip-profile-request-action\)$/);
+  const offer = findRule(/\.profile-portrait-copy > \.profile-tonight-deal$/);
+  for (const property of ["grid-area", "align-self", "justify-self"]) {
+    assert.equal(value(request, property), value(offer, property));
+  }
+});
+
 test("the action buttons clear a centered offer when a club wraps above its distance", () => {
   const shell = findRule(/\[data-profile-layout="portrait-details"\]$/);
   const distance = findRule(/^&:has\(> \.profile-tonight-deal\):has\(\.profile-venue-distance:not\(\[hidden\]\)\)$/);
@@ -213,6 +247,20 @@ test("the dashboard, public and branded Back arrows match the homepage through t
   shared.walkRules(/:is\(#modalClose, \.public-profile-close\),[^]*?\.action-icon,/, rule => { glyphs = rule; });
   assert.match(glyphs.toString(), /html\[data-android-dimmed\]/);
   assert.match(glyphs.toString(), /contrast\(0\) brightness\(2\)/);
+});
+
+test("club labels stay above the name and use the profile accent without changing Home or TV", () => {
+  const label = findRule(/^&:is\(\.public-profile-shell \*, html\.internal-profile-embed \*, .*::before$/);
+  assert.match(label.parent.selector, /:is\(\.modal-identity, \.profile-titlebar-identity\)$/);
+  assert.equal(value(label, "order"), "-1");
+  assert.equal(value(label, "align-self"), "flex-start");
+  assert.equal(value(label, "color"), "var(--profile-label-accent, var(--dancr-color-section-label))");
+  const embed = findRule(/^&:is\(\.venue-embed-profile-page \*\)$/);
+  assert.equal(value(embed, "--profile-label-accent"), "var(--embed-accent, var(--dancr-color-section-label))");
+  const staff = findRule(/\[data-internal-profile-label\] .*\.modal-identity::before$/);
+  assert.equal(value(staff, "filter"), 'url("#internal-profile-label") drop-shadow(0 1px 4px #000)');
+  assert.match(read("src/live-shell/shell.html"), /id="internal-profile-label"[^>]*>\s*<feColorMatrix id="internal-profile-label-color"/);
+  assert.match(read("app/embed/venues/[slug]/route.ts"), /class="profile-live-state"><span id="venue-profile-avatar"/);
 });
 
 test("Dancer appears in light violet on profiles and linked TV cards and keeps the shadow black on Android", () => {
