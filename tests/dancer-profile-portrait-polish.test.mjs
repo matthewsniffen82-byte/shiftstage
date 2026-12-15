@@ -70,7 +70,7 @@ test("profiles and TV share the avatar row gap and keep the deal centered", () =
   assert.equal(value(findRule(/\.profile-portrait-copy > \.profile-tonight-deal$/), "align-self"), "center");
 });
 
-test("Free Entry stays in place while the live identity, status and club move up together", () => {
+test("both TV states lift the same three rows without moving Free Entry", () => {
   const feed = postcss.parse(read("public/profile-media-card-feed.css"));
   const lift = feed.nodes.find(rule => rule.selector?.includes(".profile-portrait-copy:has(> .profile-shift-card"));
   assert.equal(value(lift, "translate"), "0 -10px");
@@ -78,8 +78,8 @@ test("Free Entry stays in place while the live identity, status and club move up
   assert.match(portrait, /:is\(\.schedule-live, \.is-now\)/);
   assert.ok(portrait.includes(":has(> .profile-tonight-deal button:not([hidden]).free-entry-cta)"));
   assert.ok(portrait.endsWith("> :is(.profile-portrait-person, .profile-titlebar-person, .profile-shift-card)"));
-  assert.ok(tv.includes(":has(.home-tv-feed-live-profile):has(.home-tv-feed-deal-action:not([hidden]))"));
-  assert.ok(tv.endsWith(" :is(.home-tv-feed-dancer, .home-tv-feed-live-profile, .home-tv-feed-venue)"));
+  assert.ok(tv.startsWith(".home-tv-feed-copy:has(.home-tv-feed-live-profile, .home-tv-feed-inactive-profile) "));
+  assert.ok(tv.endsWith(" :is(.home-tv-feed-dancer, .home-tv-feed-live-profile, .home-tv-feed-inactive-profile, .home-tv-feed-venue, .home-tv-feed-working-alert)"));
 });
 
 test("off-shift profiles align the status and alert with the live avatar and club columns", () => {
@@ -151,6 +151,7 @@ test("the action buttons clear a centered offer when a club wraps above its dist
   assert.equal(value(distance, "--profile-rail-bottom"), "104px");
   const tv = postcss.parse(read("public/profile-media-card-feed.css"));
   const rail = tv.nodes.find(node => node.selector?.endsWith(".home-tv-feed-slide:has(.home-tv-feed-deal-action)"));
+  assert.ok(rail.selectors.includes("#results.home-tv-feed .home-tv-feed-slide:has(.home-tv-feed-live-profile, .home-tv-feed-inactive-profile)"));
   const tvDistance = rail.nodes.find(node => node.selector?.includes(".home-tv-feed-venue-distance:not([hidden])"));
   assert.match(value(rail, "--dancr-media-actions-bottom"), /\+ 74px\)$/);
   assert.match(value(tvDistance, "--dancr-media-actions-bottom"), /\+ 88px\)$/);

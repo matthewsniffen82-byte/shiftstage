@@ -35,12 +35,12 @@
   --dancr-profile-status-venue-gap: 2px;
 }
 
-/* Lift just the left column. The grid still sizes Free Entry's row from the
- * full club name and distance, keeping the button and action rail in place. */
+/* Keep both TV states on the same baseline, with or without Free Entry.
+ * Move only the left column so the offer stays centered in its own column. */
 .profile-portrait-copy:has(> .profile-shift-card:is(.schedule-live, .is-now)):has(> .profile-tonight-deal button:not([hidden]).free-entry-cta)
   > :is(.profile-portrait-person, .profile-titlebar-person, .profile-shift-card),
-.home-tv-feed-copy:has(.home-tv-feed-live-profile):has(.home-tv-feed-deal-action:not([hidden]))
-  :is(.home-tv-feed-dancer, .home-tv-feed-live-profile, .home-tv-feed-venue) {
+.home-tv-feed-copy:has(.home-tv-feed-live-profile, .home-tv-feed-inactive-profile)
+  :is(.home-tv-feed-dancer, .home-tv-feed-live-profile, .home-tv-feed-inactive-profile, .home-tv-feed-venue, .home-tv-feed-working-alert) {
   translate: 0 -10px;
 }
 
@@ -338,7 +338,8 @@ html body.dancr-button-system #results.home-tv-feed .home-tv-feed-slide:not(:has
   z-index: 3;
 }
 
-/* Lift the five controls together above Free Entry, including in fullscreen. */
+/* Keep the same rail inset for both TV states, including in fullscreen. */
+#results.home-tv-feed .home-tv-feed-slide:has(.home-tv-feed-live-profile, .home-tv-feed-inactive-profile),
 #results.home-tv-feed .home-tv-feed-slide:has(.home-tv-feed-deal-action) {
   --dancr-media-actions-bottom: calc(var(--dancr-media-copy-bottom) + 74px);
   /* Allow a two-line club name and distance below the 48px live row. */
@@ -835,6 +836,7 @@ html body.dancr-button-system #results.home-tv-feed .home-tv-feed-schedule.is-no
 }
 html body.dancr-button-system .profile-media-card-feed .profile-media-club-row,
 html body.dancr-button-system #results.home-tv-feed .home-tv-feed-club-row { display: contents; }
+html body.dancr-button-system #results.home-tv-feed .home-tv-feed-working-alert,
 html body.dancr-button-system .profile-media-card-feed .profile-media-venue,
 html body.dancr-button-system #results.home-tv-feed .home-tv-feed-club-row .home-tv-feed-venue {
   grid-area: 2 / 1 / 3 / 2;
@@ -853,6 +855,9 @@ html body.dancr-button-system #results.home-tv-feed .home-tv-feed-club-row .home
   text-decoration: none;
   overflow-wrap: anywhere;
   text-shadow: 0 2px 12px var(--dancr-color-black-strong);
+}
+html body.dancr-button-system .profile-media-card-feed .profile-media-venue,
+html body.dancr-button-system #results.home-tv-feed .home-tv-feed-club-row .home-tv-feed-venue {
   cursor: pointer;
   pointer-events: auto;
 }
@@ -863,12 +868,14 @@ html body.dancr-button-system #results.home-tv-feed .home-tv-feed-context:has(> 
 html body.dancr-button-system #results.home-tv-feed .home-tv-feed-context:has(> .home-tv-feed-live-profile) {
   & > .home-tv-feed-live-profile,
   & > .home-tv-feed-inactive-profile,
+  & > .home-tv-feed-working-alert,
   & .home-tv-feed-club-row .home-tv-feed-venue {
     display: grid;
     grid-template-columns: var(--dancr-profile-avatar-size) minmax(0, 1fr);
     align-items: center;
     gap: var(--dancr-profile-icon-gap);
   }
+  & > .home-tv-feed-working-alert > .action-icon,
   & .home-tv-feed-venue > svg { justify-self: center; }
   & > .home-tv-feed-inactive-profile,
   & > .home-tv-feed-live-profile {
@@ -881,15 +888,16 @@ html body.dancr-button-system #results.home-tv-feed .home-tv-feed-context:has(> 
     & > .home-tv-feed-schedule.is-now {
       box-shadow: none !important;
     }
-    & > .home-tv-feed-schedule.is-now {
+    & > .home-tv-feed-schedule {
       grid-area: auto;
       min-height: var(--dancr-profile-pill-height) !important;
+    }
+    & > .home-tv-feed-schedule.is-now {
       padding: 0 10px !important;
       border: 2px solid var(--dancr-color-avatar-ring-live) !important;
       &::before { content: none !important; }
     }
     & > .home-tv-feed-schedule.is-inactive {
-      grid-area: auto;
       padding: 0;
       border: 0;
       background: none;
@@ -897,10 +905,8 @@ html body.dancr-button-system #results.home-tv-feed .home-tv-feed-context:has(> 
     }
   }
 }
-/* Match the off-shift portrait's lift above the bottom inset and seek bar. */
 html body.dancr-button-system #results.home-tv-feed .home-tv-feed-copy:has(.home-tv-feed-inactive-profile) {
-  translate: 0 -10px;
-  & .home-tv-feed-context {
+  & .home-tv-feed-inactive-profile {
     max-width: calc(100% - 60px);
     text-shadow: 0 1px 3px rgb(0 0 0 / 40%);
   }
@@ -913,34 +919,31 @@ html body.dancr-button-system #results.home-tv-feed .home-tv-feed-copy:has(.home
     }
   }
   & .home-tv-feed-working-alert {
-    grid-area: 2 / 1 / 3 / 2;
-    display: flex;
-    align-items: center;
-    gap: 2px;
-    color: var(--dancr-color-text-on-photo);
-    font-size: var(--dancr-text-caption);
-    font-weight: var(--dancr-weight-semibold);
-    line-height: 1.3;
     white-space: normal;
-    overflow-wrap: anywhere;
     & > .action-icon {
       display: grid;
       place-items: center;
     }
     & > .action-icon, & svg {
-      flex: none;
-      width: 16px;
-      height: 16px;
+      width: var(--dancr-profile-icon-size);
+      height: var(--dancr-profile-icon-size);
       fill: none;
       stroke: currentColor;
       stroke-width: 1.8;
       stroke-linecap: round;
       stroke-linejoin: round;
     }
+    & > [data-tv-working-alert] {
+      display: grid;
+      justify-items: start;
+      min-width: 0;
+    }
     & a {
       display: inline-flex;
       align-items: center;
-      min-height: 44px;
+      /* Keep the link's full tap target without growing the club row. */
+      min-height: var(--dancr-target);
+      margin-block: calc((var(--dancr-profile-venue-min-height) - var(--dancr-target)) / 2);
       color: inherit;
       text-decoration: underline;
       text-underline-offset: 3px;

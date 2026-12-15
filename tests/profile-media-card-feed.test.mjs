@@ -19,17 +19,27 @@ vm.runInContext([
   functionSource("profileTvViewerScrollTarget"),
 ].join("\n"), context);
 
-test("off-shift TV centers the white bell prompt without moving it above the seek bar", () => {
+test("the shift prompt occupies the club row in scrolling and fullscreen TV cards", () => {
   const styles = postcss.parse(css);
+  const row = styles.nodes.find(rule => rule.selectors?.includes("html body.dancr-button-system #results.home-tv-feed .home-tv-feed-working-alert"));
   const copy = styles.nodes.find(rule => rule.selector?.endsWith(".home-tv-feed-copy:has(.home-tv-feed-inactive-profile)"));
   const alert = copy.nodes.find(rule => rule.selector === "& .home-tv-feed-working-alert");
   const bell = alert.nodes.find(rule => rule.selector === "& > .action-icon");
   const value = (rule, prop) => rule.nodes.find(node => node.prop === prop)?.value;
-  assert.equal(value(copy, "translate"), "0 -10px");
-  assert.equal(value(alert, "color"), "var(--dancr-color-text-on-photo)");
-  assert.equal(value(alert, "align-items"), "center");
+  assert.ok(row.selectors.some(selector => selector.endsWith(".home-tv-feed-club-row .home-tv-feed-venue")));
+  assert.equal(value(row, "grid-area"), "2 / 1 / 3 / 2");
+  assert.equal(value(row, "min-height"), "var(--dancr-profile-venue-min-height)");
+  assert.equal(value(row, "font-size"), "var(--dancr-profile-venue-size)");
+  assert.equal(value(row, "color"), "#fff");
+  assert.equal(value(copy, "translate"), undefined, "the shared lift applies only once");
+  for (const prop of ["display", "gap", "grid-template-columns", "min-height", "font-size"]) {
+    assert.equal(value(alert, prop), undefined, "alert must inherit the club row's " + prop);
+  }
   assert.equal(value(bell, "display"), "grid");
   assert.equal(value(bell, "place-items"), "center");
+  const link = alert.nodes.find(rule => rule.selector === "& a");
+  assert.equal(value(link, "min-height"), "var(--dancr-target)");
+  assert.equal(value(link, "margin-block"), "calc((var(--dancr-profile-venue-min-height) - var(--dancr-target)) / 2)");
 });
 
 test("live TV uses the profile's avatar and pin alignment without adding a second status dot", () => {
@@ -45,18 +55,24 @@ test("live TV uses the profile's avatar and pin alignment without adding a secon
   assert.equal(property(avatar, "height"), "var(--dancr-profile-avatar-size)");
   assert.equal(property(pair, "grid-template-columns"), "var(--dancr-profile-avatar-size) minmax(0, 1fr)");
   assert.equal(property(pair, "gap"), "var(--dancr-profile-icon-gap)");
-  assert.equal(property(nested(liveRow, "& .home-tv-feed-venue > svg"), "justify-self"), "center");
+  assert.equal(property(pair, "display"), "grid");
+  assert.equal(property(pair, "align-items"), "center");
+  assert.ok(pair.selectors.includes("& > .home-tv-feed-working-alert"));
+  const icons = liveRow.nodes.find(rule => rule.selectors?.includes("& .home-tv-feed-venue > svg"));
+  assert.ok(icons.selectors.includes("& > .home-tv-feed-working-alert > .action-icon"));
+  assert.equal(property(icons, "justify-self"), "center");
   const status = liveRow.nodes.find(rule => rule !== pair && rule.selectors?.includes("& > .home-tv-feed-live-profile"));
   assert.ok(status.selectors.includes("& > .home-tv-feed-inactive-profile"));
   assert.ok(pair.selectors.includes("& > .home-tv-feed-inactive-profile"));
+  const schedule = nested(status, "& > .home-tv-feed-schedule");
+  assert.equal(property(schedule, "grid-area"), "auto");
+  assert.equal(property(schedule, "min-height"), "var(--dancr-profile-pill-height)");
   const inactive = nested(status, "& > .home-tv-feed-schedule.is-inactive");
-  assert.equal(property(inactive, "grid-area"), "auto");
   assert.equal(property(inactive, "background"), "none");
   const rings = status.nodes.find(rule => rule.selectors?.includes("& > .home-tv-feed-dancer-photo"));
   assert.ok(rings.selectors.includes("& > .home-tv-feed-schedule.is-now"));
   assert.equal(property(rings, "box-shadow"), "none");
   const pill = nested(status, "& > .home-tv-feed-schedule.is-now");
-  assert.equal(property(pill, "min-height"), "var(--dancr-profile-pill-height)");
   assert.equal(property(pill, "border"), "2px solid var(--dancr-color-avatar-ring-live)");
   assert.equal(property(nested(pill, "&::before"), "content"), "none");
   const deal = styles.nodes.find(rule => rule.selector?.endsWith(".home-tv-feed-club-row .home-tv-feed-deal-action"));
