@@ -106,6 +106,10 @@ export default function AdminMediaWorkbench({ venueId = "", userId, active = tru
       setMessage(savedMessage); onSaved(savedMessage);
       if (!total) { setSelected(null); setOffset(0); }
       else if (!remaining.length) await load(Boolean(pageRef.current?.nextCursor));
+      if (total) window.requestAnimationFrame(() => {
+        const next = document.querySelector<HTMLElement>(".admin-media-review-grid [data-review-key]");
+        if (next?.getClientRects().length) { next.focus({ preventScroll: true }); next.scrollIntoView({ block: "start" }); }
+      });
     } catch (e) {
       if (!controller.signal.aborted) setError(e instanceof Error ? e.message : "Unable to save this review.");
     } finally { if (!controller.signal.aborted) { setBusy(""); setWorkingDecision(""); } if (action.current === controller) action.current = null; }
@@ -144,7 +148,7 @@ export default function AdminMediaWorkbench({ venueId = "", userId, active = tru
     </button>)}</div> : <div className="admin-media-review-grid">{page?.items.map(item => {
       const foreignClaim = Boolean(item.claimed_by && item.claimed_by !== userId);
       const disabled = Boolean(busy || loading || foreignClaim);
-      return <article key={item.queue_key} tabIndex={-1}>
+      return <article key={item.queue_key} data-review-key={item.queue_key} tabIndex={-1}>
         <h3>{mediaLabel(item)}</h3>
         <div className="admin-media-preview">{item.previewUrl ? item.kind === "video"
           ? <StableVideo src={item.previewUrl} poster={item.posterUrl || undefined} controls playsInline preload="metadata" aria-label={`${item.dancer_name} video for review`} />

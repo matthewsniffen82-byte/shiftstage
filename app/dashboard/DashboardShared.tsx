@@ -88,7 +88,7 @@ export function NotificationPanel({
   const [confirmedNotifications, setNotifications] = useState<Array<Record<string, unknown>>>([]);
   const [optimisticNotifications, setOptimisticNotifications] = useState<((items: Array<Record<string, unknown>>) => Array<Record<string, unknown>>) | null>(null);
   const notifications = optimisticNotifications ? optimisticNotifications(confirmedNotifications) : confirmedNotifications;
-  const notificationCount = customerMode ? notifications.filter(item => !item.readAt).length : notifications.length;
+  const notificationCount = customerMode || dancerMode ? notifications.filter(item => !item.readAt).length : notifications.length;
   useEffect(() => { onCountChange?.(notificationCount); }, [notificationCount, onCountChange]);
   const [visibleAlerts, setVisibleAlerts] = useState(customerMode ? 10 : 6);
   const [notificationLoadState, setNotificationLoadState] = useState<"loading" | "ready" | "error">("loading");
@@ -274,22 +274,21 @@ export function NotificationPanel({
     <article className="info-panel notification-panel" id={panelId ?? (customerMode ? "customer-alerts" : dancerMode ? "dancer-notifications" : undefined)} tabIndex={customerMode || dancerMode ? -1 : undefined}>
       <div className="notification-title-row">
         <div>
-          {customerMode && !vipMode ? <span>Updates that matter</span> : null}
           <h2>
             {vipMode ? <NotificationIcon notification={{ icon: "bell" }} /> : null}
             {customerMode ? "Alerts" : "Notifications"}
           </h2>
+          {customerMode && !vipMode && <a className="notification-settings-button" href="#customer-notification-preferences" onClick={event => openDashboardSection(event, "customer-notification-preferences")}>Manage alerts</a>}
           {!customerMode && !dancerMode && (preferencesHref ? <a className="notification-settings-button" href={preferencesHref} onClick={event => openDashboardSection(event, preferencesHref.slice(1))}>Notification preferences</a> : <button type="button" data-push-settings>Notification settings</button>)}
         </div>
-        {dancerMode ? <a className="notification-settings-button" href="#dancer-notification-settings" onClick={event => openDashboardSection(event, "dancer-notification-settings")}>Notification preferences</a> : null}
-        {!dancerMode && (!vipMode || unreadCount > 0) ? <div className="notification-toolbar">
+        {!dancerMode && unreadCount > 0 ? <div className="notification-toolbar">
           <span ref={unreadBadge} className="notification-unread-pill">{unreadCount} unread</span>
           <button className="notification-mark-read-button" type="button" onClick={markAllRead} disabled={!unreadCount}>
             Mark all read
           </button>
         </div> : null}
       </div>
-      {dancerMode ? (
+      {dancerMode && notifications.length > 0 ? (
         <div className="notification-toolbar">
           <span ref={unreadBadge} className="notification-unread-pill">{unreadCount} unread</span>
           <button className="notification-mark-read-button" type="button" onClick={markAllRead} disabled={!unreadCount}>
@@ -365,10 +364,10 @@ export function NotificationPanel({
         {!notifications.length && notificationLoadState === "loading" ? <p role="status">Loading notifications…</p> : null}
         {!notifications.length && notificationLoadState === "ready" ? (
           <div className="customer-empty-state compact">
-            {vipMode ? <p>You’re all caught up.</p> : (
+            {vipMode ? <p>You’re all caught up.</p> : customerMode && (saved?.follows?.length || saved?.venueFollows?.length) ? <p>You’re all caught up. Updates from the dancers and clubs you follow will appear here.</p> : (
               <>
                 <strong>{customerMode ? "No alerts yet" : "No notifications yet"}</strong>
-                <p>{customerMode ? "Follow dancers and clubs to receive schedule and club updates here." : "Account and profile updates will appear here."}</p>
+                <p>{customerMode ? "Follow dancers and clubs to see who’s working and discover new deals." : "Account and profile updates will appear here."}</p>
                 {customerMode ? <Link href={homeDiscoveryHref("dancers")}>Browse dancers</Link> : null}
               </>
             )}
@@ -566,7 +565,7 @@ export function AccountControlsPanel({
     <article className="info-panel account-controls-panel account-form-surface">
       <div className="account-controls-heading">
         <span className="account-security-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 4.5 6v5.2c0 4.5 3.2 7.8 7.5 9.8 4.3-2 7.5-5.3 7.5-9.8V6L12 3Z" /><path d="m8.5 12 2.3 2.3 4.7-4.6" /></svg></span>
-        <h2>{accountHeading}</h2>
+        {accountRole && <h2>{accountHeading}</h2>}
         <p>{accountDescription}</p>
       </div>
       <div className="account-actions">
@@ -577,7 +576,7 @@ export function AccountControlsPanel({
           </span>
           <button className="account-action-button" type="button" onClick={signOut} disabled={isWorking}>Sign out</button>
         </div>
-        {isVenueAccount ? <h3 className="venue-account-controls-heading">Account controls</h3> : null}
+        {isVenueAccount ? <h3 className="venue-account-controls-heading">{ownsVenueWorkspace ? "Club access & closure" : "Account controls"}</h3> : null}
         <div className="account-action-row">
           <span className="account-action-details">
             <span className="account-action-icon is-pause" aria-hidden="true"><svg viewBox="0 0 24 24">{state === "disabled" ? <path d="m9 5 10 7-10 7V5Z" /> : <path d="M8 5v14M16 5v14" />}</svg></span>

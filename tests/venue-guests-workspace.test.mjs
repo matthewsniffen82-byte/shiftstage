@@ -81,7 +81,7 @@ function fixture(component, props, request = async () => ({}), hash = "") {
   render(); flushFrames();
   return { render, nodes, settle, calls, focused, intervals, window, value: () => tree, html: () => renderToStaticMarkup(tree),
     button: label => nodes().find(node => node.type === "button" && (node.props['aria-label'] === label || [node.props.children].flat().some(child => child === label || child?.props?.children === label))),
-    pane: id => nodes().find(node => node.props?.role === "tabpanel" && node.props.id === id),
+    pane: id => nodes().find(node => ["tabpanel", "region"].includes(node.props?.role) && node.props.id === id),
     hash(value) { window.location.hash = value; listeners.get("hashchange")?.(); render(); flushFrames(); },
     refreshOperations() { listeners.get(VENUE_OPERATIONS_CHANGED)(); render(); },
     tick() { [...intervals.values()].forEach(run => run()); },
@@ -248,7 +248,7 @@ test("ride notifications select their guest tab and Club contact links do not se
 test("staff and unresolved roles cannot mount private ride, VIP or contacts panes through hashes", () => {
   for (const role of ["staff", ""]) {
     const ui = fixture("VenueGuestsPanel", { ...guestProps, role }, undefined, "#venue-customers");
-    assert.equal(ui.nodes().filter(node => node.props.role === "tab").length, 1);
+    assert.equal(ui.nodes().filter(node => node.props.role === "tab").length, 0);
     ui.hash("#venue-pickups");
     assert.ok(!ui.nodes().some(node => ["VenueCustomersPanel", "PickupDashboardPanel", "VenueVipPanel"].includes(node.type)));
     assert.equal(ui.pane("venue-guest-list").props.hidden, false); ui.close();
@@ -439,4 +439,17 @@ test("ride updates clear private guest details when access is lost", async () =>
     assert.match(ui.html(), /Access removed/);
     assert.equal(ui.button("Load older requests"), undefined); ui.close();
   }
+});
+
+test("Tonight shortcuts reset stale admission filters only when tapped and distinguish history from open rides", async () => {
+  const list = fixture("VenueGuestListPanel", guestProps, async () => guestPage([]));
+  await list.settle(); list.button("Admitted").props.onClick(); list.render(); await list.settle();
+  list.render({active:false}); list.render({active:true}); await list.settle();
+  assert.match(list.calls.at(-1).url, /status=redeemed/);
+  list.render({shortcut:{id:"venue-guest-list"}}); await list.settle();
+  assert.match(list.calls.at(-1).url, /status=generated/); assert.match(list.calls.at(-1).url, /period=tonight/); list.close();
+  const rides = fixture("PickupDashboardPanel", {...guestProps, shortcut:{id:"venue-pickups",history:true}}, async () => ({phoneRequests:[],hasMorePhoneRequests:false}));
+  await rides.settle(); assert.match(rides.calls.at(-1).url, /rideQueue=all/);
+  rides.render({shortcut:{id:"venue-pickups"}}); await rides.settle();
+  assert.match(rides.calls.at(-1).url, /rideQueue=open/); rides.close();
 });

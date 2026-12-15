@@ -47,7 +47,8 @@ function database({ failure = null, extraRequests = [] } = {}) {
         is(key, value) { result = result.filter(row => row[key] === value); return chain; },
         select(columns, nextOptions = {}) { options = nextOptions; call.steps.push(['select', columns, options]); return chain; },
         eq(key, value) { result = result.filter(row => row[key] === value); call.steps.push(['eq', key, value]); return chain; },
-        gt(key, value) { result = result.filter(row => row[key] > value); call.steps.push(['gt', key, value]); return chain; },
+        lte(key, value) { result = result.filter(row => row[key] <= value); call.steps.push(["lte", key, value]); return chain; },
+      gt(key, value) { result = result.filter(row => row[key] > value); call.steps.push(['gt', key, value]); return chain; },
         order(key, options = {}) { result.sort((a, b) => String(a[key]).localeCompare(String(b[key])) * (options.ascending === false ? -1 : 1)); call.steps.push(['order', key, options]); return chain; },
         range(start, end) { range = [start, end]; return chain; }, limit(value) { limit = value; return chain; },
         maybeSingle() { return Promise.resolve({ data: result[0] || null, error: failure }); },
@@ -471,4 +472,16 @@ test('VIP overview and account hide venue nicknames and offer no nickname editor
   }
   assert.equal(ui.calls.some(call => call.options.method === 'PATCH'), false);
   ui.unmount();
+});
+
+test("Upcoming and past visits partition confirmed history and match the overview count", async () => {
+  const { client } = database();
+  const read = status => service.getVipState(client, guest.id, new URLSearchParams({ view: "requests", status }));
+  const overview = await service.getVipState(client, guest.id, new URLSearchParams({ view: "overview" }));
+  const upcoming = await read("upcoming"), past = await read("past"), confirmed = await read("confirmed");
+  assert.equal(upcoming.requestCount, overview.summary.upcoming);
+  assert.equal(upcoming.requests[0].id, overview.summary.nextVisit.id);
+  assert.equal(upcoming.requests.length, 1); assert.equal(past.requests.length, 1);
+  assert.equal(past.requests[0].id, "2"); assert.equal(confirmed.requests.length, 2);
+  assert.ok(overview.summary.pendingVisit.starts_at);
 });

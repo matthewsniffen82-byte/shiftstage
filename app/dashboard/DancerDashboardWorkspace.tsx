@@ -21,9 +21,9 @@ export function dancerDashboardDestination(hash: string): Destination {
   return "overview";
 }
 
-export default function DancerDashboardWorkspace({ overview, profile, results, account, busy = false, requestCount = 0, profileCount = 0, onResultsOpen, onDestinationChange }: {
+export default function DancerDashboardWorkspace({ overview, profile, results, account, busy = false, unreadCount = 0, requestCount = 0, profileCount = 0, onResultsOpen, onDestinationChange }: {
   overview: ReactNode; profile: ReactNode | ((active: boolean) => ReactNode); results: ReactNode; account: ReactNode;
-  requestCount?: number; profileCount?: number;
+  unreadCount?: number; requestCount?: number; profileCount?: number;
   busy?: boolean; onResultsOpen?: () => void; onDestinationChange?: (id: Destination) => void;
 }) {
   const [active, setActive] = useState<Destination>("overview");
@@ -81,10 +81,16 @@ export default function DancerDashboardWorkspace({ overview, profile, results, a
     <nav ref={navigation} className="dancer-dashboard-nav" aria-label="Dancer dashboard" aria-describedby={busy ? "dancer-navigation-busy" : undefined}>
       {destinations.map(item => <button key={item.id} type="button" aria-current={active === item.id ? "page" : undefined} aria-controls={`dancer-destination-${item.id}`} disabled={busy} onClick={() => {
         if (busyRef.current) return;
+        if (item.id === "account" && unreadCount > 0) {
+          if (window.location.hash === "#dancer-notifications") document.getElementById("dancer-notifications")?.scrollIntoView({ block: "start" });
+          else window.location.hash = "dancer-notifications";
+          return;
+        }
         switchDashboardTab(navigation.current, active, item.id, `dancer-destination-${item.id}`);
         select(item.id);
         window.history.replaceState(null, "", `#dancer-${item.id}`);
       }}><DancerDashboardIcon section={item.icon} /><span>{item.label}</span>
+        {item.id === "account" && unreadCount > 0 && <span className="dashboard-nav-count" aria-label={unreadCount + " unread notifications"}>{dashboardBadge(unreadCount)}</span>}
         {item.id === "overview" && requestCount > 0 && <span className="dashboard-nav-count" aria-label={`${requestCount} pending requests`}>{dashboardBadge(requestCount)}</span>}
         {item.id === "profile" && profileCount > 0 && <span className="dashboard-nav-count" aria-label={`${profileCount} profile tasks`}>{dashboardBadge(profileCount)}</span>}
       </button>)}
@@ -92,7 +98,7 @@ export default function DancerDashboardWorkspace({ overview, profile, results, a
     {busy ? <p id="dancer-navigation-busy" role="status">Finish the current action before switching dashboard sections.</p> : null}
     <div className="dancer-dashboard-destinations">
       {destinations.map(item => <section key={item.id} id={`dancer-destination-${item.id}`} hidden={active !== item.id} aria-label={item.label} tabIndex={-1}>
-        <DashboardHelpArea context={`dancer-${item.id}`} active={active === item.id}>{visited.includes(item.id) ? content[item.id] : null}</DashboardHelpArea>
+        <DashboardHelpArea context={`dancer-${item.id}`} active={active === item.id}>{(item.id === "account" || visited.includes(item.id)) ? content[item.id] : null}</DashboardHelpArea>
       </section>)}
     </div>
   </div>;

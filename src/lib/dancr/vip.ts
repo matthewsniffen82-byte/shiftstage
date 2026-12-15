@@ -70,7 +70,7 @@ export async function resolveVipInvitation(client: SupabaseClient, token: unknow
 export async function getVipState(client: SupabaseClient, userId: string, search: URLSearchParams): Promise<VipState> {
   const view = search.get("view");
   const filter = search.get("status") || "all";
-  if ((view && !["overview", "dancers", "plan", "requests", "account"].includes(view)) || !["all", "pending", "confirmed", "declined", "cancelled"].includes(filter)) {
+  if ((view && !["overview", "dancers", "plan", "requests", "account"].includes(view)) || !["all", "pending", "confirmed", "upcoming", "past", "declined", "cancelled"].includes(filter)) {
     throw new PublicApiError("INVALID_REQUEST", "Choose a valid dashboard section or request status.", 400);
   }
   const { data: memberships, error } = await client.from("venue_vip_members")
@@ -100,7 +100,7 @@ export async function getVipState(client: SupabaseClient, userId: string, search
   if (view === "overview") {
     const now = new Date().toISOString();
     const [pending, upcoming, nextVisit, follows] = await Promise.all([
-      client.from("venue_vip_requests").select("id", { count: "exact", head: true }).eq("user_id", userId).eq("venue_id", selected.id).eq("status", "pending"),
+      client.from("venue_vip_requests").select("starts_at,timezone", { count: "exact" }).eq("user_id", userId).eq("venue_id", selected.id).eq("status", "pending").order("starts_at").limit(1),
       client.from("venue_vip_requests").select("id", { count: "exact", head: true }).eq("user_id", userId).eq("venue_id", selected.id).eq("status", "confirmed").gt("starts_at", now),
       client.from("venue_vip_requests").select(requestColumns).eq("user_id", userId).eq("venue_id", selected.id).eq("status", "confirmed").gt("starts_at", now)
         .order("starts_at").order("id").limit(1),
@@ -110,7 +110,7 @@ export async function getVipState(client: SupabaseClient, userId: string, search
     const visit: VipRequest | null = nextVisit.data?.[0] || null;
     const requested = visit?.dancers || [];
     const { dancers, portraits } = await vipOverviewDancers(client, selected.id, follows, requested);
-    return { ...base, dancers, summary: { pending: pending.count || 0, upcoming: upcoming.count || 0,
+    return { ...base, dancers, summary: { pending: pending.count || 0, pendingVisit: pending.data?.[0] || null, upcoming: upcoming.count || 0,
       nextVisit: visit && { ...visit, dancers: requested.map(({ id, stageName }) => ({ id, stageName, photoUrl: null, ...portraits.get(id) })) } } };
   }
   if (view === "plan") {
@@ -120,11 +120,16 @@ export async function getVipState(client: SupabaseClient, userId: string, search
   }
   const page = vipPage(search);
   let requestQuery = client.from("venue_vip_requests").select(requestColumns, { count: "exact" }).eq("user_id", userId).eq("venue_id", selected.id);
-  if (filter !== "all") requestQuery = requestQuery.eq("status", filter);
+  const upcoming = filter === "upcoming";
+  const byVisit = upcoming || filter === "past";
+  if (byVisit) {
+    const now = new Date().toISOString();
+    requestQuery = requestQuery.eq("status", "confirmed");
+    requestQuery = upcoming ? requestQuery.gt("starts_at", now) : requestQuery.lte("starts_at", now);
+  } else if (filter !== "all") requestQuery = requestQuery.eq("status", filter);
   const [roster, requests] = await Promise.all([
     view === "requests" ? Promise.resolve({ data: [], error: null }) : client.rpc("vip_eligible_dancers", { p_venue: selected.id }),
-    requestQuery
-      .order("created_at", { ascending: false }).order("id", { ascending: false }).range(page * 50, page * 50 + 50),
+    requestQuery.order(byVisit ? "starts_at" : "created_at", { ascending: upcoming }).order("id", { ascending: upcoming }).range(page * 50, page * 50 + 50),
   ]);
   if (roster.error) throw roster.error; if (requests.error) throw requests.error;
   return { ...base, dancers: (roster.data || []).filter((dancer: VipDancer) => dancer.working_now === true).map((dancer: VipDancer) => ({ ...dancer, canRequest: true })), requests: requests.data?.slice(0, 50) || [], hasMore: (requests.data?.length || 0) > 50, requestCount: requests.count || 0 };

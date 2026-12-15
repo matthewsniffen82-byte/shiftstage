@@ -557,12 +557,13 @@ test('compact sticky controls keep date details outside the pinned box and colla
 });
 
 const pendingSummary = {table:2,vip:1,tableSince:'2026-11-11T07:00:00Z',vipSince:'1970-01-01T00:00:00Z',until:'2026-11-11T13:00:00Z'};
-test('Overview shows an amber request box and opens each pending list across clubs',async()=>{
+test('Overview separates read-only requests, labels their windows and opens pending lists across clubs',async()=>{
   const ui=fixture(null,{},'DancerRequestAttention');
   assert.equal(ui.calls[0].url,'/api/dancer/requests?summary=pending');
   assert.equal(ui.calls[0].options.expectedRole,'dancer');
   ui.calls[0].resolve({summary:pendingSummary});await ui.settle();
-  assert.match(ui.html(),/Needs attention/);
+  assert.match(ui.html(),/Requests to view/); assert.doesNotMatch(ui.html(), /Needs attention/);
+  assert.match(ui.html(), /Last 6 hours/); assert.match(ui.html(), /All time/);
   const box=ui.nodes().find(node=>node.props?.className==='dancer-request-attention');
   const buttons=ui.nodes(box).filter(node=>node.type==='button');
   assert.equal(buttons.length,2);
@@ -593,8 +594,8 @@ test('the alert appears on arrival, drops resolved rows, and recovers after a fa
 test('Results keeps the four primary metrics visible and secondary reports in native closed disclosures',()=>{
   const ui=fixture();
   const details=ui.nodes().filter(node=>node.type==='details'&&node.props.className?.includes('dancer-results-disclosure'));
-  assert.equal(details.length,3);
-  assert.deepEqual(details.map(node=>node.props['aria-labelledby']),['dancer-check-in-activity-heading','dancer-shift-results-heading','dancer-audience-heading']);
+  assert.equal(details.length,4);
+  assert.deepEqual(details.map(node=>node.props['aria-labelledby']),['dancer-request-details-heading','dancer-check-in-activity-heading','dancer-shift-results-heading','dancer-audience-heading']);
   for(const detail of details) {
     assert.equal(detail.props.open,undefined);
     assert.equal(detail.props.children[0].type,'summary');
@@ -605,13 +606,14 @@ test('Results keeps the four primary metrics visible and secondary reports in na
   assert.ok(details.every(detail=>!ui.nodes(detail).includes(headline)));ui.close();
 });
 
-test('Dancer requests and profile tasks share one heading with requests first and independent counts',async()=>{
+test('Dancer tasks come before a separate requests heading with independent counts',async()=>{
   const counts=[];
   const ui=fixture(null,{mediaActions:'Replace your photo',onCount:n=>counts.push(n)},'DancerRequestAttention');
   ui.calls[0].resolve({summary:pendingSummary});await ui.settle();
   const html=ui.html();
   assert.equal((html.match(/Needs attention/g)||[]).length,1);
-  assert.ok(html.indexOf('pending VIP request')<html.indexOf('Replace your photo'));
+  assert.ok(html.indexOf('pending VIP request')>html.indexOf('Replace your photo'));
+  assert.equal((html.match(/Requests to view/g)||[]).length,1);
   assert.deepEqual(counts,[3]);
   ui.tick();ui.calls.at(-1).resolve({summary:{...pendingSummary,table:0,vip:0}});await ui.settle();
   assert.deepEqual(counts,[3,0]);

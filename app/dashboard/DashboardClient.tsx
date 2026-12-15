@@ -73,6 +73,7 @@ export default function DashboardClient({
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [venueRefreshStatus, setVenueRefreshStatus] = useState("");
   const [customerAlertCount, setCustomerAlertCount] = useState(0);
+  const [dancerUnread, setDancerUnread] = useState(0);
   const [dancerWorkingNow, setDancerWorkingNow] = useState(false);
   const venueRefreshAbortRef = useRef<AbortController | null>(null);
   const venueRefreshRequestRef = useRef(0);
@@ -515,11 +516,11 @@ export default function DashboardClient({
     role === "customer" ? "Guest" : role === "venue" ? "Club" : "Dancer";
   const dancerAccountPaused = role === "dancer" && state.account?.accountState === "disabled";
   const venueAccountPaused = role === "venue" && state.account?.accountState === "disabled";
-  const dashboardHeading = role === "customer" ? "My Night" : isLoading
+  const dashboardHeading = role === "customer" ? accountDisplayName || "Guest dashboard" : isLoading
     ? resolvedDisplayName || title
     : role === "dancer" && (state.error || dancerAccountPaused) ? profileDisplayName || title : displayName;
   const dashboardDescription = state.error || state.accountError || "";
-  const dashboardSubtitle = role === "customer" ? accountDisplayName : role === "venue" ? String(state.profile?.city || "").trim() : "";
+  const dashboardSubtitle = role === "venue" ? String(state.profile?.city || "").trim() : "";
   const dancerProfileStatus = role === "dancer"
     ? effectiveDancerProfileStatus(state.profile, state.account?.accountState)
     : "";
@@ -535,7 +536,7 @@ export default function DashboardClient({
     <div className="venue-dashboard-inner-grid venue-dashboard-account-grid">
       <CustomerAccountPanel account={state.account || {}} accountRole="dancer" onAccountChange={updateAccountDetails} />
       {!dancerOnboarding ? <>
-        <NotificationPanel dancerMode refreshKey={loadAttempt.revision} />
+        <NotificationPanel dancerMode onCountChange={setDancerUnread} refreshKey={loadAttempt.revision} />
         <details className="dancer-account-disclosure" id="dancer-notification-settings" tabIndex={-1}>
           <summary>Notification preferences</summary>
           <DancerNotificationSettings showPhoneDelivery={false} />
@@ -609,7 +610,7 @@ export default function DashboardClient({
             <span className="dashboard-identity-label">{dashboardEyebrow}</span>
             <div className="dashboard-identity-title-row">
               <h1>{dashboardHeading}</h1>
-              {dancerProfileIsLive ? <span className="dashboard-identity-status is-live"><i aria-hidden="true" />Public profile</span> : null}
+              {dancerProfileIsLive ? <span className="dashboard-identity-status"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>Public profile</span> : null}
               {!dancerProfileIsLive && !dancerAccountPaused && !isLoading && !state.error && dancerProfileStatus === "approved" && (
                 <span className="dashboard-identity-status">{state.profile?.is_incognito ? "Incognito" : "Club roster only"}</span>
               )}
@@ -656,17 +657,18 @@ export default function DashboardClient({
                 initialSection={initialSection}
                 alertCount={customerAlertCount}
                 alertsContent={<div id="customer-alerts" tabIndex={-1}>
+                  {isLoading ? <p role="status">Loading your alerts…</p> : <NotificationPanel saved={state.saved} customerMode panelId="customer-alerts-panel" onCountChange={setCustomerAlertCount} refreshKey={loadAttempt.revision} />}
                   <details className="customer-manage-alerts" id="customer-notification-preferences" tabIndex={-1}>
                     <summary>Notification preferences <span>Alerts & delivery</span></summary>
                     {state.profile ? <CustomerPreferencesPanel profile={state.profile} onProfileChange={updateProfile} /> : <p role="status">{state.profile === null ? "Notification preferences are unavailable right now." : "Loading your notification preferences…"}</p>}
                   </details>
-                  {isLoading ? <p role="status">Loading your alerts…</p> : <NotificationPanel saved={state.saved} customerMode panelId="customer-alerts-panel" onCountChange={setCustomerAlertCount} refreshKey={loadAttempt.revision} />}
+
                 </div>}
                 accountContent={<div id="customer-account" tabIndex={-1}>
                   <div className="customer-view-heading"><h2>Account</h2><p>Your account and activity stay private.</p></div>
                   {isLoading ? <p role="status">Loading your account…</p> : <div className="customer-account-stack">
                     <CustomerAccountPanel account={state.account || {}} onAccountChange={updateAccountDetails} />
-                    <a className="dashboard-settings-link" href="#customer-notification-preferences">Notification preferences <span aria-hidden="true">→</span></a>
+
                     {state.profile ? <CustomerEmailPreferencesPanel key={String(state.account?.id || "")} profile={state.profile} onProfileChange={updateProfile} /> : <p role="status">{state.profile === null ? "Email preferences are unavailable right now." : "Loading your email preferences…"}</p>}
                     <CustomerClubPrivacyPanel key={String(state.account?.id || "")} accountId={String(state.account?.id || "")} />
                     <div id="customer-support-section">
@@ -685,7 +687,7 @@ export default function DashboardClient({
                   <p>Your dancer tools are unavailable while your account is paused. Manage your account below or use Help &amp; Messages above.</p>
                 </InfoPanel>
                 {dancerAccountContent}
-              </>) : <DancerPanel
+              </>) : <DancerPanel unreadCount={dancerUnread}
                 agreement={state.agreement}
                 accountContent={dancerAccountContent}
                 accountState={state.account?.accountState}

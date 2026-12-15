@@ -69,7 +69,7 @@ export default function CustomerClubPrivacyPanel({ accountId }: { accountId: str
         {!email ? <p className="customer-privacy-note">Confirm your account email to see matching club email permissions.</p> : null}
         {clubs.map(club => <section className="customer-privacy-club" key={club.venue_id} aria-labelledby={`privacy-${club.venue_id}`}>
           <h3 id={`privacy-${club.venue_id}`}>{club.venue_name}</h3>
-          <div className="customer-privacy-choice"><div><strong>Shared contact details</strong>
+          <div className="customer-privacy-choice"><div><strong>Shared contact details · {club.share ? "On" : "Off"}</strong>
             {club.share ? <><p>{club.share.name} · {club.share.email}{club.share.city ? ` · ${club.share.city}` : ""}</p><small>Shared {dateLabel(club.share.consentedAt)}</small></> : <p>Contact sharing is off.</p>}</div>
             {club.share ? <button type="button" disabled={busy} onClick={() => void change({ action: "stop_sharing", venueId: club.venue_id })}>Stop sharing</button> : null}
           </div>

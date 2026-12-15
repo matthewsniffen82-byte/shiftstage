@@ -64,7 +64,7 @@ export default function AdminStaffSecurity({ accountId, children }: { accountId:
   function verify(event: FormEvent) { event.preventDefault(); void act({ action: "verify", factorId: enrollment?.id || factorId, code }); }
   if (children && security?.mfaVerified) return <>{children}</>;
   const verified = security?.factors.filter(f => f.verified) || [];
-  return <section className={styles.root} aria-label="Staff security">
+  return <section className={styles.root} id="admin-staff-security" tabIndex={-1} aria-label="Staff security">
     <h2>Staff security</h2>
     <p>Use your own authenticator to access safety and privacy records.</p>
     {error && <p role="alert">{error}</p>}

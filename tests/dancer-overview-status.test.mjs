@@ -21,14 +21,14 @@ const row=(overrides={})=>({id:'review',photoId:'photo',kind:'photo',venueId:'a'
 test('Overview covers rejected and processing videos and routes them to the video editor',()=>{
   const result=html({videos:[{id:'a',status:'denied'},{id:'b',status:'moderating'},{id:'c',status:'submitted'},{id:'d',status:'approved'},{id:'feed',status:'rejected',distributionScope:'feed_only'}]});
   assert.match(result,/1 video needs replacement/);assert.match(result,/2 videos are being checked/);
-  assert.equal((result.match(/href="#dancer-profile-video-library"/g)||[]).length,2);
+  assert.equal((result.match(/href="#dancer-profile-video-library--[ab]"/g)||[]).length,2);
   assert.match(result,/Needs attention/);assert.doesNotMatch(result,/4 videos/);
 });
 
 test('photo and standalone avatar notices link to the relevant editor',()=>{
   const result=html({photos:[{id:'bad',status:'rejected'},{id:'new',status:'pending'}],avatarRejected:true});
   assert.match(result,/1 photo needs replacement/);assert.match(result,/1 photo is being checked/);
-  assert.match(result,/href="#dancer-main-photo"/);assert.match(result,/href="#dancer-profile-media-library"/);
+  assert.match(result,/href="#dancer-main-photo"/);assert.match(result,/href="#dancer-profile-media-library--bad"/);
   assert.equal(render({}),null);
 });
 

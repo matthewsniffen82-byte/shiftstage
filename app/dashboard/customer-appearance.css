@@ -182,3 +182,8 @@
     .customer-saved-filters button { padding-inline: 8px !important; }
   }
 }
+.customer-next-plan { display: block; margin-top: 4px; font-weight: 400; overflow-wrap: anywhere; }
+body.dancr-button-system #customer-dashboard .customer-plans > summary > span:first-child { margin-left: 0; color: inherit; font: inherit; min-width: 0; }
+@media (max-width: 600px) {
+  body.dancr-button-system main#customer-dashboard #customer-followed-dancers .customer-followed-dancer-grid:has(> :only-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

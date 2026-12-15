@@ -54,14 +54,14 @@ export function AdminStaffPermissions({ access, onSaved }: { access: WorkspaceAc
     </div>)}</section>;
 }
 export function AdminUrgentWork({ onOpen, onStalled }: { onStalled?: (count: number | null) => void; onOpen: (workspace: Workspace, panel?: string) => void }) {
-  const [data, setData] = useState<{ ready: number; overdue: number; stalled: number; setups: number; checkedAt: string } | null>(null), [error, setError] = useState("");
+  const [data, setData] = useState<{ oldestStalled?: string | null; ready: number; overdue: number; stalled: number; setups: number; checkedAt: string } | null>(null), [error, setError] = useState("");
   useEffect(() => {
     const controller = new AbortController(); let pending = false;
     const load = async () => {
       if (pending || document.visibilityState !== "visible") return;
       pending = true;
       try { const result = await requestAdminJson("/api/admin/workspace/summary", { signal: controller.signal }); if (!controller.signal.aborted) { setData(result); setError(""); } }
-      catch { if (!controller.signal.aborted) setError("Urgent counts could not refresh. Showing the last confirmed totals."); } finally { pending = false; }
+      catch { if (!controller.signal.aborted) setError("Media delay counts unavailable. Retrying automatically."); } finally { pending = false; }
     };
     void load(); const timer = setInterval(() => void load(), 60000);
     window.addEventListener(ADMIN_DATA_CHANGED, load);
@@ -69,13 +69,13 @@ export function AdminUrgentWork({ onOpen, onStalled }: { onStalled?: (count: num
   }, []);
   useEffect(() => { onStalled?.(error ? null : data?.stalled ?? null); }, [data, error, onStalled]);
   const delays = ([['overdue', 'Media waiting over 24 hours'], ['stalled', 'File preparation stalled']] as const)
-    .filter(([key]) => data && data[key] > 0);
+    .filter(([key]) => !error && data && data[key] > 0);
   if (data && !delays.length && !error) return null;
-  return <section className="admin-media-delays" aria-label="Media delays">
+  return <>
     {!data && !error && <p role="status">Checking media delays…</p>}
     {delays.map(([key, label]) => <button type="button" key={key} onClick={() => onOpen("approvals", key === "overdue" ? "admin-overdue-media" : "admin-stalled-media")}>
-      <span>{label}</span><strong>{data?.[key]}</strong><span aria-hidden="true">→</span>
+      <span>{label}<small style={{display: "block"}}>{key === "overdue" ? "Review waiting uploads" : "Check processing" + (data?.oldestStalled ? " · oldest update " + new Date(data.oldestStalled).toLocaleString() : "")}</small></span><strong>{data?.[key]}</strong><span aria-hidden="true">→</span>
     </button>)}
     {error && <p role="status">{error}</p>}
-  </section>;
+  </>;
 }

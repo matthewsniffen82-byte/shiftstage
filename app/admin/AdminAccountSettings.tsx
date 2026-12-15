@@ -11,13 +11,25 @@ type SignInDetails = { userId: string; email: string | null; username: string | 
 export default function AdminAccountSettings({ accountId }: { accountId: string }) {
   const [opened, setOpened] = useState(false);
   useDashboardHelpArea("admin-account", opened);
+  useEffect(() => {
+    const reveal = () => {
+      if (!["#admin-account-settings", "#admin-staff-security"].includes(window.location.hash)) return;
+      setOpened(true);
+      window.requestAnimationFrame(() => {
+        const target = document.getElementById(window.location.hash.slice(1));
+        target?.focus({ preventScroll: true }); target?.scrollIntoView({ block: "start" });
+      });
+    };
+    reveal(); window.addEventListener("hashchange", reveal);
+    return () => window.removeEventListener("hashchange", reveal);
+  }, []);
   return (
     <section className={`admin-panel ${styles.panel}`} aria-label="Admin account settings">
       <button type="button" className={styles.toggle} aria-expanded={opened} aria-controls="admin-account-settings"
         onClick={() => setOpened(value => !value)}>
         <span>Account settings</span><span aria-hidden="true">{opened ? "−" : "+"}</span>
       </button>
-      <div id="admin-account-settings" hidden={!opened}>
+      <div id="admin-account-settings" tabIndex={-1} hidden={!opened}>
         {opened && <ChangeAdminEmail key={accountId} accountId={accountId} />}
         {opened && <AdminStaffSecurity key={`security-${accountId}`} accountId={accountId} />}
       </div>

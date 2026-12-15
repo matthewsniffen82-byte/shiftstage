@@ -60,14 +60,14 @@ export default function VipPlan({ venue, dancers, draft, onChange, onSubmit, sub
     stepChanged.current = true;
   }, [detailsOpen]);
   return <>
-    <div className="vip-plan-heading"><div><h2>{editing ? "Edit your request" : detailsOpen ? "Plan your visit" : "My dancers"}</h2><p>{editing ? `Update your dancers, date, or time. ${venue.name} will be notified when you save.` : detailsOpen ? `Choose a date and time for ${venue.name}.` : "Browse your dancers. Tap + to add them to a visit."}</p></div><span className="vip-badge" role="status">{selected.length} / 10 selected</span></div>
+    <div className="vip-plan-heading"><div><h2>{editing ? "Edit your request" : detailsOpen ? "Plan your visit" : "Plan visit"}</h2><p>{editing ? `Update your dancers, date, or time. ${venue.name} will be notified when you save.` : detailsOpen ? `Choose a date and time for ${venue.name}.` : "Only dancers working now at this club can be requested. Tap + to add to your visit. Use the person icon to follow."}</p></div><span className="vip-badge" role="status">{selected.length} / 10 selected</span></div>
     {editing && <div className="vip-actions"><button type="button" disabled={busy} onClick={onCancelEdit}>Cancel editing</button></div>}
     {editing && unavailableSelections && <p role="status">Some originally requested dancers are no longer available to request. Review your selection before saving.</p>}
     <div className="vip-plan-grid">
       <section className="vip-panel vip-roster-panel" ref={roster} id="vip-choose-dancers" tabIndex={-1} hidden={detailsOpen} aria-label="Choose your dancers">
         <div ref={rosterHeader} className="vip-roster-header">
           <div className="vip-step-heading"><span>1</span><div><h3>Choose your dancers</h3><small>{selected.length === 10 ? "Limit reached. Remove a dancer to add another." : `${working} working now at this club`}</small></div></div>
-          <div className="vip-library-toolbar"><label className="vip-search"><span className="vip-sr-only">Search dancers by stage name</span><input type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="Search my dancers" disabled={busy} /></label>
+          <div className="vip-library-toolbar"><label className="vip-search"><span className="vip-sr-only">Search dancers by stage name</span><input type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="Search working dancers" disabled={busy} /></label>
           </div>
           <div className="vip-roster-filters" role="group" aria-label="Dancer filters">{filterResults.map(({ id, label, dancers: matches }) => <button key={id} type="button" aria-label={`${label}, ${matches.length} ${matches.length === 1 ? "dancer" : "dancers"}`} aria-pressed={filter === id} onClick={() => setFilter(id)} disabled={busy}><span className="vip-filter-label">{label}</span><span className="vip-filter-count" aria-hidden="true">{matches.length}</span></button>)}</div>
         </div>
@@ -112,7 +112,7 @@ export default function VipPlan({ venue, dancers, draft, onChange, onSubmit, sub
             setFilter("all");
           }}>{matchesOutsideFilter ? "Show matching dancers" : "Show working dancers"}</button>}
         </div>}
-        <small className="vip-roster-note">Only dancers working now at this club can be requested. Club confirmation required.</small>
+        <small className="vip-roster-note">Club confirmation required.</small>
       </section>
       <section className="vip-panel vip-visit-panel" ref={details} id="vip-visit-details" tabIndex={-1} hidden={!detailsOpen} aria-label="Your visit details"><div className="vip-actions vip-back-to-dancers"><button type="button" disabled={busy} aria-controls="vip-choose-dancers" onClick={() => setDetailsOpen(false)}>← Back to dancers</button></div><div className="vip-step-heading"><span>2</span><div><h3>Your visit details</h3><small>{venue.timezone.replaceAll("_", " ")} time</small></div></div>
         <form onSubmit={event => { event.preventDefault(); void onSubmit(); }}>

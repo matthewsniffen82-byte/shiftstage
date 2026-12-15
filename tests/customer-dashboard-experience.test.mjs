@@ -26,7 +26,7 @@ test("customer dashboard leads with My Night and four dedicated destinations", (
   assert.match(dashboard, /id: "night", label: "My Night"[\s\S]*?id: "saved", label: "Saved"[\s\S]*?id: "alerts", label: "Alerts"[\s\S]*?id: "account", label: "Account"/);
   assert.match(dashboard, /role === "customer" \? "Guest"/);
   assert.doesNotMatch(dashboard, /eyebrow="(?:Guest workspace|Your activity)"/);
-  assert.match(dashboard, /const dashboardHeading = role === "customer" \? "My Night"/);
+  assert.match(dashboard, /const dashboardHeading = role === "customer" \? accountDisplayName \|\| "Guest dashboard"/);
   assert.doesNotMatch(dashboard, /Welcome back, \$\{displayName\}/);
   assert.match(dashboard, /<DashboardCloseButton[\s\S]*?label="Back to MyDancr"/);
   assert.match(dashboard, /<SupportInboxPanel initialThreads=\{state\.supportThreads \|\| \[\]\} panelId="customer-support" \/>/);
@@ -75,8 +75,8 @@ test("followed dancers and clubs are grouped by city without location-based dist
 });
 
 test("guest Saved panels share the VIP Alerts card treatment without duplicate section headers", () => {
-  assert.match(dashboard, /id="customer-followed-dancers" hidden=\{savedFilter !== "dancers"\}/);
-  assert.match(dashboard, /id="customer-followed-clubs" hidden=\{savedFilter !== "clubs"\}/);
+  assert.match(dashboard, /id="customer-followed-dancers" hidden=\{noCityMatches \|\| savedFilter !== "dancers"\}/);
+  assert.match(dashboard, /id="customer-followed-clubs" hidden=\{noCityMatches \|\| savedFilter !== "clubs"\}/);
   assert.doesNotMatch(dashboard, /<span>Your people<\/span>|<span>Your clubs<\/span>|className="customer-section-count"/);
   assert.match(dashboard, /function CustomerFollowedDancersPanel[\s\S]*?<div className="customer-saved-panel"/);
   assert.match(dashboard, /function CustomerFollowedClubsPanel[\s\S]*?<div className="customer-saved-panel"/);

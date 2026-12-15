@@ -23,7 +23,7 @@ export async function GET(request: Request) {
       count("overdue_batches", batchCount(24)),
       count("staff_media", db.rpc("get_admin_media_dancers", { p_actor: user.id, p_stage: "staff", p_kind: "all",
         p_venue_id: null, p_search: "", p_hours: 24, p_offset: 0, p_counts_only: true })),
-      count("stalled", db.from("admin_media_workspace").select("id", { count: "exact", head: true }).eq("stage", "processing").lt("updated_at", stalled)),
+      count("stalled", db.from("admin_media_workspace").select("updated_at", { count: "exact" }).eq("stage", "processing").lt("updated_at", stalled).order("updated_at").limit(1)),
       count("setups", db.from("venues").select("id", { count: "exact", head: true }).is("admin_deleted_at", null).is("admin_archived_at", null)
         .eq("is_active", false).is("published_at", null).in("page_review_status", ["admin_draft", "venue_approved"])),
     ]);
@@ -33,6 +33,6 @@ export async function GET(request: Request) {
     const overdue = overdueBatches.data.count + standalone.data.total;
     if (Object.values(timings).some(ms => ms >= 1000)) console.info(JSON.stringify({ event: "admin.summary_timing", timings }));
     const timingHeader = Object.entries(timings).map(([stage, ms]) => `${stage};dur=${ms}`).join(", ");
-    return NextResponse.json({ ok: true, session, ready, overdue, stalled: processing.count, setups: setup.count, checkedAt: new Date().toISOString() }, { headers: { "Cache-Control": "private, no-store", "Server-Timing": timingHeader } });
+    return NextResponse.json({ ok: true, session, ready, overdue, stalled: processing.count, oldestStalled: processing.data?.[0]?.updated_at || null, setups: setup.count, checkedAt: new Date().toISOString() }, { headers: { "Cache-Control": "private, no-store", "Server-Timing": timingHeader } });
   } catch (error) { return apiError(error, "Unable to refresh urgent work."); }
 }

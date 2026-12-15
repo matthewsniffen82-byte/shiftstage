@@ -19,8 +19,8 @@ const readTab = (): GuestTab => {
   return tabs.find(([id]) => id === hash)?.[0] || "venue-guest-list";
 };
 
-export default function VenueGuestsPanel({ venueId, role, refreshKey, active, timezone, operations, transportEnabled = false }: {
-  venueId: string; role: string; refreshKey?: string | null; active: boolean; timezone: string; operations?: VenueOperations | null; transportEnabled?: boolean;
+export default function VenueGuestsPanel({ shortcut, venueId, role, refreshKey, active, timezone, operations, transportEnabled = false }: {
+  shortcut?: { id: string; history?: boolean } | null; venueId: string; role: string; refreshKey?: string | null; active: boolean; timezone: string; operations?: VenueOperations | null; transportEnabled?: boolean;
 }) {
   const [selected, setSelected] = useState<GuestTab>(readTab);
   const [opened, setOpened] = useState<GuestTab[]>([]);
@@ -67,17 +67,17 @@ export default function VenueGuestsPanel({ venueId, role, refreshKey, active, ti
     document.getElementById(`${id}-tab`)?.focus();
   }
   return <div className="venue-guests-workspace">
-    <div className="venue-guests-tabs" role="tablist" aria-label="Guest information">
+    {visibleTabs.length > 1 && <div className="venue-guests-tabs" role="tablist" aria-label="Guest information">
       {visibleTabs.map(([id, label]) => <button type="button" role="tab" key={id} id={`${id}-tab`} aria-controls={id}
         aria-selected={selectedTab === id} tabIndex={selectedTab === id ? 0 : -1}
         onClick={() => select(id)} onKeyDown={event => moveFocus(event, id)}><span className="venue-guest-tab-label">{label}</span>{Number(counts[id]) > 0 && <span className="venue-tab-count" data-attention="true" aria-label={`${counts[id]} ${id === "venue-pickups" ? "open in the last 48 hours" : id === "venue-vip" ? "pending" : "awaiting admission"}`}>{counts[id]}</span>}</button>)}
-    </div>
-    {visibleTabs.map(([id]) => <section key={id} id={id} className="info-panel venue-guest-tab-panel" role="tabpanel"
-      aria-labelledby={`${id}-tab`} hidden={selectedTab !== id} tabIndex={-1}>
+    </div>}
+    {visibleTabs.map(([id]) => <section key={id} id={id} className="info-panel venue-guest-tab-panel" role={visibleTabs.length > 1 ? "tabpanel" : "region"}
+      aria-label={visibleTabs.length === 1 ? "Guest list" : undefined} aria-labelledby={visibleTabs.length > 1 ? id + "-tab" : undefined} hidden={selectedTab !== id} tabIndex={-1}>
       {(active && selectedTab === id || opened.includes(id)) && <>
-        {id === "venue-guest-list" && <VenueGuestListPanel refreshKey={refreshKey} active={active && selectedTab === id} timezone={timezone} />}
-        {id === "venue-pickups" && <PickupDashboardPanel venueId={venueId} refreshKey={refreshKey} active={active && selectedTab === id} timezone={timezone} />}
-        {id === "venue-vip" && <VenueVipPanel refreshKey={refreshKey} active={active && selectedTab === id} />}
+        {id === "venue-guest-list" && <VenueGuestListPanel shortcut={shortcut?.id === id ? shortcut : null} refreshKey={refreshKey} active={active && selectedTab === id} timezone={timezone} />}
+        {id === "venue-pickups" && <PickupDashboardPanel shortcut={shortcut?.id === id ? shortcut : null} venueId={venueId} refreshKey={refreshKey} active={active && selectedTab === id} timezone={timezone} />}
+        {id === "venue-vip" && <VenueVipPanel shortcut={shortcut?.id === id ? shortcut : null} refreshKey={refreshKey} active={active && selectedTab === id} />}
       </>}
     </section>)}
     {!canManage && <p className="venue-value-note">VIP and ride requests are available to the club owner and managers.</p>}

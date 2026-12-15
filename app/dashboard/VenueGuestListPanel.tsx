@@ -12,15 +12,19 @@ type GuestStatus = "generated" | "redeemed" | "all";
 type GuestPage = { entries: VenueGuestListEntry[]; hasMore: boolean; counts: Record<GuestStatus, number>; updatedAt: string; timezone: string };
 const filters = [["generated", "Awaiting admission"], ["redeemed", "Admitted"], ["all", "All"]] as const;
 
-export default function VenueGuestListPanel({ refreshKey, active = true, timezone }: { refreshKey?: string | null; active?: boolean; timezone?: string }) {
+export default function VenueGuestListPanel({ shortcut, refreshKey, active = true, timezone }: { shortcut?: { id: string; history?: boolean } | null; refreshKey?: string | null; active?: boolean; timezone?: string }) {
   const [entries, setEntries] = useState<VenueGuestListEntry[]>([]);
   const [busy, setBusy] = useState(false), [error, setError] = useState("");
   const [loaded, setLoaded] = useState(false), [hasMore, setHasMore] = useState(false);
   const [counts, setCounts] = useState<GuestPage["counts"] | null>(null);
   const [updatedAt, setUpdatedAt] = useState(""), [clubTimezone, setClubTimezone] = useState(timezone);
   const [input, setInput] = useState(""), [search, setSearch] = useState("");
-  const [status, setStatus] = useState<GuestStatus>("all"), [period, setPeriod] = useState("tonight"), [date, setDate] = useState("");
+  const [status, setStatus] = useState<GuestStatus>(shortcut ? "generated" : "all"), [period, setPeriod] = useState("tonight"), [date, setDate] = useState("");
   const controller = useRef<AbortController | null>(null);
+  useEffect(() => {
+    if (!shortcut) return;
+    setPeriod("tonight"); setStatus("generated"); setInput(""); setSearch(""); setDate("");
+  }, [shortcut]);
   const currentEntries = useRef<VenueGuestListEntry[]>([]);
   const currentQuery = useRef("");
   const retryMore = useRef(false);
@@ -100,7 +104,7 @@ export default function VenueGuestListPanel({ refreshKey, active = true, timezon
         {period === "date" && <label>Date<input type="date" aria-label="Visit date" value={date} onChange={event => setDate(event.target.value)} /></label>}
       </div>
       <form className="venue-search-form" role="search" aria-label="Find a guest" onSubmit={event => { event.preventDefault(); setSearch(input.trim()); }}>
-        <label>Find a guest<input type="search" maxLength={100} value={input} onChange={event => { setInput(event.target.value); if (!event.target.value) setSearch(""); }} placeholder="Name, phone or email" /></label>
+        <label>Find a guest<input type="search" maxLength={100} value={input} onChange={event => { setInput(event.target.value); if (!event.target.value) setSearch(""); }} placeholder="Search guests" aria-label="Find a guest by name, phone or email" /></label>
         <button type="submit">Search</button>
         {(search || input) && <button type="button" onClick={() => { setInput(""); setSearch(""); }}>Clear</button>}
       </form>

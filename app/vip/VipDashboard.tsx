@@ -30,7 +30,7 @@ import "./vip-working-alerts.css";
 
 const VipPlan = dynamic(() => import("./VipPlan"), { loading: () => <VipLoading label="Opening your visit planner…" /> });
 const requestFilters: Array<{ id: VipRequestFilter; label: string }> = [
-  { id: "all", label: "All requests" }, { id: "pending", label: "Pending" }, { id: "confirmed", label: "Confirmed" },
+  { id: "all", label: "All requests" }, { id: "upcoming", label: "Upcoming visits" }, { id: "past", label: "Past visits" }, { id: "pending", label: "Pending" }, { id: "confirmed", label: "Confirmed" },
   { id: "declined", label: "Declined" }, { id: "cancelled", label: "Cancelled" },
 ];
 
@@ -54,6 +54,7 @@ export default function VipDashboard({ account, onSignOut, signingOut, accountEr
   const [view, setView] = useState<VipDashboardView>("overview");
   const [venueId, setVenueId] = useState(initialVenueId);
   const [venues, setVenues] = useState<VipVenue[]>([]);
+  const [unread, setUnread] = useState(0);
   const [filter, setFilter] = useState<VipRequestFilter>("all");
   const [page, setPage] = useState(0);
   const [linkedRequest, setLinkedRequest] = useState("");
@@ -102,6 +103,12 @@ export default function VipDashboard({ account, onSignOut, signingOut, accountEr
   const profilePreview = profileDancer ?? (selectedProfile?.requestId && data?.summary?.nextVisit?.id === selectedProfile.requestId
     ? data.summary.nextVisit.dancers.find(member => member.id === selectedProfile.id)?.preview : undefined);
   const profileQueued = !!selectedProfile && draft.selected.includes(selectedProfile.id);
+  const draftSnapshot = useRef({ drafts, editing });
+  const selectionNames = useRef(new Map<string, string>());
+  useEffect(() => {
+    draftSnapshot.current = { drafts, editing };
+    for (const dancer of response?.data.dancers || []) selectionNames.current.set(dancer.id, dancer.stage_name);
+  }, [drafts, editing, response]);
   const profileUnavailable = !profileQueued && !isVipRequestable(profileDancer);
   const disabled = busy || signingOut;
   // Request edits the local visit draft. A background read keeps the current
@@ -207,6 +214,13 @@ export default function VipDashboard({ account, onSignOut, signingOut, accountEr
           return available ? previous : null;
         });
         if (view === "plan" && result.selectedVenueId) {
+          const { drafts: current, editing: edit } = draftSnapshot.current;
+          const previous = edit?.request.venue_id === result.selectedVenueId ? edit.draft : current[result.selectedVenueId];
+          const removed = previous?.selected.filter(id => !result.dancers.some(dancer => dancer.id === id && isVipRequestable(dancer)));
+          if (removed?.length) {
+            const names = removed.map(id => selectionNames.current.get(id) || edit?.request.dancers.find(person => person.id === id)?.stageName || "Unavailable dancer");
+            setStatus({ tone: "info", message: "Removed from your visit because availability changed · " + names.join(", ") + ". Review your selection before sending." });
+          }
           setDrafts(previous => ({ ...previous, [result.selectedVenueId]: reconcileVipDraft(previous[result.selectedVenueId] || emptyVipDraft(), result.dancers) }));
           setEditing(previous => previous?.request.venue_id === result.selectedVenueId ? { ...previous, draft: reconcileVipDraft(previous.draft, result.dancers) } : previous);
         }
@@ -279,7 +293,17 @@ export default function VipDashboard({ account, onSignOut, signingOut, accountEr
   }
   function repeatRequest(request: VipRequest) {
     if (!venue || locked.current || signingOut) return;
-    const next = { ...draft, selected: [...new Set([...draft.selected, ...request.dancers.map(dancer => dancer.id)])].slice(0, 10) };
+    for (const person of request.dancers) selectionNames.current.set(person.id, person.stageName);
+    const additions = request.dancers.filter(person => !draft.selected.includes(person.id));
+    const room = Math.max(0, 10 - draft.selected.length);
+    const included = additions.slice(0, room);
+    const omitted = additions.slice(room);
+    if (draft.selected.length && !window.confirm([
+      "Keep your draft and review these dancers? Only available dancers can be requested.",
+      included.length ? "Add " + included.map(person => person.stageName).join(", ") : "No new dancers will be added.",
+      omitted.length ? "Over the 10-person limit · " + omitted.map(person => person.stageName).join(", ") : "",
+    ].filter(Boolean).join("\n"))) return;
+    const next = { ...draft, selected: [...draft.selected, ...included.map(person => person.id)] };
     setDrafts(previous => ({ ...previous, [venue.id]: next }));
     setStatus({ tone: "info", message: "Review your previous selection. Only dancers working now at this club can be requested again." });
     navigate("plan");
@@ -509,7 +533,7 @@ export default function VipDashboard({ account, onSignOut, signingOut, accountEr
         <VipAccountPanel account={account} onAccountChange={() => refresh()} onSignOut={onSignOut} signingOut={signingOut} disabled={disabled} />
         <section className="vip-panel vip-clubs">
           <h2>Your VIP clubs</h2>
-          <p>Each invitation unlocks access to that club’s dancers and visit requests.</p>
+          {venues.length > 1 && <p>Switch clubs to view that club’s dancers and visit requests.</p>}
           {loading && !venues.length ? <p role="status">Loading clubs…</p> : <ul className="vip-memberships">
             {venues.map(member => <li key={member.id}>
               <div><strong>{member.name}</strong><small>{member.timezone.replaceAll("_", " ")}</small></div>
@@ -523,13 +547,18 @@ export default function VipDashboard({ account, onSignOut, signingOut, accountEr
       </div> : !data ? loading ? <VipLoading label={view === "plan" ? "Loading your club’s dancers…" : view === "requests" ? "Loading your requests…" : "Opening your lounge…"} /> : linkedRequest ? <button data-dancr-action="tertiary" type="button" onClick={() => navigate("requests")}>View all requests</button> : <p className="vip-empty">This section couldn’t be loaded.</p>
       : !venue ? <section className="vip-panel vip-empty-access"><VipIcon kind="overview" /><h2>Your invitation opens the door.</h2><p>Ask your club for a private VIP link. Open it to activate your access and start planning a visit.</p></section>
       : view === "overview" ? <>
-        <div className="vip-welcome"><h2>Welcome, {venue.guestName}.</h2></div>
+        <div className="vip-welcome"><h2>Welcome, {venue.guestName}.</h2>{unread > 0 && <button type="button" onClick={() => document.getElementById("vip-updates")?.focus()}>{unread} unread {unread === 1 ? "alert" : "alerts"} ↓</button>}</div>
         <div className="vip-overview-content"><div className="vip-overview-visit">
         <section className="vip-panel vip-next-visit"><div className="vip-section-heading"><VipIcon kind="requests" /><div><h2>Your next visit</h2><p>{venue.name}</p></div></div>
           {data.summary?.nextVisit ? <>
             <VipRequests requests={[data.summary.nextVisit]} confirmed={response?.confirmed} venueName={venue.name} featured busy={disabled} onPrepareDancer={prepareRequestedDancer} onOpenDancer={openRequestedDancer} />
             <button type="button" onClick={() => { setFilter("confirmed"); setPage(0); navigate("requests"); }}>View confirmed requests →</button>
-          </> : <div className="vip-next-empty">
+          </> : data.summary?.pendingVisit && !hasDraft ? <div className="vip-next-empty"><div>
+              <h3>Waiting for club review</h3><p>{venue.name}</p>
+              <p>{new Date(data.summary.pendingVisit.starts_at).toLocaleString("en-US", { timeZone: data.summary.pendingVisit.timezone, dateStyle: "medium", timeStyle: "short" })} · {data.summary.pendingVisit.timezone.replaceAll("_", " ")} time</p>
+              <button type="button" className="vip-primary" onClick={() => { setFilter("pending"); setPage(0); navigate("requests"); }}>View pending requests</button>
+              <button type="button" onClick={() => navigate("plan")}>Start another request</button>
+            </div></div> : <div className="vip-next-empty">
             <span className="vip-calendar-mark" aria-hidden="true"><VipIcon kind="requests" /></span>
             <div>
               <h3>{hasDraft ? "Your request is in progress" : "Plan a visit"}</h3>
@@ -541,12 +570,12 @@ export default function VipDashboard({ account, onSignOut, signingOut, accountEr
         {data.summary?.nextVisit && hasDraft && <button type="button" className="vip-primary" onClick={() => navigate("plan")}>Continue unsent request <span aria-hidden="true">→</span></button>}
         <div className="vip-summary-grid">
           <button type="button" className="vip-summary-card" onClick={() => { setFilter("pending"); setPage(0); navigate("requests"); }}><VipIcon kind="clock" /><span><strong>{data.summary?.pending ?? "—"}</strong><small>Awaiting club review</small></span><span aria-hidden="true">→</span></button>
-          <button type="button" className="vip-summary-card" onClick={() => { setFilter("confirmed"); setPage(0); navigate("requests"); }}><VipIcon kind="requests" /><span><strong>{data.summary?.upcoming ?? "—"}</strong><small>Upcoming visits</small></span><span aria-hidden="true">→</span></button>
+          <button type="button" className="vip-summary-card" onClick={() => { setFilter("upcoming"); setPage(0); navigate("requests"); }}><VipIcon kind="requests" /><span><strong>{data.summary?.upcoming ?? "—"}</strong><small>Upcoming visits</small></span><span aria-hidden="true">→</span></button>
         </div>
         </div>
         <VipWorkingFollowing dancers={data.dancers} onPrepareProfile={prepareProfile} onOpenProfile={openProfile} onRequest={requestDancer} onBrowse={() => navigate("dancers")} busy={disabled || loading} />
         </div>
-        <div className="vip-updates"><NotificationPanel key={account.id} customerMode vipMode panelId="vip-updates" refreshKey={revision} /></div>
+        <div className="vip-updates"><NotificationPanel key={account.id} customerMode vipMode panelId="vip-updates" onCountChange={setUnread} refreshKey={revision} /></div>
       </> : view === "plan" ? <VipPlan
         key={`${venue.id}:${activeEdit?.request.id || "new"}`} editing={!!activeEdit}
         unavailableSelections={activeEdit?.request.dancers.some(selected => !data.dancers.some(dancer => dancer.id === selected.id && isVipRequestable(dancer)))}
@@ -564,7 +593,7 @@ export default function VipDashboard({ account, onSignOut, signingOut, accountEr
         </div>}
         {data.requests.length ? <VipRequests requests={data.requests} confirmed={response?.confirmed} venueName={venue.name} onPrepareDancer={prepareRequestedDancer} onOpenDancer={openRequestedDancer} onEdit={editRequest} onRepeat={repeatRequest} onWithdraw={withdrawRequest} busy={disabled} /> : <section className="vip-panel vip-empty-access vip-requests-empty">
           <VipIcon kind="requests" />
-          <div><h3>{filter === "all" ? "No requests yet" : `No ${filter} requests`}</h3><p>{filter === "all" ? "Choose dancers and a time for your visit." : "Try another status or view all requests."}</p></div>
+          <div><h3>{filter === "upcoming" ? "No upcoming visits" : filter === "past" ? "No past visits" : filter === "all" ? "No requests yet" : `No ${filter} requests`}</h3><p>{filter === "all" ? "Choose dancers and a time for your visit." : "Try another status or view all requests."}</p></div>
           <button className={filter === "all" ? "vip-primary" : undefined} type="button" disabled={disabled} onClick={() => filter === "all" ? navigate("plan") : (setFilter("all"), setPage(0))}>{filter === "all" ? "Plan a visit" : "View all requests"}</button>
         </section>}
         {(page > 0 || data.hasMore) && <nav className="vip-pagination" aria-label="Request pages"><button type="button" disabled={disabled || page === 0} onClick={() => setPage(value => value - 1)}>← Newer</button><span>Page {page + 1}</span><button type="button" disabled={disabled || !data.hasMore} onClick={() => setPage(value => value + 1)}>Older →</button></nav>}

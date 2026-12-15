@@ -33,7 +33,8 @@ export function clubPreviewVersion(venue: Record<string, unknown>, deals: Record
   return (hash >>> 0).toString(36);
 }
 
-export default function AdminClubSetupChecklist({ venue, pageReady, hasDeal, previewVersion, onOpen }: {
+export default function AdminClubSetupChecklist({ resume, onResume, venue, pageReady, hasDeal, previewVersion, onOpen }: {
+  resume?: boolean; onResume?: () => void;
   venue: Record<string, unknown>; pageReady: boolean; hasDeal: boolean; previewVersion: string; onOpen: (step: string) => void;
 }) {
   const venueId = String(venue.id);
@@ -74,6 +75,14 @@ export default function AdminClubSetupChecklist({ venue, pageReady, hasDeal, pre
   const steps = clubSetupSteps(venue, pageReady, hasDeal, preview === previewVersion);
   const next = steps.find(step => !step.complete);
   const waiting = venue.page_review_status === "venue_review";
+  useEffect(() => {
+    if (!resume) return;
+    const frame = requestAnimationFrame(() => {
+      if (!completed && !waiting && next) onOpen(next.id);
+      onResume?.();
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [resume, completed, waiting, next, onOpen, onResume]);
   return <section className="admin-club-checklist" aria-label={completed ? "Club maintenance" : "Club setup checklist"}>
     {completed ? <>
       <header><strong>Club maintenance</strong><span className="is-complete">Setup complete</span></header>

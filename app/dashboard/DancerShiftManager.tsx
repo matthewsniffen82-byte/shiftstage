@@ -249,9 +249,9 @@ export default function DancerShiftManager({ onPresenceChange, onVisibilityChang
                 <span>Until <time dateTime={activeUntil}>{formatTime(activeUntil)}</time></span>
               </span>}
               {visibilityNotice === undefined ? <small className="dancer-working-visibility">{dancerWorkingVisibility(progress?.visibility, isPublic, isIncognito)}</small> : null}
-              {!demoManagedActiveShift && isNfcPresenceNearExpiry(activeShift, presenceClock) ? (
-                <small className="shift-checkin-status is-error">
-                  A six-hour cooldown follows. Check out before switching clubs.
+              {!demoManagedActiveShift && nextTap ? (
+                <small className={isNfcPresenceNearExpiry(activeShift, presenceClock) ? "shift-checkin-status is-error" : "shift-checkin-status"}>
+                  Next check-in here · <time dateTime={nextTap.toISOString()}>{formatTime(nextTap.toISOString(), true)}</time>. Check out before switching clubs.
                 </small>
               ) : null}
             </span>

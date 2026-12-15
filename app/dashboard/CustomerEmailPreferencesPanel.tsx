@@ -73,9 +73,9 @@ export default function CustomerEmailPreferencesPanel({ profile, onProfileChange
         <p id={`customer-email-${choice.key}`}>{choice.text}</p>
         {choice.key === "emailEnabled" && <p>Club offers are combined into one daily email summary. Read full offers in Alerts.</p>}
         <p className="customer-email-state" role={feedback?.error === false && feedback.key === choice.key ? "status" : undefined}>{settings[choice.key] ? "Subscribed" : "Not subscribed"}</p>
-        <button className="account-action-button" type="button" data-email-choice={choice.key} disabled={Boolean(busy) || (!settings[choice.key] && !delivery.emailAvailable)} aria-busy={busy === choice.key || undefined} aria-describedby={`customer-email-${choice.key}`} onClick={() => changeEmailSubscription(choice.key)}>
+        {choice.key === "followEmailEnabled" ? <a className="account-action-button" href="#customer-notification-preferences">Manage in Alerts →</a> : <button className="account-action-button" type="button" data-email-choice={choice.key} disabled={Boolean(busy) || (!settings[choice.key] && !delivery.emailAvailable)} aria-busy={busy === choice.key || undefined} aria-describedby={`customer-email-${choice.key}`} onClick={() => changeEmailSubscription(choice.key)}>
           {busy === choice.key ? settings[choice.key] ? "Unsubscribing…" : "Subscribing…" : settings[choice.key] ? "Unsubscribe" : "Subscribe"}
-        </button>
+        </button>}
       </section>)}
       {!delivery.emailAvailable ? <p>Email subscriptions are temporarily unavailable. Please try again later.</p> : null}
       <p>Essential account emails still arrive. Following adds updates to Alerts. Push is managed separately.</p>

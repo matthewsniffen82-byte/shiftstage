@@ -170,7 +170,7 @@ function panelFixture(request, initial = {}) {
   }
   function nodes(node = tree) { if (node?.type === refreshButtonModule.default) return nodes(node.type(node.props)); return node && typeof node === 'object' ? [node, ...[node.props?.children].flat(Infinity).filter(Boolean).flatMap(child => nodes(child))] : []; }
   async function settle() { for (let i = 0; i < 10; i++) { await Promise.resolve(); render(); } }
-  const choose = value => { nodes().find(node => node.type === 'select').props.onChange({ target: { value } }); render(); };
+  const choose = value => { initial.initialVenueId = value; render(); };
   const click = text => { const button = nodes().find(node => node.type === 'button' && (node.props['aria-label'] || node.props.children) === text); assert.ok(button, text); button.props.onClick(); render(); };
   render();
   return { render, nodes, choose, click, settle, calls, unmount: () => slots.forEach(slot => slot?.cleanup?.()) };
@@ -191,6 +191,7 @@ test('admin panel waits for club selection, rejects late data from a previous cl
   const pending = [];
   const ui = panelFixture(() => new Promise(resolve => pending.push(resolve)));
   assert.equal(ui.calls.length, 0);
+  assert.equal(ui.nodes().some(node => node.type === "select"), false, "use the workspace club selector");
   ui.choose(id(10)); ui.choose(id(20));
   assert.equal(ui.calls[0].options.signal.aborted, true);
   pending[0](visitData()); await ui.settle();

@@ -39,7 +39,7 @@ function fixture(name, props, { hash = '', fail = '' } = {}) {
   const document = { querySelector() { return null; }, visibilityState: 'visible', addEventListener() {}, removeEventListener() {}, getElementById(id) {
     const node = nodes(tree).find(n => n.props?.id === id); if (!node) return null;
     if (!elements.has(id)) elements.set(id, Object.assign(['details', 'DashboardSection'].includes(node.type) ? new Details() : {}, {
-      scrollIntoView() {}, focus: () => focused.push(id), querySelector: () => null, parentElement: null,
+      scrollIntoView() {}, focus: () => focused.push(id), querySelector: () => null, closest: () => null, parentElement: null,
     }));
     return elements.get(id);
   } };

@@ -182,7 +182,7 @@ export default function VipAccountPanel({ account, onAccountChange, onSignOut, s
       <div className="vip-actions"><button type="button" disabled={disabled || busy} onClick={() => void onSignOut()}>{signingOut ? "Signing out…" : "Sign out"}</button></div>
       <section className="vip-account-deletion" aria-labelledby="vip-delete-heading">
         <h3 id="vip-delete-heading">Delete account</h3>
-        <p>Permanently delete your MyDancr login and end VIP access at every club. This also ends access to your customer dashboard.</p>
+        <p>Permanently delete your MyDancr login and end VIP access at every club. This also ends access to your Guest dashboard. Contact the club about removing access to that club alone.</p>
         <button ref={deleteButton} type="button" className="vip-delete-button" disabled={busy} aria-expanded={deleteOpen} aria-controls={deleteOpen ? "vip-delete-form" : undefined} onClick={() => {
           if (pending.current) return;
           setEditing(null); setFeedback(null); setDeleteConfirmation(""); setDeleteOpen(true);

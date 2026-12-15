@@ -49,8 +49,25 @@ export default function VenueValueAnalytics({ report, period = "30d", periodStar
   const completeBaseline = new Date(periodStart).getTime() * 2 - new Date(periodEnd).getTime() >= new Date(report.trackingStartedAt).getTime();
   const presenceBaseline = performance?.resultsStartedAt && new Date(periodStart).getTime() * 2 - new Date(periodEnd).getTime() >= new Date(performance.resultsStartedAt).getTime();
   const showDemoComparisons = demoComparisons && compare && current && (!completeBaseline || !presenceBaseline);
-  const card = (label: string, value: number | null | undefined, help?: string, change?: string, suffix = "") => <div className="metric" key={label}><span>{label}</span><strong>{value == null ? "—" : number(value) + suffix}</strong>{help && <small>{help}</small>}{change && <small>{change}</small>}</div>;
-  const metric = ([key, label]: Tile) => {
+  const summaries: Record<string, [number | undefined, string]> = {
+    roster: [current?.checkIns, "Verified check-ins"], entries: [current?.admissions, "Verified entries"],
+    vip: [current?.vipRequests, "VIP requests"], tables: [current?.tableRequests, "Table requests"],
+    interest: [current?.clubVisits, "Club visits"], transport: [current?.pickups, "Ride requests"],
+    dancers: [performance?.dancers.length, "Dancers scored"],
+  };
+  function categorySummary(id: string, hint: string) {
+    const [value, label] = summaries[id];
+    return value == null ? hint : label + " · " + number(value);
+  }
+  function openReport(id: string) {
+    const report = document.getElementById(id);
+    if (!(report instanceof HTMLDetailsElement)) return;
+    report.open = true;
+    report.querySelector("summary")?.focus({ preventScroll: true });
+    report.scrollIntoView({ block: "start" });
+  }
+  const card = (label: string, value: number | null | undefined, help?: string, change?: string, suffix = "", target?: string) => <div className="metric" key={label}><span>{target ? <a href={"#" + target} onClick={event => { event.preventDefault(); openReport(target); }}>{label}</a> : label}</span><strong>{value == null ? "—" : number(value) + suffix}</strong>{help && <small>{help}</small>}{change && <small>{change}</small>}</div>;
+  const metric = ([key, label]: Tile, target?: string) => {
     const kind = key === "conversion" || key === "checkout" ? key : key === "tableRate" ? "tables" : null;
     const value = kind ? venueAutomaticRate(current, kind) : current?.[key as VenueAutomaticMetric];
     const prior = kind ? venueAutomaticRate(previous, kind) : previous?.[key as VenueAutomaticMetric];
@@ -64,24 +81,25 @@ export default function VenueValueAnalytics({ report, period = "30d", periodStar
       const delta = value > 0 ? points ? Math.min(value, sample) : sample : 0;
       change = `${delta > 0 ? "+" : ""}${number(delta)}${points ? " percentage points" : "%"} vs prior period`;
     }
-    const help = key === "conversion" ? "Claimed passes redeemed by period end" : key === "checkout" ? "Ended days with complete dancer checkouts" : key === "tableRate" ? "While checked in" : key === "dancersCheckedIn" ? "Distinct dancers in this period" : undefined;
-    return card(label, value, help, change, kind && kind !== "tables" ? "%" : "");
+    const help = key === "conversion" ? current?.claims === 0 ? "No eligible passes" : "Claimed passes redeemed by period end" : key === "checkout" ? "Ended days with complete dancer checkouts" : key === "tableRate" ? "While checked in" : key === "dancersCheckedIn" ? "Distinct dancers in this period" : undefined;
+    return card(label, value, help, change, kind && kind !== "tables" ? "%" : "", target);
   };
   const buckets = (title: string, items: VenueDemandBucket[] | undefined) => <div className="venue-demand-group"><h4>{title}</h4>{items?.length ? <ol className="venue-demand-list">{items.map((item, i) => <li key={item.label + ":" + i}><span>{item.label}</span><strong>{number(item.total)}</strong></li>)}</ol> : <p className="venue-value-empty">{items ? "No requests this period." : "Not yet available."}</p>}</div>;
   return <div className="venue-value-analytics">
     <div className="venue-results-snapshot">
       <div className="venue-results-intro">
         <p className="venue-value-dates">{dateRange}</p>
+        {current && <p className="venue-value-dates">Dancers checked in · {number(current.dancersCheckedIn)} · {number(current.checkedInHours)} hours · {number(current.checkIns)} verified check-ins</p>}
         <p className="venue-results-summary">{resultSummary}</p>
         {showDemoComparisons && <p className="venue-value-dates">Sample comparison figures</p>}
       </div>
       {!automatic && <p role="status">Automatic club metrics are unavailable. Refresh to try again.</p>}
-      <div className="venue-priority-metrics" aria-label="Club results at a glance">{priority.map(metric)}</div>
+      <div className="venue-priority-metrics" aria-label="Club results at a glance">{priority.map(tile => metric(tile, "venue-results-" + (tile[0] === "vipRequests" ? "vip" : tile[0] === "tableRequests" ? "tables" : "entries")))}</div>
     </div>
     <div className="venue-auto-categories">{categories.map(category => <details className="venue-auto-category" key={category.id} id={"venue-results-" + category.id}>
-      <summary><span>{category.title}</span><small>{category.hint}</small>{reportChevron}</summary>
+      <summary><span>{category.title}</span><small>{categorySummary(category.id, category.hint)}</small>{reportChevron}</summary>
       <div className="venue-auto-category-body">
-        {category.tiles.length > 0 && <div className="venue-auto-metrics">{category.tiles.map(metric)}</div>}
+        {category.tiles.length > 0 && <div className="venue-auto-metrics">{category.tiles.map(tile => metric(tile))}</div>}
         {category.id === "roster" && <>
           <p className="venue-value-note">{current ? number(current.dancerCheckoutDays) + " of " + number(current.checkoutEligibleDays) + " eligible ended days have complete dancer checkouts. " : ""}Active visits wait until they end. Older hours may be only partly recorded.</p>
           <h4>Working now</h4><div className="venue-auto-metrics">{card("Total checked in", automatic?.liveRoster.total)}{card("Internal only", automatic?.liveRoster.internal)}{card("External only", automatic?.liveRoster.external)}{card("Internal + External", automatic?.liveRoster.both)}{automatic && automatic.liveRoster.unknown > 0 && card("Mode not recorded", automatic.liveRoster.unknown)}</div>
@@ -111,6 +129,7 @@ export default function VenueValueAnalytics({ report, period = "30d", periodStar
     </details>)}</div>
     <details className="venue-value-methodology"><summary>How counting works{reportChevron}</summary><dl>
       <dt>Automatic tracking</dt><dd>Recorded dancer taps, customer actions and routine admission scans. Revenue, completed VIP services and table arrival/no-show confirmations are excluded.</dd>
+      <dt>Roster hours</dt><dd>Hours include the part of each session inside this period, even if it began earlier. Demo sessions also count. Verified check-ins count taps during the period.</dd>
       <dt>Checkout accuracy</dt><dd>Every eligible ended visit needs the dancer’s own timely checkout for that day to be complete. Active visits wait; expiry and staff checkout earn no accuracy credit. Unknown historical checkout actors stay ungraded.</dd>
       <dt>Pass conversion</dt><dd>Nonvoided passes claimed in the period and redeemed before its end, divided by that same set of claims. No claims means no rate. Verified entries count passes, not unique people.</dd>
       <dt>VIP demand</dt><dd>A request may select several dancers. Each distinct dancer gets one selection; the club gets one request. Distinct and repeat requesting accounts exclude customer withdrawals. Repeat requests do not prove repeat visits.</dd>

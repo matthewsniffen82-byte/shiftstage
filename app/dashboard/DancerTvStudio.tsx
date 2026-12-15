@@ -684,7 +684,7 @@ export default function DancerTvStudio({ embedded = false, uploadOnly = false, o
                 Videos published here appear on your public {workspace.profile.stageName} profile.
               </p>
             ) : null}
-            <p>Post vertical videos to your real profile. MyDancr TV automatically uses your verified current shift, or your next posted shift, whenever it shows club context.</p>
+        <p>Post vertical videos to your profile. MyDancr TV uses your current verified check-in to show your club.</p>
           </div>
           <Link href={homeDiscoveryHref("tv")}>Watch MyDancr TV</Link>
         </div>
@@ -800,7 +800,7 @@ export default function DancerTvStudio({ embedded = false, uploadOnly = false, o
           {!embedded ? (
             <div className="tv-schedule-context-note">
               <strong>Club context is automatic</strong>
-              <span>Working Now takes priority. Otherwise, MyDancr TV shows your next posted shift. With no current or upcoming shift, no club is shown.</span>
+              <span>Your club appears while you’re publicly checked in.</span>
             </div>
           ) : null}
         </section>

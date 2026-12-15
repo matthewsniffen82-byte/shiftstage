@@ -90,6 +90,12 @@ function addDays(year: number, month: number, day: number, days: number) {
   };
 }
 
+export function localDayBoundary(day: string, timeZone: string, next = false) {
+  const [year, month, date] = day.split("-").map(Number);
+  const target = addDays(year, month, date, next ? 1 : 0);
+  return zonedDateTimeToUtc(target.year, target.month, target.day, 0, 0, timeZone).toISOString();
+}
+
 function zonedDateTimeToUtc(
   year: number,
   month: number,

@@ -19,9 +19,10 @@ const statusLabel = (status: string) => ({ generated: "Awaiting admission", rede
 type Confirmation = { row: AdminGuestRow; action: AdminGuestAction };
 
 const defaultFilter = (section: AdminGuestSection) => section === "visits" || section === "invitations" ? "pending" : section === "guests" ? "generated" : "all";
-export default function AdminGuestOperations({ venues, onActionConfirmed, active = true, initialVenueId = "", initialSection = "visits", onVenueChange }: { venues: Array<Record<string, unknown>>; onActionConfirmed: (message: string) => void; active?: boolean; initialVenueId?: string; initialSection?: AdminGuestSection; onVenueChange?: (id: string) => void }) {
-  const [venueId, setVenueId] = useState(initialVenueId);
-  useEffect(() => { setVenueId(initialVenueId); setOffset(0); }, [initialVenueId]);
+export default function AdminGuestOperations({ venues, onActionConfirmed, active = true, initialVenueId = "", initialSection = "visits" }: { venues: Array<Record<string, unknown>>; onActionConfirmed: (message: string) => void; active?: boolean; initialVenueId?: string; initialSection?: AdminGuestSection; }) {
+  const venueId = initialVenueId;
+  const clubName = String(venues.find(venue => venue.id === venueId)?.name || "Selected club");
+  useEffect(() => { setOffset(0); setEmail(""); setInvitationNickname(""); }, [venueId]);
   const [section, setSection] = useState<AdminGuestSection>(initialSection);
   const [filter, setFilter] = useState(defaultFilter(initialSection)), [offset, setOffset] = useState(0);
   const [period, setPeriod] = useState<"tonight" | "7d" | "30d">("30d");
@@ -111,12 +112,10 @@ export default function AdminGuestOperations({ venues, onActionConfirmed, active
   }
   const formatTime = (value: string) => new Date(value).toLocaleString(undefined, { timeZone: data?.venue.timezone || "UTC", month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
   const busy = loading || saving;
-  return <section className="admin-guest-operations" aria-labelledby="admin-guest-title">
+  return <section className="admin-guest-operations" data-saving={saving} data-unsaved={Boolean(email || invitationNickname || confirmation)} aria-labelledby="admin-guest-title">
     <header><div><span className="eyebrow">Guest operations</span><h2 id="admin-guest-title">VIP, guests & club results</h2></div>
       <RefreshButton label="Refresh guest operations" busy={loading} type="button" disabled={!venueId || busy} onClick={() => void load()} /></header>
-    <label className="admin-guest-venue">Club<select value={venueId} disabled={saving} onChange={event => { setVenueId(event.target.value); onVenueChange?.(event.target.value); setOffset(0); }}>
-      <option value="">Choose a club</option>{venues.map(venue => <option key={String(venue.id)} value={String(venue.id)}>{String(venue.name || "Club")}{venue.is_active === false ? " · inactive" : ""}</option>)}
-    </select></label>
+    {venueId && <strong>{clubName}</strong>}
     <nav aria-label="Guest operation sections">{ADMIN_GUEST_SECTIONS.map(id => <button key={id} type="button" aria-pressed={section === id} disabled={saving}
       onClick={() => { setSection(id); setFilter(defaultFilter(id)); setOffset(0); }}>{labels[id]}</button>)}</nav>
     {venueId ? <>
@@ -128,7 +127,7 @@ export default function AdminGuestOperations({ venues, onActionConfirmed, active
       {section === "invitations" && data && <form className="admin-guest-invite" onSubmit={event => { event.preventDefault(); void save("invite", { email, nickname: invitationNickname }); }}>
         <label>Guest email<input type="email" maxLength={254} value={email} disabled={busy} required onChange={event => setEmail(event.target.value)} /></label>
         <label>Private nickname (optional)<input maxLength={80} value={invitationNickname} disabled={busy} onChange={event => setInvitationNickname(event.target.value)} /></label>
-        <button aria-busy={saving && !confirmation} type="submit" disabled={busy || !data.venue.is_active}>Send VIP invitation</button>
+        <button aria-busy={saving && !confirmation} type="submit" disabled={busy || !data.venue.is_active}>Send VIP invitation for {clubName}</button>
       </form>}
       {loading && <p role="status">Loading {labels[section].toLowerCase()}…</p>}
       {error && <p className="admin-guest-error" role="alert">{error}</p>}
@@ -158,7 +157,7 @@ export default function AdminGuestOperations({ venues, onActionConfirmed, active
           {section === "updates" && row.status === "active" && <button disabled={busy} type="button" onClick={() => prepare(row, "unsubscribe")}>Unsubscribe {row.channel}</button>}
         </div>}
         {confirmation?.row.id === row.id && <form className="admin-guest-confirm" onSubmit={confirm}>
-          <strong>{confirmation.action === "set_nickname" ? "Edit private nickname" : confirmation.action === "unsubscribe" ? `Unsubscribe this ${row.channel} address?` : "Revoke this VIP access?"}</strong>
+          <strong>{clubName} · {confirmation.action === "set_nickname" ? "Edit private nickname" : confirmation.action === "unsubscribe" ? `Unsubscribe this ${row.channel} address?` : "Revoke this VIP access?"}</strong>
           {confirmation.action === "set_nickname" ? <label>Private nickname<input maxLength={80} disabled={saving} value={nickname} onChange={event => setNickname(event.target.value)} /></label>
             : <label>Admin note (optional)<input maxLength={500} disabled={saving} value={note} onChange={event => setNote(event.target.value)} /></label>}
           <div><button aria-busy={saving} type="submit" disabled={saving}>{saving ? "Saving…" : "Save change"}</button><button data-dancr-action="tertiary" type="button" disabled={saving} onClick={() => setConfirmation(null)}>Keep unchanged</button></div>
@@ -166,6 +165,6 @@ export default function AdminGuestOperations({ venues, onActionConfirmed, active
       </article>)}</div>
       {section !== "results" && <div className="admin-guest-pagination"><button type="button" disabled={busy || offset === 0} onClick={() => setOffset(value => Math.max(0, value - 50))}>Previous</button>
         <span>Page {offset / 50 + 1}{data ? ` · ${data.rows.length} records` : ""}</span><button type="button" disabled={busy || !data?.hasMore} onClick={() => setOffset(value => value + 50)}>Next</button></div>}
-    </> : <p>Select a club to manage its guests and see current results.</p>}
+    </> : <p><button type="button" onClick={() => { const picker = document.getElementById("admin-club-scope"); picker?.focus(); picker?.scrollIntoView({ block: "center" }); }}>Choose a club</button> to manage guests and see results.</p>}
   </section>;
 }

@@ -28,19 +28,19 @@ export function DancerRequestAttention({ mediaActions, onCount, refreshKey = 0 }
 
   return <>
     {unavailable && <p className="dashboard-error" role="status">Request alerts are temporarily unavailable. <button className="dashboard-retry" type="button" onClick={() => { setUnavailable(false); setRetry(n => n + 1); }}>Try again</button></p>}
-    {(mediaActions || (summary && (summary.table > 0 || summary.vip > 0))) && <section className="dancer-request-attention" aria-labelledby="dancer-request-attention-heading" aria-live="polite">
-      <h2 id="dancer-request-attention-heading"><span aria-hidden="true">!</span> Needs attention</h2>
+    {mediaActions && <section className="dancer-request-attention"><h2>Needs attention</h2>{mediaActions}</section>}
+    {summary && (summary.table > 0 || summary.vip > 0) && <section className="dancer-request-attention" aria-labelledby="dancer-request-attention-heading" aria-live="polite">
+      <h2 id="dancer-request-attention-heading">Requests to view</h2>
       {summary && (["table", "vip"] as const).map(kind => {
         const count = summary[kind];
         if (!count) return null;
         const table = kind === "table";
         const label = `${count.toLocaleString()} pending ${table ? "table" : "VIP"} request${count === 1 ? "" : "s"}`;
-        return <button key={kind} type="button" aria-label={`View ${label}`} onClick={() => setRequestWindow({
+        return <button key={kind} type="button" aria-label={"View " + label + (table ? " · Last 6 hours" : " · All time")} onClick={() => setRequestWindow({
           channel: table ? "internal" : "vip", pending: true, since: table ? summary.tableSince : summary.vipSince, until: summary.until,
           label: table ? "Last 6 hours · All clubs" : "All time · All clubs",
-        })}><span>{label}</span><strong>View →</strong></button>;
+        })}><span>{label} · {table ? "Last 6 hours" : "All time"}</span><strong>View →</strong></button>;
       })}
-      {mediaActions}
     </section>}
     {requestWindow && <DancerRequestDialog window={requestWindow} onClose={() => setRequestWindow(null)} />}
   </>;

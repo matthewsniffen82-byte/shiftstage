@@ -90,16 +90,15 @@ test('saved choices show the appropriate action without changing subscription on
   }
 });
 
-test('follow email changes leave offers and newsletters subscribed',async()=>{
-  const f=fixture(true);
-  assert.equal(f.button('followEmailEnabled').props.children,'Subscribe');
-  await f.click('followEmailEnabled');
-  assert.deepEqual(JSON.parse(f.requests[0].body).notificationSettings,{followEmailEnabled:true});
-  assert.equal(f.getProfile().notificationSettings.emailEnabled,true);
-  assert.equal(f.button('followEmailEnabled').props.children,'Unsubscribe');
-  await f.click('followEmailEnabled');
-  assert.equal(f.getProfile().notificationSettings.followEmailEnabled,false);
-  assert.equal(f.getProfile().notificationSettings.emailEnabled,true);
+test("Account links to the single follow-email setting in Alerts and keeps offers independent", async () => {
+  const f = fixture(true);
+  assert.equal(f.button("followEmailEnabled"), null);
+  assert.ok(f.find(f.render(), node => node.type === "a" && node.props.href === "#customer-notification-preferences"));
+  assert.equal(f.requests.length, 0);
+  assert.equal(f.button().props.children, "Unsubscribe");
+  await f.click();
+  assert.deepEqual(JSON.parse(f.requests[0].body).notificationSettings, {emailEnabled:false});
+  assert.equal(Boolean(f.getProfile().notificationSettings.followEmailEnabled), false);
 });
 
 test('guests can unsubscribe and subscribe again, changing only the email preference', async () => {

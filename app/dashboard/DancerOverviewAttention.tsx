@@ -1,7 +1,7 @@
 import { clubEditorMedia, mediaClubStatuses, type ClubMediaViewState } from "@/src/lib/dancr/club-media-status";
 import type { DancerPhotoItem, DancerPreviewVideo } from "./dashboard-types";
 
-type Notice = { id: string; text: string; href: string; action: string; attention?: boolean; venueId?: string };
+type Notice = { id: string; text: string; href: string; action: string; mediaId?: string; attention?: boolean; venueId?: string };
 
 export function dancerMediaNotices({ photos, videos, avatarPending, avatarRejected, videoError, videosLoading, clubMedia }: {
   photos: DancerPhotoItem[]; videos: DancerPreviewVideo[];
@@ -16,7 +16,7 @@ export function dancerMediaNotices({ photos, videos, avatarPending, avatarReject
     && (!clubMedia.activeClub || requirement.venueId === clubMedia.activeClub.id)).map(requirement => requirement.venueId));
   const covered = new Set<string>();
   const addMedia = (kind: "photo" | "video", items: { id: string; status: string }[]) => {
-    const groups = new Map<string, { count: number; rejected: boolean; venueId?: string; venueName?: string }>();
+    const groups = new Map<string, { mediaId: string; count: number; rejected: boolean; venueId?: string; venueName?: string }>();
     for (const item of items) {
       const rejected = ["rejected", "denied"].includes(item.status);
       if (!rejected && !["pending", "uploading", "moderating", "submitted"].includes(item.status)) continue;
@@ -24,14 +24,14 @@ export function dancerMediaNotices({ photos, videos, avatarPending, avatarReject
       const club = rows.find(row => row.venueId === clubMedia.selectedClub?.id) || rows[0];
       if (club?.isMain && mainApprovalNeeded.has(club.venueId)) continue;
       const key = `${kind}:${rejected ? "rejected" : "pending"}:${club?.venueId || "global"}`;
-      const group = groups.get(key) || { count: 0, rejected, venueId: club?.venueId, venueName: club?.venueName };
+      const group = groups.get(key) || { mediaId: item.id, count: 0, rejected, venueId: club?.venueId, venueName: club?.venueName };
       group.count += 1; groups.set(key, group);
       if (club) covered.add(`${club.venueId}:${kind}:${item.id}:${rejected ? "rejected" : "pending"}`);
     }
     for (const [key, group] of groups) {
       const { count, rejected, venueId, venueName } = group;
       const text = rejected ? `${count} ${kind}${count === 1 ? " needs" : "s need"} replacement.` : `${count} ${kind}${count === 1 ? " is" : "s are"} being checked.`;
-      notices.push({ id: key, text: `${venueName ? `${venueName}: ` : ""}${text}`, href: kind === "photo" ? photoLink : videoLink,
+      notices.push({ id: key, mediaId: group.mediaId, text: `${venueName ? `${venueName}: ` : ""}${text}`, href: kind === "photo" ? photoLink : videoLink,
         action: rejected ? `Review ${kind}s` : `View ${kind} review`, attention: rejected, venueId });
     }
   };
@@ -54,8 +54,9 @@ export function dancerMediaNotices({ photos, videos, avatarPending, avatarReject
     for (const [key, group] of groups) {
       const row = group[0], kind = row.kind === "video" ? "video" : "photo";
       const rejected = row.status === "rejected";
+      const mediaId = (kind === "video" ? videos : photos).find(item => mediaClubStatuses([row], item.id, kind).length > 0)?.id;
       notices.push({ id: `club:${key}`, text: `${row.venueName}: ${group.length} ${kind}${group.length === 1 ? "" : "s"} ${rejected ? "not approved" : "awaiting club approval"}.`,
-        href: kind === "photo" ? photoLink : videoLink, action: `Review ${kind}s`, attention: rejected, venueId: row.venueId });
+        href: kind === "photo" ? photoLink : videoLink, mediaId, action: `Review ${kind}s`, attention: rejected, venueId: row.venueId });
     }
     for (const requirement of clubMedia.requirements || []) {
       if (clubMedia.activeClub && requirement.venueId !== clubMedia.activeClub.id) continue;
@@ -68,7 +69,7 @@ export function dancerMediaNotices({ photos, videos, avatarPending, avatarReject
         const rejected = state === "needs_changes" || state === "rejected";
         const draft = state === "draft";
         notices.unshift({ id: `${club.id}:main-needed`, text: `${club.name}: ${draft ? "Your main photo has not been submitted for approval." : rejected ? "Your main photo needs changes before approval." : pending ? "Your main photo is awaiting approval." : "An approved main photo is required."}`,
-          href: photoLink, action: draft ? "Review & submit main photo" : pending ? "View main photo review" : "Review main photo", attention: !pending, venueId: club.id });
+          mediaId: main && photos.find(photo => mediaClubStatuses([main], photo.id).length > 0)?.id, href: photoLink, action: draft ? "Review & submit main photo" : pending ? "View main photo review" : "Review main photo", attention: !pending, venueId: club.id });
       }
       const mainNotice = notices.find(notice => notice.id === `${club.id}:main-needed`);
       if (requirement.approvedPhotos < 3 && mainNotice?.attention) {
@@ -82,7 +83,7 @@ export function dancerMediaNotices({ photos, videos, avatarPending, avatarReject
       }
     }
   }
-  return notices;
+  return notices.map(notice => notice.mediaId ? { ...notice, href: notice.href + "--" + encodeURIComponent(notice.mediaId) } : notice);
 }
 
 export function DancerOverviewAttention({ notices, clubMedia }: { notices: Notice[]; clubMedia: ClubMediaViewState }) {

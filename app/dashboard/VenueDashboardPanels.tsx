@@ -144,6 +144,7 @@ export function VenuePanel({
   useEffect(() => {
     setOpenedWorkspaces((opened) => opened.includes(activeWorkspace) ? opened : [...opened, activeWorkspace]);
   }, [activeWorkspace]);
+  const [shortcut, setShortcut] = useState<{ id: string; history?: boolean } | null>(null);
   const [rosterWorkingOnly, setRosterWorkingOnly] = useState(() => typeof window !== "undefined" && window.location.hash === "#venue-working-now");
   const [rosterSection, setRosterSection] = useState<RosterSection>(() => typeof window === "undefined" ? "dancers" : rosterSectionForHash(window.location.hash.slice(1)) || "dancers");
   const [openedRosterSections, setOpenedRosterSections] = useState<RosterSection[]>(["dancers"]);
@@ -310,6 +311,8 @@ export function VenuePanel({
         const stickers = section.querySelector<HTMLDetailsElement>("details.venue-roster-stickers");
         if (stickers) stickers.open = true;
       }
+      const previews = section.closest<HTMLDetailsElement>("details.venue-page-previews");
+      if (previews) previews.open = true;
       section.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
       window.setTimeout(() => (sectionId === "venue-publication" ? section : section.querySelector<HTMLElement>("summary") || section).focus({ preventScroll: true }), reduceMotion ? 0 : 350);
     }, 50);
@@ -441,8 +444,8 @@ export function VenuePanel({
         {(activeWorkspace === "tonight" || openedWorkspaces.includes("tonight")) && <>
         <VenueTonightOverview operations={operations} error={operationsError} working={liveDataReady ? workingNow.length : null}
           pendingReviews={canManageRoster ? pendingReviews : undefined}
-          manager={venueRole === "owner" || venueRole === "manager"} published={isPublished} reviewReady={isAwaitingVenueReview} onOpen={openVenueSection} />
-        <VenueGuestsPanel key={`${account?.id}:${connectedVenueId}`} venueId={String(connectedVenueId || "")} role={venueRole}
+          manager={venueRole === "owner" || venueRole === "manager"} published={isPublished} reviewReady={isAwaitingVenueReview} onOpen={(event, id) => { setShortcut({ id }); openVenueSection(event, id); }} />
+        <VenueGuestsPanel shortcut={shortcut} key={`${account?.id}:${connectedVenueId}`} venueId={String(connectedVenueId || "")} role={venueRole}
           transportEnabled={profile?.transportEnabled === true} operations={operations} refreshKey={refreshedAt} active={activeWorkspace === "tonight"} timezone={String(profile?.timezone || "America/Los_Angeles")} />
         </>}
         </DashboardHelpArea>
@@ -638,11 +641,11 @@ export function VenuePanel({
           {publicationStatus ? <p role="status">{publicationStatus}</p> : null}
         </section>
 
-        {(permissions.includes("view_roster") || (isPublished && venueSlug)) && <section className="venue-publication-panel venue-page-previews" id="venue-page-previews" tabIndex={-1} aria-labelledby="venue-page-previews-heading">
-          <h2 id="venue-page-previews-heading" className="venue-icon-heading">
+        {(permissions.includes("view_roster") || (isPublished && venueSlug)) && <details open={!isPublished || undefined} className="venue-publication-panel venue-page-previews" id="venue-page-previews" tabIndex={-1} aria-labelledby="venue-page-previews-heading">
+          <summary id="venue-page-previews-heading" className="venue-icon-heading">
             <VenueDashboardIcon section="preview" />
-            Page previews
-          </h2>
+            Page previews &amp; website embed
+          </summary>
           <div className="venue-page-preview-grid">
             {permissions.includes("view_roster") && <section className="venue-page-preview" id="venue-internal-preview" tabIndex={-1} aria-labelledby="venue-internal-preview-heading">
               <div>
@@ -655,7 +658,7 @@ export function VenuePanel({
             </section>}
             {isPublished && venueSlug ? <VenueWebsiteGrid slug={venueSlug} /> : null}
           </div>
-        </section>}
+        </details>}
         {(venueRole === "owner" || venueRole === "manager") && <VenueContactsSection
           key={`${account?.id}:${connectedVenueId}`} venueId={String(connectedVenueId || "")} refreshKey={refreshedAt}
           active={activeWorkspace === "venue"} timezone={String(profile?.timezone || "America/Los_Angeles")} />}
@@ -737,7 +740,7 @@ export function VenuePanel({
             {setupComplete && <VenueTvPanel city={venueCity} hidden={activeWorkspace !== "venue"} venueId={String(profile?.id || "")} />}
             {supportThreads ? <SupportInboxPanel initialThreads={supportThreads} panelId="venue-support" /> : <p role="status">Loading support…</p>}
             <div className="venue-tools-links">
-              {(venueRole === "owner" || venueRole === "manager") && <a className="secondary-action" href="#venue-pickups" onClick={event => openVenueSection(event, "venue-pickups")}>Ride request history</a>}
+              {(venueRole === "owner" || venueRole === "manager") && <a className="secondary-action" href="#venue-pickups" onClick={event => { setShortcut({ id: "venue-pickups", history: true }); openVenueSection(event, "venue-pickups"); }}>Ride request history</a>}
               <section id="venue-guides"><Link className="secondary-action" href="/guides">Team guides</Link></section>
             </div>
           </div>}

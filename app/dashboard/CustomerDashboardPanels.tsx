@@ -29,12 +29,10 @@ const customerDashboardCollator = new Intl.Collator("en", {
   sensitivity: "base",
 });
 
-
 function customerFollowedDancerCity(item: CustomerDancerFollow) {
   const dancer = item.dancer;
   return String(dancer?.city || dancer?.nextShift?.venue.city || "").trim() || "City not listed";
 }
-
 
 function groupFollowedDancersByCity(items: CustomerDancerFollow[]) {
   const grouped = new Map<string, { city: string; follows: CustomerDancerFollow[] }>();
@@ -62,11 +60,9 @@ function groupFollowedDancersByCity(items: CustomerDancerFollow[]) {
     });
 }
 
-
 function customerFollowedVenueCity(item: CustomerVenueFollow) {
   return String(item.venue?.city || "").trim() || "City not listed";
 }
-
 
 function groupFollowedVenuesByCity(items: CustomerVenueFollow[]) {
   const grouped = new Map<string, { city: string; follows: CustomerVenueFollow[] }>();
@@ -93,7 +89,6 @@ function groupFollowedVenuesByCity(items: CustomerVenueFollow[]) {
       return customerDashboardCollator.compare(left.city, right.city);
     });
 }
-
 
 export function CustomerDashboardNav({ active, onNavigate, alertCount = 0 }: {
   active: CustomerView;
@@ -441,26 +436,31 @@ export function CustomerPanel({
   } : saved;
   const workingFollows = (saved?.follows || []).filter(item => item.dancer?.slug && item.dancer.nextShift?.status === "posted" && customerShiftLabel(item.dancer.nextShift) === "Working now");
   const night = customerNightSummary(saved, now);
+  const nextShift = night.plans[0]?.shift;
+  const wallet = saved?.dealRedemptions?.length ? <div id="customer-pass-wallet"><CustomerPassWallet deals={saved.dealRedemptions} /></div> : null;
+  const savedKey = savedFilter === "dancers" ? "follows" : savedFilter === "clubs" ? "venueFollows" : "dealSaves";
+  const noCityMatches = Boolean(selectedCity && saved?.[savedKey]?.length && !filteredSaved?.[savedKey]?.length);
   return <CustomerProfileViewer saved={confirmedSaved} onSavedChange={onSavedChange}><div className="customer-workspace" ref={workspaceRef}>
     <CustomerDashboardNav active={view} onNavigate={navigate} alertCount={alertCount} />
     {actionStatus ? <p className="customer-action-status" role="status">{actionStatus}</p> : null}
     <section id="customer-view-night" className="customer-view" hidden={view !== "night"} aria-label="My Night" tabIndex={-1}>
       {isLoading ? <p className="customer-loading-state" role="status">Loading your night…</p> : null}
       {!accountSavedUnavailable ? <>
-        {saved?.dealRedemptions?.length ? <div id="customer-pass-wallet">
-          <CustomerPassWallet deals={saved.dealRedemptions} isLoading={isLoading} />
-        </div> : null}
+        {night.passes.length ? wallet : null}
+
         {night.plans.length ? <details className="customer-night-disclosure customer-plans" id="customer-plans-list" open={plansExpanded} onToggle={event => setPlansExpanded(event.currentTarget.open)}>
-          <summary>Your plans <span>{night.plans.length}</span></summary>
+          <summary><span>Your plans{nextShift && <small className="customer-next-plan">{nextShift.venue.name} · {customerShiftLabel(nextShift)}</small>}</span><span>{night.plans.length}</span></summary>
           <div id="customer-going" className="customer-plans-content" tabIndex={-1}>
             <CustomerNightPanel entryDeals={saved?.planEntryDeals} isLoading={isLoading} onCancelGoing={cancelGoing} onDirections={openDirections} pendingAction={pendingAction} signals={night.plans} />
             <p className="customer-plans-note">I’m Going is a plan, not a confirmed booking.</p>
           </div>
         </details> : null}
-        <CustomerExplore />
+
         {workingFollows.length ? <CustomerSurface id="customer-working-now" title="Working Now" description="Dancers you follow, checked in now." count={workingFollows.length}>
           <div className="customer-saved-card-grid customer-followed-dancer-grid">{workingFollows.map((item, index) => <FollowedDancerGridCard key={item.dancerId || item.dancer!.id} dancer={item.dancer!} priority={index < 3} onUnfollow={() => void unfollowDancer(String(item.dancerId || item.dancer!.id))} pending={Boolean(pendingAction)} unfollowing={pendingAction === `dancer-${item.dancerId || item.dancer!.id}`} />)}</div>
         </CustomerSurface> : null}
+        <CustomerExplore />
+        {!night.passes.length ? wallet : null}
       </> : <p className="customer-loading-state">Your night is unavailable. Use Try again above to reload your saved activity.</p>}
     </section>
     <section id="customer-view-saved" className="customer-view" hidden={view !== "saved"} aria-label="Saved" tabIndex={-1}>
@@ -471,14 +471,15 @@ export function CustomerPanel({
         </div>
         {cities.length > 1 ? <label className="customer-city-filter">City<select value={selectedCity} onChange={event => setCity(event.target.value)}><option value="">All cities</option>{cities.map(value => <option value={value} key={value}>{value}</option>)}</select></label> : null}
       </div>
-      <div id="customer-followed-dancers" hidden={savedFilter !== "dancers"} tabIndex={-1}>
+      {noCityMatches && <div className="customer-empty-state compact"><p>No saved {savedFilter} in {selectedCity}.</p><button type="button" className="account-action-button" onClick={() => setCity("")}>Show all cities</button></div>}
+      <div id="customer-followed-dancers" hidden={noCityMatches || savedFilter !== "dancers"} tabIndex={-1}>
         {!accountSavedUnavailable ? <CustomerFollowedDancersPanel isLoading={isLoading} onUnfollowDancer={unfollowDancer} pendingAction={pendingAction} saved={filteredSaved} /> : <p role="status">Your followed dancers could not be loaded. Try again above.</p>}
       </div>
-      <div id="customer-followed-clubs" hidden={savedFilter !== "clubs"} tabIndex={-1}>
+      <div id="customer-followed-clubs" hidden={noCityMatches || savedFilter !== "clubs"} tabIndex={-1}>
         {view === "saved" && savedFilter === "clubs" ? <link rel="stylesheet" href={versionedStaticAssetUrl("/outputs/saved-venue-cards.css")} precedence="saved-clubs" /> : null}
         {!accountSavedUnavailable ? <CustomerFollowedClubsPanel isLoading={isLoading} onDirections={openDirections} onVenueFollowChange={updateVenueFollow} pendingAction={pendingAction} saved={filteredSaved} /> : <p role="status">Clubs you follow could not be loaded. Try again above.</p>}
       </div>
-      <div id="customer-saved-deals" hidden={savedFilter !== "deals"} tabIndex={-1}>
+      <div id="customer-saved-deals" hidden={noCityMatches || savedFilter !== "deals"} tabIndex={-1}>
         {isLoading && !saved?.dealSaves?.length ? <p className="customer-loading-state">Loading your saved deals…</p> : <CustomerDealPassPanel onDirections={openDirections} onRemoveSavedDeal={removeSavedDeal} pendingAction={pendingAction} savedDeals={filteredSaved?.dealSaves || []} accountSavedUnavailable={accountSavedUnavailable} />}
       </div>
     </section>
@@ -486,7 +487,6 @@ export function CustomerPanel({
     <section id="customer-view-account" className="customer-view" hidden={view !== "account"} aria-label="Account" tabIndex={-1}>{accountContent}</section>
   </div></CustomerProfileViewer>;
 }
-
 
 function CustomerNightPanel({
   entryDeals = {},
@@ -558,7 +558,6 @@ function CustomerNightPanel({
   </div>;
 }
 
-
 function CustomerFollowedDancersPanel({
   isLoading,
   onUnfollowDancer,
@@ -615,7 +614,6 @@ function CustomerFollowedDancersPanel({
     </div>
   );
 }
-
 
 function CustomerFollowedClubsPanel({
   isLoading,
@@ -680,7 +678,6 @@ function CustomerFollowedClubsPanel({
   );
 }
 
-
 function FollowedDancerGridCard({
   dancer,
   priority,
@@ -736,7 +733,6 @@ function FollowedDancerGridCard({
     </article>
   );
 }
-
 
 function SavedVenueCard({
   eagerLineup,
@@ -811,7 +807,6 @@ function SavedVenueCard({
   </>);
 }
 
-
 function SavedVenueShareButton({ venue }: { venue: SavedVenueSummary }) {
   const busy = useRef(false);
   const [state, setState] = useState("idle");
@@ -844,7 +839,6 @@ function SavedVenueShareButton({ venue }: { venue: SavedVenueSummary }) {
   return state === "error" ? <>{button}<small role="status">Unable to share. Open Club Page and copy its address.</small></> : button;
 }
 
-
 function SavedVenueLogo({ venue }: { venue: SavedVenueSummary }) {
   const logoUrl = venue.logoImageUrl || verifiedVenueLogoUrl(venue.slug);
   const [failedUrl, setFailedUrl] = useState("");
@@ -857,7 +851,6 @@ function SavedVenueLogo({ venue }: { venue: SavedVenueSummary }) {
 function VenueCardIcon({ icon }: { icon: "club" | "share" | "pin" | "clock" | "check" | "clubCheck" | "clubPlus" }) {
   return <svg data-action-icon={icon === "pin" ? "pin" : undefined} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{icon === "clubPlus" ? <path d="M3 20V7l5-3 5 3v13H3ZM6 20v-6h4v6M19 13v8M15 17h8" /> : icon === "club" ? <path d="M5 20V9l7-4 7 4v11M9 20v-6h6v6" /> : icon === "share" ? <><circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" /><path d="m8.6 10.5 6.8-4M8.6 13.5l6.8 4" /></> : (icon === "clubCheck" || icon === "check") ? <path d="m5 12 4.2 4.2L19 6.5" /> : icon === "clock" ? <><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5v5l3.2 2" /></> : <><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z" /><circle cx="12" cy="10" r="2.5" /></>}</svg>;
 }
-
 
 function CustomerDirectionsButton({
   dancerId,
@@ -884,7 +877,6 @@ function CustomerDirectionsButton({
     </button>
   );
 }
-
 
 function SavedCardImage({
   image,
@@ -917,7 +909,6 @@ function SavedCardImage({
   return <span className="customer-saved-card-image fallback" aria-hidden="true">{customerInitials(name)}</span>;
 }
 
-
 function CustomerSavedEmpty({ cta, href, label }: { cta: string; href: string; label: string }) {
   return (
     <div className="customer-empty-state compact">
@@ -926,7 +917,6 @@ function CustomerSavedEmpty({ cta, href, label }: { cta: string; href: string; l
     </div>
   );
 }
-
 
 function CustomerDealPassPanel({
   accountSavedUnavailable,
@@ -992,8 +982,7 @@ function CustomerDealPassPanel({
   );
 }
 
-
-function CustomerPassWallet({ deals, isLoading }: { deals: NonNullable<CustomerSavedState["dealRedemptions"]>; isLoading: boolean }) {
+function CustomerPassWallet({ deals }: { deals: NonNullable<CustomerSavedState["dealRedemptions"]> }) {
   const now = useCustomerMinuteClock();
   const activeDeals = deals
     .filter((item) => item.status === "generated" && new Date(item.expiresAt).getTime() > now)
@@ -1001,7 +990,8 @@ function CustomerPassWallet({ deals, isLoading }: { deals: NonNullable<CustomerS
   const pastDeals = deals
     .filter((item) => !activeDeals.some((active) => active.id === item.id))
     .sort((left, right) => new Date(right.generatedAt).getTime() - new Date(left.generatedAt).getTime());
-
+  const history = pastDeals.length ? <details className="past-deal-history"><summary>Past passes <span>{pastDeals.length}</span></summary><div>{pastDeals.map(item => <Link className="customer-past-pass" key={item.id} href={`/deals/pass/${encodeURIComponent(item.redemptionToken)}`}><span><strong>{item.deal?.title || "Club Deal"}</strong><small>{item.venue?.name || "Club"}</small></span><span>{dealPassStatus(item.status, new Date(item.expiresAt).getTime() <= now)}</span></Link>)}</div></details> : null;
+  if (!activeDeals.length) return history;
   return <CustomerSurface id="customer-passes" title="My QR passes" description="Your saved admission QR codes." count={activeDeals.length}>
     <div className="customer-pass-list">
       {activeDeals.map(item => <Link className="customer-pass-card" href={`/deals/pass/${encodeURIComponent(item.redemptionToken)}`} key={item.id}>
@@ -1009,13 +999,12 @@ function CustomerPassWallet({ deals, isLoading }: { deals: NonNullable<CustomerS
         <div className="customer-pass-copy"><span className="eyebrow">Ready to show</span><h3>{item.venue?.name || "Club"}</h3><p>{item.deal?.title || "Admission pass"}</p><time dateTime={item.expiresAt}>{dealExpiryLabel(item.expiresAt, now)}</time></div>
         <span className="customer-pass-cta">Show QR <span aria-hidden="true">↗</span></span>
       </Link>)}
-      {!activeDeals.length && !isLoading ? <div className="customer-empty-state compact"><strong>No active passes</strong><p>Choose a Club Deal to get a pass.</p><Link href={homeDiscoveryHref("venues")}>Browse Club Deals</Link></div> : null}
+
     </div>
     {activeDeals.length ? <details className="customer-pass-help"><summary>Using your QR pass</summary><p>Tap Show QR to open your pass. Choose Save to phone to keep an image for the door. Club staff verifies your arrival method and scans the QR to confirm one admission.</p></details> : null}
-    {pastDeals.length ? <details className="past-deal-history"><summary>Past passes <span>{pastDeals.length}</span></summary><div>{pastDeals.map(item => <Link className="customer-past-pass" key={item.id} href={`/deals/pass/${encodeURIComponent(item.redemptionToken)}`}><span><strong>{item.deal?.title || "Club Deal"}</strong><small>{item.venue?.name || "Club"}</small></span><span>{dealPassStatus(item.status, new Date(item.expiresAt).getTime() <= now)}</span></Link>)}</div></details> : null}
+    {history}
   </CustomerSurface>;
 }
-
 
 function savedClubDealAvailability(deal: {
   isActive: boolean;
@@ -1033,7 +1022,6 @@ function savedClubDealAvailability(deal: {
   return "Active Club Deal";
 }
 
-
 function formatSavedDealTime(value?: string | null) {
   if (!value) return "";
   const [hourValue, minuteValue] = value.split(":");
@@ -1045,14 +1033,12 @@ function formatSavedDealTime(value?: string | null) {
   return `${displayHour}${minute ? `:${String(minute).padStart(2, "0")}` : ""} ${suffix}`;
 }
 
-
 function dealPassStatus(status: string, expired: boolean) {
   if (status === "redeemed") return "Redeemed";
   if (status === "voided") return "Ended";
   if (status === "expired" || expired) return "Expired";
   return "Ready";
 }
-
 
 function useCustomerMinuteClock() {
   const [now, setNow] = useState(() => Date.now());
@@ -1065,7 +1051,6 @@ function useCustomerMinuteClock() {
   return now;
 }
 
-
 function dealExpiryLabel(expiresAt: string, now: number) {
   const remainingMinutes = Math.max(0, Math.ceil((new Date(expiresAt).getTime() - now) / 60_000));
   if (remainingMinutes < 60) return `Expires in ${remainingMinutes} min`;
@@ -1075,7 +1060,6 @@ function dealExpiryLabel(expiresAt: string, now: number) {
   const days = Math.ceil(hours / 24);
   return `Expires in ${days} day${days === 1 ? "" : "s"}`;
 }
-
 
 function customerShiftLabel(shift: Pick<SavedShiftSummary, "startsAt" | "endsAt" | "timezone" | "checkedInAt" | "checkedOutAt">) {
   const now = Date.now();
@@ -1095,7 +1079,6 @@ function customerShiftLabel(shift: Pick<SavedShiftSummary, "startsAt" | "endsAt"
     return new Date(shift.startsAt).toLocaleString();
   }
 }
-
 
 export function CustomerPreferencesPanel({
   onProfileChange,
@@ -1250,12 +1233,12 @@ export function CustomerPreferencesPanel({
     <article className="info-panel customer-settings-panel customer-notification-preferences">
       <div className="customer-alert-preferences-heading">
         <div>
-          {!vipMode && <h2>Notification preferences</h2>}
+
           <p>{vipMode ? "These settings apply across all your clubs and the dancers you follow." : "Choose updates from dancers and clubs you follow or subscribe to."}</p>
         </div>
       </div>
       <div className="customer-preference-row customer-preference-master">
-        <span><strong>Follow alerts</strong><small>Pause or resume all four alert types.</small></span>
+        <span><strong>Follow alerts</strong><small>Pause or resume all three alert types.</small></span>
         <CustomerNotificationSwitch label="Follow alerts" checked={settings.followAlertsEnabled} disabled={isSaving} busy={savingKey === "followAlertsEnabled"} saved={savedKey === "followAlertsEnabled"} onChange={() => void savePreference("followAlertsEnabled", !settings.followAlertsEnabled)} />
       </div>
       {!settings.followAlertsEnabled ? <p className="customer-alert-preferences-copy">Follow alerts are paused. Your individual choices are kept below.</p> : null}
@@ -1284,7 +1267,6 @@ export function CustomerPreferencesPanel({
     </article>
   );
 }
-
 
 function CustomerNotificationSwitch({ label, checked, disabled, busy, saved, onChange }: { label: string; checked: boolean; disabled: boolean; busy: boolean; saved: boolean; onChange: () => void }) {
   return <button className="customer-notification-switch" data-action-state={busy ? "saving" : saved ? "success" : "idle"} type="button" role="switch" aria-label={label} aria-checked={checked} aria-busy={busy || undefined} disabled={disabled} onClick={onChange}>

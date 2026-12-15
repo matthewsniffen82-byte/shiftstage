@@ -662,3 +662,24 @@
     gap: var(--dancr-action-gap) !important;
   }
 }
+
+.venue-value-analytics .venue-priority-metrics .metric { position: relative; }
+.venue-priority-metrics .metric a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.venue-priority-metrics .metric a::after { position: absolute; inset: 0; content: ""; }
+.venue-page-previews > summary { min-height: 44px; cursor: pointer; }
+.venue-page-previews > summary::after { content: "⌄"; margin-left: auto; color: white; }
+.venue-page-previews[open] > summary::after { transform: rotate(180deg); }
+.dancer-profile-workspace [data-review-id]:focus { outline: 2px solid #b297ff; outline-offset: -2px; }
+
+@layer dancr-dashboard {
+  :is(#customer-alerts-panel, #customer-notification-preferences, #dancer-notifications, #vip-updates, .dancer-results-disclosure, [data-review-id]) {
+    scroll-margin-block-start: calc(var(--mydancr-demo-banner-height, 0px) + max(8px, env(safe-area-inset-top, 0px)) + 96px) !important;
+  }
+  :is(.venue-auto-category, .venue-guest-tab-panel, #table-requests) { scroll-margin-top: calc(148px + var(--mydancr-demo-banner-height, 0px) + env(safe-area-inset-top, 0px)) !important; }
+  .admin-shell .admin-workspace-nav > button { overflow-wrap: anywhere !important; }
+  .dashboard-shell :is(.customer-manage-alerts, .dancer-account-disclosure, .venue-page-previews, .dancer-results-disclosure) > summary { min-height: 44px; }
+  .dashboard-shell :is(.customer-manage-alerts, .dancer-account-disclosure, .venue-page-previews, .dancer-results-disclosure) > summary::after { color: #fff !important; }
+  .dashboard-shell :is(.account-actions, .venue-campaigns, .venue-vip) { min-width: 0; }
+  .venue-vip > button[aria-controls="venue-vip-management"] { min-height: 44px; width: 100%; }
+  .vip-next-empty > div:has(> button + button) { display: grid; gap: 10px; }
+}

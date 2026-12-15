@@ -121,7 +121,7 @@ const ADMIN_WORKSPACES: Array<{ id: AdminWorkspace; label: string }> = [
   { id: "approvals", label: "Approvals" },
   { id: "people", label: "People" },
   { id: "clubs", label: "Clubs" },
-  { id: "money", label: "Billing" },
+  { id: "money", label: "Club subscriptions" },
   { id: "more", label: "Tools" },
 ];
 
@@ -212,6 +212,8 @@ function AdminClientContent() {
   const [clubFilter, setClubFilter] = useState<ClubStage>("all");
   const [clubFilterRevision, setClubFilterRevision] = useState(0);
   const [rosterTarget, setRosterTarget] = useState<{ mode: string } | null>(null);
+  const [resumeClub, setResumeClub] = useState("");
+  const [recentOnly, setRecentOnly] = useState(false);
   const [reportFilter, setReportFilter] = useState("all");
   const [inboxTarget, setInboxTarget] = useState<{ status: string } | null>(null);
   const [loadedWorkspaces, setLoadedWorkspaces] = useState<Partial<Record<AdminWorkspace, boolean>>>({});
@@ -433,6 +435,7 @@ function AdminClientContent() {
   }, [requestedPanel, workspace, workspaceReady, isLoading, state.authRequired]);
 
   function openWorkspace(nextWorkspace: AdminWorkspace, panel = "") {
+    if (panel === "admin-recent-accounts") setRecentOnly(true);
     const overdueMedia = panel === "admin-overdue-media";
     const stalled = panel === "admin-stalled-media";
     const kind = panel === "admin-tv-review" ? "video" : panel === "admin-photo-review" ? "photo" : "all";
@@ -868,6 +871,8 @@ function AdminClientContent() {
     || access?.role === "owner" && (workspace === "approvals" && reviewSection === "media"
       || ["people", "money"].includes(workspace) || workspace === "clubs" && clubSection !== "requests");
   const dashboardWarnings = state.warnings || [];
+  const reportError = dashboardWarnings.find(warning => warning.startsWith("Reports:"));
+  const reportsLocked = /authenticator|verification|verify|two.factor/i.test(reportError || "");
   const workspaceCounts = adminWorkspaceCounts(state.operations);
   const setupCount = state.operations?.warnings.some(w => w.section === "Club setup") ? null : state.operations?.attention.venues;
   const pendingClubCount = state.operations?.warnings.some(warning => warning.section === "Club signup requests")
@@ -902,7 +907,7 @@ function AdminClientContent() {
       onClaimCodesChange={(venueClaimCodes) => setState(current => ({ ...current, venueClaimCodes }))}
       claimCodes={state.venueClaimCodes || []}
       onActionConfirmed={confirmAdminAction}
-      onContinueSetup={venueId => { setClubFilter("all"); setRequestedClubId(venueId); openWorkspace("clubs", "admin-club-" + venueId); }}
+      onContinueSetup={venueId => { setResumeClub(venueId); setClubFilter("all"); setRequestedClubId(venueId); openWorkspace("clubs", "admin-club-" + venueId); }}
     />}
   </Panel><Panel id="admin-club-approval-history" title="Club approval history & resend links">
     <AdminClubApprovalHistory onActionConfirmed={confirmAdminAction} />
@@ -948,7 +953,7 @@ function AdminClientContent() {
           </div>
           {!isLoading && !needsSignIn && access && <>
             <div className="admin-dashboard-session" style={{ flexWrap: "wrap" }}>
-              <span><i aria-hidden="true" />Admin session active</span>
+              <a href="#admin-account-settings" onClick={() => { if (location.hash === "#admin-account-settings") window.dispatchEvent(new HashChangeEvent("hashchange")); }}>Account settings</a>
               <button className="admin-logout" type="button" onClick={signOut} disabled={isSigningOut}>
                 {isSigningOut ? "Signing out…" : "Sign out"}
               </button>
@@ -1048,7 +1053,10 @@ function AdminClientContent() {
             </aside>
           ) : null}
           {access && <div className={`admin-context-bar${showClubScope ? "" : " is-search-only"}`}>
-            {showClubScope && <label>Club<select value={requestedClubId} onChange={async event => { const nextClub = event.currentTarget.value; if (!document.querySelector('.admin-review-detail[data-admin-unsaved="true"]') || await confirmDashboardAction("Discard unsaved review notes and change clubs?", "Discard notes", true)) setRequestedClubId(nextClub); }}><option value="">All clubs</option>{access.venues.map(venue => <option key={String(venue.id)} value={String(venue.id)}>{String(venue.name)}</option>)}</select></label>}
+            {showClubScope && <label>Club<select id="admin-club-scope" value={requestedClubId} onChange={async event => { const nextClub = event.currentTarget.value;
+              if (document.querySelector(".admin-guest-operations[data-saving=true]")) return;
+              if (document.querySelector(".admin-guest-operations[data-unsaved=true]") && !await confirmDashboardAction("Discard the unsaved guest changes and switch clubs?", "Switch clubs", true)) return;
+              if (!document.querySelector('.admin-review-detail[data-admin-unsaved="true"]') || await confirmDashboardAction("Discard unsaved review notes and change clubs?", "Discard notes", true)) setRequestedClubId(nextClub); }}><option value="">{workspace === "clubs" && clubSection === "guests" ? "Choose a club" : "All clubs"}</option>{access.venues.map(venue => <option key={String(venue.id)} value={String(venue.id)}>{String(venue.name)}</option>)}</select></label>}
             {(access.role === "owner" || access.role === "support") && <AdminGlobalSearch onAccount={access.role === "owner" ? openLinkedAccount : undefined} onOpen={result => {
               if (access.role !== "owner") return;
               if (result.type === "dancer") openDancerManagement(result.id);
@@ -1056,8 +1064,8 @@ function AdminClientContent() {
             }} />}
           </div>}
           {access?.role === "reviewer" && <AdminMediaWorkbench venueId={requestedClubId} userId={access.userId} onSaved={confirmAdminAction} />}
-          {access?.role === "support" && <AdminInboxArchive supportOnly />}
           {access?.role === "support" && <section id="admin-support" tabIndex={-1} aria-label="Messages"><AdminSupportInbox threads={state.supportThreads || []} accountId={access.userId} visible={!helpOpened} onThreadsChange={supportThreads => setState(current => ({ ...current, supportThreads }))} /></section>}
+          {access?.role === "support" && <AdminInboxArchive supportOnly />}
           {access?.role === "billing" && <AdminVenueSubscriptions venues={access.venues.filter(venue => !requestedClubId || venue.id === requestedClubId)} />}
           {access?.role === "compliance" && <Panel id="admin-compliance" title="Safety & privacy cases" collapsible={false}><AdminCompliance visible={!helpOpened} /></Panel>}
           {access?.role === "owner" && <>
@@ -1089,8 +1097,9 @@ function AdminClientContent() {
           {countRefreshError ? <p className="dashboard-error" role="alert">{countRefreshError} <button type="button" onClick={() => window.dispatchEvent(new Event(ADMIN_DATA_CHANGED))} className="dashboard-retry" aria-label="Try again to load counts">Try again</button></p> : null}
           {loadedWorkspaces.home || workspace === "home" ? (
             <section hidden={workspace !== "home"} className="admin-retained-workspace">
-              <AdminAttentionInbox operations={state.operations || null} refreshing={refreshingCounts} stalledFiles={stalledFiles} onOpenWorkspace={openWorkspace} onRefresh={() => window.dispatchEvent(new Event(ADMIN_DATA_CHANGED))} />
-              <AdminUrgentWork onStalled={setStalledFiles} onOpen={openWorkspace} />
+              <AdminAttentionInbox operations={state.operations || null} refreshing={refreshingCounts} stalledFiles={stalledFiles} onOpenWorkspace={openWorkspace} onRefresh={() => window.dispatchEvent(new Event(ADMIN_DATA_CHANGED))}>
+                <AdminUrgentWork onStalled={setStalledFiles} onOpen={openWorkspace} />
+              </AdminAttentionInbox>
               <AdminHomeSummary operations={state.operations || undefined} onOpen={openWorkspace} />
               <details className="admin-secondary"><summary>Activity &amp; system overview</summary>
               <OperationsOverview
@@ -1111,7 +1120,7 @@ function AdminClientContent() {
             <section hidden={workspace !== "approvals"} className="admin-retained-workspace">
               <WorkspaceHeader
                 title="Approvals"
-                description="Choose a queue to review."
+                description="Media & reports. Find club applications, page changes and deals under Clubs."
               />
               <AdminSectionNav id="admin-review" label="Approval queues" items={ADMIN_REVIEW_SECTIONS} selected={reviewSection} onSelect={setReviewSection} />
               <section className="admin-grid">
@@ -1124,7 +1133,8 @@ function AdminClientContent() {
                 </div>
                 </section>
                 <section id="admin-review-reports-panel" role="tabpanel" aria-labelledby="admin-review-reports-tab" hidden={reviewSection !== "reports"}>
-                <Panel id="admin-reports" title="Reports" collapsible={false} badge={`${state.reports?.length || 0} open`}>
+                <Panel id="admin-reports" title="Reports" collapsible={false} badge={reportError ? reportsLocked ? "Locked" : "Unavailable" : state.reports ? state.reports.length + " open" : "Loading"}>
+                  {reportError ? <div role="status">{reportsLocked ? <>Verify your authenticator to view reports. <a href="#admin-staff-security" onClick={() => { if (location.hash === "#admin-staff-security") window.dispatchEvent(new HashChangeEvent("hashchange")); }}>Staff security</a></> : "Reports could not be loaded."} <button type="button" onClick={() => void loadWorkspaceData("approvals", true)}>Retry reports</button></div> : !state.reports ? <p role="status">Loading reports…</p> : <>
                   <label className="admin-filter">Priority
                     <select value={reportFilter} onChange={event => setReportFilter(event.target.value)}>
                       <option value="all">All open reports</option><option value="urgent">Urgent</option><option value="normal">Other reports</option>
@@ -1136,6 +1146,7 @@ function AdminClientContent() {
                     reports={state.reports || []}
                     onReportsChange={(reports) => setState((current) => ({ ...current, reports }))}
                   />
+                  </>}
                 </Panel>
                 </section>
               </section>
@@ -1159,11 +1170,11 @@ function AdminClientContent() {
                     onActionConfirmed={confirmAdminAction}
                   />
                 </Panel>
-                <Panel title="Customer subscriptions" badge={`${state.subscriptions?.length || 0} tracked`}>
-                  <ListPreview items={state.subscriptions} empty="No customer subscriptions returned." />
-                </Panel>
                 <Panel id="admin-recent-accounts" title="Recent accounts">
-                  <AccountOverview onAccount={openLinkedAccount} operations={state.operations || null} />
+                  <AccountOverview recentOnly={recentOnly} onRecentChange={setRecentOnly} onAccount={openLinkedAccount} operations={state.operations || null} />
+                </Panel>
+                <Panel title="Customer subscriptions" badge={state.subscriptions ? state.subscriptions.length + " tracked" : "—"}>
+                  <ListPreview items={state.subscriptions} empty="No customer subscriptions returned." />
                 </Panel>
                 <Panel title="Sales agents">
                   <AdminSalesAgentPanel onActionConfirmed={confirmAdminAction} />
@@ -1191,7 +1202,7 @@ function AdminClientContent() {
                 <section id="admin-clubs-directory-panel" role="tabpanel" aria-labelledby="admin-clubs-directory-tab" hidden={clubSection !== "directory"}>
                 <Panel id="admin-club-accounts" title="Club accounts" badge={`${adminCountLabel(state.operations?.counts?.clubs)} managed`}>
                   <VenueManager
-                    stage={clubFilter} setStage={setClubFilter} filterRevision={clubFilterRevision}
+                    resumeClub={resumeClub} onResume={() => setResumeClub("")} stage={clubFilter} setStage={setClubFilter} filterRevision={clubFilterRevision}
                     onApplications={() => openWorkspace("clubs", "admin-club-requests")}
                     clubDeals={state.clubDeals || []}
                     dealRequests={state.dealRequests || []}
@@ -1227,13 +1238,13 @@ function AdminClientContent() {
                 </Panel>
                 </section>
                 <section id="admin-clubs-guests-panel" role="tabpanel" aria-labelledby="admin-clubs-guests-tab" hidden={clubSection !== "guests"}>
-                <Panel id="admin-guest-operations" title="VIP & guest operations">
-                  <AdminGuestOperations active={workspace === "clubs" && clubSection === "guests"} key={guestDestination?.revision || 0} initialVenueId={requestedClubId} onVenueChange={setRequestedClubId} initialSection={guestDestination?.section} venues={state.venues || []} onActionConfirmed={confirmAdminAction} />
-                </Panel>
+                <div id="admin-guest-operations" className="admin-panel" tabIndex={-1}>
+                  <AdminGuestOperations active={workspace === "clubs" && clubSection === "guests"} key={guestDestination?.revision || 0} initialVenueId={requestedClubId} initialSection={guestDestination?.section} venues={access.venues} onActionConfirmed={confirmAdminAction} />
+                </div>
                 </section>
                 <section id="admin-clubs-tools-panel" role="tabpanel" aria-labelledby="admin-clubs-tools-tab" hidden={clubSection !== "tools"}>
-                <Panel id="admin-deal-attribution" title="Deal attribution" badge={`${state.deals?.length || 0} records`}>
-                  <DealActivityManager activity={state.deals || []} onActivityChange={(deals) => setState(current => ({ ...current, deals }))} />
+                <Panel id="admin-deal-attribution" title="Deal attribution">
+                  <DealActivityManager key={requestedClubId} venueId={requestedClubId} venueName={access.venues.find(v => v.id === requestedClubId)?.name as string | undefined} active={workspace === "clubs" && clubSection === "tools"} initialActivity={state.deals || []} deals={state.clubDeals || []} />
                 </Panel>
                 <Panel id="admin-tap-stickers" title="Dancer Check-In Tags" badge={`${adminCountLabel(state.operations?.counts?.tapStickers)} tags`}>
                   <p>Dancer check-in taps start Working Now for {NFC_WORKING_WINDOW_HOURS} hours, followed by a {NFC_COOLDOWN_HOURS}-hour cooldown at that club. Tapping again does not extend the session. After checkout, dancers can tap into another approved club if its own cooldown is clear. Manage customer roster NFC stickers in the club account.</p>
@@ -1246,7 +1257,7 @@ function AdminClientContent() {
           {loadedWorkspaces.money ? (
             <section id="admin-billing-roster" tabIndex={-1} hidden={workspace !== "money"} className="admin-retained-workspace">
               <WorkspaceHeader
-                title="Subscriptions"
+                title="Club subscriptions"
                 description="Find clubs by name or city and check their page status."
               />
               <AdminVenueSubscriptions venues={state.warnings?.some(warning => warning.startsWith("Clubs:")) ? undefined : state.venues?.filter(venue => !requestedClubId || venue.id === requestedClubId)} />
@@ -1279,7 +1290,8 @@ function AdminClientContent() {
                 </section>
                 <section id="admin-tools-compliance-panel" role="tabpanel" aria-labelledby="admin-tools-compliance-tab" hidden={toolSection !== "compliance"}>
                   <Panel id="admin-compliance" title="Safety & privacy operations" collapsible={false}>
-                    <AdminCompliance visible={workspace === "more" && toolSection === "compliance"} />
+                    <button type="button" onClick={() => openWorkspace("more", "admin-dmca")}>Copyright / DMCA →</button>
+                <AdminCompliance visible={workspace === "more" && toolSection === "compliance"} />
                   </Panel>
                 </section>
                 <section id="admin-tools-platform-panel" role="tabpanel" aria-labelledby="admin-tools-platform-tab" hidden={toolSection !== "platform"}>
@@ -1739,7 +1751,8 @@ function AdminClubDealManager({
   );
 }
 
-function AdminAttentionInbox({ operations, onOpenWorkspace, onRefresh, refreshing, stalledFiles = 0 }: {
+function AdminAttentionInbox({ operations, onOpenWorkspace, onRefresh, refreshing, stalledFiles = 0, children }: {
+  children?: React.ReactNode;
   stalledFiles?: number | null;
   refreshing?: boolean; operations: AdminOperationsCenter | null; onOpenWorkspace: (workspace: AdminWorkspace, panel?: string) => void; onRefresh: () => void }) {
   const [showAllQueues, setShowAllQueues] = useState(false);
@@ -1757,7 +1770,7 @@ function AdminAttentionInbox({ operations, onOpenWorkspace, onRefresh, refreshin
         <button type="button" aria-pressed={showAllQueues} onClick={() => setShowAllQueues(value => !value)}>{showAllQueues ? "Only pending" : "Show all queues"}</button></div></header>
     <div className="admin-attention-list">{items.map(item => <button key={item.key} data-urgent={item.key === "urgent" && Boolean(item.value) || undefined} type="button" onClick={() => onOpenWorkspace(item.workspace, item.panel)}>
       <span>{item.label}{item.key === "support" && Boolean(operations?.followUp?.unread) && <small className="admin-unread"> · {operations?.followUp.unread} unread</small>}</span><strong>{adminCountLabel(item.value)}</strong><small>{item.value == null ? "Unavailable" : "Open →"}</small>
-    </button>)}</div>
+    </button>)}{children}</div>
     {allClear && stalledFiles === 0 ? <p className="admin-queues-clear" role="status">All queues are clear.</p> : null}
   </section>;
 }
@@ -1923,9 +1936,11 @@ function ActivityTimeline({ operations }: { operations: AdminOperationsCenter | 
   );
 }
 
-function AccountOverview({ operations, onAccount }: { onAccount: OpenAccount; operations: AdminOperationsCenter | null }) {
+function AccountOverview({ operations, onAccount, recentOnly, onRecentChange }: { recentOnly: boolean; onRecentChange: (value: boolean) => void; onAccount: OpenAccount; operations: AdminOperationsCenter | null }) {
   const [query, setQuery] = useState("");
+  const cutoff = Date.now() - 86400000;
   const accounts = (operations?.accounts || []).filter((item) => {
+    if (recentOnly && (item.account_state === "deleted" || !(Date.parse(asText(item.created_at)) >= cutoff))) return false;
     const search = query.trim().toLowerCase();
     if (!search) return true;
     return [item.display_name, item.email, item.role, item.account_state, relationLabel(item.dancer_profiles, "stage_name", "")]
@@ -1939,9 +1954,11 @@ function AccountOverview({ operations, onAccount }: { onAccount: OpenAccount; op
         <p>Search recent accounts or open a linked dancer or club. Use Search MyDancr for older accounts.</p>
       </header>
       <label className="admin-search">
-        <span>Search accounts</span>
+        <span>Search recent accounts</span>
         <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Name, email, role, or status" type="search" />
       </label>
+      <button type="button" aria-pressed={recentOnly} onClick={() => onRecentChange(!recentOnly)}>Last 24 hours {recentOnly ? "✓" : ""}</button>
+      {recentOnly && Number(operations?.followUp.newAccounts24h) > (operations?.accounts.length || 0) && <p>Showing the latest accounts. Use Search MyDancr for more.</p>}
       <div className="account-table" role="table" aria-label="Recent accounts">
         {accounts.length ? accounts.map((item) => (
           <div role="row" key={asText(item.id)}>
@@ -2019,14 +2036,12 @@ function shortId(value: unknown) {
   return id ? `#${id.slice(0, 8)}` : "";
 }
 
-function DealActivityManager({
-  activity,
-  onActivityChange,
-}: {
-  activity: Array<Record<string, unknown>>;
-  onActivityChange: (activity: Array<Record<string, unknown>>) => void;
+function DealActivityManager({ venueId, venueName, initialActivity, deals, active }: {
+  venueId: string; venueName?: string; active: boolean;
+  initialActivity: Array<Record<string, unknown>>; deals: Array<Record<string, unknown>>;
 }) {
-  const [venueId, setVenueId] = useState("");
+  const [activity, onActivityChange] = useState<Array<Record<string, unknown>>>([]);
+  const [loaded, setLoaded] = useState(false);
   const [dancerId, setDancerId] = useState("");
   const [dealId, setDealId] = useState("");
   const [sourceType, setSourceType] = useState("");
@@ -2054,6 +2069,19 @@ function DealActivityManager({
       actionInFlightRef.current = false;
     };
   }, []);
+
+  const dancerChoices = new Map<string, string>();
+  const dealChoices = new Map<string, string>();
+  for (const row of [...initialActivity, ...activity]) {
+    if (venueId && readFirst(row.venues)?.id !== venueId) continue;
+    const dancer = readFirst(row.dancer_profiles), deal = readFirst(row.club_deals);
+    if (dancer?.id) dancerChoices.set(String(dancer.id), asText(dancer.stage_name) || "Dancer");
+    if (deal?.id) dealChoices.set(String(deal.id), asText(deal.deal_title) || "Deal");
+  }
+  for (const deal of deals) if (deal.id && (!venueId || venueId === deal.venueId)) dealChoices.set(String(deal.id), asText(deal.dealTitle || deal.title || deal.deal_title) || "Club Deal");
+  const refresh = useRef(loadFiltered);
+  refresh.current = loadFiltered;
+  useEffect(() => { if (active) void refresh.current(); }, [active]);
 
   function beginDealActivityAction() {
     if (!mountedRef.current || actionInFlightRef.current) return null;
@@ -2099,10 +2127,12 @@ function DealActivityManager({
         fallbackMessage: "Unable to load deal activity.",
       });
       if (!mountedRef.current || controller.signal.aborted || requestId !== loadSequenceRef.current) return;
-      onActivityChange(data.activity || []);
+      if (!Array.isArray(data.activity)) throw new Error("Deal activity is unavailable.");
+      onActivityChange(data.activity); setLoaded(true);
       setMessage(`${data.activity?.length || 0} records loaded.`);
     } catch (error) {
       if (!mountedRef.current || controller.signal.aborted || requestId !== loadSequenceRef.current) return;
+      setLoaded(false); onActivityChange([]);
       setMessage(error instanceof Error ? error.message : "Unable to load deal activity.");
     } finally {
       if (loadAbortRef.current === controller) loadAbortRef.current = null;
@@ -2137,19 +2167,14 @@ function DealActivityManager({
 
   return (
     <div className="deal-activity-manager">
+      <p>Club · {venueName || (venueId ? "Selected club" : "All clubs")}</p>
       <div className="deal-filters">
-        <label>
-          Club ID
-          <input value={venueId} disabled={controlsBusy} onChange={(event) => setVenueId(event.target.value)} placeholder="Optional" />
-        </label>
-        <label>
-          Dancer ID
-          <input value={dancerId} disabled={controlsBusy} onChange={(event) => setDancerId(event.target.value)} placeholder="Optional" />
-        </label>
-        <label>
-          Deal ID
-          <input value={dealId} disabled={controlsBusy} onChange={(event) => setDealId(event.target.value)} placeholder="Optional" />
-        </label>
+        <label>Dancer<select value={dancerId} disabled={controlsBusy} onChange={event => setDancerId(event.target.value)}><option value="">All dancers</option>{[...dancerChoices].map(([id, name]) => <option key={id} value={id}>{name}</option>)}{dancerId && !dancerChoices.has(dancerId) && <option value={dancerId}>Custom ID</option>}</select></label>
+        <label>Deal<select value={dealId} disabled={controlsBusy} onChange={event => setDealId(event.target.value)}><option value="">All deals</option>{[...dealChoices].map(([id, name]) => <option key={id} value={id}>{name}</option>)}{dealId && !dealChoices.has(dealId) && <option value={dealId}>Custom ID</option>}</select></label>
+        <details><summary>Advanced IDs</summary>
+          <label>Dancer ID<input value={dancerId} disabled={controlsBusy} onChange={event => setDancerId(event.target.value.trim())} /></label>
+          <label>Deal ID<input value={dealId} disabled={controlsBusy} onChange={event => setDealId(event.target.value.trim())} /></label>
+        </details>
         <label>
           Source
           <select value={sourceType} disabled={controlsBusy} onChange={(event) => setSourceType(event.target.value)}>
@@ -2181,21 +2206,21 @@ function DealActivityManager({
       </div>
       {message ? <p>{message}</p> : null}
       <div className="deal-activity-list">
-        {activity.slice(0, 8).map((item) => {
+        {activity.map((item) => {
           return (
             <div className="deal-activity-row" key={String(item.id)}>
               <strong>{previewDealName(item)}</strong>
               <span>{String(item.source_type || "source")} / {String(item.status || "status")}</span>
               {item.suspicious ? <span>Flagged suspicious</span> : null}
               {item.status === "generated" ? (
-                <button type="button" disabled={isMutating} onClick={() => voidRedemption(String(item.id))}>
+                <button type="button" disabled={isMutating} onClick={async () => { if (await confirmDashboardAction("Void the unused QR for " + previewDealName(item) + "?", "Void QR", true)) await voidRedemption(String(item.id)); }}>
                   Void unused QR
                 </button>
               ) : null}
             </div>
           );
         })}
-        {!activity.length ? <p className="empty">No deal redemptions yet.</p> : null}
+        {loaded && !isLoading && !activity.length ? <p className="empty">No matching deal activity. Try a different filter.</p> : null}
       </div>
     </div>
   );
@@ -2984,7 +3009,7 @@ function VenueManager({
   onVenuesChange, onVenueDeleted,
   onClaimCodesChange,
   onOpenOperations,
-  requestedClubId = "", onClubChange, requestedDealTarget, stage = "all", setStage, filterRevision, onApplications,
+  resumeClub, onResume, requestedClubId = "", onClubChange, requestedDealTarget, stage = "all", setStage, filterRevision, onApplications,
 }: {
   clubDeals: Array<Record<string, unknown>>;
   dealRequests: Array<Record<string, unknown>>;
@@ -2999,6 +3024,7 @@ function VenueManager({
   onOpenOperations: (venueId: string, section: AdminGuestSection) => void;
   requestedClubId?: string; onClubChange?: (id: string) => void;
   stage?: ClubStage;
+  resumeClub: string; onResume: () => void;
   setStage: (stage: ClubStage) => void;
   filterRevision: number;
   onApplications: () => void;
@@ -3446,7 +3472,7 @@ function VenueManager({
               {reviewStatus === "changes_requested" && asText(venue.page_review_notes) ? (
                 <div className="venue-page-change-request"><strong>Club requested changes</strong><p>{asText(venue.page_review_notes)}</p>{venue.page_reviewed_at ? <small>{formatDate(venue.page_reviewed_at)}</small> : null}</div>
               ) : null}
-              {openedVenues[venueId] ? <AdminClubSetupChecklist venue={venue} pageReady={requirements.slice(0, 2).every(item => item.complete)} hasDeal={requirements[4].complete} previewVersion={clubPreviewVersion(venue, clubDeals)} onOpen={step => openSetupStep(venueId, step)} /> : null}
+              {openedVenues[venueId] ? <AdminClubSetupChecklist resume={resumeClub === venueId && requestedClubId === venueId} onResume={onResume} venue={venue} pageReady={requirements.slice(0, 2).every(item => item.complete)} hasDeal={requirements[4].complete} previewVersion={clubPreviewVersion(venue, clubDeals)} onOpen={step => openSetupStep(venueId, step)} /> : null}
               <nav className="admin-club-shortcuts" aria-label={`${asText(venue.name)} operations`}>
                 {([["visits", "VIP visits"], ["guests", "Guest list"], ["rides", "Ride requests"], ["results", "Results"]] as const).map(([section, label]) => <button key={section} type="button" disabled={controlsBusy} onClick={() => onOpenOperations(venueId, section)}>{label}</button>)}
               </nav>
@@ -5041,14 +5067,19 @@ function Metric({ label, value }: { label: string; value: string }) {
 }
 
 function ListPreview({ items, empty }: { items?: unknown[]; empty: string }) {
-  if (!items?.length) return <p className="empty">{empty}</p>;
-  return (
-    <ul>
-      {items.slice(0, 4).map((item, index) => (
-        <li key={index}>{previewName(item)}</li>
-      ))}
-    </ul>
-  );
+  const [query, setQuery] = useState("");
+  const [all, setAll] = useState(false);
+  if (!items) return <p role="status">Subscription records unavailable.</p>;
+  if (!items.length) return <p className="empty">{empty}</p>;
+  const matches = items.map(item => {
+    const name = previewName(item), status = asText((item as Record<string, unknown>)?.status);
+    return status && name !== status ? name + " · " + labelize(status) : name;
+  }).filter(name => name.toLowerCase().includes(query.trim().toLowerCase()));
+  return <>
+    {items.length > 4 && <label>Search subscriptions<input type="search" value={query} onChange={event => setQuery(event.target.value)} /></label>}
+    {matches.length ? <ul>{(all ? matches : matches.slice(0, 4)).map((name, index) => <li key={index}>{name}</li>)}</ul> : <p>No matching subscriptions.</p>}
+    {matches.length > 4 && <button type="button" aria-expanded={all} onClick={() => setAll(!all)}>{all ? "Show fewer" : "View all (" + matches.length + ")"}</button>}
+  </>;
 }
 
 function previewName(item: unknown) {

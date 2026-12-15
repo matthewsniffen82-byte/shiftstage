@@ -656,7 +656,8 @@ export function InternalRoster({ token, operationsOnly = false, sampleTableReque
         <p>Other guests using this table link can see and cancel its open requests. For adults 18 and older; club admission rules still apply.</p>
         <p><a href={ACCESS_TERMS_HREF} target="_blank" rel="noreferrer">VIP &amp; Table Access Terms</a><span aria-hidden="true"> · </span><a href="/privacy" target="_blank" rel="noreferrer">Privacy Policy</a></p>
       </div></details></div> : null}
-      {!operationsOnly ? <section className="ir-roster-section" aria-label={staff ? "Live internal roster" : "Available dancers"}>
+      {!operationsOnly && (staff ? Boolean(snapshot.requests?.length) : tableRequests.length > 0) && <a className="ir-request-jump" href={staff ? "#table-requests" : "#ir-table-status"}>View table requests · {staff ? snapshot.requests?.length : tableRequests.length}</a>}
+        {!operationsOnly ? <section className="ir-roster-section" aria-label={staff ? "Live internal roster" : "Available dancers"}>
         <div className="ir-section-title">
           {staff ? <><h2>On the floor</h2><div className="ir-roster-controls"><span className="ir-live">● {snapshot.dancers.length} checked in</span></div></> : <>
             <h2>Working now <span className="ir-live" aria-label={`${snapshot.dancers.length} available`}>{snapshot.dancers.length}</span></h2>
@@ -694,7 +695,7 @@ export function InternalRoster({ token, operationsOnly = false, sampleTableReque
         </article>)}</div> : <div className="ir-empty"><h3>{staff ? "The floor is getting ready" : "No dancers are currently listed in this MyDancr roster."}</h3><p>{staff ? "Dancers appear here after choosing Internal or Both at the dancer check-in tag." : "Please check back shortly or ask club staff."}</p></div>}
       </section> : null}
 
-      {!staff && (tableRequests.length > 0 || receiptStatus) ? <section className={`ir-table-status${!tableRequests.length && inactiveReceipt ? " is-inactive" : ""}`} aria-label="Table request status" role="status">
+      {!staff && (tableRequests.length > 0 || receiptStatus) ? <section className={`ir-table-status${!tableRequests.length && inactiveReceipt ? " is-inactive" : ""}`} id="ir-table-status" aria-label="Table request status" role="status">
         {tableRequests.length ? <>
           <ul>{tableRequests.map(dancer => <li key={dancer.id}>
             <strong>{dancer.stageName} requested · {snapshot.label || "Your table"}</strong>
@@ -713,7 +714,7 @@ export function InternalRoster({ token, operationsOnly = false, sampleTableReque
       {staff ? <div className="ir-operations"><section className="ir-panel venue-card-region" id="table-requests" tabIndex={-1} aria-busy={!snapshot && !error || undefined}><h2><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 4h16v13H9l-5 4ZM8 8h8M8 12h5" /></svg>Table requests <span>{snapshot ? sampleRequests.length ? `${snapshot.requests?.length || 0} live` : snapshot.requests?.length || 0 : "—"}</span></h2>
         {snapshot ? <>
         {sampleRequests.length ? <p className="venue-table-sample-count">{sampleRequests.length} sample requests</p> : null}
-        {requestCards.length ? <div className="venue-dancer-grid" aria-label="Table request cards">{requestCards.map((item, index) => {
+        {requestCards.length ? <div className="venue-dancer-grid ir-request-grid" aria-label="Table request cards">{requestCards.map((item, index) => {
           const dancer = snapshot.dancers.find(row => row.id === item.dancer_id);
           const dancerName = item.dancerName || dancer?.stageName || "Dancer";
           const tableLabel = requestTable(item);
@@ -725,6 +726,10 @@ export function InternalRoster({ token, operationsOnly = false, sampleTableReque
           return <article className="venue-dancer-card" data-request-id={item.id} data-sample={item.sample || undefined} key={item.id}><div className="venue-table-request-identity">
             <button type="button" className="ir-profile-link venue-card-profile" aria-haspopup="dialog" aria-label={`Manage ${tableLabel} request for ${dancerName}`}
               disabled={busy} onClick={() => { setNotice(""); setOutcomeId(item.id); }}>{identity}</button></div>
+            <div className="ir-request-next"><time dateTime={item.created_at}>{Math.max(0, Math.floor((Date.now() - Date.parse(item.created_at)) / 60000))} min ago</time>
+              {item.sample || item.attendance === "arrived" ? <button type="button" disabled={busy} onClick={() => { setNotice(""); setOutcomeId(item.id); }}>Review outcome</button>
+                : <button type="button" disabled={busy} onClick={() => void mutate(item.status === "pending" ? { action: "request_status", id: item.id, expectedStatus: item.status, status: "acknowledged" } : { action: "request_attendance", id: item.id, expectedStatus: item.status, attendance: "arrived" })}>{item.status === "pending" ? "Mark seen" : "Mark arrived"}</button>}
+            </div>
             <details className="venue-card-menu" name="venue-card-details"><summary className="dashboard-menu-trigger" aria-label={`${tableLabel} request details for ${dancerName}`} title="Request details"><span className="dashboard-menu-dots" aria-hidden="true">•••</span></summary>
             <div className="venue-card-popover"><div className="venue-card-details"><strong>{tableLabel} · {dancerName}</strong>
               {item.sample ? <small>Sample request</small> : null}

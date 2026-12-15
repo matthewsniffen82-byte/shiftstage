@@ -38,3 +38,11 @@ html body.dancr-button-system main.admin-shell.dashboard-shell-admin .admin-medi
   html body.dancr-button-system main.admin-shell .admin-section-nav>button[aria-selected="true"]{background:var(--dancr-color-brand-primary)!important;color:var(--dancr-color-text-primary)!important;border-color:var(--dancr-color-brand-primary)!important}
   html body.dancr-button-system main.admin-shell .admin-section-nav>button[aria-selected="true"]::before{background:var(--dancr-color-brand-primary)!important;border-color:var(--dancr-color-brand-primary)!important}
 }
+
+.admin-media-filters > label, .admin-media-filters select, .admin-context-bar label { min-width: 0; width: 100%; box-sizing: border-box; }
+#admin-account-settings, #admin-staff-security, .admin-media-review-grid article { scroll-margin-top: 130px; }
+@media (max-width: 600px) {
+  body .admin-shell .admin-media-grid-workbench .admin-media-filters { grid-template-columns: minmax(0, 1fr); }
+  .admin-shell .admin-workspace-nav button { white-space: normal; overflow-wrap: anywhere; }
+  .admin-media-filters .admin-media-search { grid-column: 1 / -1; }
+}

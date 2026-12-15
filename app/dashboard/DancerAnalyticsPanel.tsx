@@ -180,6 +180,14 @@ export function DancerAnalyticsPanel({ initialAnalytics, compact = false, presen
     value: selected!.current[key], previous: selected!.previous?.[key] ?? null,
   });
   const activityLabel = period === "shift" ? "This shift so far" : period === "tonight" ? "Tonight so far" : period === "all" ? "All recorded activity" : periodLabel;
+  const showBreakdown = (section: "external" | "vip") => {
+    setChannel(section);
+    const details = document.getElementById("dancer-request-details-heading")?.closest("details");
+    if (!details) return;
+    details.open = true;
+    details.querySelector("summary")?.focus({ preventScroll: true });
+    details.scrollIntoView({ block: "start" });
+  };
   const openRequests = (channel: DancerRequestChannel, pending: boolean) => {
     if (!current) return;
     setRequestWindow({ channel, pending, since: current.periodStart, until: current.periodEnd,
@@ -206,7 +214,7 @@ export function DancerAnalyticsPanel({ initialAnalytics, compact = false, presen
         <div><dt>Verified entries</dt><dd>{number(performance.external.admissions)}</dd></div>
       </dl>
       <p className="dancer-results-note">A request shows interest. It doesn’t confirm a visit.</p>
-    </> : <p className="dancer-results-note">No requests or verified entries yet.</p> : null}
+    </> : <p className="dancer-results-note">{roster && (roster.checkIns || roster.recordedHours) ? <>{number(roster.checkIns)} check-ins · {roster.recordedHours.toFixed(1)} recorded hours</> : "No requests or verified entries yet."}</p> : null}
   </section>;
 
   return <div className="dancer-analytics" aria-busy={loading}>
@@ -236,16 +244,18 @@ export function DancerAnalyticsPanel({ initialAnalytics, compact = false, presen
     {loading && <p role="status">Loading results…</p>}
     {error && <div className="dancer-analytics-error dashboard-error" role="alert"><p>{error}</p><button type="button" className="dashboard-retry" onClick={() => setRetry(value => value + 1)}>Try again</button></div>}
     {current && performance && selected && <>
-      {hasRequests ? <div className="dancer-analytics-metrics" aria-label={`Your results: ${periodLabel}`}>
+      {roster && <p className="dancer-results-note">{number(roster.checkIns)} {roster.checkIns === 1 ? "check-in" : "check-ins"} · {roster.recordedHours.toFixed(1)} recorded hours</p>}
+      {hasRequests && <div className="dancer-analytics-metrics" aria-label={`Your results: ${periodLabel}`}>
         <EngagementCard label="Table requests" metric={requestMetric("tableRequests")} period={period} pendingCount={selected.current.tablePending} onView={pending => openRequests("internal", pending)} title="Table requests submitted for you during this period, including cancelled requests." />
         <EngagementCard label="VIP requests" metric={requestMetric("vipRequests")} period={period} pendingCount={selected.current.vipPending} onView={pending => openRequests("vip", pending)} title="Submitted VIP visit requests that included you, counted once per request." />
-        <EngagementCard label="Returning VIP requesters" metric={requestMetric("repeatVips")} period={period} title="Unique customers who requested you during this period and had an earlier request for you at the same club. Requests can be cancelled; these are not confirmed repeat visits." />
-        <EngagementCard label="Verified entries" metric={{ value: selected.external.admissions, previous: null }} period={period} title="Admission passes attributed to you and redeemed at the club during this period. Counts entries, not unique guests or purchases." />
-      </div> : <p className="dancer-analytics-empty">{club || hasActivity || selected.external.claims
+        <EngagementCard breakdown={() => showBreakdown("vip")} label="Returning VIP requesters" metric={requestMetric("repeatVips")} period={period} title="Unique customers who requested you during this period and had an earlier request for you at the same club. Requests can be cancelled; these are not confirmed repeat visits." />
+        <EngagementCard breakdown={() => showBreakdown("external")} label="Verified entries" metric={{ value: selected.external.admissions, previous: null }} period={period} title="Admission passes attributed to you and redeemed at the club during this period. Counts entries, not unique guests or purchases." />
+      </div>}
+      {!hasRequests && <p className="dancer-analytics-empty">{roster || club || hasActivity || selected.external.claims
         ? "No requests or verified entries for this selection."
         : "Your results will appear here as guests follow or request you."}</p>}
-      {(hasRequests || selected.external.claims > 0) && <section className="dancer-analytics-audience" aria-labelledby="dancer-request-details-heading">
-        <h3 id="dancer-request-details-heading">Request details</h3>
+      {(hasRequests || selected.external.claims > 0) && <details className="dancer-analytics-audience dancer-results-disclosure" aria-labelledby="dancer-request-details-heading">
+        <summary><h3 id="dancer-request-details-heading">Request details</h3></summary>
         <div className="dancer-analytics-period dancer-results-channels" role="group" aria-label="Results channel">
           {Object.entries(channels).map(([key, label]) => <button type="button" key={key} aria-pressed={channel === key}
             onClick={() => setChannel(key as keyof typeof channels)}>{label}</button>)}
@@ -262,8 +272,8 @@ export function DancerAnalyticsPanel({ initialAnalytics, compact = false, presen
         {hasChannelResults && channel === "external" && <><dl>
           <Detail label="Passes attributed to you" value={selected.external.claims} /><Detail label="Club entries attributed to you" value={selected.external.admissions} />
         </dl><ResultsInfo label="public-site results">Passes claimed and admission passes redeemed during this period. Club entries measure admission to the club.</ResultsInfo></>}
-      </section>}
-      <details className="dancer-analytics-audience dancer-results-disclosure" aria-labelledby="dancer-check-in-activity-heading">
+      </details>}
+        <details className="dancer-analytics-audience dancer-results-disclosure" aria-labelledby="dancer-check-in-activity-heading">
         <summary><h3 id="dancer-check-in-activity-heading">Check-in activity</h3></summary>
         {roster ? <>
           <dl className="dancer-roster-activity">
@@ -273,6 +283,7 @@ export function DancerAnalyticsPanel({ initialAnalytics, compact = false, presen
             <div><dt>Checkout accuracy</dt><dd>{roster.checkoutEligibleDays > 0 ? `${Math.round(100 * roster.dancerCheckoutDays / roster.checkoutEligibleDays)}%` : "—"}</dd></div>
             <div><dt>Complete checkout days</dt><dd>{number(roster.dancerCheckoutDays)} / {number(roster.checkoutEligibleDays)}</dd></div>
           </dl>
+          <p className="dancer-results-note">Hours include time from sessions that began earlier and any demo sessions. Check-ins count taps during this period.</p>
           <p className="dancer-results-note">{roster.activeDays > 0 ? `${number(roster.activeDays)} active club ${roster.activeDays === 1 ? "day is" : "days are"} still in progress. ` : ""}{roster.checkoutEligibleDays === 0 ? "Checkout accuracy appears after an eligible visit ends." : "Accuracy uses ended days with recorded dancer check-ins."}</p>
         </> : <p className="dancer-results-note">Check-in activity is not available in this report yet.</p>}
         <ResultsInfo label="check-in activity">Check-ins and checkouts are your recorded actions. Hours merge overlapping records. A complete checkout day means you checked out before your visit expired. Staff checkouts and automatic expiry are shown separately from your own checkouts. Active visits and older visits without recorded check-ins are excluded from checkout accuracy.</ResultsInfo>
@@ -330,7 +341,7 @@ function Detail({ label, value }: { label: string; value: number }) {
   return <div><dt>{label}</dt><dd>{number(value)}</dd></div>;
 }
 
-function EngagementCard({ label, metric, period, title, scope, pendingCount = 0, onView }: { label: string; metric: DancerEngagementMetric; period: DancerAnalyticsPeriod; title?: string; scope?: string; pendingCount?: number; onView?: (pending: boolean) => void }) {
+function EngagementCard({ label, metric, period, title, scope, pendingCount = 0, onView, breakdown }: { breakdown?: () => void; label: string; metric: DancerEngagementMetric; period: DancerAnalyticsPeriod; title?: string; scope?: string; pendingCount?: number; onView?: (pending: boolean) => void }) {
   const days = period === "30d" ? 30 : 7;
   const difference = period === "shift" || period === "tonight" || period === "all" || metric.previous === null ? null : metric.value - metric.previous;
   const trend = period === "shift" || period === "all" || period === "tonight" ? null : difference === null ? "Comparison unavailable"
@@ -338,7 +349,7 @@ function EngagementCard({ label, metric, period, title, scope, pendingCount = 0,
     : metric.previous === 0 ? `+${number(difference)} vs prior ${days} days`
     : `${difference > 0 ? "+" : "−"}${number(Math.round(Math.abs(difference) / metric.previous! * 100))}% vs prior ${days} days`;
   return <div className="dancer-analytics-metric">
-    {onView ? <button className="dancer-request-count" type="button" onClick={() => onView(false)} aria-label={`View ${number(metric.value)} ${label.toLowerCase()}`}>
+    {breakdown ? <button className="dancer-request-count" type="button" onClick={breakdown}><span>{label}</span><strong>{number(metric.value)}</strong><small>View details →</small></button> : onView ? <button className="dancer-request-count" type="button" onClick={() => onView(false)} aria-label={`View ${number(metric.value)} ${label.toLowerCase()}`}>
       <span>{label}</span><strong>{number(metric.value)}</strong><small>View requests →</small>
     </button> : <><span>{label}</span><strong>{number(metric.value)}</strong></>}
     {onView && pendingCount > 0 && <button className="dancer-request-pending" type="button" onClick={() => onView(true)} aria-label={`View ${number(pendingCount)} pending ${label.toLowerCase()}`}>{number(pendingCount)} pending</button>}

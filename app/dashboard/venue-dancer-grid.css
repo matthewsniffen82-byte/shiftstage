@@ -171,3 +171,12 @@ body .venue-dancer-grid button.venue-card-profile:focus-visible { outline: 2px s
 @media (max-width: 420px) {
   body .venue-dancer-grid .venue-card-caption { padding: 10px 5px 5px; }
 }
+
+body .venue-dancer-grid.ir-request-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 132px), 1fr)); }
+body .venue-dancer-grid.ir-request-grid .venue-dancer-card { aspect-ratio: auto; }
+body .venue-dancer-grid.ir-request-grid .venue-table-request-identity { position: relative; aspect-ratio: 9 / 14; }
+.ir-request-next { display: grid; gap: 6px; padding: 8px 0; text-align: center; }
+.ir-request-next time { color: #d4d4dc; font-size: .85rem; }
+.ir-request-next button, .ir-request-jump { min-height: 44px; display: flex; justify-content: center; align-items: center; }
+.ir-request-jump { text-decoration: underline; }
+#ir-table-status { scroll-margin-top: 100px; }

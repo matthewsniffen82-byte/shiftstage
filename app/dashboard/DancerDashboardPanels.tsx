@@ -45,6 +45,7 @@ const DancerShiftManager = dynamic(() => import("./DancerShiftManager"));
 
 
 export function DancerPanel({
+  unreadCount = 0,
   agreement,
   accountContent,
   accountState,
@@ -58,6 +59,7 @@ export function DancerPanel({
 }: {
   agreement?: LoadState["agreement"];
   accountContent?: ReactNode;
+  unreadCount?: number;
   accountState?: string;
   affiliations: Array<Record<string, unknown>>;
   analytics?: LoadState["analytics"];
@@ -253,7 +255,7 @@ export function DancerPanel({
         profileMediaContent={controls => <DancerProfileWorkspace {...workspaceProps} onboarding {...controls} />}
         venueVerificationContent={<DancerNfcPanel onboarding initialAffiliations={affiliations} initialNfcState={nfc || null} onAuthorizationChange={refreshDancerProfile} />} />
       {accountContent}
-    </> : <DancerDashboardWorkspace requestCount={verified && requests?.id === profile?.id ? requests?.count : 0}
+    </> : <DancerDashboardWorkspace unreadCount={unreadCount} requestCount={verified && requests?.id === profile?.id ? requests?.count : 0}
       profileCount={mediaTasks.length} onDestinationChange={setDestination} busy={editorBusy} onResultsOpen={refreshResults}
       overview={<>
         <DancerAgeVerificationGate onVerificationChange={reportIdentityVerification}>

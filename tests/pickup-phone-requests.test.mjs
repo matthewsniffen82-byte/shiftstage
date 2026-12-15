@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
+import { localDayBoundary } from "../src/lib/dancr/schedule.ts";
 import vm from 'node:vm';
 import ts from 'typescript';
 import { pickupFixture, pickupId as id } from './helpers/pickup-fixture.mjs';
@@ -40,6 +41,7 @@ function loader(client, rows = [receipt(20), receipt(21, 11)]) {
         },
       };
     } }) };
+    if (name === "./schedule") return { localDayBoundary };
     throw new Error('Unexpected import ' + name);
   } });
   return { run: (query = '') => exports.listPhonePickupRequests(client, new URLSearchParams(query)), calls, state };
@@ -90,7 +92,10 @@ test('phone inbox bounds independent pagination and filters and fails closed on 
   assert.equal(result.phoneRequests[0].id, id(50));
   assert.deepEqual(f.calls.at(-1).range, [30, 60]);
   assert.deepEqual(f.calls.at(-1).order, [['created_at', false], ['id', false]]);
-  assert.deepEqual(f.calls.at(-1).filters, [['gte','created_at','2026-09-14T00:00:00Z'], ['lt','created_at','2026-09-16T00:00:00.000Z']]);
+  assert.deepEqual(f.calls.at(-1).filters, [['gte','created_at','2026-09-14T00:00:00.000Z'], ['lt','created_at','2026-09-16T00:00:00.000Z']]);
+  await f.run("venueId=" + id(10) + "&from=2026-03-08&to=2026-03-08&timeZone=America/Los_Angeles");
+  assert.deepEqual(f.calls.at(-1).filters, [["gte","created_at","2026-03-08T08:00:00.000Z"], ["lt","created_at","2026-03-09T07:00:00.000Z"]]);
+  await assert.rejects(f.run("venueId=" + id(10) + "&timeZone=Unknown"), e => e.status === 400);
   for (const query of ['phoneOffset=-1', 'phoneOffset=10001', 'venueId=bad', 'from=2026-02-31']) await assert.rejects(f.run(query), e => e.status === 400);
   const reads = f.calls.length;
   for (const query of ['group=completed', 'group=closed', 'status=accepted', 'venueId=' + id(11)]) assert.equal((await f.run(query)).phoneRequests.length, 0);

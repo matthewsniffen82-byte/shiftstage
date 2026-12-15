@@ -9,12 +9,11 @@ export type CustomerEmailKey = typeof CUSTOMER_EMAIL_CHOICES[number]["key"];
 
 export const CUSTOMER_FOLLOW_ALERTS = [
   { key: "workingNow", title: "Working Now", description: "A dancer you follow starts working." },
-  { key: "upcomingShifts", title: "Upcoming shifts", description: "A dancer you follow posts a shift." },
   { key: "clubDeals", title: "New Club Deals", description: "Deals and offers from clubs you follow or subscribe to." },
   { key: "newDancers", title: "New dancers", description: "A dancer joins a favorite club." },
 ] as const;
 
-export type CustomerAlertKey = typeof CUSTOMER_FOLLOW_ALERTS[number]["key"];
+export type CustomerAlertKey = typeof CUSTOMER_FOLLOW_ALERTS[number]["key"] | "upcomingShifts"; // Legacy delivery preferences.
 export const DEFAULT_CUSTOMER_NOTIFICATION_SETTINGS = {
   followAlertsEnabled: true,
   workingNow: true,

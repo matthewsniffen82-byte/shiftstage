@@ -12,7 +12,10 @@ export async function GET(request: Request) {
     const context = await createRequestSupabaseContext(request, { active: true });
     const role = await pickupAccountRole(context.client);
     const manageable = role === "customer" ? [] : await pickupRpc(context.client, "pickup_manageable_venues");
-    const venues = manageable.map(({ id, name, slug }: { id: string; name: string; slug: string }) => ({ id, name, slug }));
+    const ids = manageable.map(({ id }: { id: string }) => id);
+    const zones = ids.length ? await context.client.from("venues").select("id,timezone").in("id", ids) : null;
+    const zoneById = new Map(zones?.data?.map(row => [row.id, row.timezone]));
+    const venues = manageable.map(({ id, name, slug }: { id: string; name: string; slug: string }) => ({ id, name, slug, timezone: zoneById.get(id) || "UTC" }));
     return NextResponse.json({ ok: true, venues, session: context.session }, { headers });
   } catch (error) { const response = apiError(error, "Unable to load pickup clubs."); response.headers.set("cache-control", headers["cache-control"]); return response; }
 }

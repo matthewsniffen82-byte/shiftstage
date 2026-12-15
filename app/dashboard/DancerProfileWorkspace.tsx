@@ -84,7 +84,7 @@ export default function DancerProfileWorkspace({
   const openUpload = useCallback((kind: ProfileUploadKind) => setUploadKind(kind), []);
   useEffect(() => {
     const reveal = () => {
-      const hash = window.location.hash;
+      const [hash, mediaId] = window.location.hash.split("--");
       if (!/photo|video|media|details|share|visibility/.test(hash)) return;
       if (/video/.test(hash)) setUploadKind("videos");
       else if (/photo|media-library/.test(hash)) setUploadKind("photos");
@@ -93,6 +93,15 @@ export default function DancerProfileWorkspace({
           : hash === "#dancer-photos-title" ? "dancer-profile-media-library" : hash.slice(1);
         window.requestAnimationFrame(() => {
           const target = editorArea(root.current, targetId);
+          if (mediaId && root.current) {
+            const library = root.current.querySelector<HTMLElement>("#" + hash.slice(1));
+            const item = Array.from(library?.querySelectorAll<HTMLElement>("[data-review-id]") || []).find(row => row.dataset.reviewId === mediaId);
+            if (item) {
+              item.focus({ preventScroll: true });
+              item.scrollIntoView({ block: "center", inline: "center" });
+              return;
+            }
+          }
           target?.closest<HTMLDetailsElement>("details.dancer-media-identity-controls")?.setAttribute("open", "");
           target?.scrollIntoView({ block: "start" });
         });
@@ -375,7 +384,7 @@ export default function DancerProfileWorkspace({
       <nav className="dancer-profile-shortcuts" aria-label="Profile actions">
         <a href="#dancer-details-section">Edit profile</a>
         <a href="#dancer-visibility" onClick={() => openProfileDisclosure("#dancer-visibility")}>Manage visibility</a>
-        <a href="#dancer-share" onClick={() => openProfileDisclosure("#dancer-share")}>Share profile</a>
+        <a href="#dancer-share" onClick={() => openProfileDisclosure("#dancer-share")}>{isPublic && profile?.is_incognito !== true ? "Share profile" : "Sharing · profile hidden"}</a>
         {isPublic && profile?.is_incognito !== true && profile?.slug ? (
           <a id="dancer-view-profile" ref={focusReturningProfileLink} className="dancer-profile-public-link"
             data-profile-id={String(profile.id || "")} href={dancerDashboardProfileHref(String(profile.slug), "profile")}
@@ -401,7 +410,7 @@ export default function DancerProfileWorkspace({
       </header>}
       {!onboarding && <DancerMediaClubView summaryOnly state={editorClubMedia} photos={libraryPhotos} videos={libraryVideos} disabled={busy} videoLoading={isMediaLoading} videoError={mediaError} />}
       <DancerMediaReviewOutcome attentionOnly={!onboarding} value={profile?.media_review_outcome} disabled={busy} onAction={openEditorArea} />
-      {!onboarding ? <h3 className="dancer-profile-media-title">Photos &amp; videos</h3> : null}
+      {!onboarding ? <h3 className="dancer-profile-media-title">Photos &amp; videos{clubMedia?.selectedClub?.name && <small> · {clubMedia.selectedClub.name}</small>}</h3> : null}
       <DancerMediaEditor inline requirementProgress={onboarding ? requirementProgress : undefined}
         footer={(active || onboarding) && !editorUnavailable ? <DancerMediaBatchSubmission key={draftBatchKey}
           setupOnly={onboarding} dashboardLibrary={!onboarding}

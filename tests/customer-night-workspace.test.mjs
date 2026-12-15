@@ -105,7 +105,7 @@ test('plans start collapsed, preserve the chosen state during refresh and keep p
   const ui=harness('CustomerPanel',{saved:{goingSignals:[{shiftId:nextShift.id,shift:nextShift}],follows:[{dancer:{id:'a',slug:'star',nextShift}}],dealRedemptions:[{id:'pass',status:'generated',generatedAt:new Date(Date.now()-120000).toISOString(),expiresAt:nextShift.endsAt,venue:nextShift.venue}]}});
   const index=match=>ui.nodes().findIndex(match);
   assert.ok(index(n=>n.props?.id==='customer-plans-list') < index(n=>n.type?.name==='CustomerExplore'));
-  assert.ok(index(n=>n.type?.name==='CustomerExplore') < index(n=>n.props?.id==='customer-working-now'));
+  assert.ok(index(n=>n.props?.id==='customer-working-now') >= 0 && index(n=>n.props?.id==='customer-working-now') < index(n=>n.type?.name==='CustomerExplore'));
   assert.equal(byId(ui,'customer-pass-wallet').type,'div','QR passes are visible without expanding a disclosure');
   assert.ok(index(n=>n.props?.id==='customer-pass-wallet') < index(n=>n.props?.id==='customer-plans-list'));
   assert.equal(byId(ui,'customer-plans-list').type,'details');
@@ -114,7 +114,8 @@ test('plans start collapsed, preserve the chosen state during refresh and keep p
   assert.equal(component(ui,'CustomerNextOuting'),undefined);
   assert.equal(component(ui,'CustomerNightPanel').props.signals.length,1);
   const header=byId(ui,'customer-plans-list').props.children[0];
-  assert.equal(header.props.children[0],'Your plans ');
+  assert.equal(header.props.children[0].props.children[0],'Your plans');
+  assert.equal(header.props.children[0].props.children[1].props.children[0],nextShift.venue.name);
   assert.equal(header.props.children[1].props.children,1);
   byId(ui,'customer-plans-list').props.onToggle({currentTarget:{open:true}}); ui.render();
   assert.equal(byId(ui,'customer-plans-list').props.open,true);

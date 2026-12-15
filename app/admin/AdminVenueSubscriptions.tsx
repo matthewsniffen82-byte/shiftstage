@@ -38,7 +38,7 @@ export default function AdminVenueSubscriptions({ venues }: { venues?: Array<Rec
         <small>{filtered.length} {filtered.length === 1 ? "club" : "clubs"} listed</small>
         <ul>{filtered.map(venue => <li key={String(venue.id)}>
           <div><strong>{String(venue.name || "Club")}</strong><span>{[venue.city, venue.state].filter(Boolean).join(", ")}</span></div>
-          <span>Page: {pageStatus(venue)}</span>
+          <span>Page status · {pageStatus(venue)}</span>
         </li>)}</ul>
         {!filtered.length && <p>{venues?.length ? "No clubs match these filters." : "No clubs are available in this roster yet."}</p>}
       </> : <p role="status">Club roster unavailable. Refresh to try again.</p>}

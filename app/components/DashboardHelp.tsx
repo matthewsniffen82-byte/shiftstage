@@ -33,7 +33,7 @@ export function DashboardHelpShortcut({ panelId, conversationCount = 0, onCountC
     return () => window.removeEventListener(DASHBOARD_HELP_UPDATED, updated);
   }, []);
   return <article className={`info-panel support-panel ${styles.compactShortcut}`} id={panelId} tabIndex={panelId ? -1 : undefined}>
-    <div className={styles.shortcutCopy}><h2>Help &amp; Messages</h2><p>Quick answers &amp; team messages.</p>{count > 0 && <small>{count} {count === 1 ? "conversation" : "conversations"}</small>}</div>
+    <div className={styles.shortcutCopy}><h2>Help &amp; Messages</h2>{count > 0 ? <small>{count} {count === 1 ? "conversation" : "conversations"}</small> : <p>Quick answers &amp; team messages.</p>}</div>
     <button type="button" className={styles.launcher} aria-haspopup="dialog" onClick={() => openDashboardHelp(readSession()?.account?.id || "")}>Open support</button>
   </article>;
 }

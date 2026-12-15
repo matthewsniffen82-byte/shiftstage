@@ -413,7 +413,7 @@ export default function DancerProfileMediaUploads({
                 id={canExpand ? `dancer-setup-${section}` : undefined} ref={canExpand ? setupList : undefined}
                 data-setup-strip={showStrip || undefined} tabIndex={showStrip && canExpand ? 0 : undefined}>
                 {items.map((item, index) => item.upload && slotEditor ? (
-                  <li key={item.previewKey || item.id} data-review-status={item.status} data-rejected={Boolean(rejection(item, isPhoto ? "photo" : "video")) || undefined} data-needs-attention={needsAttention(item, isPhoto ? "photo" : "video") || undefined}>
+                  <li key={item.previewKey || item.id} data-review-id={dashboardLibrary ? encodeURIComponent(item.id) : undefined} tabIndex={dashboardLibrary ? -1 : undefined} data-review-status={item.status} data-rejected={Boolean(rejection(item, isPhoto ? "photo" : "video")) || undefined} data-needs-attention={needsAttention(item, isPhoto ? "photo" : "video") || undefined}>
                     <div className={`profile-upload-preview${rejection(item, isPhoto ? "photo" : "video") ? "" : " dancer-media-uploading-slot"}`} aria-busy={!item.upload.error && !rejection(item, isPhoto ? "photo" : "video")}>
                       {inlineMedia && (item.upload.error || rejection(item, isPhoto ? "photo" : "video")) ? previewButton(item, index) : (
                         <span className="profile-upload-thumbnail dancer-photo-preview-surface">
@@ -442,7 +442,7 @@ export default function DancerProfileMediaUploads({
                     </div>
                   </li>
                 ) : (
-                  <li key={item.previewKey || item.id} data-review-status={item.status} data-rejected={Boolean(rejection(item, isPhoto ? "photo" : "video")) || undefined} data-needs-attention={needsAttention(item, isPhoto ? "photo" : "video") || undefined}>
+                  <li key={item.previewKey || item.id} data-review-id={dashboardLibrary ? encodeURIComponent(item.id) : undefined} tabIndex={dashboardLibrary ? -1 : undefined} data-review-status={item.status} data-rejected={Boolean(rejection(item, isPhoto ? "photo" : "video")) || undefined} data-needs-attention={needsAttention(item, isPhoto ? "photo" : "video") || undefined}>
                     {!clubMedia?.selectedClub && !compact ? <div>{clubLabels(item, isPhoto ? "photo" : "video").map(club => <small key={club.venueId} data-club-status={club.status}>{club.venueName}: {club.status === "approved" ? "Approved here" : club.status === "rejected" ? "Not approved here" : "Pending here"}<br /></small>)}</div> : null}
                     <div className="profile-upload-preview">
                       {slotEditor && isMediaProcessing(item) && !needsAttention(item, isPhoto ? "photo" : "video") ? <DancerMediaPreparationProgress

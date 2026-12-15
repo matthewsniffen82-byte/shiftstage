@@ -8,15 +8,16 @@ import { VenueDashboardIcon } from "./VenueDashboardIdentity";
 import { requestDashboardJson } from "./dashboard-session";
 import { RIDE_STATUSES, notifyVenueOperationsChanged, type RideStatus } from "@/src/lib/dancr/venue-operations";
 
-export default function PickupDashboardPanel({ refreshKey, venueId, active = true, timezone }: {
-  refreshKey?: string | null; venueId?: string; active?: boolean; timezone?: string;
+export default function PickupDashboardPanel({ shortcut, refreshKey, venueId, active = true, timezone }: {
+  shortcut?: { id: string; history?: boolean } | null; refreshKey?: string | null; venueId?: string; active?: boolean; timezone?: string;
 }) {
   const [requests, setRequests] = useState<PhonePickupRequest[]>([]);
   const [error, setError] = useState(""), [loaded, setLoaded] = useState(false);
   const [busy, setBusy] = useState(false), [hasMore, setHasMore] = useState(false);
   const controller = useRef<AbortController | null>(null);
   const pending = useRef(false), olderPages = useRef(false);
-  const [queue, setQueue] = useState("open"), [saving, setSaving] = useState("");
+  const [queue, setQueue] = useState(shortcut?.history ? "all" : "open"), [saving, setSaving] = useState("");
+  useEffect(() => { if (shortcut) setQueue(shortcut.history ? "all" : "open"); }, [shortcut]);
   const actionController = useRef<AbortController | null>(null);
   const currentRequests = useRef<PhonePickupRequest[]>([]);
   useEffect(() => {
@@ -120,6 +121,6 @@ export default function PickupDashboardPanel({ refreshKey, venueId, active = tru
     </article>)}</div>
     {olderPages.current && <p className="venue-value-note">Older requests loaded. Refresh updates this list.</p>}
     {hasMore && <button type="button" disabled={busy || Boolean(saving)} onClick={() => void load(requests.length)}>Load older requests</button>}
-    <Link className="primary-link dashboard-primary-action" href="/pickups">Open pickup inbox →</Link>
+    <Link className="primary-link dashboard-primary-action" href="/pickups">Open ride inbox →</Link>
   </div>;
 }

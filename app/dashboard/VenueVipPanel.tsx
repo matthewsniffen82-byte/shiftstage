@@ -15,8 +15,9 @@ import "./venue-vip.css";
 const sections = [["requests", "Requests"], ["members", "VIP guests"], ["invitations", "Invitations"]] as const;
 type VipSection = typeof sections[number][0];
 
-export default function VenueVipPanel({ refreshKey, active = true }: { refreshKey?: string | null; active?: boolean }) {
+export default function VenueVipPanel({ shortcut, refreshKey, active = true }: { shortcut?: { id: string; history?: boolean } | null; refreshKey?: string | null; active?: boolean }) {
   const [state, setState] = useState<VenueVipState | null>(null);
+  const [manage, setManage] = useState(false);
   const [section, setSection] = useState<VipSection>("requests");
   useDashboardHelpArea(section === "requests" ? "venue-vip" : `venue-vip-${section}`, active);
   const [inviteOpen, setInviteOpen] = useState(false);
@@ -49,10 +50,16 @@ export default function VenueVipPanel({ refreshKey, active = true }: { refreshKe
     } catch (failure) { if (mounted.current && sequence.current === current && readSession()?.account?.id === accountId) setError(failure instanceof Error ? failure.message : "Unable to load VIP access."); }
     finally { if (mounted.current && sequence.current === current) setLoading(false); }
   }, []);
+  const lastShortcut = useRef<typeof shortcut>(null);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; sequence.current += 1; }; }, []);
   useEffect(() => {
-    if (active && !lock.current) void load(view.current.page, view.current.search, view.current.memberPage, view.current.pendingOnly);
-  }, [load, refreshKey, active]);
+    if (!active || lock.current) return;
+    if (shortcut && lastShortcut.current !== shortcut) {
+      lastShortcut.current = shortcut;
+      setSection("requests"); setManage(false); setError("");
+      void load(0, view.current.search, view.current.memberPage, true);
+    } else void load(view.current.page, view.current.search, view.current.memberPage, view.current.pendingOnly);
+  }, [load, refreshKey, active, shortcut]);
   useEffect(() => {
     if (section === "invitations" && inviteOpen && focusInvite.current) { focusInvite.current = false; inviteEmail.current?.focus(); }
   }, [section, inviteOpen]);
@@ -111,7 +118,7 @@ export default function VenueVipPanel({ refreshKey, active = true }: { refreshKe
   function openInvitation() {
     if (section === "invitations" && inviteOpen) inviteEmail.current?.focus();
     else focusInvite.current = true;
-    setSection("invitations"); setInviteOpen(true); setInvitationSent(false);
+    setManage(true); setSection("invitations"); setInviteOpen(true); setInvitationSent(false);
   }
   function moveTab(event: KeyboardEvent<HTMLButtonElement>, current: VipSection) {
     if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
@@ -128,11 +135,12 @@ export default function VenueVipPanel({ refreshKey, active = true }: { refreshKe
       <RefreshButton label="Refresh VIP access" busy={loading} type="button" className="venue-vip-refresh" disabled={busy || loading} onClick={() => { setError(""); void load(page, memberSearch, memberPage, pendingOnly); }} />
       <button ref={inviteButton} type="button" className="vip-primary" aria-expanded={section === "invitations" && inviteOpen} aria-controls="venue-vip-invite-form" disabled={busy} onClick={openInvitation}>Invite guest</button>
     </div></div>
-    <div className="venue-vip-tabs" role="tablist" aria-label="VIP access">
+    <button type="button" className="secondary" aria-expanded={manage} aria-controls="venue-vip-management" onClick={() => { if (manage) setSection("requests"); setManage(!manage); }}>{manage ? "Back to VIP requests" : "Manage VIP access"}</button>
+    <div id="venue-vip-management" hidden={!manage}><div className="venue-vip-tabs" role="tablist" aria-label="VIP access">
       {sections.map(([id, label]) => <button key={id} type="button" role="tab" id={`venue-vip-tab-${id}`} aria-controls={`venue-vip-panel-${id}`} aria-selected={section === id} tabIndex={section === id ? 0 : -1} onClick={() => setSection(id)} onKeyDown={event => moveTab(event, id)}>
         {label}{counts[id] != null && <span className="venue-vip-count" aria-label={`${counts[id]} ${id === "requests" && pendingOnly ? "pending requests" : label.toLowerCase()}`}>{counts[id]}</span>}
       </button>)}
-    </div>
+    </div></div>
     {status && <p className="vip-feedback" role="status">{status}</p>}{error && <p className="vip-feedback vip-error" role="alert">{error}</p>}
     {!state && <p role="status">{loading ? "Loading VIP access…" : "Refresh to load VIP access."}</p>}
     <section className="venue-vip-tab-panel venue-vip-requests" id="venue-vip-panel-requests" role="tabpanel" aria-labelledby="venue-vip-tab-requests" hidden={section !== "requests"} tabIndex={0}>

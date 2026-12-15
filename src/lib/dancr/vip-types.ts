@@ -10,8 +10,8 @@ export type VipRequest = {
 };
 export type VipInvitation = { venueName: string; maskedEmail: string; expiresAt: string | null };
 export type VipDashboardView = "overview" | "dancers" | "plan" | "requests" | "account";
-export type VipRequestFilter = "all" | VipRequest["status"];
-export type VipSummary = { pending: number; upcoming: number; nextVisit: VipRequest | null };
+export type VipRequestFilter = "all" | "upcoming" | "past" | VipRequest["status"];
+export type VipSummary = { pending: number; upcoming: number; nextVisit: VipRequest | null; pendingVisit?: Pick<VipRequest, "starts_at" | "timezone"> | null };
 export type VipState = {
   venues: VipVenue[]; selectedVenueId: string; dancers: VipDancer[]; requests: VipRequest[]; hasMore: boolean;
   summary?: VipSummary; requestCount?: number;
