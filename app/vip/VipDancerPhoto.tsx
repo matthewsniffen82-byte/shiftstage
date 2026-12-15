@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { readBrowserAuthSession, isCurrentBrowserSession } from "@/src/lib/dancr/browser-session";
-import { deferMediaLoad } from "@/src/lib/defer-media-load";
+import { deferMediaLoad, revealGridPhoto } from "@/src/lib/defer-media-load";
 import type { VipDancer } from "@/src/lib/dancr/vip-types";
 
 export default function VipDancerPhoto({ dancer, width, height, eager = false }: { dancer: Pick<VipDancer, "stage_name" | "photoUrl">; width: number; height: number; eager?: boolean }) {
@@ -27,7 +27,7 @@ export default function VipDancerPhoto({ dancer, width, height, eager = false }:
     let timer: ReturnType<typeof setTimeout> | undefined;
     const stopWaiting = deferMediaLoad(placeholder.current, () => {
       if (!isCurrentBrowserSession(session)) return;
-      timer = setTimeout(() => controller.abort(), 15000);
+      timer = setTimeout(() => { setFailed(true); controller.abort(); }, 15000);
       void fetch(photoUrl, { headers, cache: "no-store", priority: eager ? "high" : "auto", signal: controller.signal })
       .then(response => { if (!response.ok) throw new Error("Photo unavailable."); return response.blob(); })
       .then(blob => {
@@ -39,8 +39,8 @@ export default function VipDancerPhoto({ dancer, width, height, eager = false }:
   }, [dancer.photoUrl, protectedPhoto]);
   const src = protectedPhoto ? photo && photo.source === dancer.photoUrl && photo.blobUrl : dancer.photoUrl;
   if (!src || failed) return <span ref={placeholder} style={{ display: "block", width, height }} aria-hidden="true" />;
-  return <img key={src} src={src} alt="" width={width} height={height}
+  return <img key={src} src={src} alt="" width={width} height={height} ref={revealGridPhoto} data-vip-photo=""
     loading={eager || protectedPhoto ? "eager" : "lazy"} fetchPriority={eager ? "high" : undefined}
     decoding="async" referrerPolicy="no-referrer"
-    onLoad={event => { event.currentTarget.dataset.vipPhotoReady = "true"; }} onError={() => setFailed(true)} />;
+    onError={() => setFailed(true)} />;
 }

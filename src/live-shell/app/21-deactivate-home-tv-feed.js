@@ -1,6 +1,8 @@
 
 
     function deactivateHomeTvFeed(cancelPendingRequest = true) {
+      results.tvProfileRequest?.abort();
+      results.tvProfileRequest = null;
       if (cancelPendingRequest && document.getElementById("homeTvFeeds")) homeTvFeeds.leave();
       homeTvFeedPageAbort?.abort();
       homeTvFeedPageAbort = null;
@@ -303,6 +305,37 @@
       return video;
     }
 
+    // A TV dancer may be outside the loaded directory page or filter.
+    // Resolve that one public profile without replacing the grid or losing
+    // the video and its return target to a full page navigation.
+    async function openTvProfileFromLink(id, slug, city, card, href) {
+      const request = new AbortController();
+      results.tvProfileRequest = request;
+      const current = () => results.tvProfileRequest === request && card.isConnected &&
+        activeTab === "tv" && !homeTvFeedCoveredByProfile() && !document.hidden;
+      const timer = window.setTimeout(() => request.abort(), 15000);
+      card.setAttribute("aria-busy", "true");
+      try {
+        const response = await readPublicProfile(slug, request.signal);
+        if (!current()) return;
+        const source = response?.profile;
+        if (!response?.ok || source?.verified !== true || source.id !== id || source.slug !== slug || source.city !== city || !discoveryMarket(city)) {
+          window.location.assign(href);
+          return;
+        }
+        const profile = mapLiveDancer(source, isWorkingTonight(source, city), 0, {});
+        if (!isApprovedPublicProfile(profile)) return showToast("Profile unavailable");
+        profileModal.tvDancer = profile;
+        openProfileModal(id, { sourceCard: card });
+      } catch {
+        if (current()) window.location.assign(href);
+      } finally {
+        window.clearTimeout(timer);
+        card.removeAttribute("aria-busy");
+        if (results.tvProfileRequest === request) results.tvProfileRequest = null;
+      }
+    }
+
     function createHomeTvFeedCopy(item, scheduleContext) {
       const videoId = String(item.id);
       const dancerName = String(item?.dancer?.stageName || "MyDancr TV").trim() || "MyDancr TV";
@@ -322,6 +355,9 @@
       copy.className = "home-tv-feed-copy";
 
       const openDancerProfile = (event) => {
+        if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        results.tvProfileRequest?.abort();
+        results.tvProfileRequest = null;
         trackHomeTvFeedEvent(videoId, "profile_click");
         if (!dancerSlug) {
           event.preventDefault();
@@ -330,7 +366,12 @@
         const profile = discoveryMarket(selectedCity())?.dancers.find((profileItem) => (
           profileItem.slug === dancerSlug && isApprovedPublicProfile(profileItem)
         ));
-        if (!profile) return;
+        if (!profile) {
+          if (!item.dancer?.id) return;
+          event.preventDefault();
+          void openTvProfileFromLink(item.dancer.id, dancerSlug, dancerCity, copy, profileHref);
+          return;
+        }
         event.preventDefault();
         openProfileModal(profileReferenceValue(profile), { sourceCard: copy });
       };

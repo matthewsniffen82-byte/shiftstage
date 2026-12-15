@@ -99,7 +99,7 @@ function fixture({ external = true, staff = false, mediaFailure = false, generic
     authSession: staff ? { accessToken: 'test-venue-session' } : null,
     fetch: async (url, options) => { fetches.push({ url, options }); if (mediaGate) await mediaGate(url); if (mediaFailure) throw new Error("Temporary media outage"); return { ok: true, blob: async () => ({}), json: async () => publicPayload }; },
     markets, discoveryMarket: city => markets[city], selectedCity: () => 'Las Vegas', isApprovedPublicProfile: () => true,
-    modalGallery: { dataset: {}, profileVisiblePhotoCount: 1 }, PROFILE_MEDIA_PAGE_SIZE: 12,
+    modalGallery: { dataset: {}, profileVisiblePhotoCount: 1 }, modalMediaPhotoCount: {}, modalMediaTvCount: {}, PROFILE_MEDIA_PAGE_SIZE: 12,
     safeCssUrl: value => value, avatarPhotoPosition: (x, y) => `${x}% ${y}%`,
     profilePhotoGalleryItems: profile => profile.submittedPhotos, renderProfileMediaLibrary() {}, syncProfileMediaTabCounts() {}, observeProfileMediaSentinel() {},
     loadProfileMyDancrTv() {}, setModalPhoto() {}, setProfileMainPhoto() {}, portraitClass: ()=>'portrait',
@@ -984,6 +984,8 @@ test('the guest summary reserves the city line until the full profile fills it i
   summary.data.profile = { ...profile, summaryOnly: true, city: '' };
   await f.bridge.openInternalProfileMessage(summary);
   assert.equal(city.style.visibility, 'hidden');
+  assert.equal(f.context.modalMediaTvCount.hidden, true);
+  assert.equal(f.context.modalMediaPhotoCount.hidden, true);
   assert.ok(!city.hidden);
   await f.bridge.openInternalProfileMessage(f.event());
   assert.equal(city.style.visibility, '');
@@ -1015,60 +1017,50 @@ for (const staff of [true, false]) test(`${staff ? 'club staff' : 'internal gues
   assert.equal(f.body.style.values['--profile-opening-photo'], undefined);
 });
 
-for (const first of ['preview', 'protected', 'failed preview', 'close', 'timeout']) test('staff avatar handoff: ' + first, async () => {
+for (const result of ['ready', 'late', 'close', 'failed']) test('staff avatar handoff without a timer: ' + result, async () => {
   const f = fixture({ staff: true });
   const crop = 'https://example.invalid/approved-crop.jpg';
-  const avatar = { classList: { add() {}, remove() {} }, style: {
+  let release, carried = false;
+  const saved = new Promise(resolve => { release = resolve; });
+  const avatar = { dataset: {}, classList: { add() {}, remove() {} }, style: {
     setProperty() {}, removeProperty(key) { if (key === 'background-image') this.backgroundImage = ''; },
-  }, querySelector() {} };
+  }, querySelector(selector) {
+    if (selector === 'img[data-opening-avatar]' && carried) return { remove() { carried = false; } };
+  } };
   f.context.document.getElementById = name => name === 'modalProfileAvatar' ? avatar : null;
-  let releaseCrop, releaseSaved, timeout;
-  const preview = new Promise(resolve => { releaseCrop = resolve; });
-  const saved = new Promise(resolve => { releaseSaved = resolve; });
   f.context.window.Image = class {
     async decode() {
-      if (this.src !== crop) return saved;
-      await preview;
-      if (first === 'failed preview') throw new Error('unavailable crop');
+      if (this.src === crop) return;
+      await saved;
+      if (result === 'failed') throw new Error('unavailable');
     }
   };
   const schedule = f.context.window.setTimeout;
   f.context.window.setTimeout = (fn, ms) => {
-    if (ms === 300) { timeout = fn; return; }
+    assert.notEqual(ms, 300, 'a slow image must not delay the profile');
     return schedule(fn, ms);
   };
   const event = f.event();
-  event.data.profile = { ...profile, initialAvatarUrl: crop };
-  const shown = () => f.messages.filter(([message]) => message.type === 'mydancr:internal-profile-shown').length;
-  const flush = () => new Promise(resolve => setImmediate(resolve));
+  event.data.profile = { ...profile, initialAvatarUrl: crop, photos: [], videos: [] };
   const opening = f.bridge.openInternalProfileMessage(event);
   try {
-    await flush();
-    await f.bridge.openInternalProfileMessage(event);
-    assert.equal(shown(), 0, 'a duplicate profile message cannot dismiss the opening crop');
+    assert.equal(f.messages.at(-1)[0].type, 'mydancr:internal-profile-shown');
+    assert.equal(avatar.dataset.openingCrop, crop);
     assert.equal(avatar.style.backgroundImage, `url('${crop}')`);
-    if (first === 'close') f.bridge.closeInternalProfileFrame();
-    else if (first === 'timeout') timeout();
-    else if (first === 'protected') releaseSaved();
-    else releaseCrop();
-    await flush();
-    if (first === 'failed preview') {
-      assert.equal(shown(), 0);
-      releaseSaved();
-      await flush();
+    carried = true;
+    if (result === 'late') {
+      await new Promise(resolve => setImmediate(resolve));
+      await f.bridge.openInternalProfileMessage(event);
+      assert.equal(carried, true);
+      assert.equal(avatar.style.visibility, '');
     }
-    assert.equal(shown(), first === 'close' ? 0 : 1);
-    if (first === 'preview') assert.equal(avatar.style.backgroundImage, `url('${crop}')`);
-    if (first === 'protected') assert.match(avatar.style.backgroundImage, /^url\('blob:protected-media'\)/);
-  } finally {
-    releaseCrop();
-    releaseSaved();
-    await opening;
-    await flush();
-  }
-  assert.equal(shown(), first === 'close' ? 0 : 1);
-  const background = first === 'failed preview' ? "url('blob:protected-media')" : `url('blob:protected-media'), url('${crop}')`;
-  assert.equal(avatar.style.backgroundImage, first === 'close' ? '' : background);
+    if (result === 'close') f.bridge.closeInternalProfileFrame();
+  } finally { release(); await opening; }
+  assert.equal(carried, result === 'failed');
+  assert.equal(avatar.dataset.openingCrop, result === 'failed' ? crop : undefined);
+  if (result === 'close') assert.equal(avatar.style.backgroundImage, '');
+  else if (result === 'failed') assert.equal(avatar.style.backgroundImage, `url('${crop}')`);
+  else assert.match(avatar.style.backgroundImage, /^url\('blob:protected-media'\)/);
 });
 
 test('staff keeps the approved preview during a roster refresh but drops it on avatar replacement', async () => {
@@ -1480,6 +1472,47 @@ test('staff media uses authenticated requests and blob URLs without exposing sto
   assert.equal(f.bridge.profile().mainPhotoUrl,'blob:protected-media');
   assert.equal(f.bridge.profile().internalVideos[0].posterUrl,'blob:protected-media');
   assert.ok(f.fetches.some(item => item.url === '/api/internal/video-poster/' + id(4)));
+});
+
+test('a pin or like refresh keeps an authorized poster painted, and withdrawal clears it', async () => {
+  const f = fixture({ staff: true });
+  await f.bridge.openInternalProfileMessage(f.event());
+  const refreshed = f.event();
+  const video = { ...profile.videos[0], is_pinned: true, like_count: 8 };
+  refreshed.data.profile = { ...profile, videos: [video] };
+  const updating = f.bridge.openInternalProfileMessage(refreshed);
+  assert.equal(f.context.modalGallery.profileTvVideos[0].posterUrl, 'blob:protected-media');
+  assert.equal(f.context.modalGallery.profileTvVideos[0].likeCount, 8);
+  await updating;
+  refreshed.data.profile.videos = [{ ...video, has_poster: false }];
+  await f.bridge.openInternalProfileMessage(refreshed);
+  assert.equal(f.context.modalGallery.profileTvVideos[0].posterUrl, '');
+});
+
+test('a guest card with no gallery photos opens its video-only library when the full list arrives', async () => {
+  const f = fixture();
+  const event = f.event();
+  f.context.modalGallery.dataset.mediaTab = 'photo';
+  f.context.setProfileMediaTab = tab => { f.context.modalGallery.dataset.mediaTab = tab; };
+  event.data.profile = { ...profile, photos: [], videos: [], summaryOnly: true };
+  await f.bridge.openInternalProfileMessage(event);
+  assert.equal(f.context.modalGallery.dataset.mediaTab, 'photo');
+  event.data.profile = { ...profile, photos: [] };
+  await f.bridge.openInternalProfileMessage(event);
+  assert.equal(f.context.modalGallery.dataset.mediaTab, 'video');
+  event.data.profile = { ...profile, videos: [] };
+  await f.bridge.openInternalProfileMessage(event);
+  assert.equal(f.context.modalGallery.dataset.mediaTab, 'photo');
+});
+
+test('the table guest sees the scoped video list before photo work finishes', async () => {
+  const f = fixture();
+  f.context.loadProfileMyDancrTv = () => assert.fail('no second video load');
+  const opening = f.bridge.openInternalProfileMessage(f.event());
+  const video = f.context.modalGallery.profileTvVideos[0];
+  assert.equal(video.id, profile.videos[0].id);
+  assert.equal(new URL(video.posterUrl).searchParams.get('token'), id(9));
+  await opening;
 });
 
 test('videos without an approved poster retain playback without requesting a missing image', async () => {

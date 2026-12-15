@@ -2,6 +2,7 @@
 import { dashboardBadge, switchDashboardTab } from "../components/dashboard-ui";
 import { useDashboardHelpArea } from "../components/dashboard-help-scope";
 import { useVisibleAutoRefresh } from "../components/useVisibleAutoRefresh";
+import { revealGridPhoto } from "@/src/lib/defer-media-load";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
@@ -891,6 +892,7 @@ function SavedCardImage({
     return (
       <img
         className="customer-saved-card-image"
+        ref={revealGridPhoto}
         decoding="async"
         loading={priority ? "eager" : "lazy"}
         fetchPriority={priority ? "high" : "auto"}

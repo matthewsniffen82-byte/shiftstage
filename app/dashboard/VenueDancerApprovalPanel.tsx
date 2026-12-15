@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useDashboardHelpArea } from "../components/dashboard-help-scope";
 import { requestDashboardJson } from "./dashboard-session";
+import VenueGridImage from "./VenueGridImage";
 import VenueMediaReviewPanel from "./VenueMediaReviewPanel";
 import MediaReviewDancerCard, { mediaItemCount } from "../components/MediaReviewDancerCard";
 import RefreshButton from "../components/RefreshButton";
@@ -103,7 +104,7 @@ export default function VenueDancerApprovalPanel({ venueId, active, refreshKey, 
     return <MediaReviewDancerCard key={request.dancerId} name={request.stageName} subtitle={request.city} count={request.mediaCount}
       label={request.status === "media" ? "Media update" : "New dancer"}
       detail={request.expired ? "Request expired" : request.status === "rejected" ? "Previously declined" : undefined}
-      portrait={request.avatarUrl ? <img src={request.avatarUrl} alt="" loading="lazy" /> : <span className="venue-media-dancer-placeholder" aria-hidden="true">{request.stageName.slice(0, 1)}</span>}
+      portrait={request.avatarUrl ? <span className="venue-card-photo" aria-hidden="true"><VenueGridImage src={request.avatarUrl} lazy /></span> : <span className="venue-media-dancer-placeholder" aria-hidden="true">{request.stageName.slice(0, 1)}</span>}
       buttonRef={node => { cards.current[request.dancerId] = node; }}
       disabled={loading || Boolean(busy) || (request.expired && !request.mediaCount)}
       accessibleLabel={`Review ${request.stageName}’s ${request.status === "media" ? "media update" : "profile & media"}. ${mediaItemCount(request.mediaCount)}.${request.expired ? " Request expired. The dancer must tap again." : ""}`}
@@ -119,7 +120,7 @@ export default function VenueDancerApprovalPanel({ venueId, active, refreshKey, 
     {message && !selected ? <p role="status">{message}</p> : null}
     {loadError ? <p role="alert">{loadError}</p> : null}
     {error ? <p role="alert">{error}</p> : null}
-    {loading ? <p role="status">Loading approvals…</p> : !selected && offset === 0 && !pending.length && !error && !loadError ? <p>No dancers awaiting review.</p> : null}
+    {loading && !requests.length ? <p role="status">Loading approvals…</p> : !selected && offset === 0 && !pending.length && !error && !loadError ? <p>No dancers awaiting review.</p> : null}
     {!selected && pending.length > 0 && <div className="media-batch-grid venue-dancer-grid">{pending.map(dancerCard)}</div>}
     {!selected && declined.length > 0 && <details open={declined.some(row => row.dancerId === lastCard.current) || undefined}><summary>Previously declined</summary>
       <div className="media-batch-grid venue-dancer-grid">{declined.map(dancerCard)}</div>

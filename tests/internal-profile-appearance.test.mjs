@@ -102,6 +102,55 @@ function fixture() {
 function viewer(tree) { return tree.props.children[1]; }
 function opening(tree) { return tree.props.children[0]; }
 
+test('admin profile overlays animate from the selected row and finish one dismissal', () => {
+  const source = readFileSync('app/admin/AdminClient.tsx', 'utf8');
+  const hook = source.slice(source.indexOf('function useAdminProfileMotion('), source.indexOf('function ReportManager('));
+  const { outputText } = ts.transpileModule(hook + '\nthis.motion = useAdminProfileMotion();', {
+    compilerOptions: { target: ts.ScriptTarget.ES2022 },
+  });
+  const context = { useRef: current => ({ current }), useCallback: callback => callback,
+    profileActionFeedback: require('../public/profile-action-feedback.js') };
+  vm.runInNewContext(outputText, context);
+  const runs = [];
+  const node = {
+    ownerDocument: { defaultView: {} },
+    getBoundingClientRect: () => ({ left: 0, top: 0, right: 390, bottom: 800, width: 390, height: 800 }),
+    animate(frames, options) { const run = { frames, options, cancel() {} }; runs.push(run); return run; },
+  };
+  const motion = context.motion;
+  motion.origin.current = { isConnected: true, getBoundingClientRect: () =>
+    ({ left: 40, top: 200, right: 300, bottom: 260, width: 260, height: 60 }) };
+  motion.attach(node);
+  let closed = 0;
+  motion.dismiss(() => closed++);
+  motion.dismiss(() => closed++);
+  assert.deepEqual(runs.map(run => run.options.duration), [240, 180]);
+  assert.deepEqual(runs[1].frames, [...runs[0].frames].reverse());
+  assert.equal(closed, 0);
+  runs[1].onfinish();
+  assert.equal(closed, 1);
+  motion.attach(null);
+});
+
+test('closing the opening card ignores late readiness and stale exit events after a switch', () => {
+  const f = fixture(), runs = [], closes = [];
+  Object.assign(f.dialog, {
+    ownerDocument: { defaultView: {} },
+    getBoundingClientRect: () => ({ left: 0, top: 0, right: 390, bottom: 800, width: 390, height: 800 }),
+    animate() { const run = { cancel() {} }; runs.push(run); return run; },
+  });
+  const props = id => ({ profileId: id, profile: null, onClose: () => closes.push(id),
+    loadingIdentity: { id, stageName: id, sourceRect: { left: 40, top: 200, right: 300, bottom: 260, width: 260, height: 60 } } });
+  const first = f.render(props('one'));
+  first.props.onCancel({ preventDefault() {} });
+  viewer(first).props.onReady();
+  assert.equal(viewer(f.render(props('one'))).props.hidden, true);
+  f.render(props('two'));
+  runs[1].onfinish();
+  assert.deepEqual(closes, []);
+  assert.equal(f.dialog.inert, false);
+});
+
 for (const audience of ['club preview', 'club dashboard', 'guest dashboard']) {
   test(`${audience} keeps the identity fallback when there is no originating card`, () => {
     const f = fixture();
@@ -162,8 +211,9 @@ for (const audience of ['customer dashboard', 'club dashboard', 'internal roster
     ownerDocument: { defaultView: { matchMedia: () => ({ matches: false }) } },
     getBoundingClientRect: () => ({ left: 0, top: 0, right: 390, bottom: 800, width: 390, height: 800 }),
     animate(frames, options) {
-      runs.push({ frames, options });
-      return { cancel() { f.events.push('cancel'); } };
+      const animation = { cancel() { f.events.push('cancel'); } };
+      runs.push({ frames, options, animation });
+      return animation;
     },
   });
   const sourceCard = {
@@ -237,11 +287,15 @@ for (const audience of ['customer dashboard', 'club dashboard', 'internal roster
   }
   const animationName = 'profile-shift-in';
   const frameFade = { animationName, currentTime: 0 };
-  const frame = { ...f.dialog.querySelector('iframe'), contentDocument: { querySelector: () => ({ getAnimations: () => [frameFade] }) } };
-  f.dialog.querySelector = selector => selector === 'iframe' ? frame : { getAnimations: () => [{ animationName, currentTime: 120 }] };
+  const image = { src: props.loadingIdentity.avatarUrl, complete: true, naturalWidth: 320, style: {}, dataset: {} };
+  const target = { dataset: { openingCrop: image.src }, append(node) { this.copy = node; } };
+  const frame = { ...f.dialog.querySelector('iframe'), contentDocument: { querySelector: selector =>
+    selector.includes('modalProfileAvatar') ? target : { getAnimations: () => [frameFade] } } };
+  f.dialog.querySelector = selector => selector === 'iframe' ? frame : selector.endsWith(' img') ? image : { getAnimations: () => [{ animationName, currentTime: 120 }] };
   viewer(pending).props.onReady();
   const full = f.render(props);
   assert.equal(frameFade.currentTime, 120, 'the status continues halfway through the same card expansion');
+  assert.equal(target.copy, audience === 'club dashboard' ? image : undefined, 'a staff crop survives the handoff');
   assert.equal(viewer(full).props.hidden, false);
   assert.equal(f.dialog.open, true);
   assert.ok(!opening(full));
@@ -250,6 +304,16 @@ for (const audience of ['customer dashboard', 'club dashboard', 'internal roster
   viewer(full).props.onReady();
   f.render({ ...props, profile: { ...props.profile, id: 'one', requestsTonight: 2 }, vipRequest: { added: true } });
   assert.equal(runs.length, 1);
+  let closed = 0;
+  const ready = f.render({ ...props, onClose: () => closed++ });
+  viewer(ready).props.onClose();
+  viewer(ready).props.onClose();
+  assert.equal(closed, 0, 'the viewer stays painted while shrinking');
+  assert.equal(runs.length, 2);
+  assert.equal(runs[1].options.duration, 180);
+  assert.deepEqual(runs[1].frames, [...runs[0].frames].reverse());
+  runs[1].animation.onfinish();
+  assert.equal(closed, 1);
   f.render({ ...props, profileId: '' });
   assert.deepEqual(f.events, ['show', 'focus', 'cancel', 'close']);
 });
@@ -314,7 +378,7 @@ for (const reduced of [false, true]) test(`VIP opens the homepage viewer once wi
   Object.assign(f.dialog, {
     ownerDocument: { defaultView: { matchMedia: () => ({ matches: reduced }) } },
     getBoundingClientRect: () => ({ left: 0, top: 0, right: 390, bottom: 800, width: 390, height: 800 }),
-    animate(frames, options) { transitions.push({ frames, options }); return { cancel() {} }; },
+    animate(frames, options) { const animation = { cancel() {} }; transitions.push({ frames, options, animation }); return animation; },
   });
   const props = { profileId: 'vip', vipVenueId: 'club', prewarm: true, profile: null,
     loadingIdentity: { id: 'vip', stageName: 'Aria', photoUrl: 'https://example.invalid/card.jpg',
@@ -344,6 +408,14 @@ for (const reduced of [false, true]) test(`VIP opens the homepage viewer once wi
   assert.equal(viewer(full).key, viewer(first).key);
   assert.deepEqual(f.events, ['show', 'focus']);
   assert.equal(transitions.length, reduced ? 0 : 1, 'no second entrance after authorization');
+  let closed = false;
+  viewer(f.render({ ...props, onClose: () => { closed = true; } })).props.onClose();
+  assert.equal(closed, reduced, 'reduced motion closes immediately');
+  if (!reduced) {
+    assert.equal(transitions[1].options.duration, 180);
+    transitions[1].animation.onfinish();
+    assert.equal(closed, true);
+  }
   f.render({ ...props, profileId: '' });
   viewer(first).props.onVipCard();
   assert.equal(viewer(f.render({ ...props, profileId: '' })).props.hidden, true);

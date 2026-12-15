@@ -81,7 +81,8 @@ test("guest Saved panels share the VIP Alerts card treatment without duplicate s
   assert.match(dashboard, /function CustomerFollowedDancersPanel[\s\S]*?<div className="customer-saved-panel"/);
   assert.match(dashboard, /function CustomerFollowedClubsPanel[\s\S]*?<div className="customer-saved-panel"/);
   const panel = surfaces.match(/\.vip-updates \.notification-panel,\s*#customer-view-saved :is\(\.customer-saved-panel, \.saved-deal-panel\) \{([^}]*)\}/)?.[1] || "";
-  assert.match(panel, /padding: 16px/);
+  assert.match(panel, /padding: var\(--dash-pad\)/);
+  assert.match(tokens, /--dash-pad: var\(--dancr-card-padding\)/);
   assert.match(panel, /border: 1px solid var\(--dash-divider\)/);
   assert.match(panel, /border-radius: var\(--dash-radius\)/);
   assert.match(panel, /background: var\(--dash-card\)/);
@@ -122,9 +123,7 @@ test("saved customer data includes approved responsive imagery and the next real
   assert.match(customerService, /function getSavedDancerImages[\s\S]*?\.from\("dancer_profiles"\)[\s\S]*?\.in\("id", dancerIds\)/);
   assert.match(customerService, /if \(!isApprovedPublicDancerRow\(dancer\)\) continue/);
   assert.match(customerService, /photo\.review_status === "approved"/);
-  assert.match(customerService, /const primaryImage = responsivePublicImage\(client, "dancer-photos", primaryPhoto\?\.storage_path\)/);
-  assert.match(customerService, /const avatarImage = responsivePublicImage\(client, "dancer-photos", dancer\.avatar_storage_path\)/);
-  assert.match(customerService, /const image = primaryImage \|\| avatarImage/);
+  assert.match(customerService, /const image = responsivePublicImage\(client, "dancer-photos", primaryPhoto\?\.storage_path, \{ avatar: true \}\)\s*\|\| responsivePublicImage\(client, "dancer-photos", dancer\.avatar_storage_path, \{ avatar: true \}\)/);
   assert.match(customerService, /goingSignals: goingSignals\.map\(attachGoingImage\)/);
   assert.match(customerService, /responsivePublicImage\(client, "venue-cover-images"/);
   assert.match(customerService, /nextShift: schedules\.get\(dancer\.id\) \|\| null/);

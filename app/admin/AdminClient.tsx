@@ -16,7 +16,9 @@ const AdminMediaWorkbench = dynamic(() => import("./AdminMediaWorkbench"));
 const AdminCompliance = dynamic(() => import("./AdminCompliance"));
 import RefreshButton from "../components/RefreshButton";
 
-import { FormEvent, MouseEvent, useEffect, useRef, useState } from "react";
+import { FormEvent, MouseEvent, useCallback, useEffect, useRef, useState } from "react";
+import profileActionFeedback from "@/public/profile-action-feedback";
+import VenueGridImage from "../dashboard/VenueGridImage";
 import Link from "next/link";
 import DashboardHelp from "../components/DashboardHelp";
 import { DashboardHelpProvider, useDashboardHelpArea } from "../components/dashboard-help-scope";
@@ -2468,6 +2470,39 @@ function ImageModerationQueue({
   );
 }
 
+// The profile can refresh or finish loading while it is open. Run motion
+// only when its overlay mounts and when the user dismisses it.
+function useAdminProfileMotion() {
+  const origin = useRef<HTMLElement | null>(null);
+  const overlay = useRef<HTMLDivElement | null>(null);
+  const animation = useRef<Animation | undefined>(undefined);
+  const attach = useCallback((node: HTMLDivElement | null) => {
+    animation.current?.cancel();
+    animation.current = undefined;
+    overlay.current = node;
+    if (node && origin.current?.isConnected) {
+      animation.current = profileActionFeedback.profileTransition(node, origin.current.getBoundingClientRect());
+    }
+  }, []);
+  function dismiss(close: () => void) {
+    const node = overlay.current;
+    if (node?.inert) return;
+    if (!node || !origin.current?.isConnected) return close();
+    animation.current?.cancel();
+    const exit = profileActionFeedback.profileTransition(node, origin.current.getBoundingClientRect(), true);
+    if (!exit) return close();
+    node.inert = true;
+    animation.current = exit;
+    exit.onfinish = exit.oncancel = () => {
+      if (animation.current !== exit) return;
+      animation.current = undefined;
+      node.inert = false;
+      close();
+    };
+  }
+  return { origin, attach, dismiss };
+}
+
 function ReportManager({
   active = true, priority = "all",
   reports,
@@ -2483,6 +2518,7 @@ function ReportManager({
   const [lastClosed, setLastClosed] = useState("");
   const nextReport = useRef<HTMLButtonElement>(null);
   const [busyReportId, setBusyReportId] = useState("");
+  const motion = useAdminProfileMotion();
   const [profileLoadingId, setProfileLoadingId] = useState("");
   const [previewReport, setPreviewReport] = useState<Record<string, unknown> | null>(null);
   const [previewProfile, setPreviewProfile] = useState<Record<string, unknown> | null>(null);
@@ -2633,7 +2669,7 @@ function ReportManager({
             <label>Decision and follow-up<textarea maxLength={2000} value={notesById[reportId] || ""} onChange={event => { draftNotesRef.current[reportId] = event.target.value; setNotesById(current => ({ ...current, [reportId]: event.target.value })); }} placeholder="Action taken, duplicate search, reporter response and any further work" /></label>
             <div className="report-actions">
               {profileKind === "dancer" && asText(profileTarget.id) ? (
-                <button type="button" className="secondary-action" onClick={() => openReportedProfile(report)} disabled={profileLoadingId === reportId}>
+                <button type="button" className="secondary-action" onClick={event => { motion.origin.current = event.currentTarget; void openReportedProfile(report); }} disabled={profileLoadingId === reportId}>
                   {profileLoadingId === reportId ? "Opening profile..." : "View reported profile"}
                 </button>
               ) : null}
@@ -2653,9 +2689,9 @@ function ReportManager({
       })}
     </div>
     {previewReport ? (
-      <div className="admin-preview-overlay" role="dialog" aria-modal="true" aria-label="Reported dancer profile" onClick={closeReportedProfile}>
+      <div ref={motion.attach} className="admin-preview-overlay" role="dialog" aria-modal="true" aria-label="Reported dancer profile" onClick={() => motion.dismiss(closeReportedProfile)}>
         <div className="admin-preview-modal admin-profile-modal reported-profile-modal" onClick={(event) => event.stopPropagation()}>
-          <button className="admin-preview-close" type="button" onClick={closeReportedProfile} data-close-control="" aria-label="Close reported profile"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 6 12 12M18 6 6 18" /></svg></button>
+          <button className="admin-preview-close" type="button" onClick={() => motion.dismiss(closeReportedProfile)} data-close-control="" aria-label="Close reported profile"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 6 12 12M18 6 6 18" /></svg></button>
           <h3>{previewProfile ? `${asText(previewProfile.stageName || previewProfile.stage_name) || "Dancer"} — reported profile` : "Reported profile"}</h3>
           <section className="reported-profile-context" aria-label="Report context">
             <small>Reported target</small>
@@ -3611,6 +3647,7 @@ function ApprovalQueue({
 }) {
   const [notesById, setNotesById] = useState<Record<string, string>>({});
   const [statusById, setStatusById] = useState<Record<string, string>>({});
+  const motion = useAdminProfileMotion();
   const [selectedProfile, setSelectedProfile] = useState<Record<string, unknown> | null>(null);
   const [selectedProfileStatus, setSelectedProfileStatus] = useState("");
   const [deletingContentKey, setDeletingContentKey] = useState("");
@@ -3758,7 +3795,7 @@ function ApprovalQueue({
           <div className="approval-row" key={dancerId}>
             <div className="approval-summary">
               <span>
-                <button className="admin-profile-name-link" type="button" disabled={controlsBusy} onClick={() => openFullProfile(item)}>
+                <button className="admin-profile-name-link" type="button" disabled={controlsBusy} onClick={event => { motion.origin.current = event.currentTarget; void openFullProfile(item); }}>
                   {stageName || "Stage name not submitted"}
                 </button>
                 <small>{[city || "City not submitted", status || "pending"].join(" - ")}</small>
@@ -3795,7 +3832,7 @@ function ApprovalQueue({
               onChange={(event) => setNotesById((current) => ({ ...current, [dancerId]: event.target.value }))}
             />
             <div className="approval-actions">
-              <button className="secondary-action" type="button" disabled={controlsBusy} onClick={() => openFullProfile(item)}>
+              <button className="secondary-action" type="button" disabled={controlsBusy} onClick={event => { motion.origin.current = event.currentTarget; void openFullProfile(item); }}>
                 View full profile
               </button>
               <button data-dancr-action="danger" type="button" onClick={() => rejectProfile(dancerId)} disabled={controlsBusy}>
@@ -3807,14 +3844,14 @@ function ApprovalQueue({
         );
       })}
       {selectedProfile ? (
-        <div className="admin-preview-overlay" role="dialog" aria-modal="true" aria-label="Full dancer profile" onClick={() => {
-          if (!controlsBusy) setSelectedProfile(null);
+        <div ref={motion.attach} className="admin-preview-overlay" role="dialog" aria-modal="true" aria-label="Full dancer profile" onClick={() => {
+          if (!controlsBusy) motion.dismiss(() => setSelectedProfile(null));
         }}>
           <div className="admin-preview-modal admin-profile-modal" onClick={(event) => event.stopPropagation()}>
             <button
               className="admin-preview-close"
               type="button"
-              onClick={() => setSelectedProfile(null)}
+              onClick={() => motion.dismiss(() => setSelectedProfile(null))}
               data-close-control="" aria-label="Close full profile"
               disabled={controlsBusy}
             >
@@ -4321,6 +4358,7 @@ function DancerDirectory({
   requestedDancerId?: string;
   requestedClubId?: string; onClubChange?: (id: string) => void;
 }) {
+  const motion = useAdminProfileMotion();
   const [roster, setRoster] = useState<AdminDancerRosterResult | null>(null);
   const [query, setQuery] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
@@ -4393,7 +4431,10 @@ function DancerDirectory({
   }, [rosterTarget]);
 
   useEffect(() => {
-    if (requestedDancerId) void openProfile({ id: requestedDancerId });
+    if (requestedDancerId) {
+      motion.origin.current = null;
+      void openProfile({ id: requestedDancerId });
+    }
     // The destination is consumed once per requested dancer; edits keep their current tab.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [requestedDancerId]);
@@ -4614,8 +4655,8 @@ function DancerDirectory({
         const stageName = item.stageName || "Stage name not submitted";
         return (
           <article className="dancer-directory-row" key={dancerId}>
-            <button className="dancer-directory-profile-link" type="button" disabled={controlsBusy} onClick={() => openProfile(item as unknown as Record<string, unknown>)}>
-              <span className="dancer-roster-avatar">{item.avatarUrl ? <img src={item.avatarUrl} srcSet={item.avatarSrcSet || undefined} alt="" /> : <span>{stageName.slice(0, 1).toUpperCase()}</span>}</span>
+            <button className="dancer-directory-profile-link" type="button" disabled={controlsBusy} onClick={event => { motion.origin.current = event.currentTarget; void openProfile(item as unknown as Record<string, unknown>); }}>
+              <span className="dancer-roster-avatar">{item.avatarUrl ? <VenueGridImage src={item.avatarUrl} srcSet={item.avatarSrcSet || undefined} /> : <span>{stageName.slice(0, 1).toUpperCase()}</span>}</span>
               <span className="dancer-roster-identity"><strong>{stageName}</strong><small>{item.email || "No account email"}</small><small>{item.city}{item.venue ? ` · ${item.venue.name}` : " · No active club"}</small></span>
               <span className="dancer-roster-badges"><RosterBadge value={item.status} /><RosterBadge value={item.schedule.state} />{item.isDemo ? <RosterBadge value="demo" /> : null}{item.openReports ? <RosterBadge value={`${item.openReports} open report${item.openReports === 1 ? "" : "s"}`} tone="danger" /> : null}</span>
             </button>
@@ -4625,7 +4666,7 @@ function DancerDirectory({
               <span><small>Last activity</small><strong>{formatDate(item.lastActivityAt)}</strong></span>
             </div>
             <div className="dancer-directory-actions">
-              <button className="secondary-action" type="button" disabled={controlsBusy} onClick={() => openProfile(item as unknown as Record<string, unknown>)}>
+              <button className="secondary-action" type="button" disabled={controlsBusy} onClick={event => { motion.origin.current = event.currentTarget; void openProfile(item as unknown as Record<string, unknown>); }}>
                 View full profile &amp; management
               </button>
             </div>
@@ -4635,12 +4676,12 @@ function DancerDirectory({
       </div>
       {roster && roster.totalPages > 1 ? <nav className="dancer-roster-pagination" aria-label="Dancer roster pages"><button type="button" className="secondary-action" disabled={page <= 1} onClick={() => setPage((value) => Math.max(1, value - 1))}>Previous</button><span>Page {roster.page} of {roster.totalPages}</span><button type="button" className="secondary-action" disabled={page >= roster.totalPages} onClick={() => setPage((value) => Math.min(roster.totalPages, value + 1))}>Next</button></nav> : null}
       {selectedId ? (
-        <div className="admin-preview-overlay" role="dialog" aria-modal="true" aria-label="Full dancer profile" onClick={closeProfile}>
+        <div ref={motion.attach} className="admin-preview-overlay" role="dialog" aria-modal="true" aria-label="Full dancer profile" onClick={() => { if (!controlsBusy) motion.dismiss(closeProfile); }}>
           <div className="admin-preview-modal admin-profile-modal" onClick={(event) => event.stopPropagation()}>
             <button
               className="admin-preview-close"
               type="button"
-              onClick={closeProfile}
+              onClick={() => motion.dismiss(closeProfile)}
               data-close-control="" aria-label="Close full profile"
               disabled={controlsBusy}
             >

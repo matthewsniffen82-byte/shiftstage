@@ -1,7 +1,31 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { deferMediaLoad } from '../src/lib/defer-media-load.ts';
+import { deferMediaLoad, revealGridPhoto } from '../src/lib/defer-media-load.ts';
 import { compileVip } from './helpers/vip-dashboard-fixture.mjs';
+
+test('native card photos settle cached, slow and failed images without losing the card', () => {
+  for (const cached of [true, false]) {
+    const image = Object.assign(new EventTarget(), {
+      complete: cached, naturalWidth: cached ? 320 : 0, style: {}, dataset: {}, hasAttribute: name => name === 'data-vip-photo',
+    });
+    const cleanup = revealGridPhoto(image);
+    assert.equal(image.style.visibility, cached ? '' : 'hidden');
+    assert.equal(image.dataset.vipPhotoReady, cached ? 'true' : undefined);
+    image.complete = true;
+    image.naturalWidth = 320;
+    image.dispatchEvent(new Event('load'));
+    assert.equal(image.style.visibility, '');
+    assert.equal(image.dataset.vipPhotoReady, 'true');
+    image.naturalWidth = 0;
+    image.dispatchEvent(new Event('error'));
+    assert.equal(image.style.visibility, 'hidden');
+    assert.equal(image.dataset.vipPhotoReady, undefined);
+    cleanup();
+    image.naturalWidth = 320;
+    image.dispatchEvent(new Event('load'));
+    assert.equal(image.style.visibility, 'hidden');
+  }
+});
 
 test('VIP photos defer private requests, preserve authorization, and clean up loaded blobs', async () => {
   let effect, notify, current = true; const element = {}, calls = [], revoked = [], states = [];

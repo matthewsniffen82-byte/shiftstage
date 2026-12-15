@@ -9,7 +9,7 @@ export const staticAssetVersions = {
   "/dancer-grid-card.js": "e7ae926c4b3b0a87",
   "/dancer-identity-badge.js": "97947c10537a160c",
   "/dancer-identity-badge.css": "ff51dfe2b1968cdb",
-  "/venue-grid-embed.js": "98ea987b2398d845",
+  "/venue-grid-embed.js": "e631baf89ef2d1d2",
   "/venue-grid-embed.css": "f5fcf8fce9383a9b",
   "/venue-embed-profile.css": "420a85bb80b1cad8",
   "/venue-roster-header.css": "0c831f3dd8776395",

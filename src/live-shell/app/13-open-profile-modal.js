@@ -156,7 +156,7 @@
       } else {
         modalBody.innerHTML = profileModalGridMarkup(profile, { preview: isPrivatePreview, status, city });
         if (!isPrivatePreview && !internal) void hydrateProfileClubDealQr(profileModal);
-        if (!profile.vipCardPending && !(profile.vipProfile && profile.internalVideos)) void loadProfileMyDancrTv(profile);
+        if (!profile.vipCardPending && !(internal && profile.internalVideos)) void loadProfileMyDancrTv(profile);
       }
 
       syncProfilePortraitDetails();
@@ -980,6 +980,7 @@
     }
 
     function closeProfileModal() {
+      delete profileModal.tvDancer;
       closeInternalProfileFrame();
       profileMediaObserver?.disconnect();
       profileMediaObserver = null;

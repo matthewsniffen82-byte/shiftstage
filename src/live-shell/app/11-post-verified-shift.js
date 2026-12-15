@@ -437,7 +437,10 @@
       const internal = internalProfileMatches(normalizedReference);
       if (internal) return internal;
       const profile = findDirectoryProfile(discoveryMarket(citySelect.value).dancers, normalizedReference, includePending);
-      return profile ? (profile.status === "Pending" ? profile : withTrendingRank(profile, citySelect.value)) : null;
+      if (profile) return profile.status === "Pending" ? profile : withTrendingRank(profile, citySelect.value);
+      // A TV result outside the grid is scoped to the open modal only.
+      const tvDancer = profileModal.tvDancer;
+      return tvDancer ? findDirectoryProfile([tvDancer], normalizedReference) : null;
     }
 
     function modalVideoPlaybackIcon(paused) {

@@ -19,13 +19,13 @@ function fixture(props = {}) {
     if (name === 'react') return {
       useState: () => [state, next => { state = next; }],
       useRef: () => ref,
-      useEffect: callback => { effect = callback; },
+      useLayoutEffect: callback => { effect = callback; },
     };
     throw new Error(name);
   } });
   return {
     wrapper: next => exports.default(next),
-    render: () => exports.LoadedGridImage({ src: '/photo.jpg', ...props }),
+    render: next => exports.LoadedGridImage({ src: '/photo.jpg', ...props, ...next }),
     cached: image => { ref.current = image; effect(); },
   };
 }
@@ -67,4 +67,34 @@ test('missing photos differ from pending private downloads; changed sources rese
   assert.notEqual(signed.props.src, refreshed.props.src, 'the renewed link still reaches the mounted image');
   assert.notEqual(signed.key, app.wrapper({ src: '/storage/v1/object/sign/dancer-photos/replacement.jpg?token=new' }).key);
   assert.notEqual(signed.key, app.wrapper({ src: '/storage/v1/object/sign/dancer-photos/main.jpg?token=new&revision=2' }).key);
+  assert.notEqual(app.wrapper({ src: '/api/internal/photo/one?token=a' }).key,
+    app.wrapper({ src: '/api/internal/photo/one?token=b' }).key, 'guest access changes reset readiness');
+});
+
+test('a signed renewal preserves the painted portrait and a failed image uses the new link', () => {
+  const url = '/storage/v1/object/sign/dancer-photos/main.jpg?token=';
+  const app = fixture({ src: url + 'old' });
+  image(app.render()).props.onLoad();
+  const refreshed = image(app.render({ src: url + 'new' }));
+  assert.equal(refreshed.props.src, url + 'old');
+  assert.equal(refreshed.props['data-venue-image-state'], 'ready');
+  refreshed.props.onError();
+  const retry = image(app.render({ src: url + 'new' }));
+  assert.equal(retry.props.src, url + 'new');
+  retry.props.onLoad();
+  assert.equal(image(app.render({ src: url + 'new' })).props['data-venue-image-state'], 'ready');
+});
+
+test('responsive review variants survive a token refresh, but not a photo or scope change', () => {
+  const app = fixture();
+  const variants = (path, token) => ({
+    src: '/api/media/dancer-photo?path=' + path + '&preview=' + token,
+    srcSet: [320, 640].map(width => '/api/media/dancer-photo?path=' + path + '&preview=' + token + '&width=' + width + ' ' + width + 'w').join(', '),
+  });
+  const first = variants('one', 'old'), refreshed = variants('one', 'new');
+  assert.equal(app.wrapper(first).key, app.wrapper(refreshed).key);
+  assert.notEqual(app.wrapper(first).key, app.wrapper(variants('two', 'new')).key);
+  assert.notEqual(app.wrapper(first).key, app.wrapper({ ...first, src: '/api/media/dancer-photo?path=one' }).key);
+  image(app.render(first)).props.onLoad();
+  assert.equal(image(app.render(refreshed)).props.srcSet, first.srcSet);
 });

@@ -535,6 +535,7 @@
           closeProfilePhotoViewer();
           return;
         }
+        if (internalProfileFrameId && !event.defaultPrevented) dismissProfileModal();
         event.preventDefault();
         return;
       }

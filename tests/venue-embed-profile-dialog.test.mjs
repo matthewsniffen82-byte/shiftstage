@@ -120,6 +120,7 @@ test("the embedded portrait and media viewer use the host's stable card height w
   resize();
   assert.deepEqual(sizes.at(-1), ["--dancr-scroll-card-height", "580px"]);
   f.receive("close");
+  f.animations.at(-1).onfinish();
   await Promise.resolve();
   assert.equal(observed, null);
   resize();
@@ -166,6 +167,12 @@ test("a card opens over the preserved grid and Back restores scroll and keyboard
   assert.equal(f.document.activeElement, frame);
   assert.equal(f.timers.size, 0);
   f.receive("close");
+  assert.equal(f.animations[1].options.duration, 180);
+  assert.deepEqual(f.animations[1].frames[1], f.animations[0].frames[0]);
+  assert.equal(frame.isConnected, true, "keep the live profile until it reaches its card");
+  f.receive("close");
+  assert.equal(f.animations.length, 2);
+  f.animations[1].onfinish();
   await Promise.resolve();
   assert.equal(viewer.isOpen(), false);
   assert.equal(f.animations[0].cancelled, true);
@@ -251,13 +258,37 @@ test("a quick second selection replaces the pending embed and Back returns direc
   f.receive("ready");
   assert.equal(f.animations.length, 2, "the new viewer takes over without a second expansion");
   f.receive("close");
+  f.animations.at(-1).onfinish();
   await Promise.resolve();
   assert.equal(f.window.history.state.mydancrVenueProfile, undefined);
   assert.equal(viewer.isOpen(), false);
   assert.equal(f.document.activeElement, second);
 });
 
-test("Escape or Back cancels a pending embed immediately and restores the grid", async () => {
+test("the embed carries the painted card into a slow portrait, avatar and featured tile only", () => {
+  const f = fixture(); f.mount(); f.click();
+  Object.assign(f.node("venue-profile-photo"), { complete: true, naturalWidth: 320 });
+  const images = [false, true, false, false].map((avatar, index) => {
+    const image = new EventTarget();
+    image.complete = index === 3;
+    image.style = { setProperty(name, value) { this[name] = value; }, removeProperty(name) { delete this[name]; } };
+    image.closest = selector => selector === "button" || avatar ? image : null;
+    return image;
+  });
+  f.frame().contentDocument = { querySelector: () => null, querySelectorAll(selector) {
+    assert.match(selector, /\[data-featured=true\] img/);
+    return images;
+  } };
+  f.receive("ready");
+  assert.equal(images[3].style.background, undefined, "never cover a loaded image");
+  for (const image of images.slice(0, 3)) {
+    assert.match(image.style.background, /kelly\.jpg/);
+    image.dispatchEvent(new Event("load"));
+    assert.equal(image.style.background, undefined);
+  }
+});
+
+test("Escape or Back ignores a late viewer while the pending embed returns to its card", async () => {
   for (const type of ["cancel", "back"]) {
     const f = fixture(), viewer = f.mount();
     f.click();
@@ -265,10 +296,14 @@ test("Escape or Back cancels a pending embed immediately and restores the grid",
     else f.node("venue-profile-back").dispatchEvent(new Event("click"));
     await Promise.resolve();
     f.receive("ready");
+    assert.equal(f.frame().dataset.loading, "true");
+    assert.equal(f.animations.at(-1).options.duration, 180);
+    f.animations.at(-1).onfinish();
+    await Promise.resolve();
     assert.equal(viewer.isOpen(), false);
     assert.equal(f.link.hasAttribute("aria-busy"), false);
     assert.equal(f.scrolls.at(-1).top, 940);
-    assert.equal(f.animations.length, 1);
+    assert.equal(f.animations.length, 2);
     assert.equal(f.animations[0].cancelled, true);
     assert.equal(f.timers.size, 0);
   }
@@ -310,6 +345,7 @@ test("only the active same-origin frame can reveal or close a profile", () => {
   const oldFrame = f.frame();
   const entry = f.window.history.state;
   f.pop({});
+  f.animations.at(-1).onfinish();
   assert.equal(viewer.isOpen(), false);
   assert.equal(f.window.history.backCalls, 0);
   f.pop(entry);
@@ -334,6 +370,7 @@ test("load failures keep a usable back control and direct-link fallback", async 
   assert.equal(f.node("venue-profile-loading").hidden, true);
   const cancel = new Event("cancel", { cancelable: true });
   f.node("venue-profile-dialog").dispatchEvent(cancel);
+  f.animations.at(-1).onfinish();
   await Promise.resolve();
   assert.equal(cancel.defaultPrevented, true);
   assert.equal(viewer.isOpen(), false);

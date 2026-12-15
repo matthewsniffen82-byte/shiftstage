@@ -745,23 +745,16 @@ test("cards retain direct embedded profile links as a progressive fallback", asy
   assert.match(invalid, /href="#"/);
 });
 
-test("the branded profile waits briefly for its approved portrait and signals readiness once", async () => {
-  for (const mode of ["decode", "failure", "timeout", "unmount"]) {
-    const origin = "https://www.mydancr.com", sent = [];
-    let resolve, reject, timeout;
-    const host = { location: { origin, search: "?overlay=1" },
-      parent: { location: { origin }, postMessage: message => sent.push(message.type) },
-      setTimeout(fn, ms) { timeout = fn; assert.equal(ms, 400); return 1; }, clearTimeout() {} };
-    const f = embeddedProfileFixture(host, { complete: false, decode: () => new Promise((done, fail) => { resolve = done; reject = fail; }) });
-    assert.equal(sent.length, 0);
-    if (mode === "unmount") f.cleanup();
-    if (mode === "timeout") { timeout(); assert.equal(sent.length, 1); }
-    if (mode === "failure") reject(new Error("Unavailable"));
-    else resolve();
-    await settle();
-    assert.deepEqual(sent, mode === "unmount" ? [] : ["mydancr:embed-profile-ready"]);
-    f.cleanup();
-  }
+test("the branded profile signals readiness once even if the full portrait stalls", async () => {
+  const origin = "https://www.mydancr.com", sent = [];
+  const host = { location: { origin, search: "?overlay=1" },
+    parent: { location: { origin }, postMessage: message => sent.push(message.type) },
+    setTimeout() { assert.fail("no image deadline"); } };
+  const f = embeddedProfileFixture(host, { complete: false, decode: () => new Promise(() => {}) });
+  assert.deepEqual(sent, ["mydancr:embed-profile-ready"]);
+  await settle();
+  assert.equal(sent.length, 1);
+  f.cleanup();
 });
 
 test("embedded profile Back and Escape close the overlay while direct visits return to the club", () => {

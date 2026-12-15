@@ -19,9 +19,30 @@ export type ProfileSelection = {
 const scorePeriods = { tonight: "Tonight", "7d": "7 days", "14d": "14 days", "30d": "30 days", all: "All time" };
 const tableStates = { pending: "New request", acknowledged: "Seen by staff", arrived: "Arrived at table", closed: "Request closed" };
 
+// Carry the already painted crop into the same-origin viewer. Its bridge
+// removes this copy when the authorized avatar decodes or its revision changes.
+function carryOpeningAvatar(dialog: HTMLDialogElement, frame: HTMLIFrameElement | null) {
+  const image = dialog.querySelector<HTMLImageElement>(".profile-titlebar-avatar img");
+  const avatar = frame?.contentDocument?.querySelector<HTMLElement>("#modalProfileAvatar[data-opening-crop]");
+  if (!image?.complete || !image.naturalWidth || !avatar || avatar.dataset.openingCrop !== image.src) return;
+  image.style.cssText = "position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:var(--custom-photo-position,50% 50%)";
+  image.dataset.openingAvatar = "";
+  avatar.append(image);
+}
+
+function profileOrigin(card?: HTMLElement, fallback?: DOMRect) {
+  if (!card?.isConnected) return fallback;
+  const portrait = card.querySelector?.("img:not([data-club-logo])")?.getBoundingClientRect?.();
+  if (portrait?.width && portrait.height) return portrait;
+  const bounds = card.getBoundingClientRect();
+  return bounds.width && bounds.height ? bounds : fallback;
+}
+
 export function ClubProfileDialog({ prewarm = false, prefetchProfile, publicSlug, vipVenueId, publicActions, vipRequest, onVipRequest, loadingIdentity, profile, profileId = profile?.id || "", token, request, onRequest, onCancel, onReady, onError, onClose }: { prewarm?: boolean; prefetchProfile?: ProfileIntent; publicSlug?: string; vipVenueId?: string; publicActions?: PublicProfileActions; vipRequest?: VipProfileRequestAction; onVipRequest?: () => void; loadingIdentity?: ProfileSelection | null; profile: Profile | null; profileId?: string; token?: string; request?: InternalRequestAction; onRequest?: () => void; onCancel?: () => void; onReady?: () => void; onError?: () => void; onClose: (reason?: "pending") => void }) {
   const profileDialog = useRef<HTMLDialogElement>(null);
   const opening = useRef<Animation | undefined>(undefined);
+  const closing = useRef<Animation | undefined>(undefined);
+  const originRect = useRef<DOMRect | undefined>(undefined);
   const lastDancer = useRef("");
   const [shownId, setShownId] = useState("");
   const [vipCardId, setVipCardId] = useState("");
@@ -49,23 +70,33 @@ export function ClubProfileDialog({ prewarm = false, prefetchProfile, publicSlug
   const rosterStatus = staff ? card?.rosterStatus : null;
   const customer = !!publicSlug && !vipVenueId;
   function revealProfile() {
-    if (ready || !profileId || lastDancer.current !== profileId) return;
+    if (ready || !profileId || lastDancer.current !== profileId || closing.current) return;
     const dialog = profileDialog.current;
-    if (dialog && !vipVenueId) profileActionFeedback.continueProfileEntrance(dialog, dialog.querySelector("iframe"));
+    if (dialog && !vipVenueId) {
+      const frame = dialog.querySelector("iframe");
+      profileActionFeedback.continueProfileEntrance(dialog, frame);
+      if (staff) carryOpeningAvatar(dialog, frame);
+    }
     setShownId(profileId);
     onReady?.();
   }
   useLayoutEffect(() => {
     const dialog = profileDialog.current;
+    if (lastDancer.current !== profileId) {
+      const exit = closing.current;
+      closing.current = undefined;
+      exit?.cancel();
+      originRect.current = profileOrigin(sourceCard, sourceRect);
+      if (dialog) dialog.inert = false;
+    }
     if (profileId && (!vipVenueId || visible)) {
       if (dialog && !dialog.open) {
         // VIP expands the homepage viewer itself as soon as it has the card.
         // The authorization response only fills in that same mounted view.
         // A row can be much wider than its portrait. A one-time activation
         // link may also have disappeared in the same click that opened us.
-        const portrait = sourceCard?.isConnected ? sourceCard.querySelector?.("img:not([data-club-logo])")?.getBoundingClientRect?.() : null;
-        const origin = portrait?.width && portrait.height ? portrait
-          : sourceRect || (sourceCard?.isConnected ? sourceCard.getBoundingClientRect() : undefined);
+        const origin = originRect.current || profileOrigin(sourceCard, sourceRect);
+        originRect.current = origin;
         dialog.showModal();
         if (origin) opening.current = profileActionFeedback.profileTransition(dialog, origin);
       } else if (lastDancer.current && lastDancer.current !== profileId) {
@@ -86,11 +117,29 @@ export function ClubProfileDialog({ prewarm = false, prefetchProfile, publicSlug
     if (visible) profileDialog.current?.querySelector("iframe")?.focus({ preventScroll: true });
   }, [profileId, visible]);
 
-  const dismiss = () => onClose(ready ? undefined : "pending");
+  const dismiss = () => {
+    if (closing.current || !profileId || lastDancer.current !== profileId) return;
+    const dialog = profileDialog.current;
+    const finish = () => onClose(ready ? undefined : "pending");
+    const target = profileOrigin(sourceCard, originRect.current);
+    if (!dialog?.open || !target) return finish();
+    opening.current?.cancel();
+    opening.current = undefined;
+    const exit = profileActionFeedback.profileTransition(dialog, target, true);
+    if (!exit) return finish();
+    closing.current = exit;
+    dialog.inert = true;
+    exit.onfinish = exit.oncancel = () => {
+      if (closing.current !== exit) return;
+      closing.current = undefined;
+      dialog.inert = false;
+      finish();
+    };
+  };
   // Start the saved crop alongside the portrait. A club card can show a different photo.
   const avatarUrl = staff ? card?.avatarUrl || selected?.initialAvatarUrl : photo;
   // Keep the same image mounted in the status row while availability resolves.
-  const avatarInStatus = working !== undefined || (staff && !!avatarUrl);
+  const avatarInStatus = working !== undefined || !!avatarUrl;
   const avatar = avatarUrl ? <span className="profile-titlebar-avatar has-photo" data-working-now={working} aria-hidden="true">
     <img src={avatarUrl} alt="" fetchPriority="high" loading="eager" referrerPolicy="no-referrer" style={{ objectPosition: card?.avatarPosition }} />
   </span> : staff && <span className="profile-titlebar-avatar" aria-hidden="true" style={{ visibility: "hidden" }} />;
@@ -168,7 +217,7 @@ export function ClubProfileDialog({ prewarm = false, prefetchProfile, publicSlug
         vipVenueId={vipVenueId} publicActions={publicActions} vipRequest={vipRequest} onVipRequest={onVipRequest}
         profile={profile} token={token} request={request} onRequest={onRequest} onCancel={onCancel} onReady={revealProfile}
         onError={() => { setShownId(""); setVipCardId(""); setViewerAttempt(attempt => attempt + 1); (onError || onClose)(); }}
-        onClose={vipVenueId ? dismiss : onClose} /> : null}
+        onClose={dismiss} /> : null}
     </dialog>
   );
 }

@@ -363,6 +363,7 @@
     function profilePhotoGalleryItems(profile, baseIndex, options = {}) {
       const isPrivatePreview = Boolean(options.preview);
       const uploadedUrls = uploadedProfilePhotoUrls(profile, isPrivatePreview);
+      if (profile.internalRoster && !uploadedUrls.length) return [];
       if (profile.status === "Pending" && !isPrivatePreview) return [];
       if (profile.photoStatus !== "Approved" && !isPrivatePreview && !uploadedUrls.length) return [];
       const galleryOffsets = uploadedUrls.length
@@ -553,7 +554,7 @@
       modalGallery.profilePhotoItems = profilePhotoGalleryItems(profile, baseIndex, options);
       if (!profile.internalRoster) modalGallery.profilePendingPhotoIds = null;
       modalGallery.profileVisiblePhotoCount = Math.min(modalGallery.profilePendingPhotoIds?.length || modalGallery.profilePhotoItems.length, PROFILE_MEDIA_PAGE_SIZE);
-      if (profile.vipProfile && profile.internalVideos) {
+      if (profile.internalRoster && profile.internalVideos) {
         modalGallery.profileTvVideos = profile.internalVideos;
         modalGallery.profileTvProfileName = profile.name;
       } else if (!retainVideos) modalGallery.profileTvVideos = [];

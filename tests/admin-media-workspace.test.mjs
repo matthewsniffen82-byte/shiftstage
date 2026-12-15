@@ -143,7 +143,7 @@ function renderReview(kind,claimed,stage='staff'){
     if(name==='react/jsx-runtime')return require(name);
     if(name==='./admin-session')return {requestAdminJson:()=>{throw new Error('No network during component render');}};
     if(name.endsWith('.css')||name.includes('dancer-profile-media-sync'))return {};
-    if(name.includes('DancerVideoThumbnail'))return {default:()=>null};
+    if(name.includes('DancerVideoThumbnail') || name.endsWith('/VenueGridImage'))return {default:()=>null};
     if(name.includes('MediaBatchReview'))return {default:()=>React.createElement('section',{className:'media-batch-review'})};
     throw new Error(name);
   }});

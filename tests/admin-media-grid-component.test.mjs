@@ -78,7 +78,7 @@ test('a video-only queue displays the main photo on its clickable dancer card an
   try{
     await f.settle();
     const card=f.nodes().find(node=>node.props.className==='admin-media-dancer-card');
-    const photo=walk(card).find(node=>node.type==='img');
+    const photo=walk(card).find(node=>node.type==='../dashboard/VenueGridImage');
     assert.equal(photo.props.src,'/main.jpg');assert.equal(card.type,'button');
     assert.equal(card.props['aria-label'],'Review 1 uploads from Test dancer');
     assert.equal(f.cards.length,0);

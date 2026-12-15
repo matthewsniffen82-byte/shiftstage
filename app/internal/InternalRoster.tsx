@@ -14,7 +14,7 @@ import { InternalRequestPushSettings } from "./InternalRequestPushSettings";
 import type { InternalProfile as Profile } from "./InternalFullProfile";
 import { ClubProfileDialog, type ProfileSelection } from "./FullProfileDialog";
 import "../dashboard/venue-dancer-grid.css";
-import { deferMediaLoad } from "@/src/lib/defer-media-load";
+import { deferMediaLoad, revealGridPhoto } from "@/src/lib/defer-media-load";
 import { BROWSER_AUTH_SESSION_KEY, isCurrentBrowserSession, persistRefreshedBrowserAuthSession, readBrowserAuthSession } from "@/src/lib/dancr/browser-session";
 import { ACCESS_TERMS_HREF, TABLE_REQUEST_NOTICE } from "@/src/lib/dancr/access-terms";
 import { DEFAULT_GUEST_ACCENT, venueGuestTheme } from "@/src/lib/dancr/venue-guest-theme";
@@ -160,7 +160,7 @@ function ProtectedMedia({ id, kind, token, alt, className, revision, priority = 
   }, [id, kind, token, revision]);
   const mediaUrl = token ? `/api/internal/${kind}/${id}?token=${encodeURIComponent(token)}&revision=${encodeURIComponent(revision || "")}${kind === "video" ? "" : "&width=320"}` : url;
   if (grid && kind !== "video") return <VenueGridImage src={mediaUrl} pending={!failed} pendingRef={mediaElement} lazy={lazy} priority={priority} />;
-  return mediaUrl ? kind === "video" ? <StableVideo src={mediaUrl} controls playsInline preload="metadata" aria-label={alt} /> : <img className={className} src={mediaUrl} alt={alt} decoding="async" loading={lazy ? "lazy" : "eager"} fetchPriority={priority ? "high" : "auto"} /> : <span ref={mediaElement} className={className} aria-label="Media loading">…</span>;
+  return mediaUrl ? kind === "video" ? <StableVideo src={mediaUrl} controls playsInline preload="metadata" aria-label={alt} /> : <img ref={revealGridPhoto} className={className} src={mediaUrl} alt={alt} decoding="async" loading={lazy ? "lazy" : "eager"} fetchPriority={priority ? "high" : "auto"} /> : <span ref={mediaElement} className={className} aria-label="Media loading">…</span>;
 }
 
 function VenueBrandLogo({ url, name, embed = false }: { url: string; name: string; embed?: boolean }) {

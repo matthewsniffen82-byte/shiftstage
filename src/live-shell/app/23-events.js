@@ -456,6 +456,16 @@
       }
     });
 
+    function dismissProfileModal() {
+      // The dashboard animates the still-painted viewer back to its card,
+      // then clears the frame. Navigation and access loss still clear immediately.
+      if (internalProfileFrameId && internalProfileTargetId) {
+        window.parent.postMessage({ type: "mydancr:internal-profile-close", profileId: internalProfileTargetId }, window.location.origin);
+        return;
+      }
+      closeProfileModal();
+    }
+
     const modalCloseButton = document.getElementById("modalClose");
     modalCloseButton.addEventListener("pointerdown", (event) => {
       event.stopPropagation();
@@ -463,7 +473,7 @@
     modalCloseButton.addEventListener("click", (event) => {
       event.preventDefault();
       event.stopPropagation();
-      closeProfileModal();
+      dismissProfileModal();
     });
     profilePhotoViewerShare?.addEventListener("click", (event) => {
       event.preventDefault();
@@ -515,7 +525,7 @@
       if (!closeButton) return;
       event.preventDefault();
       event.stopPropagation();
-      closeProfileModal();
+      dismissProfileModal();
     }, { capture: true });
 
     profileBackdrop.addEventListener("click", (event) => {
@@ -816,7 +826,7 @@
       selectedVenueName = null;
       document.querySelectorAll(".tab").forEach((item) => item.classList.toggle("active", item.dataset.tab === "dancers"));
       render();
-      openProfileModal(profile.name, { preview: true, returnTo: "dancer-dashboard" });
+      openProfileModal(profile.name, { preview: true, returnTo: "dancer-dashboard", sourceCard: document.getElementById("previewPublicProfile") });
     }
 
     document.getElementById("previewPublicProfile")?.addEventListener("click", () => {

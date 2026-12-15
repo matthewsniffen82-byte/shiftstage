@@ -111,6 +111,26 @@
       }
       if (origin) current.animation = root.MyDancrActionFeedback?.profileTransition(dialog, origin);
     }
+    function carryCardPhoto(frame) {
+      const preview = document.getElementById("venue-profile-photo");
+      if (!preview.complete || !preview.naturalWidth) return;
+      const photo = safeImageUrl(preview.currentSrc || preview.src);
+      if (!photo) return;
+      // Only the verified, active frame gets the clicked card as an underlay.
+      // Do not fill unrelated media slots or a profile without a main photo.
+      const images = frame.contentDocument?.querySelectorAll?.(".profile-featured-photo, .profile-titlebar-avatar img, [data-featured=true] img");
+      for (const image of images || []) {
+        if (image.complete) continue;
+        const avatar = image.closest(".profile-titlebar-avatar");
+        const target = avatar ? image : image.closest("button");
+        if (!target) continue;
+        target.style.setProperty("background", `center ${avatar ? "center" : "top"} / cover no-repeat url(${JSON.stringify(photo)})`, "important");
+        image.style.transition = "none";
+        const clear = () => target.style.removeProperty("background");
+        image.addEventListener("load", clear, { once: true });
+        image.addEventListener("error", clear, { once: true });
+      }
+    }
     function discard(current) {
       sizeObserver?.disconnect();
       root.clearTimeout(current.timer);
@@ -121,10 +141,28 @@
       document.getElementById("venue-profile-thumbnail").removeAttribute("src");
       current.frame.remove(); // Stop playback and release profile listeners.
     }
-    function close(updateHistory = true) {
+    function close(updateHistory = true, animate = true) {
       if (!active) return;
       const previous = active;
+      if (previous.exit && animate) return;
+      const card = previous.trigger?.closest(".home-dancer-grid-card");
+      if (animate && dialog.open && card?.isConnected) {
+        previous.animation?.cancel();
+        previous.animation = null;
+        const exit = root.MyDancrActionFeedback?.profileTransition(dialog, card.getBoundingClientRect(), true);
+        if (exit) {
+          root.clearTimeout(previous.timer);
+          previous.exit = exit;
+          dialog.inert = true;
+          exit.onfinish = exit.oncancel = () => {
+            if (active === previous) close(updateHistory, false);
+          };
+          return;
+        }
+      }
       active = null;
+      dialog.inert = false;
+      previous.exit?.cancel();
       discard(previous);
       if (previous.scroll) {
         dialog.close();
@@ -142,7 +180,7 @@
     function open(href, trigger, pushHistory = true) {
       const url = profileUrl(href);
       if (!url) return false;
-      if (returning || (dialog.open && active?.frame.dataset.loading !== "true")) return true;
+      if (returning || active?.exit || (dialog.open && active?.frame.dataset.loading !== "true")) return true;
       const previous = active;
       if (active) {
         if (active.href === url.pathname + url.search) return true;
@@ -171,7 +209,7 @@
       }
       reveal(current);
       const failed = () => {
-        if (active !== current || frame.dataset.loading !== "true") return;
+        if (active !== current || current.exit || frame.dataset.loading !== "true") return;
         current.openEntry = false;
         deal.hidden = true;
         status.textContent = "This profile could not load. Go back or open it in a new tab.";
@@ -202,7 +240,7 @@
     dialog.addEventListener("cancel", event => { event.preventDefault(); close(); });
     dialog.addEventListener("close", () => { if (!dialog.open && active?.scroll) close(); });
     root.addEventListener("message", event => {
-      if (!active || event.origin !== root.location.origin || event.source !== active.frame.contentWindow) return;
+      if (!active || active.exit || event.origin !== root.location.origin || event.source !== active.frame.contentWindow) return;
       if (event.data?.type === "mydancr:embed-profile-close") close();
       else if (event.data?.type === "mydancr:embed-profile-ready") {
         root.clearTimeout(active.timer);
@@ -210,6 +248,7 @@
         syncCardSize();
         sizeObserver?.observe(cardSize);
         root.MyDancrActionFeedback?.continueProfileEntrance(dialog, active.frame);
+        carryCardPhoto(active.frame);
         loading.hidden = true;
         active.frame.dataset.loading = "false";
         active.frame.focus({ preventScroll: true });
@@ -224,7 +263,7 @@
       returning = false;
       const href = event.state?.[historyKey]?.href;
       if (active?.href === href) return;
-      close(false);
+      close(false, !href);
       if (typeof href === "string") {
         const trigger = [...results.querySelectorAll("a[href]")].find(link => {
           const url = profileUrl(link.href);
