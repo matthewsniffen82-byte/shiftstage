@@ -61,6 +61,36 @@ test("rosters, saved cards, galleries, TV and review grids share one gap on both
   assert.equal(columns.nodes.find(node => node.prop === "column-gap").value, gap);
 });
 
+test("mobile dancer rows recover their surrounding panel padding without widening media galleries", () => {
+  const widths = [];
+  homeFinishes.walkDecls("--dancer-row-width", d => widths.push(d));
+  assert.equal(widths.length, 1);
+  const [width] = widths;
+  const rule = width.parent;
+  assert.equal(rule.parent.parent.params, "(max-width: 720px)");
+  assert.equal(width.value, "calc(100vw - 2 * var(--profile-frame-inset, 8px))");
+  for (const selector of [homeGrid, "#dashTonightList", "#dashFollowedList", ".customer-followed-dancer-grid",
+    ".ir-directory-grid", ".venue-dancer-grid:not(", ".venue-requested-scroll", ".vip-roster-scroll",
+    ".vip-request-dancers", ".venue-media-dancer-grid", ".admin-media-dancer-grid",
+    ".media-batch-grid.venue-dancer-grid:has(> .venue-dancer-card)"]) {
+    assert.ok(rule.selector.includes(selector), selector);
+  }
+  assert.match(rule.selector, /\.venue-dancer-grid:not\(\.venue-performance-cards, \.media-batch-grid, \.venue-requested-scroll \*, \.venue-profile-overlay \*\)/);
+  assert.doesNotMatch(rule.selector, /profile-media-grid|media-review-grid|home-tv-feed|club-brand-card/);
+  const styles = Object.fromEntries(rule.nodes.map(d => [d.prop, d.value]));
+  assert.equal(styles.width, "var(--dancer-row-width)");
+  assert.equal(styles["max-width"], "none");
+  assert.equal(styles["margin-inline"], "calc((100% - var(--dancer-row-width)) / 2)");
+  const mobile = rule.parent.parent;
+  const value = (selector, property) => mobile.nodes.find(node => node.selector?.includes(selector))
+    ?.nodes.find(node => node.prop === property)?.value;
+  assert.equal(value(".vip-request-list:has(.vip-request-dancers)", "grid-template-columns"), "minmax(0, 1fr)");
+  assert.equal(value(".ir-operations:has(.ir-request-grid)", "grid-template-columns"), "minmax(0, 1fr)");
+  assert.equal(value(".venue-table-request-identity", "aspect-ratio"), "9 / 16");
+  assert.equal(value(".venue-most-requested .venue-requested-scroll", "padding-inline"), "0");
+  assert.equal(value(".admin-grid:has(#admin-review-media-panel:not([hidden]) .admin-media-dancer-grid)", "overflow"), "visible");
+});
+
 test("whole venue cards match homepage dimensions, not just the photo area", () => {
   const expected = declarations(home, `${homeGrid} > .home-dancer-grid-card`);
   homeFinishes.walkRules(rule => {

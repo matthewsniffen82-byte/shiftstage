@@ -2443,10 +2443,12 @@ html body.dancr-button-system :is(
   }
 }
 
-/* The public directory shares its outer edges with the city selector. Its
-   full-span filters and three portraits use the entire row, including any remainder. */
-body.dancer-directory-active:not(.venue-grid-embed) #results.home-dancer-grid.home-dancer-three-column {
-  --dancr-dancer-column-width: minmax(0, 1fr);
+/* Desktop keeps its fluid columns. On phones, Home inherits the same
+   whole-pixel column widths and centering as the full Club roster. */
+@media (min-width: 721px) {
+  body.dancer-directory-active:not(.venue-grid-embed) #results.home-dancer-grid.home-dancer-three-column {
+    --dancr-dancer-column-width: minmax(0, 1fr);
+  }
 }
 
 html body.dancr-button-system #results.home-dancer-grid.home-dancer-three-column,
@@ -2587,12 +2589,61 @@ html body.dancr-button-system :is(#results, #customer-dashboard) .home-dancer-gr
   & > .venue-dot { justify-self: center; }
   & + .home-dancer-grid-distance { padding-inline-start: 10px; }
 }
-/* The final directory row clears the fixed dock on every phone width. */
+/* Center mobile dancer rows on the Club profile edges, including inside
+   padded panels. Only expand the dancer list in a media review, never the
+   individual photos and videos that replace it when a dancer is selected. */
 @media (max-width: 720px) {
+  @layer dancr-palette {
+    html body.dancr-button-system :is(
+      #results.home-dancer-grid.home-dancer-three-column,
+      #customerDashboard :is(#dashTonightList, #dashFollowedList).card-grid:has(> .dancer-card),
+      .customer-followed-dancer-grid,
+      .ir-directory-grid,
+      .venue-dancer-grid:not(.venue-performance-cards, .media-batch-grid, .venue-requested-scroll *, .venue-profile-overlay *),
+      .media-batch-grid.venue-dancer-grid:has(> .venue-dancer-card),
+      .venue-media-dancer-grid,
+      .admin-media-dancer-grid,
+      .venue-requested-scroll,
+      #vip-dashboard .vip-roster-scroll,
+      #vip-dashboard .vip-request-dancers
+    ) {
+      --dancer-row-width: calc(100vw - 2 * var(--profile-frame-inset, 8px));
+      box-sizing: border-box !important;
+      width: var(--dancer-row-width) !important;
+      max-width: none !important;
+      margin-inline: calc((100% - var(--dancer-row-width)) / 2) !important;
+    }
+  }
+
+  /* Keep each full-width row in a single column at larger phone widths. */
+  html body.dancr-button-system :is(
+    #vip-dashboard .vip-request-list:has(.vip-request-dancers),
+    .ir-staff .ir-operations:has(.ir-request-grid)
+  ) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .admin-shell .admin-grid:has(#admin-review-media-panel:not([hidden]) .admin-media-dancer-grid) {
+    overflow: visible;
+  }
+  .venue-most-requested .venue-requested-scroll {
+    padding-inline: 0;
+    border-inline: 0;
+    scrollbar-gutter: auto;
+  }
+  body .venue-dancer-grid.ir-request-grid .venue-dancer-card .venue-table-request-identity {
+    aspect-ratio: 9 / 16;
+  }
+
+  /* The spanning Home controls stay at the width of the city selector. */
   html body.dancr-button-system.dancer-directory-active:not(.venue-grid-embed) > .app main.stack > section.stack
     > #results.home-dancer-grid.home-dancer-three-column {
     padding-bottom: calc(104px + env(safe-area-inset-bottom, 0px)) !important;
     scroll-padding-bottom: calc(104px + env(safe-area-inset-bottom, 0px));
+
+    & > :is(.dancer-directory-filters, .dancer-directory-filter-empty, .dancer-directory-pagination) {
+      width: min(100%, calc(100vw - 2 * var(--dancer-discovery-content-gutter))) !important;
+      justify-self: center;
+    }
   }
 }
 html body.dancr-button-system #customer-dashboard .home-dancer-grid-card .home-dancer-grid-venue,
