@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import test from 'node:test';
 import ts from 'typescript';
+import { dashboardBadge } from '../app/components/dashboard-ui.ts';
 import { mediaReview } from './helpers/media-review-label.mjs';
 import * as mediaLimits from '../src/lib/dancr/media-limits.ts';
 import * as clubMedia from '../src/lib/dancr/club-media-status.ts';
@@ -36,7 +37,7 @@ function harness(file, props, { valid = true, save = async () => true, hash = ''
     useCallback: fn => fn,
   };
   const modules = {
-    "../components/dashboard-ui": { switchDashboardTab() {} },
+    "../components/dashboard-ui": { dashboardBadge, switchDashboardTab() {} },
     "../components/dashboard-help-scope": { useDashboardHelpArea() {}, DashboardHelpArea: 'HelpScope' },
     './dashboard-session': {setDancerMediaEditorVenue(){}},
     '@/src/lib/dancr/club-media-status': clubMedia,
@@ -179,6 +180,23 @@ test('media links reveal the profile and pass its visibility to the retained edi
     assert.equal(editor().props.active, true, 'busy upload navigation remains blocked');
     ui.unmount();
   }
+});
+
+test('dancer tab badges separate the number from the background and keep the full accessible count', () => {
+  const ui = harness('app/dashboard/DancerDashboardWorkspace.tsx', { unreadCount: 1 });
+  const badges = () => ui.nodes().filter(node => node.props?.className === 'dashboard-nav-count');
+  assert.equal(badges().length, 1);
+  assert.equal(badges()[0].props.children.type, 'span');
+  assert.equal(badges()[0].props.children.props.children, '1');
+  assert.equal(badges()[0].props['data-wide'], undefined);
+  ui.navigate('#dancer-notifications');
+  ui.update({ unreadCount: 105, requestCount: 2, profileCount: 12 });
+  assert.deepEqual(badges().map(node => [node.props['aria-label'], node.props.children.props.children]), [
+    ['2 pending requests', '2'], ['12 profile tasks', '12'], ['105 unread notifications', '99+'],
+  ]);
+  assert.equal(badges()[2].props['data-wide'], true);
+  ui.update({ unreadCount: 0, requestCount: 0, profileCount: 0 });
+  assert.equal(badges().length, 0);
 });
 
 test('profile shortcuts open the Profile tab and notification links open Account', () => {

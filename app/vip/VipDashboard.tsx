@@ -1,5 +1,6 @@
 "use client";
 import { dashboardBadge, dashboardIconPaths, switchDashboardTab } from "../components/dashboard-ui";
+import { confirmDashboardAction } from "../components/dashboard-dialog";
 import { useNotificationEmailArrival } from "../dashboard/useNotificationEmailArrival";
 import RefreshButton from "../components/RefreshButton";
 
@@ -291,18 +292,22 @@ export default function VipDashboard({ account, onSignOut, signingOut, accountEr
     if (locked.current || signingOut) return;
     setEditing(null); navigate("requests");
   }
-  function repeatRequest(request: VipRequest) {
+  async function repeatRequest(request: VipRequest) {
     if (!venue || locked.current || signingOut) return;
-    for (const person of request.dancers) selectionNames.current.set(person.id, person.stageName);
     const additions = request.dancers.filter(person => !draft.selected.includes(person.id));
     const room = Math.max(0, 10 - draft.selected.length);
     const included = additions.slice(0, room);
     const omitted = additions.slice(room);
-    if (draft.selected.length && !window.confirm([
-      "Keep your draft and review these dancers? Only available dancers can be requested.",
-      included.length ? "Add " + included.map(person => person.stageName).join(", ") : "No new dancers will be added.",
-      omitted.length ? "Over the 10-person limit · " + omitted.map(person => person.stageName).join(", ") : "",
-    ].filter(Boolean).join("\n"))) return;
+    if (draft.selected.length) {
+      const confirmed = await confirmDashboardAction([
+        "Keep your draft and review these dancers? Only available dancers can be requested.",
+        included.length ? "Add " + included.map(person => person.stageName).join(", ") : "No new dancers will be added.",
+        omitted.length ? "Over the 10-person limit · " + omitted.map(person => person.stageName).join(", ") : "",
+      ].filter(Boolean).join("\n"), "Review dancers");
+      if (!confirmed || !mounted.current || locked.current || readSession()?.account?.id !== account.id
+        || lastVenue.current !== venue.id || latestDrafts.current[venue.id] !== drafts[venue.id]) return;
+    }
+    for (const person of request.dancers) selectionNames.current.set(person.id, person.stageName);
     const next = { ...draft, selected: [...draft.selected, ...included.map(person => person.id)] };
     setDrafts(previous => ({ ...previous, [venue.id]: next }));
     setStatus({ tone: "info", message: "Review your previous selection. Only dancers working now at this club can be requested again." });
@@ -472,14 +477,11 @@ export default function VipDashboard({ account, onSignOut, signingOut, accountEr
   }
 
   return <main ref={dashboardSurface} className="vip-shell vip-dashboard-shell" id="vip-dashboard" data-global-navigation-swipe="ignore"><div className="vip-container">
-    {/* Keep the VIP artwork, selection count and Following icon in their original colors. */}
+    {/* Keep the VIP artwork and Following icon in their original colors. */}
     <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden="true" focusable="false">
       <defs>
         <filter id="vip-champagne" colorInterpolationFilters="sRGB">
           <feColorMatrix type="matrix" values="0 0 0 0 .847059  0 0 0 0 .729412  0 0 0 0 .478431  0 0 0 1 0" />
-        </filter>
-        <filter id="vip-count-ink" colorInterpolationFilters="sRGB">
-          <feColorMatrix type="matrix" values="0 0 0 0 .960784  0 0 0 0 .725490  0 0 0 0 .258824  0 0 0 1 0" />
         </filter>
         <filter id="vip-following-ink" colorInterpolationFilters="sRGB">
           <feColorMatrix type="matrix" values="0 0 0 0 .133333  0 0 0 0 .772549  0 0 0 0 .368627  0 0 0 1 0" />

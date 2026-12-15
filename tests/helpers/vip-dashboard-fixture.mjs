@@ -42,7 +42,7 @@ export const state = (venueId = venues[0].id, changes = {}) => ({ venues, select
   summary: { pending: 2, upcoming: 0, nextVisit: null }, requestCount: 0, ...changes });
 
 // Component events with in-memory responses only: no browser journeys, server, or network.
-export function dashboardHarness({ hash = '', search = '', initialVenueId = '', storage = new Map(), request = async url => state(new URL(url, 'https://example.test').searchParams.get('venueId') || venues[0].id) } = {}) {
+export function dashboardHarness({ hash = '', search = '', initialVenueId = '', storage = new Map(), confirm, request = async url => state(new URL(url, 'https://example.test').searchParams.get('venueId') || venues[0].id) } = {}) {
   const slots = [], listeners = new Map(), calls = [], writes = [], vipNavigation = [], feedbackEvents = [], intervals = new Map(), timers = new Map();
   let now = Date.now();
   let cursor = 0, dirty = true, effects = [], tree, currentAccount = guest;
@@ -61,7 +61,7 @@ export function dashboardHarness({ hash = '', search = '', initialVenueId = '', 
       }
     },
   };
-  const window = { location: new URL('https://example.test/vip' + search + hash), history: { replaceState: (_, __, value) => {
+  const window = { confirm, location: new URL('https://example.test/vip' + search + hash), history: { replaceState: (_, __, value) => {
       writes.push(value); window.location = new URL(value, window.location.href);
     } },
     localStorage: { getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value), removeItem: key => storage.delete(key) },

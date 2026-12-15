@@ -30,15 +30,16 @@
       filter: url("#auth-brand-violet") !important;
     }
 
-    /* Keep the VIP tab's amber number independent of its dark brown badge.
-       The badge tile contains twice #382e1b, the edge tile twice #434349. */
+    /* Correct the amber number separately from its dark brown tile (twice #382e1b). */
+    html[data-android-dimmed] :is(.dancer-dashboard-nav, .vip-dashboard-nav) .dashboard-nav-count {
+      --android-nav-badge: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADElEQVQImWMoiDEDAAJCAQO8SHMRAAAAAElFTkSuQmCC");
+      background-image: var(--android-nav-badge) !important;
+      & > span { filter: url("#dashboard-count-ink") !important; }
+    }
+
+    /* The edge tile contains twice #434349. */
     html[data-android-dimmed] #vip-dashboard {
-      --android-vip-badge: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADElEQVQImWMoiDEDAAJCAQO8SHMRAAAAAElFTkSuQmCC");
       --android-vip-edge: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADElEQVQImWNoa5sEAAM0AZ+AIkLkAAAAAElFTkSuQmCC");
-      & .vip-dashboard-nav .dashboard-nav-count {
-        background-image: var(--android-vip-badge) !important;
-        & > span { filter: url("#vip-count-ink") !important; }
-      }
       & .vip-dancer-follow[aria-pressed="false"] svg { filter: contrast(0) brightness(2) !important; }
       & .vip-dancer-follow[aria-pressed="true"] svg { filter: url("#vip-following-ink") !important; }
       /* Paint the 1px edge behind the card, including closed details. */

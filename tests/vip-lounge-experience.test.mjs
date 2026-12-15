@@ -131,12 +131,20 @@ test('a confirmed visit still leaves a separate way back to an unsent draft', as
   ui.unmount();
 });
 
-test('confirmed summary opens its filter and repeat requests merge selections without sending a request', async () => {
-  const ui = dashboardHarness({ request: async () => state('venue-1', { requests: [visit] }) }); await ui.settle();
+test('upcoming summary opens its filter and repeat requests merge selections only after confirmation', async () => {
+  let approve = false;
+  const ui = dashboardHarness({ confirm: async () => approve, request: async () => state('venue-1', { requests: [visit] }) }); await ui.settle();
   ui.nodes().find(node => node.props?.className === 'vip-summary-card' && renderToStaticMarkup(node).includes('Upcoming visits')).props.onClick();
-  await ui.settle(); assert.match(ui.calls.at(-1).url, /status=confirmed/);
+  await ui.settle(); assert.match(ui.calls.at(-1).url, /status=upcoming/);
   ui.navigate('plan'); await ui.settle(); ui.planner().props.onChange(draft); ui.render();
-  ui.navigate('requests'); await ui.settle(); ui.requests().props.onRepeat(visit); await ui.settle();
+  ui.navigate('requests'); await ui.settle();
+  await ui.requests().props.onRepeat(visit); await ui.settle();
+  assert.ok(ui.requests());
+  ui.navigate('plan'); await ui.settle();
+  assert.deepEqual(Array.from(ui.planner().props.draft.selected), draft.selected);
+  approve = true;
+  ui.navigate('requests'); await ui.settle();
+  await ui.requests().props.onRepeat(visit); await ui.settle();
   assert.deepEqual(Array.from(ui.planner().props.draft.selected), ['dancer-3', 'dancer-1']);
   assert.equal(ui.planner().props.draft.date, draft.date); assert.equal(ui.calls.some(c => c.options.method === 'POST'), false); ui.unmount();
 });

@@ -14,6 +14,14 @@ const destinations = [
 ] as const;
 export type Destination = typeof destinations[number]["id"];
 
+function navCount(count: number, description: string) {
+  if (count <= 0) return null;
+  const label = dashboardBadge(count);
+  return <span className="dashboard-nav-count" aria-label={`${count} ${description}`} data-wide={label.length > 2 || undefined}>
+    <span>{label}</span>
+  </span>;
+}
+
 export function dancerDashboardDestination(hash: string): Destination {
   if (/profile|media|photo|video|details|share|visibility/.test(hash)) return "profile";
   if (/performance|results/.test(hash)) return "results";
@@ -90,9 +98,9 @@ export default function DancerDashboardWorkspace({ overview, profile, results, a
         select(item.id);
         window.history.replaceState(null, "", `#dancer-${item.id}`);
       }}><DancerDashboardIcon section={item.icon} /><span>{item.label}</span>
-        {item.id === "account" && unreadCount > 0 && <span className="dashboard-nav-count" aria-label={unreadCount + " unread notifications"}>{dashboardBadge(unreadCount)}</span>}
-        {item.id === "overview" && requestCount > 0 && <span className="dashboard-nav-count" aria-label={`${requestCount} pending requests`}>{dashboardBadge(requestCount)}</span>}
-        {item.id === "profile" && profileCount > 0 && <span className="dashboard-nav-count" aria-label={`${profileCount} profile tasks`}>{dashboardBadge(profileCount)}</span>}
+        {item.id === "account" && navCount(unreadCount, "unread notifications")}
+        {item.id === "overview" && navCount(requestCount, "pending requests")}
+        {item.id === "profile" && navCount(profileCount, "profile tasks")}
       </button>)}
     </nav>
     {busy ? <p id="dancer-navigation-busy" role="status">Finish the current action before switching dashboard sections.</p> : null}

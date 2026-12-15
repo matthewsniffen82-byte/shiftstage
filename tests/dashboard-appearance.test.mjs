@@ -174,14 +174,14 @@ test("compact layouts give shortcuts, counts, and pickup periods room for comple
   assert.match(rules, /\.pickup-period button:nth-last-child\(-n\+2\)\s*\{[^}]+grid-column:\s*span 3/);
 });
 
-test("the VIP selection count stays in the corner without shifting the My dancers icon", () => {
+test("dancer and VIP counts stay in the corner without shifting tab icons", () => {
   const badge = {};
   shared.walkRules(".dashboard-nav-count", rule => {
     rule.walkDecls(decl => { badge[decl.prop] = decl.value; });
   });
   assert.equal(badge.position, "absolute");
   assert.equal(badge.right, "3px");
-  shared.walkRules(/\.vip-dashboard-nav.*svg/s, rule => {
+  shared.walkRules(/\.(?:dancer|vip)-dashboard-nav.*svg/s, rule => {
     assert.ok(!rule.nodes.some(node => node.prop === "translate"), rule.selector);
   });
 });
