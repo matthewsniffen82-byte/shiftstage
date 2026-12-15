@@ -63,10 +63,10 @@ export async function deliverNotificationRows(client: DancrClient, rows: Notific
       if (!venueSettingsById.has(recipient.id)) return false;
       return venueNotificationEnabled(venueSettingsById.get(recipient.id), row, channel);
     }
+    if (isDancerWithdrawal(row)) return recipient.role === "dancer" && channel === "emailEnabled";
     if (recipient.role !== "customer") return true;
-    // Receipts and club decisions concern a request the guest made. They are
-    // transactional emails, independent of optional follow/marketing consent.
-    if (channel === "emailEnabled" && isVipRequestEmail(row)) return true;
+    // Replies to a guest's own requests are independent of optional subscriptions.
+    if (channel === "emailEnabled" && isCustomerServiceEmail(row)) return true;
     if (!settingsById.has(recipient.id)) return false;
     const settings = settingsById.get(recipient.id);
     const key = followAlertKey((row.payload as Record<string, unknown> | null)?.kind);
@@ -96,6 +96,7 @@ export async function sendTransactionalEmail(input: {
   to: string;
   replyTo?: string;
   category?: EmailCategory;
+  idempotencyKey?: string;
   subject: string;
   text: string;
   html?: string;
@@ -109,6 +110,7 @@ export async function sendTransactionalEmail(input: {
     headers: {
       "Authorization": `Bearer ${apiKey}`,
       "Content-Type": "application/json",
+      ...(input.idempotencyKey ? { "Idempotency-Key": input.idempotencyKey } : {}),
     },
     body: JSON.stringify({
       ...emailHeaders(input.category || "notification", input.replyTo),
@@ -187,9 +189,8 @@ async function deliverEmailNotifications(client: DancrClient, rows: Notification
   for (const row of rows) {
     const recipient = recipientById.get(row.recipient_id);
     let email = recipient?.email;
-    if (!email) continue;
     let unsubscribeUrl = "", oneClickUrl = "";
-    if (recipient?.role === "customer" && isVipRequestEmail(row)) {
+    if (recipient?.role === "customer" && isCustomerServiceEmail(row)) {
       // Read the current verified address; never send to a pending email change
       // or rely on a stale address from app_users.
       try {
@@ -252,7 +253,7 @@ async function deliverEmailNotifications(client: DancrClient, rows: Notification
       headers: {
         "Authorization": `Bearer ${apiKey}`,
         "Content-Type": "application/json",
-        ...(isVipRequestEmail(row) && (row.id || row.deliveryId)
+        ...((isCustomerServiceEmail(row) || isDancerWithdrawal(row)) && (row.id || row.deliveryId)
           ? { "Idempotency-Key": `notification/${row.id || row.deliveryId}` }
           : row.deliveryId && ["dancer_table_request", "internal_table_request"].includes(String((row.payload as Record<string, unknown> | null)?.kind))
           ? { "Idempotency-Key": `notification/${row.deliveryId}` } : {}),
@@ -354,8 +355,17 @@ function logProviderRejection(provider: "resend" | "onesignal", status: number) 
   console.warn("NOTIFICATION_PROVIDER_REJECTED", { provider, status });
 }
 
-function isVipRequestEmail(row: NotificationDeliveryRow) {
-  return (row.payload as Record<string, unknown> | null)?.kind === "vip_request_status";
+function isDancerWithdrawal(row: NotificationDeliveryRow) {
+  const payload = row.payload as Record<string, unknown> | null;
+  return payload?.kind === "vip_dancer_request" && payload.status === "withdrawn";
+}
+
+function isCustomerServiceEmail(row: NotificationDeliveryRow) {
+  const payload = row.payload as Record<string, unknown> | null;
+  // Support replies have a thread ID. Other features also reuse support_message.
+  return payload?.kind === "vip_request_status" ||
+    (row.notification_type === "support_message" && !payload?.kind && !payload?.userRole &&
+      typeof payload?.threadId === "string" && payload.threadId.length > 0);
 }
 
 function notificationActionUrl(row: NotificationDeliveryRow) {

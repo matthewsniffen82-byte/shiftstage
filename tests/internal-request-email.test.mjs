@@ -68,7 +68,7 @@ for (const options of [{ sent: 0 }, { fail: true }, { authError: true }]) test('
 test('unconfirmed receipt reports failure for recovery', async () => {
   await assert.rejects(fixture({ receipt: false }).run(), /acknowledgement/);
 });
-test('cancellation dispatcher settles both venue channels without sending a new dancer request alert', async () => {
+test('cancellation dispatcher settles both venue channels and the dancer cancellation independently', async () => {
   const service = {}, calls = [];
   vm.runInNewContext(compile('src/lib/dancr/internal-request-alerts.ts'), { exports: service, require: name => ({
     'server-only': {},
@@ -78,8 +78,10 @@ test('cancellation dispatcher settles both venue channels without sending a new 
     './internal-request-email': { deliverInternalRequestEmail: async (_client, request, options) => {
       calls.push(['email', request, options.event]); return { configured: true, sent: 1, skipped: 0, retry: 0 };
     } },
-    './dancer-table-request-alerts': { deliverDancerTableRequestAlerts: async () => { calls.push(['dancer']); } },
+    './dancer-table-request-alerts': { deliverDancerTableRequestAlerts: async (_client, request, options) => {
+      calls.push(['dancer',request,options.event]); return { configured: true, sent: 1, skipped: 0, retry: 0 };
+    } },
   }[name]) });
   await assert.rejects(service.deliverInternalRequestAlerts({}, 'request-id', { event: 'cancelled' }), /push unavailable/);
-  assert.deepEqual(calls, [['push', 'request-id', 'cancelled'], ['email', 'request-id', 'cancelled']]);
+  assert.deepEqual(calls, [['push', 'request-id', 'cancelled'], ['email', 'request-id', 'cancelled'], ['dancer', 'request-id', 'cancelled']]);
 });

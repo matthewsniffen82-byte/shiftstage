@@ -29,8 +29,20 @@ function fixture({ email=true,push=true,failPush=false,receipt=true,deadline }={
     }
     return {data:receipt,error:null};
   }};
-  return {calls,deliveries,run:()=>service.deliverDancerTableRequestAlerts(client,'request-id',{deadline})};
+  return {calls,deliveries,run:(event,requestId='request-id')=>service.deliverDancerTableRequestAlerts(client,requestId,{deadline,event})};
 }
+test('cancellation only emails the dancer and the scheduled worker can retry it',async()=>{
+  const f=fixture();
+  assert.equal((await f.run('cancelled')).sent,1);
+  const [{rows,options}]=f.deliveries;
+  assert.equal(options.email,true);assert.equal(options.push,false);
+  assert.equal(rows[0].title,'Table request cancelled');
+  assert.match(rows[0].body,/Table 12 at Echo House cancelled/);
+  assert.equal(rows[0].deliveryId,'cancellation_email-job');
+  const cron=fixture({push:false}); await cron.run(undefined,null);
+  assert.deepEqual([...cron.calls[0].args.p_channels],['email','cancellation_email']);
+  assert.equal((await fixture({email:false}).run('cancelled')).sent,0);
+});
 test('email works without push and includes the requested dancer, table number and club',async()=>{
   const f=fixture({push:false}); assert.equal((await f.run()).sent,1);
   const {rows,options}=f.deliveries[0]; assert.equal(options.email,true); assert.equal(options.push,false);

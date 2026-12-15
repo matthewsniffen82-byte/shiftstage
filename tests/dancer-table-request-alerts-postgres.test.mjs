@@ -10,6 +10,7 @@ before(async () => {
   for (const name of ['20260928190000_internal_table_request_push.sql', '20261001190000_internal_alert_recovery.sql', '20261018043831_dancer_table_request_notifications.sql']) {
     await pg.exec(readFileSync(new URL('../supabase/migrations/' + name, import.meta.url), 'utf8'));
   }
+  await pg.exec(readFileSync(new URL('../supabase/migrations/20261215093246_dancer_request_cancellation_emails.sql', import.meta.url), 'utf8'));
 });
 beforeEach(() => pg.exec('begin;set role service_role'));
 afterEach(() => pg.exec('rollback;reset role'));
@@ -65,8 +66,31 @@ for (const [label, change] of [
   ['wrong recipient',`update public.dancer_table_request_deliveries set recipient_id='${id(5)}'`],
 ]) test(label+' prevents external delivery', async () => {
   await request(); await pg.exec(change); assert.equal((await claim()).length,0);
-  assert.ok((await pg.query('select state from public.dancer_table_request_deliveries')).rows.every(row=>row.state==='skipped'));
+  assert.ok((await pg.query("select state from public.dancer_table_request_deliveries where channel in ('email','push')")).rows.every(row=>row.state==='skipped'));
   if (['cancelled','completed'].includes(label)) assert.equal((await inbox())[0].payload.status,label);
+});
+test('cancellation has an independent email after checkout, once, with the original recipient and table', async () => {
+  await request();
+  const [original] = await claim(['email']);
+  await finish(original,'sent');
+  await pg.exec("update public.internal_roster_requests set created_at=now()-interval '20 minutes';update public.shifts set checked_out_at=now();update public.internal_roster_links set label='Table 6'");
+  for (let i=0;i<2;i++) await pg.exec("update public.internal_roster_requests set status='cancelled'");
+  assert.equal((await claim()).length,0);
+  const jobs = await claim(['cancellation_email']);
+  assert.equal(jobs.length,1);
+  const [cancel] = jobs;
+  assert.notEqual(cancel.id,original.id);
+  assert.equal(cancel.recipient_id,original.recipient_id);
+  assert.equal(cancel.table_label,'Table 12');
+  assert.equal(await finish(cancel,'sent'),true);
+  assert.equal((await claim(['cancellation_email'])).length,0);
+});
+test('a cancellation suppresses unsent requests and does not email inactive accounts', async () => {
+  await request();
+  await pg.exec("update public.internal_roster_requests set status='cancelled'");
+  assert.equal((await claim()).length,0);
+  await pg.query("update public.app_users set account_state='disabled' where id=$1",[id(1)]);
+  assert.equal((await claim(['cancellation_email'])).length,0);
 });
 test('cleared inbox alerts are not resurrected on cancellation', async () => {
   await request(); await pg.exec("delete from public.notifications;update public.internal_roster_requests set status='cancelled'");

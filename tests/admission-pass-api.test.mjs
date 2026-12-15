@@ -19,13 +19,13 @@ class RateError extends Error{retryAfterSeconds=60;}
 class AttributionError extends Error{status=403;}
 function load(file,imports){const exports={};vm.runInNewContext(ts.transpileModule(readFileSync(new URL('../'+file,import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{exports,Request,Response,Date,Set,process:{env:{NODE_ENV:'production'}},require(name){assert.ok(name in imports,'Unknown dependency '+name);return imports[name];}});return exports;}
 function fixture(options={}){
- const calls=[],admin={async rpc(name,args){calls.push({scope:'server',name,args});return {data:{token,expiresAt:new Date(Date.now()+3600000).toISOString(),
+ const receipts=[],scheduled=[],calls=[],admin={async rpc(name,args){calls.push({scope:'server',name,args});return {data:{token,guestListJoined:!!args.p_guest_name && !options.unconfirmed,expiresAt:new Date(Date.now()+3600000).toISOString(),
   updates:name==='issue_guest_list_admission_pass_with_updates'?[['email',args.p_update_email,args.p_email_token],['text',args.p_update_text,args.p_text_token]].filter(row=>row[1]).map(([channel,,token])=>({channel,token,active:true})):undefined}};}},user={async rpc(name,args){calls.push({scope:'user',name,args});return options.denied?{error:{code:'42501'}}:{data:{status:'redeemed',alreadyRedeemed:!!options.already}};}};
- const context=async(_request,access)=>{calls.push({access});if(options.noAuth)throw new PublicApiError('UNAUTHORIZED','Sign in.',401);return {user:{id:customerId},client:user,session:{access_token:'new-access'}};};
+ const context=async(_request,access)=>{calls.push({access});if(options.noAuth)throw new PublicApiError('UNAUTHORIZED','Sign in.',401);return {user:{id:customerId,email:'account@example.test',email_confirmed_at:options.verified?'2026-12-15':null},client:user,session:{access_token:'new-access'}};};
  const limit=async()=>{calls.push('limit');if(options.limited)throw new RateError('Slow down.');};
  const api=load('src/lib/dancr/admission-passes.ts',{
   './request-terms':{validateRequestTerms}, './request-terms-server':{recordRequestTerms:async (_admin,input,context)=>{ const terms=validateRequestTerms(input); calls.push({acceptance:terms,context}); if(options.consentUnavailable)throw new PublicApiError('UNAVAILABLE','Retry',503); return {id:terms.id,acceptedAt:new Date().toISOString()}; }},
-  './guest-list':guestList,'./venue-update-opt-ins':load('src/lib/dancr/venue-update-opt-ins.ts',{'server-only':{},'node:crypto':{randomBytes}}),'./venue-video-attribution':videoAttribution,'server-only':{},'node:crypto':{randomBytes,randomUUID},'next/server':{NextResponse},'../api-error-policy':{PublicApiError},
+  './guest-list':guestList,'./venue-update-opt-ins':load('src/lib/dancr/venue-update-opt-ins.ts',{'server-only':{},'node:crypto':{randomBytes}}),'./venue-video-attribution':videoAttribution,'server-only':{},'node:crypto':{randomBytes,randomUUID},'next/server':{NextResponse,after:fn=>scheduled.push(fn)},'./guest-visit-email':{sendGuestVisitReceipt:async (_client,receipt)=>receipts.push(receipt)},'../api-error-policy':{PublicApiError},
   './deal-redemption-attribution':{DealRedemptionAttributionError:AttributionError,async resolveDealRedemptionAttribution(_client,input){calls.push({attribution:input});if(input.sourceType==='dancer_profile')throw new AttributionError('Invalid source.');return {sourceType:'club_page',dancerId:null,shiftId:null};}},
   './deals':{async getActiveClubDealById(){return options.inactive?null:{id:dealId,venueId:dealId};}},
   './club-deal-transportation':transportation,'./deal-redemption-actions':{enforceDealGenerationRateLimit:limit},'./public-request-rate-limit':{PublicRequestRateLimitError:RateError},
@@ -37,7 +37,7 @@ function fixture(options={}){
   '@/src/lib/supabase/admin':{createAdminSupabaseClient:()=>admin},'@/src/lib/supabase/request':{createRequestSupabaseContext:context},
   '@/src/lib/bounded-json-body':{readBoundedJsonObject},'@/src/lib/dancr/admission-passes':api,'@/src/lib/dancr/public-request-rate-limit':{enforcePublicRequestRateLimit:limit},
  });
- return {api,calls,issue:(body={},headers={})=>api.createAdmissionPass(new Request('https://mydancr.com/api/deals/redemptions',{headers}),{dealId,transportation:'self_drive',guest,termsAcceptance,...body}),redeem:(body={arrivalVerified:true})=>route.POST(new Request('https://mydancr.com/api/deals/redeem/'+token,{method:'POST',body:JSON.stringify(body)}),{params:Promise.resolve({token})})};
+ return {api,calls,receipts,scheduled,issue:(body={},headers={})=>api.createAdmissionPass(new Request('https://mydancr.com/api/deals/redemptions',{headers}),{dealId,transportation:'self_drive',guest,termsAcceptance,...body}),redeem:(body={arrivalVerified:true})=>route.POST(new Request('https://mydancr.com/api/deals/redeem/'+token,{method:'POST',body:JSON.stringify(body)}),{params:Promise.resolve({token})})};
 }
 
 test('guest-list acceptance is required and durably recorded before issuing a pass',async()=>{
@@ -47,6 +47,37 @@ test('guest-list acceptance is required and durably recorded before issuing a pa
  const failed=fixture({consentUnavailable:true});await assert.rejects(failed.issue(),e=>e.status===503);assert.equal(failed.calls.some(c=>c.name?.startsWith('issue_')),false);
  const valid=fixture();const response=await valid.issue();assert.equal((await response.json()).acceptance.id,termsAcceptance.id);
  assert.ok(valid.calls.findIndex(c=>c.acceptance)<valid.calls.findIndex(c=>c.name?.startsWith('issue_')));
+});
+test('admission receipts are deferred, respect the form and fall back only to verified accounts',async()=>{
+ for(const [fields,kind,email] of [
+  [{transportation:'guest_list',guest:{...guest,email:'listed@example.test'}},'guest_list','listed@example.test'],
+  [{guest:undefined,receiptEmail:'pass@example.test'},'free_entry','pass@example.test'],
+  [{guest:undefined,transportation:'club_shuttle',receiptEmail:'ride@example.test'},'free_entry','ride@example.test'],
+  [{guest:undefined},'free_entry','account@example.test'],
+  [{transportation:'guest_list'},'guest_list','account@example.test'],
+ ]){
+  const f=fixture({verified:true});
+  const response=await f.issue(fields,{authorization:'Bearer test'});
+  assert.equal(response.status,200);assert.equal(f.receipts.length,0);
+  assert.equal(f.scheduled.length,1);await f.scheduled[0]();
+  const [receipt]=f.receipts;
+  assert.equal(receipt.kind,kind);assert.equal(receipt.email,email);assert.equal(receipt.passToken,token);
+  assert.equal(receipt.venueId,dealId);
+  assert.equal((await response.text()).includes(email),false);
+ }
+ const anonymous=fixture();
+ await anonymous.issue({guest:undefined,receiptEmail:'visitor@example.test'});
+ await anonymous.scheduled[0]();assert.equal(anonymous.receipts[0].email,'visitor@example.test');
+});
+test('no admission receipt for missing or invalid contact, failed issuance or unconfirmed enrollment',async()=>{
+ const f=fixture({unconfirmed:true});
+ await f.issue({guest:undefined},{authorization:'Bearer test'});
+ await f.issue({guest:{...guest,email:'listed@example.test'}});
+ await assert.rejects(f.issue({guest:undefined,receiptEmail:'bad@example.test\nBcc: me@example.test'}),e=>e.status===400);
+ assert.equal(f.scheduled.length,0);
+ const closed=fixture({inactive:true});
+ await assert.rejects(closed.issue({guest:undefined,receiptEmail:'a@example.test'}));
+ assert.equal(closed.scheduled.length,0);
 });
 test('issuance ignores forged customer/session/venue IDs and sets a private secure guest cookie',async()=>{
  const f=fixture(),response=await f.issue({customerId:'victim',sessionId:'victim',venueId:'other'},{cookie:'mydancrAdmissionSession='+cookieId});

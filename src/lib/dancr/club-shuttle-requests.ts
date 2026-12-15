@@ -5,6 +5,7 @@ import { PublicApiError } from "../api-error-policy";
 import { normalizeShuttlePhone, normalizeShuttleRequest } from "./club-deal-transportation";
 import { getActiveClubDealById } from "./deals";
 import { deliverNotificationRows, sendShuttlePhoneAlert } from "./notification-delivery";
+import { sendGuestVisitReceipt } from "./guest-visit-email";
 import { recordVenueUpdateOptIns } from "./venue-update-opt-ins";
 import { validateRequestTerms } from "./request-terms";
 import { recordRequestTerms } from "./request-terms-server";
@@ -38,7 +39,7 @@ export async function submitClubShuttleRequest(client: SupabaseClient, dealId: s
   const previous = await readReceipt(client, details.requestId);
   if (previous) {
     assertMatchingRequest(previous, details, null, dealId);
-    return handoffRequest(client, previous, afterResponse, details.updates);
+    return handoffRequest(client, previous, details, afterResponse);
   }
   const deal = await getActiveClubDealById(client, dealId);
   if (!deal) throw new PublicApiError("NOT_FOUND", "This Club Deal is no longer available.", 404);
@@ -51,7 +52,7 @@ export async function submitVenueShuttleRequest(client: SupabaseClient, venueId:
   const previous = await readReceipt(client, details.requestId);
   if (previous) {
     assertMatchingRequest(previous, details, venueId, dealId);
-    return handoffRequest(client, previous, afterResponse, details.updates);
+    return handoffRequest(client, previous, details, afterResponse);
   }
   const { data: venue, error: venueError } = await client.from("venues")
     .select("id, name, phone, owner_user_id, transport_enabled").eq("id", venueId).eq("is_active", true)
@@ -78,7 +79,7 @@ export async function submitVenueShuttleRequest(client: SupabaseClient, venueId:
   const receipt = await readReceipt(client, details.requestId);
   if (!receipt) throw new PublicApiError("UNAVAILABLE", "Your request could not be confirmed. Retry the same request.", 503);
   assertMatchingRequest(receipt, details, venueId, dealId);
-  return handoffRequest(client, receipt, afterResponse, details.updates);
+  return handoffRequest(client, receipt, details, afterResponse);
 }
 
 function readDetails(input: Record<string, unknown>) {
@@ -106,7 +107,8 @@ function assertMatchingRequest(receipt: ShuttleReceipt, details: ShuttleDetails,
   }
 }
 
-async function handoffRequest(client: SupabaseClient, receipt: ShuttleReceipt, afterResponse?: AfterResponse, choices?: ShuttleDetails["updates"]) {
+async function handoffRequest(client: SupabaseClient, receipt: ShuttleReceipt, details: ShuttleDetails, afterResponse?: AfterResponse) {
+  const choices = details.updates;
   const updates = choices ? await recordVenueUpdateOptIns(client, "ride", receipt.id, choices) : [];
   const { data, error } = await client.rpc("handoff_club_shuttle_request", { p_request_id: receipt.id });
   if (error || data?.request_id !== receipt.id || typeof data?.newly_handed_off !== "boolean") {
@@ -125,6 +127,9 @@ async function handoffRequest(client: SupabaseClient, receipt: ShuttleReceipt, a
         receipt.venue_phone ? sendShuttlePhoneAlert({ phone: receipt.venue_phone,
           requestId: notificationId(receipt.id, receipt.venue_id) })
           .catch(() => { console.warn("SHUTTLE_PHONE_UNAVAILABLE"); return false; }) : Promise.resolve(false),
+        sendGuestVisitReceipt(client, {
+          kind: "ride", email: details.email, requestId: receipt.id, venueId: receipt.venue_id,
+        }),
       ]);
     };
     // Route handlers pass Next's after() so Vercel retains the response lifetime.

@@ -1,6 +1,6 @@
 import "server-only";
 import { randomBytes, randomUUID } from "node:crypto";
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { PublicApiError } from "../api-error-policy";
 import { resolveDealRedemptionAttribution, DealRedemptionAttributionError } from "./deal-redemption-attribution";
 import { getActiveClubDealById } from "./deals";
@@ -11,6 +11,7 @@ import { createAdminSupabaseClient } from "../supabase/admin";
 import { createRequestSupabaseContext, getBearerToken } from "../supabase/request";
 import { readVenueVideo } from "./venue-video-attribution";
 import { normalizeGuestListDetails } from "./guest-list";
+import { sendGuestVisitReceipt } from "./guest-visit-email";
 import { venueUpdateReceiptLinks } from "./venue-update-opt-ins";
 import { validateRequestTerms } from "./request-terms";
 import { recordRequestTerms } from "./request-terms-server";
@@ -27,6 +28,10 @@ export async function createAdmissionPass(request: Request, body: Record<string,
     throw new PublicApiError("INVALID_REQUEST", "Choose an offer and eligible arrival method.", 400);
   }
   const guest = normalizeGuestListDetails(body.guest);
+  let receiptEmail = guest ? guest.email : typeof body.receiptEmail === "string" ? body.receiptEmail.trim() : "";
+  if (receiptEmail && (receiptEmail.length > 254 || !/^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/.test(receiptEmail))) {
+    throw new PublicApiError("INVALID_REQUEST", "Enter a valid receipt email or leave it blank.", 400);
+  }
   if (guest) validateRequestTerms(body.termsAcceptance);
   if ((body.transportation === "guest_list" || body.guest !== undefined) && !guest) {
     throw new PublicApiError("INVALID_REQUEST", "Enter your name, phone, and a valid email if provided, then agree to share your details with the club.", 400);
@@ -41,6 +46,7 @@ export async function createAdmissionPass(request: Request, body: Record<string,
   if (getBearerToken(request)) {
     const context = await createRequestSupabaseContext(request, { role: "customer" });
     customerId = context.user.id;
+    if (!receiptEmail && context.user.email_confirmed_at) receiptEmail = context.user.email || "";
     session = context.session;
   }
   const deal = await getActiveClubDealById(admin, dealId);
@@ -68,6 +74,12 @@ export async function createAdmissionPass(request: Request, body: Record<string,
   if (error) throw error;
   if (!data?.token || !ADMISSION_TOKEN_PATTERN.test(data.token)) throw new Error("Admission pass receipt missing.");
   const updates = withUpdates ? venueUpdateReceiptLinks(data.updates, guest.updates!) : [];
+  if (receiptEmail && (!guest || data.guestListJoined === true)) {
+    after(() => sendGuestVisitReceipt(admin, {
+      kind: guest ? "guest_list" : "free_entry", email: receiptEmail,
+      venueId: deal.venueId, passToken: data.token, request,
+    }));
+  }
   const response = NextResponse.json({ ok: true, passUrl: `/deals/pass/${data.token}`, expiresAt: data.expiresAt, guestListJoined: data.guestListJoined === true, acceptance, updates, session: session || null }, { headers: PASS_HEADERS });
   response.cookies.set(COOKIE, sessionId, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: 365 * 86400 });
   return response;

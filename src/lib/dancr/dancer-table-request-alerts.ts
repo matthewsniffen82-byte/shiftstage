@@ -3,16 +3,19 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { runWithServerJob, serverJobRemainingMs } from "../server-job";
 import { deliverNotificationRows } from "./notification-delivery";
 import { notificationPushDelivery } from "./customer-notification-delivery";
+import type { InternalPushOptions } from "./internal-request-push";
 
 type Delivery = {
-  id: string; lease_id: string; recipient_id: string; channel: "email" | "push";
+  id: string; lease_id: string; recipient_id: string; channel: "email" | "push" | "cancellation_email";
   table_label: string; venue_name: string;
 };
 
-export async function deliverDancerTableRequestAlerts(client: SupabaseClient, requestId?: string, options: { deadline?: number } = {}) {
+export async function deliverDancerTableRequestAlerts(client: SupabaseClient, requestId?: string, options: InternalPushOptions = {}) {
+  const email = process.env.RESEND_API_KEY && process.env.EMAIL_FROM;
   const channels = [
-    ...(process.env.RESEND_API_KEY && process.env.EMAIL_FROM ? ["email"] : []),
-    ...(notificationPushDelivery("").pushAvailable ? ["push"] : []),
+    ...(email && options.event !== "cancelled" ? ["email"] : []),
+    ...(email && (!requestId || options.event === "cancelled") ? ["cancellation_email"] : []),
+    ...(options.event !== "cancelled" && notificationPushDelivery("").pushAvailable ? ["push"] : []),
   ];
   const counts = { configured: channels.length > 0, sent: 0, skipped: 0, retry: 0 };
   const budget = Math.floor(Math.min(50_000, (options.deadline ?? Infinity) - performance.now()));
@@ -28,13 +31,16 @@ export async function deliverDancerTableRequestAlerts(client: SupabaseClient, re
       const finished = await Promise.allSettled(jobs.map(async job => {
         let outcome: "sent" | "retry" = "retry";
         try {
+          const cancelled = job.channel === "cancellation_email";
+          const channel = job.channel === "push" ? "push" : "email";
           const result = await runWithServerJob(() => deliverNotificationRows(client, [{
             deliveryId: job.id, recipient_id: job.recipient_id, notification_type: "support_message",
-            title: "New table request",
-            body: `${job.table_label} at ${job.venue_name} requested you. Check with club staff for the current status.`,
-            payload: { kind: "dancer_table_request" },
-          }], { email: job.channel === "email", push: job.channel === "push" }), 30_000);
-          if (result[job.channel] === 1) outcome = "sent";
+            title: cancelled ? "Table request cancelled" : "New table request",
+            body: cancelled ? `${job.table_label} at ${job.venue_name} cancelled the request for you.`
+              : `${job.table_label} at ${job.venue_name} requested you. Check with club staff for the current status.`,
+            payload: { kind: "dancer_table_request", ...(cancelled ? { event: "cancelled" } : {}) },
+          }], { email: channel === "email", push: channel === "push" }), 30_000);
+          if (result[channel] === 1) outcome = "sent";
         } catch { console.warn("DANCER_TABLE_REQUEST_ALERT_RETRY"); }
         const receipt = await runWithServerJob(async () => await client.rpc("finish_dancer_table_request_alert", {
           p_id: job.id, p_lease_id: job.lease_id, p_outcome: outcome,

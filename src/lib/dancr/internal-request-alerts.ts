@@ -9,7 +9,7 @@ export async function deliverInternalRequestAlerts(client: SupabaseClient, reque
   const results = await Promise.allSettled([
     deliverInternalRequestPush(client, requestId, options),
     deliverInternalRequestEmail(client, requestId, options),
-    ...(options.event === "cancelled" ? [] : [deliverDancerTableRequestAlerts(client, requestId, options)]),
+    deliverDancerTableRequestAlerts(client, requestId, options),
   ]);
   const counts = { configured: false, sent: 0, skipped: 0, retry: 0 };
   for (const result of results) {

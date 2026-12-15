@@ -35,6 +35,26 @@ test("club SMS without OneSignal configuration performs no provider request", as
   assert.equal(service.calls.length, 0);
 });
 
+test("transactional receipt keys reach the mail provider without appearing in the email", async () => {
+  const service = load(() => new Response(null, { status: 202 }));
+  await service.sendTransactionalEmail({...input, idempotencyKey: "visit/free_entry/digest"});
+  const {init} = service.calls[0];
+  assert.equal(init.headers["Idempotency-Key"], "visit/free_entry/digest");
+  assert.doesNotMatch(init.body, /digest/);
+});
+
+test("a withdrawn VIP request sends the dancer one email and no extra push", async () => {
+  const service = load(() => new Response(null, { status: 202 }));
+  const withdrawal = { ...row, id: "withdrawal", title: "VIP request withdrawn",
+    notification_type: "support_message", payload: { kind: "vip_dancer_request", status: "withdrawn" } };
+  const result = await service.deliverNotificationRows(service.client, [withdrawal]);
+  assert.equal(result.email, 1); assert.equal(result.push, 0);
+  const {init} = service.calls[0];
+  assert.equal(init.headers["Idempotency-Key"], "notification/withdrawal");
+  assert.equal(JSON.parse(init.body).to, recipient.email);
+  assert.match(JSON.parse(init.body).text, /dashboard\/dancer#dancer-notifications/);
+});
+
 test("dancer table emails use the stored account email, correct deep link and a stable provider idempotency key", async () => {
   const service = load(() => new Response(null, { status: 202 }));
   const delivery = { ...row, deliveryId: "table-email-job", title: "New table request", body: "Table 12 at <Echo House> requested you.", payload: { kind: "dancer_table_request" } };

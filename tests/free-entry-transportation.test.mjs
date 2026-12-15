@@ -17,6 +17,20 @@ const venue = { id: "11111111-1111-4111-8111-111111111111", name: "Test Club", s
 const deal = { id: "22222222-2222-4222-8222-222222222222", venueId: venue.id, dealTitle: "Free admission", isActive: true };
 const key = "mydancrPendingNfcDealV2";
 
+test("the optional pass receipt address stays out of local storage and marketing choices", async () => {
+  const ui=client();
+  ui.select("self_drive");
+  const field=nodes(ui.render()).find(node=>node.props.name==="receiptEmail");
+  assert.equal(field.props.type,"email");
+  assert.ok(!field.props.required);
+  field.props.onChange({currentTarget:{value:"guest@example.test"}});
+  ui.render();
+  await ui.submit();
+  assert.equal(ui.requests[0].body.receiptEmail,"guest@example.test");
+  assert.equal(ui.requests[0].body.updates,undefined);
+  assert.doesNotMatch(ui.stored.get(key),/guest@example.test/);
+});
+
 test("guest and ride update choices are optional, initially unchecked and submitted independently", async () => {
   const ui=client();ui.select("club_shuttle");
   const html=ui.html();
@@ -555,6 +569,7 @@ test("both entry points use the same pickup handoff and admission selection", as
     assert.equal(f.requests[0].url, `/api/deals/${deal.id}/shuttle`);
     assert.deepEqual(f.invitations, []);
     assert.equal(f.requests[0].body.email, "guest@example.test");
+    assert.equal(f.requests.at(-1).body.receiptEmail, "guest@example.test");
     const selection = JSON.parse(f.stored.get(key));
     assert.equal(selection.dealId, deal.id); assert.equal(selection.transportation, "club_shuttle");
     assert.equal(f.requests.filter(r=>r.url.endsWith("/shuttle")).length,1);

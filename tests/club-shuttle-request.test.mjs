@@ -103,6 +103,9 @@ function fixture({ active = true, venueActive = true, transportEnabled = true, o
       assert.equal(source,"ride");assert.ok(receipts.has(receipt));calls.push({ updates:choices, receipt });
       return [{channel:choices.email?"email":"text",active:true,manageUrl:"/updates/"+"u".repeat(43)}];
     } };
+    if (name === "./guest-visit-email") return {
+      sendGuestVisitReceipt: async (_, receipt) => { calls.push({ receiptEmail: receipt }); },
+    };
     if (name === "./notification-delivery") return {
       deliverNotificationRows: async (_, rows, options) => { calls.push({ push: rows, options }); await deliveryGate; if (providerThrows) throw new Error("Synthetic provider failure"); return { push }; },
       sendShuttlePhoneAlert: async input => { calls.push({ sms: input }); await deliveryGate; if (providerThrows) throw new Error("Synthetic provider failure"); return sms; },
@@ -138,6 +141,12 @@ for (const ride of [false, true]) {
     const delivery = f.scheduled[0]();
     release(); await Promise.all([delivery, blocking]);
     assert.equal(f.calls.filter(call => call.sms || call.push).length, 2);
+    const emails=f.calls.filter(call=>call.receiptEmail).map(call=>call.receiptEmail);
+    assert.equal(emails.length,1);
+    assert.equal(emails[0].email,request.email);
+    assert.equal(emails[0].kind,"ride");
+    assert.equal(emails[0].requestId,request.requestId);
+    assert.equal(emails[0].venueId,"venue");
   });
 }
 

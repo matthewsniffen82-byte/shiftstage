@@ -47,6 +47,7 @@ async function fixture() {
     await db.exec(readFileSync(new URL("../supabase/migrations/20261020223646_vip_working_now_requests.sql", import.meta.url), "utf8"));
     await db.exec(readFileSync(new URL("../supabase/migrations/20261022135605_dancer_incognito_vip_visibility.sql", import.meta.url), "utf8"));
     await db.exec(readFileSync(new URL("../supabase/migrations/20261031025309_vip_request_received_alert.sql", import.meta.url), "utf8"));
+    await db.exec(readFileSync(new URL("../supabase/migrations/20261215093251_vip_dancer_withdrawal_notifications.sql", import.meta.url), "utf8"));
     await db.exec("create trigger guard_dancer_channel_publication before insert or update on dancer_profiles for each row execute function guard_dancer_channel_publication(); grant update on dancer_profiles to service_role");
     // Match production grants for server-only SECURITY INVOKER request writes.
     await db.exec("grant select on public.app_users,public.venues,public.venue_team_members,public.dancer_profiles to service_role; grant select,insert on public.notifications to service_role");
@@ -167,8 +168,16 @@ test("guest withdrawal is owner-only, pending-only, idempotent and not callable 
     await denies(withdraw(6), "P0002");
     const result = (await withdraw()).rows[0].result;
     assert.equal(result.request.status, "cancelled"); assert.equal(result.request.reviewed_by, id(5));
-    assert.deepEqual(result.notifications.map(row => row.recipient_id).sort(), [id(1), id(2)]);
-    assert.ok(result.notifications.every(row => row.payload.kind === "vip_request_withdrawn"));
+    const venue = result.notifications.filter(row => row.payload.kind === "vip_request_withdrawn");
+    assert.deepEqual(venue.map(row => row.recipient_id).sort(), [id(1), id(2)]);
+    const dancers = result.notifications.filter(row => row.payload.kind === "vip_dancer_request");
+    assert.deepEqual(dancers.map(row => row.recipient_id).sort(), [id(7), id(8)]);
+    for (const row of dancers) {
+      assert.equal(row.payload.status,"withdrawn");
+      assert.match(row.body,/withdrew their pending request.*20:30/);
+      assert.doesNotMatch(JSON.stringify(row),/Window table|guest_name|nickname|@example|Dancer [78]|venue-vip/i);
+      assert.equal(JSON.stringify(row).includes(id(5)),false);
+    }
     assert.equal((await withdraw()).rows[0].result.notifications.length, 0);
     await denies(manage(db, "request_status", { id: id(90), expectedStatus: "pending", status: "confirmed" }), "40001");
     await submit(db, { request: 91 });

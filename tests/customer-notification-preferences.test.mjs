@@ -173,6 +173,21 @@ function deliveryFixture(settings, options = {}) {
 }
 const row = (kind, recipient_id = "customer-one") => ({ recipient_id, notification_type: "engagement", title: "Test alert", body: "Test body", payload: { kind } });
 
+test("guest and VIP support replies use the verified inbox independently of promotional consent", async () => {
+  const f = deliveryFixture({ emailEnabled: false, followEmailEnabled: false, pushEnabled: false }, { noConsent: true });
+  const reply = { ...row(), id: "reply-id", notification_type: "support_message", title: "Admin replied", payload: { threadId: "thread", subject: "Help" } };
+  assert.deepEqual(plain(await f.deliverNotificationRows(f.client, [reply])), { email: 1, push: 0 });
+  assert.equal(f.requests[0].body.to, "verified@example.com");
+  assert.match(f.requests[0].body.text,/customer-support-section/);
+  assert.doesNotMatch(f.requests[0].body.text,/unsubscribe/i);
+  assert.equal(f.requests[0].headers["Idempotency-Key"], "notification/reply-id");
+  const unverified = deliveryFixture({ pushEnabled: false }, { unverified: true });
+  assert.equal((await unverified.deliverNotificationRows(unverified.client,[reply])).email,0);
+  for (const payload of [{}, { threadId: "thread", kind: "offer" }, { threadId: "thread", userRole: "customer" }]) {
+    assert.equal((await f.deliverNotificationRows(f.client,[{ ...reply, payload }])).email,0);
+  }
+});
+
 test("VIP receipts and decisions email the verified guest without marketing consent; push stays optional", async () => {
   for (const status of ["pending", "confirmed", "declined", "cancelled"]) {
     const f = deliveryFixture({ emailEnabled: false, followEmailEnabled: false, pushEnabled: false }, { noConsent: true });

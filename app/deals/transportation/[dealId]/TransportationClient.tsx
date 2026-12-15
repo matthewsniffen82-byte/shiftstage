@@ -65,6 +65,7 @@ export default function TransportationClient({ deal, venue, shuttleAvailable, in
   // Keep the pass/pickup context when Guest List hides the other mounted forms.
   const [expandedSection, setExpandedSection] = useState<"" | "arrival" | "club_shuttle" | "guest_list">(deal ? initialTransportation : "club_shuttle");
   const [arrivalChoice, setArrivalChoice] = useState<"" | EligibleClubTransportation | "rideshare_taxi">("");
+  const [receiptEmail, setReceiptEmail] = useState("");
   const choice = openForm === "club_shuttle" ? "club_shuttle" : arrivalChoice;
   const [issuedMethod, setIssuedMethod] = useState<AdmissionMethod | null>(null);
   const passMethod = issuedMethod || choice;
@@ -160,7 +161,10 @@ export default function TransportationClient({ deal, venue, shuttleAvailable, in
     if (auth?.accessToken) headers.authorization = `Bearer ${auth.accessToken}`;
     if (auth?.refreshToken) headers["x-dancr-refresh-token"] = auth.refreshToken;
     const response = await fetch("/api/deals/redemptions", { method: "POST", credentials: "same-origin", headers,
-      body: JSON.stringify({ dealId: deal.id, sourceType, dancerId, attributionToken, transportation, ...(guest ? { guest, termsAcceptance: guestAcceptance.current } : {}) }), signal: AbortSignal.timeout(20000) });
+      body: JSON.stringify({ dealId: deal.id, sourceType, dancerId, attributionToken, transportation,
+        ...(guest ? { guest, termsAcceptance: guestAcceptance.current }
+          : { receiptEmail: transportation === "club_shuttle" ? attemptedRequest.current?.email : receiptEmail.trim() }),
+      }), signal: AbortSignal.timeout(20000) });
     const result = await response.json();
     if (!response.ok || !result.ok) throw new Error(result.error || "Unable to generate your admission pass.");
     if (!/^\/deals\/pass\/[A-Za-z0-9_-]{43}$/.test(result.passUrl || "")) throw new Error("Invalid pass receipt.");
@@ -343,6 +347,12 @@ export default function TransportationClient({ deal, venue, shuttleAvailable, in
             <label className={choice === "rideshare_taxi" ? "selected" : ""}><input required type="radio" name="transportation" value="rideshare_taxi" checked={choice === "rideshare_taxi"} onChange={chooseRideshare} /><span><strong>Other rideshare or taxi</strong><small>Uber, Lyft, and other taxis don’t qualify.</small></span></label>
           </fieldset>
           {arrivalChoice === "rideshare_taxi" ? <div className="club-transport-ineligible" role="status"><strong>This arrival method does not qualify for free entry.</strong><p>Choose free club transport to qualify when you arrive in the club’s vehicle.</p><button className="club-transport-submit" type="button" onClick={() => toggleForm("club_shuttle")}>Request free club transport</button></div> : null}
+          {showingArrivalForm && arrivalChoice && arrivalChoice !== "rideshare_taxi" ? <div className="club-transport-fields">
+            <label>Confirmation email (optional)<input name="receiptEmail" type="email" autoComplete="email" maxLength={254}
+              value={receiptEmail} onChange={event => setReceiptEmail(event.currentTarget.value)} placeholder="you@example.com" />
+              <small>If you’re signed in, leave this blank to use your account email.</small>
+            </label>
+          </div> : null}
           {showingArrivalForm && error ? <p role="alert" className="club-transport-error">{error}</p> : null}
           {showingArrivalForm && arrivalChoice !== "rideshare_taxi" ? <button className="club-transport-submit" type="submit" disabled={Boolean(preview) || !arrivalChoice || busy} aria-busy={busy}>{busy ? "Generating pass…" : "Get free entry pass"}</button> : null}
             </fieldset>
@@ -388,7 +398,7 @@ export default function TransportationClient({ deal, venue, shuttleAvailable, in
                 <label>Phone<input {...fieldFeedback("guest", "phone")} name="phone" type="tel" autoComplete="tel" placeholder="(555) 555-0123" onChange={formatContactPhoneInput} onCompositionEnd={formatContactPhoneInput} required maxLength={40} readOnly={guestBusy} />{fieldError("guest", "phone")}</label>
                 <label>Email (optional)<input {...fieldFeedback("guest", "email")} name="email" type="email" autoComplete="email" placeholder="you@example.com" maxLength={254} readOnly={guestBusy} onChange={event => setGuestHasEmail(Boolean(event.currentTarget.value.trim()))} />{fieldError("guest", "email")}</label>
                 <label className="club-transport-consent"><input {...fieldFeedback("guest", "guestConsent")} name="guestConsent" type="checkbox" required disabled={guestBusy} /><span>I agree to share my details with {venue.name} for the guest list.{fieldError("guest", "guestConsent")}</span></label>
-                <p>MyDancr uses your name, phone, and any email to send this request to {venue.name} and manage your visit and related service messages. The club receives the information needed for the guest list. Admission and cover charges follow the club’s rules.</p>
+                <p>MyDancr uses your name, phone, and any email to send this request to {venue.name} and manage your visit and related service messages. If you’re signed in and leave the email blank, we’ll send confirmation to your account email. The club receives the information needed for the guest list. Admission and cover charges follow the club’s rules.</p>
                 <RequestTermsCheckbox disabled={guestBusy} />
                 <VenueUpdateOptIns venueName={venue.name} disabled={guestBusy} emailAvailable={guestHasEmail} />
               </div>
