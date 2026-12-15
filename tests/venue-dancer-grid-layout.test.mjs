@@ -31,12 +31,34 @@ test("venue roster and request grids match the homepage's columns and spacing at
   assert.ok(sharedSpacing?.selector.includes(homeGrid), "public and dashboard grids share the final spacing rule");
   assert.ok(sharedSpacing.selector.includes(".profile-upload-items"), "media uploads use the same spacing");
   const gap = sharedSpacing.nodes.find(node => node.prop === "gap");
-  assert.equal(gap.value, "var(--dancr-media-grid-gap, 6px)");
+  assert.equal(gap.value, "var(--dancr-media-grid-gap, 7px)");
   assert.ok(gap.important, "override legacy grid gaps consistently");
   venue.walkRules(rule => {
     if (rule.selector !== "body .venue-dancer-grid") return;
     assert.equal(rule.parent.type, "root", "no two/four-column breakpoint overrides");
   });
+});
+
+test("rosters, saved cards, galleries, TV and review grids share one gap on both axes", () => {
+  const spacing = homeFinishes.nodes.find(rule => rule.selector?.includes(".venue-dancer-grid:not(.venue-performance-cards)"));
+  for (const selector of [
+    ".ir-directory-grid", ".vip-dancers", ".vip-request-dancers", ".customer-followed-dancer-grid",
+    ".customer-favorite-club-grid", "#modalGallery", ".profile-media-grid", ".ir-profile-photos",
+    ".profile-upload-items", ".dancer-pending-media-grid", ".dancer-club-preview-grid",
+    ".dancer-media-library-strip", ".dancer-photo-batch-previews", ".tv-strip-list", ".tv-managed-grid",
+    ".tv-video-viewer-gallery", ".admin-tv-list", ".admin-media-review-grid", ".venue-media-review-grid",
+  ]) {
+    assert.ok(spacing.selector.includes(selector), selector);
+  }
+  const gap = spacing.nodes.find(node => node.prop === "gap").value;
+  const clubs = postcss.parse(read("../public/club-brand-cards.css"));
+  const feedGaps = [];
+  clubs.walkRules(/\[data-venue-scroll-feed\]$/, rule => {
+    rule.walkDecls("gap", node => feedGaps.push(node.value));
+  });
+  assert.deepEqual(feedGaps, [gap]);
+  const columns = homeFinishes.nodes.find(rule => rule.selector?.includes(".media-batch-grid.venue-dancer-grid"));
+  assert.equal(columns.nodes.find(node => node.prop === "column-gap").value, gap);
 });
 
 test("whole venue cards match homepage dimensions, not just the photo area", () => {

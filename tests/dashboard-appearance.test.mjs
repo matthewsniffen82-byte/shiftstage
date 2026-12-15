@@ -17,7 +17,7 @@ test("cards, section breaks and fields use separate spacing across dashboards an
   });
   for (const [name, pixels] of Object.entries({
     "page-inset": 16, "section-gap": 32, "card-gap": 16, "card-padding": 20, "heading-gap": 8,
-    "content-gap": 16, "action-gap": 10, "grid-gap": 5, "form-gap": 20,
+    "content-gap": 16, "action-gap": 10, "grid-gap": 7, "form-gap": 20,
   })) {
     assert.equal(spacing["--dancr-" + name], pixels + "px", name);
   }

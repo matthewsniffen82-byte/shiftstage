@@ -2,8 +2,10 @@
 .dancer-media-library-section > h3 { margin:0 0 10px; font-size:20px; color:var(--dancr-color-text-primary); }
 .dancer-media-library-card { padding:10px; border:1px solid var(--dancr-color-border); border-radius:18px; background:var(--dancr-color-surface-card); }
 .dancer-media-library-strip {
-  display:grid; grid-auto-flow:column; grid-auto-columns:calc((100% - 5 * var(--dancr-media-grid-gap,6px)) / 6);
-  gap:var(--dancr-media-grid-gap,6px); min-width:0; overflow-x:auto; overflow-y:hidden;
+  /* Six previews have five gaps. Use half the extra space from each padded edge. */
+  margin-inline:calc(-2.5 * var(--dancr-portrait-outset,2px));
+  display:grid; grid-auto-flow:column; grid-auto-columns:calc((100% - 5 * var(--dancr-media-grid-gap,7px)) / 6);
+  gap:var(--dancr-media-grid-gap,7px); min-width:0; overflow-x:auto; overflow-y:hidden;
   overscroll-behavior-x:contain; scroll-snap-type:x proximity; scrollbar-width:thin;
 }
 .dancer-media-library-strip > button { scroll-snap-align:start; }

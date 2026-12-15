@@ -52,7 +52,7 @@
     display: grid !important;
     grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
     align-items: start;
-    gap: var(--dancr-media-grid-gap, 3px) !important;
+    gap: var(--dancr-media-grid-gap, 7px) !important;
     box-sizing: border-box;
     width: 100%;
     min-width: 0;

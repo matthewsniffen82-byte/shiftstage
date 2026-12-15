@@ -55,7 +55,7 @@ test('saved dancer cards share the home grid columns, gutters and caption withou
     Object.assign(grid, declarations(entry));
   });
   assert.equal(grid['grid-template-columns'].value, 'repeat(3, var(--dancr-dancer-column-width))');
-  assert.equal(grid['column-gap'].value, 'var(--dancr-media-grid-gap, 3px)');
+  assert.equal(grid['column-gap'].value, 'var(--dancr-media-grid-gap, 7px)');
   assert.equal(grid['justify-content'].value, 'center');
   const caption = rule(shared, /#customer-dashboard \.home-dancer-grid-card \.home-dancer-grid-copy/);
   assert.match(caption.selector, /#results\.home-dancer-grid/);

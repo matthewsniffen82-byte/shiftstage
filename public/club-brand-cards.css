@@ -5,7 +5,7 @@ html body.dancr-button-system #customer-dashboard [data-venue-scroll-feed] {
   display: grid !important;
   grid-template-columns: minmax(0, 1fr) !important;
   grid-auto-rows: auto !important;
-  gap: 16px !important;
+  gap: var(--dancr-media-grid-gap, 7px) !important;
   width: 100% !important;
   max-width: 760px !important;
   height: auto !important;

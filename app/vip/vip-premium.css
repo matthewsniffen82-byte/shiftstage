@@ -169,7 +169,7 @@ body.dancr-button-system #vip-dashboard .vip-dancer-follow[aria-busy=true] { opa
 .vip-dashboard-shell .vip-request-list { margin: 0; align-items: start; }
 .vip-dashboard-shell .vip-request { background: var(--dancr-color-surface-card); border-color: var(--dancr-color-border); padding: 21px; }
 .vip-dashboard-shell .vip-request > p { margin-top: 15px; }
-.vip-request-dancers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--dancr-media-grid-gap, 3px); margin: 8px 0 12px; padding: 0; list-style: none; container-type: inline-size; }
+.vip-request-dancers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--dancr-media-grid-gap, 7px); margin: 8px 0 12px; padding: 0; list-style: none; container-type: inline-size; }
 .vip-dancers > .vip-dancer,
 .vip-selected-cards > .vip-dancer,
 .vip-request-dancers .vip-dancer { box-sizing: border-box; width: 100%; height: auto; align-self: start; aspect-ratio: 9 / 16; }

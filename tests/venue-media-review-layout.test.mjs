@@ -67,7 +67,7 @@ test('three-column portrait grids stay inside the panel at mobile widths, like s
   const selector = '#venue-media-reviews :is(.venue-media-dancer-grid, .venue-media-review-grid)';
   const grid = values(selector);
   assert.equal(grid['grid-template-columns'], 'repeat(3, minmax(0, 1fr))');
-  assert.equal(grid.gap, 'var(--dancr-media-grid-gap, 3px)');
+  assert.equal(grid.gap, 'var(--dancr-media-grid-gap, 7px)');
   const mobile = values(selector, '(max-width: 679px)');
   assert.equal(mobile.width, undefined);
   assert.equal(grid.width, '100%');assert.equal(grid['max-width'],'100%');

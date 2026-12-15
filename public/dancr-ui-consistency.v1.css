@@ -1931,7 +1931,7 @@ html body.dancer-directory-active.dancr-button-system > .app main.stack > sectio
   isolation: isolate;
   gap: 8px !important;
   /* The photo grid already supplies one gap below the filters. */
-  margin-block: 0 calc(var(--dancr-content-gap) - var(--dancr-media-grid-gap, 5px)) !important;
+  margin-block: 0 calc(var(--dancr-content-gap) - var(--dancr-media-grid-gap, 7px)) !important;
   padding: 0 !important;
   border: 0 !important;
   background: none !important;
@@ -2389,8 +2389,8 @@ html body.dancer-directory-active.dancr-button-system > .app main.stack > sectio
   background: var(--dancr-color-live) !important;
 }
 
-/* Photo and video collections share comfortable spacing across discovery, dashboards,
-   galleries and uploads, preserving their column counts and aspect ratios. */
+/* Card collections share the same row and column gap. Each grid still owns
+   its column count and aspect ratio. Full-screen feeds keep their snap spacing. */
 html body.dancr-button-system #results.home-dancer-grid.home-dancer-three-column,
 html body.dancr-button-system #results.venue-profile-overlay .venue-dancer-grid,
 html body.dancr-button-system :is(
@@ -2398,6 +2398,16 @@ html body.dancr-button-system :is(
   .ir-directory-grid,
   .ir-profile-photos,
   .vip-dancers,
+  .vip-request-dancers,
+  .venue-media-dancer-grid,
+  .venue-media-review-grid,
+  .admin-media-dancer-grid,
+  .admin-media-review-grid,
+  .admin-tv-list,
+  .venue-page-media-admin,
+  .admin-club-deal-list,
+  .guides-grid,
+  .customer-benefit-grid,
   .customer-followed-dancer-grid,
   .customer-favorite-club-grid,
   .customer-saved-card-grid,
@@ -2417,20 +2427,24 @@ html body.dancr-button-system :is(
   .photo-upload-grid,
   .dancer-photo-review-grid,
   .dancer-saved-photo-choices,
+  .dancer-pending-media-grid,
+  .dancer-club-preview-grid,
+  .dancer-media-library-strip,
+  .dancer-photo-batch-previews,
   .submission-media-grid,
   .admin-full-photos,
   .internal-main-photo-options
 ) {
-  gap: var(--dancr-media-grid-gap, 6px) !important;
+  gap: var(--dancr-media-grid-gap, 7px) !important;
 }
 
 /* Shared portrait grids use whole-pixel columns and center the remainder. */
 :root {
-  --dancr-dancer-column-width: calc((100% - 2 * var(--dancr-media-grid-gap, 3px)) / 3);
+  --dancr-dancer-column-width: calc((100% - 2 * var(--dancr-media-grid-gap, 7px)) / 3);
 }
 @supports (width: round(down, 50%, 1px)) {
   :root {
-    --dancr-dancer-column-width: round(down, calc((100% - 2 * var(--dancr-media-grid-gap, 3px)) / 3), 1px);
+    --dancr-dancer-column-width: round(down, calc((100% - 2 * var(--dancr-media-grid-gap, 7px)) / 3), 1px);
   }
 }
 
@@ -2454,7 +2468,7 @@ html body.dancr-button-system :is(
 ) {
   grid-template-columns: repeat(3, var(--dancr-dancer-column-width)) !important;
   justify-content: center;
-  column-gap: var(--dancr-media-grid-gap, 3px) !important;
+  column-gap: var(--dancr-media-grid-gap, 7px) !important;
 }
 
 html body.dancr-button-system #customerDashboard :is(#dashTonightList, #dashFollowedList).card-grid > .dancer-card {
@@ -4011,7 +4025,7 @@ body.dancr-button-system :is(
     margin-block: 0 calc(var(--dancr-content-gap) - var(--dancr-heading-gap)) !important;
   }
   #results.venue-card-grid, .customer-favorite-club-grid:has(.club-brand-card) {
-    gap: var(--dancr-card-gap) !important;
+    gap: var(--dancr-media-grid-gap, 7px) !important;
   }
   :is(.club-brand-card, .club-brand-hero) {
     padding: var(--dancr-card-padding) !important;

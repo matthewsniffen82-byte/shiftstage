@@ -139,7 +139,7 @@ body.dancr-button-system #vip-dashboard .vip-panel.vip-next-visit {
 }
 body.dancr-button-system #vip-dashboard .vip-next-visit .vip-request-dancers {
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--dancr-media-grid-gap, 3px);
+  gap: var(--dancr-media-grid-gap, 7px);
   margin-inline: calc(0px - var(--vip-next-visit-inset));
 }
 body.dancr-button-system #vip-dashboard .vip-next-visit .vip-section-heading > svg { color: var(--vip-gold); }

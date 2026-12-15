@@ -14,7 +14,9 @@
   /* Shared overlay offsets retain safe-area clearance without a banner. */
   --mydancr-preview-banner-height: 0px;
   --dancer-discovery-content-gutter: 6px;
-  --dancr-media-grid-gap: var(--dancr-grid-gap, 5px);
+  --dancr-media-grid-gap: var(--dancr-grid-gap, 7px);
+  /* Each of the two wider gaps borrows 2px from one edge of a three-column grid. */
+  --dancr-portrait-outset: calc(var(--dancr-media-grid-gap) - 5px);
   --profile-frame-inset: 8px;
   --profile-shell-max-width: 1180px;
   --mydancr-preview-banner-offset: calc(var(--mydancr-preview-banner-height) + env(safe-area-inset-top, 0px));
@@ -8596,8 +8598,9 @@ body.dancer-directory-active > .app > main.stack {
     --dancr-page-inset: 14px;
   }
 
-  body.dancer-directory-active:not(.venue-grid-embed) #results.home-dancer-grid.home-dancer-three-column {
-    --dancr-media-grid-gap: 7px;
+  :is(.dashboard-shell-venue, .dashboard-shell-customer, .vip-dashboard-shell,
+      .admin-shell.dashboard-shell-admin, .ir-shell:not(.ir-embedded)) {
+    --dancr-page-inset: 14px;
   }
 
   body.dancer-directory-active > .app > main.stack {

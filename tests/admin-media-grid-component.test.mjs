@@ -160,7 +160,7 @@ test('admin review grids retain three portrait columns without escaping the clip
   const values=selector=>Object.fromEntries(rules.find(r=>r.selector===selector).nodes.filter(n=>n.type==='decl').map(n=>[n.prop,n.value]));
   const selector='.admin-media-grid-workbench :is(.admin-media-dancer-grid, .admin-media-review-grid)';
   const grid=values(selector);
-  assert.equal(grid['grid-template-columns'],'repeat(3, minmax(0, 1fr))');assert.equal(grid.gap,'var(--dancr-media-grid-gap, 3px)');
+  assert.equal(grid['grid-template-columns'],'repeat(3, minmax(0, 1fr))');assert.equal(grid.gap,'var(--dancr-media-grid-gap, 7px)');
   assert.equal(grid.width,'100%');assert.equal(grid['max-width'],'100%');assert.equal(grid['box-sizing'],'border-box');
   assert.equal(grid['margin-inline'],'0');assert.equal(grid['padding-inline'],'0');
   for (const rule of rules.filter(rule => rule.selector === selector)) {

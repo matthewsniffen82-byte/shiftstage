@@ -147,7 +147,7 @@
   html body.dancr-button-system #dancer-dashboard .dancer-setup-media .profile-upload-items[data-setup-strip] {
     grid-template-columns: none !important;
     grid-auto-flow: column;
-    grid-auto-columns: max(96px, calc((100% - 3 * var(--dancr-media-grid-gap, 6px)) / 3.25));
+    grid-auto-columns: max(96px, calc((100% - 3 * var(--dancr-media-grid-gap, 7px)) / 3.25));
     overflow-x: auto !important; overflow-y: hidden !important;
     overscroll-behavior-x: contain; scroll-snap-type: x proximity; scrollbar-width: thin;
   }

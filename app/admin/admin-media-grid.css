@@ -10,7 +10,7 @@ body .admin-shell .admin-media-grid-workbench .admin-media-back { display: inlin
 /* Keep the portrait grid inside the admin panel's clipping boundary. */
 .admin-media-grid-workbench :is(.admin-media-dancer-grid, .admin-media-review-grid) {
   display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--dancr-media-grid-gap, 3px); align-items: start; min-width: 0;
+  gap: var(--dancr-media-grid-gap, 7px); align-items: start; min-width: 0;
   box-sizing: border-box; width: 100%; max-width: 100%; margin-inline: 0; padding-inline: 0;
 }
 .admin-media-grid-workbench .admin-media-review-grid > article { min-width: 0; display: grid; gap: 6px; padding: 0; border: 0; background: transparent; }
