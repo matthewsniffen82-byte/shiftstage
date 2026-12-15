@@ -167,8 +167,8 @@
     html[data-android-dimmed] .dashboard-shell-venue .venue-roster-stickers > summary::after {
       filter: contrast(0) brightness(1.5);
     }
-    html[data-android-dimmed] #venue-overview :is(.venue-auto-category, .venue-supporting-disclosure, .venue-value-methodology) > summary::after {
-      filter: contrast(0) brightness(1.5) !important;
+    html[data-android-dimmed] #venue-overview .venue-report-chevron {
+      filter: contrast(0) brightness(2) !important;
     }
     html[data-android-dimmed] #venue-workspace-venue > .dashboard-section > summary .venue-dashboard-section-toggle svg {
       filter: brightness(1.42) !important;

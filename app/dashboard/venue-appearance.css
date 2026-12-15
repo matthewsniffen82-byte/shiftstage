@@ -178,17 +178,13 @@
   }
   #venue-overview .venue-auto-category > summary::-webkit-details-marker { display: none; }
   #venue-overview .venue-auto-category > summary > small { grid-column: 1; margin: 0 !important; }
-  #venue-overview .venue-auto-category > summary::after {
-    content: "";
-    grid-area: 1 / 2 / 3 / 3;
-    width: 8px;
-    height: 8px;
-    margin-inline: 4px;
-    border: solid var(--dash-secondary);
-    border-width: 0 2px 2px 0;
-    transform: rotate(45deg);
+  #venue-overview .venue-report-chevron {
+    flex: none;
+    margin-inline-start: auto;
+    stroke: #fff !important;
   }
-  #venue-overview .venue-auto-category[open] > summary::after { transform: rotate(225deg); }
+  #venue-overview .venue-auto-category > summary > .venue-report-chevron { grid-area: 1 / 2 / 3 / 3; }
+  #venue-overview details[open] > summary > .venue-report-chevron { transform: rotate(180deg) !important; }
   #venue-overview .venue-auto-category-body { padding: 0 var(--dash-pad) var(--dash-pad) !important; }
   #venue-overview { gap: var(--dancr-card-gap) !important; }
   #venue-team .venue-team-role-card.is-selected p {

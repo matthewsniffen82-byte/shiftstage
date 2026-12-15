@@ -191,7 +191,14 @@ test("club Results groups the summary and metrics in one card and gives reports 
   }
   assert.equal(important("#venue-overview", "gap"), "var(--dancr-card-gap)");
   assert.equal(important("#venue-overview .venue-results-snapshot", "padding"), "var(--dash-pad)");
+  assert.equal(important("#venue-overview .venue-value-analytics", "gap"), "var(--dancr-card-gap)");
   assert.equal(important("#venue-overview .venue-auto-categories", "gap"), "var(--dancr-card-gap)");
+  const extraMargins = [];
+  css("dashboard/venue-dashboard.css").walkRules(".venue-value-methodology", rule => {
+    rule.walkDecls(/^margin/, decl => { if (decl.value !== "0") extraMargins.push(decl.toString()); });
+  });
+  assert.deepEqual(extraMargins, [], "How counting works uses the report grid gap alone");
+  assert.equal(important("#venue-overview details[open] > summary > .venue-report-chevron", "transform"), "rotate(180deg)");
   assert.match(read("dashboard/VenueValueAnalytics.tsx"), /className="venue-results-snapshot">\s*<div className="venue-results-intro">[\s\S]*?className="venue-priority-metrics"[^\n]*\s*<\/div>\s*<div className="venue-auto-categories"/);
 });
 

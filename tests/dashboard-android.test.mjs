@@ -483,7 +483,7 @@ test("Android dark keeps the page visible between Club reports and brightens the
   const arrows = [];
   sheet.walkRules(rule => {
     if (important(rule, "background-image") === "var(--android-card)") cards.push(rule.selector);
-    if (rule.selector.includes("#venue-overview") && rule.selector.includes("summary::after")) arrows.push(rule);
+    if (rule.selector.includes("html[data-android-dimmed] #venue-overview .venue-report-chevron")) arrows.push(rule);
   });
   const sections = cards.filter(selector => selector.includes(".venue-dashboard-section:"));
   assert.ok(sections.length);
@@ -492,9 +492,8 @@ test("Android dark keeps the page visible between Club reports and brightens the
   }
   for (const name of [".venue-auto-category", ".venue-supporting-disclosure", ".venue-value-methodology"]) {
     assert.ok(cards.some(selector => selector.includes(name)), name);
-    assert.ok(arrows.some(rule => rule.selector.includes(name) &&
-      important(rule, "filter") === "contrast(0) brightness(1.5)"), name);
   }
+  assert.ok(arrows.some(rule => important(rule, "filter") === "contrast(0) brightness(2)"));
 });
 
 test("Club table alerts and Results let the corrected parent card show through", () => {

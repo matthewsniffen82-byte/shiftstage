@@ -92,6 +92,14 @@ test("results show four priority metrics and seven compact automatic categories,
   assert.deepEqual(tree.filter(node => node.props.className === "venue-supporting-disclosure").map(node => nodes(node).find(child => child.type === "summary").props.id),
     ["venue-interactions-heading", "venue-video-activity-heading"]);
   assert.equal(tree.find(node => node.props?.className === "venue-value-methodology").props.open, undefined);
+  const disclosures = tree.filter(node => ["venue-auto-category", "venue-supporting-disclosure", "venue-value-methodology"].includes(node.props.className));
+  for (const disclosure of disclosures) {
+    const summary = nodes(disclosure).find(node => node.type === "summary");
+    const arrows = nodes(summary).filter(node => node.type === "svg" && node.props.className === "venue-report-chevron");
+    assert.equal(arrows.length, 1, disclosure.props.className);
+    assert.equal(arrows[0].props["aria-hidden"], "true");
+    assert.equal(arrows[0].props.stroke, "#fff");
+  }
   tree.find(node => node.type === "select").props.onChange({ target: { value: "dancer_profile" } });
   tree = render(props);
   const mobile = tree.find(node => node.props?.className === "venue-action-mobile");

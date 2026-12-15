@@ -139,7 +139,7 @@ body .dashboard-shell.dashboard-shell-venue .venue-dashboard-overview-grid .metr
 .venue-value-table th small{display:block;font-weight:400;color:#b8b6c7;margin-top:6px}
 .venue-value-subscription{border:1px solid var(--dancr-color-border);border-radius:12px;padding:16px;margin-top:12px}
 .venue-value-breakdown .venue-value-empty{margin:4px 0 12px}
-.venue-value-methodology{margin-top:12px;border:1px solid var(--dancr-color-border);border-radius:12px;background:rgba(20, 20, 27, 0.0314)}
+.venue-value-methodology{border:1px solid var(--dancr-color-border);border-radius:12px;background:rgba(20, 20, 27, 0.0314)}
 .venue-value-methodology > summary{min-height:44px;padding:12px 14px;color:#dac9ee;font-size:13px;font-weight:600;cursor:pointer}
 .venue-value-methodology > summary:focus-visible{outline:2px solid var(--dancr-color-brand-primary);outline-offset:-3px;border-radius:12px}
 .venue-value-methodology > ul{display:grid;gap:12px;margin:0;padding:0 18px 16px 32px;color:#b8b6c7;font-size:13px;line-height:1.6}

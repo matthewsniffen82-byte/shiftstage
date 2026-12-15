@@ -9,6 +9,11 @@ import "./venue-performance.css";
 const labels: Record<string, string> = { card_impression: "Card impressions", club_page: "Club Page opens", directions: "Directions", free_entry: "Free Entry / Club Deal", transport: "Club transport", follow: "Club follow clicks", unfollow: "Club unfollow clicks", share: "Share button", share_completed: "Completed share / copy", dancer_profile: "Dancer profiles opened", tv_open: "TV opens", phone: "Phone", website: "Website" };
 const sources: Record<string, string> = { venue_scroll_card: "Club scroll card", venue_detail: "Club detail page", dancer_profile: "Dancer profile", tv: "MyDancr TV" };
 const number = (value: number) => value.toLocaleString(undefined, { maximumFractionDigits: 1 });
+const reportChevron = (
+  <svg className="venue-report-chevron" aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#fff" strokeWidth="2">
+    <path d="m3 5.5 5 5 5-5" />
+  </svg>
+);
 
 type TileKey = VenueAutomaticMetric | "conversion" | "checkout" | "tableRate";
 type Tile = [TileKey, string];
@@ -74,7 +79,7 @@ export default function VenueValueAnalytics({ report, period = "30d", periodStar
       <div className="venue-priority-metrics" aria-label="Club results at a glance">{priority.map(metric)}</div>
     </div>
     <div className="venue-auto-categories">{categories.map(category => <details className="venue-auto-category" key={category.id} id={"venue-results-" + category.id}>
-      <summary><span>{category.title}</span><small>{category.hint}</small></summary>
+      <summary><span>{category.title}</span><small>{category.hint}</small>{reportChevron}</summary>
       <div className="venue-auto-category-body">
         {category.tiles.length > 0 && <div className="venue-auto-metrics">{category.tiles.map(metric)}</div>}
         {category.id === "roster" && <>
@@ -87,12 +92,12 @@ export default function VenueValueAnalytics({ report, period = "30d", periodStar
         {category.id === "tables" && <><div className="venue-demand-grid">{buckets("Busiest tables", current?.tables)}<VenueMostRequestedDancers dancers={performance?.dancers} channel="internal" />{buckets("Busiest request hours", current?.tableHours)}</div><p className="venue-value-note">Requests are counted automatically. Times are local to the club.</p></>}
         {category.id === "interest" && <>
           <div className="venue-auto-metrics">{card("Total club followers", totalFollowers)}</div><p className="venue-value-note">Dancer actions must identify this club. Browsers are not people; clicks and I’m Going do not verify arrival.</p>
-          <details className="venue-supporting-disclosure"><summary id="venue-interactions-heading">Customer actions <span>Views, clicks &amp; shares</span></summary>
+          <details className="venue-supporting-disclosure"><summary id="venue-interactions-heading">Customer actions <span>Views, clicks &amp; shares</span>{reportChevron}</summary>
             <label className="venue-action-location">Location <select value={source} onChange={event => setSource(event.target.value)}><option value="all">All locations</option>{Object.entries(sources).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
             {rows.length ? <><ul className="venue-action-mobile" aria-label="Customer actions">{rows.map(row => <li key={`${row.event_type}:${row.source}`}><strong>{labels[row.event_type] || row.event_type}</strong><span>{sources[row.source] || row.source}</span><small>{number(row.total)} actions · {number(row.visitors)} unique browsers</small></li>)}</ul><div className="venue-value-table venue-actions-desktop"><table aria-labelledby="venue-interactions-heading"><thead><tr><th>Action</th><th>Location</th><th>Actions</th><th>Unique browsers</th></tr></thead><tbody>{rows.map(row => <tr key={`${row.event_type}:${row.source}`}><th>{labels[row.event_type] || row.event_type}</th><td>{sources[row.source] || row.source}</td><td>{number(row.total)}</td><td>{number(row.visitors)}</td></tr>)}</tbody></table></div></>
               : <p className="venue-value-empty">{source === "all" ? "No activity this period." : "No activity here this period."}</p>}
           </details>
-          <details className="venue-supporting-disclosure"><summary id="venue-video-activity-heading">MyDancr TV <span>Video activity &amp; attributed results</span></summary>
+          <details className="venue-supporting-disclosure"><summary id="venue-video-activity-heading">MyDancr TV <span>Video activity &amp; attributed results</span>{reportChevron}</summary>
             {report.videos.length ? <>
               <div className="venue-value-table venue-video-table"><table><caption>Video performance</caption><thead><tr><th>Video / dancer</th><th>Impressions</th><th>Engaged views</th><th>Completions</th><th>Completion rate</th><th>Shares</th><th>Club clicks</th><th>Dancer clicks</th><th>Going actions</th></tr></thead><tbody>{report.videos.map(row => <tr key={row.id}><th>{row.caption}<small>{row.dancer}</small></th>{["impression", "engaged_view", "completed"].map(key => <td key={key} data-label={{ impression: "Impressions", engaged_view: "Engaged views", completed: "Completions" }[key]}>{number(row.metrics[key] || 0)}</td>)}<td data-label="Completion rate">{row.metrics.impression ? `${Math.round((row.metrics.completed || 0) / row.metrics.impression * 100)}%` : "—"}</td>{["share", "venue_click", "profile_click", "going"].map(key => <td key={key} data-label={{ share: "Shares", venue_click: "Club clicks", profile_click: "Dancer clicks", going: "Going actions" }[key]}>{number(row.metrics[key] || 0)}</td>)}</tr>)}</tbody></table></div>
               <div className="venue-value-table venue-video-table"><table><caption>Actions from videos</caption><thead><tr><th>Video</th><th>Directions</th><th>Offer clicks</th><th>Transport clicks</th><th>Passes claimed</th><th>Verified admissions</th></tr></thead><tbody>{report.videos.map(row => <tr key={row.id}><th>{row.caption}</th>{["directions", "free_entry", "transport", "claims", "admissions"].map(key => <td key={key} data-label={{ directions: "Directions", free_entry: "Offer clicks", transport: "Transport clicks", claims: "Passes claimed", admissions: "Verified admissions" }[key]}>{number(row.metrics[key] || 0)}</td>)}</tr>)}</tbody></table></div>
@@ -104,7 +109,7 @@ export default function VenueValueAnalytics({ report, period = "30d", periodStar
         {category.id === "dancers" && (performance ? <VenueDancerPerformance dancers={performance.dancers} /> : <p role="status">Dancer performance is unavailable. Refresh to try again.</p>)}
       </div>
     </details>)}</div>
-    <details className="venue-value-methodology"><summary>How counting works</summary><dl>
+    <details className="venue-value-methodology"><summary>How counting works{reportChevron}</summary><dl>
       <dt>Automatic tracking</dt><dd>Recorded dancer taps, customer actions and routine admission scans. Revenue, completed VIP services and table arrival/no-show confirmations are excluded.</dd>
       <dt>Checkout accuracy</dt><dd>Every eligible ended visit needs the dancer’s own timely checkout for that day to be complete. Active visits wait; expiry and staff checkout earn no accuracy credit. Unknown historical checkout actors stay ungraded.</dd>
       <dt>Pass conversion</dt><dd>Nonvoided passes claimed in the period and redeemed before its end, divided by that same set of claims. No claims means no rate. Verified entries count passes, not unique people.</dd>
