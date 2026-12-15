@@ -131,10 +131,13 @@
   }
   /* The report title sits on the page. Each report owns its inset, so
      opening a report costs only one set of margins around the metrics. */
-  #venue-workspace-business.venue-results-panel {
+  #venue-workspace-business.venue-results-panel,
+  .venue-results-panel > #venue-overview {
     padding: 0 !important;
     border: 0 !important;
+    border-radius: 0 !important;
     background: transparent !important;
+    box-shadow: none !important;
   }
   #venue-overview .venue-value-analytics,
   #venue-overview .venue-auto-categories,
@@ -187,7 +190,7 @@
   }
   #venue-overview .venue-auto-category[open] > summary::after { transform: rotate(225deg); }
   #venue-overview .venue-auto-category-body { padding: 0 var(--dash-pad) var(--dash-pad) !important; }
-  #venue-overview { gap: 12px !important; }
+  #venue-overview { gap: var(--dancr-card-gap) !important; }
   #venue-team .venue-team-role-card.is-selected p {
     color: var(--dash-main) !important;
     -webkit-text-fill-color: currentColor !important;

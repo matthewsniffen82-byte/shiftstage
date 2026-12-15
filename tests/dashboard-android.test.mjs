@@ -478,6 +478,25 @@ test("dimmed Club dashboard keeps the correct section surfaces, icons and select
   }
 });
 
+test("Android dark keeps the page visible between Club reports and brightens the disclosure arrows", () => {
+  const cards = [];
+  const arrows = [];
+  sheet.walkRules(rule => {
+    if (important(rule, "background-image") === "var(--android-card)") cards.push(rule.selector);
+    if (rule.selector.includes("#venue-overview") && rule.selector.includes("summary::after")) arrows.push(rule);
+  });
+  const sections = cards.filter(selector => selector.includes(".venue-dashboard-section:"));
+  assert.ok(sections.length);
+  for (const selector of sections) {
+    assert.match(selector, /\.venue-dashboard-section:not\(\.venue-roster-panel,\s*\.venue-results-panel\)/);
+  }
+  for (const name of [".venue-auto-category", ".venue-supporting-disclosure", ".venue-value-methodology"]) {
+    assert.ok(cards.some(selector => selector.includes(name)), name);
+    assert.ok(arrows.some(rule => rule.selector.includes(name) &&
+      important(rule, "filter") === "contrast(0) brightness(1.5)"), name);
+  }
+});
+
 test("Club table alerts and Results let the corrected parent card show through", () => {
   const rules = [];
   sheet.walkRules(rule => rules.push(rule));

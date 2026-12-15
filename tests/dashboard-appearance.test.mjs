@@ -184,7 +184,12 @@ test("club Results groups the summary and metrics in one card and gives reports 
     });
     return result;
   };
-  assert.equal(important("#venue-workspace-business.venue-results-panel", "padding"), "0");
+  for (const wrapper of ["#venue-workspace-business.venue-results-panel", ".venue-results-panel > #venue-overview"]) {
+    assert.equal(important(wrapper, "padding"), "0");
+    assert.equal(important(wrapper, "background"), "transparent");
+    assert.equal(important(wrapper, "box-shadow"), "none");
+  }
+  assert.equal(important("#venue-overview", "gap"), "var(--dancr-card-gap)");
   assert.equal(important("#venue-overview .venue-results-snapshot", "padding"), "var(--dash-pad)");
   assert.equal(important("#venue-overview .venue-auto-categories", "gap"), "var(--dancr-card-gap)");
   assert.match(read("dashboard/VenueValueAnalytics.tsx"), /className="venue-results-snapshot">\s*<div className="venue-results-intro">[\s\S]*?className="venue-priority-metrics"[^\n]*\s*<\/div>\s*<div className="venue-auto-categories"/);

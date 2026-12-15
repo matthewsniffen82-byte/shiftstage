@@ -114,7 +114,7 @@
         .customer-saved-filters, .dancer-daily-card, .dancer-overview-attention:not([data-needs-attention]),
         .dancer-workspace-card:not(.dancer-workspace-media), .dancer-media-library-card,
         .dancer-media-identity-controls, .venue-publication-panel, .venue-workspace-summary,
-        .venue-dashboard-section:not(.venue-roster-panel), .venue-auto-category, .venue-guest-list,
+        .venue-dashboard-section:not(.venue-roster-panel, .venue-results-panel), .venue-auto-category, .venue-guest-list,
         .venue-approvals > .media-batch-review, .venue-value-methodology, .venue-supporting-disclosure,
         .venue-guest-tab-panel, .venue-guest-scroll, .venue-vip-tabs, .venue-guest-count, .venue-vip-count,
         .venue-guests-tabs, .venue-roster-tabs, .venue-nfc-roster, .venue-analytics-period, .admin-panel, .admin-workspace-card,
@@ -136,8 +136,8 @@
         .vip-dashboard-nav, .admin-workspace-nav) > button:not([aria-current="page"], [aria-selected="true"]) {
       background-image: var(--android-raised) !important;
     }
-    /* Keep the outer card visible through the report, alerts and Club disclosures.
-       A second, uncorrected fill here creates a dark inset between rows. */
+    /* Only the individual reports own a fill. Keep the page visible in the
+       gaps and let the summary, alerts and disclosures use their parent surface. */
     html[data-android-dimmed] .dashboard-shell-venue .venue-results-panel > #venue-overview,
     html[data-android-dimmed] .dashboard-shell-venue .venue-results-summary,
     html[data-android-dimmed] .dashboard-shell-venue #table-requests .ir-push-settings,
@@ -166,6 +166,9 @@
     html[data-android-dimmed] .dashboard-shell-venue #venue-publication > details > summary::after,
     html[data-android-dimmed] .dashboard-shell-venue .venue-roster-stickers > summary::after {
       filter: contrast(0) brightness(1.5);
+    }
+    html[data-android-dimmed] #venue-overview :is(.venue-auto-category, .venue-supporting-disclosure, .venue-value-methodology) > summary::after {
+      filter: contrast(0) brightness(1.5) !important;
     }
     html[data-android-dimmed] #venue-workspace-venue > .dashboard-section > summary .venue-dashboard-section-toggle svg {
       filter: brightness(1.42) !important;
