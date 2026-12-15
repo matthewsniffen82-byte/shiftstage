@@ -19,6 +19,26 @@ vm.runInContext([
   functionSource("profileTvViewerScrollTarget"),
 ].join("\n"), context);
 
+test("live TV uses the profile's avatar and pin alignment without adding a second status dot", () => {
+  const styles = postcss.parse(css);
+  const liveRow = styles.nodes.find(rule => rule.selector?.endsWith(".home-tv-feed-context:has(> .home-tv-feed-live-profile)"));
+  const property = (rule, name) => rule.nodes.find(node => node.prop === name)?.value;
+  const nested = (rule, selector) => rule.nodes.find(node => node.selector === selector);
+  const pair = liveRow.nodes.find(node => node.selector?.includes(".home-tv-feed-club-row .home-tv-feed-venue"));
+  assert.match(pair.selector, /\.home-tv-feed-live-profile,/);
+  assert.equal(property(liveRow, "--avatar-size"), "36px");
+  assert.equal(property(pair, "grid-template-columns"), "var(--avatar-size) minmax(0, 1fr)");
+  assert.equal(property(pair, "gap"), "var(--dancr-profile-icon-gap)");
+  assert.equal(property(nested(liveRow, "& .home-tv-feed-venue > svg"), "justify-self"), "center");
+  const status = nested(liveRow, "& > .home-tv-feed-live-profile");
+  const pill = nested(status, "& > .home-tv-feed-schedule.is-now");
+  assert.equal(property(pill, "border"), "2px solid var(--dancr-color-avatar-ring-live)");
+  assert.equal(property(nested(pill, "&::before"), "content"), "none");
+  const deal = styles.nodes.find(rule => rule.selector?.endsWith(".home-tv-feed-club-row .home-tv-feed-deal-action"));
+  assert.equal(property(deal, "grid-area"), "1 / 2 / 3 / 3");
+  assert.equal(property(deal, "align-self"), "center");
+});
+
 test("both profile entry points share TV video sizing and screen-filling photo card styles", () => {
   assert.match(live, /href="\/profile-media-card-feed\.css\?v=\d+"/);
   assert.match(layout, /import "\.\.\/\.\.\/public\/profile-media-card-feed\.css"/);

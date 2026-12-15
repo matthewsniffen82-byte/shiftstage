@@ -28,10 +28,18 @@ test('TV serializers reuse responsive avatar candidates without extra lookups or
     });
     return query;
   } };
-  const context = vm.createContext({ responsivePublicImage, dancerVideoDeliveryUrl: id => `/video/${id}` });
+  const context = vm.createContext({
+    responsivePublicImage, dancerVideoDeliveryUrl: id => `/video/${id}`,
+    getVerifiedDancerUserIds: async (admin, ids) => {
+      assert.equal(admin, client);
+      assert.deepEqual([...ids], ['private-1', 'private-2', null, null]);
+      return new Set(['private-1']);
+    },
+  });
   vm.runInContext(code, context);
   const videos = await context.signPublicVideos(client, ['avatar', 'primary', 'legacy', 'missing'].map(id => ({
     id, dancer: { id }, storagePath: 'private/video.mp4',
+    dancerUserId: id === 'avatar' ? 'private-1' : id === 'primary' ? 'private-2' : null,
     dancerAvatarPath: id === 'avatar' ? paths[0] : id === 'legacy' ? paths[2] : null,
   })));
   assert.deepEqual(queries, ['dancer_photos'], 'reuse the avatar from the original eligible-profile join');
@@ -47,14 +55,17 @@ test('TV serializers reuse responsive avatar candidates without extra lookups or
   assert.equal(videos[3].dancer.avatarPhotoSrcSet, null);
   assert.ok(videos.every(video => !('storagePath' in video)));
   assert.ok(videos.every(video => !('dancerAvatarPath' in video)));
+  assert.deepEqual(Array.from(videos, video => video.dancer.identityVerified), [true, false, false, false]);
+  assert.doesNotMatch(JSON.stringify(videos), /dancerUserId|user_id|private-[12]/);
 });
 
-function renderTvAvatar(dancer) {
+function renderTvCard(dancer, live = false) {
   const factory = shell.slice(shell.indexOf('    function createHomeTvFeedCopy('), shell.indexOf('    function createHomeTvFeedActionButton('));
   const elements = [];
   const createElement = tagName => {
     const element = { tagName, style: {}, dataset: {}, children: [], writes: [], handlers: {}, removed: false,
       setAttribute() {}, addEventListener(name, handler) { this.handlers[name] = handler; },
+      insertAdjacentHTML(position, html) { this.badge = html; },
       removeAttribute(name) { this[name] = ''; }, remove() { this.removed = true; },
       append(...children) { this.children.push(...children); },
       appendChild(child) { this.children.push(child); },
@@ -65,11 +76,55 @@ function renderTvAvatar(dancer) {
     elements.push(element);
     return element;
   };
-  const context = vm.createContext({ document: { createElement }, avatarPhotoPosition: (x = 50, y = 50) => `${x}% ${y}%`, citySelect: { value: 'Las Vegas' } });
+  const document = { createElement, addEventListener() {} };
+  const context = vm.createContext({ window: { document }, document, avatarPhotoPosition: (x = 50, y = 50) => `${x}% ${y}%`, citySelect: { value: 'Las Vegas' } });
+  vm.runInContext(readFileSync('public/dancer-identity-badge.js', 'utf8'), context);
   vm.runInContext(factory, context);
-  context.createHomeTvFeedCopy({ id: 'video', dancer: { slug: 'dancer', stageName: 'Dancer', ...dancer } }, null);
-  return elements.find(element => element.tagName === 'img');
+  const item = { id: 'video', dancer: { slug: 'dancer', stageName: 'Dancer', ...dancer }, shift: { isActive: live } };
+  const copy = context.createHomeTvFeedCopy(item, live ? { className: 'is-now' } : null);
+  const find = name => elements.find(element => element.className === 'home-tv-feed-' + name);
+  return { copy, find, image: elements.find(element => element.tagName === 'img') };
 }
+
+function renderTvAvatar(dancer) {
+  return renderTvCard(dancer).image;
+}
+
+test('live TV cards put one avatar next to Working now and keep both profile links', () => {
+  const { copy, find, image } = renderTvCard({ avatarPhotoUrl: '/avatar' }, true);
+  const [identity, context] = copy.children;
+  assert.deepEqual(identity.children, [find('dancer-copy')]);
+  assert.deepEqual(find('dancer-copy').children, [find('dancer-name-row'), find('meta')]);
+  const status = context.children[0];
+  assert.equal(status, find('live-profile'));
+  assert.equal(status.children[0], find('dancer-photo'));
+  assert.equal(status.children[1].textContent, 'Working now');
+  assert.equal(image.sizes, '36px');
+  assert.equal(find('dancer-name').href, '/?city=Las%20Vegas&profile=dancer');
+  assert.equal(status.href, find('dancer-name').href);
+  assert.equal(status.handlers.click, find('dancer-name').handlers.click);
+  assert.equal(find('meta').textContent, 'Las Vegas');
+});
+
+test('TV only renders the real verification button next to the name for verified dancers', () => {
+  for (const flag of [true, false, undefined, 'true', 1]) {
+    const { find } = renderTvCard({ identityVerified: flag });
+    const row = find('dancer-name-row');
+    assert.equal(row.children[0].tagName, 'a');
+    assert.equal(row.tagName, 'span');
+    assert.equal((row.badge || '').includes('data-identity-verified-badge'), flag === true);
+    assert.equal(find('live-profile'), undefined);
+    assert.equal(find('dancer').children[0], find('dancer-photo'));
+  }
+});
+
+test('cards without a linked dancer keep their existing artwork and status arrangement', () => {
+  const { find } = renderTvCard({ slug: '', stageName: 'MyDancr TV', identityVerified: true }, true);
+  assert.equal(find('dancer-name-row').badge, undefined);
+  assert.equal(find('live-profile'), undefined);
+  assert.equal(find('dancer').children[0], find('dancer-photo'));
+  assert.equal(find('context').children[0].textContent, 'Working now');
+});
 
 test('the live TV card declares responsive candidates before assigning its fallback URL', () => {
   const image = renderTvAvatar({ avatarPhotoUrl: '/fallback', avatarPhotoSrcSet: '/small 96w, /medium 160w, /large 480w' });

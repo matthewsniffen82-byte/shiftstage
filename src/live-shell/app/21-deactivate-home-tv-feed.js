@@ -332,21 +332,27 @@
         ));
         if (!profile) return;
         event.preventDefault();
-        openProfileModal(profileReferenceValue(profile), { sourceCard: event.currentTarget });
+        openProfileModal(profileReferenceValue(profile), { sourceCard: copy });
       };
 
-      const dancer = document.createElement("a");
+      const profileLink = (className, label) => {
+        const link = document.createElement("a");
+        link.className = className;
+        link.href = profileHref;
+        link.dataset.profileReference = dancerSlug;
+        link.dataset.profileCity = dancerCity;
+        link.setAttribute("aria-label", label);
+        link.addEventListener("click", openDancerProfile);
+        return link;
+      };
+      const dancer = document.createElement("div");
       dancer.className = "home-tv-feed-dancer";
-      dancer.href = profileHref;
-      dancer.dataset.profileReference = dancerSlug;
-      dancer.dataset.profileCity = dancerCity;
-      dancer.setAttribute("aria-label", `Open ${dancerName}'s live profile`);
-      dancer.addEventListener("click", openDancerProfile);
       const dancerPhoto = document.createElement("span");
       dancerPhoto.className = "home-tv-feed-dancer-photo";
       dancerPhoto.setAttribute("data-dancer-avatar", "");
       dancerPhoto.setAttribute("aria-hidden", "true");
       const dancerIsWorkingNow = Boolean(item?.shift?.isActive);
+      const liveProfile = dancerSlug && dancerIsWorkingNow && scheduleContext?.className === "is-now";
       if (dancerIsWorkingNow) dancerPhoto.setAttribute("data-working-now", "true");
       const dancerPhotoBorder = document.createElement("span");
       dancerPhotoBorder.setAttribute("data-dancer-avatar-border", "");
@@ -372,10 +378,11 @@
           }
           dancerPhotoImage.src = fallbackUrl;
         });
-        dancerPhotoImage.sizes = "48px";
+        const avatarSize = liveProfile ? 36 : 48;
+        dancerPhotoImage.sizes = `${avatarSize}px`;
         dancerPhotoImage.srcset = String(item?.dancer?.avatarPhotoSrcSet || "");
-        dancerPhotoImage.width = 48;
-        dancerPhotoImage.height = 48;
+        dancerPhotoImage.width = avatarSize;
+        dancerPhotoImage.height = avatarSize;
         dancerPhotoImage.src = dancerPhotoUrl;
         dancerPhotoImage.alt = "";
         dancerPhotoImage.loading = "lazy";
@@ -387,8 +394,7 @@
       dancerPhoto.appendChild(dancerPhotoBorder);
       const nameRow = document.createElement("span");
       nameRow.className = "home-tv-feed-dancer-name-row";
-      const dancerLabel = document.createElement("span");
-      dancerLabel.className = "home-tv-feed-dancer-name";
+      const dancerLabel = profileLink("home-tv-feed-dancer-name", `Open ${dancerName}'s live profile`);
       dancerLabel.textContent = dancerName;
       const dancerCopy = document.createElement("span");
       dancerCopy.className = "home-tv-feed-dancer-copy";
@@ -396,8 +402,14 @@
       meta.className = "home-tv-feed-meta";
       meta.textContent = dancerCity;
       nameRow.append(dancerLabel);
+      // Keep the verification dialog trigger outside the profile link.
+      if (dancerSlug && item.dancer.identityVerified === true) {
+        const badge = window.MydancrIdentityBadge?.markup(true, true);
+        if (badge) nameRow.insertAdjacentHTML("beforeend", badge);
+      }
       dancerCopy.append(nameRow, meta);
-      dancer.append(dancerPhoto, dancerCopy);
+      if (liveProfile) dancer.append(dancerCopy);
+      else dancer.append(dancerPhoto, dancerCopy);
       copy.appendChild(dancer);
 
       if (scheduleContext || venueName) {
@@ -407,7 +419,13 @@
           const schedule = document.createElement("span");
           schedule.className = `home-tv-feed-schedule ${scheduleContext.className}`;
           schedule.textContent = scheduleContext.className === "is-now" ? "Working now" : scheduleContext.label;
-          context.appendChild(schedule);
+          if (liveProfile) {
+            const status = profileLink("home-tv-feed-live-profile", `${dancerName} is working now. Open profile`);
+            status.append(dancerPhoto, schedule);
+            context.appendChild(status);
+          } else {
+            context.appendChild(schedule);
+          }
         }
         if (venueName) {
           const venue = document.createElement(venueSlug ? "a" : "span");

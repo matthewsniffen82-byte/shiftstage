@@ -337,8 +337,20 @@ html body.dancr-button-system #results.home-tv-feed .home-tv-feed-copy {
   row-gap: var(--dancr-profile-copy-gap) !important;
 }
 html body.dancr-button-system #results.home-tv-feed .home-tv-feed-dancer {
+  position: relative;
   width: min(calc(100% - 60px), 520px);
   gap: var(--dancr-profile-identity-gap);
+  & > .home-tv-feed-dancer-copy:only-child { grid-column: 1 / -1; }
+  & .home-tv-feed-dancer-name-row { align-items: center; gap: 3px; }
+  & .home-tv-feed-dancer-name { text-decoration: none; }
+  /* Keep the city and inactive avatar tappable without nesting the badge in a link. */
+  & .home-tv-feed-dancer-name::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+  }
+  & .dancer-identity-badge { position: relative; z-index: 2; }
 }
 
 .profile-media-card-feed :is(.profile-photo-viewer-copy, .profile-tv-viewer-copy, .profile-media-viewer-copy) strong {
@@ -805,6 +817,44 @@ html body.dancr-button-system #results.home-tv-feed .home-tv-feed-club-row .home
 }
 .profile-media-card-feed .profile-media-venue :is(svg, .action-icon),
 html body.dancr-button-system #results.home-tv-feed .home-tv-feed-venue svg { width: var(--dancr-profile-icon-size) !important; height: var(--dancr-profile-icon-size) !important; flex: 0 0 var(--dancr-profile-icon-size); }
+/* Dancer-led TV cards share the portrait's avatar and venue columns. */
+html body.dancr-button-system #results.home-tv-feed .home-tv-feed-context:has(> .home-tv-feed-live-profile) {
+  --avatar-size: 36px;
+  & > .home-tv-feed-live-profile,
+  & .home-tv-feed-club-row .home-tv-feed-venue {
+    display: grid;
+    grid-template-columns: var(--avatar-size) minmax(0, 1fr);
+    align-items: center;
+    gap: var(--dancr-profile-icon-gap);
+  }
+  & .home-tv-feed-venue > svg { justify-self: center; }
+  & > .home-tv-feed-live-profile {
+    grid-area: 1 / 1 / 2 / 2;
+    min-width: 0;
+    width: fit-content;
+    max-width: 100%;
+    text-decoration: none;
+    & > .home-tv-feed-dancer-photo {
+      width: var(--avatar-size);
+      height: var(--avatar-size);
+    }
+    & > .home-tv-feed-dancer-photo,
+    & > .home-tv-feed-schedule.is-now {
+      box-shadow: 0 0 0 1px rgb(0 0 0 / 45%) !important;
+    }
+    & > .home-tv-feed-schedule.is-now {
+      grid-area: auto;
+      min-height: 28px !important;
+      padding: 0 10px !important;
+      border: 2px solid var(--dancr-color-avatar-ring-live) !important;
+      &::before { content: none !important; }
+    }
+  }
+}
+html body.dancr-button-system #results.home-tv-feed :is(.home-tv-feed-dancer-name, .home-tv-feed-live-profile):focus-visible {
+  outline: 2px solid var(--venue-brand-light, #c4b5fd) !important;
+  outline-offset: 3px;
+}
 html body.dancr-button-system .profile-media-card-feed .profile-media-venue :is(svg, .action-icon) {
   color: var(--dancr-color-text-secondary) !important;
   filter: none !important;

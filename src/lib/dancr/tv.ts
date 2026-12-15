@@ -12,6 +12,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createDancerDealAttributionToken } from "./deal-attribution";
 import { getActiveClubDealListsForVenues } from "./deals";
 import { isPublicDancerProfileEligible } from "./profile-approval";
+import { getVerifiedDancerUserIds } from "./public";
 import { responsivePublicImage } from "./responsive-image";
 import { MAX_DANCER_PROFILE_VIDEOS } from "./media-limits";
 import type { PublicClubDeal } from "./types";
@@ -74,7 +75,7 @@ const VIDEO_WORKER_FIELDS = "moderation_attempt_count, moderation_started_at, mo
 const VIDEO_WORKER_STALE_AFTER_MS = 5 * 60 * 1000;
 const VIDEO_WORKER_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const PUBLIC_TV_SELECT =
-  `id, storage_path, duration_seconds, width, height, published_at, expires_at, like_count, distribution_scope, is_pinned, moderation_details, dancer_profiles!inner(id, slug, stage_name, city, avatar_storage_path, status, verification_status${IDENTITY_PROFILE_FIELDS}, photo_review_status, approved_at, disabled_at, is_public)`;
+  `id, storage_path, duration_seconds, width, height, published_at, expires_at, like_count, distribution_scope, is_pinned, moderation_details, dancer_profiles!inner(id, slug, stage_name, city, avatar_storage_path, user_id, status, verification_status${IDENTITY_PROFILE_FIELDS}, photo_review_status, approved_at, disabled_at, is_public)`;
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -111,6 +112,7 @@ export type MyDancrTvVideo = {
     id: string;
     slug: string;
     stageName: string;
+    identityVerified?: boolean;
     city: string;
     primaryPhotoUrl: string | null;
     primaryPhotoFocalX: number;
@@ -450,6 +452,7 @@ function tvCitiesMatch(left: string, right: string) {
 }
 
 type NormalizedFeedRow = Omit<MyDancrTvVideo, "videoUrl"> & {
+  dancerUserId: string | null;
   storagePath: string;
   posterStoragePath: string | null;
   dancerPhotoPath: string | null;
@@ -476,6 +479,7 @@ function normalizeFeedRow(row: any, _now: number): NormalizedFeedRow | null {
     distributionScope: row.distribution_scope === "feed_only" ? "feed_only" : "profile_and_feed",
     dancerPhotoPath: null,
     dancerAvatarPath: dancer.avatar_storage_path || null,
+    dancerUserId: dancer.user_id || null,
     dancer: {
       id: dancer.id,
       slug: dancer.slug,
@@ -626,12 +630,15 @@ async function signPublicVideos(
   const dancerIds = [...new Set(rows.map((row) => row.dancer.id))];
   // The feed already joined each eligible profile. Reuse its avatar instead
   // of issuing a second profile query after feed selection.
-  const { data: photos, error: photoError } = await admin
+  const [{ data: photos, error: photoError }, verifiedUsers] = await Promise.all([
+    admin
       .from("dancer_photos")
       .select("dancer_id, storage_path")
       .in("dancer_id", dancerIds)
       .eq("is_primary", true)
-      .eq("review_status", "approved");
+      .eq("review_status", "approved"),
+    getVerifiedDancerUserIds(admin, rows.map(row => row.dancerUserId)),
+  ]);
   if (photoError) throw photoError;
 
   const clubPhotos = venueId ? await internalMainPhotos(admin, dancerIds, venueId) : null;
@@ -655,6 +662,7 @@ async function signPublicVideos(
       posterStoragePath: _posterStoragePath,
       dancerPhotoPath: _dancerPhotoPath,
       dancerAvatarPath: _dancerAvatarPath,
+      dancerUserId,
       ...publicVideo
     } = row;
     return {
@@ -665,6 +673,7 @@ async function signPublicVideos(
         : null,
       dancer: {
         ...publicVideo.dancer,
+        identityVerified: Boolean(dancerUserId && verifiedUsers.has(dancerUserId)),
         primaryPhotoUrl: primaryPhoto?.imageUrl || null,
         primaryPhotoFocalX: primaryPhoto?.imageFocalX ?? 50,
         primaryPhotoFocalY: primaryPhoto?.imageFocalY ?? 50,

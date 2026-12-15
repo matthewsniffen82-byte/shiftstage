@@ -428,8 +428,8 @@ type DancerCardOptions = { checkedInOnly?: boolean };
 
 // Called only after the existing visibility checks. Private verification records
 // stay server-side; the card serializer below exposes just the derived boolean.
-async function withIdentityVerification(client: DancrClient, rows: any[]) {
-  const userIds = [...new Set(rows.map(row => row.user_id).filter((id): id is string => typeof id === "string" && Boolean(id)))];
+export async function getVerifiedDancerUserIds(client: DancrClient, ids: (string | null | undefined)[]) {
+  const userIds = [...new Set(ids.filter((id): id is string => typeof id === "string" && Boolean(id)))];
   const verifiedUsers = new Set<string>();
   if (userIds.length) {
     try {
@@ -444,6 +444,11 @@ async function withIdentityVerification(client: DancrClient, rows: any[]) {
       console.warn("PUBLIC_IDENTITY_VERIFICATION_UNAVAILABLE");
     }
   }
+  return verifiedUsers;
+}
+
+async function withIdentityVerification(client: DancrClient, rows: any[]) {
+  const verifiedUsers = await getVerifiedDancerUserIds(client, rows.map(row => row.user_id));
   return rows.map(row => ({ ...row, identity_verified: verifiedUsers.has(row.user_id) }));
 }
 
