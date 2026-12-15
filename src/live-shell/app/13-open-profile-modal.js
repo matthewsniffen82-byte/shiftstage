@@ -4,7 +4,14 @@
     // card. Keep it under the selected avatar until the browser paints it.
     function profileAvatarPreview(card, profile) {
       if (!card?.querySelector || (card.dataset?.publicDancerId && card.dataset.publicDancerId !== profile.id)) return "";
+      // A card's full portrait is not a preview of a separately cropped face.
+      const avatar = profile.avatarPhotoUrl || profile.avatar_photo_url || profile.openingAvatar;
+      if (avatar && avatar !== profile.mainPhotoUrl) return "";
       const image = card.querySelector("img.home-dancer-grid-photo, img.venue-lineup-avatar-photo, .home-tv-feed-dancer-photo img");
+      if (avatar && image?.src && image.src !== avatar && image.currentSrc !== avatar) {
+        const candidates = String(profile.avatarPhotoSrcSet || profile.mainPhotoSrcSet || "").split(",");
+        if (!candidates.some(entry => entry.trim().split(/\s+/)[0] === image.currentSrc)) return "";
+      }
       const url = safeCssUrl(image?.currentSrc || image?.src);
       if (url) return `url('${url}')`;
       return card.querySelector(".portrait.has-custom-photo, .home-dancer-grid-photo.has-custom-photo")

@@ -15,6 +15,18 @@ const card={id:'dancer',venueId:'club-a',primaryPhotoUrl:'main.jpg',primaryPhoto
 const media=ids=>({photoIds:new Set(ids),videoIds:new Set(),avatarPaths:new Set()});
 const normalize=value=>JSON.parse(JSON.stringify(value));
 
+test('a club main and club pins carry the same source, likes and order into the gallery', () => {
+  const input = { ...card, galleryPhotoSortOrders: [10, 1, 5] };
+  const scoped = restrictClubCard(input, { ...media(card.galleryPhotoIds), mainPhotoId: 'safe',
+    pins: new Map([['main', false], ['declined', true]]) });
+  assert.deepEqual(normalize(scoped.galleryPhotoIds), ['safe', 'declined', 'main']);
+  assert.deepEqual(normalize(scoped.galleryPhotoUrls), ['safe.jpg', 'declined.jpg', 'main.jpg']);
+  assert.deepEqual(normalize(scoped.galleryPhotoPins), [false, true, false]);
+  assert.deepEqual(normalize(scoped.galleryPhotoSortOrders), [1, 5, 10]);
+  assert.deepEqual(normalize(scoped.galleryPhotoLikeCounts), [2, 3, 4]);
+  assert.equal(scoped.avatarPhotoUrl, 'safe.jpg');
+});
+
 test('approved main photos retain their linked avatar crop and its own responsive framing',()=>{
  const linked={...card,avatarSourcePhotoId:'main',avatarPhotoUrl:'face-crop.jpg',avatarPhotoSrcSet:'face-set',
    avatarPhotoFocalX:43,avatarPhotoFocalY:37,avatarPhotoWidth:320,avatarPhotoHeight:320};

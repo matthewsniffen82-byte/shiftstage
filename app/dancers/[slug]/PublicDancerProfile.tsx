@@ -118,7 +118,7 @@ export default function PublicDancerProfile({ profile, tvVideos, activeDeals = [
             decoding="async"
             fetchPriority="high"
             height={avatarPhotoHeight || undefined}
-            sizes="72px"
+            sizes="96px"
             src={avatarPhoto}
             srcSet={avatarPhotoSrcSet || undefined}
             style={{
@@ -294,7 +294,7 @@ export default function PublicDancerProfile({ profile, tvVideos, activeDeals = [
             focalX: photo.focalX,
             likeCount: photo.likeCount || 0,
             isPinned: "isPinned" in photo && photo.isPinned === true,
-            isPrimary: photo.isPrimary,
+            isPrimary: preview ? photo.isPrimary : photo.imageUrl === heroPhoto,
             sortOrder: photo.sortOrder,
           }))}
           videos={tvVideos.map((video) => ({

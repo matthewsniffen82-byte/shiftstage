@@ -266,6 +266,31 @@ test("a full pinned gallery cannot displace the shared main photo from public ca
   assert.ok(result.dancers[0].galleryPhotoIds[0].startsWith('pin-'));
 });
 
+test("the direct and internal 50-photo windows keep the same portrait and pins as Home", async () => {
+  const rows = Array.from({ length: 70 }, (_, i) => ({
+    id: "pin-" + i, is_primary: false, is_pinned: true, sort_order: i, review_status: "approved", dancer_id: "dancer",
+  }));
+  rows.push({ ...rows[0], id: "main", is_primary: true, is_pinned: false });
+  const client = createClient("https://synthetic.invalid", "sb_publishable_synthetic_query_only", {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+    global: { async fetch(input) {
+      const url = new URL(typeof input === "string" ? input : input.url);
+      assert.ok(url.pathname.endsWith("/dancer_photos"));
+      return Response.json(selectRows(rows, url.searchParams));
+    } },
+  });
+  const publicSource = readFileSync("src/lib/dancr/public.ts", "utf8");
+  const standalone = publicSource.match(/async function getApprovedDancerPhotos\([^]*?\n}/)[0];
+  const query = vm.runInNewContext(ts.transpile(standalone, { target: ts.ScriptTarget.ES2022 }) + "\ngetApprovedDancerPhotos",
+    { PUBLIC_PROFILE_MEDIA_LIMIT: 50 });
+  const internal = readFileSync("app/api/internal/[[...path]]/route.ts", "utf8").match(/admin\.from\("dancer_photos"\)\.select\("id,is_primary[^]*?\.limit\(50\)/)[0];
+  const staff = await vm.runInNewContext(internal, { admin: client, path: ["profile", "dancer"] });
+  const direct = await query(client, "dancer");
+  assert.equal(direct.length, 50);
+  assert.equal(direct[0].id, "main");
+  assert.deepEqual(staff.data, direct);
+});
+
 test("native PostgreSQL excludes infinite expiry/end before taking a directory window", async () => {
   // A timestamp projection establishes PostgreSQL ordering, not hosted RLS or
   // complete business-schema behavior. The query values come from the real SDK.

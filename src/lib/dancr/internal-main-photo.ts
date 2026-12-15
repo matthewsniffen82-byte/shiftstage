@@ -5,6 +5,18 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 type ApprovedPhoto = { id: string; storage_path: string };
 type MainPhoto = ApprovedPhoto & { previewPhotos?: ApprovedPhoto[]; mediaCounts?: { photoCount: number; videoCount: number } };
 
+type GalleryPhoto = { id: string; is_primary: boolean; is_pinned: boolean; sort_order: number };
+
+// The preloaded row and the authorized gallery must agree on the exact
+// portrait, including when the club uses a different approved main photo.
+export function internalGalleryPhotos<T extends GalleryPhoto>(photos: T[], mainId?: string, media?: ClubMedia) {
+  return photos.map(photo => ({
+    ...photo, is_primary: mainId ? photo.id === mainId : photo.is_primary,
+    is_pinned: media?.pins?.get(photo.id) ?? photo.is_pinned,
+  })).sort((a, b) => Number(b.is_primary) - Number(a.is_primary)
+    || Number(b.is_pinned) - Number(a.is_pinned) || a.sort_order - b.sort_order || a.id.localeCompare(b.id));
+}
+
 /** Only approved photos belonging to the currently authorized roster can be selected. */
 export async function internalMainPhotos(client: SupabaseClient, dancerIds: string[], venueId?: string, approvedMedia?: Map<string, ClubMedia> | Promise<Map<string, ClubMedia>>, includeFirstRow = false) {
   const result = new Map<string, MainPhoto>();
@@ -24,18 +36,20 @@ export async function internalMainPhotos(client: SupabaseClient, dancerIds: stri
     if (!result.has(photo.dancer_id)) result.set(photo.dancer_id, { id: photo.id, storage_path: photo.storage_path });
   }
   if (includeFirstRow) {
-    // Match the viewer's primary portrait followed by pinned photos. The
-    // club's choice of card image remains independent of this order.
-    ordered.sort((a, b) => Number(b.is_primary) - Number(a.is_primary)
-      || Number(b.is_pinned) - Number(a.is_pinned) || a.sort_order - b.sort_order || a.id.localeCompare(b.id));
+    const groups = new Map<string, typeof ordered>();
     for (const photo of ordered) {
       const main = result.get(photo.dancer_id);
       if (!main) continue;
-      // The VIP viewer limits its approved gallery to 50 photos and 12 clips.
-      const counts = main.mediaCounts ??= { photoCount: 0, videoCount: Math.min(12, permissions?.get(photo.dancer_id)?.videoIds.size || 0) };
-      if (counts.photoCount < 50) counts.photoCount++;
-      const row = main.previewPhotos ??= [];
-      if (row.length < 3) row.push({ id: photo.id, storage_path: photo.storage_path });
+      const group = groups.get(photo.dancer_id) || [];
+      group.push(photo);
+      groups.set(photo.dancer_id, group);
+    }
+    for (const [id, photos] of groups) {
+      const main = result.get(id)!;
+      const media = permissions?.get(id);
+      main.mediaCounts = { photoCount: Math.min(50, photos.length), videoCount: Math.min(12, media?.videoIds.size || 0) };
+      main.previewPhotos = internalGalleryPhotos(photos, main.id, media).slice(0, 3)
+        .map(({ id, storage_path }) => ({ id, storage_path }));
     }
   }
   return result;

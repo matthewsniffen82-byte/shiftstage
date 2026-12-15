@@ -94,6 +94,21 @@ test("embed API locks venue, city and Working Now even when query filters are ta
   assert.equal(response.headers.get("set-cookie"), null);
 });
 
+test("the opening row shares only club-approved delivery URLs and the two public embed counts", async () => {
+  const photo = name => "/api/media/dancer-photo?path=" + name;
+  const card = { ...dancer, primaryPhotoUrl: photo("main"), avatarPhotoUrl: photo("crop"), avatarPhotoFocalX: 0, avatarPhotoFocalY: 21,
+    galleryPhotoUrls: ["pinned", "main", "second", "fourth"].map(photo), followerCount: 99, goingCount: 0, profileViewsToday: 42 };
+  const get = async row => (await (await apiFixture({ page: { dancers: [row], tonightDancers: [row] } }).get("")).json()).dancers[0];
+  const result = await get(card);
+  assert.deepEqual([result.goingCount, result.profileViewsToday, result.avatarFocalX, result.avatarFocalY], [0, 42, 0, 21]);
+  assert.match(result.avatarUrl, /^\/api\/public\/venue-embed-media\/photo\?path=crop&width=320$/);
+  assert.equal(result.photoCount, 4);
+  assert.deepEqual(result.nextThumbnails.map(url => new URL(url, "https://example.com").searchParams.get("path")), ["pinned", "second"]);
+  assert.doesNotMatch(JSON.stringify(result), /fourth|followerCount|\/api\/media\//);
+  const missing = await get({ ...card, metricsUnavailable: true, avatarPhotoUrl: photo("private") + "&preview=1" });
+  assert.doesNotMatch(JSON.stringify(missing), /goingCount|profileViewsToday|private/);
+});
+
 test("the roster shares only club deal availability and keeps working if the deal lookup fails", async () => {
   const deal = { id: "private-offer-id", dealTitle: "Private offer details" };
   for (const options of [{ deal }, { deal: null }, { dealError: true }]) {

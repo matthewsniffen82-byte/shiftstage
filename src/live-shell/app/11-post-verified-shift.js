@@ -587,6 +587,7 @@
             ? "video"
             : "photo";
       modalGallery.dataset.mediaTab = tab;
+      if (tab === "video") modalGallery.loadRemainingPosters?.();
       modalGallery.setAttribute("aria-labelledby", tab === "video" ? modalMediaTvTab.id : modalMediaPhotoTab.id);
       [modalMediaPhotoTab, modalMediaTvTab].forEach((button) => {
         const active = button.dataset.profileMediaTab === tab;
@@ -986,8 +987,12 @@
     function profileMediaIdentityMarkup(profile, profileName) {
       const city = profile ? profileDiscoveryCity(profile) : "";
       const workingNow = Boolean(profile && !profile.internalRoster && isWorkingTonight(profile, city));
-      const avatar = profile ? publicAvatarPhotoUrl(profile) : "";
-      const avatarSources = profile ? publicAvatarPhotoSrcSet(profile) : "";
+      // The portrait may already be available while the approved crop is still downloading.
+      const internal = profile?.internalRoster;
+      const avatar = internal ? profile.avatarPhotoUrl || profile.openingAvatar || profile.mediaAvatarUrl
+        : profile ? publicAvatarPhotoUrl(profile) : "";
+      const avatarSources = !internal && profile ? publicAvatarPhotoSrcSet(profile) : "";
+      const privateFace = internal ? `data-profile-media-avatar="${escapeHtml(profile.id)}"${profile.mediaAvatarPending && !avatar ? ' style="visibility:hidden"' : ""}` : "";
       const position = avatarPhotoPosition(profile?.avatarPhotoFocalX ?? profile?.mainPhotoFocalX, profile?.avatarPhotoFocalY ?? profile?.mainPhotoFocalY);
       const config = workingNow ? dancerProfileClubDealConfig(profile) : null;
       const venue = workingNow && profile.venue ? `
@@ -997,7 +1002,7 @@
         </div>` : "";
       return `
         <button class="profile-media-identity" type="button" data-profile-media-back aria-label="Back to ${escapeHtml(profileName)} profile">
-          <span class="profile-media-avatar" data-dancer-avatar ${workingNow ? 'data-working-now="true"' : ""} aria-hidden="true"><span data-dancer-avatar-border>${escapeHtml(profileName.charAt(0).toLocaleUpperCase())}${avatar ? `<img src="${escapeHtml(avatar)}" srcset="${escapeHtml(avatarSources)}" sizes="48px" width="48" height="48" alt="" loading="lazy" decoding="async" style="object-position:${escapeHtml(position)}">` : ""}</span></span>
+          <span class="profile-media-avatar" data-dancer-avatar ${privateFace} ${workingNow ? 'data-working-now="true"' : ""} aria-hidden="true"><span data-dancer-avatar-border>${escapeHtml(profileName.charAt(0).toLocaleUpperCase())}${avatar ? `<img src="${escapeHtml(avatar)}" srcset="${escapeHtml(avatarSources)}" sizes="48px" width="48" height="48" alt="" loading="lazy" decoding="async" style="object-position:${escapeHtml(position)}">` : ""}</span></span>
           <span class="profile-media-identity-text"><strong>${escapeHtml(profileName)}</strong>${city ? `<span class="profile-media-identity-meta">${escapeHtml(city)}</span>` : ""}</span>
         </button>
         <div class="profile-media-context"><span class="profile-media-schedule${workingNow ? " is-now" : ""}">${workingNow ? "Working now" : "Not working now"}</span>${venue}</div>`;

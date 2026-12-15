@@ -243,7 +243,7 @@ test('VIP cards get at most three club-approved photo IDs in gallery order witho
   const permissions = new Map([[id(5), { photoIds: new Set([7, 8, 9, 10].map(id)), videoIds: new Set([id(11)]), mainPhotoId: id(9) }]]);
   const selected = (await main.internalMainPhotos(client, [id(5)], id(2), permissions, true)).get(id(5));
   assert.equal(selected.id, id(9));
-  assert.deepEqual(Array.from(selected.previewPhotos, photo => photo.id), [id(7), id(10), id(8)]);
+  assert.deepEqual(Array.from(selected.previewPhotos, photo => photo.id), [id(9), id(10), id(7)]);
   assert.deepEqual({ ...selected.mediaCounts }, { photoCount: 4, videoCount: 1 });
   assert.equal((await main.internalMainPhotos(client, [id(5)], id(2), permissions)).get(id(5)).previewPhotos, undefined);
 });

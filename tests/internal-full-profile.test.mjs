@@ -117,13 +117,15 @@ for (const staff of [false, true]) test(`${staff ? 'club' : 'public'} cards stay
   const f = fixture({ generic: true, staff, mediaGate: () => gate,
     publicPayload: { ok: true, profile: { id: profile.id, slug: profile.slug, stageName: 'Confirmed', verified: true, city: 'Las Vegas' } } });
   const paints = [], controls = {}, empty = { style: {} };
+  const counts = [{ textContent: '—', style: {} }, { textContent: '0', style: {} }];
   Object.assign(f.context, {
     loadShellStyles: async () => {}, canWarmAdjacentVideo: () => false,
     modalMediaEmpty: {}, modalCity: { style: {} }, modalProfileAvatar: { style: { setProperty() {} } },
     openProfileModal: (id, options) => paints.push({ id, options }),
   });
   f.context.document.addEventListener = () => {};
-  f.context.document.querySelectorAll = selector => selector.includes('#modalImage') ? [controls] : [];
+  f.context.document.querySelectorAll = selector => selector.includes('#modalImage') ? [controls]
+    : selector.includes('.profile-activity-metrics dd') ? counts : [];
   f.context.document.querySelector = selector => selector.includes('profile-featured-empty') ? empty : null;
   f.context.window.addEventListener = (type, handler) => { if (type === 'message') receive = handler; };
   f.bridge.initializeInternalProfileFrame();
@@ -145,6 +147,7 @@ for (const staff of [false, true]) test(`${staff ? 'club' : 'public'} cards stay
   assert.deepEqual([pending.avatarPhotoFocalX, pending.avatarPhotoFocalY], [32, 17]);
   assert.equal(pending.avatarPhotoSrcSet, staff ? '' : card.avatarSrcSet);
   assert.equal(pending.rosterStatus, staff ? 'Affiliated' : undefined);
+  assert.deepEqual(counts.map(node => node.style.visibility), ['hidden', ''], 'reserve unknown values and keep a real zero');
   assert.equal(controls.inert, true);
   for (const count of [f.context.modalMediaPhotoCount, f.context.modalMediaTvCount]) {
     assert.equal(count.hidden, false);
@@ -161,6 +164,7 @@ for (const staff of [false, true]) test(`${staff ? 'club' : 'public'} cards stay
   assert.equal(empty.style.visibility, '');
   assert.equal(paints.length, 2);
   assert.equal(paints[1].options.fillCard, true);
+  assert.deepEqual(counts.map(node => node.style.visibility), ['', '']);
   assert.equal(f.messages.at(-1)[0].type, 'mydancr:internal-profile-shown');
 });
 
@@ -1134,8 +1138,10 @@ test('the guest summary reserves the city line until the full profile fills it i
   summary.data.profile = { ...profile, summaryOnly: true, city: '' };
   await f.bridge.openInternalProfileMessage(summary);
   assert.equal(city.style.visibility, 'hidden');
-  assert.equal(f.context.modalMediaTvCount.hidden, true);
-  assert.equal(f.context.modalMediaPhotoCount.hidden, true);
+  for (const count of [f.context.modalMediaPhotoCount, f.context.modalMediaTvCount]) {
+    assert.equal(count.hidden, false);
+    assert.equal(count.textContent, "…");
+  }
   assert.ok(!city.hidden);
   await f.bridge.openInternalProfileMessage(f.event());
   assert.equal(city.style.visibility, '');
@@ -1627,6 +1633,55 @@ test('staff media uses authenticated requests and blob URLs without exposing sto
   assert.equal(f.bridge.profile().mainPhotoUrl,'blob:protected-media');
   assert.equal(f.bridge.profile().internalVideos[0].posterUrl,'blob:protected-media');
   assert.ok(f.fetches.some(item => item.url === '/api/internal/video-poster/' + id(4)));
+});
+
+test('staff and VIP poster workers match Home’s six eager posters, with no video downloads or stale work', async () => {
+  for (const close of [false, true]) {
+    const f = fixture({ staff: true });
+    const event = f.event();
+    event.data.profile = { ...profile,
+      photos: Array.from({ length: 14 }, (_, i) => ({ id: id(i + 10), is_primary: i === 0 })),
+      videos: Array.from({ length: 9 }, (_, i) => ({ ...profile.videos[0], id: id(i + 50), is_pinned: i === 8 })) };
+    await f.bridge.openInternalProfileMessage(event);
+    const photos = f.fetches.filter(item => item.url.includes('/photo/'));
+    for (const [index, photo] of photos.entries()) {
+      assert.equal(photo.options.priority, index < 3 ? 'high' : index < 6 ? 'auto' : 'low');
+    }
+    const posters = () => f.fetches.filter(item => item.url.includes('/video-poster/'));
+    assert.equal(posters().length, 6);
+    assert.ok(posters()[0].url.includes(id(58)), 'pinned clip loads first');
+    const more = f.context.modalGallery.loadRemainingPosters;
+    if (close) f.bridge.closeInternalProfileFrame();
+    await more();
+    assert.equal(posters().length, close ? 6 : 9);
+    assert.ok(posters().every(item => item.options.priority === 'low'));
+    assert.ok(!f.fetches.some(item => item.url.startsWith('/api/internal/video/')));
+    assert.equal(f.context.modalGallery.loadRemainingPosters, null);
+  }
+});
+
+test('an already expanded media card receives the protected crop in place and ignores another dancer', async () => {
+  let release;
+  const waiting = new Promise(resolve => { release = resolve; });
+  const f = fixture({ staff: true, mediaGate: url => url.includes('/avatar/') && waiting });
+  const avatar = { classList: { add() {} }, style: { setProperty() {} }, querySelector() {} };
+  f.context.document.getElementById = name => name === 'modalProfileAvatar' ? avatar : null;
+  const face = { style: {}, getAttribute(name) { return this[name]; }, remove() { delete this.src; } };
+  const border = { querySelector: () => face };
+  const slot = { dataset: { profileMediaAvatar: profile.id }, style: {}, querySelector: () => border };
+  const other = { dataset: { profileMediaAvatar: id(77) }, querySelector: () => assert.fail('wrong dancer') };
+  f.context.document.querySelectorAll = selector => selector === '[data-profile-media-avatar]' ? [slot, other] : [];
+  const event = f.event();
+  event.data.profile = { ...profile, avatarPhotoFocalX: 0, avatarPhotoFocalY: 19 };
+  const opening = f.bridge.openInternalProfileMessage(event);
+  try {
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(slot.style.visibility, 'hidden');
+    assert.equal(face.src, undefined);
+  } finally { release(); await opening; }
+  assert.equal(face.src, f.bridge.profile().avatarPhotoUrl);
+  assert.equal(face.style.objectPosition, '0% 19%');
+  assert.equal(slot.style.visibility, '');
 });
 
 test('a pin or like refresh keeps an authorized poster painted, and withdrawal clears it', async () => {

@@ -5,7 +5,7 @@ import { orderByPerformance } from "@/src/lib/dancr/performance-placement";
 import { cancelInternalRequest } from "@/src/lib/dancr/internal-request-cancel";
 import { deliverInternalCancellationPush } from "@/src/lib/dancr/internal-request-cancellation-push";
 import { deliverInternalRequestAlerts } from "@/src/lib/dancr/internal-request-alerts";
-import { internalAvatarPath, internalAvatarPaths, internalMainPhotos } from "@/src/lib/dancr/internal-main-photo";
+import { internalAvatarPath, internalAvatarPaths, internalGalleryPhotos, internalMainPhotos } from "@/src/lib/dancr/internal-main-photo";
 import { getVenueGuestColors } from "@/src/lib/dancr/venue-guest-colors";
 import { serveInternalMedia } from "@/src/lib/dancr/internal-media-delivery";
 import { internalOpenRequests, internalRequestShift, internalRequestsTonight, internalTableRequestStates } from "@/src/lib/dancr/internal-request-activity";
@@ -139,7 +139,9 @@ export async function GET(request: Request, context: Context) {
       // details together, including the avatar source on the identity row.
       const [identity, photos, links, clips, requestsTonight, tableRequests, colors] = await Promise.all([
         admin.from("dancer_profiles").select("id,slug,stage_name,city,is_public,avatar_storage_path,avatar_source_photo_id,avatar_source_storage_path").eq("id", path[1]).single(),
-        admin.from("dancer_photos").select("id,is_primary,is_pinned,sort_order,like_count").eq("dancer_id", path[1]).eq("review_status", "approved").order("is_pinned", { ascending: false }).order("is_primary", { ascending: false }).order("sort_order").limit(50),
+        admin.from("dancer_photos").select("id,is_primary,is_pinned,sort_order,like_count").eq("dancer_id", path[1]).eq("review_status", "approved")
+          .order("is_primary", { ascending: false, nullsFirst: false }).order("is_pinned", { ascending: false, nullsFirst: false })
+          .order("sort_order", { nullsFirst: true }).order("id").limit(50),
         admin.from("social_links").select("platform,handle,url").eq("dancer_id", path[1]).eq("is_active", true),
         admin.from("mydancr_tv_videos").select("id,caption,duration_seconds,like_count,is_pinned,published_at,storage_path,moderation_details").eq("dancer_id", path[1]).eq("status", "approved").lte("published_at", new Date().toISOString()).or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`).order("published_at", { ascending: false }).limit(12),
         vipVenueId !== null ? 0 : internalRequestsTonight(admin, scope.venueId, path[1], requestShift),
@@ -157,7 +159,7 @@ export async function GET(request: Request, context: Context) {
         return url ? [{ platform: link.platform, handle: link.handle, url }] : [];
       });
       const videos = (clips.data || []).filter(video => permissions.get(path[1])?.videoIds.has(video.id)).map(({ storage_path, moderation_details, ...video }) => ({
-        ...video, has_poster: Boolean(videoPosterStoragePath({ storage_path, moderation_details })),
+        ...video, is_pinned: permissions.get(path[1])?.pins?.get(video.id) ?? video.is_pinned, has_poster: Boolean(videoPosterStoragePath({ storage_path, moderation_details })),
       }));
       const { id, slug, stage_name, city, is_public } = identity.data!;
       const avatarPath = internalAvatarPath(scopedMainPhotos.get(id), identity.data!);
@@ -168,7 +170,9 @@ export async function GET(request: Request, context: Context) {
         venueSlug: scope.venueSlug, ...internalAvatarMetadata(avatarPath),
         workingUntil: member.working_until, venueName: scope.venueName, requestsTonight,
         requestStatus: tableRequests?.get(id)?.status || null, requestId: tableRequests?.get(id)?.id || null,
-        photos: (photos.data || []).filter(photo => permissions.get(id)?.photoIds.has(photo.id)), socialLinks: socials, videos,
+        photos: internalGalleryPhotos((photos.data || []).filter(photo => permissions.get(id)?.photoIds.has(photo.id)),
+          scopedMainPhotos.get(id)?.id, permissions.get(id)),
+        socialLinks: socials, videos,
       }, session: scope.session });
     }
     const avatarPaths = !media || path[0] === "avatar" ? await internalAvatarPaths(admin, scopedMainPhotos) : null;

@@ -214,6 +214,13 @@
       return { followerCount, profileViewsToday, metricsUnavailable: false };
     }
 
+    function setProfileMetricsPending(pending) {
+      // Reserve each number's exact place until the scoped read supplies it.
+      for (const number of document.querySelectorAll("#profileModal .profile-activity-metrics dd")) {
+        number.style.visibility = pending && number.textContent === "—" ? "hidden" : "";
+      }
+    }
+
     function setProfileCardPending(pending, summary) {
       // Only the card and local queue are available before the scoped read.
       // Keep Back available and prevent opening unverified media or actions.
@@ -222,6 +229,7 @@
       // A link without a thumbnail says nothing about approved photos.
       const empty = document.querySelector("#profileModal .profile-featured-empty");
       if (empty) empty.style.visibility = pending ? "hidden" : "";
+      setProfileMetricsPending(pending);
       if (pending) {
         modalMediaEmpty.hidden = true;
         if (summary && [summary.photoCount, summary.videoCount].every(value => Number.isSafeInteger(value) && value >= 0)) {
@@ -485,8 +493,11 @@
       })).sort((a, b) => Number(b.isPinned) - Number(a.isPinned));
       viewed.internalVideos = videos;
       viewed.internalVideosRequest = Promise.resolve({ ok: true, videos });
-      const posters = videos.filter(video => video.hasPoster && !video.posterUrl);
-      const firstRow = videos.slice(0, 3).filter(video => video.hasPoster && !video.posterUrl);
+      // Match Home's six eager posters. Protected URLs need explicit requests,
+      // so defer the lazy rows until the Videos tab is actually selected.
+      const needsPoster = video => video.hasPoster && !video.posterUrl;
+      const posters = videos.slice(0, 6).filter(needsPoster);
+      const firstRow = videos.slice(0, 3).filter(needsPoster);
       const paintPosters = thumbnailPaint(sequence, firstRow, () => {
         if (!current() || !modalGallery.profileTvVideos?.includes(videos[0])) return;
         renderProfileMediaLibrary();
@@ -510,7 +521,18 @@
           }
         }
       };
-      await Promise.all([loadPoster(), loadPoster()]);
+      const eager = Promise.all([loadPoster(), loadPoster()]);
+      modalGallery.loadRemainingPosters = videos.length <= 6 ? null : () => {
+        if (!current()) return;
+        modalGallery.loadRemainingPosters = null;
+        return eager.then(() => {
+          if (!current()) return;
+          posters.push(...videos.slice(6).filter(needsPoster));
+          return Promise.all([loadPoster(), loadPoster()]);
+        });
+      };
+      if (modalGallery.dataset.mediaTab === "video" && internalRosterProfile === viewed) void modalGallery.loadRemainingPosters?.();
+      await eager;
     }
 
     async function openInternalProfileMessage(event, signal) {
@@ -595,10 +617,15 @@
         isPinned: photo.is_pinned === true, sortOrder: photo.sort_order || 0, likeCount: photo.like_count || 0,
       });
       const mainPhoto = source.photos.find(photo => photo.is_primary) || source.photos[0];
+      const gallery = source.photos.filter(photo => photo.id !== mainPhoto?.id);
+      const photoOrder = mainPhoto ? [mainPhoto.id, ...gallery.map(photo => photo.id)] : [];
+      const firstPhotos = new Set(photoOrder.slice(0, 3));
+      const eagerPhotos = new Set(photoOrder.length <= PROFILE_MEDIA_PAGE_SIZE ? photoOrder : photoOrder.slice(0, 6));
       const photoMedia = async photo => {
         // Reuse watermarked display variants instead of downloading full masters
         // for the main card and every thumbnail. Guest images remain streamable.
-        const result = photoDetails(photo, await internalProfileMediaUrl("photo", photo.id, token, "", 640, photo === mainPhoto ? "high" : "auto"));
+        const priority = firstPhotos.has(photo.id) ? "high" : eagerPhotos.has(photo.id) ? "auto" : "low";
+        const result = photoDetails(photo, await internalProfileMediaUrl("photo", photo.id, token, "", 640, priority));
         result.imageSrcSet = token ? (await Promise.all([320, 640, 1280].map(async width =>
           `${await internalProfileMediaUrl("photo", photo.id, token, "", width)} ${width}w`))).join(", ") : "";
         return result;
@@ -626,7 +653,7 @@
         hidden: true, isPublic: false, is_public: false,
         metricsUnavailable: external ? external.metricsUnavailable : previous?.metricsUnavailable ?? true,
         avatarPhotoFocalX: source.avatarPhotoFocalX ?? 50, avatarPhotoFocalY: source.avatarPhotoFocalY ?? 50,
-        avatarRevision: source.avatarRevision,
+        avatarRevision: source.avatarRevision, mediaAvatarUrl: "",
         avatarPhotoUrl: !previous?.vipCardPending && previous?.avatarRevision === source.avatarRevision ? previous?.avatarPhotoUrl || "" : "",
         avatarPhotoSrcSet: "", mainPhotoUrl: (photos.find(photo => photo.isPrimary) || photos[0])?.imageUrl || "", mainPhotoSrcSet: "",
         galleryPhotoUrls: photos.map(photo => photo.imageUrl), galleryPhotoSrcSets: [],
@@ -646,7 +673,6 @@
       const loadedPhotos = new Map(photos.map(photo => [photo.id, photo]));
       // The homepage has the full gallery at open. Reserve the same positions
       // from the authorized list while individual private pictures arrive.
-      const photoOrder = mainPhoto ? [mainPhoto.id, ...source.photos.filter(photo => photo.id !== mainPhoto.id).map(photo => photo.id)] : [];
       modalGallery.profilePendingPhotoIds = photoOrder.length ? photoOrder : null;
       let photosLoading = source.photos.length > 0;
       // A visible card can stay in place while its protected images decode.
@@ -682,7 +708,8 @@
         if (modalGallery.dataset.mediaTab === "video" && !videoCount && count) setProfileMediaTab("photo", false);
         if (source.summaryOnly) {
           // The card supplies one photo, not the totals for either library.
-          modalMediaPhotoCount.hidden = modalMediaTvCount.hidden = true;
+          modalMediaPhotoCount.hidden = modalMediaTvCount.hidden = false;
+          modalMediaPhotoCount.textContent = modalMediaTvCount.textContent = "…";
         }
         // An avatar-only request can have approved photos in flight and no
         // portrait to cover the empty state until the first one decodes.
@@ -718,6 +745,26 @@
         if (!avatar) return;
         // Only fall back to the portrait after the avatar request has failed.
         const url = viewed.avatarPhotoUrl || viewed.openingAvatar || (avatarPending ? "" : viewed.mainPhotoUrl);
+        // A photo or video may already be open. Update only its avatar,
+        // preserving playback, scroll position and the active controls.
+        viewed.mediaAvatarUrl = url;
+        viewed.mediaAvatarPending = !url && (avatarPending || primaryPending);
+        for (const slot of document.querySelectorAll("[data-profile-media-avatar]")) {
+          if (slot.dataset.profileMediaAvatar !== viewed.id) continue;
+          const border = slot.querySelector("[data-dancer-avatar-border]");
+          if (!border) continue;
+          const image = border.querySelector("img");
+          slot.style.visibility = viewed.mediaAvatarPending ? "hidden" : "";
+          if (!url) { image?.remove(); continue; }
+          const face = image || document.createElement("img");
+          face.alt = "";
+          face.style.objectPosition = avatarPhotoPosition(viewed.avatarPhotoFocalX, viewed.avatarPhotoFocalY);
+          if (face.getAttribute("src") !== url) face.src = url;
+          if (!image) {
+            face.addEventListener("error", () => face.remove(), { once: true });
+            border.append(face);
+          }
+        }
         // A parent can lend its already displayed image only for the exact
         // approved crop. Retire it on decode, replacement or withdrawal.
         if (avatar.dataset) {
@@ -729,7 +776,7 @@
         const initials = avatar.querySelector("[data-dancer-avatar-border]");
         // A tap can beat the card's own lazy image. Reserve its space and
         // reveal initials only if both image requests finish without a photo.
-        avatar.style.visibility = !url && (avatarPending || primaryPending) ? "hidden" : "";
+        avatar.style.visibility = viewed.mediaAvatarPending ? "hidden" : "";
         if (!url && (previous?.mainPhotoUrl || previous?.avatarPhotoUrl || previous?.openingAvatar || crop)) {
           avatar.classList.remove("has-photo");
           avatar.style.removeProperty("background-image");
@@ -809,7 +856,6 @@
         }
         paintPhotos(photo.id);
       };
-      const gallery = source.photos.filter(photo => photo.id !== mainPhoto?.id);
       let nextPhoto = 0;
       const loadGallery = async () => {
         while (sequence === internalProfileLoadSequence && nextPhoto < gallery.length) {
@@ -850,8 +896,7 @@
         // the selected tab, playing video and scroll position intact.
         syncInternalProfileDetails(previous, viewed);
         if (previous.vipCardPending) {
-          // Retain the card thumbnail when its real gallery ID becomes known.
-          // The roster preview order can differ from the primary photo.
+          // Keep the same slot when the approved main acquires its media ID.
           if (mainPhoto && portraitPreview) {
             const first = modalGallery.querySelector('[data-profile-photo-index="0"]');
             if (first?.dataset.photoUrl === portraitPreview) first.dataset.stableMediaKey = `photo:${mainPhoto.id}`;
@@ -879,7 +924,11 @@
       if (rosterOnly) {
         if (!viewed.metricsUnavailable) syncInternalProfilePublicMetrics({ metricsUnavailable: true });
       } else if (external) syncInternalProfilePublicMetrics(external);
-      else void loadInternalProfilePublicMetrics(viewed, sequence);
+      const pendingMetrics = !rosterOnly && !external && !!viewed.slug && !source.summaryOnly;
+      setProfileMetricsPending(source.summaryOnly === true || pendingMetrics);
+      if (pendingMetrics) void loadInternalProfilePublicMetrics(viewed, sequence).finally(() => {
+        if (sequence === internalProfileLoadSequence) setProfileMetricsPending(false);
+      });
       document.documentElement.classList.add("internal-profile-ready");
       window.parent.postMessage({ type: "mydancr:internal-profile-shown", profileId: source.id }, window.location.origin);
       if (viewed.openingAvatar) {
@@ -1108,6 +1157,7 @@
       modalGallery.profileTvLoadRequest = null;
       modalGallery.dataset.profileMediaProfile = "";
       modalGallery.profileMediaScope = "";
+      modalGallery.loadRemainingPosters = null;
       modalGallery.profilePhotoItems = [];
       modalGallery.profilePendingPhotoIds = null;
       modalGallery.profileTvVideos = [];

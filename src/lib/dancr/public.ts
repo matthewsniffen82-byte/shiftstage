@@ -329,10 +329,11 @@ async function getApprovedDancerPhotos(client: DancrClient, dancerId: string) {
     .select("id, storage_path, is_primary, sort_order, review_status, created_at, like_count, is_pinned")
     .eq("dancer_id", dancerId)
     .eq("review_status", "approved")
-    .order("is_pinned", { ascending: false })
-    .order("is_primary", { ascending: false })
-    .order("sort_order", { ascending: true })
-    .order("created_at", { ascending: false })
+    // Use the same bounded window as Home before applying gallery pins.
+    .order("is_primary", { ascending: false, nullsFirst: false })
+    .order("is_pinned", { ascending: false, nullsFirst: false })
+    .order("sort_order", { ascending: true, nullsFirst: true })
+    .order("id", { ascending: true })
     .limit(PUBLIC_PROFILE_MEDIA_LIMIT);
 
   if (error) throw error;
@@ -518,6 +519,7 @@ function buildDancerCard(
       galleryPhotoIds: approvedPhotos.map((photo) => photo.id),
       galleryPhotoLikeCounts: approvedPhotos.map((photo) => photo.likeCount),
       galleryPhotoPins: approvedPhotos.map((photo) => photo.isPinned),
+      galleryPhotoSortOrders: approvedPhotos.map((photo) => photo.sortOrder),
       socialLinks: approvedSocialLinks(row),
       currentRank: score?.rank || null,
       venueName: venue?.name || null,

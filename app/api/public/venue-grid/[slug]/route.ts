@@ -14,6 +14,17 @@ export const preferredRegion = "pdx1";
 export const dynamic = "force-dynamic";
 const headers = { "Cache-Control": "private, no-store" };
 
+// Only a single small variant is needed for the opening row. The scoped
+// profile supplies the full sources when it takes over from the grid.
+function thumbnail(url: string, srcSet?: string | null) {
+  const sources = venueEmbedMediaSrcSet(srcSet, url)?.split(",") || [];
+  const variants = sources.flatMap((source: string) => {
+    const match = source.trim().match(/^(\S+)\s+(\d+)w$/);
+    return match ? [{ url: match[1], width: Number(match[2]) }] : [];
+  }).sort((a, b) => a.width - b.width);
+  return variants.find(source => source.width >= 320)?.url || variants.at(-1)?.url || venueEmbedMediaUrl(url);
+}
+
 export async function GET(request: Request, context: { params: Promise<{ slug: string }> }) {
   try {
     const { slug } = await context.params;
@@ -31,11 +42,24 @@ export async function GET(request: Request, context: { params: Promise<{ slug: s
       getActiveClubDealForVenue(client, venue.id).catch(() => null),
     ]);
     const workingIds = new Set(page.tonightDancers.map(dancer => dancer.id));
-    const dancers = page.dancers.filter(dancer => dancer.venueId === venue.id && workingIds.has(dancer.id)).map(dancer => ({
-      id: dancer.id, slug: dancer.slug, stageName: dancer.stageName,
-      identityVerified: dancer.identityVerified === true,
-      primaryPhotoUrl: venueEmbedMediaUrl(dancer.primaryPhotoUrl), primaryPhotoSrcSet: venueEmbedMediaSrcSet(dancer.primaryPhotoSrcSet, dancer.primaryPhotoUrl),
-    }));
+    const dancers = page.dancers.filter(dancer => dancer.venueId === venue.id && workingIds.has(dancer.id)).map(dancer => {
+      const gallery = dancer.galleryPhotoUrls || [];
+      const others = gallery.map((url, index) => ({ url, index })).filter(photo => photo.url !== dancer.primaryPhotoUrl);
+      return {
+        id: dancer.id, slug: dancer.slug, stageName: dancer.stageName,
+        identityVerified: dancer.identityVerified === true,
+        primaryPhotoUrl: venueEmbedMediaUrl(dancer.primaryPhotoUrl), primaryPhotoSrcSet: venueEmbedMediaSrcSet(dancer.primaryPhotoSrcSet, dancer.primaryPhotoUrl),
+        ...(dancer.avatarPhotoUrl && {
+          avatarUrl: thumbnail(dancer.avatarPhotoUrl, dancer.avatarPhotoSrcSet),
+          avatarFocalX: dancer.avatarPhotoFocalX ?? 50, avatarFocalY: dancer.avatarPhotoFocalY ?? 50,
+        }),
+        ...(gallery.length && {
+          photoCount: gallery.length,
+          nextThumbnails: others.slice(0, 2).map(({ url, index }) => thumbnail(url, dancer.galleryPhotoSrcSets?.[index])),
+        }),
+        ...(!dancer.metricsUnavailable && { goingCount: dancer.goingCount, profileViewsToday: dancer.profileViewsToday }),
+      };
+    });
     return NextResponse.json({ ok: true, venue: {
       id: venue.id, slug: venue.slug, name: venue.name, city: venue.city,
       logoImageUrl: venue.logoImageUrl || null,

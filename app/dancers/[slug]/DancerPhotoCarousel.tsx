@@ -114,10 +114,13 @@ const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3
 
 function orderPinnedMedia<T extends ProfileMedia>(items: T[]): T[] {
   return [...items].sort((left, right) => {
+    // Home puts the portrait first, even when another photo is pinned.
+    if (left.kind === "photo" && right.kind === "photo" && Boolean(left.isPrimary) !== Boolean(right.isPrimary)) {
+      return left.isPrimary ? -1 : 1;
+    }
     if (Boolean(left.isPinned) !== Boolean(right.isPinned)) return left.isPinned ? -1 : 1;
     if (left.kind === "photo" && right.kind === "photo") {
-      if (Boolean(left.isPrimary) !== Boolean(right.isPrimary)) return left.isPrimary ? -1 : 1;
-      return Number(left.sortOrder || 0) - Number(right.sortOrder || 0);
+      return Number(left.sortOrder || 0) - Number(right.sortOrder || 0) || left.id.localeCompare(right.id);
     }
     if (left.kind === "video" && right.kind === "video") return String(right.publishedAt || "").localeCompare(String(left.publishedAt || ""));
     return 0;
@@ -1062,7 +1065,7 @@ export function DancerPhotoCarousel({
                     onError={markImageUnavailable}
                     onLoad={markImageReady}
                     ref={settleImageElement}
-                    sizes="(max-width: 760px) 33vw, 250px"
+                    sizes="(max-width: 720px) calc((100vw - 6px) / 3), 250px"
                     src={item.imageUrl}
                     srcSet={item.imageSrcSet || undefined}
                     width={item.imageWidth || undefined}
@@ -1079,6 +1082,7 @@ export function DancerPhotoCarousel({
                       decoding="async"
                       draggable={false}
                       loading={index < 6 ? "eager" : "lazy"}
+                      fetchPriority="low"
                       onError={markImageUnavailable}
                       onLoad={markImageReady}
                       ref={settleImageElement}
@@ -1359,17 +1363,17 @@ function settleImageElement(image: HTMLImageElement | null) {
   sizeProfilePhotoCard(image);
 }
 
-// Public and branded profiles can reveal the portrait before the avatar.
-// Reuse the browser's loaded variant without delaying the profile handoff.
+// Only a variant of the same image can stand in for the avatar. A separate
+// face crop must never briefly display the full portrait.
 function prepareFeaturedPhoto(photo: HTMLImageElement | null) {
   if (!photo) return;
   settleImageElement(photo);
   const avatar = photo.closest(".public-profile-shell")?.querySelector<HTMLImageElement>(".profile-titlebar-avatar img");
-  if (!avatar || (avatar.complete && avatar.naturalWidth)) return;
+  if (!avatar || !avatar.src || avatar.src !== photo.src || (avatar.complete && avatar.naturalWidth)) return;
   const clear = () => avatar.style.removeProperty("background");
   const preview = () => {
     if (!photo.currentSrc || !photo.naturalWidth || (avatar.complete && avatar.naturalWidth)) return;
-    avatar.style.background = `center / cover no-repeat url(${JSON.stringify(photo.currentSrc)})`;
+    avatar.style.background = `${avatar.style.objectPosition || "center"} / cover no-repeat url(${JSON.stringify(photo.currentSrc)})`;
     avatar.addEventListener("load", clear, { once: true });
   };
   if (photo.complete) preview();

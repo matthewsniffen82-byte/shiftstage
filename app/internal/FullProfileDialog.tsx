@@ -190,10 +190,10 @@ export function ClubProfileDialog({ prewarm = false, prefetchProfile, publicSlug
           </div>
         </div></div>
         <dl className={customer ? "profile-activity-metrics" : "profile-activity-metrics is-internal-roster"} aria-label="Profile activity">
-          {customer && <div data-profile-metric="followers"><dd>—</dd><dt>Followers</dt></div>}
-          {customer ? <div data-profile-metric="going"><dd>—</dd><dt>Going</dt></div> :
-            <div data-profile-metric="requests"><dd>{selected?.requestsTonight?.toLocaleString() ?? "—"}</dd><dt>Requests tonight</dt></div>}
-          <div data-profile-metric="views"><dd>—</dd><dt>Views today</dt></div>
+          {customer && <div data-profile-metric="followers"><dd /><dt>Followers</dt></div>}
+          {customer ? <div data-profile-metric="going"><dd /><dt>Going</dt></div> :
+            <div data-profile-metric="requests"><dd>{selected?.requestsTonight?.toLocaleString()}</dd><dt>Requests tonight</dt></div>}
+          <div data-profile-metric="views"><dd /><dt>Views today</dt></div>
         </dl>
         {/* Keep the homepage media row in the same place during the frame handoff.
             Only the already visible card photo is available before authorization. */}
@@ -203,17 +203,17 @@ export function ClubProfileDialog({ prewarm = false, prefetchProfile, publicSlug
               <svg className="profile-media-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <rect x="3" y="4" width="18" height="16" rx="3" /><circle cx="8.5" cy="9" r="1.5" /><path d="m5 17 4.5-4.5 3.2 3.2 2.2-2.2L19 17" />
               </svg>
-              <span className="profile-media-tab-label">Photos</span><span className="profile-media-tab-count" />
+              <span className="profile-media-tab-label">Photos</span><span className="profile-media-tab-count">…</span>
             </button>
             <button type="button" tabIndex={-1}>
               <svg className="profile-media-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <rect x="3" y="5" width="18" height="14" rx="3" /><path d="m10 9 5 3-5 3Z" fill="currentColor" stroke="none" />
               </svg>
-              <span className="profile-media-tab-label">Videos</span><span className="profile-media-tab-count" />
+              <span className="profile-media-tab-label">Videos</span><span className="profile-media-tab-count">…</span>
             </button>
           </div>
           <div className="profile-media-grid">
-            {photo && <img className="profile-media-grid-item" alt="" src={photo} data-image-state="ready" referrerPolicy="no-referrer" />}
+            {photo && <img className="profile-media-grid-item" alt="" src={photo} fetchPriority="high" decoding="async" data-image-state="ready" referrerPolicy="no-referrer" />}
           </div>
         </div>
       </div>}

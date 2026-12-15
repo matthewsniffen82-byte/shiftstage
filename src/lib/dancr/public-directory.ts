@@ -27,7 +27,7 @@ export async function getRankedDirectoryPage(admin: SupabaseClient, request: Req
   // changing the saved score order or skipping another eligible dancer.
   while (dancers.length < pageSize && next < snapshot.ordered_ids.length) {
     const ids = snapshot.ordered_ids.slice(next, next + pageSize - dancers.length);
-    const page = await getLiveDancerDiscovery(admin, options.city, null, ids, { includeMetrics: !options.venueEmbed });
+    const page = await getLiveDancerDiscovery(admin, options.city, null, ids);
     const byId = new Map(page.dancers.map(row => [row.id, row]));
     const tonightById = new Map(page.tonightDancers.map(row => [row.id, row]));
     for (const id of ids) {

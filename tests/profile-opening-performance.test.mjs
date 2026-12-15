@@ -21,6 +21,7 @@ test("the opening avatar reuses only the tapped dancer's selected responsive ima
   const image = { src: "master", currentSrc: "loaded-thumbnail" };
   const card = { dataset: { publicDancerId: "one" }, querySelector: selector => selector.includes("img.home-dancer-grid-photo") ? image : null };
   assert.equal(profileAvatarPreview(card, { id: "one" }), "url('loaded-thumbnail')");
+  assert.equal(profileAvatarPreview(card, { id: "one", mainPhotoUrl: "master", avatarPhotoUrl: "dedicated-crop" }), "");
   assert.equal(profileAvatarPreview(card, { id: "two" }), "");
   assert.equal(profileAvatarPreview(null, { id: "one" }), "");
   card.querySelector = selector => selector.includes(".portrait.has-custom-photo")
@@ -28,25 +29,25 @@ test("the opening avatar reuses only the tapped dancer's selected responsive ima
   assert.equal(profileAvatarPreview(card, { id: "one" }), "url('cached')");
 });
 
-test("public and branded avatars use the loaded portrait until the avatar wins, including cached images", () => {
+test("public and branded avatars reuse only matching portraits at the saved focal position", () => {
   const carousel = readFileSync("app/dancers/[slug]/DancerPhotoCarousel.tsx", "utf8");
   const prepare = vm.runInNewContext(ts.transpile(carousel.match(/function prepareFeaturedPhoto\([^]*?\n\}/)[0],
     { target: ts.ScriptTarget.ES2022 }) + "\nprepareFeaturedPhoto", { settleImageElement() {} });
-  for (const mode of ["cached", "portrait-first", "avatar-first", "switched"]) {
-    const style = { removeProperty(key) { delete this[key]; } };
-    const avatar = Object.assign(new EventTarget(), { style, complete: false, naturalWidth: 0 });
-    const photo = Object.assign(new EventTarget(), { currentSrc: "https://cdn.example/hero-640", naturalWidth: 640,
+  for (const mode of ["cached", "portrait-first", "avatar-first", "switched", "different-crop"]) {
+    const style = { objectPosition: "0% 23%", removeProperty(key) { delete this[key]; } };
+    const avatar = Object.assign(new EventTarget(), { style, src: mode === "different-crop" ? "crop" : "hero", complete: false, naturalWidth: 0 });
+    const photo = Object.assign(new EventTarget(), { src: "hero", currentSrc: "https://cdn.example/hero-640", naturalWidth: 640,
       complete: mode === "cached", closest: () => ({ querySelector: () => avatar }) });
     const cleanup = prepare(photo);
     if (mode === "switched") cleanup();
     if (mode === "avatar-first") Object.assign(avatar, { complete: true, naturalWidth: 96 });
     if (!photo.complete) photo.dispatchEvent(new Event("load"));
     if (mode === "cached" || mode === "portrait-first") {
-      assert.match(style.background, /hero-640/);
+      assert.match(style.background, /0% 23%.*hero-640/);
       avatar.dispatchEvent(new Event("load"));
     }
     assert.equal(style.background, undefined);
-    cleanup();
+    cleanup?.();
   }
 });
 
@@ -74,6 +75,36 @@ test("opening or warming a card checks visibility only on matching profiles and 
   warm = false;
   f.prefetchProfileNavigation("0");
   assert.deepEqual(calls, ["profile", "999"]);
+});
+
+test("Home, shared links and embeds agree on the main photo, pins and dedicated face", () => {
+  const { profilePhotoGalleryItems, profileMediaIdentityMarkup, publicAvatarPhotoUrl } = functions([
+    "uploadedProfilePhotoUrls", "profilePhotoSrcSet", "profilePhotoLikeMetadata", "profilePhotoGalleryItems",
+    "publicProfilePhotoUrl", "publicAvatarPhotoUrl", "publicAvatarPhotoSrcSet", "profileMediaIdentityMarkup",
+  ], {
+    safePublicMediaLikeCount: n => Number(n || 0), portraitClass: String, profileDiscoveryCity: () => "",
+    isWorkingTonight: () => false, escapeHtml: String, avatarPhotoPosition: (x, y) => x + "% " + y + "%",
+  });
+  const carousel = readFileSync("app/dancers/[slug]/DancerPhotoCarousel.tsx", "utf8");
+  const sort = vm.runInNewContext(ts.transpile(carousel.match(/function orderPinnedMedia[^]*?\n\}/)[0],
+    { target: ts.ScriptTarget.ES2022 }) + "\norderPinnedMedia");
+  const ids = ["pin", "main", "third"];
+  const dancer = { id: "one", status: "Verified", photoStatus: "Approved", mainPhotoUrl: "main.jpg", avatarPhotoUrl: "face.jpg",
+    avatarPhotoFocalX: 0, avatarPhotoFocalY: 23, galleryPhotoIds: ids, galleryPhotoUrls: ids.map(id => id + ".jpg"),
+    galleryPhotoPins: [true, false, false] };
+  const home = Array.from(profilePhotoGalleryItems(dancer, 0), item => item.id);
+  assert.deepEqual(home, ["main", "pin", "third"]);
+  const tiles = ids.map(id => ({ kind: "photo", id, isPrimary: id === "main", isPinned: id === "pin" }));
+  assert.deepEqual(Array.from(sort(tiles), tile => tile.id), home);
+  assert.equal(publicAvatarPhotoUrl(dancer), "face.jpg");
+  const pending = { ...dancer, internalRoster: true, avatarPhotoUrl: "", mediaAvatarPending: true };
+  assert.doesNotMatch(profileMediaIdentityMarkup(pending, "Star"), /main\.jpg/);
+  for (const source of [dancer, { ...pending, openingAvatar: "face.jpg" }, { ...dancer, internalRoster: true }]) {
+    const identity = profileMediaIdentityMarkup(source, "Star");
+    assert.match(identity, /src="face\.jpg"/);
+    assert.match(identity, /object-position:0% 23%/);
+    assert.doesNotMatch(identity, /main\.jpg/);
+  }
 });
 
 test("gallery preparation keeps approved order, variants, pins and like IDs without repeated scans", () => {

@@ -39,6 +39,12 @@ export function restrictClubCard<T extends DancerCard>(card: T, media: ClubMedia
   if (!indices.length) return null;
   const primary = indices.find(i => card.galleryPhotoIds?.[i] === media.mainPhotoId)
     ?? indices.find(i => card.galleryPhotoUrls?.[i] === card.primaryPhotoUrl) ?? indices[0];
+  const pinned = (i: number) => media.pins?.get(card.galleryPhotoIds![i]) ?? Boolean(card.galleryPhotoPins?.[i]);
+  // A club pin can override a personal pin. Reapply display order using
+  // the original sort keys and carry every parallel field with its photo.
+  const orders = card.galleryPhotoSortOrders;
+  indices.sort((a, b) => Number(b === primary) - Number(a === primary) || Number(pinned(b)) - Number(pinned(a))
+    || (orders ? orders[a] - orders[b] || card.galleryPhotoIds![a].localeCompare(card.galleryPhotoIds![b]) : 0));
   const imageUrl = card.galleryPhotoUrls?.[primary] || null;
   const srcSet = card.galleryPhotoSrcSets?.[primary] || null;
   // Keep the saved face crop only when it belongs to this club's approved main.
@@ -61,7 +67,8 @@ export function restrictClubCard<T extends DancerCard>(card: T, media: ClubMedia
     galleryPhotoUrls: indices.map(i => card.galleryPhotoUrls![i]),
     galleryPhotoSrcSets: indices.map(i => card.galleryPhotoSrcSets?.[i] || null),
     galleryPhotoLikeCounts: indices.map(i => card.galleryPhotoLikeCounts?.[i] || 0),
-    galleryPhotoPins: indices.map(i => media.pins?.get(card.galleryPhotoIds![i]) ?? Boolean(card.galleryPhotoPins?.[i])),
+    galleryPhotoPins: indices.map(pinned),
+    galleryPhotoSortOrders: orders && indices.map(i => orders[i]),
   };
 }
 
@@ -82,5 +89,6 @@ export async function restrictClubProfile(client: SupabaseClient, profile: Dance
   const allowed = (await clubMediaPermissions(client, venueId, [profile.id])).get(profile.id)!;
   const card = restrictClubCard(profile, allowed);
   return card ? { ...card, photos: profile.photos.filter(photo => allowed.photoIds.has(photo.id))
-    .map(photo => ({ ...photo, isPrimary: allowed.mainPhotoId ? photo.id === allowed.mainPhotoId : photo.isPrimary })) } : null;
+    .map(photo => ({ ...photo, isPinned: allowed.pins?.get(photo.id) ?? photo.isPinned,
+      isPrimary: allowed.mainPhotoId ? photo.id === allowed.mainPhotoId : photo.isPrimary })) } : null;
 }

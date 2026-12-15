@@ -46,7 +46,7 @@
     document.getElementById("venue-profile-accent-matrix").setAttribute("values",
       `0 0 0 0 ${r}  0 0 0 0 ${g}  0 0 0 0 ${b}  0 0 0 1 0`);
   }
-  function mountProfileDialog(document, onClose = () => {}) {
+  function mountProfileDialog(document, onClose = () => {}, getDancer = () => null) {
     const dialog = document.getElementById("venue-profile-dialog");
     if (!dialog || typeof dialog.showModal !== "function" || !root.addEventListener) return { isOpen: () => false };
     const results = document.getElementById("results");
@@ -80,6 +80,13 @@
         return clean;
       } catch { return null; }
     }
+    const previewImages = ["venue-profile-photo", "venue-profile-avatar-photo", "venue-profile-thumbnail", "venue-profile-thumbnail-2", "venue-profile-thumbnail-3"];
+    function setPreview(id, url) {
+      const target = document.getElementById(id);
+      target.style.visibility = url ? "" : "hidden";
+      if (url) target.src = url;
+      else target.removeAttribute("src");
+    }
     function reveal(current) {
       const card = current.trigger?.closest(".home-dancer-grid-card");
       const origin = card?.isConnected ? card.getBoundingClientRect() : null;
@@ -90,11 +97,22 @@
       document.getElementById("venue-profile-name").textContent = card?.dataset.profile || "Dancer";
       document.getElementById("venue-profile-city").textContent = document.getElementById("venue-city").textContent;
       document.getElementById("venue-profile-club").textContent = document.getElementById("venue-name").textContent;
-      for (const id of ["venue-profile-photo", "venue-profile-avatar-photo", "venue-profile-thumbnail"]) {
-        const target = document.getElementById(id);
-        if (photo) target.src = photo;
-        else target.removeAttribute("src");
-      }
+      // Resolve against the current approved roster, including after refresh.
+      const dancer = card && getDancer(card.dataset.publicDancerId);
+      const avatar = safeImageUrl(dancer?.avatarUrl);
+      const focal = value => Number.isFinite(value) ? Math.max(0, Math.min(100, Math.round(value))) : 50;
+      document.getElementById("venue-profile-avatar-photo").style.objectPosition =
+        `${focal(dancer?.avatarFocalX)}% ${focal(dancer?.avatarFocalY)}%`;
+      document.getElementById("venue-profile-avatar").style.visibility = avatar ? "" : "hidden";
+      setPreview("venue-profile-photo", photo);
+      setPreview("venue-profile-avatar-photo", avatar);
+      setPreview("venue-profile-thumbnail", photo);
+      setPreview("venue-profile-thumbnail-2", safeImageUrl(dancer?.nextThumbnails?.[0]));
+      setPreview("venue-profile-thumbnail-3", safeImageUrl(dancer?.nextThumbnails?.[1]));
+      const count = (value, fallback = "") => Number.isSafeInteger(value) && value >= 0 ? value.toLocaleString("en-US") : fallback;
+      document.getElementById("venue-profile-going").textContent = count(dancer?.goingCount);
+      document.getElementById("venue-profile-views").textContent = count(dancer?.profileViewsToday);
+      document.getElementById("venue-profile-photo-count").textContent = count(dancer?.photoCount, "…");
       loading.dataset.hasPhoto = String(!!photo);
       loading.dataset.hasCard = String(!!card);
       if (document.documentElement.hasAttribute("data-android-dimmed")) loading.dataset.guestDimmed = "";
@@ -112,19 +130,31 @@
       if (origin) current.animation = root.MyDancrActionFeedback?.profileTransition(dialog, origin);
     }
     function carryCardPhoto(frame) {
+      // Preserve a decoded face through the handoff only when the approved
+      // frame still references that exact image or one of its variants.
+      const crop = document.getElementById("venue-profile-avatar-photo");
+      const face = frame.contentDocument?.querySelector?.(".profile-titlebar-avatar img");
+      if (face && !face.complete && crop.complete && crop.naturalWidth) {
+        const url = safeImageUrl(crop.currentSrc || crop.src);
+        if (url && (face.src === url || imageSources(face.srcset).some(source => source.url === url))) {
+          face.style.background = `${face.style.objectPosition || "center"} / cover no-repeat url(${JSON.stringify(url)})`;
+          const clear = () => face.style.removeProperty("background");
+          face.addEventListener("load", clear, { once: true });
+          face.addEventListener("error", clear, { once: true });
+        }
+      }
       const preview = document.getElementById("venue-profile-photo");
       if (!preview.complete || !preview.naturalWidth) return;
       const photo = safeImageUrl(preview.currentSrc || preview.src);
       if (!photo) return;
       // Only the verified, active frame gets the clicked card as an underlay.
       // Do not fill unrelated media slots or a profile without a main photo.
-      const images = frame.contentDocument?.querySelectorAll?.(".profile-featured-photo, .profile-titlebar-avatar img, [data-featured=true] img");
+      const images = frame.contentDocument?.querySelectorAll?.(".profile-featured-photo, [data-featured=true] img");
       for (const image of images || []) {
         if (image.complete) continue;
-        const avatar = image.closest(".profile-titlebar-avatar");
-        const target = avatar ? image : image.closest("button");
+        const target = image.closest("button");
         if (!target) continue;
-        target.style.setProperty("background", `center ${avatar ? "center" : "top"} / cover no-repeat url(${JSON.stringify(photo)})`, "important");
+        target.style.setProperty("background", `center top / cover no-repeat url(${JSON.stringify(photo)})`, "important");
         image.style.transition = "none";
         const clear = () => target.style.removeProperty("background");
         image.addEventListener("load", clear, { once: true });
@@ -136,9 +166,7 @@
       root.clearTimeout(current.timer);
       current.animation?.cancel();
       loading.hidden = true;
-      document.getElementById("venue-profile-photo").removeAttribute("src");
-      document.getElementById("venue-profile-avatar-photo").removeAttribute("src");
-      document.getElementById("venue-profile-thumbnail").removeAttribute("src");
+      for (const id of previewImages) setPreview(id, "");
       current.frame.remove(); // Stop playback and release profile listeners.
     }
     function close(updateHistory = true, animate = true) {
@@ -287,7 +315,6 @@
     if (samsung) document.documentElement.classList.add("is-samsung-browser");
     if (android || samsung) grid.watchAndroidDimming(document);
     applyTheme(document);
-    const profileDialog = mountProfileDialog(document, () => { if (rosterExpired()) void load(); });
     const legacyAccent = document.body.dataset.accent;
     const results = document.getElementById("results");
     const status = document.getElementById("venue-status");
@@ -304,6 +331,8 @@
     const session = root.crypto.randomUUID();
     const watchedImages = new WeakSet();
     let visit = "", nextCursor = null, busy = false, loadedPages = 1, dancers = [], lastMarkup = "", generation = 0;
+    const profileDialog = mountProfileDialog(document, () => { if (rosterExpired()) void load(); },
+      id => dancers.find(dancer => dancer.id === id));
     const maxRosterAge = 5 * 60 * 1000;
     let lastConfirmedAt = null;
     function rosterExpired() { return lastConfirmedAt !== null && Date.now() - lastConfirmedAt >= maxRosterAge; }

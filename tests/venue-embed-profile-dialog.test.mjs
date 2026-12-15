@@ -40,6 +40,7 @@ function fixture() {
   };
   const card = new Node(), link = new Node(), animations = [];
   card.dataset.profile = "Kelly";
+  card.dataset.publicDancerId = "kelly";
   card.querySelector = () => ({ currentSrc: origin + "/kelly.jpg" });
   node("venue-name").textContent = "Rhino";
   node("venue-city").textContent = "Las Vegas";
@@ -86,7 +87,7 @@ function fixture() {
   const frame = () => node("venue-profile-dialog").children.at(-1);
   function receive(type, options = {}) { messages.get("message")({ origin, source: frame().contentWindow, data: { type: `mydancr:embed-profile-${type}` }, ...options }); }
   return { window, document, node, classes, styles, scrolls, timers, intervals, requests, link, card, animations, click, frame, receive,
-    mount: () => window.MydancrVenueEmbed.mountProfileDialog(document),
+    mount: dancer => window.MydancrVenueEmbed.mountProfileDialog(document, undefined, id => id === dancer?.id ? dancer : null),
     respond: fn => { responder = fn; },
     pop(state) { window.history.replaceState(state); messages.get("popstate")({ state }); },
   };
@@ -137,7 +138,8 @@ test("a card opens over the preserved grid and Back restores scroll and keyboard
   assert.equal(f.animations.length, 1, "opening starts immediately, before the iframe replies");
   assert.equal(f.styles.get("--venue-profile-scroll-y"), "-940px");
   assert.equal(f.node("venue-profile-photo").src, "https://www.mydancr.com/kelly.jpg");
-  assert.equal(f.node("venue-profile-avatar-photo").src, f.node("venue-profile-photo").src);
+  assert.equal(f.node("venue-profile-avatar-photo").src, undefined, "never guess a crop from the portrait");
+  assert.equal(f.node("venue-profile-avatar").style.visibility, "hidden");
   assert.equal(f.node("venue-profile-thumbnail").src, f.node("venue-profile-photo").src);
   assert.match(read("app/embed/venues/[slug]/route.ts"), /profile-opening-media[^]*?Photos[^]*?Videos[^]*?id="venue-profile-thumbnail"/);
   assert.equal(f.node("venue-profile-name").textContent, "Kelly");
@@ -266,7 +268,47 @@ test("a quick second selection replaces the pending embed and Back returns direc
   assert.equal(f.document.activeElement, second);
 });
 
-test("the embed carries the painted card into a slow portrait, avatar and featured tile only", () => {
+test("the embed opens with its approved crop, metrics and first row, then clears them between dancers", () => {
+  const f = fixture();
+  f.mount({ id: "kelly", avatarUrl: "/crop.jpg", avatarFocalX: 0, avatarFocalY: 19,
+    photoCount: 4, nextThumbnails: ["/pin.jpg", "/next.jpg"], goingCount: 0, profileViewsToday: 1234 });
+  f.click();
+  const face = f.node("venue-profile-avatar-photo");
+  assert.equal(face.src, "https://www.mydancr.com/crop.jpg");
+  assert.equal(face.style.objectPosition, "0% 19%");
+  assert.equal(f.node("venue-profile-going").textContent, "0");
+  assert.equal(f.node("venue-profile-views").textContent, "1,234");
+  assert.equal(f.node("venue-profile-photo-count").textContent, "4");
+  assert.deepEqual(["", "-2", "-3"].map(suffix => new URL(f.node("venue-profile-thumbnail" + suffix).src).pathname),
+    ["/kelly.jpg", "/pin.jpg", "/next.jpg"]);
+  f.card.dataset.publicDancerId = "different";
+  f.link.href = "https://www.mydancr.com/embed/venues/rhino/dancers/different";
+  f.click();
+  assert.equal(face.style.visibility, "hidden");
+  assert.equal(f.node("venue-profile-views").textContent, "");
+  assert.equal(f.node("venue-profile-thumbnail-2").style.visibility, "hidden");
+});
+
+test("the embedded handoff keeps a matching decoded face and never lends it to a new crop", () => {
+  for (const matches of [true, false]) {
+    const f = fixture();
+    f.mount({ id: "kelly", avatarUrl: "/crop-320.jpg" });
+    f.click();
+    Object.assign(f.node("venue-profile-avatar-photo"), { complete: true, naturalWidth: 320 });
+    const face = Object.assign(new EventTarget(), {
+      srcset: matches ? "/crop-320.jpg 320w" : "/replacement.jpg 320w",
+      style: { objectPosition: "0% 19%", removeProperty(key) { delete this[key]; } },
+    });
+    f.frame().contentDocument = { querySelector: selector => selector === ".profile-titlebar-avatar img" ? face : null };
+    f.receive("ready");
+    if (matches) assert.match(face.style.background, /0% 19%.*crop-320/);
+    else assert.equal(face.style.background, undefined);
+    face.dispatchEvent(new Event("load"));
+    assert.equal(face.style.background, undefined);
+  }
+});
+
+test("the embed carries the painted card only into a slow portrait and featured tile", () => {
   const f = fixture(); f.mount(); f.click();
   Object.assign(f.node("venue-profile-photo"), { complete: true, naturalWidth: 320 });
   const images = [false, true, false, false].map((avatar, index) => {
@@ -278,11 +320,13 @@ test("the embed carries the painted card into a slow portrait, avatar and featur
   });
   f.frame().contentDocument = { querySelector: () => null, querySelectorAll(selector) {
     assert.match(selector, /\[data-featured=true\] img/);
-    return images;
+    assert.doesNotMatch(selector, /avatar/);
+    return images.filter((_, index) => index !== 1);
   } };
   f.receive("ready");
   assert.equal(images[3].style.background, undefined, "never cover a loaded image");
-  for (const image of images.slice(0, 3)) {
+  assert.equal(images[1].style.background, undefined);
+  for (const image of [images[0], images[2]]) {
     assert.match(image.style.background, /kelly\.jpg/);
     image.dispatchEvent(new Event("load"));
     assert.equal(image.style.background, undefined);

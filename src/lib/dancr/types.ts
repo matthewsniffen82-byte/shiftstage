@@ -222,6 +222,7 @@ export type DancerCard = {
   galleryPhotoIds?: string[];
   galleryPhotoLikeCounts?: number[];
   galleryPhotoPins?: boolean[];
+  galleryPhotoSortOrders?: number[];
   socialLinks?: SocialLink[];
   currentRank: number | null;
   venueName: string | null;
@@ -254,6 +255,7 @@ export type DancerProfile = DancerCard & {
 
 export type DancerPhoto = {
   id: string;
+  isPinned?: boolean;
   likeCount?: number;
   imageUrl: string;
   focalX?: number;
