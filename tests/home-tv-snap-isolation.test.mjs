@@ -4,6 +4,16 @@ import test from "node:test";
 
 const homeSource = fs.readFileSync(new URL("../outputs/index.html", import.meta.url), "utf8");
 
+test("mobile TV uses the dancer grid width and keeps fullscreen edge to edge", () => {
+  const styles = fs.readFileSync(new URL("../public/dancr-ui-consistency.v1.css", import.meta.url), "utf8");
+  const rowWidth = styles.match(/--dancer-row-width: ([^;]+);/)?.[1];
+  assert.ok(rowWidth);
+  const feed = homeSource.match(/#results\.home-tv-feed \{[^}]*--home-tv-feed-width:[^}]*\}/)?.[0];
+  assert.ok(feed?.includes("--home-tv-feed-width: " + rowWidth + ";"));
+  assert.match(feed, /margin-inline: calc\(\(100% - var\(--home-tv-feed-width\)\) \/ 2\) !important;/);
+  assert.match(homeSource, /#results\.home-tv-feed\.is-fullscreen-feed \{[^}]*width: 100vw !important;[^}]*margin: 0 !important;/);
+});
+
 test("MyDancr TV removes dancer-grid presentation before rendering its page feed", () => {
   assert.match(
     homeSource,
@@ -30,7 +40,7 @@ test("MyDancr TV uses one page scroller with stable mobile proximity snapping", 
   );
   assert.match(
     homeSource,
-    /#results\.home-tv-feed \{[\s\S]*?width: calc\(100% \+ 14px\) !important;[\s\S]*?height: auto !important;[\s\S]*?margin: 0 -7px calc\(112px \+ env\(safe-area-inset-bottom, 0px\)\) !important;[\s\S]*?grid-auto-rows: auto;[\s\S]*?overflow: visible !important;[\s\S]*?scroll-snap-type: none;[\s\S]*?#results\.home-tv-feed > \.home-tv-feed-loading,[\s\S]*?#results\.home-tv-feed > \.home-tv-feed-slide \{[\s\S]*?height: var\(--dancr-scroll-card-height\) !important;[\s\S]*?scroll-snap-align: start;[\s\S]*?scroll-snap-stop: normal;/,
+    /#results\.home-tv-feed \{[\s\S]*?width: var\(--home-tv-feed-width\) !important;[\s\S]*?height: auto !important;[\s\S]*?margin-block: 0 calc\(112px \+ env\(safe-area-inset-bottom, 0px\)\) !important;[\s\S]*?grid-auto-rows: auto;[\s\S]*?overflow: visible !important;[\s\S]*?scroll-snap-type: none;[\s\S]*?#results\.home-tv-feed > \.home-tv-feed-loading,[\s\S]*?#results\.home-tv-feed > \.home-tv-feed-slide \{[\s\S]*?height: var\(--dancr-scroll-card-height\) !important;[\s\S]*?scroll-snap-align: start;[\s\S]*?scroll-snap-stop: normal;/,
   );
   assert.match(homeSource, /function syncHomeTvPageSnapState\(\) \{[\s\S]*?activeTab === "tv" && homeTvFeedUsesSnapViewport\(\)[\s\S]*?classList\.toggle\("home-tv-page-snap", shouldSnap\)/);
   assert.match(homeSource, /function deactivateHomeTvFeed\(cancelPendingRequest = true\) \{[\s\S]*?classList\.remove\("home-tv-page-snap"\)/);

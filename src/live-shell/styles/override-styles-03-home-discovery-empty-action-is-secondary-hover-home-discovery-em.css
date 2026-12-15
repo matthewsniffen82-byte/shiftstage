@@ -290,15 +290,18 @@
             scroll-margin-top: 0;
           }
           #results.home-tv-feed {
+            /* Center the feed on the same frame as the mobile dancer grid. */
+            --home-tv-feed-width: calc(100vw - 2 * var(--profile-frame-inset, 8px));
             position: relative !important;
             z-index: auto;
             inset: auto !important;
-            width: calc(100% + 14px) !important;
+            width: var(--home-tv-feed-width) !important;
             max-width: none !important;
             height: auto !important;
             min-height: 0;
             max-height: none;
-            margin: 0 -7px calc(112px + env(safe-area-inset-bottom, 0px)) !important;
+            margin-inline: calc((100% - var(--home-tv-feed-width)) / 2) !important;
+            margin-block: 0 calc(112px + env(safe-area-inset-bottom, 0px)) !important;
             display: grid !important;
             grid-template-columns: minmax(0, 1fr) !important;
             grid-auto-rows: auto;
