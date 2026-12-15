@@ -95,7 +95,7 @@ body.dancr-button-system #dancer-dashboard .dancer-analytics-toolbar {
   top: calc(max(var(--mydancr-preview-banner-offset, 0px), var(--mydancr-demo-banner-height, 0px), env(safe-area-inset-top, 0px)) + var(--dancer-dashboard-nav-height, 94px) + var(--dancer-results-sticky-gap));
   z-index: 30; align-self: start; display: grid; grid-template-columns: minmax(0, 1fr);
   justify-content: stretch; align-items: start; justify-self: stretch;
-  box-sizing: border-box; width: 100%; max-width: 100%; min-width: 0; margin: 0; gap: 0;
+  box-sizing: border-box; width: 100%; max-width: 100%; min-width: 0; margin: 0; gap: 8px;
   padding: 0; border: 0; border-radius: 10px; background: #050507;
   box-shadow: none;
 }
@@ -155,24 +155,7 @@ body.dancr-button-system #dancer-dashboard .dancer-analytics-content-copy > smal
   body.dancr-button-system #dancer-dashboard .dancer-results-shifts dl > div { text-align: left; }
 }
 
-/* Match the compact overview without shrinking the metric info hit targets. */
-body.dancr-button-system main#dancer-dashboard.dashboard-shell.dashboard-shell-dancer #dancer-performance.dancer-daily-card {
-  --dancer-results-card-padding: 12px;
-  --dancer-results-toolbar-outset: calc(var(--dancer-results-card-padding) + 1px);
-  padding-inline: var(--dancer-results-card-padding) !important;
-}
-body.dancr-button-system main#dancer-dashboard.dashboard-shell.dashboard-shell-dancer #dancer-performance .dancer-analytics { width:100%; max-width:100%; min-width:0; gap:10px; }
-/* Span the card's padding and one-pixel border to match the navigation above.
-   Keep this in normal sticky flow so both widths stay aligned while scrolling. */
-body.dancr-button-system main#dancer-dashboard.dashboard-shell.dashboard-shell-dancer #dancer-performance .dancer-analytics-toolbar {
-  width: calc(100% + var(--dancer-results-toolbar-outset) + var(--dancer-results-toolbar-outset));
-  max-width: none; margin-inline: calc(0px - var(--dancer-results-toolbar-outset));
-  padding: 0; gap: 0; border: 0; border-radius: 0;
-  /* Continue the Results card's outer edges across both sticky filter boxes. */
-  border-inline: 1px solid var(--dancer-border, var(--dancr-color-border));
-  /* Mask scrolling content around the separate boxes' rounded corners. */
-  background: #050507;
-}
+body.dancr-button-system main#dancer-dashboard.dashboard-shell.dashboard-shell-dancer #dancer-performance .dancer-analytics { display:grid; grid-template-columns:minmax(0,1fr); width:100%; min-width:0; gap:var(--dancr-card-gap); }
 /* The club picker has its own frame, with the native picker covering the row. */
 body.dancr-button-system main#dancer-dashboard.dashboard-shell.dashboard-shell-dancer #dancer-performance .dancer-results-club {
   position:relative; box-sizing:border-box; grid-template-columns:auto minmax(0,1fr); gap:12px;

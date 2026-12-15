@@ -1,8 +1,7 @@
 body.dancr-button-system #vip-dashboard .vip-roster-filters[role=group] {
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
-  background: linear-gradient(var(--dancr-color-background), var(--dancr-color-background));
-  border-radius: 8px;
+  gap: 8px;
+  background: transparent;
 }
 body.dancr-button-system #vip-dashboard .vip-roster-filters[role=group] button:nth-child(n) { grid-column: auto; }
 body.dancr-button-system #vip-dashboard { --vip-nav-height: 80px; --vip-roster-header-height: 220px; --vip-chooser-gap: 8px; }

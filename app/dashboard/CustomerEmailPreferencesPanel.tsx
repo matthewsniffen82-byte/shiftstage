@@ -82,14 +82,15 @@ export default function CustomerEmailPreferencesPanel({ profile, onProfileChange
       {feedback?.error ? <p className="customer-email-feedback" data-error role="alert">{feedback.message}</p> : null}
       <style jsx>{`
         .customer-email-preferences { display: grid; gap: 12px; min-width: 0; }
-        .customer-email-choice { display: grid; gap: 8px; padding: 12px 0; border-top: 1px solid var(--customer-line); }
+        .customer-email-choice { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 16px 0; border-top: 1px solid var(--customer-line); }
+        .customer-email-choice > :is(h3, p:not(.customer-email-state)) { flex-basis: 100%; }
         .customer-email-choice h3 { margin: 0; font-size: 15px; }
         .customer-email-preferences h2, .customer-email-preferences p { margin: 0; }
         .customer-email-preferences p { color: var(--customer-muted); font-size: 13px; line-height: 1.6; }
         .customer-email-preferences .customer-email-state, .customer-email-preferences .customer-email-feedback { color: inherit; }
         .customer-email-preferences .customer-email-state { font-weight: 600; }
         .customer-email-preferences .customer-email-feedback[data-error] { color: var(--customer-danger); }
-        .customer-email-preferences button { justify-self: start; max-width: 100%; }
+        .customer-email-preferences button { margin-inline-start: auto; max-width: 100%; }
         .customer-email-preferences button:focus-visible { outline: 2px solid var(--customer-selected-line); outline-offset: 3px; }
         .customer-email-preferences button:disabled { cursor: not-allowed; opacity: .65; }
       `}</style>

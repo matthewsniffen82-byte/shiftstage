@@ -27,9 +27,11 @@ test("the toolbar has no opaque strip above its rounded border", () => {
 });
 
 test("tightening the gap preserves the control dimensions and navigation-aligned toolbar width", () => {
-  const toolbar = values(compact + ".dancer-analytics-toolbar");
-  assert.equal(toolbar.width, "calc(100% + var(--dancer-results-toolbar-outset) + var(--dancer-results-toolbar-outset))");
-  assert.equal(toolbar["margin-inline"], "calc(0px - var(--dancer-results-toolbar-outset))");
+  const toolbar = { ...values(prefix), ...values(compact + ".dancer-analytics-toolbar") };
+  assert.equal(toolbar.width, "100%");
+  assert.equal(toolbar.margin, "0");
+  assert.equal(toolbar["margin-inline"], undefined);
+  assert.equal(toolbar.gap, "8px");
   const periodPrefix = compact.replace("#dancer-performance ", "") + ".dancer-analytics-toolbar > .dancer-analytics-period";
   assert.equal(values(periodPrefix + " > button")["min-height"], "44px");
   assert.deepEqual(values(compact + ".dancer-analytics-toolbar > .dancer-analytics-period > button"), {});

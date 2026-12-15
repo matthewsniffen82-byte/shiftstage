@@ -10,6 +10,12 @@ import RefreshButton from "../components/RefreshButton";
 import "./dancer-results.css";
 
 const number = (value: number) => new Intl.NumberFormat("en-US").format(value);
+function contentLabel(item: DancerAudienceAnalytics["topContent"][number], index: number) {
+  const caption = item.label.trim();
+  if (caption && !/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}(?:\.\w+)?$/i.test(caption)) return caption;
+  return `${item.kind === "video" ? "Video" : "Photo"} ${index + 1}`;
+}
+
 const channels = { internal: "In club", vip: "VIP", external: "Public site" } as const;
 const periods = { shift: "This shift", tonight: "Tonight", "7d": "7 days", "30d": "30 days", all: "All time" } as const;
 const dateLabel = (value: string, timezone = "America/Los_Angeles") => new Date(value).toLocaleDateString("en-US", { timeZone: timezone, month: "short", day: "numeric", year: "numeric" });
@@ -311,7 +317,7 @@ export function DancerAnalyticsPanel({ initialAnalytics, compact = false, presen
         <h3 id="dancer-content-heading">Top content <small>Across all clubs</small></h3>
         <ul>{current.topContent.slice(0, contentLimit).map((item, index) => <li key={`${item.kind}:${item.id}`}>
           <span className="dancer-analytics-thumbnail">{item.thumbnailUrl ? <img src={item.thumbnailUrl} alt={item.kind === "photo" ? `Top photo ${index + 1}` : "Video thumbnail"} loading="lazy" /> : <span aria-hidden="true">{item.kind === "video" ? "▶" : "♡"}</span>}</span>
-          <span className="dancer-analytics-content-copy"><strong>{item.label}</strong><small>{number(item.likes)} {item.likes === 1 ? "like" : "likes"}{item.views !== null ? ` · ${number(item.views)} ${item.views === 1 ? "video view" : "video views"}` : ""}</small></span>
+          <span className="dancer-analytics-content-copy"><strong>{contentLabel(item, index)}</strong><small>{number(item.likes)} {item.likes === 1 ? "like" : "likes"}{item.views !== null ? ` · ${number(item.views)} ${item.views === 1 ? "video view" : "video views"}` : ""}</small></span>
         </li>)}</ul>
         {current.topContent.length > contentLimit && <button className="dancer-results-more" type="button" onClick={() => setContentLimit(value => value + 3)}>Show more content</button>}
       </section>}

@@ -182,7 +182,7 @@ test('admin filters are compact, wrap on narrow screens, and leave space before 
   assert.equal(values(prefix+' label')['letter-spacing'],'0');
   assert.equal(values(prefix+' .admin-media-filters','(max-width: 760px)')['grid-template-columns'],'minmax(0, 1.25fr) minmax(0, 1fr)');
   assert.equal(values(prefix+' .admin-media-search','(max-width: 760px)')['grid-column'],'1 / -1');
-  assert.equal(values(prefix+' .admin-media-filters','(max-width: 359px)')['grid-template-columns'],'minmax(0, 1fr)');
+  assert.equal(values(prefix+' .admin-media-filters','(max-width: 480px)')['grid-template-columns'],'minmax(0, 1fr)');
   const toolbar=values(prefix+' .admin-media-toolbar');
   assert.equal(toolbar['flex-wrap'],'wrap');assert.equal(toolbar.gap,'8px');assert.equal(toolbar['margin-block'],'12px');
   const back=values(prefix+' .admin-media-back');

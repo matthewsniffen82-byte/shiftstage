@@ -52,15 +52,71 @@
   .admin-dashboard-loading :is(.admin-dashboard-loading-actions, .admin-dashboard-loading-metrics) span {
     background: var(--dash-field) !important;
   }
-  .admin-shell .admin-attention-inbox {
-    margin-top: 0 !important;
+  /* One gutter between workspace sections, even when a queue is empty. */
+  .admin-shell .admin-retained-workspace:not([hidden]) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--dancr-card-gap);
+    & > :is(.admin-workspace-heading, .admin-section-nav, .admin-attention-inbox,
+        .admin-media-delays, .admin-home-summary, .admin-secondary, .admin-grid) {
+      min-width: 0;
+      margin-block: 0 !important;
+    }
+    /* The Clubs request queue sits outside the grid of the other tabs. */
+    & > #admin-clubs-requests-panel:not([hidden]) + .admin-grid { display: none !important; }
+    & > .admin-home-summary { width: 100%; }
+    & > .admin-grid > [role="tabpanel"], & > [role="tabpanel"], & > .admin-home-summary {
+      gap: var(--dancr-card-gap) !important;
+    }
+  }
+  .admin-shell :is(.admin-home-summary > div, .admin-secondary, .admin-attention-inbox:not([data-needs-attention])) {
+    box-sizing: border-box;
+    border: 1px solid var(--dash-edge) !important;
     border-radius: var(--dash-radius) !important;
+    background: var(--dash-card) var(--android-card, none) !important;
+    padding: var(--dash-pad) !important;
+  }
+  .admin-shell .admin-secondary, .admin-shell > .admin-panel:has(> #admin-account-settings) {
+    width: 100%;
+    max-width: 1120px;
+    margin-inline: auto !important;
+    padding: 8px var(--dash-pad) !important;
+    &:is([open], :has(> button[aria-expanded="true"])) { padding-bottom: var(--dash-pad) !important; }
+    & > :is(summary, button) {
+      background: none !important;
+      border: 0 !important;
+      padding-inline: 0 !important;
+      box-shadow: none !important;
+      text-align: left !important;
+    }
+  }
+  .admin-shell > .admin-panel:has(> #admin-account-settings) {
+    box-sizing: border-box;
+    margin-top: var(--dancr-card-gap) !important;
+    & > button { justify-content: space-between !important; }
+  }
+  .admin-shell .admin-attention-inbox {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--dancr-content-gap) !important;
+    & > .operations-status-line, & > .admin-attention-list { padding: 0 !important; margin: 0 !important; }
+  }
+  .admin-shell .admin-attention-list:empty { display: none !important; }
+  .admin-shell .admin-live-metrics > button {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start !important;
+    text-align: left !important;
+    white-space: normal !important;
   }
   .admin-attention-inbox .operations-status-line { align-items: center; gap: 12px; }
   .admin-attention-inbox .operations-status-line p { color: var(--dash-secondary) !important; font-size: 13px !important; }
   .admin-attention-inbox .admin-attention-controls { gap: 8px !important; align-items: center; }
   .admin-attention-inbox .admin-attention-list { gap: 0 !important; }
   .admin-shell .admin-attention-list button {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    text-align: left !important;
+    white-space: normal !important;
     padding: 10px 0 !important;
     gap: 12px !important;
     min-height: 48px !important;
@@ -73,6 +129,7 @@
     font-weight: 500 !important;
   }
   .admin-attention-list strong { font: 700 18px/1.2 var(--font-ui) !important; font-variant-numeric: tabular-nums; }
+  .admin-shell .admin-attention-list button[data-urgent] { padding-inline-start: 10px !important; }
   .admin-attention-list small { color: var(--dash-secondary) !important; }
   .admin-shell .admin-panel-badge, .admin-media-count {
     color: var(--dash-main) !important;
@@ -117,5 +174,26 @@
     .admin-attention-inbox .admin-attention-controls { display: flex; flex-wrap: wrap; gap: 6px !important; }
     .admin-attention-inbox .admin-attention-controls .health-pill { margin-right: auto; }
     .admin-shell .admin-attention-controls button { padding-inline: 8px !important; }
+    .admin-shell #admin-support {
+      &.support-admin-panel { padding: var(--dash-pad) !important; }
+      & > .admin-panel-head { padding-inline: 0 !important; }
+      & > .admin-panel-body { padding: 0 !important; background: transparent !important; }
+      & .support-inbox-thread { padding: 12px !important; }
+      & .support-thread-heading {
+        display: grid !important;
+        grid-template-columns: minmax(0, 1fr);
+        justify-items: start;
+        gap: 8px;
+      }
+      & .support-thread-status { max-width: 100%; white-space: normal !important; }
+    }
+  }
+  @media (max-width: 480px) {
+    .admin-shell .admin-attention-list > button {
+      grid-template-columns: minmax(0, 1fr) auto !important;
+      gap: 4px 12px !important;
+      & > span { grid-row: span 2; }
+      & > strong, & > small { justify-self: end; text-align: right !important; }
+    }
   }
 }

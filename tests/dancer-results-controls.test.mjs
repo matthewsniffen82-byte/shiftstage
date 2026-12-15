@@ -374,6 +374,18 @@ test('shift rows show per-hour comparisons, mark partial recording and avoid rat
   assert.match(html,/Req\/hr<\/dt><dd>Early data/);assert.doesNotMatch(html,/Infinity|NaN/);ui.close();
 });
 
+test('top content replaces upload identifiers with readable labels and keeps captions',()=>{
+  const initial=data('7d');
+  const id='ad712bcd-0b7b-42a6-bb60-1f475effeefd';
+  initial.topContent=[id, id+'.mp4', 'Friday night'].map((label,i)=>({
+    id:String(i),kind:'video',label,thumbnailUrl:null,likes:2,views:11,
+  }));
+  const ui=fixture(initial);
+  assert.match(ui.html(),/Video 1.*Video 2.*Friday night/);
+  assert.doesNotMatch(ui.html(),/ad712bcd/);
+  ui.close();
+});
+
 test('top content expands progressively and resets on a range change',()=>{
   const initial=data('7d');initial.topContent=Array.from({length:6},(_,i)=>({id:`photo-${i}`,kind:'photo',label:`Content ${i+1}`,thumbnailUrl:null,likes:10-i,views:null}));
   const ui=fixture(initial);assert.match(ui.html(),/Content 3/);assert.doesNotMatch(ui.html(),/Content 4/);

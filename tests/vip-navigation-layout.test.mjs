@@ -80,8 +80,8 @@ test('the dancer panel sticks from its rounded top edge below safe-area-aware na
   assert.equal(header.position, 'sticky');
   assert.equal(values('body.dancr-button-system #vip-dashboard')['--vip-chooser-gap'], '8px');
   assert.equal(header.top, 'calc(env(safe-area-inset-top, 0px) + var(--vip-nav-height) + var(--vip-chooser-gap))');
-  assert.equal(filters.gap, '6px');
-  assert.match(filters.background, /var\(--dancr-color-background\)/);
+  assert.equal(filters.gap, '8px');
+  assert.equal(filters.background, 'transparent');
   assert.equal(header['z-index'], '4');
   assert.equal(header['padding-block'], '4px'); assert.equal(header['box-shadow'], 'none');
   const pinned = values(prefix + '.vip-roster-header', '(min-height: 501px)');

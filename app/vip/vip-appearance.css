@@ -26,6 +26,35 @@
     white-space: nowrap;
   }
   .vip-dashboard-footer > small { text-wrap: balance; }
+  #vip-dashboard .vip-roster-header {
+    & .vip-step-heading { margin-bottom: 0 !important; }
+    & .vip-library-toolbar { margin-block: var(--dancr-action-gap) !important; }
+    & .vip-roster-filters { margin: 0 !important; }
+  }
+  #vip-dashboard .vip-library-count { margin-block: 8px 12px !important; }
+  #vip-dashboard .vip-account-grid .dashboard-account-controls {
+    margin-top: var(--dancr-content-gap) !important;
+    & > summary { padding: 14px 12px !important; gap: 12px; }
+    & > :is(p, div, section) { margin-inline: 12px !important; }
+  }
+  @media (max-width: 600px) {
+    /* Keep the selection count beside the title and give the hint a full line. */
+    #vip-dashboard .vip-plan-heading {
+      display: grid !important;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center !important;
+      gap: 6px 10px !important;
+      & > div { display: contents; }
+      & h2, & p, & .vip-badge { margin: 0 !important; }
+      & .vip-badge { grid-area: 1 / 2; }
+      & p { grid-column: 1 / -1; }
+    }
+    #vip-dashboard .vip-working-following .vip-library-heading {
+      row-gap: 8px !important;
+      & > div { flex: 1 0 max-content; max-width: 100%; }
+      & > button { flex: 1 0 auto !important; max-width: 100%; }
+    }
+  }
   .vip-notification-preferences {
     scroll-margin-top: calc(env(safe-area-inset-top, 0px) + var(--vip-nav-height, 80px) + 16px);
     & > :is(p, div) { margin: 0 var(--dash-pad) var(--dash-pad); }
@@ -186,4 +215,8 @@
     .vip-next-empty .vip-primary { width: 100% !important; }
     .vip-dashboard-shell .vip-summary-card > span[aria-hidden] { display: none !important; }
   }
+}
+
+@layer dancr-nightlife {
+  #vip-dashboard .vip-overview-content { row-gap: var(--dancr-card-gap) !important; }
 }

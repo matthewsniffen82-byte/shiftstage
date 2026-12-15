@@ -51,6 +51,6 @@ body .admin-shell .admin-media-grid-workbench .admin-media-back { display: inlin
   body .admin-shell .admin-media-grid-workbench .admin-media-filters { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
   body .admin-shell .admin-media-grid-workbench .admin-media-search { grid-column: 1 / -1; }
 }
-@media (max-width: 359px) {
+@media (max-width: 480px) {
   body .admin-shell .admin-media-grid-workbench .admin-media-filters { grid-template-columns: minmax(0, 1fr); }
 }

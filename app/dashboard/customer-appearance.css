@@ -6,6 +6,35 @@
     --customer-control: var(--dash-button) !important;
   }
   .customer-workspace, .customer-view { gap: 16px !important; }
+  /* The portraits sit directly on the page, like the Saved grid. */
+  #customer-dashboard #customer-working-now {
+    padding: 0 !important;
+    border: 0 !important;
+    background: none !important;
+    box-shadow: none !important;
+  }
+  #customer-dashboard #customer-account .customer-account-stack {
+    gap: var(--dancr-card-gap) !important;
+    margin-top: var(--dancr-card-gap) !important;
+    & > .customer-account-details, & #customer-support {
+      margin: 0 !important;
+      padding: var(--dash-pad) !important;
+    }
+  }
+  #customer-dashboard #customer-notification-preferences > summary {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 12px !important;
+    padding: var(--dash-pad) !important;
+    & > span { grid-area: 2 / 1; text-align: left !important; }
+    &::after { grid-area: 1 / 2 / 3 / 3; }
+  }
+  @media (max-width: 600px) {
+    #customer-dashboard #customer-support {
+      grid-template-columns: minmax(0, 1fr) !important;
+      & > button { width: 100% !important; justify-content: center; }
+    }
+  }
   .customer-empty-state { justify-items: center !important; text-align: center !important; }
   .customer-empty-state > a { justify-content: center; }
   .customer-surface:not(:has(.customer-saved-card-grid, .customer-followed-dancer-grid)), .customer-explore {
