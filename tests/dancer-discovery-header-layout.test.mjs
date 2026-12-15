@@ -402,7 +402,7 @@ test("live directory cards center the club pin under the dot and align all three
   assert.equal(value(distance, "padding-inline-start"), (parseFloat(value(dot, "width")) + gap) + "px");
 });
 
-test("the mobile dancer grid uses equal 6px gaps without shrinking the three portrait columns", () => {
+test("the mobile dancer grid uses equal 7px gaps without shrinking the three portrait columns", () => {
   const selector = "html body.dancr-button-system #results.home-dancer-grid.home-dancer-three-column";
   const grid = consistency.nodes.find((node) => node.type === "rule" && node.selector.startsWith(selector + ","));
   assert.ok(grid);
@@ -420,7 +420,7 @@ test("the mobile dancer grid uses equal 6px gaps without shrinking the three por
       rule.walkDecls("--dancr-media-grid-gap", d => { mobile.gap = d.value; });
     });
   });
-  assert.deepEqual(mobile, { inset: "15px", gap: "6px" });
+  assert.deepEqual(mobile, { inset: "14px", gap: "7px" });
   assert.equal(2 * parseFloat(mobile.inset) + 2 * parseFloat(mobile.gap), 2 * 16 + 2 * 5,
     "two margins and two gaps leave the same space for portraits at any viewport width");
   assert.match(aesthetic, /--dancr-media-grid-gap: var\(--dancr-grid-gap, 5px\);/);
