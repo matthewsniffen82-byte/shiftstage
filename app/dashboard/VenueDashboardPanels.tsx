@@ -145,6 +145,7 @@ export function VenuePanel({
   const [rosterSection, setRosterSection] = useState<RosterSection>(() => typeof window === "undefined" ? "dancers" : rosterSectionForHash(window.location.hash.slice(1)) || "dancers");
   const [openedRosterSections, setOpenedRosterSections] = useState<RosterSection[]>(["dancers"]);
   const [toolsVisited, setToolsVisited] = useState(false);
+  const [teamOpen, setTeamOpen] = useState(false);
   useEffect(() => {
     setOpenedRosterSections(previous => previous.includes(rosterSection) ? previous : [...previous, rosterSection]);
   }, [rosterSection]);
@@ -330,6 +331,7 @@ export function VenuePanel({
   const selectedRosterSection = rosterSection === "approvals" && !canManageRoster ? "dancers" : rosterSection;
   const canRequestNfcSupport = permissions.includes("request_nfc_support");
   const canViewTeam = permissions.includes("view_team");
+  const teamScope = account?.id && connectedVenueId ? `${account.id}:${connectedVenueId}` : undefined;
   const isApprovedPage = profile?.isActive === true;
   const isPublished = isApprovedPage && activeDealCount > 0;
   const isPausedForDeals = isApprovedPage && !isPublished;
@@ -669,8 +671,15 @@ export function VenuePanel({
             icon={<VenueDashboardIcon section="team" />}
             toggleAffordance="chevron"
             title="Team & activity"
+            onOpenChange={setTeamOpen}
           >
-            <VenueTeamPanel initialAccess={venueAccess as { role: "owner" | "manager" | "staff"; permissions: string[] } | null} />
+            <VenueTeamPanel
+              key={teamScope}
+              activityScope={teamScope}
+              active={teamOpen && activeWorkspace === "venue"}
+              refreshKey={refreshedAt}
+              initialAccess={venueAccess as { role: "owner" | "manager" | "staff"; permissions: string[] } | null}
+            />
           </DashboardSection>
         ) : null}
 

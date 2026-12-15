@@ -79,16 +79,22 @@ test("summary service retains publication data and only reads profile and deals 
 const require = createRequire(import.meta.url);
 function renderWorkspace(workspace, { opened = [], ready = true, canReview = false, pendingReviews } = {}) {
   const mounted = [];
-  let hook = 0;
-  const component = name => function PanelStub(props) { mounted.push(name); return React.createElement("div", null, props.children); };
+  const hash = { tonight: "#venue-guest-list", roster: "#venue-dancer-roster", business: "#venue-overview", venue: "#venue-team" }[workspace];
+  let team;
+  const component = name => function PanelStub(props) {
+    mounted.push(name);
+    if (name === "VenueTeamPanel") team = props;
+    return React.createElement("div", null, props.children);
+  };
   const fallback = new Proxy({}, { get: (_target, name) => name === "__esModule" ? true : component(String(name)) });
   const exports = {};
   vm.runInNewContext(ts.transpileModule(read("app/dashboard/VenueDashboardPanels.tsx"), { compilerOptions: {
     target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX,
   } }).outputText, { exports, require: name => {
     if (name === "react") return { ...React, useState(initial) {
-      const index = hook++;
-      return React.useState(index === 4 && pendingReviews ? pendingReviews : index === 5 ? workspace : index === 6 ? opened : initial);
+      if (initial === null && pendingReviews !== undefined) initial = pendingReviews;
+      if (Array.isArray(initial) && !initial.length) initial = opened;
+      return React.useState(initial);
     } };
     if (name === "react/jsx-runtime") return require(name);
     if (name === "next/dynamic") return { default: loader => component(loader.toString().match(/\.\/(\w+)/)[1]) };
@@ -99,15 +105,22 @@ function renderWorkspace(workspace, { opened = [], ready = true, canReview = fal
       AccountControlsPanel: component("AccountControlsPanel"),
     };
     return fallback;
-  }, window: { location: { hash: "" } } });
+  }, window: { location: { hash } } });
   const html = renderToStaticMarkup(React.createElement(exports.VenuePanel, {
     account: { id: "owner" }, profile: { id: "venue", name: "Venue", isActive: true },
     venueDeals: [{ id: "deal", isActive: true }], dealRequests: [], workingNow: [], initialAffiliations: [],
     venueAccess: { role: "owner", permissions: ["view_team", ...(canReview ? ["manage_roster"] : [])] },
     refreshedAt: ready ? new Date().toISOString() : null, analyticsPeriod: "30d", refreshStatus: "",
   }));
-  return { mounted, html };
+  return { mounted, html, team };
 }
+
+test("club activity is scoped to the signed-in user and club and waits for Team to open", () => {
+  const { team } = renderWorkspace("venue", { ready: false });
+  assert.equal(team.activityScope, "owner:venue");
+  assert.equal(team.active, false);
+  assert.equal(team.refreshKey, null);
+});
 
 test("opening guests mounts neither hidden roster nor management tools", () => {
   const { mounted, html } = renderWorkspace("tonight", { ready: false });

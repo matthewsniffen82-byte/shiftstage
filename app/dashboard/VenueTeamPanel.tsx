@@ -1,7 +1,7 @@
 "use client";
 
 import { confirmDashboardAction } from "../components/dashboard-dialog";
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { VENUE_TEAM_OWNER_ACCESS_NOTE, VENUE_TEAM_ROLE_DESCRIPTIONS } from "@/src/lib/dancr/venue-team-role-descriptions";
 import {
   readDashboardAccessToken,
@@ -13,14 +13,20 @@ type Member = { id: string; role: "manager" | "staff"; status: string; displayNa
 type Invitation = { id: string; email: string; role: "manager" | "staff"; expiresAt: string | null };
 type Activity = { id: string; actorName: string; actorRole: string; summary: string; createdAt: string };
 
-export default function VenueTeamPanel({ initialAccess }: { initialAccess?: Access | null }) {
+export default function VenueTeamPanel({ initialAccess, activityScope, active, refreshKey }: {
+  initialAccess?: Access | null;
+  activityScope?: string;
+  active: boolean;
+  refreshKey?: string | null;
+}) {
   const [access, setAccess] = useState<Access | null>(initialAccess || null);
   const [members, setMembers] = useState<Member[]>([]);
   const [invitations, setInvitations] = useState<Invitation[]>([]);
-  const [activity, setActivity] = useState<Activity[]>([]);
+  const [activity, setActivity] = useState<Activity[] | null>(null);
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<"manager" | "staff">("manager");
-  const [status, setStatus] = useState("Loading club team access…");
+  const [status, setStatus] = useState("");
+  const [loadStatus, setLoadStatus] = useState("Loading club team access…");
   const [isLoading, setIsLoading] = useState(true);
   const [isWorking, setIsWorking] = useState(false);
   const [isInviting, setIsInviting] = useState(false);
@@ -34,7 +40,7 @@ export default function VenueTeamPanel({ initialAccess }: { initialAccess?: Acce
   const actionSequenceRef = useRef(0);
   const actionAbortRef = useRef<AbortController | null>(null);
 
-  const load = useCallback(async (clearStatus = true) => {
+  const load = useCallback(async (afterAction = false) => {
     if (!mountedRef.current) return;
     const requestId = ++loadSequenceRef.current;
     loadAbortRef.current?.abort();
@@ -43,7 +49,7 @@ export default function VenueTeamPanel({ initialAccess }: { initialAccess?: Acce
     if (!readDashboardAccessToken("venue")) {
       if (requestId === loadSequenceRef.current) {
         setIsLoading(false);
-        setStatus("Sign in required.");
+        setLoadStatus("Sign in required.");
         if (loadAbortRef.current === controller) loadAbortRef.current = null;
       }
       return;
@@ -60,11 +66,11 @@ export default function VenueTeamPanel({ initialAccess }: { initialAccess?: Acce
       setMembers(data.members || []);
       setInvitations(data.invitations || []);
       setActivity(data.activity || []);
-      if (clearStatus) setStatus("");
+      setLoadStatus("");
     } catch (error) {
       if (!mountedRef.current || requestId !== loadSequenceRef.current || (error instanceof DOMException && error.name === "AbortError")) return;
-      if (clearStatus) setStatus(error instanceof Error ? error.message : "Unable to load club team access.");
-      else setStatus((current) => `${current} The team list could not refresh. Refresh the page to see the latest changes.`.trim());
+      setLoadStatus(afterAction ? "The team list could not refresh. Refresh the page to see the latest changes."
+        : error instanceof Error ? error.message : "Unable to load club team access.");
     } finally {
       if (mountedRef.current && requestId === loadSequenceRef.current) {
         setIsLoading(false);
@@ -75,7 +81,6 @@ export default function VenueTeamPanel({ initialAccess }: { initialAccess?: Acce
 
   useEffect(() => {
     mountedRef.current = true;
-    void load();
     return () => {
       mountedRef.current = false;
       loadSequenceRef.current += 1;
@@ -86,7 +91,11 @@ export default function VenueTeamPanel({ initialAccess }: { initialAccess?: Acce
       actionAbortRef.current = null;
       workingRef.current = false;
     };
-  }, [load]);
+  }, []);
+
+  useEffect(() => {
+    if (active && !workingRef.current) void load();
+  }, [active, load, refreshKey]);
 
   function beginAction() {
     if (!mountedRef.current || workingRef.current) return null;
@@ -99,6 +108,7 @@ export default function VenueTeamPanel({ initialAccess }: { initialAccess?: Acce
     loadAbortRef.current?.abort();
     loadAbortRef.current = null;
     setIsLoading(false);
+    setLoadStatus("");
     setIsWorking(true);
     setInviteError(false);
     return { requestId, controller };
@@ -142,7 +152,7 @@ export default function VenueTeamPanel({ initialAccess }: { initialAccess?: Acce
       setInvitationUrl(data.invitationUrl || "");
       setEmailDelivered(data.emailDelivered === true);
       setStatus(data.message || "Invitation created.");
-      await load(false);
+      await load(true);
     } catch (error) {
       if (isCurrentAction(requestId, controller)) {
         setInviteError(true);
@@ -169,7 +179,7 @@ export default function VenueTeamPanel({ initialAccess }: { initialAccess?: Acce
         signal: controller.signal,
       });
       if (!isCurrentAction(requestId, controller)) return;
-      await load(false);
+      await load(true);
       if (!isCurrentAction(requestId, controller)) return;
       setStatus(update.remove ? "Team access removed." : "Team role updated.");
     } catch (error) {
@@ -193,7 +203,7 @@ export default function VenueTeamPanel({ initialAccess }: { initialAccess?: Acce
         signal: controller.signal,
       });
       if (!isCurrentAction(requestId, controller)) return;
-      await load(false);
+      await load(true);
       if (!isCurrentAction(requestId, controller)) return;
       setStatus("Invitation revoked.");
     } catch (error) {
@@ -214,6 +224,7 @@ export default function VenueTeamPanel({ initialAccess }: { initialAccess?: Acce
   }
 
   const isOwner = access?.role === "owner";
+  const loadingTeam = isLoading && activity === null;
 
   return (
     <article className="venue-team-panel">
@@ -245,11 +256,12 @@ export default function VenueTeamPanel({ initialAccess }: { initialAccess?: Acce
         ) : (
           <p className="venue-team-permission-note">Only the club owner can invite people or change team access.</p>
         )}
+        {loadStatus && <p className="venue-team-feedback" role="status">{loadStatus}</p>}
         {status ? <p className={`venue-team-feedback${inviteError ? " is-error" : ""}`} role={inviteError ? "alert" : "status"}>{status}</p> : null}
         {invitationUrl ? <div className="venue-team-invite-link"><span>{emailDelivered ? "You can also share the secure invitation link directly." : "The invitation is saved. Share this link with the team member to continue."}</span><div><a href={invitationUrl} rel="noreferrer" target="_blank">Open secure link</a><button type="button" onClick={() => void copyInvitation()}>Copy secure link</button></div></div> : null}
       </div>
       <section className="venue-team-list" aria-label="Active club team">
-        <div className="venue-team-subhead"><strong>Active team</strong><span>{isLoading && !members.length ? "…" : members.filter((member) => member.status === "active").length + 1}</span></div>
+        <div className="venue-team-subhead"><strong>Active team</strong><span>{loadingTeam ? "…" : members.filter((member) => member.status === "active").length + 1}</span></div>
         <div className="venue-team-member owner"><span><strong>Club owner</strong><small>Full access</small></span><b>Owner</b></div>
         {members.filter((member) => member.status === "active").map((member) => (
           <div className="venue-team-member" key={member.id}>
@@ -265,17 +277,106 @@ export default function VenueTeamPanel({ initialAccess }: { initialAccess?: Acce
           {invitations.map((invitation) => <div className="venue-team-member" key={invitation.id}><span><strong>{invitation.email}</strong><small>{invitation.role} · {invitation.expiresAt ? `expires ${formatDate(invitation.expiresAt)}` : "Available until accepted"}</small></span><button data-dancr-action="danger" type="button" disabled={isWorking} onClick={() => void revokeInvitation(invitation.id)}>Revoke</button></div>)}
         </section>
       ) : null}
-      <section className="venue-activity-list" aria-label="Club activity log">
-        <div className="venue-team-subhead"><strong>Recent activity</strong><span>{isLoading && !activity.length ? "…" : activity.length}</span></div>
-        {activity.map((item) => <div key={item.id}><span><strong>{item.summary}</strong><small>{item.actorName} · {item.actorRole}</small></span><time dateTime={item.createdAt}>{formatDate(item.createdAt)}</time></div>)}
-        {!isLoading && !activity.length ? <p>No club team changes have been recorded yet.</p> : null}
-      </section>
+      <VenueRecentActivity activity={activity} isLoading={isLoading} active={active} scope={activityScope} />
       <style>{`
         .venue-team-role-guide{grid-column:1 / -1;min-width:0}.venue-team-role-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.venue-team-role-card{min-width:0;padding:12px;border:1px solid #334155;border-radius:10px;background:#0b0b10}.venue-team-role-card.is-selected{border-color:var(--dancr-color-brand-primary);background:rgba(20, 20, 27, 0.08)}.venue-team-role-card h3{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 8px;color:#f8fafc;font-size:14px}.venue-team-role-card h3>span{font-size:10px;font-weight:600;color:#ddd6fe}.venue-team-panel .venue-team-role-card p,.venue-team-panel .venue-team-owner-note{margin:0;color:#b8b6c7;font-size:12px;line-height:1.55}.venue-team-role-card p+p{margin-top:8px!important}.venue-team-role-card p>strong,.venue-team-owner-note>strong{color:#e2e8f0}.venue-team-panel .venue-team-owner-note{margin-top:10px}.venue-team-invite-submit{grid-column:1 / -1;justify-self:start}@media(max-width:760px){.venue-team-role-options{grid-template-columns:1fr}.venue-team-invite-submit{width:100%}}
         .venue-team-invite-help{grid-column:1 / -1;color:#94a3b8;font-size:12px;line-height:1.5}.venue-team-panel .venue-team-feedback{margin:0;padding:12px;border:1px solid var(--dancr-color-border);border-radius:10px;color:#ddd6fe;background:rgba(20, 20, 27, 0.08);font-size:13px;line-height:1.5;overflow-wrap:anywhere}.venue-team-panel .venue-team-feedback.is-error{border-color:rgba(248,113,113,.4);color:#fecaca;background:rgba(127,29,29,.12)}
         .venue-team-panel{display:grid;gap:16px}.venue-team-heading,.venue-team-subhead,.venue-team-member,.venue-activity-list>div{display:flex;align-items:center;justify-content:space-between;gap:12px}.venue-team-heading h2{margin:4px 0}.venue-team-heading>b,.venue-team-subhead>span{padding:6px 9px;border:1px solid #334155;border-radius:999px;color:#cbd5e1;background:#050507;font-size:10px;text-transform:capitalize}.venue-team-invite-form{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(150px,.7fr);gap:10px;align-items:end}.venue-team-invite-form label{display:grid;gap:6px;color:#cbd5e1;font-size:11px;font-weight:700}.venue-team-invite-form input,.venue-team-invite-form select,.venue-team-member select{min-height:44px;padding:0 11px;border:1px solid #334155;border-radius:9px;color:#f8fafc;background:#050507;font:inherit}.venue-team-panel button{min-height:42px;padding:0 13px;border:1px solid var(--dancr-color-border);border-radius:9px;color:#fff;background:#6d28ff;font:inherit;font-weight:700;cursor:pointer}.venue-team-panel button:disabled{opacity:.6;cursor:wait}.venue-team-panel button:focus-visible,.venue-team-panel input:focus-visible,.venue-team-panel select:focus-visible,.venue-team-invite-link a:focus-visible{outline:2px solid #6d28ff;outline-offset:2px}.venue-team-invite-link,.venue-team-permission-note{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;border:1px solid rgba(16,185,129,.28);border-radius:10px;color:#a7f3d0;background:rgba(16,185,129,.06)}.venue-team-invite-link>div{display:flex;flex-wrap:wrap;gap:8px}.venue-team-invite-link a{min-height:40px;display:inline-flex;align-items:center;padding:0 12px;border:1px solid #334155;border-radius:9px;color:#f8fafc;background:#111118;text-decoration:none;font-size:12px;font-weight:700}.venue-team-list,.venue-activity-list{display:grid;gap:8px;padding-top:14px;border-top:1px solid #334155}.venue-team-subhead{margin-bottom:2px}.venue-team-member,.venue-activity-list>div{padding:11px 12px;border:1px solid rgba(255,255,255,.09);border-radius:10px;background:#0b0b10}.venue-team-member>span,.venue-activity-list>div>span{min-width:0;display:grid;gap:3px}.venue-team-member small,.venue-activity-list small,.venue-activity-list time{color:#94a3b8;font-size:11px}.venue-team-member>b{text-transform:capitalize;color:#cbd5e1}.venue-team-member.owner{border-color:var(--dancr-color-border)}.venue-team-remove{border-color:rgba(239,68,68,.35)!important;color:#fecaca!important;background:rgba(239,68,68,.09)!important}.venue-activity-list time{flex:0 0 auto;text-align:right}.venue-activity-list>p{color:#94a3b8}@media(max-width:760px){.venue-team-invite-form{grid-template-columns:1fr}.venue-team-member{align-items:flex-start;flex-wrap:wrap}.venue-team-member>span{width:100%}.venue-team-invite-link{align-items:flex-start;flex-direction:column}.venue-activity-list>div{align-items:flex-start;flex-direction:column}.venue-activity-list time{text-align:left}}
       `}</style>
     </article>
+  );
+}
+
+type ActivityView = { seen: string[]; cleared: string[] };
+
+function readActivityView(key?: string): ActivityView {
+  try {
+    const saved = key && JSON.parse(window.localStorage.getItem(key) || "null");
+    if (Array.isArray(saved?.seen) && Array.isArray(saved?.cleared)) return saved;
+  } catch { /* Storage may be blocked or contain an invalid value. */ }
+  return { seen: [], cleared: [] };
+}
+
+export function VenueRecentActivity({ activity, isLoading, active, scope }: {
+  activity: Activity[] | null;
+  isLoading: boolean;
+  active: boolean;
+  scope?: string;
+}) {
+  const id = useId();
+  const toggle = useRef<HTMLButtonElement>(null);
+  const key = scope && `mydancr:venue-activity:${scope}`;
+  const [expanded, setExpanded] = useState(false);
+  const [view, setView] = useState(() => readActivityView(key));
+  const visible = (activity || []).filter(item => !view.cleared.includes(item.id));
+  const unseen = visible.filter(item => !view.seen.includes(item.id)).length;
+
+  useEffect(() => {
+    if (!key) return;
+    function sync(event: StorageEvent) {
+      if (event.key === key || event.key === null) setView(readActivityView(key));
+    }
+    window.addEventListener("storage", sync);
+    return () => window.removeEventListener("storage", sync);
+  }, [key]);
+
+  const remember = useCallback((action: keyof ActivityView) => {
+    if (!activity?.length) return;
+    // Keep only IDs, bounded to the maximum recent activity window. A new
+    // event can share a timestamp with a cleared event and still appear.
+    const saved = readActivityView(key);
+    const ids = activity.map(item => item.id);
+    const merged = (field: keyof ActivityView) =>
+      [...new Set([...(field === action ? ids : []), ...saved[field], ...view[field]])].slice(0, 100);
+    const next = { seen: merged("seen"), cleared: merged("cleared") };
+    setView(next);
+    try {
+      if (key) window.localStorage.setItem(key, JSON.stringify(next));
+    } catch { /* Keep the current view usable without browser storage. */ }
+  }, [activity, key, view]);
+
+  useEffect(() => {
+    if (active && expanded && unseen) remember("seen");
+  }, [active, expanded, unseen, remember]);
+
+  return (
+    <section className="venue-activity-card" aria-label="Club activity log">
+      <button ref={toggle} className="venue-activity-toggle" type="button" aria-expanded={expanded}
+        aria-controls={id} onClick={() => setExpanded(open => !open)}>
+        <strong>Recent activity</strong>
+        <span className="venue-activity-count" data-new={unseen > 0} aria-live="polite">
+          {activity ? unseen || visible.length : isLoading ? "…" : "—"}
+          {unseen > 0 && <span className="dashboard-sr-only"> new</span>}
+        </span>
+      </button>
+      <div id={id} className="venue-activity-drawer" inert={!expanded} aria-hidden={!expanded}>
+        <div className="venue-activity-content">
+          {visible.length ? (
+            <>
+              <div className="venue-activity-actions">
+                <small>Only affects your view in this browser.</small>
+                <button type="button" onClick={() => {
+                  remember("cleared");
+                  toggle.current?.focus({ preventScroll: true });
+                }}>Clear all</button>
+              </div>
+              <div className="venue-activity-list">
+                {visible.map(item => (
+                  <div key={item.id}>
+                    <span><strong>{item.summary}</strong><small>{item.actorName} · {item.actorRole}</small></span>
+                    <time dateTime={item.createdAt}>{formatDate(item.createdAt)}</time>
+                  </div>
+                ))}
+              </div>
+            </>
+          ) : (
+            <p role="status">{!activity
+              ? isLoading ? "Loading activity…" : "Activity is unavailable. Refresh to try again."
+              : activity.length ? "You’re all caught up." : "No club team changes have been recorded yet."}</p>
+          )}
+        </div>
+      </div>
+    </section>
   );
 }
 
