@@ -49,7 +49,7 @@ test("database failure remains private and cannot report its accompanying count"
   assert.doesNotMatch(JSON.stringify(result), /synthetic-private/);
 });
 
-const { SystemHealthSummary } = functions("app/admin/AdminClient.tsx", ["SystemHealthSummary", "asRecordArray"], {
+const { SystemHealthSummary, MonitoringPanel } = functions("app/admin/AdminClient.tsx", ["SystemHealthSummary", "MonitoringPanel", "monitoringChecks", "asRecordArray", "asText", "formatDate"], {
   Panel: ({ badge, children }) => React.createElement("section", { "data-badge": badge }, children),
 });
 function render(monitoring, warnings = []) {
@@ -57,6 +57,21 @@ function render(monitoring, warnings = []) {
 }
 const integration = { name: "Synthetic provider", ok: true, required: ["SYNTHETIC_KEY"] };
 const database = { name: "Synthetic table", ok: true, count: 0 };
+test("Home and Monitoring identify failed checks without exposing configuration or database details", () => {
+  const monitoring = {
+    checkedAt: "2026-01-01T00:05:00Z",
+    integrations: [{ ...integration, name: "Provider A", ok: false, required: ["private-setting"] }, integration],
+    database: [{ ...database, name: "Table A", ok: false, error: "private-query" }, database],
+  };
+  const panel = renderToStaticMarkup(React.createElement(MonitoringPanel, { monitoring }));
+  assert.match(panel, /data-badge="4 checks"/);
+  assert.match(panel, /Last checked/);
+  for (const html of [render(monitoring), panel]) {
+    assert.match(html, /Provider A.*Configuration incomplete/);
+    assert.match(html, /Table A.*Database count unavailable/);
+    assert.doesNotMatch(html, /private-setting|private-query|Last checks passed/);
+  }
+});
 for (const [name, monitoring] of [
   ["not loaded", null], ["empty", {}], ["no checks", {integrations: [], database: []}],
   ["missing integration result", {integrations: [{name: "Synthetic provider"}], database: [database]}],

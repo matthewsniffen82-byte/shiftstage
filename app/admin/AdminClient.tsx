@@ -1299,12 +1299,7 @@ function AdminClientContent() {
                 <Panel id="admin-dmca" title="Copyright / DMCA" badge={`${adminCountLabel(state.operations?.attention.dmca)} open`}>
                   <AdminDmcaPanel active={workspace === "more" && toolSection === "platform"} />
                 </Panel>
-                <Panel id="admin-monitoring" title="Monitoring" badge={`${Object.keys(state.monitoring || {}).length} checks`}>
-                  {Object.entries(state.monitoring || {}).slice(0, 6).map(([key, value]) => (
-                    <Metric key={key} label={key === "checkedAt" ? "Last checked" : labelize(key)} value={key === "checkedAt" ? formatDate(value) : formatValue(value)} />
-                  ))}
-                  {!state.monitoring ? <Metric label="Status" value="Not checked" /> : null}
-                </Panel>
+                <MonitoringPanel monitoring={state.monitoring || null} />
                 <Panel id="admin-rankings" title="Rankings" badge={`${adminCountLabel(state.operations?.analytics.activeDancers)} approved dancers`}>
                   <RankingManager />
                 </Panel>
@@ -1872,6 +1867,42 @@ function OperationsOverview({
   );
 }
 
+function monitoringChecks(monitoring: Record<string, unknown> | null) {
+  const integrations = asRecordArray(monitoring?.integrations);
+  const database = asRecordArray(monitoring?.database);
+  // These checks cover configuration and database counts, not provider connectivity.
+  const problems = [
+    ...integrations.filter(item => item.ok === false).map(item => ({
+      section: asText(item.name) || "Integration", message: "Configuration incomplete",
+    })),
+    ...database.filter(item => item.ok === false || Boolean(item.error)).map(item => ({
+      section: asText(item.name) || "Database", message: "Database count unavailable",
+    })),
+  ];
+  const unavailable = !monitoring
+    || !Array.isArray(monitoring.integrations) || !Array.isArray(monitoring.database)
+    || !integrations.length || !database.length
+    || integrations.length !== monitoring.integrations.length || database.length !== monitoring.database.length
+    || integrations.some((item) => typeof item.ok !== "boolean")
+    || database.some((item) => typeof item.ok !== "boolean"
+      || (item.ok === true && (typeof item.count !== "number" || !Number.isSafeInteger(item.count) || item.count < 0)));
+  return { integrations, database, problems, unavailable };
+}
+
+function MonitoringPanel({ monitoring }: { monitoring: Record<string, unknown> | null }) {
+  const { integrations, database, problems, unavailable } = monitoringChecks(monitoring);
+  const total = integrations.length + database.length;
+  return <Panel id="admin-monitoring" title="Monitoring" badge={unavailable ? "Not confirmed" : `${total} checks`}>
+    {monitoring?.checkedAt ? <p className="data-freshness">Last checked {formatDate(monitoring.checkedAt)}</p> : null}
+    {unavailable ? <p role="status">Some checks are unavailable.</p> : null}
+    {problems.map(({ section, message }) => <div className="health-warning" key={section + message}>
+      <strong>{section}</strong><span>{message}</span>
+    </div>)}
+    {!unavailable && <p>{database.length} database checks · {integrations.length} integration settings</p>}
+    {!unavailable && !problems.length && <p>Last checks passed.</p>}
+  </Panel>;
+}
+
 function SystemHealthSummary({
   monitoring,
   warnings,
@@ -1881,18 +1912,8 @@ function SystemHealthSummary({
   warnings: Array<{ section: string; message: string }>;
   onOpenSystem: () => void;
 }) {
-  const integrations = asRecordArray(monitoring?.integrations);
-  const database = asRecordArray(monitoring?.database);
-  const disconnected = integrations.filter((item) => item.ok === false);
-  const databaseErrors = database.filter((item) => item.ok === false || Boolean(item.error));
-  const unavailable = !monitoring
-    || !Array.isArray(monitoring.integrations) || !Array.isArray(monitoring.database)
-    || !integrations.length || !database.length
-    || integrations.length !== monitoring.integrations.length || database.length !== monitoring.database.length
-    || integrations.some((item) => typeof item.ok !== "boolean")
-    || database.some((item) => typeof item.ok !== "boolean"
-      || (item.ok === true && (typeof item.count !== "number" || !Number.isSafeInteger(item.count) || item.count < 0)));
-  const issues = warnings.length + disconnected.length + databaseErrors.length;
+  const { integrations, database, problems, unavailable } = monitoringChecks(monitoring);
+  const issues = warnings.length + problems.length;
   const confirmed = !issues && !unavailable;
   return (
     <Panel title="Platform health" badge={issues ? `${issues} ${issues === 1 ? "issue" : "issues"}` : unavailable ? "Not confirmed" : "0 issues"}>
@@ -1903,7 +1924,7 @@ function SystemHealthSummary({
           <small>{integrations.length} integration {integrations.length === 1 ? "setting" : "settings"} · {database.length} database {database.length === 1 ? "check" : "checks"}</small>
         </div>
       </div>
-      {warnings.slice(0, 4).map((warning) => (
+      {[...warnings, ...problems].slice(0, 4).map((warning) => (
         <div className="health-warning" key={`${warning.section}-${warning.message}`}>
           <strong>{warning.section}</strong>
           <span>{warning.message}</span>
