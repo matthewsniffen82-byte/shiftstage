@@ -55,10 +55,11 @@ export async function PATCH(request: Request) {
 
       // Resolve required response context before accepting the email change.
       const account = await getAccountByUserId(client, user.id);
-      const accountRole = account?.role === "dancer" ? "dancer" : "customer";
+      const accountRole = account?.role === "dancer" || account?.role === "venue" ? account.role : "customer";
       const returnTo = accountRole === "customer" && body.returnTo === "/vip" ? "/vip" : `/dashboard/${accountRole}`;
       try {
-        await sendAccountEmailAction(createAdminSupabaseClient(), { userId: user.id, purpose: "email_change", newEmail: email, returnTo });
+        const sent = await sendAccountEmailAction(createAdminSupabaseClient(), { userId: user.id, purpose: "email_change", newEmail: email, returnTo });
+        if (!sent) return NextResponse.json({ ok: false, error: "Email changes require an active account." }, { status: 403 });
       } catch (error) {
         console.warn("ACCOUNT_EMAIL_UPDATE_REJECTED", safeErrorMetadata(error));
         if (isTemporaryCredentialError(error as { status?: number; name?: string })) return credentialUnavailableResponse();

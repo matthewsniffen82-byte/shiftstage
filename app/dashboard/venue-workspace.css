@@ -89,6 +89,15 @@ body.dancr-button-system main#venue-dashboard.dashboard-shell.dashboard-shell-ve
     min-width: 0;
     grid-column: 1 / -1 !important;
   }
+  #venue-account .customer-credential-option > span { min-width: 0; overflow-wrap: anywhere; }
+  #venue-account .customer-password-control input { padding-inline-end: 52px !important; }
+  #venue-account button.customer-password-toggle {
+    position: absolute !important;
+    padding: 0 !important;
+    transform: translateY(-50%) !important;
+  }
+  #venue-account button.customer-password-toggle::before { content: none !important; }
+  #venue-account .customer-credential-feedback.is-error { color: var(--dash-error) !important; }
   #venue-tools .venue-tools-links {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));

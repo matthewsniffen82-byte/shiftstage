@@ -715,6 +715,7 @@ export default function DashboardClient({
                 </DashboardSection>
               </> : <VenuePanel key={String(state.profile?.id || "")}
                   account={state.account || null}
+                  onAccountChange={updateAccountDetails}
                   analytics={state.analytics}
                   deal={state.deal}
                    venueDeals={state.venueDeals || []}

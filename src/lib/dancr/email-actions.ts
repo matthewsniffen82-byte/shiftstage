@@ -154,7 +154,9 @@ export async function redeemEmailAction(admin: SupabaseClient, claim: Claim) {
     if (updated.data.user?.email?.toLowerCase() !== current.action.new_email) throw unavailable();
     const completed = await admin.from("account_email_actions").update({ completed_at: new Date().toISOString() }).eq("id", claim.id).is("revoked_at", null);
     if (completed.error) throw completed.error;
-    return { complete: true, returnTo: current.account?.role === "admin" ? "/admin" : "/?auth=login", message: "Your email has been changed. Sign in with your new email." };
+    const returnTo = current.account?.role === "admin" ? "/admin"
+      : current.account?.role === "venue" ? "/?venueAccess=1&venueMode=login" : "/?auth=login";
+    return { complete: true, returnTo, message: "Your email has been changed. Sign in with your new email." };
   }
   // A magic link clears an unconfirmed signup password, revoking this action.
   // For the existing signup, Supabase refreshes only the confirmation token.

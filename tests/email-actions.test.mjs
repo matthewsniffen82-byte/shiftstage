@@ -214,6 +214,17 @@ test('email changes require both inbox proofs and remain retryable after the fir
   assert.ok(f.actions[0].completed_at); await assert.rejects(f.redeem(old));
 });
 
+test('club email changes require both addresses and send the member back to club sign-in', async () => {
+  const f = fixture({ role: 'venue', email: 'member@example.invalid' });
+  await f.send('email_change', { newEmail: 'updated@example.invalid' });
+  assert.equal((await f.redeem(f.claim(1))).pending, true);
+  assert.equal(f.user.email, 'member@example.invalid');
+  const result = await f.redeem(f.claim(0));
+  assert.equal(result.complete, true);
+  assert.equal(result.returnTo, '/?venueAccess=1&venueMode=login');
+  assert.equal(f.user.email, 'updated@example.invalid');
+});
+
 test('a replacement email-change request retires the previous links without changing the account', async () => {
   const f = fixture(); await f.send('email_change', { newEmail: 'old-request@example.invalid' }); const previous = f.claim();
   await f.send('email_change', { newEmail: 'new-request@example.invalid' });

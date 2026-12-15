@@ -54,6 +54,7 @@ function fixture({ lookupError, providerError, providerThrows, rejectPostCommitR
       events.push("provider"); updates.push(JSON.parse(JSON.stringify(input)));
       if (providerThrows) throw providerThrows;
       if (providerError) throw providerError;
+      if (account?.accountState === "disabled") return false;
       accepted = true;
       return true;
     } },
@@ -109,6 +110,22 @@ test("dancer email confirmation returns to the dancer dashboard using the verifi
   assert.deepEqual(result.body.account, account);
   assert.equal(f.updates.length, 1);
   assert.equal(f.updates[0].returnTo, "/dashboard/dancer");
+});
+
+test("club email changes use the authenticated team member and club dashboard even with unrelated request fields", async () => {
+  const f = fixture({ account: { ...originalAccount, role: "venue" } });
+  const result = await f.patch({ email: "new@example.invalid", userId: "other-member", role: "customer", returnTo: "/vip" });
+  assert.equal(result.status, 200);
+  assert.deepEqual(f.updates, [{
+    userId: originalAccount.id, purpose: "email_change", newEmail: "new@example.invalid", returnTo: "/dashboard/venue",
+  }]);
+});
+
+test("a club login paused before delivery never reports that confirmations were sent", async () => {
+  const f = fixture({ account: { ...originalAccount, role: "venue", accountState: "disabled" } });
+  const result = await f.patch({ email: "new@example.invalid" });
+  assert.equal(result.status, 403);
+  assert.equal(result.body.ok, false);
 });
 
 test("a missing optional account preserves the accepted confirmation response", async () => {

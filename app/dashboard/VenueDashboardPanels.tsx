@@ -3,6 +3,7 @@ import { dashboardBadge, switchDashboardTab } from "../components/dashboard-ui";
 import { confirmDashboardAction } from "../components/dashboard-dialog";
 import { DashboardHelpArea, useDashboardHelpArea } from "../components/dashboard-help-scope";
 import VenueNotificationSettings from "./VenueNotificationSettings";
+import { AccountCredentialControls } from "./CustomerAccountPanel";
 import { InternalRoster, VenueProfileProvider } from "../internal/InternalRoster";
 import VenueWebsiteGrid from "./VenueWebsiteGrid";
 import VenueReviewHours from "./VenueReviewHours";
@@ -79,6 +80,7 @@ function initialVenueWorkspace(isPublished: boolean): VenueWorkspace {
 
 export function VenuePanel({
   account,
+  onAccountChange,
   analytics: initialAnalytics,
   deal,
   venueDeals,
@@ -99,6 +101,7 @@ export function VenuePanel({
   onDealRequestsChange,
 }: {
   account: DashboardSessionAccount | null;
+  onAccountChange: (account: DashboardSessionAccount) => void;
   analytics?: LoadState["analytics"];
   deal?: LoadState["deal"];
   venueDeals: Array<Record<string, unknown>>;
@@ -692,7 +695,7 @@ export function VenuePanel({
           title="Account"
         >
           <div className="venue-dashboard-inner-grid venue-dashboard-account-grid">
-            <article className="info-panel venue-account-summary">
+            <article className="info-panel venue-account-summary customer-account-details account-form-surface">
               <div className="venue-account-summary-heading">
                 <h2>Account details</h2>
                 <span className={`venue-account-status${(account?.accountState || "active") === "active" ? " is-active" : ""}`} aria-label={`Account status: ${account?.accountState || "active"}`}>
@@ -703,6 +706,9 @@ export function VenuePanel({
                 <div><dt>Email</dt><dd>{String(account?.email || "Private")}</dd></div>
                 <div><dt>Role</dt><dd className="venue-account-role">{String(account?.role || "venue")}</dd></div>
               </dl>
+              {account?.id && account.role === "venue" && (
+                <AccountCredentialControls key={account.id} account={account} accountRole={account.role} onAccountChange={onAccountChange} />
+              )}
             </article>
             <NotificationPanel refreshKey={`${refreshedAt}:${notificationRevision}`} preferencesHref="#venue-notification-settings" onVenueReview={event => openVenueSection(event, "venue-publication")} />
             <VenueNotificationSettings onSaved={() => setNotificationRevision(value => value + 1)} />

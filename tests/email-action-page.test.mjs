@@ -201,6 +201,15 @@ test('admin email completion links back to admin without changing the current br
   assert.equal(f.storage.get('session'),'existing');assert.deepEqual(f.redirects,[]);
 });
 
+test('club email completion links to club sign-in without replacing the session',async()=>{
+  const returnTo='/?venueAccess=1&venueMode=login';
+  const f=await fixture({purpose:'email_change',result:{ok:true,complete:true,returnTo,message:'Email changed.'}});
+  f.storage.set('session','existing');await f.click();
+  assert.equal(f.elements.signIn.href,returnTo);
+  assert.equal(f.elements.signIn.hidden,false);
+  assert.equal(f.storage.get('session'),'existing');
+});
+
 test('email completion never uses an external sign-in destination',async()=>{
   const f=await fixture({result:{ok:true,complete:true,returnTo:'https://outside.example',message:'Email changed.'}});
   await f.click();assert.equal(f.elements.signIn.href,'/?auth=login');

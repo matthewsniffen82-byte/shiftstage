@@ -32,7 +32,13 @@ function fixture(role = 'customer') {
       throw new Error('Unexpected import: ' + name);
     },
   });
-  const render = () => { index = 0; return exports.default({ account, ...(role === 'dancer' ? { accountRole: role } : {}), onAccountChange: next => updates.push(next) }); };
+  const render = () => {
+    index = 0;
+    const props = { account, ...(role === 'customer' ? {} : { accountRole: role }), onAccountChange: next => updates.push(next) };
+    if (role === 'venue') return exports.AccountCredentialControls(props);
+    const controls = find(exports.default(props), node => node.type === exports.AccountCredentialControls);
+    return controls.type(controls.props);
+  };
   const find = (node, match) => {
     if (!node || typeof node !== 'object') return null;
     if (match(node)) return node;
@@ -54,7 +60,7 @@ function fixture(role = 'customer') {
   };
 }
 
-for (const role of ['customer', 'dancer']) describe(`${role} sign-in details`, () => {
+for (const role of ['customer', 'dancer', 'venue']) describe(`${role} sign-in details`, () => {
 test('each change form opens immediately after its own button and closes on switch, toggle or cancel', () => {
   const f = fixture(role);
   for (const credential of ['email', 'password']) {

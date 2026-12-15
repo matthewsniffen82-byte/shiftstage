@@ -52,6 +52,7 @@ function fixture(name, props, { hash = '', fail = '' } = {}) {
     './useVenueOperations': { useVenueOperations: () => ({ operations: { tablePending: 2 }, error: '' }) },
     './useVenueAnalytics': { useVenueAnalytics: () => ({}) },
     './useVenueApprovalCompletion': { useVenueApprovalCompletion() {} },
+    './CustomerAccountPanel': { AccountCredentialControls: 'AccountCredentialControls' },
     '@/src/lib/dancr/venue-dashboard-demo': { isVenueDashboardDemo: () => false },
     '@/src/lib/dancr/venue-roster': roster,
     './DashboardShared': { formatVenueReviewHours: () => '24 hours', DashboardSection: 'DashboardSection', SupportInboxPanel: 'SupportInboxPanel', NotificationPanel: 'NotificationPanel' },
@@ -83,6 +84,24 @@ function fixture(name, props, { hash = '', fail = '' } = {}) {
 const club = { account: { id: 'owner' }, profile: { id: 'club', name: 'Test Club', isActive: true, slug: 'test-club' },
   venueDeals: [{ isActive: true }], dealRequests: [], initialAffiliations: [], workingNow: [], supportThreads: [], refreshedAt: '2026-10-26',
   analyticsPeriod: 'tonight', venueAccess: { role: 'owner', permissions: ['view_roster','view_nfc','manage_roster','view_team'] } };
+
+for (const role of ['owner', 'manager', 'staff']) test(`Club → Account lets the signed-in ${role} edit their own login above Notifications`, () => {
+  const account = { id: role, role: 'venue', email: `${role}@example.invalid`, accountState: 'active' };
+  const onAccountChange = () => {};
+  const ui = fixture('VenueDashboardPanels', { ...club, account, onAccountChange, venueAccess: { role, permissions: [] } }, { hash: '#venue-account' });
+  const section = ui.find('venue-account');
+  assert.equal(section.props.hidden, false);
+  const content = nodes(section);
+  const controls = ui.byType('AccountCredentialControls');
+  assert.equal(controls.props.account, account);
+  assert.equal(controls.props.accountRole, 'venue');
+  assert.equal(controls.props.onAccountChange, onAccountChange);
+  assert.ok(content.indexOf(controls) > content.findIndex(n => n.type === 'dl'));
+  assert.ok(content.indexOf(controls) < content.findIndex(n => n.type === 'NotificationPanel'));
+  ui.render({ account: null });
+  assert.equal(ui.byType('AccountCredentialControls'), undefined);
+  ui.close();
+});
 
 test('roster sections show one pane, load tables on demand, and preserve the opened table component', () => {
   const ui = fixture('VenueDashboardPanels',club,{ hash: '#venue-dancer-roster' });

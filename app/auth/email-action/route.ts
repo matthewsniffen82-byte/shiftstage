@@ -52,7 +52,11 @@ export function GET(request: Request) {
           }
           if(!response.ok||!data.ok)throw new Error(data.error||'Unable to continue. Please try again.');
           if(data.pending){status.textContent='This inbox is confirmed. Open the confirmation link in your other inbox to finish changing your email.';button.hidden=true;return;}
-          if(data.complete){document.getElementById('heading').textContent='Email changed';status.textContent=data.message;button.hidden=true;signIn.href=data.returnTo==='/admin'?'/admin':'/?auth=login';signIn.hidden=false;return;}
+          if(data.complete){
+            document.getElementById('heading').textContent='Email changed';status.textContent=data.message;button.hidden=true;
+            signIn.href=['/admin','/?venueAccess=1&venueMode=login'].includes(data.returnTo)?data.returnTo:'/?auth=login';
+            signIn.hidden=false;return;
+          }
           if(localStorage.getItem(key)!==previous)throw new Error('Your sign-in changed in another window. Open the email link again to continue.');
           if(!data.session?.accessToken||!data.session?.refreshToken||!data.account?.id||data.account?.accountState!=='active')throw new Error('Your account could not be confirmed. Please try again.');
           if(typeof data.returnTo!=='string'||!data.returnTo.startsWith('/')||data.returnTo.startsWith('//')||data.returnTo.includes('\\\\'))throw new Error('Your destination could not be confirmed.');

@@ -39,7 +39,7 @@ export const HELP_SECTIONS = {
   "venue-contacts": { label: "Contacts & marketing", topics: ["club-contacts", "club-offers"] },
   "venue-team": { label: "Team & activity", topics: ["club-team"] },
   "venue-team-manager": { label: "Team activity", topics: ["club-team-manager"] },
-  "venue-account": { label: "Club account", topics: ["club-account", "club-notifications", "club-owner-account", "club-team-account"] },
+  "venue-account": { label: "Club account", topics: ["club-account", "account-credentials", "club-notifications", "club-owner-account", "club-team-account"] },
   "venue-tools": { label: "Club tools", topics: ["club-stickers", "club-tv", "guides"] },
   "venue-setup-tools": { label: "Club setup tools", topics: ["club-stickers", "guides"] },
   "venue-internal": { label: "Internal club view", topics: ["club-floor", "club-tables", "club-table-alerts"] },

@@ -8,11 +8,27 @@ import { readSession, requestAccountJson, type DashboardSessionAccount } from ".
 type Credential = "email" | "password";
 type Feedback = { error: boolean; message: string } | null;
 
-export default function CustomerAccountPanel({ account, accountRole = "customer", onAccountChange }: {
+type AccountDetailsProps = {
   account: DashboardSessionAccount;
-  accountRole?: "customer" | "dancer";
+  accountRole?: "customer" | "dancer" | "venue";
   onAccountChange: (account: DashboardSessionAccount) => void;
-}) {
+};
+
+export default function CustomerAccountPanel(props: AccountDetailsProps) {
+  const { account } = props;
+  return (
+    <article className="info-panel customer-account-details account-form-surface">
+      <div className="customer-account-details-heading">
+        <h2>Sign-in details</h2>
+        <span className="account-status-pill">{(account.accountState || "active").replaceAll("_", " ")}</span>
+      </div>
+      <div className="customer-account-email"><span>Email address</span><strong>{account.email || "Private"}</strong></div>
+      <AccountCredentialControls {...props} />
+    </article>
+  );
+}
+
+export function AccountCredentialControls({ account, accountRole = "customer", onAccountChange }: AccountDetailsProps) {
   const [editing, setEditing] = useState<Credential | null>(null);
   const [feedback, setFeedback] = useState<Feedback>(null);
   const [busy, setBusy] = useState(false);
@@ -107,12 +123,7 @@ export default function CustomerAccountPanel({ account, accountRole = "customer"
   }
 
   return (
-    <article className="info-panel customer-account-details account-form-surface">
-      <div className="customer-account-details-heading">
-        <h2>Sign-in details</h2>
-        <span className="account-status-pill">{(account.accountState || "active").replaceAll("_", " ")}</span>
-      </div>
-      <div className="customer-account-email"><span>Email address</span><strong>{account.email || "Private"}</strong></div>
+    <>
       <div className="customer-credential-options">
         {(["email", "password"] as const).map(credential => (
           <div key={credential} className="customer-credential-dropdown">
@@ -161,7 +172,7 @@ export default function CustomerAccountPanel({ account, accountRole = "customer"
         .customer-credential-feedback { margin: 0; color: var(--dancr-color-text-primary); font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
         .customer-credential-feedback.is-error { color: #fda4af; }
       `}</style>
-    </article>
+    </>
   );
 }
 
