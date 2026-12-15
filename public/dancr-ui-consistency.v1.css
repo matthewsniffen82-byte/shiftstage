@@ -2079,7 +2079,7 @@ html body.dancr-button-system > .app > header #brandHome.brand {
   backdrop-filter: none !important;
 }
 html body.dancr-button-system > .app > header #brandHome .mydancr-live-logo .violet-r {
-  color: color-mix(in srgb, var(--dancr-color-brand-primary) 70%, white) !important;
+  color: var(--dancr-color-brand-primary) !important;
   -webkit-text-fill-color: currentColor !important;
 }
 /* The headline starts 2.72% into the artwork. Account for the topbar's

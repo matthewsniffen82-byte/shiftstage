@@ -26,7 +26,7 @@ test("the home wordmark follows the hero headline within the existing header hei
   assert.equal(values("#brandHome .mydancr-live-logo", mobile)["font-size"], "24px");
   assert.equal(values("#brandHome .mydancr-live-logo", desktop)["font-size"], "33px");
   const accent = values("#brandHome .mydancr-live-logo .violet-r");
-  assert.equal(accent.color, "color-mix(in srgb, var(--dancr-color-brand-primary) 70%, white)");
+  assert.equal(accent.color, "var(--dancr-color-brand-primary)");
   assert.equal(accent["-webkit-text-fill-color"], "currentColor");
   assert.equal(accent["text-shadow"], undefined);
 });
