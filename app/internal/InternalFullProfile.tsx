@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef } from "react";
 import { createInternalFollowReturn } from "@/src/lib/dancr/internal-profile-auth-return";
 import type { DancerScorePeriod } from "@/src/lib/dancr/venue-dancer-scores";
-import type { VipProfileSummary } from "@/src/lib/dancr/vip-types";
+import type { VipProfileImages, VipProfileSummary } from "@/src/lib/dancr/vip-types";
 
 export type TableRequestContext = { id: string; tableLabel: string; state: "pending" | "acknowledged" | "arrived" | "closed"; sample?: boolean };
 export type RosterStatus = "Internal only" | "External only" | "Internal + External" | "Affiliated";
@@ -28,9 +28,10 @@ export type InternalProfile = {
 };
 
 export type InternalRequestAction = { tableLabel: string; busy: boolean; confirmed?: boolean; message: string };
-type VipCard = { stageName: string; city?: string | null; venueName?: string | null; workingNow?: boolean; summary?: VipProfileSummary };
-type DashboardCard = Omit<VipCard, "summary"> & Pick<InternalProfile, "tableRequest" | "rosterStatus" | "performanceScore"> & {
+type VipCard = { stageName: string; city?: string | null; venueName?: string | null; workingNow?: boolean; summary?: VipProfileSummary; avatar?: VipProfileImages["avatar"] };
+type DashboardCard = Omit<VipCard, "summary" | "avatar"> & Pick<InternalProfile, "tableRequest" | "rosterStatus" | "performanceScore"> & {
   avatarUrl?: string; avatarSrcSet?: string; avatarPosition?: string;
+  primaryPhotoUrl?: string; primaryPhotoSrcSet?: string;
 };
 export type VipProfileIntent = { id: string; venueId: string; previewPhotoIds?: string[] };
 export type ProfileIntent = VipProfileIntent | { id: string; slug: string };

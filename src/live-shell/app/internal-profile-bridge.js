@@ -190,7 +190,12 @@
         || typeof slug !== "string" || slug.length > 100 || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) return;
       cancelPublicProfilePress();
       const controller = new AbortController();
-      const request = readPublicProfile(slug, controller.signal).catch(() => {
+      const request = readPublicProfile(slug, controller.signal).then(payload => {
+        if (publicProfilePrefetch?.controller === controller && payload?.ok && payload.profile?.id === profileId && payload.profile.verified === true) {
+          publicProfilePrefetch.ready = true;
+        }
+        return payload;
+      }).catch(() => {
         if (publicProfilePrefetch?.controller === controller) cancelPublicProfilePress();
         return null;
       });
@@ -221,7 +226,11 @@
         modalMediaEmpty.hidden = true;
         if (summary && [summary.photoCount, summary.videoCount].every(value => Number.isSafeInteger(value) && value >= 0)) {
           syncProfileMediaTabCounts(summary.photoCount, summary.videoCount);
-        } else modalMediaPhotoCount.hidden = modalMediaTvCount.hidden = true;
+        } else {
+          // Keep the same space as the Home tabs while the totals are unknown.
+          modalMediaPhotoCount.hidden = modalMediaTvCount.hidden = false;
+          modalMediaPhotoCount.textContent = modalMediaTvCount.textContent = "…";
+        }
       }
     }
 
@@ -233,22 +242,24 @@
       const name = typeof card.stageName === "string" && card.stageName.trim();
       if (!name) return;
       dashboardCardId = profileId;
-      const photo = profileInitialPhotoUrl(photoUrl);
-      // An empty avatar means the guest has no trusted crop yet. Reserve the
-      // circle until the profile arrives instead of briefly showing a different face.
-      const avatar = profileInitialPhotoUrl(card.avatarUrl) || (isPublic && card.avatarUrl !== undefined ? "" : photo);
+      const tapped = profileInitialPhotoUrl(photoUrl);
+      const primary = isPublic && profileInitialPhotoUrl(card.primaryPhotoUrl);
+      const photo = primary || tapped;
+      // A card portrait is not evidence of the saved avatar crop.
+      const avatar = profileInitialPhotoUrl(card.avatarUrl);
       const crop = /^(\d+(?:\.\d+)?)% (\d+(?:\.\d+)?)%$/.exec(card.avatarPosition || "");
       const pending = {
         id: profileId, name, city: selectedCity(), venue: typeof card.venueName === "string" ? card.venueName : "",
         internalRoster: true, dashboardCardPending: true, publicCardPending: isPublic,
         hidden: true, isPublic: false, metricsUnavailable: true, scheduled: card.workingNow === true,
         mainPhotoUrl: photo, avatarPhotoUrl: avatar, galleryPhotoUrls: photo ? [photo] : [],
+        mainPhotoSrcSet: primary && typeof card.primaryPhotoSrcSet === "string" ? card.primaryPhotoSrcSet : "",
         avatarPhotoSrcSet: isPublic && avatar && typeof card.avatarSrcSet === "string" ? card.avatarSrcSet : "",
         avatarPhotoFocalX: crop ? Number(crop[1]) : 50, avatarPhotoFocalY: crop ? Number(crop[2]) : 50,
         ...(!isPublic && { tableRequest: card.tableRequest, rosterStatus: card.rosterStatus, performanceScore: card.performanceScore }),
       };
       document.body.dataset.internalProfileAudience = isPublic ? "public" : "staff";
-      if (photo) document.body.style.setProperty("--profile-opening-photo", `url('${safeCssUrl(photo)}')`);
+      if (photo) document.body.style.setProperty("--profile-opening-photo", `url('${safeCssUrl(tapped || photo)}')`);
       openProfileModal(profileId, { dashboardCard: pending });
       prepareOpeningCard(card, avatar);
       window.parent.postMessage({ type: "mydancr:dashboard-profile-card", profileId }, window.location.origin);
@@ -275,11 +286,14 @@
       if (!name || internalRosterProfile || vipProfilePrefetch?.profileId !== profileId
         || vipProfilePrefetch.venueId !== venueId || vipProfilePrefetch.accessToken !== authSession?.accessToken) return;
       const working = card.workingNow === true;
+      const avatar = profileInitialPhotoUrl(card.avatar?.url);
       internalRosterProfile = {
         id: profileId, name, city: selectedCity(), venue: typeof card.venueName === "string" ? card.venueName : "",
         internalRoster: true, internalGuestProfile: true, vipProfile: true, vipCardPending: true,
         hidden: true, isPublic: false, is_public: false, metricsUnavailable: true,
         ...vipCardMetrics(card.summary),
+        avatarPhotoUrl: avatar, avatarPhotoFocalX: card.avatar?.focalX, avatarPhotoFocalY: card.avatar?.focalY,
+        openingPhotoCount: card.summary?.photoCount,
         // The VIP endpoint always suppresses private table activity.
         requestsTonight: 0,
         scheduled: working, mainPhotoUrl: photo, galleryPhotoUrls: photo ? [photo] : [],
@@ -287,23 +301,23 @@
       document.body.dataset.internalProfileAudience = "guest";
       if (photo) document.body.style.setProperty("--profile-opening-photo", `url('${safeCssUrl(photo)}')`);
       openProfileModal(profileId);
-      prepareOpeningCard(card, photo);
+      prepareOpeningCard(card, avatar);
       window.parent.postMessage({ type: "mydancr:vip-profile-card", profileId, vipVenueId: venueId }, window.location.origin);
     }
 
-    function prepareOpeningCard(card, photo) {
+    function prepareOpeningCard(card, avatar) {
       setProfileCardPending(true, card.summary);
       // Show the authorized roster's city with the name. A request without
       // roster details must never flash the viewer's default city.
       const city = typeof card.city === "string" && card.city.trim();
       if (city) modalCity.textContent = city;
       modalCity.style.visibility = city ? "" : "hidden";
-      modalProfileAvatar.style.visibility = photo ? "" : "hidden";
+      modalProfileAvatar.style.visibility = avatar ? "" : "hidden";
       if (typeof card.workingNow !== "boolean") {
         const shift = document.querySelector("#profileModal .profile-shift-card");
         if (shift) shift.style.visibility = "hidden";
         // The known photo now lives inside the pending status row.
-        if (photo) modalProfileAvatar.style.visibility = "visible";
+        if (avatar) modalProfileAvatar.style.visibility = "visible";
       }
       document.documentElement.classList.add("internal-profile-ready");
     }
@@ -345,8 +359,10 @@
           const main = profile.photos.find(photo => photo.is_primary) || profile.photos[0];
           prepareVipPhotoRow(vipProfilePrefetch, [main.id, ...profile.photos.filter(p => p !== main).map(p => p.id)], authSession);
         }
+        const avatar = event.data.vipCard?.avatar;
+        const initialAvatarUrl = avatar?.revision && avatar.revision === profile.avatarRevision ? avatar.url : "";
         return openInternalProfileMessage({ origin: event.origin, source: event.source, data: { type: "mydancr:internal-profile-open",
-          profile: { ...profile, initialPhotoUrl }, vipVenueId, vipSummary: event.data.vipCard?.summary, vipRequest: internalVipRequest } });
+          profile: { ...profile, initialPhotoUrl, initialAvatarUrl }, vipVenueId, vipSummary: event.data.vipCard?.summary, vipRequest: internalVipRequest } });
       }
       const revision = `public:${profileId}:${slug}`;
       if (internalProfileRevision === revision) {
@@ -611,7 +627,7 @@
         metricsUnavailable: external ? external.metricsUnavailable : previous?.metricsUnavailable ?? true,
         avatarPhotoFocalX: source.avatarPhotoFocalX ?? 50, avatarPhotoFocalY: source.avatarPhotoFocalY ?? 50,
         avatarRevision: source.avatarRevision,
-        avatarPhotoUrl: previous?.avatarRevision === source.avatarRevision ? previous?.avatarPhotoUrl || "" : "",
+        avatarPhotoUrl: !previous?.vipCardPending && previous?.avatarRevision === source.avatarRevision ? previous?.avatarPhotoUrl || "" : "",
         avatarPhotoSrcSet: "", mainPhotoUrl: (photos.find(photo => photo.isPrimary) || photos[0])?.imageUrl || "", mainPhotoSrcSet: "",
         galleryPhotoUrls: photos.map(photo => photo.imageUrl), galleryPhotoSrcSets: [],
         galleryPhotoIds: photos.map(photo => photo.id), galleryPhotoLikeCounts: photos.map(photo => photo.likeCount),
@@ -668,6 +684,10 @@
           // The card supplies one photo, not the totals for either library.
           modalMediaPhotoCount.hidden = modalMediaTvCount.hidden = true;
         }
+        // An avatar-only request can have approved photos in flight and no
+        // portrait to cover the empty state until the first one decodes.
+        const portraitEmpty = document.querySelector("#profileModal .profile-featured-empty");
+        if (portraitEmpty) portraitEmpty.style.visibility = photosLoading && !viewed.mainPhotoUrl ? "hidden" : "";
         const empty = document.getElementById("modalMediaEmpty");
         if (empty && modalGallery.dataset.mediaTab !== "video") {
           empty.hidden = source.summaryOnly === true || gallery.length > 0;
@@ -681,27 +701,27 @@
       const staffProfile = !viewed.internalGuestProfile;
       // A same-revision roster update can arrive before the protected crop.
       // Never carry the opening image across an avatar change or withdrawal.
-      const crop = staffProfile ? profileInitialPhotoUrl(source.initialAvatarUrl) : "";
-      const sameCrop = previous?.avatarRevision === source.avatarRevision && previous?.staffAvatarPreview === crop;
-      viewed.staffAvatarPreview = !previous || sameCrop ? crop : "";
+      const crop = staffProfile || viewed.vipProfile ? profileInitialPhotoUrl(source.initialAvatarUrl) : "";
+      const sameCrop = previous?.avatarRevision === source.avatarRevision && previous?.openingAvatar === crop;
+      viewed.openingAvatar = !previous || previous.vipCardPending || sameCrop ? crop : "";
       // A URL (including an authenticated blob) can arrive before it decodes.
       // Only retain a thumbnail still present in this authorized photo list.
-      const avatarPreview = photos.find(photo => photo.id === mainPhoto?.id)?.imageUrl;
+      const portraitPreview = photos.find(photo => photo.id === mainPhoto?.id)?.imageUrl;
       const firstRow = !token ? photoOrder.slice(0, 3).filter(id => !loadedPhotos.has(id)) : [];
       // Group ready thumbnails when the portrait is already visible. Never
       // hold up the first usable staff photo for a slower neighbour.
-      const paintPhotos = thumbnailPaint(sequence, viewed.vipProfile || avatarPreview ? firstRow : [], () => {
+      const paintPhotos = thumbnailPaint(sequence, viewed.vipProfile || portraitPreview ? firstRow : [], () => {
         if (photosLoading) publishPhotos();
       });
       const syncAvatar = () => {
         const avatar = document.getElementById("modalProfileAvatar");
         if (!avatar) return;
-        // A faster card or main photo must not briefly replace the staff avatar.
-        const url = viewed.avatarPhotoUrl || viewed.staffAvatarPreview || (staffProfile && avatarPending ? "" : viewed.mainPhotoUrl);
+        // Only fall back to the portrait after the avatar request has failed.
+        const url = viewed.avatarPhotoUrl || viewed.openingAvatar || (avatarPending ? "" : viewed.mainPhotoUrl);
         // A parent can lend its already displayed image only for the exact
         // approved crop. Retire it on decode, replacement or withdrawal.
         if (avatar.dataset) {
-          const preview = !viewed.avatarPhotoUrl && viewed.staffAvatarPreview;
+          const preview = !viewed.avatarPhotoUrl && viewed.openingAvatar;
           if (avatar.dataset.openingCrop !== preview) avatar.querySelector("img[data-opening-avatar]")?.remove();
           if (preview) avatar.dataset.openingCrop = preview;
           else delete avatar.dataset.openingCrop;
@@ -710,7 +730,7 @@
         // A tap can beat the card's own lazy image. Reserve its space and
         // reveal initials only if both image requests finish without a photo.
         avatar.style.visibility = !url && (avatarPending || primaryPending) ? "hidden" : "";
-        if (!url && (previous?.mainPhotoUrl || previous?.avatarPhotoUrl || previous?.staffAvatarPreview || crop)) {
+        if (!url && (previous?.mainPhotoUrl || previous?.avatarPhotoUrl || previous?.openingAvatar || crop)) {
           avatar.classList.remove("has-photo");
           avatar.style.removeProperty("background-image");
           if (initials) initials.textContent = viewed.name.split(/\s+/).slice(0, 2).map(part => part[0]).join("").toUpperCase();
@@ -718,7 +738,7 @@
         if (!url) return;
         avatar.classList.add("has-photo");
         const image = `url('${safeCssUrl(url)}')`;
-        const fallback = staffProfile ? viewed.staffAvatarPreview : avatarPreview || viewed.mainPhotoUrl;
+        const fallback = viewed.openingAvatar;
         avatar.style.backgroundImage = fallback && fallback !== url
           ? `${image}, url('${safeCssUrl(fallback)}')` : image;
         avatar.style.setProperty("--custom-photo-position", avatarPhotoPosition(viewed.avatarPhotoFocalX, viewed.avatarPhotoFocalY));
@@ -726,7 +746,7 @@
       };
       const avatarReady = avatarRequest.then(async avatarPhotoUrl => {
         if (sequence !== internalProfileLoadSequence) return;
-        if (avatarPhotoUrl && avatarPhotoUrl !== viewed.avatarPhotoUrl && (staffProfile || avatarPreview)) {
+        if (avatarPhotoUrl && avatarPhotoUrl !== viewed.avatarPhotoUrl && (staffProfile || viewed.vipProfile || portraitPreview)) {
           const decoded = await decodeProfileThumbnail(avatarPhotoUrl);
           if (sequence !== internalProfileLoadSequence) return;
           if (!decoded) avatarPhotoUrl = "";
@@ -734,7 +754,7 @@
         avatarPending = false;
         internalProfileMediaIncomplete ||= !avatarPhotoUrl;
         viewed.avatarPhotoUrl = avatarPhotoUrl || "";
-        if (viewed.vipProfile && avatarPreview && photosLoading) {
+        if (viewed.vipProfile && viewed.openingAvatar && photosLoading) {
           refreshAvatar = true;
           paintPhotos();
         } else syncAvatar();
@@ -746,7 +766,7 @@
         // Keep the tapped portrait and its thumbnail painted while the browser
         // decodes the protected replacement. Other tiles never wait for it.
         let decodedPortrait;
-        if (isPrimary && avatarPreview && result?.imageUrl !== avatarPreview && result?.imageUrl?.startsWith("blob:") && window.Image) {
+        if (isPrimary && portraitPreview && result?.imageUrl !== portraitPreview && result?.imageUrl?.startsWith("blob:") && window.Image) {
           const image = new window.Image();
           image.src = result.imageUrl;
           try {
@@ -776,14 +796,14 @@
         if (isPrimary) {
           viewed.mainPhotoUrl = result.imageUrl;
           viewed.mainPhotoSrcSet = result.imageSrcSet || "";
-          if (avatarPreview && decodedPortrait) {
+          if (portraitPreview && decodedPortrait) {
             pendingPortrait = decodedPortrait;
             // Avoid switching the avatar to the large portrait and then to
             // the dedicated crop a frame later.
             if (!viewed.avatarPhotoUrl && !avatarPending) refreshAvatar = true;
           } else {
             if (!viewed.avatarPhotoUrl) syncAvatar();
-            if (!avatarPreview) setModalPhoto(portraitClass(-1), viewed.mainPhotoUrl);
+            if (!portraitPreview) setModalPhoto(portraitClass(-1), viewed.mainPhotoUrl);
             setProfileMainPhoto(viewed.mainPhotoUrl, viewed.mainPhotoSrcSet, decodedPortrait);
           }
         }
@@ -832,9 +852,9 @@
         if (previous.vipCardPending) {
           // Retain the card thumbnail when its real gallery ID becomes known.
           // The roster preview order can differ from the primary photo.
-          if (mainPhoto && avatarPreview) {
+          if (mainPhoto && portraitPreview) {
             const first = modalGallery.querySelector('[data-profile-photo-index="0"]');
-            if (first?.dataset.photoUrl === avatarPreview) first.dataset.stableMediaKey = `photo:${mainPhoto.id}`;
+            if (first?.dataset.photoUrl === portraitPreview) first.dataset.stableMediaKey = `photo:${mainPhoto.id}`;
           }
           setProfileCardPending(false);
           recordProfileOpen(viewed, city);
@@ -862,12 +882,12 @@
       else void loadInternalProfilePublicMetrics(viewed, sequence);
       document.documentElement.classList.add("internal-profile-ready");
       window.parent.postMessage({ type: "mydancr:internal-profile-shown", profileId: source.id }, window.location.origin);
-      if (viewed.staffAvatarPreview) {
+      if (viewed.openingAvatar) {
         void decodeProfileThumbnail(crop).then(decoded => {
           if (decoded || sequence !== internalProfileLoadSequence || viewed.avatarPhotoUrl) return;
           const avatar = document.getElementById("modalProfileAvatar");
           if (avatar?.querySelector("img[data-opening-avatar]")) return;
-          viewed.staffAvatarPreview = "";
+          viewed.openingAvatar = "";
           syncAvatar();
         });
       }
@@ -1056,7 +1076,7 @@
       if (!internalProfileFrameId) return;
       const profileId = internalProfileTargetId;
       internalProfileLoadSequence += 1;
-      if (dashboardCardId || internalRosterProfile?.vipCardPending) setProfileCardPending(false);
+      if (dashboardCardId || internalRosterProfile) setProfileCardPending(false);
       dashboardCardId = "";
       internalRosterProfile = null;
       internalTableRequest = null;
@@ -1180,7 +1200,10 @@
         // Paint the tapped card even if the scoped profile reader is still downloading.
         const publicOpen = event.data?.type === "mydancr:public-profile-open";
         const staffCard = event.data?.type === "mydancr:dashboard-profile-card";
-        if (staffCard || (publicOpen && !event.data.vipVenueId && event.data.dashboardCard)) {
+        // A completed press already has the stats and gallery. Paint once, like Home.
+        const publicReady = publicProfilePrefetch?.ready && publicProfilePrefetch.profileId === targetId
+          && publicProfilePrefetch.slug === event.data.slug;
+        if (staffCard || (publicOpen && !publicReady && !event.data.vipVenueId && event.data.dashboardCard)) {
           if (internalProfileFrameId !== "viewer" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(targetId || "")) return;
           if (internalProfileTargetId && internalProfileTargetId !== targetId) closeInternalProfileFrame(false);
           internalProfileTargetId = targetId;

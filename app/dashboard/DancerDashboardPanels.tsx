@@ -247,6 +247,10 @@ export function DancerPanel({
   const publicPreview = isPublic && !isIncognito && profile?.id && profile.slug ? {
     id: String(profile.id), stageName: persistedDancerStageName(profile), city: String(profile.city || ""),
     photoUrl: photos.find(photo => photo.isPrimary && photo.status === "approved")?.imageUrl,
+    // The editor can show a pending replacement. Only carry the published crop into the public viewer.
+    avatarUrl: String(profile.avatarPhotoUrl || ""),
+    avatarSrcSet: String(profile.avatarPhotoSrcSet || ""),
+    avatarPosition: `${profile.avatarPhotoFocalX ?? 50}% ${profile.avatarPhotoFocalY ?? 50}%`,
   } : null;
   return <DashboardProfileViewer owner={publicPreview}>
     <DancerActivationConfirmation affiliations={affiliations} isLive={isPublic && !isIncognito} nfc={nfc} profile={profile} />

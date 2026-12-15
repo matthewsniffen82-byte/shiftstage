@@ -146,6 +146,10 @@ for (const staff of [false, true]) test(`${staff ? 'club' : 'public'} cards stay
   assert.equal(pending.avatarPhotoSrcSet, staff ? '' : card.avatarSrcSet);
   assert.equal(pending.rosterStatus, staff ? 'Affiliated' : undefined);
   assert.equal(controls.inert, true);
+  for (const count of [f.context.modalMediaPhotoCount, f.context.modalMediaTvCount]) {
+    assert.equal(count.hidden, false);
+    assert.equal(count.textContent, '…');
+  }
   assert.equal(empty.style.visibility, 'hidden');
   assert.equal(f.bridge.profile(), null);
   assert.equal(f.messages.at(-1)[0].type, 'mydancr:dashboard-profile-card');
@@ -293,12 +297,12 @@ test('late VIP counts update text without replacing the activity bar or moving t
   f.bridge.closeInternalProfileFrame();
 });
 
-test('VIP keeps the tapped portrait and avatar together until decoded replacements can paint with the row', async () => {
+test('VIP keeps the tapped portrait and its separate approved crop until decoded replacements can paint with the row', async () => {
   let release;
   const gate = new Promise(resolve => { release = resolve; });
   const f = fixture({ generic: true, staff: true, publicPayload: { ok: true, profile: { ...profile, videos: [] } },
     mediaGate: url => url.startsWith('/api/internal/photo/' + id(3)) ? gate : null });
-  const card = 'https://example.invalid/card.jpg';
+  const card = 'https://example.invalid/card.jpg', crop = 'https://example.invalid/crop.jpg';
   const paints = [];
   const avatar = { classList: { add() {} }, style: { setProperty() {} }, querySelector() {} };
   f.context.document.getElementById = name => name === 'modalProfileAvatar' ? avatar : null;
@@ -311,14 +315,15 @@ test('VIP keeps the tapped portrait and avatar together until decoded replacemen
   f.context.window.setTimeout = (fn, ms) => ms === 80 ? 0 : setTimeout(fn, ms);
   const opening = f.bridge.openPublicProfileMessage(f.event({ data: {
     type: 'mydancr:public-profile-open', profileId: profile.id, vipVenueId: id(20), initialPhotoUrl: card,
+    vipCard: { avatar: { url: crop, revision: profile.avatarRevision } },
   } }));
   try {
     await new Promise(resolve => setImmediate(resolve));
-    assert.equal(avatar.style.backgroundImage, `url('${card}')`);
-    assert.deepEqual(paints, [['row', `url('${card}')`, 1]]);
+    assert.equal(avatar.style.backgroundImage, `url('${crop}')`);
+    assert.deepEqual(paints, [['row', `url('${crop}')`, 1]]);
   } finally { release(); await opening; }
   assert.deepEqual(paints[1], ['portrait', 'blob:protected-media']);
-  assert.deepEqual(paints[2], ['row', `url('blob:protected-media'), url('${card}')`, 2]);
+  assert.deepEqual(paints[2], ['row', `url('blob:protected-media'), url('${crop}')`, 2]);
   f.bridge.closeInternalProfileFrame();
 });
 
@@ -591,6 +596,36 @@ test('a public press warms just one read which the matching click takes over', a
   assert.equal(f.fetches[0].options.signal.aborted, true);
 });
 
+test('a finished public press opens directly with the verified stats and gallery, bypassing the temporary card', async () => {
+  const dancer = { id: id(1), slug: 'aria', stageName: 'Aria', city: 'Las Vegas', verified: true,
+    followerCount: 7, goingCount: 4, profileViewsToday: 11, galleryPhotoUrls: ['portrait', 'pinned'] };
+  const f = fixture({ generic: true, publicPayload: { ok: true, profile: dancer } });
+  let receive;
+  const paints = [];
+  Object.assign(f.context, {
+    loadShellStyles: async () => {}, canWarmAdjacentVideo: () => false,
+    mapLiveDancer: data => ({ ...data }),
+    openProfileModal: (id, options) => paints.push({ id, options, profile: f.bridge.profile() }),
+  });
+  f.context.document.addEventListener = () => {};
+  f.context.window.addEventListener = (type, handler) => { if (type === 'message') receive = handler; };
+  f.bridge.initializeInternalProfileFrame();
+  const link = { profileId: dancer.id, slug: dancer.slug };
+  receive(f.event({ data: { type: 'mydancr:public-profile-prefetch', ...link } }));
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(paints, []);
+  receive(f.event({ data: { type: 'mydancr:public-profile-open', ...link, dashboardCard: { stageName: 'Aria' } } }));
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(f.fetches.length, 1);
+  assert.equal(paints.length, 1);
+  assert.equal(paints[0].options.fillCard, false);
+  assert.equal(paints[0].profile.followerCount, 7);
+  assert.equal(paints[0].profile.goingCount, 4);
+  assert.equal(paints[0].profile.profileViewsToday, 11);
+  assert.deepEqual(paints[0].profile.galleryPhotoUrls, dancer.galleryPhotoUrls);
+  assert.equal(f.messages.at(-1)[0].type, 'mydancr:internal-profile-shown');
+});
+
 test('cancelled presses, saving data and a different dancer never show a speculative profile', async () => {
   const dancer = { id: id(2), slug: 'bea', stageName: 'Bea', city: 'Las Vegas', verified: true };
   const f = fixture({ generic: true, publicPayload: { ok: true, profile: dancer } });
@@ -674,11 +709,15 @@ function vipCardFixture(options = {}) {
 test('a VIP opening photo remains visible while an unknown status is hidden', async () => {
   const f = vipCardFixture();
   delete f.data.vipCard.workingNow;
+  f.data.vipCard.avatar = { url: 'https://example.invalid/crop.jpg', revision: profile.avatarRevision, focalX: 0, focalY: 22 };
   f.context.shiftStatus = () => ({});
   f.context.shiftsMarkup = () => 'Working now';
   const opening = f.bridge.openPublicProfileMessage(f.event({ data: f.data }));
   assert.equal(f.context.document.querySelector('#profileModal .profile-shift-card').style.visibility, 'hidden');
   assert.equal(f.context.modalProfileAvatar.style.visibility, 'visible');
+  assert.equal(f.bridge.profile().avatarPhotoUrl, f.data.vipCard.avatar.url);
+  assert.equal(f.bridge.profile().avatarPhotoFocalX, 0);
+  assert.equal(f.bridge.profile().avatarPhotoFocalY, 22);
   f.release();
   await opening;
   assert.equal(f.messages.at(-1)[0].type, 'mydancr:internal-profile-shown');
@@ -689,6 +728,8 @@ test('VIP opens the homepage modal from the tapped card before the read and hydr
   const opening = f.bridge.openPublicProfileMessage(f.event({ data: f.data }));
   assert.deepEqual(f.opens, [profile.id]);
   assert.equal(f.bridge.profile().mainPhotoUrl, f.data.initialPhotoUrl);
+  assert.equal(f.bridge.profile().avatarPhotoUrl, '');
+  assert.equal(f.context.modalProfileAvatar.style.visibility, 'hidden');
   assert.equal(f.bridge.profile().name, profile.stage_name);
   assert.equal(f.bridge.profile().scheduled, true);
   assert.equal(f.bridge.profile().submittedPhotos, undefined);
@@ -819,6 +860,24 @@ function mountHomepageModal(f) {
   return { c, entrances, portraits, featured, body };
 }
 
+test('a club card without a confirmed crop never puts the roster picture in the avatar', () => {
+  const f = fixture({ generic: true, staff: true });
+  const { c, portraits } = mountHomepageModal(f);
+  Object.assign(c, {
+    modalCity: { style: {} }, modalMediaEmpty: {}, isShiftLocationVerificationCurrent: () => false,
+    profileModalGridMarkup: () => '', canWarmAdjacentVideo: () => false,
+  });
+  let receive;
+  c.document.addEventListener = () => {};
+  c.window.addEventListener = (name, handler) => { if (name === 'message') receive = handler; };
+  f.bridge.initializeInternalProfileFrame();
+  receive(f.event({ data: { type: 'mydancr:dashboard-profile-card', profileId: profile.id,
+    initialPhotoUrl: 'https://example.invalid/club-card', card: { stageName: 'Aria', workingNow: true } } }));
+  assert.deepEqual(portraits, ['https://example.invalid/club-card']);
+  assert.equal(c.modalProfileAvatar.style.visibility, 'hidden');
+  assert.equal(c.modalProfileAvatar.style.backgroundImage, undefined);
+});
+
 for (const known of [true, false]) test(`guest avatar ${known ? 'keeps its crop through a delayed read' : 'waits for missing crop data'} without showing the card portrait`, async () => {
   let receive, release;
   const gate = new Promise(resolve => { release = resolve; });
@@ -924,16 +983,17 @@ test('VIP intent and opening share one authorized read and reuse the grid photo 
   assert.deepEqual(f.opens, [profile.id]);
   assert.equal(f.bridge.profile().mainPhotoUrl, event.data.initialPhotoUrl);
   assert.equal(f.bridge.profile().avatarPhotoUrl, '', 'the visual fallback never overwrites the dedicated avatar data');
-  assert.equal(avatar.style.backgroundImage, `url('${event.data.initialPhotoUrl}')`);
-  assert.equal(initials.textContent, '');
-  assert.equal(f.body.style.values['--profile-opening-photo'], avatar.style.backgroundImage);
+  assert.equal(avatar.style.backgroundImage, undefined);
+  assert.equal(avatar.style.visibility, 'hidden');
+  assert.equal(f.body.style.values['--profile-opening-photo'], `url('${event.data.initialPhotoUrl}')`);
   assert.equal(empty.hidden, true, 'the missing-photo message cannot cover the cached portrait');
   const count = f.fetches.length;
   await f.bridge.openPublicProfileMessage({ ...event, data: { ...event.data, vipRequest: { added: true, disabled: false, message: '' } } });
   assert.equal(f.fetches.length, count, 'queue feedback does not repeat reads or media downloads');
   releaseMedia(); await opening;
   assert.equal(f.fetches.find(item => item.url.startsWith('/api/internal/avatar/')).options.priority, 'high');
-  assert.equal(avatar.style.backgroundImage, `url('blob:protected-media'), url('${event.data.initialPhotoUrl}')`);
+  assert.equal(avatar.style.backgroundImage, "url('blob:protected-media')");
+  assert.equal(avatar.style.visibility, '');
   assert.equal(f.body.style.values['--profile-opening-photo'], `url('${event.data.initialPhotoUrl}')`, 'the original stays behind the decoding portrait');
   f.bridge.closeInternalProfileFrame();
   assert.equal(f.body.style.values['--profile-opening-photo'], undefined);
@@ -1095,12 +1155,13 @@ for (const staff of [true, false]) test(`${staff ? 'club staff' : 'internal gues
   const opening = f.bridge.openInternalProfileMessage(event);
   assert.equal(f.messages.at(-1)[0].type, 'mydancr:internal-profile-shown');
   assert.equal(f.body.style.values['--profile-opening-photo'], `url('${photo}')`);
-  assert.equal(avatar.style.backgroundImage, `url('${staff ? crop : photo}')`);
-  assert.equal(initials.textContent, '');
+  assert.equal(avatar.style.backgroundImage, staff ? `url('${crop}')` : undefined);
+  assert.equal(avatar.style.visibility, staff ? '' : 'hidden');
   await opening;
   assert.equal(f.opens.length, 1);
   const saved = `url('${f.bridge.profile().avatarPhotoUrl}')`;
-  assert.equal(avatar.style.backgroundImage, `${saved}, url('${staff ? crop : photo}')`);
+  assert.equal(avatar.style.backgroundImage, staff ? `${saved}, url('${crop}')` : saved);
+  assert.equal(initials.textContent, '');
   assert.equal(f.body.style.values['--profile-opening-photo'], `url('${photo}')`);
   f.bridge.closeInternalProfileFrame();
   assert.equal(avatar.style.backgroundImage, '');
@@ -1221,7 +1282,8 @@ test('a withdrawn photo and replaced avatar cannot linger under a new avatar on 
   const event = f.event();
   event.data.profile = { ...profile, initialPhotoUrl: 'https://example.invalid/first' };
   await f.bridge.openInternalProfileMessage(event);
-  assert.match(avatar.style.backgroundImage, /example.invalid\/first/);
+  assert.match(avatar.style.backgroundImage, /revision=revision/);
+  assert.doesNotMatch(avatar.style.backgroundImage, /example.invalid\/first/);
   event.data.profile = { ...profile, photos: [], avatarRevision: 'replacement' };
   const refresh = f.bridge.openInternalProfileMessage(event);
   assert.equal(avatar.style.backgroundImage, '');
@@ -1283,13 +1345,16 @@ test('pending approved photos show a loading state, not an inaccurate no-photos 
   let release;
   const pending = new Promise(resolve => { release = resolve; });
   const f = fixture({ staff: true, mediaGate: () => pending });
-  const empty = { hidden: false, textContent: '' };
+  const empty = { hidden: false, textContent: '' }, portraitEmpty = { style: {} };
+  f.context.document.querySelector = selector => selector.includes('profile-featured-empty') ? portraitEmpty : null;
   f.context.document.getElementById = id => id === 'modalMediaEmpty' ? empty : null;
   const opening = f.bridge.openInternalProfileMessage(f.event());
+  assert.equal(portraitEmpty.style.visibility, 'hidden');
   assert.equal(empty.hidden, false);
   assert.equal(empty.textContent, 'Loading photos…');
   release(); await opening;
   assert.equal(empty.hidden, true);
+  assert.equal(portraitEmpty.style.visibility, '');
   for (const url of ['javascript:alert(1)', 'blob:https://foreign.invalid/photo', '/api/internal/avatar/private']) {
     assert.equal(f.bridge.profileInitialPhotoUrl(url), '', 'only safe display-ready image URLs can be handed off');
   }

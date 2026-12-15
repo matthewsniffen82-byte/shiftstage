@@ -41,7 +41,7 @@ const renderHeader = (state, isLoading, role = "dancer", dancerWorkingNow = fals
 
 const account = compile('export function Account({state}) { const role = "dancer", isLoading = false; ' + source.slice(start, loadingStart) + ' return dancerAccountContent; }', {
   useMemo: fn => fn(), dashboardName: profile => profile?.stage_name || "", homeDiscoveryHref: () => "/", effectiveDancerProfileStatus, dancerAvatarPreview,
-  updateAccountDetails() {}, DancerDashboardIcon: () => null, loadAttempt: { revision: 0 },
+  updateAccountDetails() {}, setDancerUnread() {}, DancerDashboardIcon: () => null, loadAttempt: { revision: 0 },
   DashboardSection: ({ title, description, defaultOpen, children }) => React.createElement('details', { open: defaultOpen }, React.createElement('summary', null, title), React.createElement('p', null, description), children),
   CustomerAccountPanel: () => React.createElement('p', null, 'Sign-in details'),
   AccountControlsPanel: () => React.createElement('p', null, 'Sign out · Account controls'),
@@ -152,8 +152,28 @@ test("a loaded stage name and avatar replace the loading identity", () => {
   const html = renderHeader({ profile: { stage_name: "Stacy", status: "approved", verification_status: "approved", avatarPhotoUrl: "/avatar.jpg", is_public: true } }, false);
   assert.match(html, /<h1>Stacy<\/h1>/);
   assert.match(html, /src="\/avatar.jpg"/);
-  assert.match(html, /dashboard-identity-status is-live/);
+  assert.match(html, /dashboard-identity-status"[^]*?Public profile<\/span>/);
   assert.doesNotMatch(html, /Loading your dashboard|Complete your profile|avatar-placeholder/);
+});
+
+test("opening a public dancer profile carries only the published crop even during a replacement review", () => {
+  const panels = readFileSync(new URL("../app/dashboard/DancerDashboardPanels.tsx", import.meta.url), "utf8");
+  const preview = panels.slice(panels.indexOf("  const publicPreview ="), panels.indexOf("  return <DashboardProfileViewer"));
+  const { select } = compile("export function select(profile, photos, isPublic, isIncognito) {" + preview + "return publicPreview;}", {
+    persistedDancerStageName: profile => profile.stage_name,
+  });
+  const dancer = { id: "one", slug: "star", stage_name: "Star", avatarPhotoUrl: "/face.jpg",
+    avatarPhotoSrcSet: "/face-small.jpg 96w", avatarPhotoFocalX: 0, avatarPhotoFocalY: 17,
+    pending_photo_reviews: [{ is_primary: true, status: "pending_review", avatarPreviewUrl: "/private.jpg" }] };
+  const photos = [{ isPrimary: true, status: "pending", imageUrl: "/replacement.jpg" },
+    { isPrimary: true, status: "approved", imageUrl: "/published.jpg" }];
+  const card = select(dancer, photos, true, false);
+  assert.equal(card.photoUrl, "/published.jpg");
+  assert.equal(card.avatarUrl, "/face.jpg");
+  assert.equal(card.avatarSrcSet, "/face-small.jpg 96w");
+  assert.equal(card.avatarPosition, "0% 17%");
+  assert.equal(select(dancer, photos, true, true), null);
+  assert.equal(select(dancer, photos, false, false), null);
 });
 
 test("the header circle shows the checked private avatar while main photo approval is pending", () => {
@@ -211,9 +231,9 @@ test("club identity uses its saved name and city instead of the manager's accoun
   assert.doesNotMatch(html, /Manager Name|View public site/);
 });
 
-test("guest identity keeps My Night stable and uses the guest name for the subtitle and initials", () => {
+test("guest identity uses the signed-in guest name for the heading and initials", () => {
   const html = renderHeader({ account: { id: "guest-1", role: "customer", displayName: "Alex Rivera" } }, false, "customer");
-  assert.match(html, /<h1>My Night<\/h1>/); assert.match(html, />Alex Rivera<\/p>/); assert.match(html, />AR<\/span>/);
+  assert.match(html, /<h1>Alex Rivera<\/h1>/); assert.match(html, />AR<\/span>/);
   assert.match(html, />Guest<\/span>/); assert.doesNotMatch(html, /Explore MyDancr|Your night, privately organized/);
 });
 

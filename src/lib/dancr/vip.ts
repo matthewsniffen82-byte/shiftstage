@@ -1,10 +1,11 @@
 import "server-only";
 import { internalMainPhotos } from "./internal-main-photo";
+import { parseResponsiveImageManifest } from "./responsive-image";
 import { createHash, randomBytes } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { PublicApiError } from "../api-error-policy";
 import { requireVenueAccess } from "./venue-access";
-import type { VipState, VenueVipState, VipInvitation, VipDancer, VipRequest } from "./vip-types";
+import type { VipState, VenueVipState, VipInvitation, VipDancer, VipProfileImages, VipRequest } from "./vip-types";
 import { dancerPhotoDeliveryUrl } from "./media-delivery-url";
 import { withVenueVipDancerCards } from "./venue-vip-dancer-cards";
 
@@ -202,6 +203,28 @@ async function vipCardPhotos(client: SupabaseClient, ids: string[], venueId: str
   return { mainPhotos, summary };
 }
 
+type VipProfileRow = {
+  slug: string; stage_name: string; city: string | null; is_public: boolean;
+  avatar_storage_path: string | null; avatar_source_photo_id: string | null; avatar_source_storage_path: string | null;
+};
+
+// Club cards and request thumbnails can show a different picture from the first
+// gallery tile. Only use an approved public source for an early viewer image.
+function vipProfileImages(profile: Omit<VipProfileRow, "stage_name"> | undefined,
+  main: { id: string; storage_path: string; previewPhotos?: { storage_path: string }[] } | undefined): VipProfileImages {
+  if (!profile?.is_public || !main) return { portraitUrl: "" };
+  const portrait = main.previewPhotos?.[0]?.storage_path || main.storage_path;
+  const portraitUrl = portrait && !/^https?:\/\//i.test(portrait) ? dancerPhotoDeliveryUrl(portrait, 320) : "";
+  const crop = profile.avatar_storage_path;
+  if (!crop || /^https?:\/\//i.test(crop) || profile.avatar_source_photo_id !== main.id
+    || profile.avatar_source_storage_path !== main.storage_path) return { portraitUrl };
+  const framing = parseResponsiveImageManifest(crop);
+  return { portraitUrl, avatar: {
+    url: dancerPhotoDeliveryUrl(crop, 320), revision: createHash("sha256").update(crop).digest("hex").slice(0, 16),
+    focalX: framing?.focalX ?? 50, focalY: framing?.focalY ?? 50,
+  } };
+}
+
 async function vipOverviewDancers(client: SupabaseClient, venueId: string, follows: Set<string>, requested: VipRequest["dancers"]) {
   const portraits = new Map<string, Pick<VipRequest["dancers"][number], "photoUrl" | "preview">>();
   if (!follows.size && !requested.length) return { dancers: [], portraits };
@@ -221,22 +244,18 @@ async function vipOverviewDancers(client: SupabaseClient, venueId: string, follo
     vipCardPhotos(client, ids, venueId, profileRead.then(({ data }) => (data || []).filter(p => p.is_public).map(p => p.id))),
   ]);
   if (profiles.error) throw profiles.error;
-  const cards = new Map<string, Pick<VipDancer, "city" | "photoUrl" | "profileHref" | "previewPhotoIds" | "profileSummary">>();
+  const cards = new Map<string, Pick<VipDancer, "city" | "photoUrl" | "profileHref" | "previewPhotoIds" | "profileSummary" | "profileImages">>();
   for (const profile of profiles.data || []) {
     const main = mainPhotos.get(profile.id);
     if (!main) continue;
     const privateUrl = `/api/internal/avatar/${profile.id}?width=320&vipVenueId=${venueId}`;
     const photoUrl = main.storage_path && !/^https?:\/\//i.test(main.storage_path)
       ? profile.is_public ? dancerPhotoDeliveryUrl(main.storage_path, 320) : privateUrl : null;
-    const preview = { city: profile.city, profileSummary: summary(profile.id), previewPhotoIds: main.previewPhotos?.map(item => item.id) };
+    const preview = { city: profile.city, profileImages: vipProfileImages(profile, main), profileSummary: summary(profile.id), previewPhotoIds: main.previewPhotos?.map(item => item.id) };
     cards.set(profile.id, { ...preview, photoUrl, profileHref: profile.slug ? `/dancers/${encodeURIComponent(profile.slug)}?venue=${venueId}` : null });
     const member = visitRoster.get(profile.id);
     if (!member) continue;
-    // Match the scoped avatar crop only when it belongs to this club's current main photo.
-    const crop = profile.avatar_storage_path;
-    const portrait = photoUrl && profile.is_public && crop && !/^https?:\/\//i.test(crop)
-      && profile.avatar_source_photo_id === main.id && profile.avatar_source_storage_path === main.storage_path
-      ? dancerPhotoDeliveryUrl(crop, 320) : photoUrl;
+    const portrait = preview.profileImages.avatar?.url || photoUrl;
     portraits.set(profile.id, { photoUrl: portrait, preview: { ...preview, working_now: member.working_now } });
   }
   return { portraits, dancers: dancers.filter(dancer => cards.has(dancer.id))
@@ -244,10 +263,10 @@ async function vipOverviewDancers(client: SupabaseClient, venueId: string, follo
 }
 
 async function vipRosterProfiles(client: SupabaseClient, ids: string[]) {
-  const profiles = new Map<string, { slug: string; stage_name: string; city: string | null; is_public: boolean; avatar_storage_path: string | null }>();
+  const profiles = new Map<string, VipProfileRow>();
   // Bound URL size and avoid the database's default result limit.
   for (let offset = 0; offset < ids.length; offset += 200) {
-    const { data, error } = await client.from("dancer_profiles").select("id,slug,stage_name,city,is_public,avatar_storage_path")
+    const { data, error } = await client.from("dancer_profiles").select("id,slug,stage_name,city,is_public,avatar_storage_path,avatar_source_photo_id,avatar_source_storage_path")
       .in("id", ids.slice(offset, offset + 200)).eq("status", "approved").eq("verification_status", "approved")
       .eq("is_incognito", false).is("disabled_at", null);
     if (error) throw error;
@@ -285,7 +304,7 @@ async function vipMyDancers(client: SupabaseClient, userId: string, venueId: str
   return ids.filter(id => profiles.has(id) && mainPhotos.has(id)).map(id => {
     const profile = profiles.get(id), dancer = eligible.get(id), path = mainPhotos.get(id)?.storage_path;
     return { id, stage_name: profile?.stage_name || dancer?.stage_name || history.get(id) || "Unavailable dancer",
-      city: profile?.city, profileSummary: summary(id), working_now: dancer?.working_now === true, canRequest: dancer?.working_now === true,
+      city: profile?.city, profileImages: vipProfileImages(profile, mainPhotos.get(id)), profileSummary: summary(id), working_now: dancer?.working_now === true, canRequest: dancer?.working_now === true,
       following: follows.has(id), previouslyRequested: history.has(id), previewPhotoIds: mainPhotos.get(id)?.previewPhotos?.map(item => item.id),
       // Compatibility for cached VIP clients; Follow is the only subscription.
       workingAlertsEnabled: follows.has(id),
@@ -331,7 +350,7 @@ async function vipDancerCards(client: SupabaseClient, dancers: VipDancer[], user
     // Public images use anonymous RLS; Internal-only images require the invited VIP session.
     return { ...dancer, city: profile?.city, canRequest: dancer.working_now === true, photoUrl: path && !/^https?:\/\//i.test(path) ? profile?.is_public ? dancerPhotoDeliveryUrl(path, 320) : `/api/internal/avatar/${dancer.id}?width=320&vipVenueId=${venueId}` : null,
       profileHref: profile?.slug ? `/dancers/${encodeURIComponent(profile.slug)}?venue=${venueId}` : null,
-      profileSummary: summary(dancer.id), previewPhotoIds: mainPhotos.get(dancer.id)?.previewPhotos?.map(item => item.id), following: follows.has(dancer.id), previouslyRequested: previous.has(dancer.id) };
+      profileImages: vipProfileImages(profile, mainPhotos.get(dancer.id)), profileSummary: summary(dancer.id), previewPhotoIds: mainPhotos.get(dancer.id)?.previewPhotos?.map(item => item.id), following: follows.has(dancer.id), previouslyRequested: previous.has(dancer.id) };
   });
 }
 

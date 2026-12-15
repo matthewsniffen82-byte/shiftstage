@@ -107,7 +107,7 @@ test('pending request cards open from the displayed portrait and stay open throu
   const viewer = ui.profileViewer().props;
   assert.equal(viewer.profileId, member.id);
   assert.equal(viewer.vipVenueId, pending.venue_id);
-  assert.equal(viewer.loadingIdentity.photoUrl, '/aria.jpg');
+  assert.equal(viewer.loadingIdentity.photoUrl, '', 'a request avatar cannot stand in for the portrait');
   assert.equal(viewer.loadingIdentity.sourceRect, bounds);
   assert.equal(viewer.publicSlug, undefined);
   assert.equal(viewer.vipRequest, undefined);
@@ -120,7 +120,8 @@ test('pending request cards open from the displayed portrait and stay open throu
 });
 
 test('Overview opens the confirmed visit’s dancers even when the requests list and followed roster are empty', async () => {
-  const member = { id: dancers[0].id, stageName: 'Aria', preview: { city: 'Miami', working_now: false,
+  const profileImages = { portraitUrl: '/main.jpg', avatar: { url: '/aria.jpg', focalX: 0, focalY: 12, revision: 'current' } };
+  const member = { id: dancers[0].id, stageName: 'Aria', preview: { city: 'Miami', working_now: false, profileImages,
     profileSummary: dancers[0].profileSummary, previewPhotoIds: dancers[0].previewPhotoIds } };
   let nextVisit = { id: 'confirmed-visit', venue_id: venues[0].id, status: 'confirmed', dancers: [member] };
   const ui = dashboardHarness({ hash: '#vip-overview', initialVenueId: venues[0].id,
@@ -138,7 +139,8 @@ test('Overview opens the confirmed visit’s dancers even when the requests list
   assert.equal(ui.profileViewer().props.loadingIdentity.workingNow, false);
   assert.deepEqual(ui.profileViewer().props.loadingIdentity.vipSummary, member.preview.profileSummary);
   assert.deepEqual(ui.profileViewer().props.prefetchProfile.previewPhotoIds, member.preview.previewPhotoIds);
-  assert.equal(ui.profileViewer().props.loadingIdentity.photoUrl, '/aria.jpg');
+  assert.equal(ui.profileViewer().props.loadingIdentity.photoUrl, profileImages.portraitUrl);
+  assert.deepEqual(ui.profileViewer().props.loadingIdentity.vipAvatar, profileImages.avatar);
   assert.equal(ui.profileViewer().props.loadingIdentity.sourceRect, bounds);
   assert.equal(ui.profileViewer().props.vipRequest, undefined);
   ui.event('focus'); await ui.settle();

@@ -265,10 +265,10 @@ for (const audience of ['guest dashboard', 'dancer dashboard', 'admin TV', 'club
     assert.equal(portrait.props.src, props.loadingIdentity.photoUrl);
     const pendingNodes = node => !node?.props ? [] : [node, ...[node.props.children].flat(Infinity).flatMap(pendingNodes)];
     const nodes = pendingNodes(opening(pending));
-    const avatars = nodes.filter(node => node.props.className === 'profile-titlebar-avatar has-photo');
+    const avatars = nodes.filter(node => node.props.className === 'profile-titlebar-avatar');
     assert.equal(avatars.length, 1);
-    assert.equal(avatars[0].props.children.props.src, props.loadingIdentity.avatarUrl || portrait.props.src);
-    assert.equal(avatars[0].props.children.props.style.objectPosition, props.loadingIdentity.avatarPosition);
+    assert.equal(avatars[0].props.style.visibility, 'hidden', 'reserve the circle until the scoped avatar arrives');
+    assert.equal(avatars[0].props.children, undefined);
     assert.equal(nodes.find(node => node.props.className === 'profile-live-state').props.children[0], avatars[0]);
     const identity = nodes.find(node => node.props.className === 'profile-titlebar-identity');
     assert.ok(pendingNodes(identity).some(node => node.props.className === 'profile-titlebar-city'));

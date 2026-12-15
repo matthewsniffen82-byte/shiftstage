@@ -553,6 +553,18 @@
       modalGallery.profileTvLoadRequest = null;
       modalGallery.profilePhotoItems = profilePhotoGalleryItems(profile, baseIndex, options);
       if (!profile.internalRoster) modalGallery.profilePendingPhotoIds = null;
+      if (profile.dashboardCardPending || profile.vipCardPending) {
+        // Reserve one row while the scoped read runs. These gaps are inert,
+        // have no image URLs and never become slides in the photo viewer.
+        const count = Number.isSafeInteger(profile.openingPhotoCount) ? Math.min(3, profile.openingPhotoCount) : 3;
+        modalGallery.profilePendingPhotoIds = Array.from({ length: count }, (_, index) =>
+          modalGallery.profilePhotoItems[index]?.id ?? `opening-${index}`);
+      } else if (options.fillCard) {
+        // The card only knew the URL. Adopt the gallery key for the same image.
+        const first = modalGallery.profilePhotoItems[0];
+        const thumb = first?.id && modalGallery.querySelector('[data-profile-photo-index="0"]');
+        if (thumb && thumb.dataset.photoUrl === first.photoUrl) thumb.dataset.stableMediaKey = `photo:${first.id}`;
+      }
       modalGallery.profileVisiblePhotoCount = Math.min(modalGallery.profilePendingPhotoIds?.length || modalGallery.profilePhotoItems.length, PROFILE_MEDIA_PAGE_SIZE);
       if (profile.internalRoster && profile.internalVideos) {
         modalGallery.profileTvVideos = profile.internalVideos;

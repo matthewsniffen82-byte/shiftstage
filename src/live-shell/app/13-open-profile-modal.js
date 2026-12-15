@@ -41,7 +41,7 @@
       const lastDancer = profileModal.dataset.publicDancerId;
       profileModal.dataset.profileLayout = "portrait-details";
       profileModal.querySelector(":scope > .internal-profile-request-status")?.remove();
-      profileModal.querySelector(":scope > .profile-activity-metrics")?.remove();
+      if (!options.fillCard) profileModal.querySelector(":scope > .profile-activity-metrics")?.remove();
       // Restore shared identity before replacing the previous profile's body.
       const previousPortraitInfo = !options.fillCard && profileModal.querySelector(":scope > .profile-portrait-info");
       if (previousPortraitInfo) {
@@ -80,8 +80,8 @@
       const basePhoto = portraitClass(profileIndex);
       const visiblePhotoUrls = uploadedProfilePhotoUrls(profile, isPrivatePreview);
       const basePhotoUrl = visiblePhotoUrls[0] || (isPrivatePreview ? customPhotoUrl(profile, 0) : "");
-      // Staff avatars have a separate authorized source and fallback in the bridge.
-      const avatarPhotoUrl = (internal ? profile.avatarPhotoUrl : publicAvatarPhotoUrl(profile)) || (staffProfile ? "" : basePhotoUrl);
+      // Scoped avatars and their eventual fallback are resolved by the bridge.
+      const avatarPhotoUrl = internal ? profile.avatarPhotoUrl || profile.openingAvatar || "" : publicAvatarPhotoUrl(profile) || basePhotoUrl;
 
       modalName.textContent = profile.name;
       // Start the responsive portrait before the gallery queues its thumbnails.
@@ -138,7 +138,7 @@
         modalProfileAvatar.style.removeProperty("--custom-photo-position");
       }
       modalProfileAvatar.setAttribute("aria-label", `${profile.name} profile photo`);
-      initializeProfileMediaLibrary(profile, profileIndex, { preview: isPrivatePreview });
+      initializeProfileMediaLibrary(profile, profileIndex, { preview: isPrivatePreview, fillCard: options.fillCard });
       const photoCount = modalGallery.profilePendingPhotoIds?.length || modalGallery.profilePhotoItems?.length || 0;
       syncProfileMediaTabCounts(photoCount, modalGallery.profileTvVideos.length);
       // Apply the main photo once, even if the first gallery item is pinned.
@@ -162,7 +162,7 @@
         if (!profile.vipCardPending && !options.dashboardCard && !(internal && profile.internalVideos)) void loadProfileMyDancrTv(profile);
       }
 
-      syncProfilePortraitDetails();
+      syncProfilePortraitDetails(options.fillCard);
 
       // A dashboard card is already the open homepage modal. Fill its existing
       // portrait and controls without replaying the entrance or moving focus.
@@ -199,7 +199,7 @@
       modalProfileAvatar.ariaHidden = badge ? "true" : null;
     }
 
-    function syncProfilePortraitDetails() {
+    function syncProfilePortraitDetails(fillCard = false) {
       if (profileModal.dataset.profileLayout !== "portrait-details") return;
       let portraitInfo = profileModal.querySelector(":scope > .profile-portrait-info");
       if (!portraitInfo) {
@@ -239,8 +239,20 @@
       }
       const metrics = modalProfileMetrics.firstElementChild;
       if (metrics) {
-        profileModal.querySelector(":scope > .profile-activity-metrics")?.remove();
-        profileModal.append(metrics);
+        const current = profileModal.querySelector(":scope > .profile-activity-metrics");
+        // Dashboard cards already have the matching Home or club stats row.
+        // Update its live values without remounting the icons and labels.
+        if (fillCard && current && current.className === metrics.className && current.children.length === metrics.children.length
+          && [...metrics.children].every((cell, index) => cell.dataset.profileMetric === current.children[index].dataset.profileMetric)) {
+          const values = current.querySelectorAll("dd, dt");
+          metrics.querySelectorAll("dd, dt").forEach((node, index) => {
+            if (values[index].textContent !== node.textContent) values[index].textContent = node.textContent;
+          });
+          metrics.remove();
+        } else {
+          current?.remove();
+          profileModal.append(metrics);
+        }
       }
       portraitCopy.append(modalBody);
     }

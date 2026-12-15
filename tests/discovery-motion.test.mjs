@@ -134,7 +134,7 @@ test("every grid in the discovery shell opens its dancer from the selected eleme
 
 test("opening a scrolled grid row expands from the tapped position before scroll lock moves the page", () => {
   const source = read("app/13-open-profile-modal.js");
-  const start = source.indexOf("      syncProfilePortraitDetails();");
+  const start = source.indexOf("      syncProfilePortraitDetails(");
   const end = source.indexOf("      if (lastDancer &&", start);
   assert.ok(start > 0 && end > start);
   for (const top of [20, 320, 675]) {

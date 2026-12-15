@@ -1,7 +1,7 @@
 "use client";
 
 import { type CSSProperties, useLayoutEffect, useRef, useState } from "react";
-import type { VipProfileSummary } from "@/src/lib/dancr/vip-types";
+import type { VipProfileImages, VipProfileSummary } from "@/src/lib/dancr/vip-types";
 import profileActionFeedback from "@/public/profile-action-feedback";
 import { InternalFullProfile, type InternalProfile as Profile, type InternalRequestAction, type PublicProfileActions, type VipProfileRequestAction, type ProfileIntent } from "./InternalFullProfile";
 import "./internal.css";
@@ -12,7 +12,9 @@ import "../../public/dancer-profile-details.css";
 export type ProfileSelection = {
   id: string; stageName: string; photoUrl?: string; avatarUrl?: string; avatarSrcSet?: string; avatarPosition?: string; sourceCard?: HTMLElement; sourceRect?: DOMRect;
   city?: string | null; venueName?: string | null; workingNow?: boolean;
+  primaryPhotoUrl?: string; primaryPhotoSrcSet?: string;
   vipSummary?: VipProfileSummary;
+  vipAvatar?: VipProfileImages["avatar"];
   tableRequest?: Profile["tableRequest"]; rosterStatus?: Profile["rosterStatus"]; performanceScore?: Profile["performanceScore"];
 };
 
@@ -143,12 +145,12 @@ export function ClubProfileDialog({ prewarm = false, prefetchProfile, publicSlug
     };
   };
   // Start the saved crop alongside the portrait. A club card can show a different photo.
-  const avatarUrl = staff ? card?.avatarUrl || selected?.initialAvatarUrl : photo;
+  const avatarUrl = card?.avatarUrl || (staff ? selected?.initialAvatarUrl : undefined);
   // Keep the same image mounted in the status row while availability resolves.
   const avatarInStatus = working !== undefined || !!avatarUrl;
   const avatar = avatarUrl ? <span className="profile-titlebar-avatar has-photo" data-working-now={working} aria-hidden="true">
     <img src={avatarUrl} alt="" fetchPriority="high" loading="eager" referrerPolicy="no-referrer" style={{ objectPosition: card?.avatarPosition }} />
-  </span> : staff && <span className="profile-titlebar-avatar" aria-hidden="true" style={{ visibility: "hidden" }} />;
+  </span> : <span className="profile-titlebar-avatar" aria-hidden="true" style={{ visibility: "hidden" }} />;
   return (
     <dialog className="ir-profile-dialog ir-full-profile-dialog" ref={profileDialog} onCancel={event => { event.preventDefault(); dismiss(); }} aria-label={profileId ? `${name}’s full profile` : "Dancer profile"} aria-busy={!!profileId && !ready}>
       {profileId && !ready && !direct && <div key={profileId} className="public-profile-shell profile-split-layout" data-profile-layout="portrait-details">
@@ -217,11 +219,12 @@ export function ClubProfileDialog({ prewarm = false, prefetchProfile, publicSlug
       </div>}
       {prewarm || profileId ? <InternalFullProfile key={viewerAttempt} hidden={!visible}
         vipCard={vipVenueId && card ? { stageName: card.stageName, city: card.city, venueName: card.venueName, workingNow: card.workingNow,
-          ...(card.vipSummary && { summary: card.vipSummary }) } : undefined}
+          ...(card.vipSummary && { summary: card.vipSummary }), ...(card.vipAvatar && { avatar: card.vipAvatar }) } : undefined}
         onVipCard={showCard}
         dashboardCard={dashboardCard ? {
           stageName: dashboardCard.stageName, city: dashboardCard.city, workingNow: dashboardCard.workingNow,
           venueName: dashboardCard.venueName, avatarUrl: dashboardCard.avatarUrl,
+          primaryPhotoUrl: dashboardCard.primaryPhotoUrl, primaryPhotoSrcSet: dashboardCard.primaryPhotoSrcSet,
           avatarSrcSet: dashboardCard.avatarSrcSet, avatarPosition: dashboardCard.avatarPosition,
           tableRequest: dashboardCard.tableRequest, rosterStatus: dashboardCard.rosterStatus, performanceScore: dashboardCard.performanceScore,
         } : undefined}

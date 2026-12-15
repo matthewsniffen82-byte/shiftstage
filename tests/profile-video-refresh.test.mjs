@@ -49,6 +49,37 @@ test("same-profile reload retains video thumbnails while waiting and applies reo
   assert.equal(ui.counts.at(-1), 1);
 });
 
+test("dashboard cards reserve the Home photo row without adding slides, then adopt the confirmed thumbnail", () => {
+  for (const [card, slots] of [[{ dashboardCardPending: true }, 3], [{ vipCardPending: true, openingPhotoCount: 2 }, 2]]) {
+    const { context, gallery } = harness();
+    const thumb = { dataset: { photoUrl: "portrait" } };
+    gallery.querySelector = () => thumb;
+    let markup;
+    Object.assign(context, {
+      escapeOptionValue: String,
+      profilePhotoGalleryItems: item => item.items,
+      profilePhotoThumbMarkup: item => '<button>' + item.photoUrl + '</button>',
+      renderStableMediaMarkup: (_, html) => { markup = html; },
+    });
+    vm.runInContext(functionSource("renderProfileMediaLibrary"), context);
+    context.initializeProfileMediaLibrary({ ...profile, ...card, internalRoster: true, items: [{ id: "", photoUrl: "portrait" }] }, 0);
+    assert.equal(gallery.profilePhotoItems.length, 1);
+    assert.equal(markup.match(/<button>/g).length, 1);
+    assert.equal(markup.match(/aria-hidden="true"/g).length, slots - 1);
+    const full = { ...profile, items: [{ id: "main", photoUrl: "portrait" }, { id: "two", photoUrl: "gallery" }] };
+    context.initializeProfileMediaLibrary(full, 0, { fillCard: true });
+    assert.equal(thumb.dataset.stableMediaKey, "photo:main");
+    assert.equal(gallery.profilePendingPhotoIds, null);
+    const filled = markup;
+    context.initializeProfileMediaLibrary(full, 0);
+    assert.equal(filled, markup);
+    assert.equal(markup, "<button>portrait</button><button>gallery</button>");
+    thumb.dataset = { photoUrl: "another-photo" };
+    context.initializeProfileMediaLibrary(full, 0, { fillCard: true });
+    assert.equal(thumb.dataset.stableMediaKey, undefined);
+  }
+});
+
 test("profile or visibility-context changes clear old previews and invalidate pending requests", async () => {
   for (const next of [{ ...profile, id: "22222222-2222-4222-8222-222222222222" }, { ...profile, internalRoster: true }, { ...profile, status: "Pending" }]) {
     const ui = harness();

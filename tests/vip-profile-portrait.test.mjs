@@ -172,6 +172,33 @@ test('VIP identity and Request stay on the portrait and live metrics sit below i
   assert.equal(copy.children.length, 4, 'repeated updates must not duplicate the footer');
 });
 
+for (const keys of [['followers', 'going', 'views'], ['requests', 'views']]) test('dashboard fill retains each stats cell for ' + keys.join(', '), () => {
+  const f = fixture();
+  function populate(row, values) {
+    const nodes = [];
+    for (const key of keys) {
+      const cell = new Element();
+      cell.dataset.profileMetric = key;
+      row.append(cell);
+      nodes.push({ textContent: values[key] || '—' }, { textContent: key });
+    }
+    row.querySelectorAll = selector => {
+      assert.equal(selector, 'dd, dt');
+      return nodes;
+    };
+    return nodes;
+  }
+  const visible = populate(f.metrics, {});
+  f.sync();
+  const replacement = new Element(f.metrics.className);
+  const fresh = populate(replacement, { followers: '5', going: '0', requests: '3', views: '27' });
+  f.modalProfileMetrics.append(replacement);
+  f.sync(true);
+  assert.equal(f.profileModal.querySelector(':scope > .profile-activity-metrics'), f.metrics);
+  assert.equal(f.modalProfileMetrics.children.length, 0);
+  assert.deepEqual(visible, fresh);
+});
+
 test('live metrics and availability updates replace the visible VIP footer without losing identity or reopening', () => {
   const f = fixture(); f.sync();
   const info = f.profileModal.querySelector('.profile-portrait-info');

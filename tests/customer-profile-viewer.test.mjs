@@ -57,7 +57,7 @@ test("all customer cards use one warm viewer and keep the dashboard mounted", ()
 
 test("guest links carry the matching avatar, responsive sources and crop separately from the tapped portrait", () => {
   const avatar = { imageUrl: "https://example.invalid/avatar.jpg", imageSrcSet: "https://example.invalid/small.jpg 96w", imageFocalX: 0, imageFocalY: 27 };
-  const dancer = { id, imageUrl: "https://example.invalid/portrait.jpg", avatar };
+  const dancer = { id, imageUrl: "https://example.invalid/portrait.jpg", imageSrcSet: "https://example.invalid/m.jpg 320w", avatar };
   for (const saved of [
     { follows: [{ dancerId: id, dancer }] },
     { favorites: [{ dancer }] },
@@ -68,7 +68,11 @@ test("guest links carry the matching avatar, responsive sources and crop separat
     const f = fixture({ saved });
     f.render().props.children[0].props.onClickCapture(f.event());
     const selection = f.render().props.children[2].props.loadingIdentity;
-    assert.equal(selection.photoUrl, "https://example.invalid/card.jpg");
+    assert.equal(selection.photoUrl, saved.venueFollows ? "" : "https://example.invalid/card.jpg");
+    if (!saved.venueFollows && selection.avatarUrl !== selection.primaryPhotoUrl) {
+      assert.equal(selection.primaryPhotoUrl, dancer.imageUrl);
+      assert.equal(selection.primaryPhotoSrcSet, dancer.imageSrcSet);
+    }
     assert.equal(selection.avatarUrl, avatar.imageUrl);
     assert.equal(selection.avatarSrcSet, avatar.imageSrcSet);
     assert.equal(selection.avatarPosition, "0% 27%");
@@ -82,7 +86,8 @@ test("a missing guest crop cannot borrow a different dancer's avatar", () => {
 });
 
 test("dashboard public links animate in place from a disappearing activation link", () => {
-  const owner = { id, stageName: "Star", city: "Miami", photoUrl: "https://example.invalid/main.jpg" };
+  const owner = { id, stageName: "Star", city: "Miami", photoUrl: "https://example.invalid/main.jpg",
+    avatarUrl: "https://example.invalid/crop.jpg", avatarSrcSet: "https://example.invalid/crop-96.jpg 96w", avatarPosition: "8% 0%" };
   const f = fixture({ owner });
   f.link.href = "https://example.invalid/dancers/star?return_to=%2Fdashboard%2Fdancer";
   f.link.querySelector = () => null;
@@ -105,6 +110,9 @@ test("dashboard public links animate in place from a disappearing activation lin
   assert.equal(viewer().prefetchProfile, undefined);
   assert.equal(viewer().publicSlug, "star");
   assert.equal(viewer().loadingIdentity.photoUrl, owner.photoUrl);
+  assert.equal(viewer().loadingIdentity.avatarUrl, owner.avatarUrl);
+  assert.equal(viewer().loadingIdentity.avatarSrcSet, owner.avatarSrcSet);
+  assert.equal(viewer().loadingIdentity.avatarPosition, owner.avatarPosition);
   assert.equal(viewer().loadingIdentity.sourceRect, rect);
   assert.equal(viewer().loadingIdentity.city, "Miami");
   viewer().onClose();

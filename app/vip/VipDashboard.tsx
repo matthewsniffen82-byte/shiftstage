@@ -606,6 +606,9 @@ export default function VipDashboard({ account, onSignOut, signingOut, accountEr
     <ClubProfileDialog key={`${account.id}:${venue?.id || ""}`} prewarm prefetchProfile={profileIntent || undefined} profile={null} profileId={selectedProfile?.id || ""} publicSlug={selectedProfile?.slug} vipVenueId={selectedProfile?.venueId}
       publicActions={selectedProfile?.actions} loadingIdentity={selectedProfile && {
         ...selectedProfile, city: profilePreview?.city, venueName: venue?.name, workingNow: profilePreview?.working_now,
+        // Request rows may only have an avatar. Never stretch it into the hero.
+        photoUrl: profilePreview?.profileImages?.portraitUrl ?? (selectedProfile.requestId ? "" : selectedProfile.photoUrl),
+        vipAvatar: profilePreview?.profileImages?.avatar,
         vipSummary: profilePreview?.profileSummary,
       }}
       vipRequest={selectedProfile && !selectedProfile.requestId && view !== "requests" ? { added: profileQueued,

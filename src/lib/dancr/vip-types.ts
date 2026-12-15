@@ -1,10 +1,14 @@
 export type VipVenue = { id: string; name: string; timezone: string; guestName: string };
 export type VipProfileSummary = { photoCount: number; videoCount: number; followerCount?: number; profileViewsToday?: number };
-export type VipDancer = { id: string; stage_name: string; city?: string | null; working_now: boolean; photoUrl?: string | null; previewPhotoIds?: string[]; profileSummary?: VipProfileSummary; profileHref?: string | null; following?: boolean; workingAlertsEnabled?: boolean; previouslyRequested?: boolean; canRequest?: boolean };
+export type VipProfileImages = {
+  portraitUrl: string;
+  avatar?: { url: string; revision: string; focalX: number; focalY: number };
+};
+export type VipDancer = { id: string; stage_name: string; city?: string | null; working_now: boolean; photoUrl?: string | null; previewPhotoIds?: string[]; profileSummary?: VipProfileSummary; profileImages?: VipProfileImages; profileHref?: string | null; following?: boolean; workingAlertsEnabled?: boolean; previouslyRequested?: boolean; canRequest?: boolean };
 export type VipRequest = {
   id: string; venue_id: string; guest_name: string; nickname?: string; starts_at: string; timezone: string;
   dancers: Array<{ id: string; stageName: string; photoUrl?: string | null; photoSrcSet?: string | null;
-    preview?: Pick<VipDancer, "city" | "working_now" | "profileSummary" | "previewPhotoIds"> }>; notes: string;
+    preview?: Pick<VipDancer, "city" | "working_now" | "profileSummary" | "profileImages" | "previewPhotoIds"> }>; notes: string;
   status: "pending" | "confirmed" | "declined" | "cancelled";
   response_note: string; created_at: string; updated_at?: string;
 };

@@ -48,17 +48,20 @@ export function DashboardProfileViewer({ children, owner, saved, onSavedChange }
     setIntent(undefined);
     setError("");
     const follow = saved?.follows?.find(item => (item.dancerId || item.dancer?.id) === id);
-    const dancer = (follow?.dancer?.id === id ? follow.dancer : null)
+    const savedProfile = (follow?.dancer?.id === id ? follow.dancer : null)
       || saved?.favorites?.find(item => item.dancer?.id === id)?.dancer
-      || saved?.goingSignals?.find(item => item.shift?.dancer?.id === id)?.shift?.dancer
-      || saved?.venueFollows?.flatMap(item => item.venue?.activity?.workingDancers || []).find(item => item.id === id);
+      || saved?.goingSignals?.find(item => item.shift?.dancer?.id === id)?.shift?.dancer;
+    const dancer = savedProfile || saved?.venueFollows?.flatMap(item => item.venue?.activity?.workingDancers || []).find(item => item.id === id);
     const avatar = dancer?.avatar || dancer;
     setSelection({ id, slug, sourceCard, sourceRect: !image ? sourceCard.getBoundingClientRect?.() : undefined,
       avatarUrl: saved ? avatar?.imageUrl || "" : preview?.avatarUrl,
-      avatarSrcSet: avatar?.imageSrcSet || undefined,
+      avatarSrcSet: saved ? avatar?.imageSrcSet || undefined : preview?.avatarSrcSet,
       avatarPosition: avatar ? `${avatar.imageFocalX ?? 50}% ${avatar.imageFocalY ?? 50}%` : preview?.avatarPosition,
       stageName: preview?.stageName || link.dataset.profileName || dancer?.stageName || "Dancer",
-      photoUrl: image?.currentSrc || image?.src || preview?.photoUrl || dancer?.imageUrl || "",
+      // A club lineup supplies a circle only. Keep its crop out of the gallery.
+      photoUrl: preview?.photoUrl || (dancer && !savedProfile ? "" : image?.currentSrc || image?.src || savedProfile?.imageUrl || ""),
+      primaryPhotoUrl: savedProfile?.imageUrl || undefined,
+      primaryPhotoSrcSet: savedProfile?.imageSrcSet || undefined,
       city: preview?.city || link.dataset.profileCity || dancer?.city, venueName: link.dataset.profileVenue,
       workingNow: link.dataset.profileWorking === undefined ? undefined : link.dataset.profileWorking === "true",
       actions: { following: !!follow, notificationsEnabled: follow?.notificationsEnabled === true,

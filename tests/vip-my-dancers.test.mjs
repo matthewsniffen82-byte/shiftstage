@@ -197,6 +197,7 @@ test('next visit resolves requested portraits together using current club eligib
     './internal-main-photo': { internalMainPhotos: async (_client, ids, venue) => {
       batches.push({ ids: [...ids], venue }); return approved;
     } },
+    './responsive-image': { parseResponsiveImageManifest: () => ({ focalX: 0, focalY: 21 }) },
     './media-delivery-url': { dancerPhotoDeliveryUrl: (path, width) => `/photo/${path}?width=${width}` },
   });
   const requested = ['nova', 'aria', 'hidden', 'past', 'former'];
@@ -211,6 +212,12 @@ test('next visit resolves requested portraits together using current club eligib
   assert.equal(preview.working_now, true);
   assert.deepEqual(Array.from(preview.previewPhotoIds), ['p1']);
   assert.equal(preview.profileSummary.profileViewsToday, 18);
+  assert.equal(preview.profileImages.portraitUrl, '/photo/aria/main.jpg?width=320');
+  assert.equal(preview.profileImages.avatar.url, '/photo/aria/photo.jpg?width=320');
+  assert.equal(preview.profileImages.avatar.focalX, 0);
+  assert.equal(preview.profileImages.avatar.focalY, 21);
+  assert.match(preview.profileImages.avatar.revision, /^[a-f0-9]{16}$/);
+  assert.deepEqual({ ...result.summary.nextVisit.dancers[0].preview.profileImages }, { portraitUrl: '' });
   assert.ok(result.summary.nextVisit.dancers.slice(2).every(dancer => !dancer.preview));
   assert.ok(!JSON.stringify(result).includes('storage_path'));
   assert.deepEqual(Array.from(result.summary.nextVisit.dancers, d => d.photoUrl), [
@@ -222,7 +229,9 @@ test('next visit resolves requested portraits together using current club eligib
   assert.ok(!batches[0].ids.includes('former'));
   assert.doesNotMatch(JSON.stringify(result), /untrusted\.test|private\/main|hidden\/main/);
   aria.avatar_source_photo_id = 'previous-main';
-  assert.equal((await overview()).summary.nextVisit.dancers[1].photoUrl, '/photo/aria/main.jpg?width=320');
+  const updated = (await overview()).summary.nextVisit.dancers[1];
+  assert.equal(updated.photoUrl, '/photo/aria/main.jpg?width=320');
+  assert.equal(updated.preview.profileImages.avatar, undefined);
 });
 
 test('overview follows respect revoked access and surface failed reads', async () => {
@@ -326,7 +335,7 @@ test('My dancers combines both legacy destinations and preserves the current ven
   const ui = dashboardHarness({ hash: '#vip-dancers', request: async url => state(new URL(url, 'https://example.test').searchParams.get('venueId') || venues[0].id, { dancers: cards }) });
   await ui.settle(); assert.ok(ui.planner()); assert.match(ui.calls.at(-1).url, /view=dancers/);
   const nav=ui.nodes().find(node=>node.type==='nav'&&node.props['aria-label']==='VIP dashboard');
-  assert.deepEqual(ui.nodes(nav).filter(node=>node.type==='button').map(node=>ui.nodes(node).find(child=>child.type==='span').props.children),['Overview','My dancers','Requests','Account']);
+  assert.deepEqual(ui.nodes(nav).filter(node=>node.type==='button').map(node=>ui.nodes(node).find(child=>child.type==='span').props.children),['Overview','Plan visit','Requests','Account']);
   ui.planner().props.onChange({ selected: ['nova','aria'], date: '2027-02-15', time: '21:30' }); ui.render();
   ui.navigate('requests'); await ui.settle();ui.navigate('plan');await ui.settle();
   assert.deepEqual(Array.from(ui.planner().props.draft.selected), ['aria']);
