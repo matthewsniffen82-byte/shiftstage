@@ -478,6 +478,62 @@ test("dimmed Club dashboard keeps the correct section surfaces, icons and select
   }
 });
 
+test("Club table alerts and Results let the corrected parent card show through", () => {
+  const rules = [];
+  sheet.walkRules(rule => rules.push(rule));
+  const ruleFor = selector => rules.find(rule => rule.selector.includes(selector));
+  for (const selector of ["#table-requests .ir-push-settings", ".venue-results-summary"]) {
+    assert.equal(important(ruleFor(selector), "background"), "transparent", selector);
+  }
+  const inbox = ruleFor("#table-requests .ir-empty::before");
+  assert.ok(inbox.selector.includes(".venue-guest-empty::before"));
+  assert.match(important(inbox, "background-image"), /^url\("data:image\/png/);
+  const buttons = ruleFor("#table-requests .ir-alert-controls > button");
+  assert.equal(important(buttons, "width"), "100%");
+  assert.equal(important(buttons, "margin-block-start"), "8px");
+});
+
+test("Club information, hours and real deal sections keep their Android surfaces and states", () => {
+  const source = read("app/dashboard/VenueDashboardPanels.tsx");
+  assert.match(source, /className="venue-contract-deal-list"[^]*?<section className=\{deal\.isActive/);
+  const rules = [];
+  sheet.walkRules(rule => rules.push(rule));
+  const matches = (selector, property, value) => rules.some(rule =>
+    rule.selector.includes(selector) && important(rule, property) === value);
+  for (const selector of [".venue-review-package dl > div", ".venue-club-deals .venue-contract-deal-list > section"]) {
+    assert.ok(matches(selector, "background-image", "var(--android-raised)"), selector);
+  }
+  assert.ok(matches(".venue-review-hours :is(th, td)", "background", "transparent"));
+  assert.ok(matches(".venue-review-hours th", "white-space", "nowrap"));
+  const live = rules.find(rule => rule.selector.includes(".is-live .venue-contract-deal-state"));
+  assert.ok(live.selector.includes(".venue-live-pill:not(.is-draft)"));
+  assert.ok(matches("section:not(.is-live) .venue-contract-deal-state", "background-image", "var(--android-button)"));
+});
+
+test("Club controls and notification buttons cannot repaint over the corrected Android colors", () => {
+  const rules = [];
+  sheet.walkRules(rule => rules.push(rule));
+  const face = rules.find(rule => rule.selector.includes("#table-requests .ir-alert-controls > button:enabled"));
+  assert.equal(face.parent.params, "dancr-actions");
+  assert.equal(important(face, "background-image"), "var(--android-button)");
+  assert.equal(important(face.nodes.find(node => node.selector === "&::before"), "content"), "none");
+  for (const selector of [".venue-contract-preview", '.venue-deal-request-actions > button[aria-expanded="false"][data-action-state="idle"]:enabled',
+    ".venue-campaign-toggle:enabled", "#venue-support > button", ".notification-mark-read-button:enabled", "#venue-guides"]) {
+    assert.ok(face.selector.includes(selector), selector);
+  }
+  const disabled = rules.find(rule => rule.selector.includes(".venue-campaign-content form") && rule.selector.endsWith(":disabled"));
+  assert.equal(important(disabled, "background-image"), "var(--android-raised)");
+  assert.equal(important(disabled.nodes.find(node => node.selector === "&::before"), "content"), "none");
+  assert.equal(important(rules.find(rule => rule.selector.includes(".venue-campaign-content label")), "color"), "var(--dash-secondary)");
+  const support = rules.find(rule => rule.selector === "& #venue-support");
+  assert.equal(support.parent.params, "(max-width: 480px)");
+  assert.equal(important(support, "grid-template-columns"), "minmax(0, 1fr)");
+  const primary = rules.find(rule => rule.selector.includes('.venue-campaign-content form button[type="submit"]:enabled'));
+  assert.equal(important(primary.nodes.find(node => node.selector === "&::before"), "background"), "var(--android-brand)");
+  assert.equal(important(rules.find(rule => rule.selector === "& button.notification-row::before"), "content"), "none");
+  assert.ok(rules.some(rule => rule.selector.includes(".notification-row") && important(rule, "background-image") === "var(--android-raised)"));
+});
+
 test("the dimmed VIP lounge keeps champagne accents, charcoal controls and separate photo corrections", () => {
   const rules = [];
   sheet.walkRules(rule => { if (rule.selector.includes("#vip-dashboard")) rules.push(rule); });

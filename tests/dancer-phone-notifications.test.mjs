@@ -124,7 +124,7 @@ test("stale device checks and checks for a previous account cannot overwrite the
 
 test("dashboard overviews omit phone enrollment cards and keep email guidance", () => {
   const panel = readFileSync(new URL("../app/dashboard/DancerDashboardPanels.tsx", import.meta.url), "utf8");
-  assert.match(panel, /overview=\{<>\s*<DancerAgeVerificationGate\b[^>]*>\s*\{overviewActive && <DancerRequestAttention[^>]*\/>\}\s*<section className="dancer-daily-card" id="dancer-schedule"/);
+  assert.match(panel, /overview=\{<>\s*<DancerAgeVerificationGate\b[^>]*>\s*<DancerRequestAttention\b[\s\S]*?\/>\s*<section className="dancer-daily-card" id="dancer-schedule"/);
   assert.doesNotMatch(panel, /DashboardPhoneNotifications/);
   const venue = readFileSync(new URL("../app/dashboard/VenueDashboardPanels.tsx", import.meta.url), "utf8");
   assert.doesNotMatch(venue, /DashboardPhoneNotifications|notificationPrompt=/);
@@ -135,7 +135,7 @@ test("dashboard overviews omit phone enrollment cards and keep email guidance", 
     assert.doesNotMatch(shell, /DashboardPhoneNotifications/, path);
   }
   const client = readFileSync(new URL("../app/dashboard/DashboardClient.tsx", import.meta.url), "utf8");
-  assert.match(client, /!dancerOnboarding \? <>\s*<NotificationPanel dancerMode \/>\s*<DancerNotificationSettings showPhoneDelivery=\{false\} \/>/);
+  assert.match(client, /!dancerOnboarding \? <>\s*<NotificationPanel dancerMode\b[^>]*\/>\s*<details [^>]*id="dancer-notification-settings"[^>]*>\s*<summary>Notification preferences<\/summary>\s*<DancerNotificationSettings showPhoneDelivery=\{false\} \/>/);
   const settings = readFileSync(new URL("../app/dashboard/DancerNotificationSettings.tsx", import.meta.url), "utf8");
   assert.match(settings, /<\/div> : <button[^>]*data-push-settings>Manage phone notifications<\/button>/);
 });

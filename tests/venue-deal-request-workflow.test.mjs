@@ -45,7 +45,7 @@ test("venue owners and managers can request but cannot publish contract deals", 
   assert.match(venueLedger, /venue-deal-request-feedback is-\$\{requestStatusTone\}/);
   assert.match(venueLedger, /requestStatusTone === "error" \? "alert" : "status"/);
   assert.match(venueLedger, /Club Deal request history/);
-  assert.match(venueLedger, /Only venue owners and managers can request deal changes/);
+  assert.match(venueLedger, /Only club owners and managers can request deal changes/);
   assert.doesNotMatch(venueLedger, /Publish contract deal/);
   assert.match(dashboardRoute, /getVenueClubDealRequests/);
 });
@@ -56,7 +56,7 @@ test("MyDancr admins receive, review, link, and publish requested deals", () => 
   assert.match(adminRoute, /upsert_contract_deal/);
   assert.match(adminRoute, /status: result\.deal\.isActive \? "approved" : "under_review"/);
   const manager = adminClient.match(/function AdminClubDealManager[\s\S]*?(?=\nfunction |$)/)?.[0] || "";
-  assert.match(manager, /Venue deal requests/);
+  assert.match(manager, /Club deal requests/);
   assert.match(manager, /Prepare deal/);
   assert.match(manager, /review_deal_request/);
   assert.match(manager, /Publishing it will approve the request automatically/);

@@ -128,17 +128,44 @@
     html[data-android-dimmed] :is(.dashboard-shell, .admin-shell, .vip-dashboard-shell, .ir-staff, .pickup-inbox)
       :is(.dashboard-identity-back-row > :is(.dancr-home-back, button[aria-haspopup="dialog"]),
           .metric, .dancer-analytics-metric, .dancer-activity-counts > div, .dancer-audience-counts > div,
-          .shift-checkin-card:not(.ready), .venue-club-deals .venue-contract-deal-list > article, .pickup-list-item),
+          .shift-checkin-card:not(.ready), .pickup-list-item),
+    html[data-android-dimmed] .dashboard-shell-venue :is(.venue-review-package dl > div,
+        .venue-club-deals .venue-contract-deal-list > section, .venue-deal-request-history article:not(.is-confirmed)),
     html[data-android-dimmed] .mydancr-refresh-button:not(.has-label),
     html[data-android-dimmed] :is(.customer-workspace-nav, .dancer-dashboard-nav, .venue-workspace-tabs,
         .vip-dashboard-nav, .admin-workspace-nav) > button:not([aria-current="page"], [aria-selected="true"]) {
       background-image: var(--android-raised) !important;
     }
-    /* Keep the outer card visible through the report and Club disclosures.
+    /* Keep the outer card visible through the report, alerts and Club disclosures.
        A second, uncorrected fill here creates a dark inset between rows. */
     html[data-android-dimmed] .dashboard-shell-venue .venue-results-panel > #venue-overview,
+    html[data-android-dimmed] .dashboard-shell-venue .venue-results-summary,
+    html[data-android-dimmed] .dashboard-shell-venue #table-requests .ir-push-settings,
+    html[data-android-dimmed] .dashboard-shell-venue .venue-review-hours :is(th, td),
     html[data-android-dimmed] #venue-workspace-venue > .dashboard-section > summary {
       background: transparent !important;
+    }
+    html[data-android-dimmed] .dashboard-shell-venue .venue-review-hours th {
+      white-space: nowrap !important;
+    }
+    html[data-android-dimmed] .dashboard-shell-venue #table-requests .ir-alert-controls > button {
+      display: flex !important;
+      width: 100% !important;
+      margin-block-start: 8px !important;
+    }
+    html[data-android-dimmed] .dashboard-shell-venue :is(.venue-review-package dt,
+        .venue-results-summary, .ir-alert-controls p:not([role]), .venue-club-deals > summary > span,
+        .venue-contract-deal-list > section:not(.is-live) .venue-contract-deal-state) {
+      color: var(--dash-secondary) !important;
+      -webkit-text-fill-color: currentColor !important;
+    }
+    html[data-android-dimmed] .dashboard-shell-venue .venue-contract-deal-list > section:not(.is-live) .venue-contract-deal-state {
+      background-image: var(--android-button) !important;
+      border-color: var(--dash-edge) !important;
+    }
+    html[data-android-dimmed] .dashboard-shell-venue #venue-publication > details > summary::after,
+    html[data-android-dimmed] .dashboard-shell-venue .venue-roster-stickers > summary::after {
+      filter: contrast(0) brightness(1.5);
     }
     html[data-android-dimmed] #venue-workspace-venue > .dashboard-section > summary .venue-dashboard-section-toggle svg {
       filter: brightness(1.42) !important;
@@ -152,14 +179,21 @@
         .venue-preference-row, .venue-preference-master) {
         background-image: var(--android-card) !important;
       }
-      & :is(.venue-team-heading > b, .venue-team-subhead > span, .notification-row) {
+      & :is(.venue-team-heading > b, .venue-team-subhead > span, .notification-row,
+        .venue-campaign-message, .venue-campaign-history article) {
         background-image: var(--android-raised) !important;
       }
+      /* Only notifications without a destination use a button. The venue
+         gradient on that button can hide the same raised fill as the links. */
+      & button.notification-row::before { content: none !important; }
+      & .notification-row > strong > svg { filter: brightness(1.42); }
       & :is(.venue-contacts > p:not([role]), .venue-search-form label, .venue-team-invite-form label,
         .venue-team-invite-help, .venue-team-heading > b, .venue-team-subhead > span,
         .venue-activity-list small, .venue-activity-list time, .venue-account-summary dt,
         .venue-preference-row small, .venue-switch-state, .venue-notification-preferences header p,
-        .venue-delivery-heading p, .venue-campaign-note) {
+        .venue-delivery-heading p, .venue-campaign-note, .venue-campaign-content label,
+        .notification-row > span, .venue-roster-stickers > summary > span, .venue-tv-launch-count,
+        .support-panel > div > :is(p, small)) {
         color: var(--dash-secondary) !important;
         -webkit-text-fill-color: currentColor !important;
       }
@@ -167,12 +201,16 @@
         color: var(--dash-main) !important;
         -webkit-text-fill-color: currentColor !important;
       }
-      & :is(.venue-campaign-toggle, .notification-settings-button,
-        .support-panel > button[aria-haspopup="dialog"]):not(:disabled, [aria-disabled="true"]) {
+      & .notification-settings-button:not(:disabled, [aria-disabled="true"]) {
         background-image: var(--android-button) !important;
       }
       & :is(.venue-roster-stickers > summary, .venue-tv-launch-button) > svg {
         filter: url("#auth-brand-violet") !important;
+      }
+      @media (max-width: 480px) {
+        & .venue-roster-stickers > summary > span { white-space: nowrap; }
+        & #venue-support { grid-template-columns: minmax(0, 1fr) !important; }
+        & #venue-support > button { width: 100% !important; }
       }
     }
     /* Legacy venue buttons add a second gradient above their own background. */
@@ -192,12 +230,14 @@
     html[data-android-dimmed] .dashboard-shell-venue .venue-vip-tabs button[aria-selected="false"] {
       background-image: var(--android-button) !important;
     }
-    html[data-android-dimmed] .dashboard-shell-venue .venue-guest-empty::before {
+    html[data-android-dimmed] .dashboard-shell-venue .venue-guest-empty::before,
+    html[data-android-dimmed] .dashboard-shell-venue #table-requests .ir-empty::before {
       /* Preserve the existing inbox mask and its muted gray. */
       background-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADElEQVQImWNYtGgNAAPaAfEKwSb/AAAAAElFTkSuQmCC") !important;
       filter: brightness(2);
     }
-    html[data-android-dimmed] .dashboard-shell-venue .venue-live-pill:not(.is-draft) {
+    html[data-android-dimmed] .dashboard-shell-venue .venue-live-pill:not(.is-draft),
+    html[data-android-dimmed] .dashboard-shell-venue .is-live .venue-contract-deal-state {
       background-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADElEQVQImWOQslEDAADwAH0SOp1LAAAAAElFTkSuQmCC") !important;
     }
     html[data-android-dimmed] .dashboard-shell-venue .venue-tonight-summary > a.is-live {
@@ -380,8 +420,12 @@
       .dashboard-shell-venue .venue-roster-filters button[aria-pressed="true"],
       .dashboard-shell-venue .venue-guest-toolbar .venue-search-form button[type="submit"],
       .dashboard-shell-venue .venue-contacts .venue-search-form button[type="submit"]:enabled,
+      .dashboard-shell-venue .venue-campaign-content form button[type="submit"]:enabled,
+      .dashboard-shell-venue .venue-campaign-send:enabled,
       .dashboard-shell-venue :is(.venue-guest-filters, .venue-vip-request-filters) button[aria-pressed="true"],
       .dashboard-shell-venue .venue-vip-tabs button[aria-selected="true"],
+      .dashboard-shell-venue .venue-deal-request-actions > button[aria-expanded="true"][data-action-state="idle"]:enabled,
+      .dashboard-shell-venue .venue-deal-request-center form button[type="submit"]:enabled,
       .ir-staff .ir-consent-dialog .ir-consent-actions button:not(.ir-secondary),
       dialog:has([data-dashboard-messages]) nav button[aria-pressed="true"],
       :is(.dashboard-shell, .admin-shell, .vip-dashboard-shell, .pickup-inbox)
@@ -430,9 +474,29 @@
       border: 0 !important;
       background: transparent !important;
     }
-    html[data-android-dimmed] #venue-notification-settings > button:enabled,
-    html[data-android-dimmed] #venue-guides > a.secondary-action {
+    html[data-android-dimmed] #venue-notification-settings > button:enabled {
       background-image: var(--android-glass) !important;
+    }
+    /* Use a single face even where the older venue controls add a gradient. */
+    html[data-android-dimmed] .dashboard-shell-venue :is(
+      #table-requests .ir-alert-controls > button:enabled,
+      .venue-contract-preview,
+      .venue-deal-request-actions > button[aria-expanded="false"][data-action-state="idle"]:enabled,
+      .venue-campaign-toggle:enabled, .venue-campaign-actions > button:not(.venue-campaign-send):enabled,
+      #venue-account .notification-mark-read-button:enabled, #venue-support > button[aria-haspopup="dialog"]:enabled,
+      #venue-guides > a.secondary-action
+    ) {
+      background-image: var(--android-button) !important;
+      border: 1px solid var(--dash-edge) !important;
+      &::before { content: none !important; }
+    }
+    html[data-android-dimmed] .dashboard-shell-venue :is(
+      .venue-campaign-content form button[type="submit"], .venue-campaign-send, .venue-campaign-toggle,
+      #table-requests .ir-alert-controls > button, #venue-deal-request-form button[type="submit"]
+    ):disabled {
+      background-image: var(--android-raised) !important;
+      border-color: var(--dash-edge) !important;
+      &::before { content: none !important; }
     }
     /* Copy link and Copy embed code share the preview links' button surface. */
     html[data-android-dimmed] #venue-page-previews .venue-publication-actions > button:enabled:not([aria-disabled="true"], [aria-busy="true"]) {
