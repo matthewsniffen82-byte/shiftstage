@@ -293,13 +293,14 @@ test("full-view TV actions and identity clear the device bottom edge together", 
   );
 });
 
-test("empty schedules are hidden while real city, venue, and shift context remains", () => {
+test("TV labels linked dancers off shift and only shows a club for an active shift", () => {
   const scheduleFunction =
     homeSource.match(
       /function homeTvFeedSchedule\(item\) \{[\s\S]*?(?=\n    function createHomeTvFeedMediaFallback)/,
     )?.[0] || "";
   assert.match(scheduleFunction, /if \(item\.shift\?\.isActive\) return \{ label: "Working Now", className: "is-now" \}/);
   assert.doesNotMatch(scheduleFunction, /Upcoming/);
+  assert.match(scheduleFunction, /label: "Not working now", className: "is-inactive"/);
   assert.match(scheduleFunction, /return null/);
   assert.doesNotMatch(scheduleFunction, /No shift posted/);
   const shiftDateFormatter = homeSource.match(

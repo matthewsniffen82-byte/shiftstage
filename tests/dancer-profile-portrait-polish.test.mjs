@@ -47,7 +47,7 @@ test("dimmed Android restores the same Working now fill on profiles and TV witho
   assert.deepEqual(pixel.map(channel => channel / 2), face);
 });
 
-test("live profiles and TV tighten only the avatar-to-club gap and keep the deal centered", () => {
+test("profiles and TV share the avatar row gap and keep the deal centered", () => {
   const feed = postcss.parse(read("public/profile-media-card-feed.css"));
   const gap = "--dancr-profile-status-venue-gap";
   const live = feed.nodes.find(rule => rule.selectors?.includes(".home-tv-feed-context:has(> .home-tv-feed-live-profile)"));
@@ -55,6 +55,7 @@ test("live profiles and TV tighten only the avatar-to-club gap and keep the deal
   assert.equal(value(live, gap), "2px");
   assert.deepEqual(live.selectors, [
     ".home-tv-feed-context:has(> .home-tv-feed-live-profile)",
+    ".home-tv-feed-context:has(> .home-tv-feed-inactive-profile)",
     ".profile-portrait-copy > .profile-shift-card:has(.profile-modal-avatar, .profile-titlebar-avatar)",
   ]);
   const tv = feed.nodes.find(rule => rule.selector?.endsWith("#results.home-tv-feed .home-tv-feed-context"));

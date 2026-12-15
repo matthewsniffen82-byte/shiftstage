@@ -33,7 +33,12 @@ test("live TV uses the profile's avatar and pin alignment without adding a secon
   assert.equal(property(pair, "grid-template-columns"), "var(--dancr-profile-avatar-size) minmax(0, 1fr)");
   assert.equal(property(pair, "gap"), "var(--dancr-profile-icon-gap)");
   assert.equal(property(nested(liveRow, "& .home-tv-feed-venue > svg"), "justify-self"), "center");
-  const status = nested(liveRow, "& > .home-tv-feed-live-profile");
+  const status = liveRow.nodes.find(rule => rule !== pair && rule.selectors?.includes("& > .home-tv-feed-live-profile"));
+  assert.ok(status.selectors.includes("& > .home-tv-feed-inactive-profile"));
+  assert.ok(pair.selectors.includes("& > .home-tv-feed-inactive-profile"));
+  const inactive = nested(status, "& > .home-tv-feed-schedule.is-inactive");
+  assert.equal(property(inactive, "grid-area"), "auto");
+  assert.equal(property(inactive, "background"), "none");
   const rings = status.nodes.find(rule => rule.selectors?.includes("& > .home-tv-feed-dancer-photo"));
   assert.ok(rings.selectors.includes("& > .home-tv-feed-schedule.is-now"));
   assert.equal(property(rings, "box-shadow"), "none");

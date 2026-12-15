@@ -57378,19 +57378,39 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
     }
 
     async function refreshOpenProfileWorkingAlert() {
+      if (activeTab === "tv") {
+        results.querySelectorAll("[data-tv-working-alert]").forEach(refreshTvWorkingAlert);
+      }
       const hint = profileModal?.querySelector("[data-profile-working-alert]");
       if (!hint) return;
       const profile = findProfile(hint.dataset.profileWorkingAlert);
       if (!profile || profile.vipCardPending) return;
-      const request = {};
-      hint.workingAlertRequest = request;
-      synchronizeAuthSession();
-      const userId = isCustomerSession() ? authSession?.account?.id : "";
-      const following = userId && isFollowingProfile(profile.city || selectedCity(), profile.name);
-      if (!following) {
-        hint.textContent = `Follow to get notified when ${profile.name} is working.`;
+      return updateWorkingAlert(hint, profile.name, isFollowingProfile(profile.city || selectedCity(), profile.name));
+    }
+
+    function isFollowingTvDancer(id, city, name) {
+      return results.dataset.tvFeed === "following" || (id
+        ? followedDancerIds.has(id) : isFollowingProfile(city, name));
+    }
+
+    function refreshTvWorkingAlert(hint) {
+      const { dancerId, dancerCity, tvWorkingAlert } = hint.dataset;
+      const following = isFollowingTvDancer(dancerId, dancerCity, tvWorkingAlert);
+      void updateWorkingAlert(hint, tvWorkingAlert, following);
+    }
+
+    // Delivery is account-wide. Repeated videos and the open profile can share one check.
+    let workingAlertDelivery = null;
+    async function updateWorkingAlert(hint, name, following) {
+      if (following) synchronizeAuthSession();
+      const userId = following && isCustomerSession() ? authSession?.account?.id : "";
+      if (!userId) {
+        hint.workingAlertRequest = null;
+        hint.textContent = `Follow to get notified when ${name} is working.`;
         return;
       }
+      const request = {};
+      hint.workingAlertRequest = request;
       const settings = document.createElement("a");
       settings.href = customerNotificationPreferencesHref();
       settings.textContent = "Enable notifications";
@@ -57398,18 +57418,26 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       try {
         const moduleUrl = document.querySelector("script[data-device-module]")?.dataset.deviceModule;
         if (!moduleUrl) return;
-        const [device, data] = await Promise.all([
-          import(moduleUrl), getAuthenticatedJson("/api/customer/profile")
-        ]);
-        const enabled = await device.customerWorkingNowAlertsEnabled(data.profile, userId);
+        if (workingAlertDelivery?.userId !== userId || workingAlertDelivery.expires <= Date.now()) {
+          const enabled = Promise.all([
+            import(moduleUrl), getAuthenticatedJson("/api/customer/profile")
+          ]).then(([device, data]) => device.customerWorkingNowAlertsEnabled(data.profile, userId));
+          workingAlertDelivery = { userId, enabled, expires: Date.now() + 30000 };
+        }
+        const enabled = await workingAlertDelivery.enabled;
         if (!hint.isConnected || hint.workingAlertRequest !== request || synchronizeAuthSession()?.account?.id !== userId) return;
-        if (enabled) hint.textContent = `You’ll be notified when ${profile.name} is working.`;
+        if (enabled) hint.textContent = `You’ll be notified when ${name} is working.`;
       } catch { /* Keep the settings link when delivery cannot be confirmed. */ }
     }
 
-    window.addEventListener("mydancr:push-changed", () => { void refreshOpenProfileWorkingAlert(); });
-    window.addEventListener("focus", () => { void refreshOpenProfileWorkingAlert(); });
-    window.addEventListener("storage", () => { void refreshOpenProfileWorkingAlert(); });
+    function refreshWorkingAlertDelivery() {
+      workingAlertDelivery = null;
+      void refreshOpenProfileWorkingAlert();
+    }
+
+    window.addEventListener("mydancr:push-changed", refreshWorkingAlertDelivery);
+    window.addEventListener("focus", refreshWorkingAlertDelivery);
+    window.addEventListener("storage", refreshWorkingAlertDelivery);
 
     function profileActivityMetricsMarkup(profile, city = selectedCity()) {
       const followerCount = followerNumber(profile, city);
@@ -65898,6 +65926,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
 
     function homeTvFeedSchedule(item) {
       if (item.shift?.isActive) return { label: "Working Now", className: "is-now" };
+      if (item.dancer?.slug?.trim()) return { label: "Not working now", className: "is-inactive" };
       return null;
     }
 
@@ -66243,6 +66272,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       dancerPhoto.setAttribute("aria-hidden", "true");
       const dancerIsWorkingNow = Boolean(item?.shift?.isActive);
       const liveProfile = dancerSlug && dancerIsWorkingNow && scheduleContext?.className === "is-now";
+      const inactiveProfile = dancerSlug && !dancerIsWorkingNow && scheduleContext?.className === "is-inactive";
       if (dancerIsWorkingNow) dancerPhoto.setAttribute("data-working-now", "true");
       const dancerPhotoBorder = document.createElement("span");
       dancerPhotoBorder.setAttribute("data-dancer-avatar-border", "");
@@ -66297,7 +66327,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         if (badge) nameRow.insertAdjacentHTML("beforeend", badge);
       }
       dancerCopy.append(nameRow, meta);
-      if (liveProfile) dancer.append(dancerCopy);
+      if (liveProfile || inactiveProfile) dancer.append(dancerCopy);
       else dancer.append(dancerPhoto, dancerCopy);
       copy.appendChild(dancer);
 
@@ -66312,6 +66342,19 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
             const status = profileLink("home-tv-feed-live-profile", `${dancerName} is working now. Open profile`);
             status.append(dancerPhoto, schedule);
             context.appendChild(status);
+          } else if (inactiveProfile) {
+            const status = profileLink("home-tv-feed-inactive-profile", `${dancerName} is not working now. Open profile`);
+            status.append(dancerPhoto, schedule);
+            const alert = document.createElement("span");
+            alert.className = "home-tv-feed-working-alert";
+            alert.innerHTML = actionIconMarkup("bell");
+            const hint = document.createElement("span");
+            hint.dataset.tvWorkingAlert = dancerName;
+            hint.dataset.dancerId = item.dancer.id || "";
+            hint.dataset.dancerCity = dancerCity;
+            alert.appendChild(hint);
+            context.append(status, alert);
+            refreshTvWorkingAlert(hint);
           } else {
             context.appendChild(schedule);
           }
@@ -66498,8 +66541,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         void shareHomeTvFeedVideo(item, slide, share);
       });
 
-      const isFollowed = results.dataset.tvFeed === "following" || (item.dancer?.id
-        ? followedDancerIds.has(item.dancer.id) : isFollowingProfile(dancerCity, dancerName));
+      const isFollowed = isFollowingTvDancer(item.dancer?.id, dancerCity, dancerName);
       const follow = document.createElement("button");
       const followLabel = isFollowed ? `Following ${dancerName}` : `Follow ${dancerName}`;
       follow.className = `home-tv-feed-action home-tv-feed-follow-action feed-card-action ${isFollowed ? "is-active" : ""}`;

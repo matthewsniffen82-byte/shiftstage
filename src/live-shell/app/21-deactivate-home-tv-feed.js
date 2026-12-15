@@ -49,6 +49,7 @@
 
     function homeTvFeedSchedule(item) {
       if (item.shift?.isActive) return { label: "Working Now", className: "is-now" };
+      if (item.dancer?.slug?.trim()) return { label: "Not working now", className: "is-inactive" };
       return null;
     }
 
@@ -394,6 +395,7 @@
       dancerPhoto.setAttribute("aria-hidden", "true");
       const dancerIsWorkingNow = Boolean(item?.shift?.isActive);
       const liveProfile = dancerSlug && dancerIsWorkingNow && scheduleContext?.className === "is-now";
+      const inactiveProfile = dancerSlug && !dancerIsWorkingNow && scheduleContext?.className === "is-inactive";
       if (dancerIsWorkingNow) dancerPhoto.setAttribute("data-working-now", "true");
       const dancerPhotoBorder = document.createElement("span");
       dancerPhotoBorder.setAttribute("data-dancer-avatar-border", "");
@@ -448,7 +450,7 @@
         if (badge) nameRow.insertAdjacentHTML("beforeend", badge);
       }
       dancerCopy.append(nameRow, meta);
-      if (liveProfile) dancer.append(dancerCopy);
+      if (liveProfile || inactiveProfile) dancer.append(dancerCopy);
       else dancer.append(dancerPhoto, dancerCopy);
       copy.appendChild(dancer);
 
@@ -463,6 +465,19 @@
             const status = profileLink("home-tv-feed-live-profile", `${dancerName} is working now. Open profile`);
             status.append(dancerPhoto, schedule);
             context.appendChild(status);
+          } else if (inactiveProfile) {
+            const status = profileLink("home-tv-feed-inactive-profile", `${dancerName} is not working now. Open profile`);
+            status.append(dancerPhoto, schedule);
+            const alert = document.createElement("span");
+            alert.className = "home-tv-feed-working-alert";
+            alert.innerHTML = actionIconMarkup("bell");
+            const hint = document.createElement("span");
+            hint.dataset.tvWorkingAlert = dancerName;
+            hint.dataset.dancerId = item.dancer.id || "";
+            hint.dataset.dancerCity = dancerCity;
+            alert.appendChild(hint);
+            context.append(status, alert);
+            refreshTvWorkingAlert(hint);
           } else {
             context.appendChild(schedule);
           }
@@ -649,8 +664,7 @@
         void shareHomeTvFeedVideo(item, slide, share);
       });
 
-      const isFollowed = results.dataset.tvFeed === "following" || (item.dancer?.id
-        ? followedDancerIds.has(item.dancer.id) : isFollowingProfile(dancerCity, dancerName));
+      const isFollowed = isFollowingTvDancer(item.dancer?.id, dancerCity, dancerName);
       const follow = document.createElement("button");
       const followLabel = isFollowed ? `Following ${dancerName}` : `Follow ${dancerName}`;
       follow.className = `home-tv-feed-action home-tv-feed-follow-action feed-card-action ${isFollowed ? "is-active" : ""}`;

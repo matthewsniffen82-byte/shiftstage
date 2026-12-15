@@ -98,19 +98,56 @@ test('Enable notifications on home and standalone profiles keeps VIP context and
   assert.equal(vipDestination('#vip-notification-preferences'), 'account');
 });
 
-test('a followed dancer who is not working links to VIP notification preferences before device checks finish', async () => {
+const workingAlerts = home.slice(home.indexOf('    async function refreshOpenProfileWorkingAlert('),
+  home.indexOf('    window.addEventListener("mydancr:push-changed"', home.indexOf('    async function refreshOpenProfileWorkingAlert(')));
+
+test('a followed dancer who is not working links to VIP notification preferences on profiles and TV', async () => {
   const current = { ...session(), vipNavigation: { accountId: guest.id, venueId } };
   const { context } = shell(current);
   const hint = { dataset: { profileWorkingAlert: 'sample' }, replaceChildren(link) { this.link = link; } };
+  const tv = { ...hint, dataset: { tvWorkingAlert: 'Sample', dancerId: 'outside-directory' } };
   Object.assign(context, {
+    activeTab: 'tv', results: { dataset: { tvFeed: 'following' }, querySelectorAll: () => [tv] },
     profileModal: { querySelector: () => hint }, findProfile: () => ({ city: 'Las Vegas', name: 'Sample' }),
     synchronizeAuthSession: () => current, isCustomerSession: () => true, isFollowingProfile: () => true,
     document: { createElement: type => ({ type }), querySelector: () => null },
   });
-  vm.runInContext(home.match(/    async function refreshOpenProfileWorkingAlert\(\)[\s\S]*?\n    }/)[0], context);
+  vm.runInContext(workingAlerts, context);
   await context.refreshOpenProfileWorkingAlert();
   assert.equal(hint.link.textContent, 'Enable notifications');
   assert.equal(hint.link.href, `/vip?venueId=${venueId}#vip-notification-preferences`);
+  assert.equal(tv.link.href, hint.link.href);
+  assert.equal(tv.link.textContent, hint.link.textContent);
+});
+
+test('TV shares a delivery check across cards and ignores a late response after unfollow', async () => {
+  const current = session();
+  const { context } = shell(current);
+  const cards = ['first', 'second'].map(dancerId => ({
+    dataset: { tvWorkingAlert: 'Sample', dancerId }, isConnected: true,
+    replaceChildren(link) { this.link = link; },
+  }));
+  let checks = 0;
+  let finish;
+  const delivery = new Promise(resolve => { finish = resolve; });
+  Object.assign(context, {
+    activeTab: 'tv', results: { dataset: {}, querySelectorAll: () => cards },
+    profileModal: null, followedDancerIds: new Set(['first', 'second']),
+    synchronizeAuthSession: () => current, isCustomerSession: () => true,
+    document: { createElement: type => ({ type }), querySelector: () => ({ dataset: { deviceModule: 'device' } }) },
+    getAuthenticatedJson: async () => { checks++; return { profile: {} }; },
+    loadDevice: async () => ({ customerWorkingNowAlertsEnabled: () => delivery }),
+  });
+  vm.runInContext(workingAlerts.replace('import(moduleUrl)', 'loadDevice(moduleUrl)'), context);
+  await context.refreshOpenProfileWorkingAlert();
+  assert.equal(cards[0].link.href, '/dashboard/customer#customer-notification-preferences');
+  context.followedDancerIds.delete('first');
+  await context.refreshOpenProfileWorkingAlert();
+  finish(true);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(checks, 1);
+  assert.equal(cards[0].textContent, 'Follow to get notified when Sample is working.');
+  assert.equal(cards[1].textContent, 'You’ll be notified when Sample is working.');
 });
 
 test('direct Guest URLs return VIPs to their lounge and preserve pending email completion', () => withStorage(() => {

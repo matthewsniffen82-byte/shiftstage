@@ -649,19 +649,39 @@
     }
 
     async function refreshOpenProfileWorkingAlert() {
+      if (activeTab === "tv") {
+        results.querySelectorAll("[data-tv-working-alert]").forEach(refreshTvWorkingAlert);
+      }
       const hint = profileModal?.querySelector("[data-profile-working-alert]");
       if (!hint) return;
       const profile = findProfile(hint.dataset.profileWorkingAlert);
       if (!profile || profile.vipCardPending) return;
-      const request = {};
-      hint.workingAlertRequest = request;
-      synchronizeAuthSession();
-      const userId = isCustomerSession() ? authSession?.account?.id : "";
-      const following = userId && isFollowingProfile(profile.city || selectedCity(), profile.name);
-      if (!following) {
-        hint.textContent = `Follow to get notified when ${profile.name} is working.`;
+      return updateWorkingAlert(hint, profile.name, isFollowingProfile(profile.city || selectedCity(), profile.name));
+    }
+
+    function isFollowingTvDancer(id, city, name) {
+      return results.dataset.tvFeed === "following" || (id
+        ? followedDancerIds.has(id) : isFollowingProfile(city, name));
+    }
+
+    function refreshTvWorkingAlert(hint) {
+      const { dancerId, dancerCity, tvWorkingAlert } = hint.dataset;
+      const following = isFollowingTvDancer(dancerId, dancerCity, tvWorkingAlert);
+      void updateWorkingAlert(hint, tvWorkingAlert, following);
+    }
+
+    // Delivery is account-wide. Repeated videos and the open profile can share one check.
+    let workingAlertDelivery = null;
+    async function updateWorkingAlert(hint, name, following) {
+      if (following) synchronizeAuthSession();
+      const userId = following && isCustomerSession() ? authSession?.account?.id : "";
+      if (!userId) {
+        hint.workingAlertRequest = null;
+        hint.textContent = `Follow to get notified when ${name} is working.`;
         return;
       }
+      const request = {};
+      hint.workingAlertRequest = request;
       const settings = document.createElement("a");
       settings.href = customerNotificationPreferencesHref();
       settings.textContent = "Enable notifications";
@@ -669,18 +689,26 @@
       try {
         const moduleUrl = document.querySelector("script[data-device-module]")?.dataset.deviceModule;
         if (!moduleUrl) return;
-        const [device, data] = await Promise.all([
-          import(moduleUrl), getAuthenticatedJson("/api/customer/profile")
-        ]);
-        const enabled = await device.customerWorkingNowAlertsEnabled(data.profile, userId);
+        if (workingAlertDelivery?.userId !== userId || workingAlertDelivery.expires <= Date.now()) {
+          const enabled = Promise.all([
+            import(moduleUrl), getAuthenticatedJson("/api/customer/profile")
+          ]).then(([device, data]) => device.customerWorkingNowAlertsEnabled(data.profile, userId));
+          workingAlertDelivery = { userId, enabled, expires: Date.now() + 30000 };
+        }
+        const enabled = await workingAlertDelivery.enabled;
         if (!hint.isConnected || hint.workingAlertRequest !== request || synchronizeAuthSession()?.account?.id !== userId) return;
-        if (enabled) hint.textContent = `You’ll be notified when ${profile.name} is working.`;
+        if (enabled) hint.textContent = `You’ll be notified when ${name} is working.`;
       } catch { /* Keep the settings link when delivery cannot be confirmed. */ }
     }
 
-    window.addEventListener("mydancr:push-changed", () => { void refreshOpenProfileWorkingAlert(); });
-    window.addEventListener("focus", () => { void refreshOpenProfileWorkingAlert(); });
-    window.addEventListener("storage", () => { void refreshOpenProfileWorkingAlert(); });
+    function refreshWorkingAlertDelivery() {
+      workingAlertDelivery = null;
+      void refreshOpenProfileWorkingAlert();
+    }
+
+    window.addEventListener("mydancr:push-changed", refreshWorkingAlertDelivery);
+    window.addEventListener("focus", refreshWorkingAlertDelivery);
+    window.addEventListener("storage", refreshWorkingAlertDelivery);
 
     function profileActivityMetricsMarkup(profile, city = selectedCity()) {
       const followerCount = followerNumber(profile, city);

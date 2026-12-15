@@ -40,6 +40,6 @@ test("non-working guidance distinguishes the editor from guest discovery without
   assert.match(guest, /Follow to get notified when Sample is working/);
   assert.match(guest, /data-profile-working-alert="sample"/);
   assert.doesNotMatch(guest, /profile-club-deal-tile/);
-  assert.match(render({ ...dancer, working: true, scheduled: true }, {}, { preview: true }), /Working Now/);
-  assert.match(liveApp, /const dealMarkup = profile\?\.scheduled[\s\S]*?: "";/);
+  assert.match(render({ ...dancer, working: true, scheduled: true }, {}, { preview: true }), />Working now<\/div>/);
+  assert.match(liveApp, /const dealMarkup = vip \? vipProfileRequestActionsMarkup\(profile\) : !internal && profile\?\.scheduled[^;]*: "";/);
 });

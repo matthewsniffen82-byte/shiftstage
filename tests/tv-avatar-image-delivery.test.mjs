@@ -77,11 +77,15 @@ function renderTvCard(dancer, live = false) {
     return element;
   };
   const document = { createElement, addEventListener() {} };
-  const context = vm.createContext({ window: { document }, document, avatarPhotoPosition: (x = 50, y = 50) => `${x}% ${y}%`, citySelect: { value: 'Las Vegas' } });
+  const context = vm.createContext({ window: { document }, document, avatarPhotoPosition: (x = 50, y = 50) => `${x}% ${y}%`, citySelect: { value: 'Las Vegas' },
+    results: { dataset: {} }, followedDancerIds: new Set(), isFollowingProfile: () => false });
   vm.runInContext(readFileSync('public/dancer-identity-badge.js', 'utf8'), context);
+  vm.runInContext(shell.match(/    function homeTvFeedSchedule\(item\)[\s\S]*?\n    }/)[0], context);
+  vm.runInContext(shell.match(/    function actionIconMarkup\(type\)[\s\S]*?\n    }/)[0], context);
+  vm.runInContext(shell.slice(shell.indexOf('    function isFollowingTvDancer('), shell.indexOf('    function refreshWorkingAlertDelivery(')), context);
   vm.runInContext(factory, context);
   const item = { id: 'video', dancer: { slug: 'dancer', stageName: 'Dancer', ...dancer }, shift: { isActive: live } };
-  const copy = context.createHomeTvFeedCopy(item, live ? { className: 'is-now' } : null);
+  const copy = context.createHomeTvFeedCopy(item, context.homeTvFeedSchedule(item));
   const find = name => elements.find(element => element.className === 'home-tv-feed-' + name);
   return { copy, find, image: elements.find(element => element.tagName === 'img') };
 }
@@ -106,6 +110,25 @@ test('live TV cards put one avatar next to Working now and keep both profile lin
   assert.equal(status.href, find('dancer-name').href);
   assert.equal(status.handlers.click, find('dancer-name').handlers.click);
   assert.equal(find('meta').textContent, 'Las Vegas');
+  assert.equal(find('working-alert'), undefined);
+});
+
+test('off-shift TV puts one linked avatar beside the status, then the personalized bell prompt', () => {
+  const { copy, find } = renderTvCard({ id: 'demo-id', stageName: 'Demo 2', avatarPhotoUrl: '/avatar' });
+  const [identity, context] = copy.children;
+  assert.deepEqual(identity.children, [find('dancer-copy')]);
+  const [status, alert] = context.children;
+  assert.equal(status, find('inactive-profile'));
+  assert.equal(status.children[0], find('dancer-photo'));
+  assert.equal(status.children[1].textContent, 'Not working now');
+  assert.equal(status.href, find('dancer-name').href);
+  assert.equal(status.handlers.click, find('dancer-name').handlers.click);
+  assert.equal(alert, find('working-alert'));
+  assert.match(alert.innerHTML, /data-action-icon="bell"/);
+  assert.equal(alert.children[0].dataset.dancerId, 'demo-id');
+  assert.equal(alert.children[0].textContent, 'Follow to get notified when Demo 2 is working.');
+  assert.equal(find('club-row'), undefined);
+  assert.equal(find('live-profile'), undefined);
 });
 
 test('TV only renders the real verification button next to the name for verified dancers', () => {
@@ -116,7 +139,7 @@ test('TV only renders the real verification button next to the name for verified
     assert.equal(row.tagName, 'span');
     assert.equal((row.badge || '').includes('data-identity-verified-badge'), flag === true);
     assert.equal(find('live-profile'), undefined);
-    assert.equal(find('dancer').children[0], find('dancer-photo'));
+    assert.equal(find('inactive-profile').children[0], find('dancer-photo'));
   }
 });
 
@@ -126,6 +149,9 @@ test('cards without a linked dancer keep their existing artwork and status arran
   assert.equal(find('live-profile'), undefined);
   assert.equal(find('dancer').children[0], find('dancer-photo'));
   assert.equal(find('context').children[0].textContent, 'Working now');
+  const unlinked = renderTvCard({ slug: '', stageName: 'MyDancr TV' });
+  assert.equal(unlinked.find('context'), undefined);
+  assert.equal(unlinked.find('working-alert'), undefined);
 });
 
 test('the live TV card declares responsive candidates before assigning its fallback URL', () => {
