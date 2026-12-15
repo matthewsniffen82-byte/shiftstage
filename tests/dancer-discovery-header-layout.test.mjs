@@ -102,7 +102,7 @@ test("the home wordmark follows the hero headline within the existing header hei
   assert.equal(menu["margin-inline-end"], undefined);
 });
 
-test("Android centers the hamburger over the filter without shifting Login / Join or overlapping its target", () => {
+test("Android centers the hamburger in its inset target and keeps the strokes clear of the scrollbar", () => {
   const header = "html.is-android body.dancr-button-system > .app > header";
   const media = "screen and (max-width: 720px) and (forced-colors: none)";
   const mobileRule = (selector, params = media) => {
@@ -112,14 +112,16 @@ test("Android centers the hamburger over the filter without shifting Login / Joi
     return match;
   };
   const value = (rule, prop) => rule.nodes.find(d => d.prop === prop)?.value;
-  const filter = mobileRule("html body.dancr-button-system > .app main.stack > .home-discovery-controls #homeFilterToggle", "(max-width: 720px)");
-  assert.equal(value(filter, "width"), "44px");
+  const utility = mobileRule("html body.dancr-button-system > .app > header .utility-menu", "(max-width: 720px)");
+  const inset = parseFloat(value(utility, "--guest-menu-gap"));
   assert.match(liveShell, /#guestMenuBtn \{[^}]*width: 44px; height: 44px;/);
   assert.equal(value(mobileRule(header + ":has(#guestMenuBtn:not([hidden]))"), "padding-inline-end"), "0");
   const menu = mobileRule(header + " #guestMenuBtn");
   assert.equal(value(menu, "translate"), "calc(-1 * var(--guest-menu-gap)) 0");
-  const icon = menu.nodes.find(node => node.selector === "& > svg");
-  assert.equal(value(icon, "translate"), "calc(var(--guest-menu-gap) - var(--discovery-edge)) 0");
+  menu.walkDecls("translate", decl => assert.equal(decl.parent, menu, "Only the target moves"));
+  // The 22px icon has 16-unit bars with round caps in a 24-unit viewBox.
+  const rightInset = inset + (44 - (16 + 1.8) * 22 / 24) / 2;
+  assert.ok(rightInset >= 17 && rightInset <= 18);
 });
 
 test("iPhone keeps the hamburger centered in the same 44px column as the filter", () => {

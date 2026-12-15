@@ -2108,15 +2108,14 @@ html body.dancr-button-system > .app > header #brandHome .home-wordmark {
     border-radius: 4px;
   }
 }
-/* Keep Login / Join in place on Android. Move the 44px target into the
-   available gap, then inset the icon the rest of the way to the filter. */
+/* Keep Login / Join in place on Android. Inset the whole 44px menu by
+   the available gap so its centered strokes clear the native scrollbar. */
 @media screen and (max-width: 720px) and (forced-colors: none) {
   html.is-android body.dancr-button-system > .app > header:has(#guestMenuBtn:not([hidden])) {
     padding-inline-end: 0 !important;
   }
   html.is-android body.dancr-button-system > .app > header #guestMenuBtn {
     translate: calc(-1 * var(--guest-menu-gap)) 0;
-    & > svg { translate: calc(var(--guest-menu-gap) - var(--discovery-edge)) 0; }
   }
 }
 @media (min-width: 721px) {
