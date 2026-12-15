@@ -8,6 +8,43 @@ const liveShell = await readFile(new URL("../outputs/index.html", import.meta.ur
 const aesthetic = await readFile(new URL("../public/dancr-aesthetic.v1.css", import.meta.url), "utf8");
 const consistency = postcss.parse(await readFile(new URL("../public/dancr-ui-consistency.v1.css", import.meta.url), "utf8"));
 
+test("the landing banner has one accessible headline and a separate Inter Medium city prompt", () => {
+  const hero = liveShell.match(/<section class="hero reference-hero uploaded-hero-ready">[\s\S]*?<\/section>/)[0];
+  assert.match(hero, /<img[^>]+alt=""/);
+  assert.match(hero, /<h2 aria-label="Know who’s working\.">\s*<svg[^>]+aria-hidden="true"/);
+  assert.deepEqual(Array.from(hero.matchAll(/<text [^>]+>([^<]+)<\/text>/g), match => match[1]), ["KNOW WHO’S", "WORKING"]);
+  assert.match(hero, /<\/h2>\s*<p>Choose your city<\/p>/);
+  assert.doesNotMatch(hero, /Plan your night|<circle|<ellipse|WORKING\./);
+
+  const styles = {};
+  consistency.walkRules(/\.discovery-hero-message/, rule => {
+    styles[rule.selector] = Object.fromEntries(rule.nodes.map(d => [d.prop, d.value]));
+  });
+  assert.equal(styles[".reference-hero > .discovery-hero-message"].position, "absolute");
+  const heading = styles[".reference-hero .discovery-hero-message h2"];
+  const prompt = styles[".reference-hero .discovery-hero-message p"];
+  assert.equal(heading.display, "block");
+  assert.equal(heading["font-family"], "var(--font-headline)");
+  assert.equal(prompt.display, "block");
+  assert.equal(prompt.position, "absolute");
+  assert.equal(prompt.font, "var(--dancr-weight-medium) var(--dancr-text-body)/1.35 var(--font-ui)");
+});
+
+test("the banner exposes the original glowing period, dancer and pole in the artwork", () => {
+  let clip;
+  consistency.walkRules(".discovery-hero-message::before", rule => {
+    rule.walkDecls("clip-path", decl => { clip = decl.value; });
+  });
+  const points = clip.match(/^polygon\(([\s\S]*)\)$/)[1].split(",")
+    .map(pair => pair.trim().split(/\s+/).map(parseFloat));
+  // The printed G ends at 44.38%. The bright period starts at 45.37%.
+  const edges = points.filter(([x, y], i) => x > 0 && points[i + 1]?.[0] === x && y < points[i + 1][1]);
+  assert.equal(edges.length, 3);
+  assert.ok(edges[1][0] >= 44.38 && edges[1][0] < 45.37);
+  assert.ok(edges[1][1] < 56 && edges[2][1] > 59.8);
+  assert.ok(points.every(([x]) => x < 60), "the artwork on the right stays visible");
+});
+
 test("the home wordmark follows the hero headline within the existing header height", () => {
   const header = "html body.dancr-button-system > .app > header ";
   const values = (suffix, media) => {
@@ -380,7 +417,7 @@ test("live directory cards center the club pin under the dot and align all three
   assert.equal(value(distance, "padding-inline-start"), (parseFloat(value(dot, "width")) + gap) + "px");
 });
 
-test("the mobile dancer grid uses equal 7px gaps without shrinking the three portrait columns", () => {
+test("Dancers, TV and Clubs share 14px mobile margins and the dancer grid keeps 7px gaps", () => {
   const selector = "html body.dancr-button-system #results.home-dancer-grid.home-dancer-three-column";
   const grid = consistency.nodes.find((node) => node.type === "rule" && node.selector.startsWith(selector + ","));
   assert.ok(grid);
@@ -391,7 +428,7 @@ test("the mobile dancer grid uses equal 7px gaps without shrinking the three por
   const mobile = {};
   postcss.parse(aesthetic).walkAtRules("media", media => {
     if (media.params !== "(max-width: 720px)") return;
-    media.walkRules(home + " > .app > main.stack", rule => {
+    media.walkRules("body:not(.venue-grid-embed) > .app > main.stack:has(> section.stack > .discovery-section-head)", rule => {
       rule.walkDecls("--dancr-page-inset", d => { mobile.inset = d.value; });
     });
     media.walkRules(home + " #results.home-dancer-grid.home-dancer-three-column", rule => {

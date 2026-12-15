@@ -3758,6 +3758,55 @@ body.dancr-button-system :is(
 /* Shared layout for the standalone directory, direct links and React routes.
    Keep state, media sizing, overlays and club-specific paints with their owners. */
 @layer dancr-nightlife {
+  /* Match the image and its existing intro animation without changing either. */
+  .reference-hero > .discovery-hero-message {
+    position: absolute !important;
+    inset: 0 0 auto;
+    width: 100%;
+    z-index: 0 !important;
+    aspect-ratio: 1590 / 889;
+    color: #fff !important;
+  }
+  /* Follow the three lines of printed text. The middle edge stops just
+     past the G, before the artwork's glowing period at 46.37% / 57.97%. */
+  .discovery-hero-message::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background-color: #000;
+    clip-path: polygon(
+      0 26%, 59% 26%, 59% 43%, 44.55% 43%,
+      44.55% 60.2%, 33.5% 60.2%, 33.5% 74%, 0 74%
+    );
+  }
+  .reference-hero .discovery-hero-message h2 {
+    display: block !important;
+    margin: 0 !important;
+    max-width: none !important;
+    color: inherit !important;
+    font-family: var(--font-headline) !important;
+    letter-spacing: -1px !important;
+    text-shadow: none !important;
+  }
+  .discovery-hero-message svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .reference-hero .discovery-hero-message p {
+    display: block !important;
+    position: absolute !important;
+    top: 63.3%;
+    left: 2.72%;
+    max-width: 60% !important;
+    margin: 0 !important;
+    color: inherit !important;
+    font: var(--dancr-weight-medium) var(--dancr-text-body)/1.35 var(--font-ui) !important;
+    letter-spacing: normal !important;
+    text-shadow: none !important;
+  }
+
   @media screen and (forced-colors: none) {
     /* Use native white text and apply the same opacity after Android paints it.
        The Internal preview message shares the class but has its own styling. */

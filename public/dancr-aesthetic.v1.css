@@ -8590,8 +8590,9 @@ body.dancer-directory-active > .app > main.stack {
  * content gutter. Descendants fill this boundary instead of adding their own
  * page-level padding or expanding into the viewport edges. */
 @media (max-width: 720px) {
-  /* Each inset plus one gap stays at 21px to preserve all three portrait widths. */
-  body.dancer-directory-active:not(.venue-grid-embed) > .app > main.stack {
+  /* Dancers, TV and Clubs share the same edges. Each inset plus one
+     dancer grid gap stays at 21px to preserve the three portrait widths. */
+  body:not(.venue-grid-embed) > .app > main.stack:has(> section.stack > .discovery-section-head) {
     --dancr-page-inset: 14px;
   }
 
