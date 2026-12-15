@@ -2866,7 +2866,7 @@ html body.dancr-button-system > .app main.stack > .discovery-roster-note {
   font-size: var(--dancr-text-caption);
   font-weight: 400;
   line-height: 1.5;
-  text-align: left;
+  text-align: center;
 }
 html body.dancr-button-system > .app main.stack:has(> section.stack > .discovery-section-head) > .discovery-roster-note {
   display: block;

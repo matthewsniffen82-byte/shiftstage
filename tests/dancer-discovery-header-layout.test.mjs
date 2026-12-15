@@ -363,7 +363,7 @@ test("The mobile TV header aligns with the feed tabs while the player stays full
   assert.doesNotMatch(tv.selector, /#results|home-tv-feed/);
 });
 
-test("Dancers, TV and Clubs share one left-aligned participation note between the hero and city filters", () => {
+test("Dancers, TV and Clubs share one centered participation note between the hero and city filters", () => {
   const notes = [...liveShell.matchAll(/<p class="roster-participation-note( discovery-roster-note)?">([^<]*)<\/p>/g)];
   assert.equal(notes.length, 2, "one shared directory note and one separate club profile note");
   assert.equal(notes.find(note => note[1])[2], "Additional dancers may be working at each club.");
@@ -378,7 +378,7 @@ test("Dancers, TV and Clubs share one left-aligned participation note between th
   const note = rules.get("html body.dancr-button-system > .app main.stack > .discovery-roster-note");
   assert.equal(note["--dancr-text-caption"], "10px");
   assert.equal(note["font-size"], "var(--dancr-text-caption)");
-  assert.equal(note["text-align"], "left");
+  assert.equal(note["text-align"], "center");
   assert.equal(note.display, "none");
   const visible = rules.get("html body.dancr-button-system > .app main.stack:has(> section.stack > .discovery-section-head) > .discovery-roster-note");
   assert.equal(visible.display, "block");
