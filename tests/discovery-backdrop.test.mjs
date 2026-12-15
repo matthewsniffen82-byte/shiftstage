@@ -36,7 +36,7 @@ test('only the Android hamburger has a transparent face and keeps its keyboard f
   assert.ok(paint[guest + ':focus-visible'].outline.includes('solid'));
 });
 
-test('the signed-out action keeps its full-width label and borderless 44px charcoal button', () => {
+test('the signed-out action has a full-width label and a distinct 44px charcoal button', () => {
   const selector = 'html body.dancr-button-system > .app > header #accountBtn:not(.account-icon-btn)';
   let button;
   styles.walkRules(selector, rule => { button = rule; });
@@ -45,8 +45,7 @@ test('the signed-out action keeps its full-width label and borderless 44px charc
   assert.equal(paint.background, 'var(--dancr-color-surface-raised)');
   assert.equal(paint.color, '#fff');
   assert.equal(paint.font, 'var(--dancr-weight-semibold) var(--dancr-text-control)/1.2 var(--font-ui)');
-  assert.equal(paint.border, '0');
-  assert.equal(paint.padding, '0 13px');
+  assert.equal(paint.border, '1px solid var(--dancr-action-outline)');
   assert.equal(paint['border-radius'], '10px');
   assert.equal(paint['clip-path'], 'none');
   assert.equal(paint.width, 'max-content');

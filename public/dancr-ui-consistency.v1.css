@@ -2203,8 +2203,8 @@ html body.dancr-button-system > .app > header
     max-width: none !important;
     height: var(--dancr-target) !important;
     min-height: var(--dancr-target) !important;
-    padding: 0 13px !important;
-    border: 0 !important;
+    padding: 0 12px !important;
+    border: 1px solid var(--dancr-action-outline) !important;
     border-radius: 10px !important;
     clip-path: none !important;
     background: var(--dancr-color-surface-raised) !important;
