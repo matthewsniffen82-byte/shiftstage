@@ -644,7 +644,23 @@
         .sort((left, right) => left.miles - right.miles)[0]?.option || null;
     }
 
-    function homeClubEmptyStateMarkup(city) {
+    function openClubsNow(clubs, city, now = new Date()) {
+      return clubs.filter((club) =>
+        venueOperatingStatus(club.hours, club.city || city, now, club.openDays, club.weeklyHours).state === "open"
+      );
+    }
+
+    function homeClubEmptyStateMarkup(city, noOpenClubs = false) {
+      if (noOpenClubs) {
+        return `
+          <section class="home-results-empty" aria-labelledby="homeClubsEmptyTitle">
+            <div class="home-discovery-empty-copy" role="status">
+              <strong id="homeClubsEmptyTitle">No clubs listed as open right now</strong>
+              <p>Select All Clubs to see every matching club.</p>
+            </div>
+          </section>
+        `;
+      }
       if (userLocationOutsideMarkets) {
         return `
           <section class="home-results-empty" aria-labelledby="homeClubsEmptyTitle">
@@ -723,7 +739,7 @@
       if (!items.length) {
         if (activeTab === "venues") {
           homeDiscoveryFeedRenderKey = "";
-          results.innerHTML = homeClubEmptyStateMarkup(city);
+          results.innerHTML = homeClubEmptyStateMarkup(city, options.noOpenClubs);
           return;
         }
         renderHomeDiscoveryFeedMessage(

@@ -243,7 +243,7 @@ test("mobile venue filters cannot flash the retired venue grid before the inline
   );
   assert.match(
     renderSource,
-    /homeDiscoveryFeedOpen = usesDiscoveryFeed;\s*if \(usesDiscoveryFeed && !\(unavailableDiscovery && !items\.length\)\) \{\s*renderHomeDiscoveryFeed\(city, allItems/,
+    /homeDiscoveryFeedOpen = usesDiscoveryFeed;\s*if \(usesDiscoveryFeed && !\(unavailableDiscovery && !items\.length\)\) \{\s*renderHomeDiscoveryFeed\(city, items,/,
   );
   assert.ok(
     renderSource.indexOf("homeDiscoveryFeedOpen = usesDiscoveryFeed;") <
@@ -255,7 +255,7 @@ test("mobile venue filters cannot flash the retired venue grid before the inline
 test("empty club discovery distinguishes an empty city from filtered results and provides working recovery actions", () => {
   assert.match(
     homeSource,
-    /function homeClubEmptyStateMarkup\(city\) \{[\s\S]*?publicClubs[\s\S]*?hasPublicClubs[\s\S]*?No clubs match these filters[\s\S]*?No clubs \$\{locationPhrase\} yet/,
+    /function homeClubEmptyStateMarkup\(city, noOpenClubs = false\) \{[\s\S]*?publicClubs[\s\S]*?hasPublicClubs[\s\S]*?No clubs match these filters[\s\S]*?No clubs \$\{locationPhrase\} yet/,
   );
   assert.match(homeSource, /data-home-empty-action="choose-city">Choose another city/);
   assert.match(homeSource, /data-home-empty-action="expand-radius"[\s\S]*?>Expand radius/);
@@ -413,7 +413,7 @@ test("Venues uses natural one-column cards with a visible next-card continuation
   );
   assert.match(
     homeSource,
-    /if \(!items\.length\)[\s\S]*?activeTab === "venues"[\s\S]*?homeClubEmptyStateMarkup\(city\)[\s\S]*?No dancers working now[\s\S]*?No dancers \$\{locationPhrase\} yet/,
+    /if \(!items\.length\)[\s\S]*?activeTab === "venues"[\s\S]*?homeClubEmptyStateMarkup\(city, options.noOpenClubs\)[\s\S]*?No dancers working now[\s\S]*?No dancers \$\{locationPhrase\} yet/,
   );
   assert.doesNotMatch(homeSource, /No upcoming shifts are posted for tonight|Now and Next appearances/);
 });
@@ -429,7 +429,7 @@ test("a hard refresh keeps Clubs in a truthful loading state until discovery is 
   );
   assert.match(
     homeSource,
-    /renderHomeDiscoveryFeed\(city, allItems, \{ loading: loadingDiscovery \}\);/,
+    /renderHomeDiscoveryFeed\(city, items, \{ loading: loadingDiscovery, noOpenClubs \}\);/,
   );
   assert.match(
     homeSource,

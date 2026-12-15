@@ -376,6 +376,7 @@
     let pendingVenueSelection = "all";
     let venuePickerRestoreFocus = null;
     const homeFilterToggle = document.getElementById("homeFilterToggle");
+    const homeClubFilters = document.getElementById("homeClubFilters");
     const homeAdvancedFilters = document.getElementById("homeAdvancedFilters");
     const homeFilterReset = document.getElementById("homeFilterReset");
     const results = document.getElementById("results");
@@ -531,6 +532,7 @@
     const homeFeedReturnHomeBtn = document.getElementById("homeFeedReturnHomeBtn");
     let activeTab = "dancers";
     let dancerDirectoryFilter = "now";
+    let clubHoursFilter = "all";
     let homeTvLaunchRequest = 0;
     let homeTvLaunchScope = "";
     let homeTvApprovedCount = null;

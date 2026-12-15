@@ -712,6 +712,12 @@
     }
 
     const homeTvFeeds = createHomeTvFeeds(document.getElementById("homeTvFeeds"), document.getElementById("homeTvNewVideos"));
+    homeClubFilters.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-club-hours]");
+      if (!button || button.dataset.clubHours === clubHoursFilter) return;
+      clubHoursFilter = button.dataset.clubHours;
+      render();
+    });
     const homeDestinationOrder = ["dancers", "tv", "venues"];
     const dancerDirectoryFilters = ["now", "not_now"];
 

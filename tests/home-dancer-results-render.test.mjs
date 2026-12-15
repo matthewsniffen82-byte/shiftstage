@@ -31,8 +31,10 @@ function directoryFixture(profiles) {
     set innerHTML(value) { markup = value; writes++; },
     querySelector: () => markup.includes('class="dancer-directory-filters') ? {} : null,
   };
+  const hoursButtons = ["all", "open"].map(clubHours => ({ ...element(), dataset: { clubHours } }));
   const state = {
     profiles, results, activeTab: "dancers", dancerDirectoryFilter: "now",
+    homeClubFilters: { querySelectorAll: () => hoursButtons }, clubHoursFilter: "all",
     headerCount: "", loading: false, venueFilter: "all", ALL_CITIES: "All cities",
     citySelect: { value: "Las Vegas" }, liveMarketState: { "Las Vegas": "ready" },
     selectedVenueName: null, userLocationOutsideMarkets: false,
@@ -71,7 +73,7 @@ function directoryFixture(profiles) {
     "queueHomeTvPageScrollIndicatorSync",
   ]) state[name] = () => {};
   const functions = [
-    "discoveryLocationPhrase",
+    "discoveryLocationPhrase", "openClubsNow", "venueOperatingStatus", "homeClubEmptyStateMarkup",
     "dancerGridPosition", "dancerDirectoryGroups", "dancerDirectorySections", "discoveryWorkingNowCount", "dancerDirectoryFilterMarkup",
     "spreadDancerGridPhotos", "homeDancerGridSectionMarkup", "homeDancerGridContentKey", "renderHomeDancerGrid", "render",
   ].map((name) => {
@@ -82,6 +84,69 @@ function directoryFixture(profiles) {
   vm.runInNewContext(functions, state);
   return { state, get markup() { return markup; }, get writes() { return writes; } };
 }
+
+test("Clubs switches hours and result counts on both layouts and leaves profiles unfiltered", () => {
+  const allDay = { name: "Always", hours: "24 hours" };
+  const closed = { name: "Later", weeklyHours: Array(7).fill({ mode: "closed" }) };
+  const unknown = { name: "Unlisted" };
+  for (const inline of [true, false]) {
+    const fixture = directoryFixture([closed, allDay, unknown]);
+    const { state } = fixture;
+    const buttons = state.homeClubFilters.querySelectorAll();
+    state.homeClubFilters.addEventListener = (name, listener) => {
+      assert.equal(name, "click");
+      state.selectHours = index => listener({ target: { closest: () => buttons[index] } });
+    };
+    vm.runInNewContext(homeSource.match(/    homeClubFilters\.addEventListener\("click",[\s\S]*?\n    \}\);/)[0], state);
+    Object.assign(state, {
+      activeTab: "venues", homeDiscoveryFeedUsesInlineLayout: () => inline,
+      cityWallClock: date => date, displayShiftTime: hours => hours || "",
+      venueCard: club => club.name, venueDetailPage: club => "Profile " + club.name,
+      renderHomeDiscoveryFeed(city, clubs, options) {
+        state.results.innerHTML = clubs.length ? clubs.map(state.venueCard).join("") : state.homeClubEmptyStateMarkup(city, options.noOpenClubs);
+      },
+    });
+    state.render();
+    assert.equal(state.homeClubFilters.hidden, false);
+    assert.equal(fixture.markup, "LaterAlwaysUnlisted");
+    assert.equal(state.headerCount, "3 clubs");
+    state.selectHours(1);
+    assert.equal(fixture.markup, "Always");
+    assert.equal(state.headerCount, "1 club");
+    assert.deepEqual(buttons.map(b => b.attributes["aria-pressed"]), ["false", "true"]);
+    state.profiles = [closed, unknown];
+    state.render();
+    assert.equal(state.headerCount, "0 clubs");
+    assert.match(fixture.markup, /No clubs listed as open right now[\s\S]*Select All Clubs/);
+    state.selectedVenueName = closed.name;
+    state.resolveVenueByName = () => closed;
+    state.render();
+    assert.equal(state.homeClubFilters.hidden, true);
+    assert.equal(fixture.markup, "Profile Later");
+    state.selectedVenueName = null;
+    state.render();
+    state.selectHours(0);
+    assert.equal(fixture.markup, "LaterUnlisted");
+    assert.equal(state.headerCount, "2 clubs");
+    assert.deepEqual(buttons.map(b => b.attributes["aria-pressed"]), ["true", "false"]);
+    state.activeTab = "tv";
+    state.renderHomeTvFeed = () => {};
+    state.render();
+    assert.equal(state.homeClubFilters.hidden, true);
+  }
+});
+
+test("Open Now uses each club's local overnight hours up to closing time", () => {
+  const { state } = directoryFixture([]);
+  const week = Array(7).fill({ mode: "closed" });
+  week[1] = { mode: "custom", opensAt: "21:00", closesAt: "03:00" };
+  const west = { city: "Las Vegas", weeklyHours: week };
+  const east = { city: "Miami", weeklyHours: week };
+  state.cityWallClock = (date, city) => new Date(date.getTime() - (city === "Las Vegas" ? 8 : 5) * 3600000);
+  const matches = instant => state.openClubsNow([east, west], "All cities", new Date(instant));
+  assert.deepEqual(matches("2026-12-15T10:59:00Z"), [west]);
+  assert.deepEqual(matches("2026-12-15T11:00:00Z"), []);
+});
 
 test("failed dancer and club loads offer Retry, including the inline phone club feed", () => {
   for (const tab of ["dancers", "venues"]) {

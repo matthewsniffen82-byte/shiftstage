@@ -30,6 +30,13 @@
       updateTabCounts(city);
       updateHomeLiveSummary(city);
       const expectsVenueProfile = activeTab === "venues" && Boolean(selectedVenueName);
+      const showClubFilters = activeTab === "venues" && !expectsVenueProfile;
+      homeClubFilters.hidden = !showClubFilters;
+      if (showClubFilters) {
+        for (const button of homeClubFilters.querySelectorAll("[data-club-hours]")) {
+          button.setAttribute("aria-pressed", String(button.dataset.clubHours === clubHoursFilter));
+        }
+      }
       if (!expectsVenueProfile) globalThis.MyDancrDiscoveryMotion?.cancelClubProfile?.();
       document.body.classList.toggle("venue-full-view-open", expectsVenueProfile);
       results.classList.toggle("venue-profile-overlay", expectsVenueProfile);
@@ -44,7 +51,9 @@
       const loadingDiscovery = liveDiscoveryIsLoading(city);
       const unavailableDiscovery = liveMarketState[city] === "error";
       const allItems = getItems(city, activeTab);
-      const items = allItems;
+      const openOnly = showClubFilters && clubHoursFilter === "open";
+      const items = openOnly ? openClubsNow(allItems, city) : allItems;
+      const noOpenClubs = openOnly && allItems.length > 0 && !items.length;
       const venueFilter = selectedVenueFilter();
       const locationPhrase = discoveryLocationPhrase(city);
       const venueFilterLabel = resolveVenueByName(venueFilter, city)?.name || venueFilter;
@@ -97,7 +106,7 @@
           hasBothStatuses = dancerTotal !== null || !hasMoreDiscovery(city);
         }
       }
-      const resultCount = dancerTotal ?? allItems.length;
+      const resultCount = dancerTotal ?? items.length;
       if (activeTab === "dancers") {
         // A club selection, partial page or loading placeholder isn't a city total.
         const hasCityTotal = !loadingDiscovery && liveMarketState[city] === "ready" && hasBothStatuses;
@@ -122,7 +131,7 @@
       // expose the retired venue grid for a frame before viewport events settle.
       homeDiscoveryFeedOpen = usesDiscoveryFeed;
       if (usesDiscoveryFeed && !(unavailableDiscovery && !items.length)) {
-        renderHomeDiscoveryFeed(city, allItems, { loading: loadingDiscovery });
+        renderHomeDiscoveryFeed(city, items, { loading: loadingDiscovery, noOpenClubs });
         return;
       }
       if (homeDiscoveryFeedOpen) homeDiscoveryFeedOpen = false;
@@ -160,7 +169,7 @@
         return;
       }
       if (activeTab === "venues" && !items.length) {
-        results.innerHTML = homeClubEmptyStateMarkup(city);
+        results.innerHTML = homeClubEmptyStateMarkup(city, noOpenClubs);
         return;
       }
       if (activeTab === "dancers") {

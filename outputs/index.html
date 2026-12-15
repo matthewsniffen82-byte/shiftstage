@@ -32882,16 +32882,18 @@
             linear-gradient(145deg,#111118,#030305 70%);
           pointer-events: none;
         }
-        #homeTvFeeds[hidden], #homeTvFeeds .tv-new-dot[hidden] { display: none !important; }
+        #homeClubFilters[hidden], #homeTvFeeds[hidden], #homeTvFeeds .tv-new-dot[hidden] { display: none !important; }
+        #homeClubFilters:not([hidden]),
         #homeTvFeeds:not([hidden]) {
           display: grid;
           grid-template-columns: repeat(2, minmax(0, 1fr));
           gap: 8px;
           width: min(100%, calc(100vw - 2 * var(--dancr-page-inset, 16px)));
-          /* The note already provides the top spacing. The stack supplies one gap below. */
+          /* The stack supplies one heading gap below the controls. */
           margin: 0 auto calc(var(--dancr-content-gap, 16px) - var(--dancr-heading-gap, 8px));
           color-scheme: only dark;
         }
+        html body.dancr-button-system #homeClubFilters button[data-club-hours],
         html body.dancr-button-system #homeTvFeeds button[data-tv-mode] {
           /* As on Dancers, inset the face and keep the whole 44px button tappable.
              The extra hit area fits inside the gaps above and below the row. */
@@ -32915,6 +32917,7 @@
           font: 600 14px/1.3 var(--font-ui, system-ui);
           cursor: pointer;
         }
+        html body.dancr-button-system #homeClubFilters button[data-club-hours]::before,
         html body.dancr-button-system #homeTvFeeds button[data-tv-mode]::before {
           content: "";
           position: absolute;
@@ -32925,10 +32928,12 @@
           border-radius: inherit;
           background: var(--dancr-action-glass);
         }
+        html body.dancr-button-system #homeClubFilters button[data-club-hours][aria-pressed="true"]::before,
         html body.dancr-button-system #homeTvFeeds button[data-tv-mode][aria-pressed="true"]::before {
           border: 0;
           background: var(--dancr-color-brand-primary, #6d28ff);
         }
+        #homeClubFilters button:focus-visible,
         #homeTvFeeds button:focus-visible { outline: 2px solid #fff; outline-offset: -3px; }
         #homeTvFeeds .tv-new-dot {
           display: inline-block;
@@ -42047,6 +42052,10 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
           <div class="count" id="tabCount">0 results</div>
           <button id="homeTvNewVideos" type="button" hidden>New videos</button>
         </div>
+        <div id="homeClubFilters" role="group" aria-label="Club hours" hidden>
+          <button type="button" data-club-hours="all" aria-pressed="true" aria-controls="results">All Clubs</button>
+          <button type="button" data-club-hours="open" aria-pressed="false" aria-controls="results">Open Now</button>
+        </div>
         <div id="homeTvFeeds" role="group" aria-label="MyDancr TV feeds" hidden>
           <button type="button" data-tv-mode="for-you" aria-pressed="true">For You</button>
           <button type="button" data-tv-mode="following" data-account-action="tv-following" aria-pressed="false">Following<span class="tv-new-dot" aria-hidden="true" hidden></span></button>
@@ -45451,6 +45460,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
     let pendingVenueSelection = "all";
     let venuePickerRestoreFocus = null;
     const homeFilterToggle = document.getElementById("homeFilterToggle");
+    const homeClubFilters = document.getElementById("homeClubFilters");
     const homeAdvancedFilters = document.getElementById("homeAdvancedFilters");
     const homeFilterReset = document.getElementById("homeFilterReset");
     const results = document.getElementById("results");
@@ -45606,6 +45616,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
     const homeFeedReturnHomeBtn = document.getElementById("homeFeedReturnHomeBtn");
     let activeTab = "dancers";
     let dancerDirectoryFilter = "now";
+    let clubHoursFilter = "all";
     let homeTvLaunchRequest = 0;
     let homeTvLaunchScope = "";
     let homeTvApprovedCount = null;
@@ -64485,7 +64496,23 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         .sort((left, right) => left.miles - right.miles)[0]?.option || null;
     }
 
-    function homeClubEmptyStateMarkup(city) {
+    function openClubsNow(clubs, city, now = new Date()) {
+      return clubs.filter((club) =>
+        venueOperatingStatus(club.hours, club.city || city, now, club.openDays, club.weeklyHours).state === "open"
+      );
+    }
+
+    function homeClubEmptyStateMarkup(city, noOpenClubs = false) {
+      if (noOpenClubs) {
+        return `
+          <section class="home-results-empty" aria-labelledby="homeClubsEmptyTitle">
+            <div class="home-discovery-empty-copy" role="status">
+              <strong id="homeClubsEmptyTitle">No clubs listed as open right now</strong>
+              <p>Select All Clubs to see every matching club.</p>
+            </div>
+          </section>
+        `;
+      }
       if (userLocationOutsideMarkets) {
         return `
           <section class="home-results-empty" aria-labelledby="homeClubsEmptyTitle">
@@ -64564,7 +64591,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       if (!items.length) {
         if (activeTab === "venues") {
           homeDiscoveryFeedRenderKey = "";
-          results.innerHTML = homeClubEmptyStateMarkup(city);
+          results.innerHTML = homeClubEmptyStateMarkup(city, options.noOpenClubs);
           return;
         }
         renderHomeDiscoveryFeedMessage(
@@ -64774,6 +64801,13 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       updateTabCounts(city);
       updateHomeLiveSummary(city);
       const expectsVenueProfile = activeTab === "venues" && Boolean(selectedVenueName);
+      const showClubFilters = activeTab === "venues" && !expectsVenueProfile;
+      homeClubFilters.hidden = !showClubFilters;
+      if (showClubFilters) {
+        for (const button of homeClubFilters.querySelectorAll("[data-club-hours]")) {
+          button.setAttribute("aria-pressed", String(button.dataset.clubHours === clubHoursFilter));
+        }
+      }
       if (!expectsVenueProfile) globalThis.MyDancrDiscoveryMotion?.cancelClubProfile?.();
       document.body.classList.toggle("venue-full-view-open", expectsVenueProfile);
       results.classList.toggle("venue-profile-overlay", expectsVenueProfile);
@@ -64788,7 +64822,9 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       const loadingDiscovery = liveDiscoveryIsLoading(city);
       const unavailableDiscovery = liveMarketState[city] === "error";
       const allItems = getItems(city, activeTab);
-      const items = allItems;
+      const openOnly = showClubFilters && clubHoursFilter === "open";
+      const items = openOnly ? openClubsNow(allItems, city) : allItems;
+      const noOpenClubs = openOnly && allItems.length > 0 && !items.length;
       const venueFilter = selectedVenueFilter();
       const locationPhrase = discoveryLocationPhrase(city);
       const venueFilterLabel = resolveVenueByName(venueFilter, city)?.name || venueFilter;
@@ -64841,7 +64877,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
           hasBothStatuses = dancerTotal !== null || !hasMoreDiscovery(city);
         }
       }
-      const resultCount = dancerTotal ?? allItems.length;
+      const resultCount = dancerTotal ?? items.length;
       if (activeTab === "dancers") {
         // A club selection, partial page or loading placeholder isn't a city total.
         const hasCityTotal = !loadingDiscovery && liveMarketState[city] === "ready" && hasBothStatuses;
@@ -64866,7 +64902,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       // expose the retired venue grid for a frame before viewport events settle.
       homeDiscoveryFeedOpen = usesDiscoveryFeed;
       if (usesDiscoveryFeed && !(unavailableDiscovery && !items.length)) {
-        renderHomeDiscoveryFeed(city, allItems, { loading: loadingDiscovery });
+        renderHomeDiscoveryFeed(city, items, { loading: loadingDiscovery, noOpenClubs });
         return;
       }
       if (homeDiscoveryFeedOpen) homeDiscoveryFeedOpen = false;
@@ -64904,7 +64940,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         return;
       }
       if (activeTab === "venues" && !items.length) {
-        results.innerHTML = homeClubEmptyStateMarkup(city);
+        results.innerHTML = homeClubEmptyStateMarkup(city, noOpenClubs);
         return;
       }
       if (activeTab === "dancers") {
@@ -67597,6 +67633,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
           return;
         }
         if (action === "clear-filters") {
+          clubHoursFilter = "all";
           if (distanceSelect) distanceSelect.value = "25 mi";
           if (venueSelect) venueSelect.value = "all";
           homeDiscoveryFeedOpen = false;
@@ -71273,6 +71310,12 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
     }
 
     const homeTvFeeds = createHomeTvFeeds(document.getElementById("homeTvFeeds"), document.getElementById("homeTvNewVideos"));
+    homeClubFilters.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-club-hours]");
+      if (!button || button.dataset.clubHours === clubHoursFilter) return;
+      clubHoursFilter = button.dataset.clubHours;
+      render();
+    });
     const homeDestinationOrder = ["dancers", "tv", "venues"];
     const dancerDirectoryFilters = ["now", "not_now"];
 
@@ -71748,6 +71791,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
     });
 
     homeFilterReset?.addEventListener("click", () => {
+      clubHoursFilter = "all";
       if (distanceSelect) distanceSelect.value = "25 mi";
       if (venueSelect) venueSelect.value = "all";
       syncVenuePickerSelection("all");
@@ -71799,6 +71843,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
 
     viewAllBtn.addEventListener("click", () => {
       if (activeTab === "venues") {
+        clubHoursFilter = "all";
         activateHomeDestination("venues");
         return;
       }
