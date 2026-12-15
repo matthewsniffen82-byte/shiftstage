@@ -30,7 +30,7 @@ export const staticAssetVersions = {
   "/mydancr-push-invitations.js": "1e1d893cd50a4422",
   "/mydancr-push-invitations.css": "0a1d453a77bf4dab",
   "/mydancr-performance.js": "5766612ba09ae79e",
-  "/mydancr-wordmark.svg": "1c6ba12c5598d445",
+  "/mydancr-wordmark.svg": "7974741fba3b5d38",
   "/mydancr-icon.svg": "011b4ea2a0e6c516",
   "/mydancr-icon-180.png": "4ec9fe435fa9b896",
   "/mydancr-icon-192.png": "a14d7d7361245004",

@@ -33,17 +33,18 @@ test("the home wordmark follows the hero headline within the existing header hei
   assert.equal(values("#brandHome .home-wordmark", desktop).width, "141px");
 });
 
-test("the Marquee wordmark keeps white lettering and two clipped violet corners at header sizes", async () => {
+test("the Marquee wordmark keeps its diagonal cuts, rounded corners and letter spacing at header sizes", async () => {
   const svg = await readFile(new URL("../public/mydancr-wordmark.svg", import.meta.url), "utf8");
   assert.doesNotMatch(svg, /<(?:text|image|script)\b/);
   for (const [width, padding] of [[96, 8], [108, 10], [141, 13]]) {
     const { data, info } = await sharp(Buffer.from(svg)).resize(width).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
     assert.ok(info.height < 44);
     const alpha = (x, y) => data[4 * (y * width + x) + 3];
-    assert.equal(alpha(1, 1), 0);
-    assert.equal(alpha(width - 2, info.height - 2), 0);
-    assert.equal(alpha(width - 2, 1), 255);
-    assert.equal(alpha(1, info.height - 2), 255);
+    // On mobile the 7px diagonals leave the third pixel clear. The 2px arcs fill most of the second.
+    assert.equal(alpha(2, 2), 0);
+    assert.equal(alpha(width - 3, info.height - 3), 0);
+    assert.ok(alpha(width - 1, 0) < 64 && alpha(width - 2, 1) > 220);
+    assert.ok(alpha(0, info.height - 1) < 64 && alpha(1, info.height - 2) > 220);
     let violet = 0, white = 0;
     let left = width, right = width;
     for (let i = 0; i < data.length; i += 4) {
