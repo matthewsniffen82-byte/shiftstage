@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { DancerAnalyticsPeriod, DancerAnalyticsSelection, DancerAudienceAnalytics, DancerEngagementMetric, DancerRequestCounts } from "@/src/lib/dancr/dancer-analytics-types";
+import type { DancerAnalyticsPeriod, DancerAnalyticsSelection, DancerAudienceAnalytics, DancerEngagementMetric, DancerRequestCounts, DancerRosterActivity } from "@/src/lib/dancr/dancer-analytics-types";
 import { DashboardDataRequestError, requestDashboardJson } from "./dashboard-session";
 import { DancerResultsTrend } from "./DancerResultsTrend";
 import { DancerRequestDialog } from "./DancerRequestDialog";
@@ -25,6 +25,28 @@ function dateRangeLabel(start: string, end: string, timezone: string) {
 }
 const timezoneLabel = (value: string, timezone: string) => new Intl.DateTimeFormat("en-US", { timeZone: timezone, timeZoneName: "short" })
   .formatToParts(new Date(value)).find(part => part.type === "timeZoneName")?.value || timezone.replaceAll("_", " ");
+
+function checkInLabel(start: string, timeZone: string) {
+  const date = new Date(start);
+  const day = date.toLocaleDateString("en-US", { timeZone, month: "short", day: "numeric" });
+  const time = date.toLocaleTimeString("en-US", { timeZone, hour: "numeric", minute: "2-digit", timeZoneName: "short" });
+  return `${day} at ${time}`;
+}
+
+function rosterSummary(period: DancerAnalyticsPeriod, { checkIns, recordedHours }: DancerRosterActivity) {
+  if (period !== "shift") {
+    return `${number(checkIns)} ${checkIns === 1 ? "check-in" : "check-ins"} · ${recordedHours.toFixed(1)} recorded hours`;
+  }
+  // Recorded time can exist without a separate dancer tap in the shift window.
+  if (recordedHours === 0) return "No hours recorded yet";
+  if (recordedHours < 1) {
+    const minutes = Math.floor(recordedHours * 60);
+    if (!minutes) return "Less than a minute so far";
+    return `${minutes} ${minutes === 1 ? "minute" : "minutes"} so far`;
+  }
+  const hours = Number(recordedHours.toFixed(1));
+  return `${hours} ${hours === 1 ? "hour" : "hours"} so far`;
+}
 
 function readAnalytics(value: unknown): DancerAudienceAnalytics | null {
   if (!value || typeof value !== "object") return null;
@@ -214,7 +236,7 @@ export function DancerAnalyticsPanel({ initialAnalytics, compact = false, presen
         <div><dt>Verified entries</dt><dd>{number(performance.external.admissions)}</dd></div>
       </dl>
       <p className="dancer-results-note">A request shows interest. It doesn’t confirm a visit.</p>
-    </> : <p className="dancer-results-note">{roster && (roster.checkIns || roster.recordedHours) ? <>{number(roster.checkIns)} check-ins · {roster.recordedHours.toFixed(1)} recorded hours</> : "No requests or verified entries yet."}</p> : null}
+    </> : <p className="dancer-results-note">{roster && (roster.checkIns || roster.recordedHours) ? rosterSummary(period, roster) : "No requests or verified entries yet."}</p> : null}
   </section>;
 
   return <div className="dancer-analytics" aria-busy={loading}>
@@ -240,11 +262,20 @@ export function DancerAnalyticsPanel({ initialAnalytics, compact = false, presen
         </select>
       </label>
     </div>}
-    {current && <p className="dancer-results-range"><span className="dancer-results-range-dates">{period === "shift" ? <>Since check-in · {new Date(current.periodStart).toLocaleString("en-US", { timeZone: current.timezone, month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</> : dateRangeLabel(current.periodStart, current.periodEnd, current.timezone)}</span><span title={current.timezone.replaceAll("_", " ")}>{timezoneLabel(current.periodEnd, current.timezone)}{period === "tonight" || period === "shift" ? " · so far" : ""}</span></p>}
+    {current && <div className="dancer-results-summary">
+      <p className="dancer-results-range">
+        {period === "shift" ? <span className="dancer-results-range-dates">
+          Checked in <time dateTime={current.periodStart} title={current.timezone.replaceAll("_", " ")}>{checkInLabel(current.periodStart, current.timezone)}</time>
+        </span> : <>
+          <span className="dancer-results-range-dates">{dateRangeLabel(current.periodStart, current.periodEnd, current.timezone)}</span>
+          <span title={current.timezone.replaceAll("_", " ")}>{timezoneLabel(current.periodEnd, current.timezone)}{period === "tonight" ? " · so far" : ""}</span>
+        </>}
+      </p>
+      {roster && <p className="dancer-results-note">{rosterSummary(period, roster)}</p>}
+    </div>}
     {loading && <p role="status">Loading results…</p>}
     {error && <div className="dancer-analytics-error dashboard-error" role="alert"><p>{error}</p><button type="button" className="dashboard-retry" onClick={() => setRetry(value => value + 1)}>Try again</button></div>}
     {current && performance && selected && <>
-      {roster && <p className="dancer-results-note">{number(roster.checkIns)} {roster.checkIns === 1 ? "check-in" : "check-ins"} · {roster.recordedHours.toFixed(1)} recorded hours</p>}
       {hasRequests && <div className="dancer-analytics-metrics" aria-label={`Your results: ${periodLabel}`}>
         <EngagementCard label="Table requests" metric={requestMetric("tableRequests")} period={period} pendingCount={selected.current.tablePending} onView={pending => openRequests("internal", pending)} title="Table requests submitted for you during this period, including cancelled requests." />
         <EngagementCard label="VIP requests" metric={requestMetric("vipRequests")} period={period} pendingCount={selected.current.vipPending} onView={pending => openRequests("vip", pending)} title="Submitted VIP visit requests that included you, counted once per request." />

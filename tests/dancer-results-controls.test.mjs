@@ -262,6 +262,7 @@ test('check-in summary follows club selection and short shifts show early data i
   initial.performance.roster=roster;initial.performance.clubs[0].roster={...roster,checkoutEligibleDays:0,dancerCheckoutDays:0};
   initial.performance.shifts[0].hours=0.5;initial.performance.shifts[0].requests=20;
   const ui=fixture(initial);assert.match(ui.html(),/Checkout accuracy<\/dt><dd>50%/);
+  assert.match(ui.html(),/4 check-ins · 6\.0 recorded hours/);
   assert.match(ui.html(),/Req\/hr<\/dt><dd>Early data/);assert.doesNotMatch(ui.html(),/<dd>40\.0<\/dd>/);
   ui.nodes().find(node=>node.type==='select').props.onChange({target:{value:'club-a'}});ui.render();
   assert.match(ui.html(),/Checkout accuracy<\/dt><dd>—/);assert.match(ui.html(),/after an eligible visit ends/);ui.close();
@@ -436,7 +437,7 @@ test('request cards open owned details with the selected snapshot, club and pend
 test('shift caption appears once, pending is actionable and count buttons do not contain info controls',()=>{
   const initial=checkedIn();initial.performance.clubs[0].current.vipPending=1;
   const ui=fixture(initial),html=ui.html();
-  assert.equal(html.match(/Since check-in/g)?.length,1);
+  assert.equal(html.match(/Checked in /g)?.length,1);
   assert.match(html,/View 1 pending vip requests/);
   const card=ui.nodes().find(node=>node.props?.label==='VIP requests'&&node.props?.onView);
   const element=card.type(card.props),children=element.props.children.flat(Infinity).filter(Boolean);
@@ -453,11 +454,49 @@ test('checked-in dashboards default to actual shift dates and the current club',
   const club=ui.nodes().find(node=>node.type==='select');
   assert.equal(club.props.value,'club-a');assert.equal(club.props.disabled,true);
   assert.match(ui.html(),/class="dancer-results-club-name" aria-hidden="true">Club A<\/span>/);
-  assert.match(ui.html(),/Since check-in/);assert.doesNotMatch(ui.html(),/This shift so far/);
+  assert.match(ui.html(),/Checked in /);assert.doesNotMatch(ui.html(),/This shift so far/);
   assert.doesNotMatch(ui.html(),/vs prior|No change/);ui.close();
   const compact=fixture(checkedIn(),{compact:true});
   assert.match(compact.html(),/Your shift/);assert.match(compact.html(),/<p>Club A<\/p>/);
   assert.match(compact.html(),/<dd>3<\/dd>/);compact.close();
+});
+
+test('overnight shift summary pairs the local check-in with recorded time, keeping tap counts in details', () => {
+  const initial = checkedIn();
+  initial.timezone = 'America/Los_Angeles';
+  initial.periodStart = initial.activeShift.startedAt = '2026-12-15T05:57:00Z';
+  initial.periodEnd = '2026-12-15T09:28:00Z';
+  initial.activeShift.expiresAt = '2026-12-15T11:57:00Z';
+  const club = initial.performance.clubs[0];
+  club.roster = {checkIns:0,dancerCheckouts:0,recordedHours:3.516,bothRosterHours:0,checkoutEligibleDays:0,dancerCheckoutDays:0,activeDays:0};
+  const ui = fixture(initial);
+  const summary = renderToStaticMarkup(ui.nodes().find(node => node.props?.className === 'dancer-results-summary'));
+  assert.match(summary, /Checked in .*Dec 14 at 9:57 PM PST/);
+  assert.match(summary, /3\.5 hours so far/);
+  assert.doesNotMatch(summary, /check-ins|Since check-in|recorded hours/);
+  assert.match(ui.html(), /Check-ins<\/dt><dd>0<\/dd>/);
+  ui.close();
+  club.current = counts();
+  club.external = {claims:0,admissions:0};
+  const compact = fixture(initial, {compact:true});
+  assert.match(compact.html(), /3\.5 hours so far/);
+  assert.doesNotMatch(compact.html(), /0 check-ins/);
+  compact.close();
+});
+
+test('shift summary uses the start timezone across a clock change and readable units for short shifts', () => {
+  const initial = checkedIn();
+  initial.timezone = 'America/Los_Angeles';
+  initial.periodStart = initial.activeShift.startedAt = '2026-11-01T08:59:30Z';
+  initial.periodEnd = '2026-11-01T09:59:30Z';
+  initial.activeShift.expiresAt = '2026-11-01T14:59:30Z';
+  for (const [hours, label] of [[1, '1 hour so far'], [0.5, '30 minutes so far'], [1/60, '1 minute so far'], [0.01, 'Less than a minute so far']]) {
+    initial.performance.clubs[0].roster = {checkIns:1,dancerCheckouts:0,recordedHours:hours,bothRosterHours:0,checkoutEligibleDays:0,dancerCheckoutDays:0,activeDays:1};
+    const ui = fixture(initial);
+    assert.match(ui.html(), /Nov 1 at 1:59 AM PDT/);
+    assert.ok(ui.html().includes(label), label);
+    ui.close();
+  }
 });
 
 test('Results opens and reopens on This shift while fresh analytics are pending', async () => {
@@ -477,7 +516,7 @@ test('Results opens and reopens on This shift while fresh analytics are pending'
       ui.calls.at(-1).resolve({ analytics: checkedIn() });
       await ui.settle();
       assert.equal(ui.button('This shift').props['aria-pressed'], true);
-      assert.match(ui.html(), /Since check-in/);
+      assert.match(ui.html(), /Checked in /);
     }
     ui.button('7 days').props.onClick(); ui.render();
     assert.equal(ui.button('7 days').props['aria-pressed'], true);

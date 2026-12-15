@@ -26,6 +26,20 @@ test("the toolbar has no opaque strip above its rounded border", () => {
   assert.deepEqual(values(prefix + "::before"), {});
 });
 
+test("the results summary shares the report card surface and groups its lines without extra margins", () => {
+  const styles = postcss.parse(readFileSync(new URL("../app/dashboard/dancer-dashboard-refinements.css", import.meta.url), "utf8"));
+  const rules = [];
+  styles.walkRules("#dancer-dashboard #dancer-performance .dancer-analytics", rule => rules.push(...rule.nodes));
+  const card = rules.find(rule => rule.selector?.includes(".dancer-results-summary") && rule.selector.includes(".dancer-analytics-audience"));
+  const value = (rule, prop) => rule.nodes.find(node => node.prop === prop)?.value;
+  assert.equal(value(card, "background"), "var(--dash-card) var(--android-card, none)");
+  assert.equal(value(card, "padding"), "var(--dash-pad)");
+  assert.equal(value(card, "border-radius"), "var(--dash-radius)");
+  const summary = rules.find(rule => rule.selector === "& > .dancer-results-summary");
+  assert.equal(value(summary, "gap"), "6px");
+  assert.equal(value(summary.nodes.find(node => node.selector === "& > .dancer-results-note"), "margin"), "0");
+});
+
 test("tightening the gap preserves the control dimensions and navigation-aligned toolbar width", () => {
   const toolbar = { ...values(prefix), ...values(compact + ".dancer-analytics-toolbar") };
   assert.equal(toolbar.width, "100%");

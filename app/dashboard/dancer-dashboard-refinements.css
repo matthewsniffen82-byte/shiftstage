@@ -67,13 +67,24 @@
     box-shadow: none !important;
   }
   #dancer-dashboard #dancer-performance .dancer-analytics {
-    & > :is(.dancer-analytics-audience, .dancer-analytics-content, .dancer-analytics-empty) {
+    & > :is(.dancer-results-summary, .dancer-analytics-audience, .dancer-analytics-content, .dancer-analytics-empty) {
       min-width: 0;
       margin: 0 !important;
       padding: var(--dash-pad) !important;
       border: 1px solid var(--dash-edge) !important;
       border-radius: var(--dash-radius) !important;
       background: var(--dash-card) var(--android-card, none) !important;
+    }
+    & > .dancer-results-summary {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 6px;
+      & > .dancer-results-note {
+        margin: 0 !important;
+        color: var(--dash-main) !important;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+      }
     }
     & > details.dancer-results-disclosure {
       padding-top: 8px !important;
