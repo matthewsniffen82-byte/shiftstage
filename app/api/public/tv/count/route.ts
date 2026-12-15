@@ -13,13 +13,13 @@ export async function GET(request: Request) {
     const requestedCity = (url.searchParams.get("city") || "").trim().slice(0, 80);
     const city = requestedCity || "Las Vegas";
     const venueId = cleanUuid(url.searchParams.get("venue"));
-    const approvedVideoCount = await getPublicMyDancrTvVideoCount(
+    const { approvedVideoCount, latestPublishedAt } = await getPublicMyDancrTvVideoCount(
       createAdminSupabaseClient(),
       { city, venueId },
     );
 
     return NextResponse.json(
-      { ok: true, city, approvedVideoCount },
+      { ok: true, city, approvedVideoCount, latestPublishedAt },
       { headers: { "Cache-Control": PUBLIC_DYNAMIC_CACHE_CONTROL } },
     );
   } catch (error) {

@@ -543,18 +543,57 @@
     });
 
     const homeBottomTv = document.getElementById("homeBottomTv");
-    function createHomeTvFeeds(control) {
+    function createHomeTvFeeds(control, updateButton) {
       if (!control) return null;
       const followingButton = control.querySelector('[data-tv-mode="following"]');
       const dot = followingButton.querySelector(".tv-new-dot");
       let account = "", version = "", seen = 0, lastCheck = 0, timer = 0, pending = null;
+      let latestPublication = 0, updatedRequest = null;
       const accountId = () => isCustomerSession() ? String(authSession.account.id || "") : "";
       const seenKey = () => "mydancrTvFollowingSeen:" + account;
       const isFollowing = () => results.dataset.tvFeed === "following";
 
+      function hideUpdate() {
+        updateButton.hidden = true;
+      }
+
+      function syncUpdate() {
+        const available = isFollowing() ? !dot.hidden : updatedRequest === homeTvFeedRequest;
+        updateButton.hidden = control.hidden || activeTab !== "tv" || homeTvFeedStatus !== "ready" || !available;
+      }
+
+      // Reuse the scoped count poll. An equal total can hide a new post
+      // when another video expires during the same interval.
+      function publication(city, venueId, total, publishedAt) {
+        const latest = Date.parse(publishedAt) || 0;
+        const changed = homeTvApprovedCount !== null &&
+          (total > homeTvApprovedCount || (latestPublication && latest > latestPublication));
+        latestPublication = latest;
+        if (!isFollowing() && (city !== homeTvFeedCity || venueId !== homeTvFeedVenueId)) return;
+        if (!total) updatedRequest = null;
+        else if (changed && (isFollowing() || (homeTvFeedStatus === "ready" && !homeTvFeedAbort))) updatedRequest = homeTvFeedRequest;
+        syncUpdate();
+      }
+
+      function acceptForYouUpdate() {
+        if (updatedRequest === null) return;
+        homeTvVisitId = crypto.randomUUID();
+        updatedRequest = null;
+      }
+
+      updateButton.addEventListener("click", () => {
+        if (updateButton.hidden || activeTab !== "tv" || homeTvFeedStatus !== "ready" || homeTvFeedAbort) return;
+        hideUpdate();
+        if (!isFollowing()) acceptForYouUpdate();
+        homeTvFeedStatus = "loading";
+        renderHomeTvFeed(homeTvFeedCity);
+        void loadHomeTvFeed(homeTvFeedCity, homeTvFeedVenueId, homeTvFeedSelectedVideoId, { refresh: true });
+      });
+
       function indicator(show) {
         dot.hidden = !show;
         followingButton.setAttribute("aria-label", show ? "Following, new videos available" : "Following");
+        syncUpdate();
       }
 
       function stopChecking() {
@@ -566,6 +605,7 @@
       function leave() {
         stopChecking();
         control.hidden = true;
+        hideUpdate();
         if (isFollowing()) {
           homeTvFeedCity = "";
           homeTvFeedVideos = [];
@@ -578,6 +618,9 @@
         if (activeTab !== "tv") return;
         if (mode === "following" && !requireCustomerAccountForProfileAction(followingButton)) return;
         deactivateHomeTvFeed();
+        // A public post can arrive while Following is playing. Switch
+        // snapshots only when the viewer chooses For You again.
+        if (mode === "for-you") acceptForYouUpdate();
         results.dataset.tvFeed = mode;
         homeTvFeedCity = "";
         renderHomeTvFeed(citySelect.value);
@@ -597,8 +640,8 @@
         indicator(false);
       }
 
-      // A new post only lights the dot. Never replace a video mid-playback
-      // for a poll. A changed follow list does invalidate the personal feed.
+      // Announce new posts without interrupting playback. A changed
+      // follow list does invalidate the personal feed.
       async function check() {
         if (!account || control.hidden || document.hidden || pending || activeTab !== "tv") return;
         window.clearTimeout(timer);
@@ -640,6 +683,7 @@
           indicator(false);
         }
         control.hidden = false;
+        syncUpdate();
         for (const button of control.querySelectorAll("[data-tv-mode]")) {
           button.setAttribute("aria-pressed", String(button.dataset.tvMode === (results.dataset.tvFeed || "for-you")));
         }
@@ -657,7 +701,7 @@
       document.addEventListener("visibilitychange", () => document.hidden ? stopChecking() : void check());
       window.addEventListener("pageshow", () => void check());
       window.addEventListener("focus", () => { if (Date.now() - lastCheck > 5000) void check(); });
-      return { sync, leave, received, followsChanged() {
+      return { sync, leave, received, publication, hideUpdate, followsChanged() {
         if (control.hidden) return;
         stopChecking();
         version = "";
@@ -667,7 +711,7 @@
       } };
     }
 
-    const homeTvFeeds = createHomeTvFeeds(document.getElementById("homeTvFeeds"));
+    const homeTvFeeds = createHomeTvFeeds(document.getElementById("homeTvFeeds"), document.getElementById("homeTvNewVideos"));
     const homeDestinationOrder = ["dancers", "tv", "venues"];
     const dancerDirectoryFilters = ["now", "not_now"];
 

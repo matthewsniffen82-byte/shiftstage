@@ -95,9 +95,17 @@ function controller() {
     dataset: { tvMode }, querySelector: () => dot,
     setAttribute(key, value) { this[key] = value; }, getAttribute(key) { return this[key]; },
   }));
-  const storage = new Map(), renders = [];
+  const storage = new Map(), renders = [], loads = [];
   let click, timer;
   const c = {
+    update: { hidden: true, addEventListener(_, fn) { this.click = fn; } },
+    homeTvFeedRequest: 1, homeTvFeedAbort: null, homeTvApprovedCount: null,
+    homeTvVisitId: 'original', crypto: { randomUUID: () => 'new-visit' },
+    homeTvFeedVenueId: '', homeTvFeedSelectedVideoId: '',
+    loadHomeTvFeed(city, club, video, options) {
+      c.homeTvFeedRequest++;
+      loads.push({ city, club, video, ...options });
+    },
     control: { hidden: true, querySelector: () => buttons[1], querySelectorAll: () => buttons,
       addEventListener(_, fn) { click = i => fn({ target: { closest: () => buttons[i] } }); } },
     document: { hidden: false, addEventListener() {} },
@@ -106,17 +114,107 @@ function controller() {
     authSession: { account: { id: 'a' } }, isCustomerSession: () => !!c.authSession,
     requireCustomerAccountForProfileAction: () => !!c.authSession,
     results: { dataset: {} }, activeTab: 'tv', citySelect: { value: 'Vegas' },
-    homeTvFeedStatus: 'ready', homeTvFeedCity: '', homeTvFeedVideos: [], homeTvFeedNextCursor: null,
+    homeTvFeedStatus: 'ready', homeTvFeedCity: 'Vegas', homeTvFeedVideos: [], homeTvFeedNextCursor: null,
     deactivateHomeTvFeed() { c.feeds.leave(); },
-    renderHomeTvFeed() { renders.push(c.results.dataset.tvFeed); c.feeds.sync(); },
+    renderHomeTvFeed(city) { c.homeTvFeedCity = city; renders.push(c.results.dataset.tvFeed); c.feeds.sync(); },
     AbortController, discoveryRequestHeaders: () => ({}),
     status: { ok: true, publishedAt: date(1), followingVersion: 'v1' },
     fetchJson: async () => c.status,
   };
-  vm.runInNewContext(code + 'this.feeds = createHomeTvFeeds(control);', c);
+  vm.runInNewContext(code + 'this.feeds = createHomeTvFeeds(control, update);', c);
   c.feeds.sync();
-  return { c, dot, buttons, renders, click, tick: () => timer() };
+  return { c, dot, buttons, renders, loads, click, tick: () => timer() };
 }
+
+test('accepting a TV update starts a new ranking and keeps paging on it without resetting the directory', async () => {
+  const candidates = [row(1)];
+  const f = fixture(candidates);
+  const source = readFileSync('src/live-shell/app/02-discovery-ranking.js', 'utf8');
+  const { c } = controller();
+  c.crypto.randomUUID = () => id(50);
+  vm.runInNewContext(source.slice(0, source.indexOf('    function recordDiscoveryEvent(')), c);
+  const snapshot = async (cursor = '') => {
+    const headers = c.discoveryRequestHeaders('tv');
+    const request = f.request(headers['x-discovery-session'], headers['x-discovery-visit']);
+    const context = await f.service.discoveryContext(f.admin, request);
+    return f.service.discoverySnapshot(f.admin, context, { surface: 'tv', city: 'Vegas', filter: 'for-you' }, cursor);
+  };
+  const original = await snapshot();
+  candidates.push(row(2));
+  assert.equal((await snapshot()).snapshot.id, original.snapshot.id);
+  c.crypto.randomUUID = () => id(51);
+  c.homeTvApprovedCount = 1;
+  c.feeds.publication('Vegas', '', 2, date(2));
+  c.update.click();
+  const fresh = await snapshot();
+  assert.ok(fresh.snapshot.ordered_ids.includes(id(2)));
+  assert.equal((await snapshot('rank1:' + fresh.snapshot.id + ':1')).offset, 1);
+  assert.equal(c.discoveryRequestHeaders()['x-discovery-visit'], id(50));
+});
+
+test('For You offers new videos once per update and only replaces the feed on request', () => {
+  for (const [count, published] of [[4, 1], [3, 2]]) {
+    const { c, loads, renders } = controller();
+    c.homeTvFeedVenueId = 'club';
+    c.homeTvFeedSelectedVideoId = 'video';
+    c.feeds.publication('Vegas', 'club', 3, date(1));
+    c.homeTvApprovedCount = 3;
+    c.feeds.publication('Vegas', 'club', 3, date(1));
+    assert.equal(c.update.hidden, true);
+    c.feeds.publication('Vegas', 'club', count, date(published));
+    assert.equal(c.update.hidden, false);
+    assert.equal(c.homeTvVisitId, 'original');
+    assert.deepEqual(renders, []);
+    assert.deepEqual(loads, []);
+    c.update.click();
+    c.update.click();
+    assert.equal(c.homeTvVisitId, 'new-visit');
+    assert.deepEqual(loads, [{ city: 'Vegas', club: 'club', video: 'video', refresh: true }]);
+    c.homeTvFeedStatus = 'ready';
+    c.feeds.sync();
+    assert.equal(c.update.hidden, true);
+  }
+});
+
+test('TV updates stay with the loaded feed and are hidden outside TV and on errors', () => {
+  const { c, loads } = controller();
+  c.homeTvApprovedCount = 0;
+  c.feeds.publication('Miami', '', 1, date(1));
+  c.feeds.publication('Vegas', 'other', 1, date(1));
+  assert.equal(c.update.hidden, true);
+  c.feeds.publication('Vegas', '', 1, date(1));
+  assert.equal(c.update.hidden, false);
+  c.feeds.leave();
+  assert.equal(c.update.hidden, true);
+  c.homeTvFeedStatus = 'error';
+  c.feeds.sync();
+  assert.equal(c.update.hidden, true);
+  c.update.click();
+  assert.deepEqual(loads, []);
+});
+
+test('Following offers new posts only on its own feed and leaves For You ranking alone', async () => {
+  const { c, loads, click, tick } = controller();
+  await tick();
+  assert.equal(c.update.hidden, true);
+  click(1);
+  c.feeds.received({ videos: [{ publishedAt: date(1) }], followingVersion: 'v1' });
+  c.feeds.sync();
+  c.homeTvApprovedCount = 3;
+  c.feeds.publication('Vegas', '', 4, date(2));
+  assert.equal(c.update.hidden, true);
+  c.status.publishedAt = date(2);
+  await tick();
+  assert.equal(c.update.hidden, false);
+  assert.deepEqual(loads, []);
+  c.update.click();
+  assert.equal(c.homeTvVisitId, 'original');
+  assert.equal(c.update.hidden, true);
+  assert.equal(loads.length, 1);
+  click(0);
+  assert.equal(c.homeTvVisitId, 'new-visit');
+  assert.equal(c.update.hidden, true);
+});
 
 test('switching feeds moves the selected state between For You and Following', () => {
   const { buttons, click } = controller();

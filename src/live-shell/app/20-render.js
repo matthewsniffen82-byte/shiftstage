@@ -31,9 +31,6 @@
       updateHomeLiveSummary(city);
       const expectsVenueProfile = activeTab === "venues" && Boolean(selectedVenueName);
       if (!expectsVenueProfile) globalThis.MyDancrDiscoveryMotion?.cancelClubProfile?.();
-      const discoveryRefresh = document.getElementById("discoveryRefresh");
-      if (discoveryRefresh) discoveryRefresh.hidden = !["dancers", "tv", "venues"].includes(activeTab) || expectsVenueProfile;
-      syncDiscoveryRefreshButtons();
       document.body.classList.toggle("venue-full-view-open", expectsVenueProfile);
       results.classList.toggle("venue-profile-overlay", expectsVenueProfile);
       if (activeTab === "tv") {
@@ -124,7 +121,7 @@
       // refresh handlers may clear transient feed state, but they must never
       // expose the retired venue grid for a frame before viewport events settle.
       homeDiscoveryFeedOpen = usesDiscoveryFeed;
-      if (usesDiscoveryFeed) {
+      if (usesDiscoveryFeed && !(unavailableDiscovery && !items.length)) {
         renderHomeDiscoveryFeed(city, allItems, { loading: loadingDiscovery });
         return;
       }
@@ -157,7 +154,7 @@
           <section class="home-discovery-empty" aria-labelledby="homeDiscoveryErrorTitle" role="alert">
             <strong id="homeDiscoveryErrorTitle">Live ${contentLabel} could not load.</strong>
             <p>Check your connection and try again. MyDancr will request the latest live results.</p>
-            <button class="home-discovery-empty-action" type="button" data-retry-live-discovery="${escapeHtml(city)}">Try again</button>
+            <button class="home-discovery-empty-action" type="button" data-retry-live-discovery="${escapeHtml(city)}">Retry</button>
           </section>
         `;
         return;
@@ -222,6 +219,7 @@
         if (!Number.isSafeInteger(approvedVideoCount) || approvedVideoCount < 0) {
           throw new Error("MyDancr TV returned an invalid video count.");
         }
+        homeTvFeeds.publication(city, venueId, approvedVideoCount, payload.latestPublishedAt);
         if (homeTvApprovedCount === approvedVideoCount) return;
         const increased = homeTvApprovedCount !== null && approvedVideoCount > homeTvApprovedCount;
         homeTvApprovedCount = approvedVideoCount;

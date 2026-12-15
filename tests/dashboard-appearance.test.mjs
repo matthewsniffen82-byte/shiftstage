@@ -71,7 +71,7 @@ test("dashboards, Help and Messages, discovery and club embeds share one icon-on
   for (const file of ["layout.tsx", "../src/live-shell/shell.html", "embed/venues/[slug]/route.ts"]) {
     assert.match(read(file), /dancr-ui-consistency\.v1\.css/, file);
   }
-  for (const file of ["components/RefreshButton.tsx", "../src/live-shell/shell.html",
+  for (const file of ["components/RefreshButton.tsx",
     "../src/live-shell/app/26-sync-discovery-city-scope.js", "embed/venues/[slug]/route.ts"]) {
     assert.match(read(file), /mydancr-refresh-button/, file);
   }

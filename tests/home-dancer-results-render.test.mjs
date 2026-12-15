@@ -83,6 +83,23 @@ function directoryFixture(profiles) {
   return { state, get markup() { return markup; }, get writes() { return writes; } };
 }
 
+test("failed dancer and club loads offer Retry, including the inline phone club feed", () => {
+  for (const tab of ["dancers", "venues"]) {
+    const fixture = directoryFixture([]);
+    const { state } = fixture;
+    state.activeTab = tab;
+    state.homeDiscoveryFeedUsesInlineLayout = () => true;
+    state.liveMarketState["Las Vegas"] = "error";
+    state.render();
+    assert.match(fixture.markup, /data-retry-live-discovery="Las Vegas">Retry<\/button>/);
+    state.liveMarketState["Las Vegas"] = "loading";
+    state.loading = true;
+    state.renderHomeDiscoveryFeed = () => { state.results.innerHTML = "Loading clubs"; };
+    state.render();
+    assert.doesNotMatch(fixture.markup, /data-retry-live-discovery/);
+  }
+});
+
 test("all-city headings use the same preposition as single-city headings", () => {
   const { state } = directoryFixture([]);
   state.loading = true;

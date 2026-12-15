@@ -98,7 +98,9 @@ test('city discovery includes all dancers in the seven populated demo venue rost
 test('TV feed and video count support All cities without a literal city filter', async () => {
   const service = loadService('src/lib/dancr/tv.ts', '\nexport { normalizeTvCity, publicTvRowsQuery };');
   const all = queryFixture();
-  await service.getPublicMyDancrTvVideoCount(all, { city: 'All cities' });
+  const empty = await service.getPublicMyDancrTvVideoCount(all, { city: 'All cities' });
+  assert.equal(empty.approvedVideoCount, 0);
+  assert.equal(empty.latestPublishedAt, null);
   assert.ok(!all.queries[0].filters.some(([kind]) => kind === 'ilike'));
   const local = queryFixture();
   await service.getPublicMyDancrTvVideoCount(local, { city: 'Miami' });

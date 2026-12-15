@@ -42038,7 +42038,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         <div class="content-head discovery-sticky-head">
           <h2 id="tabTitle">Working Now in Las Vegas</h2>
           <div class="count" id="tabCount">0 results</div>
-          <button class="mydancr-refresh-button" id="discoveryRefresh" type="button" data-discovery-refresh aria-label="Refresh dancers" title="Refresh dancers" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 12a9 9 0 1 1-9-9c2.5 0 4.9 1 6.7 2.8L21 8"></path><path d="M21 3v5h-5"></path></svg></button>
+          <button id="homeTvNewVideos" type="button" hidden>New videos</button>
         </div>
         <p class="roster-participation-note discovery-roster-note">Only participating MyDancr dancers are shown.</p>
         <div id="homeTvFeeds" role="group" aria-label="MyDancr TV feeds" hidden>
@@ -47442,6 +47442,9 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
     // A visit keeps order stable through background refreshes; the device ID retains only
     // this visitor's preferences. The server hashes identity before storage.
     const discoveryVisitId = crypto.randomUUID();
+    // Refreshing TV starts a fresh ranked snapshot. Keep its cursor on
+    // that visit without invalidating the directory's order or cache.
+    let homeTvVisitId = discoveryVisitId;
     const discoveryBrowserId = (() => {
       try {
         let id = localStorage.getItem("mydancrDiscoveryViewerV1");
@@ -47454,8 +47457,8 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
     const discoveryEventRetryAfter = new Map();
     let discoveryGridObserver = null;
     const discoveryGridTimers = new Map();
-    function discoveryRequestHeaders() {
-      return { "x-discovery-session": discoveryBrowserId, "x-discovery-visit": discoveryVisitId,
+    function discoveryRequestHeaders(surface) {
+      return { "x-discovery-session": discoveryBrowserId, "x-discovery-visit": surface === "tv" ? homeTvVisitId : discoveryVisitId,
         ...(authSession?.accessToken ? { Authorization: `Bearer ${authSession.accessToken}` } : {}) };
     }
     function recordDiscoveryEvent(entityId, placement, event) {
@@ -64726,9 +64729,6 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       updateHomeLiveSummary(city);
       const expectsVenueProfile = activeTab === "venues" && Boolean(selectedVenueName);
       if (!expectsVenueProfile) globalThis.MyDancrDiscoveryMotion?.cancelClubProfile?.();
-      const discoveryRefresh = document.getElementById("discoveryRefresh");
-      if (discoveryRefresh) discoveryRefresh.hidden = !["dancers", "tv", "venues"].includes(activeTab) || expectsVenueProfile;
-      syncDiscoveryRefreshButtons();
       document.body.classList.toggle("venue-full-view-open", expectsVenueProfile);
       results.classList.toggle("venue-profile-overlay", expectsVenueProfile);
       if (activeTab === "tv") {
@@ -64819,7 +64819,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       // refresh handlers may clear transient feed state, but they must never
       // expose the retired venue grid for a frame before viewport events settle.
       homeDiscoveryFeedOpen = usesDiscoveryFeed;
-      if (usesDiscoveryFeed) {
+      if (usesDiscoveryFeed && !(unavailableDiscovery && !items.length)) {
         renderHomeDiscoveryFeed(city, allItems, { loading: loadingDiscovery });
         return;
       }
@@ -64852,7 +64852,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
           <section class="home-discovery-empty" aria-labelledby="homeDiscoveryErrorTitle" role="alert">
             <strong id="homeDiscoveryErrorTitle">Live ${contentLabel} could not load.</strong>
             <p>Check your connection and try again. MyDancr will request the latest live results.</p>
-            <button class="home-discovery-empty-action" type="button" data-retry-live-discovery="${escapeHtml(city)}">Try again</button>
+            <button class="home-discovery-empty-action" type="button" data-retry-live-discovery="${escapeHtml(city)}">Retry</button>
           </section>
         `;
         return;
@@ -64917,6 +64917,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         if (!Number.isSafeInteger(approvedVideoCount) || approvedVideoCount < 0) {
           throw new Error("MyDancr TV returned an invalid video count.");
         }
+        homeTvFeeds.publication(city, venueId, approvedVideoCount, payload.latestPublishedAt);
         if (homeTvApprovedCount === approvedVideoCount) return;
         const increased = homeTvApprovedCount !== null && approvedVideoCount > homeTvApprovedCount;
         homeTvApprovedCount = approvedVideoCount;
@@ -66940,7 +66941,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
           if (homeTvFeedSelectedVideoId && cursor.startsWith("rank1:")) params.set("video",homeTvFeedSelectedVideoId);
           if (venueId) params.set("venue", venueId);
           const payload = await fetchJson(`/api/public/tv?${params}`, {
-            headers: discoveryRequestHeaders(), cache: "no-store",
+            headers: discoveryRequestHeaders("tv"), cache: "no-store",
             retries: PUBLIC_DISCOVERY_REQUEST_RETRIES, signal: controller.signal
           });
           if (controller.signal.aborted || requestId !== homeTvFeedRequest || activeTab !== "tv") return;
@@ -67014,6 +67015,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         void loadHomeTvFeed(city, venueId, selectedVideoId);
       }
       if (homeTvFeedStatus === "loading") {
+        if (document.getElementById("homeTvFeeds")) homeTvFeeds.hideUpdate();
         setHomeTvFeedCount("Videos", venueFilter);
         results.removeAttribute("aria-label");
         results.setAttribute("aria-busy", "true");
@@ -67156,7 +67158,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         const params = new URLSearchParams({ city, limit: "24" });
         params.set("paging", "1");
         entry.promise = fetchJson(`/api/public/tv?${params.toString()}`, {
-          headers: discoveryRequestHeaders(),
+          headers: discoveryRequestHeaders("tv"),
           retries: 0, cache: "no-store", signal: entry.controller.signal
         }).then((payload) => {
           if (!payload.ok) throw new Error("TV preload unavailable");
@@ -67308,7 +67310,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         if (options.refresh) params.set("refresh", String(Date.now()));
         const prepared = !following && homeTvLandingPreload.takePayload(city, venueId, selectedVideoId, options, controller?.signal);
         const requestPayload = () => fetchJson(`/api/public/tv?${params.toString()}`, {
-          headers: discoveryRequestHeaders(),
+          headers: discoveryRequestHeaders("tv"),
           retries: PUBLIC_DISCOVERY_REQUEST_RETRIES,
           cache: following || options.refresh ? "no-store" : "default",
           signal: controller?.signal
@@ -71042,18 +71044,57 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
     });
 
     const homeBottomTv = document.getElementById("homeBottomTv");
-    function createHomeTvFeeds(control) {
+    function createHomeTvFeeds(control, updateButton) {
       if (!control) return null;
       const followingButton = control.querySelector('[data-tv-mode="following"]');
       const dot = followingButton.querySelector(".tv-new-dot");
       let account = "", version = "", seen = 0, lastCheck = 0, timer = 0, pending = null;
+      let latestPublication = 0, updatedRequest = null;
       const accountId = () => isCustomerSession() ? String(authSession.account.id || "") : "";
       const seenKey = () => "mydancrTvFollowingSeen:" + account;
       const isFollowing = () => results.dataset.tvFeed === "following";
 
+      function hideUpdate() {
+        updateButton.hidden = true;
+      }
+
+      function syncUpdate() {
+        const available = isFollowing() ? !dot.hidden : updatedRequest === homeTvFeedRequest;
+        updateButton.hidden = control.hidden || activeTab !== "tv" || homeTvFeedStatus !== "ready" || !available;
+      }
+
+      // Reuse the scoped count poll. An equal total can hide a new post
+      // when another video expires during the same interval.
+      function publication(city, venueId, total, publishedAt) {
+        const latest = Date.parse(publishedAt) || 0;
+        const changed = homeTvApprovedCount !== null &&
+          (total > homeTvApprovedCount || (latestPublication && latest > latestPublication));
+        latestPublication = latest;
+        if (!isFollowing() && (city !== homeTvFeedCity || venueId !== homeTvFeedVenueId)) return;
+        if (!total) updatedRequest = null;
+        else if (changed && (isFollowing() || (homeTvFeedStatus === "ready" && !homeTvFeedAbort))) updatedRequest = homeTvFeedRequest;
+        syncUpdate();
+      }
+
+      function acceptForYouUpdate() {
+        if (updatedRequest === null) return;
+        homeTvVisitId = crypto.randomUUID();
+        updatedRequest = null;
+      }
+
+      updateButton.addEventListener("click", () => {
+        if (updateButton.hidden || activeTab !== "tv" || homeTvFeedStatus !== "ready" || homeTvFeedAbort) return;
+        hideUpdate();
+        if (!isFollowing()) acceptForYouUpdate();
+        homeTvFeedStatus = "loading";
+        renderHomeTvFeed(homeTvFeedCity);
+        void loadHomeTvFeed(homeTvFeedCity, homeTvFeedVenueId, homeTvFeedSelectedVideoId, { refresh: true });
+      });
+
       function indicator(show) {
         dot.hidden = !show;
         followingButton.setAttribute("aria-label", show ? "Following, new videos available" : "Following");
+        syncUpdate();
       }
 
       function stopChecking() {
@@ -71065,6 +71106,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       function leave() {
         stopChecking();
         control.hidden = true;
+        hideUpdate();
         if (isFollowing()) {
           homeTvFeedCity = "";
           homeTvFeedVideos = [];
@@ -71077,6 +71119,9 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         if (activeTab !== "tv") return;
         if (mode === "following" && !requireCustomerAccountForProfileAction(followingButton)) return;
         deactivateHomeTvFeed();
+        // A public post can arrive while Following is playing. Switch
+        // snapshots only when the viewer chooses For You again.
+        if (mode === "for-you") acceptForYouUpdate();
         results.dataset.tvFeed = mode;
         homeTvFeedCity = "";
         renderHomeTvFeed(citySelect.value);
@@ -71096,8 +71141,8 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         indicator(false);
       }
 
-      // A new post only lights the dot. Never replace a video mid-playback
-      // for a poll. A changed follow list does invalidate the personal feed.
+      // Announce new posts without interrupting playback. A changed
+      // follow list does invalidate the personal feed.
       async function check() {
         if (!account || control.hidden || document.hidden || pending || activeTab !== "tv") return;
         window.clearTimeout(timer);
@@ -71139,6 +71184,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
           indicator(false);
         }
         control.hidden = false;
+        syncUpdate();
         for (const button of control.querySelectorAll("[data-tv-mode]")) {
           button.setAttribute("aria-pressed", String(button.dataset.tvMode === (results.dataset.tvFeed || "for-you")));
         }
@@ -71156,7 +71202,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       document.addEventListener("visibilitychange", () => document.hidden ? stopChecking() : void check());
       window.addEventListener("pageshow", () => void check());
       window.addEventListener("focus", () => { if (Date.now() - lastCheck > 5000) void check(); });
-      return { sync, leave, received, followsChanged() {
+      return { sync, leave, received, publication, hideUpdate, followsChanged() {
         if (control.hidden) return;
         stopChecking();
         version = "";
@@ -71166,7 +71212,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       } };
     }
 
-    const homeTvFeeds = createHomeTvFeeds(document.getElementById("homeTvFeeds"));
+    const homeTvFeeds = createHomeTvFeeds(document.getElementById("homeTvFeeds"), document.getElementById("homeTvNewVideos"));
     const homeDestinationOrder = ["dancers", "tv", "venues"];
     const dancerDirectoryFilters = ["now", "not_now"];
 
@@ -72259,50 +72305,34 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       return `<button class="mydancr-refresh-button" type="button" data-discovery-refresh aria-label="Refresh clubs" title="Refresh clubs" aria-busy="${discoveryRefreshPending}"${discoveryRefreshPending ? " disabled" : ""}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 12a9 9 0 1 1-9-9c2.5 0 4.9 1 6.7 2.8L21 8"></path><path d="M21 3v5h-5"></path></svg></button>`;
     }
 
-    function discoveryRefreshSubject(tab) {
-      return tab === "tv" ? "videos" : tab === "dancers" ? "dancers" : "clubs";
-    }
-
     function syncDiscoveryRefreshButtons() {
       document.querySelectorAll("[data-discovery-refresh]").forEach((button) => {
-        const label = button.id === "discoveryRefresh" ? `Refresh ${discoveryRefreshSubject(activeTab)}` : "Refresh clubs";
         button.disabled = discoveryRefreshPending;
         button.setAttribute("aria-busy", String(discoveryRefreshPending));
-        button.setAttribute("aria-label", label);
-        button.setAttribute("title", label);
       });
     }
 
     async function refreshDiscoveryManually() {
-      if (internalProfileFrameId || discoveryRefreshPending || !["dancers", "tv", "venues"].includes(activeTab)) return;
+      if (internalProfileFrameId || discoveryRefreshPending || activeTab !== "venues" || !selectedVenueName) return;
       const city = citySelect.value;
-      const tab = activeTab;
-      const subject = discoveryRefreshSubject(tab);
-      const name = subject[0].toUpperCase() + subject.slice(1);
-      const loading = tab === "tv" ? homeTvFeedStatus === "loading" || homeTvFeedAbort
-        : liveDiscoveryIsLoading(city) || liveMarketRefreshes.has(city);
-      if (loading) {
-        showToast(`${name} are already loading. Please wait a moment.`);
+      const venue = selectedVenueName;
+      if (liveDiscoveryIsLoading(city) || liveMarketRefreshes.has(city)) {
+        showToast("Clubs are already loading. Please wait a moment.");
         return;
       }
       discoveryRefreshPending = true;
       syncDiscoveryRefreshButtons();
+      let refreshed = false;
       try {
-        if (tab === "tv") void renderHomeTvLaunch(city, selectedHomeTvVenueFilter(city), true);
-        const refreshed = tab === "tv"
-          ? await loadHomeTvFeed(city, homeTvFeedVenueId, homeTvFeedSelectedVideoId, { refresh: true })
-          : await refreshVisibleHomeDiscovery({ bypassCache: true });
-        // A new TV scope (including a different club in the same city) cancels the old request.
-        if (tab === "tv" && refreshed === undefined) return;
-        if (citySelect.value === city && activeTab === tab) {
-          const success = tab === "venues" ? "Club information refreshed" : `${name} refreshed`;
-          showToast(refreshed ? success : `Could not refresh ${subject}. Please try again.`);
-        }
+        refreshed = await refreshVisibleHomeDiscovery({ bypassCache: true });
       } catch {
-        if (citySelect.value === city && activeTab === tab) showToast(`Could not refresh ${subject}. Please try again.`);
+        refreshed = false;
       } finally {
         discoveryRefreshPending = false;
         syncDiscoveryRefreshButtons();
+      }
+      if (citySelect.value === city && activeTab === "venues" && selectedVenueName === venue) {
+        showToast(refreshed ? "Club information refreshed" : "Could not refresh clubs. Please try again.");
       }
     }
 

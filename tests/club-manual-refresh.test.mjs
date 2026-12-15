@@ -11,16 +11,15 @@ function extract(text, name) {
   return text.slice(start, text.indexOf('\n    }', start) + 6);
 }
 function fixture(load = async () => true) {
-  const requests = [], notices = [], buttons = Array.from({ length: 2 }, (_, index) => ({
-    id: index === 0 ? 'discoveryRefresh' : '',
+  const requests = [], notices = [], buttons = [{
     disabled: false, innerHTML: '<svg></svg>', attributes: {},
     set textContent(value) { throw new Error('Refresh must preserve its icon: ' + value); },
     setAttribute(name, value) { this.attributes[name] = value; },
-  }));
+  }];
   const listeners = { document: {}, window: {} };
   let timer, timerInterval;
   const context = vm.createContext({
-    internalProfileFrameId: null, activeTab: 'venues', selectedVenueName: null, citySelect: { value: 'Las Vegas' }, discoveryRefreshPending: false,
+    internalProfileFrameId: null, activeTab: 'venues', selectedVenueName: 'rhino-id', citySelect: { value: 'Las Vegas' }, discoveryRefreshPending: false,
     HOME_DISCOVERY_REFRESH_MS: refreshInterval,
     selectedHomeTvVenueFilter: () => null, renderHomeTvLaunch() {},
     liveDiscoveryIsLoading: () => false, liveMarketRefreshes: new Set(),
@@ -34,7 +33,7 @@ function fixture(load = async () => true) {
     validateStoredAuthSession: async () => {},
     consumePublicDiscoveryRefreshRequest() {}, syncDeviceSavedDealPasses() {}, isCustomerSession: () => false,
   });
-  for (const name of ['discoveryRefreshButtonMarkup', 'discoveryRefreshSubject', 'syncDiscoveryRefreshButtons', 'refreshDiscoveryManually', 'refreshVisibleHomeDiscovery', 'refreshRestoredPublicGrid']) {
+  for (const name of ['discoveryRefreshButtonMarkup', 'syncDiscoveryRefreshButtons', 'refreshDiscoveryManually', 'refreshVisibleHomeDiscovery', 'refreshRestoredPublicGrid']) {
     vm.runInContext(extract(source, name), context);
   }
   const eventsStart = source.indexOf('    window.setInterval(() => { void refreshVisibleHomeDiscovery(');
@@ -46,6 +45,7 @@ test('visible dancer and club grids refresh every 30 seconds and on return to th
   for (const tab of ['dancers', 'venues']) {
     const { context, requests, listeners, timerInterval, tick } = fixture();
     context.activeTab = tab;
+    context.selectedVenueName = null;
     assert.equal(timerInterval, 30000);
     tick();
     assert.deepEqual(requests, [{ city: 'Las Vegas', force: true, cacheBust: false, background: true }]);
@@ -82,13 +82,13 @@ test('open club rosters refresh every 30 seconds and on return while retaining t
   assert.equal(requests.length, 4, 'Hidden club pages do not poll');
 });
 
-test('Refresh bypasses cached data, disables both controls, and prevents duplicate requests', async () => {
+test('Refresh bypasses cached data, disables the roster control, and prevents duplicate requests', async () => {
   let finish;
   const { context, requests, notices, buttons } = fixture(() => new Promise(resolve => { finish = resolve; }));
   const pending = context.refreshDiscoveryManually();
   await context.refreshDiscoveryManually();
   assert.deepEqual(requests, [{ city: 'Las Vegas', force: true, cacheBust: true, background: true }]);
-  assert.ok(buttons.every(button => button.disabled && button.attributes['aria-label'] === 'Refresh clubs' && button.attributes['aria-busy'] === 'true'));
+  assert.ok(buttons.every(button => button.disabled && button.attributes['aria-busy'] === 'true'));
   assert.match(context.discoveryRefreshButtonMarkup(), /disabled/);
   finish(true);
   await pending;
@@ -188,81 +188,29 @@ test('opening a club requests its data immediately after leaving another dancer 
 });
 
 
-test('dancer refresh retains the city and filters, fetches fresh data, and labels the header correctly', async () => {
-  const { context, requests, notices, buttons } = fixture();
-  context.activeTab = 'dancers';
-  context.dancerDirectoryFilter = 'now';
-  context.venueSelect = { value: 'rhino' };
-  context.distanceSelect = { value: '25 mi' };
-  await context.refreshDiscoveryManually();
-  assert.deepEqual(requests, [{ city: 'Las Vegas', force: true, cacheBust: true, background: true }]);
-  assert.equal(context.dancerDirectoryFilter, 'now');
-  assert.equal(context.venueSelect.value, 'rhino');
-  assert.equal(context.distanceSelect.value, '25 mi');
-  assert.equal(buttons[0].attributes['aria-label'], 'Refresh dancers');
-  assert.equal(buttons[0].attributes.title, 'Refresh dancers');
-  assert.deepEqual(notices, ['Dancers refreshed']);
-});
-
-test('all three discovery pages show refresh, while an open club keeps only its roster refresh', () => {
-  const render = readFileSync(new URL('../src/live-shell/app/20-render.js', import.meta.url), 'utf8');
-  const start = render.indexOf('      const discoveryRefresh =');
-  const end = render.indexOf('      syncDiscoveryRefreshButtons();', start);
-  const button = {};
-  const context = vm.createContext({ document: { getElementById: () => button } });
-  for (const [tab, profile, hidden] of [['dancers', false, false], ['venues', false, false], ['tv', false, false], ['venues', true, true]]) {
-    Object.assign(context, { activeTab: tab, expectsVenueProfile: profile });
-    vm.runInContext('{'+render.slice(start,end)+'}', context);
-    assert.equal(button.hidden, hidden, `${tab}, profile=${profile}`);
-  }
-});
-
-test('TV refresh keeps the club and selected video, ignores double taps and reports only current requests', async () => {
-  for (const result of [true, false, undefined]) {
-    const { context, requests, notices, buttons } = fixture();
-    const deferred = Promise.withResolvers();
-    const loads = [];
+test('the three homepages only use background refresh, even on a stale manual click', async () => {
+  const shell = readFileSync(new URL('../src/live-shell/shell.html', import.meta.url), 'utf8');
+  assert.doesNotMatch(shell, /data-discovery-refresh|id="discoveryRefresh"/);
+  for (const tab of ['dancers', 'tv', 'venues']) {
+    const { context, requests, notices, tick } = fixture();
     const counts = [];
-    Object.assign(context, {
-      activeTab: 'tv', homeTvFeedStatus: 'ready', homeTvFeedAbort: null,
-      selectedHomeTvVenueFilter: () => ({ id: 'rhino' }),
-      renderHomeTvLaunch(city, club, refresh) { counts.push([city, club.id, refresh]); },
-      homeTvFeedVenueId: 'rhino', homeTvFeedSelectedVideoId: 'video-3',
-      loadHomeTvFeed(city, club, video, options) {
-        loads.push({ city, club, video, ...options });
-        return deferred.promise;
-      },
-    });
-    const pending = context.refreshDiscoveryManually();
+    context.selectedVenueName = null;
+    context.activeTab = tab;
+    context.renderHomeTvLaunch = (city, venue, refresh) => counts.push({ city, venue, refresh });
     await context.refreshDiscoveryManually();
-    assert.deepEqual(loads, [{ city: 'Las Vegas', club: 'rhino', video: 'video-3', refresh: true }]);
-    assert.deepEqual(counts, [['Las Vegas', 'rhino', true]]);
-    assert.deepEqual(requests, [], 'refresh the video feed, not the directory');
-    assert.equal(buttons[0].attributes['aria-label'], 'Refresh videos');
-    assert.equal(buttons[0].disabled, true);
-    deferred.resolve(result);
-    await pending;
-    assert.equal(buttons[0].disabled, false);
-    assert.deepEqual(notices, result === undefined ? [] : [result ? 'Videos refreshed' : 'Could not refresh videos. Please try again.']);
-  }
-});
-
-test('failed dancer refreshes stay recoverable and keep the icon', async () => {
-  for (const load of [async () => false, async () => { throw new Error('offline'); }]) {
-    const { context, notices, buttons } = fixture(load);
-    context.activeTab = 'dancers';
-    await context.refreshDiscoveryManually();
-    assert.deepEqual(notices, ['Could not refresh dancers. Please try again.']);
-    assert.equal(context.discoveryRefreshPending, false);
-    assert.ok(buttons.every(button => !button.disabled && button.innerHTML === '<svg></svg>'));
+    assert.deepEqual(requests, []);
+    tick();
+    assert.deepEqual(counts, [{ city: 'Las Vegas', venue: null, refresh: true }]);
+    assert.equal(requests.length, 1);
+    assert.equal(requests[0].background, true);
+    assert.deepEqual(notices, []);
   }
 });
 
 test('switching city or tab while refreshing does not announce stale results in the new view', async () => {
-  for (const change of [context => { context.citySelect.value = 'Miami'; }, context => { context.activeTab = 'venues'; }]) {
+  for (const change of [context => { context.citySelect.value = 'Miami'; }, context => { context.activeTab = 'dancers'; }, context => { context.selectedVenueName = 'other'; }]) {
     let finish;
     const { context, notices } = fixture(() => new Promise(resolve => { finish = resolve; }));
-    context.activeTab = 'dancers';
     const pending = context.refreshDiscoveryManually();
     change(context);
     finish(true);

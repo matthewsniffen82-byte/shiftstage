@@ -349,6 +349,7 @@ function tvFixture() {
   };
   Object.assign(context, {
     URLSearchParams, homeTvLaunchScope: "", homeTvLaunchRequest: 0, homeTvApprovedCount: null,
+    homeTvFeeds: { publication() {} },
     selectedHomeTvVenueFilter: () => context.filter,
     fetch(url) {
       const { promise, resolve } = Promise.withResolvers();

@@ -744,50 +744,34 @@
       return `<button class="mydancr-refresh-button" type="button" data-discovery-refresh aria-label="Refresh clubs" title="Refresh clubs" aria-busy="${discoveryRefreshPending}"${discoveryRefreshPending ? " disabled" : ""}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 12a9 9 0 1 1-9-9c2.5 0 4.9 1 6.7 2.8L21 8"></path><path d="M21 3v5h-5"></path></svg></button>`;
     }
 
-    function discoveryRefreshSubject(tab) {
-      return tab === "tv" ? "videos" : tab === "dancers" ? "dancers" : "clubs";
-    }
-
     function syncDiscoveryRefreshButtons() {
       document.querySelectorAll("[data-discovery-refresh]").forEach((button) => {
-        const label = button.id === "discoveryRefresh" ? `Refresh ${discoveryRefreshSubject(activeTab)}` : "Refresh clubs";
         button.disabled = discoveryRefreshPending;
         button.setAttribute("aria-busy", String(discoveryRefreshPending));
-        button.setAttribute("aria-label", label);
-        button.setAttribute("title", label);
       });
     }
 
     async function refreshDiscoveryManually() {
-      if (internalProfileFrameId || discoveryRefreshPending || !["dancers", "tv", "venues"].includes(activeTab)) return;
+      if (internalProfileFrameId || discoveryRefreshPending || activeTab !== "venues" || !selectedVenueName) return;
       const city = citySelect.value;
-      const tab = activeTab;
-      const subject = discoveryRefreshSubject(tab);
-      const name = subject[0].toUpperCase() + subject.slice(1);
-      const loading = tab === "tv" ? homeTvFeedStatus === "loading" || homeTvFeedAbort
-        : liveDiscoveryIsLoading(city) || liveMarketRefreshes.has(city);
-      if (loading) {
-        showToast(`${name} are already loading. Please wait a moment.`);
+      const venue = selectedVenueName;
+      if (liveDiscoveryIsLoading(city) || liveMarketRefreshes.has(city)) {
+        showToast("Clubs are already loading. Please wait a moment.");
         return;
       }
       discoveryRefreshPending = true;
       syncDiscoveryRefreshButtons();
+      let refreshed = false;
       try {
-        if (tab === "tv") void renderHomeTvLaunch(city, selectedHomeTvVenueFilter(city), true);
-        const refreshed = tab === "tv"
-          ? await loadHomeTvFeed(city, homeTvFeedVenueId, homeTvFeedSelectedVideoId, { refresh: true })
-          : await refreshVisibleHomeDiscovery({ bypassCache: true });
-        // A new TV scope (including a different club in the same city) cancels the old request.
-        if (tab === "tv" && refreshed === undefined) return;
-        if (citySelect.value === city && activeTab === tab) {
-          const success = tab === "venues" ? "Club information refreshed" : `${name} refreshed`;
-          showToast(refreshed ? success : `Could not refresh ${subject}. Please try again.`);
-        }
+        refreshed = await refreshVisibleHomeDiscovery({ bypassCache: true });
       } catch {
-        if (citySelect.value === city && activeTab === tab) showToast(`Could not refresh ${subject}. Please try again.`);
+        refreshed = false;
       } finally {
         discoveryRefreshPending = false;
         syncDiscoveryRefreshButtons();
+      }
+      if (citySelect.value === city && activeTab === "venues" && selectedVenueName === venue) {
+        showToast(refreshed ? "Club information refreshed" : "Could not refresh clubs. Please try again.");
       }
     }
 

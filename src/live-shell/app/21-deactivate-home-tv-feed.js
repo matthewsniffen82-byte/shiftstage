@@ -1099,7 +1099,7 @@
           if (homeTvFeedSelectedVideoId && cursor.startsWith("rank1:")) params.set("video",homeTvFeedSelectedVideoId);
           if (venueId) params.set("venue", venueId);
           const payload = await fetchJson(`/api/public/tv?${params}`, {
-            headers: discoveryRequestHeaders(), cache: "no-store",
+            headers: discoveryRequestHeaders("tv"), cache: "no-store",
             retries: PUBLIC_DISCOVERY_REQUEST_RETRIES, signal: controller.signal
           });
           if (controller.signal.aborted || requestId !== homeTvFeedRequest || activeTab !== "tv") return;
@@ -1173,6 +1173,7 @@
         void loadHomeTvFeed(city, venueId, selectedVideoId);
       }
       if (homeTvFeedStatus === "loading") {
+        if (document.getElementById("homeTvFeeds")) homeTvFeeds.hideUpdate();
         setHomeTvFeedCount("Videos", venueFilter);
         results.removeAttribute("aria-label");
         results.setAttribute("aria-busy", "true");

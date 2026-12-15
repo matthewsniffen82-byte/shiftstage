@@ -187,7 +187,9 @@ test("public feed is real, navigable, measurable, and preserves existing discove
   assert.match(publicCountRoute, /getPublicMyDancrTvVideoCount/);
   assert.match(publicCountRoute, /approvedVideoCount[\s\S]*?"Cache-Control": PUBLIC_DYNAMIC_CACHE_CONTROL/);
   assert.match(tvSource, /export async function getPublicMyDancrTvVideoCount/);
-  assert.match(tvSource, /\.select\("id, dancer_profiles!inner\(id\)", \{ count: "exact", head: true \}\)/);
+  assert.match(publicCountRoute, /ok: true, city, approvedVideoCount, latestPublishedAt/);
+  assert.match(tvSource, /\.select\("published_at, dancer_profiles!inner\(id\)", \{ count: "exact" \}\)/);
+  assert.match(tvSource, /query\.order\("published_at", \{ ascending: false \}\)\.limit\(1\)/);
   assert.match(tvSource, /\.eq\("dancer_profiles\.status", "approved"\)[\s\S]*?\.eq\("dancer_profiles\.verification_status", "approved"\)[\s\S]*?\.is\("dancer_profiles\.disabled_at", null\)[\s\S]*?\.eq\("dancer_profiles\.is_public", true\)/);
   assert.match(feedClient, /className="tv-profile-card"[\s\S]*?<video[\s\S]*?href=\{dancerLiveProfileHref\(video\)\}[\s\S]*?aria-label=\{`Open \$\{video\.dancer\.stageName\}'s live profile`\}/);
   assert.match(

@@ -1,6 +1,9 @@
     // A visit keeps order stable through background refreshes; the device ID retains only
     // this visitor's preferences. The server hashes identity before storage.
     const discoveryVisitId = crypto.randomUUID();
+    // Refreshing TV starts a fresh ranked snapshot. Keep its cursor on
+    // that visit without invalidating the directory's order or cache.
+    let homeTvVisitId = discoveryVisitId;
     const discoveryBrowserId = (() => {
       try {
         let id = localStorage.getItem("mydancrDiscoveryViewerV1");
@@ -13,8 +16,8 @@
     const discoveryEventRetryAfter = new Map();
     let discoveryGridObserver = null;
     const discoveryGridTimers = new Map();
-    function discoveryRequestHeaders() {
-      return { "x-discovery-session": discoveryBrowserId, "x-discovery-visit": discoveryVisitId,
+    function discoveryRequestHeaders(surface) {
+      return { "x-discovery-session": discoveryBrowserId, "x-discovery-visit": surface === "tv" ? homeTvVisitId : discoveryVisitId,
         ...(authSession?.accessToken ? { Authorization: `Bearer ${authSession.accessToken}` } : {}) };
     }
     function recordDiscoveryEvent(entityId, placement, event) {

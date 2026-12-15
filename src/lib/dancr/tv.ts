@@ -170,7 +170,7 @@ export async function getPublicMyDancrTvVenue(
 export async function getPublicMyDancrTvVideoCount(
   admin: AdminClient,
   options: Pick<FeedOptions, "city" | "venueId"> = {},
-): Promise<number> {
+): Promise<{ approvedVideoCount: number; latestPublishedAt: string | null }> {
   const now = new Date();
   const nowIso = now.toISOString();
   const city = normalizeTvCity(options.city);
@@ -181,10 +181,12 @@ export async function getPublicMyDancrTvVideoCount(
     ? await getPublicTvVenueScope(admin, venueId, now.getTime())
     : null;
   const venueDancerIds = venueScope?.dancerIds || [];
-  if (venueId && !venueDancerIds.length) return 0;
+  if (venueId && !venueDancerIds.length) return { approvedVideoCount: 0, latestPublishedAt: null };
+  // Return one timestamp with the total so a new post is visible even if
+  // another video expired between checks. No media is loaded by the poll.
   let query = admin
     .from("mydancr_tv_videos")
-    .select("id, dancer_profiles!inner(id)", { count: "exact", head: true })
+    .select("published_at, dancer_profiles!inner(id)", { count: "exact" })
     .eq("status", "approved")
     .lte("duration_seconds", MYDANCR_TV_MAX_DURATION_SECONDS)
     .lte("published_at", nowIso)
@@ -196,9 +198,9 @@ export async function getPublicMyDancrTvVideoCount(
 
   if (city) query = query.ilike("dancer_profiles.city", city);
   if (venueDancerIds.length) query = query.in("dancer_id", venueDancerIds);
-  const { count, error } = await query;
+  const { count, data, error } = await query.order("published_at", { ascending: false }).limit(1);
   if (error) throw error;
-  return Math.max(0, Number(count || 0));
+  return { approvedVideoCount: Math.max(0, Number(count || 0)), latestPublishedAt: data?.[0]?.published_at ?? null };
 }
 
 type TvFeedPageOptions = FeedOptions & { page: { cursor?: string } };

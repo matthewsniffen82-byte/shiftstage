@@ -2297,11 +2297,6 @@ html body.dancer-directory-active.dancr-button-system > .app main.stack > sectio
 }
 html body.dancer-directory-active.dancr-button-system > .app main.stack > section.stack
   > .content-head.discovery-section-head {
-  display: flex !important;
-  flex-wrap: nowrap !important;
-  align-items: center !important;
-  justify-content: space-between;
-  gap: 8px !important;
   min-height: 44px !important;
   margin-block: 0 !important;
   padding-block: 0 !important;
@@ -2830,7 +2825,7 @@ html body.dancr-button-system > .app main.stack > section.stack
   word-spacing: 0.08em !important;
   white-space: normal;
   overflow-wrap: anywhere;
-  /* Leave room for the refresh button on 320px screens. */
+  /* Keep the title compact on narrow phones. */
   @media (max-width: 330px) {
     word-spacing: normal !important;
   }
@@ -3184,7 +3179,7 @@ html body.dancr-button-system:has(> .app) #results.venue-profile-overlay
     color: #fff !important;
   }
 }
-/* Discovery refresh stays beside the list/roster heading. */
+/* Only an open club has a manual roster refresh. */
 html body.dancr-button-system #results .venue-roster-heading {
   display: flex;
   align-items: center;
@@ -3193,59 +3188,70 @@ html body.dancr-button-system #results .venue-roster-heading {
   gap: 8px;
 }
 html body.dancr-button-system #results .venue-roster-heading > .section-title { margin-block: 0 !important; }
-html body.dancr-button-system > .app main.stack > section.stack > .content-head:has(> #discoveryRefresh:not([hidden])) {
+html body.dancr-button-system > .app main.stack > section.stack > .content-head.discovery-section-head {
   display: grid !important;
-  grid-template-columns: minmax(0, 1fr) auto 44px !important;
+  grid-template-columns: minmax(0, 1fr) auto !important;
   align-items: center !important;
   gap: 6px 10px !important;
 }
-html body.dancr-button-system > .app main.stack > section.stack > .content-head:has(> #discoveryRefresh:not([hidden])) > #tabTitle {
+html body.dancr-button-system > .app main.stack > section.stack > .content-head.discovery-section-head > #tabTitle {
   align-self: start;
   min-width: 0;
   white-space: normal !important;
 }
-html body.dancr-button-system #discoveryRefresh {
-  grid-column: -2;
-  align-self: start;
-  /* In a 1.1 line, Bebas Neue capitals start 0.15em below the top.
-     Subtract the circle's 2px inset and leave the grid height unchanged. */
-  top: calc(var(--dancr-text-discovery-title) * .15 - 2px);
-  margin: 0 !important;
+@layer dancr-palette.tv-updates {
+  #homeTvNewVideos[hidden] { display: none !important; }
+  body.dancr-button-system #homeTvNewVideos:not([hidden]) {
+    width: auto !important;
+    min-height: 44px !important;
+    margin: 0 !important;
+    padding: 0 12px !important;
+    border-radius: 999px !important;
+    background: var(--dancr-color-brand-primary) !important;
+    color: #fff !important;
+    font-size: 13px !important;
+    white-space: nowrap !important;
+  }
 }
 
-/* On phones, keep the count under its heading and reserve a separate refresh target. */
+@media (min-width: 601px) {
+  .discovery-section-head > #homeTvNewVideos { grid-column: 3; grid-row: 1; }
+}
+
+/* The title and caption use the full phone width until TV has an update. */
 @media (max-width: 600px) {
   html body.dancr-button-system > .app main.stack > section.stack
-    > .content-head.discovery-section-head:has(> #discoveryRefresh:not([hidden])) {
-    grid-template-columns: minmax(0, 1fr) 44px !important;
-    grid-template-areas: "title refresh" "count refresh";
+    > .content-head.discovery-section-head {
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-areas: "title" "count";
     gap: 2px 8px !important;
   }
   html body.dancr-button-system > .app main.stack > section.stack
-    > .content-head.discovery-section-head:has(> #discoveryRefresh:not([hidden])) > #tabTitle {
+    > .content-head.discovery-section-head > #tabTitle {
     grid-area: title;
   }
   html body.dancer-directory-active.dancr-button-system > .app main.stack > section.stack
-    > .content-head.discovery-section-head:has(> #discoveryRefresh:not([hidden])) > #tabTitle {
+    > .content-head.discovery-section-head > #tabTitle {
     font-size: 22px !important;
     line-height: 1.2 !important;
     overflow: visible !important;
     text-overflow: clip !important;
   }
   html body.dancer-directory-active.dancr-button-system > .app main.stack > section.stack
-    > .content-head.discovery-section-head:has(> #discoveryRefresh:not([hidden])) > #tabTitle .tab-title-city {
+    > .content-head.discovery-section-head > #tabTitle .tab-title-city {
     white-space: normal !important;
   }
   html body.dancr-button-system > .app main.stack > section.stack
-    > .content-head.discovery-section-head:has(> #discoveryRefresh:not([hidden])) > #tabCount {
+    > .content-head.discovery-section-head > #tabCount {
     grid-area: count;
     align-self: start !important;
     justify-self: start;
     white-space: normal !important;
   }
   html body.dancr-button-system > .app main.stack > section.stack
-    > .content-head.discovery-section-head:has(> #discoveryRefresh:not([hidden])) > #discoveryRefresh {
-    grid-area: refresh;
+    > .content-head.discovery-section-head > #homeTvNewVideos {
+    grid-column: 2;
+    grid-row: 1 / span 2;
     justify-self: end;
   }
 }

@@ -50,7 +50,7 @@
         const params = new URLSearchParams({ city, limit: "24" });
         params.set("paging", "1");
         entry.promise = fetchJson(`/api/public/tv?${params.toString()}`, {
-          headers: discoveryRequestHeaders(),
+          headers: discoveryRequestHeaders("tv"),
           retries: 0, cache: "no-store", signal: entry.controller.signal
         }).then((payload) => {
           if (!payload.ok) throw new Error("TV preload unavailable");
@@ -202,7 +202,7 @@
         if (options.refresh) params.set("refresh", String(Date.now()));
         const prepared = !following && homeTvLandingPreload.takePayload(city, venueId, selectedVideoId, options, controller?.signal);
         const requestPayload = () => fetchJson(`/api/public/tv?${params.toString()}`, {
-          headers: discoveryRequestHeaders(),
+          headers: discoveryRequestHeaders("tv"),
           retries: PUBLIC_DISCOVERY_REQUEST_RETRIES,
           cache: following || options.refresh ? "no-store" : "default",
           signal: controller?.signal

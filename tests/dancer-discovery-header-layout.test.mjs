@@ -256,27 +256,21 @@ test("expanded discovery filters stay compact and expose truthful reset state", 
   assert.match(aesthetic, /#locationBtn\.location-btn \.icon \{[\s\S]*?color: var\(--dancr-color-info\) !important;/);
 });
 
-test("the discovery refresh circle follows the first title line on Dancers, TV and Clubs", () => {
-  const title = consistency.nodes.find(rule => rule.selector?.endsWith(".content-head:has(> #discoveryRefresh:not([hidden])) > #tabTitle"));
-  const button = consistency.nodes.find(rule => rule.selector === "html body.dancr-button-system #discoveryRefresh");
-  const value = (rule, prop) => rule.nodes.find(node => node.prop === prop)?.value;
-  assert.equal(value(title, "align-self"), "start");
-  assert.equal(value(button, "align-self"), "start");
-  assert.equal(value(button, "top"), "calc(var(--dancr-text-discovery-title) * .15 - 2px)");
-});
-
-test("phone discovery counts share a caption and keep refresh in a separate column", () => {
+test("Dancers, TV and Clubs use the full phone heading with the count underneath", () => {
+  assert.doesNotMatch(liveShell, /id="discoveryRefresh"/);
+  assert.doesNotMatch(consistency.toString(), /#discoveryRefresh/);
+  assert.match(liveShell, /<button id="homeTvNewVideos" type="button" hidden>New videos<\/button>/);
   const rules = [];
   consistency.walkRules((rule) => {
-    if (rule.parent.type === "atrule" && rule.parent.params === "(max-width: 600px)" && rule.selector.includes("#discoveryRefresh")) rules.push(rule);
+    if (rule.parent.type === "atrule" && rule.parent.params === "(max-width: 600px)" && rule.selector.includes("> .content-head.discovery-section-head")) rules.push(rule);
   });
   const ruleFor = (suffix) => rules.find((rule) => rule.selector.endsWith(suffix));
   const values = (rule) => Object.fromEntries(rule.nodes.map((node) => [node.prop, node.value]));
-  const head = ruleFor(":has(> #discoveryRefresh:not([hidden]))");
+  const head = ruleFor("> .content-head.discovery-section-head");
   assert.ok(head);
   assert.doesNotMatch(head.selector, /dancer-directory-active|tv-section-head/);
-  assert.equal(values(head)["grid-template-columns"], "minmax(0, 1fr) 44px");
-  assert.equal(values(head)["grid-template-areas"], '"title refresh" "count refresh"');
+  assert.equal(values(head)["grid-template-columns"], "minmax(0, 1fr)");
+  assert.equal(values(head)["grid-template-areas"], '"title" "count"');
   assert.equal(values(head).gap, "2px 8px");
   const title = values(ruleFor(" > #tabTitle"));
   assert.equal(title["grid-area"], "title");
@@ -290,10 +284,9 @@ test("phone discovery counts share a caption and keep refresh in a separate colu
   assert.equal(count["align-self"], "start");
   assert.equal(count["justify-self"], "start");
   assert.equal(count["white-space"], "normal");
-  const refresh = values(ruleFor(" > #discoveryRefresh"));
-  assert.equal(refresh["grid-area"], "refresh");
-  assert.equal(refresh["align-self"], undefined, "retain first-line alignment even when the heading wraps");
-  assert.equal(refresh["justify-self"], "end");
+  const update = values(ruleFor(" > #homeTvNewVideos"));
+  assert.equal(update["grid-column"], "2");
+  assert.equal(update["grid-row"], "1 / span 2");
   const caption = consistency.nodes.find(rule => rule.selector?.endsWith(".discovery-section-head > #tabCount:not(.is-tv-venue-filter)"));
   assert.equal(values(caption)["font-size"], "11px");
   assert.equal(values(caption).border, "0");
@@ -316,7 +309,10 @@ test("dancer introduction has consistent gaps and no floating baseline-aligned c
   const head = prefix + "section.stack > .content-head.discovery-section-head";
   assert.equal(values(head)["padding-block"], "0");
   assert.equal(values(head)["margin-block"], "0");
-  assert.equal(values(head)["align-items"], "center");
+  const sharedHead = values(head.replace(".dancer-directory-active", ""));
+  assert.equal(sharedHead.display, "grid");
+  assert.equal(sharedHead["align-items"], "center");
+  assert.equal(values(head).display, undefined, "a dancer-only layout must not override the shared grid");
   assert.equal(values(head)["min-height"], "44px");
   assert.equal(values(head + " > #tabCount")["align-self"], "center");
   assert.equal(values(head + " > #tabCount").padding, "0");
