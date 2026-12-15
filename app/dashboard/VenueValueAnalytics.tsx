@@ -51,9 +51,9 @@ export default function VenueValueAnalytics({ report, period = "30d", periodStar
   const showDemoComparisons = demoComparisons && compare && current && (!completeBaseline || !presenceBaseline);
   const summaries: Record<string, [number | undefined, string]> = {
     roster: [current?.checkIns, "Verified check-ins"], entries: [current?.admissions, "Verified entries"],
-    vip: [current?.vipRequests, "VIP requests"], tables: [current?.tableRequests, "Table requests"],
+    vip: [current?.vipRequests, "VIP requests"], tables: [current?.tableRequests, "Total requests"],
     interest: [current?.clubVisits, "Club visits"], transport: [current?.pickups, "Ride requests"],
-    dancers: [performance?.dancers.length, "Dancers scored"],
+    dancers: [performance?.dancers.filter(dancer => dancer.dancerScore != null).length, "Dancers scored in the last 7 days"],
   };
   function categorySummary(id: string, hint: string) {
     const [value, label] = summaries[id];

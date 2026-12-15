@@ -870,9 +870,10 @@ function AdminClientContent() {
   const showClubScope = access?.role === "reviewer" || access?.role === "billing"
     || access?.role === "owner" && (workspace === "approvals" && reviewSection === "media"
       || ["people", "money"].includes(workspace) || workspace === "clubs" && clubSection !== "requests");
-  const dashboardWarnings = state.warnings || [];
-  const reportError = dashboardWarnings.find(warning => warning.startsWith("Reports:"));
+  const reportError = state.warnings?.find(warning => warning.startsWith("Reports:"));
   const reportsLocked = /authenticator|verification|verify|two.factor/i.test(reportError || "");
+  // The Reports panel already shows the verification step and a link to staff security.
+  const dashboardWarnings = (state.warnings || []).filter(warning => !reportsLocked || warning !== reportError);
   const workspaceCounts = adminWorkspaceCounts(state.operations);
   const setupCount = state.operations?.warnings.some(w => w.section === "Club setup") ? null : state.operations?.attention.venues;
   const pendingClubCount = state.operations?.warnings.some(warning => warning.section === "Club signup requests")
@@ -1300,7 +1301,7 @@ function AdminClientContent() {
                 </Panel>
                 <Panel id="admin-monitoring" title="Monitoring" badge={`${Object.keys(state.monitoring || {}).length} checks`}>
                   {Object.entries(state.monitoring || {}).slice(0, 6).map(([key, value]) => (
-                    <Metric key={key} label={labelize(key)} value={formatValue(value)} />
+                    <Metric key={key} label={key === "checkedAt" ? "Last checked" : labelize(key)} value={key === "checkedAt" ? formatDate(value) : formatValue(value)} />
                   ))}
                   {!state.monitoring ? <Metric label="Status" value="Not checked" /> : null}
                 </Panel>

@@ -27,7 +27,7 @@ export default function VenueDancerPerformance({ dancers }: { dancers: DancerPer
     .sort((a, b) => (sort === "name" ? 0 : (b.dancerScore ?? -1) - (a.dancerScore ?? -1)) || a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
   return <section className="venue-performance" aria-labelledby="venue-performance-heading">
     <h3 id="venue-performance-heading">Dancer performance</h3>
-    <p className="venue-value-note">Last 7 days · Private to this club</p>
+    <p className="venue-value-note">Scores always use the last 7 days · Private to this club</p>
     <div className="venue-performance-tools">
       <label>Find a dancer<input type="search" value={search} placeholder="Search stage names" onChange={event => { setSearch(event.target.value); setLimit(20); }} /></label>
       <label>Sort by<select value={sort} onChange={event => { setSort(event.target.value); setLimit(20); }}>

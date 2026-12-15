@@ -277,6 +277,13 @@
     .venue-tonight-summary > :is(a, span) { font-size: 12px !important; }
     .dashboard-shell-venue .venue-analytics-period button { padding-inline: 4px !important; }
   }
+  @media (max-width: 720px) {
+    .dashboard-shell-venue #table-requests .ir-alert-controls > button {
+      width: 100% !important;
+      white-space: normal !important;
+      & + button { margin-top: 10px !important; }
+    }
+  }
   /* Counts get their own line instead of taking space away from whole words. */
   @media (max-width: 480px) {
     .dashboard-shell-venue :is(.venue-guests-tabs, .venue-roster-tabs, .venue-vip-tabs) button {

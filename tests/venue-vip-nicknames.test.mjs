@@ -239,15 +239,18 @@ test('venue invitations save a nickname and keep the draft when sending fails', 
 
 test('VIP workspace starts with pending requests and supports keyboard navigation through a single visible panel', async () => {
   const ui = panelHarness(async () => ({ ...initial, requestCount: 7 })); await ui.settle();
-  assert.equal(ui.tab('requests').props['aria-selected'], true);
+  assert.equal(ui.tab('requests'), undefined);
   assert.equal(ui.button('Pending requests').props['aria-pressed'], true);
   assert.equal(ui.panel('requests').props.hidden, false);
   assert.equal(ui.panel('members').props.hidden, true);
   assert.equal(ui.panel('invitations').props.hidden, true);
-  assert.equal(ui.tab('requests').props.children[1].props.children, 7);
+  ui.click('Manage VIP access'); ui.render();
+  assert.equal(ui.panel('requests').props.hidden, true);
+  assert.equal(ui.tab('members').props['aria-selected'], true);
+  assert.equal(ui.panel('members').props.hidden, false);
   assert.equal(ui.tab('members').props.children[1].props.children, 51);
   assert.equal(ui.tab('invitations').props.children[1].props.children, 0);
-  for (const [from, key, to] of [['requests', 'ArrowRight', 'members'], ['members', 'End', 'invitations'], ['invitations', 'ArrowRight', 'requests'], ['requests', 'ArrowLeft', 'invitations'], ['invitations', 'Home', 'requests']]) {
+  for (const [from, key, to] of [['members', 'End', 'invitations'], ['invitations', 'ArrowRight', 'members'], ['members', 'ArrowLeft', 'invitations'], ['invitations', 'Home', 'members']]) {
     let prevented = false, focused;
     ui.tab(from).props.onKeyDown({ key, preventDefault() { prevented = true; }, currentTarget: { parentElement: {
       querySelector: selector => ({ focus() { focused = selector; } }),
@@ -256,6 +259,9 @@ test('VIP workspace starts with pending requests and supports keyboard navigatio
     assert.equal(ui.tab(to).props.tabIndex, 0); assert.equal(ui.panel(to).props.hidden, false);
     assert.equal(ui.nodes().filter(node => node.props?.role === 'tabpanel' && !node.props.hidden).length, 1);
   }
+  ui.click('Back to VIP requests'); ui.render();
+  assert.equal(ui.panel('requests').props.hidden, false);
+  assert.equal(ui.panel('members').props.hidden, true);
   assert.equal(ui.calls.length, 1, 'navigation does not submit or reload anything'); ui.unmount();
 });
 

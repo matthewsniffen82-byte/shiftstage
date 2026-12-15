@@ -19,7 +19,8 @@ function Inbox({ role }: { role: "venue" | "admin" }) {
   const timeZone = venues.find(venue => venue.id === venueId)?.timezone || "UTC";
   function selectPeriod(value: string) {
     setPeriod(value);
-    if (value !== "custom") { setFrom(""); setTo(""); }
+    setFrom(value === "custom" ? dates.get("from") ?? "" : "");
+    setTo(value === "custom" ? dates.get("to") ?? "" : "");
   }
   const [error, setError] = useState(""), [loading, setLoading] = useState(true), [more, setMore] = useState(false);
   const [revision, setRevision] = useState(0);

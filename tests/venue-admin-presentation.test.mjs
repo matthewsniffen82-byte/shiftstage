@@ -5,6 +5,7 @@ import test from "node:test";
 import vm from "node:vm";
 import ts from "typescript";
 import * as analytics from "../src/lib/dancr/venue-analytics.ts";
+import { localDateInTimeZone } from "../src/lib/dancr/schedule.ts";
 import { createVenueDashboardDemo } from "../src/lib/dancr/venue-dashboard-demo.ts";
 
 const require = createRequire(import.meta.url);
@@ -33,6 +34,7 @@ function component(file, name, extra = "", dependencies = {}) {
 
 test("pickup presets preserve UTC inclusive dates across year boundaries and keep custom/all behavior", () => {
   const render = component("app/pickups/PickupInbox.tsx", "Inbox", "\nexport { Inbox };", {
+    "@/src/lib/dancr/schedule": { localDateInTimeZone: zone => localDateInTimeZone(zone, new Date("2026-01-01T00:05:00Z")) },
     "../components/RefreshButton": { default: "RefreshButton" },
     "../components/useVisibleAutoRefresh": { useVisibleAutoRefresh() {} },
     "./pickup-inbox.css": {},

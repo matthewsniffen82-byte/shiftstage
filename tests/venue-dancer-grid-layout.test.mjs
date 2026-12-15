@@ -151,5 +151,5 @@ test("demo and live venue rosters and requests all use the same grid stylesheet"
   }
   const internal = read("../app/internal/InternalRoster.tsx");
   assert.ok(internal.includes('import "../dashboard/venue-dancer-grid.css";'));
-  assert.ok(internal.includes('className="venue-dancer-grid" aria-label="Table request cards"'));
+  assert.match(internal, /className="venue-dancer-grid(?: [^"]*)?" aria-label="Table request cards"/);
 });

@@ -109,6 +109,17 @@ vm.runInNewContext(ts.transpileModule(readFileSync('app/dashboard/DancerVisibili
  return require(name);
 }});
 const nodes=node=>node&&typeof node==='object'?[node,...[node.props?.children].flat(Infinity).filter(Boolean).flatMap(nodes)]:[];
+test('a confirmed audience takes precedence over a missing shift mode only for the matching live shift', () => {
+ const props = input({presence:{venueId:'a',workingUntil:until,mode:null}});
+ props.clubMedia.activeClub = {...club, audience:{internal:false, publicGrid:true}};
+ for (const inline of [false,true]) {
+   const html = renderToStaticMarkup(exports.default({...props,inline}));
+   assert.match(html,/Visible on the public dancer grid only/);
+   assert.doesNotMatch(html,/could not be confirmed/);
+ }
+ props.clubMedia.stale = true;
+ assert.match(renderToStaticMarkup(exports.default(props)),/visibility unconfirmed/);
+});
 test('the check-in and profile use the same audience and keep actionable blockers', () => {
  const props = input();
  props.clubMedia.activeClub = {...club, audience: {internal: true, publicGrid: true}};

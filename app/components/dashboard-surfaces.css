@@ -680,6 +680,26 @@
   .dashboard-shell :is(.customer-manage-alerts, .dancer-account-disclosure, .venue-page-previews, .dancer-results-disclosure) > summary { min-height: 44px; }
   .dashboard-shell :is(.customer-manage-alerts, .dancer-account-disclosure, .venue-page-previews, .dancer-results-disclosure) > summary::after { color: #fff !important; }
   .dashboard-shell :is(.account-actions, .venue-campaigns, .venue-vip) { min-width: 0; }
+  #customer-dashboard #customer-alerts {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--dancr-card-gap) !important;
+    & > :is(#customer-alerts-panel, #customer-notification-preferences) { margin-block: 0 !important; }
+    & .notification-settings-button {
+      display: inline-flex !important;
+      justify-content: center !important;
+      align-items: center !important;
+      min-height: 44px !important;
+      padding-inline: 14px !important;
+    }
+  }
+  #customer-dashboard .dashboard-account-controls .account-controls-heading {
+    display: flex !important;
+    align-items: center;
+    gap: 10px;
+    & > .account-security-icon { flex-shrink: 0; }
+    & > p { margin: 0 !important; }
+  }
   .venue-vip > button[aria-controls="venue-vip-management"] { min-height: 44px; width: 100%; }
   .vip-next-empty > div:has(> button + button) { display: grid; gap: 10px; }
 }

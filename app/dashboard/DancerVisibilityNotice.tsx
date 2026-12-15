@@ -20,7 +20,8 @@ export default function DancerVisibilityNotice({ onSelectClub, disabled = false,
   const audience = workingAudienceNotice(input, now);
   const club = input.clubMedia.activeClub;
   let detail: string | null = notice.detail;
-  if (audience && (notice.state === "visible" || notice.state === "blocked")) {
+  // A fresh audience for this exact shift can be known even without a recorded mode.
+  if (audience && (audience.state !== "unknown" || notice.state === "visible" || notice.state === "blocked")) {
     detail = !inline && club ? `Your check-in at ${club.name} is active.` : null;
   }
   return <section className="dancer-visibility-notice" data-inline={inline || undefined} data-state={audience?.state ?? notice.state} aria-label="Profile visibility status">
