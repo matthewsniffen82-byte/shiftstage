@@ -488,7 +488,7 @@ export function GlobalMobileBottomNav() {
             z-index: 1500;
             left: 50%;
             bottom: calc(8px + env(safe-area-inset-bottom));
-            width: min(calc(100% - 16px), 700px);
+            width: min(calc(100% - 32px), 700px);
             height: 72px;
             display: grid;
             grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -724,7 +724,7 @@ export function GlobalMobileBottomNav() {
           .global-mobile-tv-count {
             position: absolute;
             top: 2px;
-            left: calc(50% + 20px);
+            left: calc(50% + 17px);
             color: #fff;
             font-size: 11px;
             font-weight: 700;
