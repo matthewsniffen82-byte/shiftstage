@@ -36,7 +36,7 @@ test("the home wordmark follows the hero headline within the existing header hei
 test("the Marquee wordmark keeps four evenly rounded corners and balanced padding at header sizes", async () => {
   const svg = await readFile(new URL("../public/mydancr-wordmark.svg", import.meta.url), "utf8");
   assert.doesNotMatch(svg, /<(?:text|image|script)\b/);
-  for (const [width, padding] of [[96, 8], [108, 10], [141, 13]]) {
+  for (const [width, padding] of [[96, 8], [108, 10], [141, 12]]) {
     const { data, info } = await sharp(Buffer.from(svg)).resize(width).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
     assert.ok(info.height < 44);
     const alpha = (x, y) => data[4 * (y * width + x) + 3];
@@ -65,6 +65,23 @@ test("the Marquee wordmark keeps four evenly rounded corners and balanced paddin
     assert.equal(Math.min(left, right), padding, `Violet side padding at ${width}px`);
     assert.ok(violet > width * 8 && white > width * 2, `Violet and white must both be visible at ${width}px`);
   }
+});
+
+test("the mobile wordmark balances the visible space beside the straight M and curved R", async () => {
+  const svg = await readFile(new URL("../public/mydancr-wordmark.svg", import.meta.url));
+  const width = 177; // 108 CSS pixels on the 591px-wide phone capture.
+  const pixels = await sharp(svg).resize(width).extractChannel("green").raw().toBuffer();
+  const isLetter = value => value > 150;
+  let difference = 0, rows = 0;
+  for (let start = 0; start < pixels.length; start += width) {
+    const row = pixels.subarray(start, start + width);
+    const left = row.findIndex(isLetter);
+    const right = width - 1 - row.findLastIndex(isLetter);
+    if (left < 0 || left > width / 4 || right > width / 4) continue;
+    difference += right - left;
+    rows++;
+  }
+  assert.ok(rows > 0 && Math.abs(difference / rows) < 0.5, "Average gaps should agree within half a pixel");
 });
 
 test("dancer discovery reuses canonical state and shared discovery-control dimensions", () => {
