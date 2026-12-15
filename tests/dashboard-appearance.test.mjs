@@ -175,13 +175,19 @@ test("the VIP selection count stays in the corner without shifting the My dancer
   });
 });
 
-test("club Results uses the dashboard inset around the heading, summary and metrics", () => {
+test("club Results groups the summary and metrics in one card and gives reports their own margins", () => {
   const venue = css("dashboard/venue-appearance.css");
-  const panel = venue.nodes.find(node => node.name === "layer" && node.params === "dancr-dashboard")
-    .nodes.find(rule => rule.selector === ".dashboard-shell-venue .venue-results-panel");
-  const padding = panel.nodes.find(decl => decl.prop === "padding");
-  assert.equal(padding.value, "var(--dash-pad)");
-  assert.ok(padding.important, "the Results card must override the legacy zero padding");
+  const important = (selector, prop) => {
+    let result;
+    venue.walkRules(rule => {
+      if (rule.selectors.includes(selector)) rule.walkDecls(prop, decl => { if (decl.important) result = decl.value; });
+    });
+    return result;
+  };
+  assert.equal(important("#venue-workspace-business.venue-results-panel", "padding"), "0");
+  assert.equal(important("#venue-overview .venue-results-snapshot", "padding"), "var(--dash-pad)");
+  assert.equal(important("#venue-overview .venue-auto-categories", "gap"), "var(--dancr-card-gap)");
+  assert.match(read("dashboard/VenueValueAnalytics.tsx"), /className="venue-results-snapshot">\s*<div className="venue-results-intro">[\s\S]*?className="venue-priority-metrics"[^\n]*\s*<\/div>\s*<div className="venue-auto-categories"/);
 });
 
 test("Club separates peer cards with consistent insets and divides the two previews within their card", () => {
@@ -196,4 +202,18 @@ test("Club separates peer cards with consistent insets and divides the two previ
   assert.equal(value("#venue-workspace-venue > .dashboard-section > summary", "padding"), "var(--dash-pad)");
   assert.equal(value(".venue-page-preview", "border"), undefined);
   assert.match(value(".venue-page-preview + .venue-page-preview", "border-inline-start"), /--dash-divider/);
+});
+
+test("Club opens long sections on the page without an extra card inset", () => {
+  const styles = css("dashboard/venue-workspace.css");
+  const property = (selector, prop) => {
+    let result;
+    styles.walkRules(selector, rule => rule.walkDecls(prop, decl => { result = decl.value; }));
+    return result;
+  };
+  const groups = "#venue-workspace-venue > :is(#venue-account, #venue-tools, #venue-team)";
+  assert.equal(property(groups + "[open]", "background"), "transparent");
+  assert.equal(property(groups + " > .venue-dashboard-section-body", "padding"), "var(--dancr-card-gap) 0 0");
+  assert.equal(property("#venue-workspace-venue .venue-review-hours th", "white-space"), "nowrap");
+  assert.equal(property("#venue-tools #venue-support", "grid-template-columns"), "minmax(0, 1fr)");
 });

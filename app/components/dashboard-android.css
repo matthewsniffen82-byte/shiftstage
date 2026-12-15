@@ -484,7 +484,7 @@
       .venue-deal-request-actions > button[aria-expanded="false"][data-action-state="idle"]:enabled,
       .venue-campaign-toggle:enabled, .venue-campaign-actions > button:not(.venue-campaign-send):enabled,
       #venue-account .notification-mark-read-button:enabled, #venue-support > button[aria-haspopup="dialog"]:enabled,
-      #venue-guides > a.secondary-action
+      #venue-guides > a.secondary-action, #venue-tools .venue-tools-links > a.secondary-action
     ) {
       background-image: var(--android-button) !important;
       border: 1px solid var(--dash-edge) !important;

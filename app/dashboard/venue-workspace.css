@@ -71,6 +71,93 @@ body.dancr-button-system main#venue-dashboard.dashboard-shell.dashboard-shell-ve
   }
   #venue-customers .venue-guest-tab-panel { padding: 0 !important; }
 
+  /* Long disclosures use the same separate cards as account creation.
+     The summary remains the native toggle for the entire group. */
+  #venue-workspace-venue > :is(#venue-account, #venue-tools, #venue-team)[open] {
+    border: 0 !important;
+    background: transparent !important;
+  }
+  #venue-workspace-venue > :is(#venue-account, #venue-tools, #venue-team)[open] > summary {
+    border: 1px solid var(--dash-edge) !important;
+    border-radius: var(--dash-radius) !important;
+    background: var(--dash-card) var(--android-card, none) !important;
+  }
+  #venue-workspace-venue > :is(#venue-account, #venue-tools, #venue-team) > .venue-dashboard-section-body {
+    padding: var(--dancr-card-gap) 0 0 !important;
+  }
+  #venue-workspace-venue :is(.venue-tools-content, .venue-dashboard-account-grid) > * {
+    min-width: 0;
+    grid-column: 1 / -1 !important;
+  }
+  #venue-tools .venue-tools-links {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+    gap: var(--dancr-action-gap);
+  }
+  #venue-tools .venue-tools-links a {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 44px;
+    width: 100% !important;
+    text-align: center;
+  }
+  #venue-tools .venue-roster-stickers > summary > span { white-space: nowrap; margin-top: 0; }
+  #venue-tools .venue-roster-stickers > summary::after { border-color: var(--dash-secondary) !important; }
+  #venue-workspace-venue .venue-review-hours th { width: 4em !important; white-space: nowrap; }
+  #venue-workspace-venue .venue-review-hours :is(th, td) { background: transparent !important; }
+  #venue-publication.is-published .venue-review-package dl {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 0 !important;
+    border-radius: var(--dash-inset);
+    background: var(--dash-raised) var(--android-raised, none);
+  }
+  #venue-publication.is-published .venue-review-package dl > div {
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+  }
+  #venue-publication.is-published .venue-review-package dl > div + div {
+    border-top: 1px solid var(--dash-divider) !important;
+  }
+  #venue-club-deals .venue-contract-deal-list > section {
+    background: var(--dash-raised) var(--android-raised, none) !important;
+    border-color: transparent !important;
+    border-radius: var(--dash-inset) !important;
+    padding: var(--dancr-content-gap) !important;
+  }
+  #venue-club-deals .venue-deal-request-center {
+    border: 0 !important;
+    border-top: 1px solid var(--dash-divider) !important;
+    padding: var(--dancr-content-gap) 0 0 !important;
+  }
+  @media (max-width: 600px) {
+    #venue-tools #venue-support { grid-template-columns: minmax(0, 1fr) !important; }
+    #venue-tools #venue-support > button, #venue-account .notification-settings-button,
+    #venue-account .notification-title-row > div, #venue-club-deals .venue-contract-preview {
+      width: 100% !important;
+      justify-content: center;
+    }
+    #venue-account .notification-title-row { display: grid !important; grid-template-columns: minmax(0, 1fr); }
+    #venue-account .notification-toolbar { justify-content: space-between; }
+    #venue-customers .venue-analytics-period {
+      display: grid !important;
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      gap: 8px !important;
+      padding: 0 !important;
+    }
+    #venue-customers .venue-analytics-period > button:first-child { grid-column: 1 / -1; }
+    #venue-customers .venue-analytics-period > button {
+      width: 100% !important;
+      white-space: normal !important;
+      min-width: 0;
+      border: 1px solid var(--dash-edge) !important;
+    }
+    #venue-workspace-venue .venue-search-form > button, #venue-workspace-tonight .venue-search-form > button {
+      min-height: 44px !important;
+    }
+  }
+
   #venue-publication.is-published > :is(.venue-review-package, .venue-club-deals) {
     margin: 0 !important;
     padding: 8px 0 0 !important;

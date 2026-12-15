@@ -19,7 +19,17 @@
   .venue-workspace-toolbar { background: var(--dancr-color-background) !important; }
   .venue-workspace-tabs > button .venue-workspace-tab-heading { flex: 0 0 auto; }
   .venue-workspace-tabs .venue-tab-count { top: 4px !important; right: 3px !important; }
-  .venue-tonight-overview { display: grid; gap: 16px !important; padding-block: 12px 16px !important; }
+  .venue-tonight-overview { display: grid; gap: var(--dancr-content-gap) !important; padding-block: 8px 0 !important; }
+  #venue-workspace-tonight, #venue-workspace-roster {
+    row-gap: var(--dancr-card-gap) !important;
+  }
+  #venue-workspace-tonight .venue-guests-tabs { margin-bottom: var(--dancr-card-gap) !important; }
+  #venue-workspace-tonight .venue-guest-scroll:has(> .venue-guest-empty:only-child) {
+    border: 0 !important;
+    border-top: 1px solid var(--dash-divider) !important;
+    border-radius: 0 !important;
+    scrollbar-gutter: auto;
+  }
   .venue-tonight-summary {
     display: flex !important;
     flex-wrap: wrap;
@@ -100,11 +110,18 @@
     border-color: var(--dash-divider) !important;
   }
   .venue-approvals .media-batch-toolbar { align-items: center; gap: 12px; }
-  .venue-club-deals .venue-contract-deal-list > article {
-    background: var(--dash-raised) !important;
-    border-color: transparent !important;
-    border-radius: var(--dash-inset) !important;
+  /* Only portrait grids use the wider discovery layout. Keep empty and
+     loading queues inside the same margins as the roster and tables. */
+  #venue-approval-panel #venue-approvals:has(> .media-batch-review):not(:has(.media-batch-grid > article)) {
+    padding-inline: 0 !important;
+  }
+  #venue-approvals > .media-batch-review:not(:has(.media-batch-grid > article)) {
+    box-sizing: border-box !important;
+    width: 100% !important;
+    margin-inline: 0 !important;
     padding: var(--dash-pad) !important;
+    background: var(--dash-card) var(--android-card, none) !important;
+    border-color: var(--dash-edge) !important;
   }
   .venue-contract-deal-title { align-items: center; gap: 12px; }
   .venue-contract-deal-state {
@@ -112,9 +129,78 @@
     border-radius: 8px !important;
     font: 600 12px/1.3 var(--font-ui) !important;
   }
-  .dashboard-shell-venue .venue-results-panel {
+  /* The report title sits on the page. Each report owns its inset, so
+     opening a report costs only one set of margins around the metrics. */
+  #venue-workspace-business.venue-results-panel {
+    padding: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+  }
+  #venue-overview .venue-value-analytics,
+  #venue-overview .venue-auto-categories,
+  #venue-workspace-venue :is(.venue-team-panel, .venue-dashboard-account-grid, .venue-tools-content) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: var(--dancr-card-gap) !important;
+    margin: 0 !important;
+  }
+  #venue-overview .venue-results-snapshot,
+  #venue-workspace-venue :is(.venue-team-access, .venue-team-list, .venue-activity-list,
+      .venue-dashboard-account-grid > .info-panel, .venue-roster-stickers, #venue-support) {
     box-sizing: border-box;
+    min-width: 0;
+    margin: 0 !important;
     padding: var(--dash-pad) !important;
+  }
+  #venue-overview .venue-results-snapshot,
+  #venue-overview .venue-auto-category,
+  #venue-overview .venue-value-methodology,
+  #venue-workspace-venue :is(.venue-team-access, .venue-team-list, .venue-activity-list,
+      .venue-dashboard-account-grid > .info-panel, .dashboard-account-controls, .venue-roster-stickers, #venue-support) {
+    border: 1px solid var(--dash-edge) !important;
+    border-radius: var(--dash-radius) !important;
+    background: var(--dash-card) var(--android-card, none) !important;
+    box-shadow: none !important;
+  }
+  #venue-overview .venue-results-snapshot, #venue-team .venue-team-access {
+    display: grid;
+    gap: var(--dancr-content-gap);
+  }
+  #venue-overview .venue-auto-category > summary {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 4px 12px;
+    list-style: none;
+  }
+  #venue-overview .venue-auto-category > summary::-webkit-details-marker { display: none; }
+  #venue-overview .venue-auto-category > summary > small { grid-column: 1; margin: 0 !important; }
+  #venue-overview .venue-auto-category > summary::after {
+    content: "";
+    grid-area: 1 / 2 / 3 / 3;
+    width: 8px;
+    height: 8px;
+    margin-inline: 4px;
+    border: solid var(--dash-secondary);
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+  }
+  #venue-overview .venue-auto-category[open] > summary::after { transform: rotate(225deg); }
+  #venue-overview .venue-auto-category-body { padding: 0 var(--dash-pad) var(--dash-pad) !important; }
+  #venue-overview { gap: 12px !important; }
+  #venue-team .venue-team-role-card.is-selected p {
+    color: var(--dash-main) !important;
+    -webkit-text-fill-color: currentColor !important;
+  }
+  #venue-team .venue-activity-list > div {
+    padding-inline: 0 !important;
+    border: 0 !important;
+    border-bottom: 1px solid var(--dash-divider) !important;
+    border-radius: 0 !important;
+  }
+  #venue-team :is(.venue-team-member, .venue-activity-list > div):last-child {
+    border-bottom: 0 !important;
+    padding-bottom: 0 !important;
   }
   .venue-results-summary { font-size: 14px !important; max-width: 68ch; }
   .venue-value-analytics .metric { padding: 12px !important; gap: 6px; }

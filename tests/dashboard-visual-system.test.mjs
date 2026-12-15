@@ -2,11 +2,15 @@ import assert from "node:assert/strict";
 import { readFile } from "./helpers/dashboard-test-fs-promises.mjs";
 import test from "node:test";
 
-const [liveApp, routedDashboards, aesthetic] = await Promise.all([
+const [liveApp, dashboardComponents, aesthetic, dashboardStyles, venuePanel, tonight] = await Promise.all([
   readFile(new URL("../outputs/index.html", import.meta.url), "utf8"),
   readFile(new URL("../app/dashboard/DashboardClient.tsx", import.meta.url), "utf8"),
   readFile(new URL("../public/dancr-aesthetic.v1.css", import.meta.url), "utf8"),
+  readFile(new URL("../public/dashboard-base.css", import.meta.url), "utf8"),
+  readFile(new URL("../app/dashboard/VenueDashboardPanels.tsx", import.meta.url), "utf8"),
+  readFile(new URL("../app/dashboard/VenueTonightOverview.tsx", import.meta.url), "utf8"),
 ]);
+const routedDashboards = dashboardComponents + "\n" + dashboardStyles;
 
 test("all customer-facing dashboards use the same MyDancr visual tokens", () => {
   for (const source of [liveApp, routedDashboards]) {
@@ -69,13 +73,12 @@ test("customer and venue dashboards avoid double-bordered nested panels", () => 
 });
 
 test("venue dashboard uses one state-aware four-destination workspace", () => {
-  const venuePanel = routedDashboards.match(/function VenuePanel[\s\S]*?function dealTypeLabel/)?.[0] || "";
   const commandIndex = venuePanel.indexOf('className="venue-command-panel"');
   const tabsIndex = venuePanel.indexOf('className="venue-workspace-tabs"');
   const tonightIndex = venuePanel.indexOf('id="venue-workspace-tonight"');
   const rosterIndex = venuePanel.indexOf('id="venue-workspace-roster"');
-  const metricsIndex = venuePanel.indexOf('className="venue-dashboard-metrics venue-tonight-metrics"');
-  const managementIndex = venuePanel.indexOf("<DashboardSection");
+  const metricsIndex = venuePanel.indexOf('id="venue-workspace-business"');
+  const managementIndex = venuePanel.indexOf('id="venue-workspace-venue"');
 
   assert.ok(tabsIndex >= 0);
   assert.ok(commandIndex > tabsIndex);
@@ -83,19 +86,15 @@ test("venue dashboard uses one state-aware four-destination workspace", () => {
   assert.ok(rosterIndex > tonightIndex);
   assert.ok(metricsIndex > rosterIndex);
   assert.ok(managementIndex > metricsIndex);
-  assert.match(venuePanel, /\["tonight", "Tonight"[\s\S]*?\["roster", "Dancers & tables"[\s\S]*?\["business", "Results"[\s\S]*?\["venue", "Manage venue"/);
+  assert.match(venuePanel, /\["tonight", "Tonight"[\s\S]*?\["roster", "Dancers & tables"[\s\S]*?\["business", "Results"[\s\S]*?\["venue", "Club"/);
   assert.doesNotMatch(venuePanel, /Roster · deals · check-in|Preview · review · MyDancr TV|Analytics · team · account/);
   assert.match(venuePanel, /role="tablist"[\s\S]*?aria-selected=\{activeWorkspace === workspace\}/);
-  assert.match(venuePanel, /initialVenueWorkspace\(profile\?\.isActive === true\)/);
-  assert.match(routedDashboards, /return isPublished \? "tonight" : "venue";/);
+  assert.match(venuePanel, /initialVenueWorkspace\(profile\?\.isActive === true \|\| Boolean\(profile\?\.publishedAt\)\)/);
+  assert.match(venuePanel, /return isPublished \? "tonight" : "venue";/);
   assert.match(venuePanel, /hidden=\{activeWorkspace !== "roster"\}[\s\S]*?id="venue-dancer-roster"/);
   assert.match(venuePanel, /<VenueTvPanel[\s\S]*?hidden=\{activeWorkspace !== "venue"\}/);
   assert.match(venuePanel, /hidden=\{activeWorkspace !== "business"\}[\s\S]*?id="venue-overview"/);
-  assert.match(venuePanel, /className=\{`primary-link venue-working-now-link\$\{workingNow\.length \? " is-live" : ""\}`\} href="#venue-working-now"[\s\S]*?Open working-now roster/);
-  assert.match(
-    routedDashboards,
-    /\.venue-command-primary \.venue-working-now-link \{[^}]*?width: 100%; max-width: 100%;[^}]*?box-sizing: border-box;/,
-  );
+  assert.match(tonight, /href="#venue-working-now"[\s\S]*?onOpen\(event, "venue-working-now"\)[\s\S]*?working now/);
   assert.match(venuePanel, /function openVenueSection[\s\S]*?section\.open = true[\s\S]*?scrollIntoView/);
   assert.doesNotMatch(venuePanel, /<DashboardSection\s+defaultOpen[\s\S]*?id="venue-overview"/);
   assert.match(routedDashboards, /\.venue-workspace-tabs \{ display: grid; grid-template-columns: repeat\(3/);

@@ -64,13 +64,15 @@ export default function VenueValueAnalytics({ report, period = "30d", periodStar
   };
   const buckets = (title: string, items: VenueDemandBucket[] | undefined) => <div className="venue-demand-group"><h4>{title}</h4>{items?.length ? <ol className="venue-demand-list">{items.map((item, i) => <li key={item.label + ":" + i}><span>{item.label}</span><strong>{number(item.total)}</strong></li>)}</ol> : <p className="venue-value-empty">{items ? "No requests this period." : "Not yet available."}</p>}</div>;
   return <div className="venue-value-analytics">
-    <div className="venue-results-intro">
-      <p className="venue-value-dates">{dateRange}</p>
-      <p className="venue-results-summary">{resultSummary}</p>
-      {showDemoComparisons && <p className="venue-value-dates">Sample comparison figures</p>}
+    <div className="venue-results-snapshot">
+      <div className="venue-results-intro">
+        <p className="venue-value-dates">{dateRange}</p>
+        <p className="venue-results-summary">{resultSummary}</p>
+        {showDemoComparisons && <p className="venue-value-dates">Sample comparison figures</p>}
+      </div>
+      {!automatic && <p role="status">Automatic club metrics are unavailable. Refresh to try again.</p>}
+      <div className="venue-priority-metrics" aria-label="Club results at a glance">{priority.map(metric)}</div>
     </div>
-    {!automatic && <p role="status">Automatic club metrics are unavailable. Refresh to try again.</p>}
-    <div className="venue-priority-metrics" aria-label="Club results at a glance">{priority.map(metric)}</div>
     <div className="venue-auto-categories">{categories.map(category => <details className="venue-auto-category" key={category.id} id={"venue-results-" + category.id}>
       <summary><span>{category.title}</span><small>{category.hint}</small></summary>
       <div className="venue-auto-category-body">

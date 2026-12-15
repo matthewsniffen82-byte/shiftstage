@@ -724,8 +724,10 @@ export function VenuePanel({
               workingOnly={false} onWorkingOnlyChange={() => {}} canRequestSupport={canRequestNfcSupport} />}
             {setupComplete && <VenueTvPanel city={venueCity} hidden={activeWorkspace !== "venue"} venueId={String(profile?.id || "")} />}
             {supportThreads ? <SupportInboxPanel initialThreads={supportThreads} panelId="venue-support" /> : <p role="status">Loading support…</p>}
-            {(venueRole === "owner" || venueRole === "manager") && <a href="#venue-pickups" onClick={event => openVenueSection(event, "venue-pickups")}>Ride request history</a>}
-            <section id="venue-guides"><Link className="secondary-action" href="/guides">Team guides</Link></section>
+            <div className="venue-tools-links">
+              {(venueRole === "owner" || venueRole === "manager") && <a className="secondary-action" href="#venue-pickups" onClick={event => openVenueSection(event, "venue-pickups")}>Ride request history</a>}
+              <section id="venue-guides"><Link className="secondary-action" href="/guides">Team guides</Link></section>
+            </div>
           </div>}
         </DashboardSection>
         </>}

@@ -216,36 +216,38 @@ export default function VenueTeamPanel({ initialAccess }: { initialAccess?: Acce
   const isOwner = access?.role === "owner";
 
   return (
-    <article className="info-panel venue-team-panel">
-      <div className="venue-team-heading">
-        <div><span className="eyebrow">Secure club access</span><h2>Team & activity</h2></div>
-        {access ? <b>{access.role}</b> : null}
-      </div>
-      {isOwner ? (
-        <form className="venue-team-invite-form" onSubmit={invite} aria-busy={isInviting}>
-          <label>Team member email<input type="email" value={email} maxLength={320} required disabled={isInviting} aria-describedby="venue-team-invite-help" onChange={(event) => setEmail(event.target.value)} /></label>
-          <label>Access level<select value={role} disabled={isInviting} aria-describedby="venue-team-role-guide" onChange={(event) => setRole(event.target.value as typeof role)}><option value="manager">Manager</option><option value="staff">Staff</option></select></label>
-          <small id="venue-team-invite-help" className="venue-team-invite-help">Use an email that isn’t already registered to a guest or dancer account.</small>
-          <div id="venue-team-role-guide" className="venue-team-role-guide">
-            <div className="venue-team-role-options">
-              {(["manager", "staff"] as const).map(level => {
-                const description = VENUE_TEAM_ROLE_DESCRIPTIONS[level];
-                return <section key={level} className={`venue-team-role-card${role === level ? " is-selected" : ""}`} aria-labelledby={`venue-team-${level}-heading`}>
-                  <h3 id={`venue-team-${level}-heading`}>{description.label}{role === level ? <span>Selected</span> : null}</h3>
-                  <p><strong>Can view:</strong> {description.view}</p>
-                  <p><strong>Can manage:</strong> {description.actions}</p>
-                </section>;
-              })}
+    <article className="venue-team-panel">
+      <div className="info-panel venue-team-access">
+        <div className="venue-team-heading">
+          <h2>{isOwner ? "Invite a team member" : "Team access"}</h2>
+          {access ? <b>{access.role}</b> : null}
+        </div>
+        {isOwner ? (
+          <form className="venue-team-invite-form" onSubmit={invite} aria-busy={isInviting}>
+            <label>Team member email<input type="email" value={email} maxLength={320} required disabled={isInviting} aria-describedby="venue-team-invite-help" onChange={(event) => setEmail(event.target.value)} /></label>
+            <label>Access level<select value={role} disabled={isInviting} aria-describedby="venue-team-role-guide" onChange={(event) => setRole(event.target.value as typeof role)}><option value="manager">Manager</option><option value="staff">Staff</option></select></label>
+            <small id="venue-team-invite-help" className="venue-team-invite-help">Use an email that isn’t already registered to a guest or dancer account.</small>
+            <div id="venue-team-role-guide" className="venue-team-role-guide">
+              <div className="venue-team-role-options">
+                {(["manager", "staff"] as const).map(level => {
+                  const description = VENUE_TEAM_ROLE_DESCRIPTIONS[level];
+                  return <section key={level} className={`venue-team-role-card${role === level ? " is-selected" : ""}`} aria-labelledby={`venue-team-${level}-heading`}>
+                    <h3 id={`venue-team-${level}-heading`}>{description.label}{role === level ? <span>Selected</span> : null}</h3>
+                    <p><strong>Can view:</strong> {description.view}</p>
+                    <p><strong>Can manage:</strong> {description.actions}</p>
+                  </section>;
+                })}
+              </div>
+              <p className="venue-team-owner-note"><strong>Owner access:</strong> {VENUE_TEAM_OWNER_ACCESS_NOTE}</p>
             </div>
-            <p className="venue-team-owner-note"><strong>Owner access:</strong> {VENUE_TEAM_OWNER_ACCESS_NOTE}</p>
-          </div>
-          <button className="venue-team-invite-submit" aria-busy={isInviting} type="submit" disabled={isWorking}>{isInviting ? "Sending invitation…" : "Invite team member"}</button>
-        </form>
-      ) : (
-        <p className="venue-team-permission-note">Only the club owner can invite people or change team access.</p>
-      )}
-      {status ? <p className={`venue-team-feedback${inviteError ? " is-error" : ""}`} role={inviteError ? "alert" : "status"}>{status}</p> : null}
-      {invitationUrl ? <div className="venue-team-invite-link"><span>{emailDelivered ? "You can also share the secure invitation link directly." : "The invitation is saved. Share this link with the team member to continue."}</span><div><a href={invitationUrl} rel="noreferrer" target="_blank">Open secure link</a><button type="button" onClick={() => void copyInvitation()}>Copy secure link</button></div></div> : null}
+            <button className="venue-team-invite-submit" aria-busy={isInviting} type="submit" disabled={isWorking}>{isInviting ? "Sending invitation…" : "Invite team member"}</button>
+          </form>
+        ) : (
+          <p className="venue-team-permission-note">Only the club owner can invite people or change team access.</p>
+        )}
+        {status ? <p className={`venue-team-feedback${inviteError ? " is-error" : ""}`} role={inviteError ? "alert" : "status"}>{status}</p> : null}
+        {invitationUrl ? <div className="venue-team-invite-link"><span>{emailDelivered ? "You can also share the secure invitation link directly." : "The invitation is saved. Share this link with the team member to continue."}</span><div><a href={invitationUrl} rel="noreferrer" target="_blank">Open secure link</a><button type="button" onClick={() => void copyInvitation()}>Copy secure link</button></div></div> : null}
+      </div>
       <section className="venue-team-list" aria-label="Active club team">
         <div className="venue-team-subhead"><strong>Active team</strong><span>{isLoading && !members.length ? "…" : members.filter((member) => member.status === "active").length + 1}</span></div>
         <div className="venue-team-member owner"><span><strong>Club owner</strong><small>Full access</small></span><b>Owner</b></div>
