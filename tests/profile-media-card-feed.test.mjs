@@ -276,6 +276,31 @@ test("one in-flow header scrolls away, with no header padding repeated on later 
   assert.match(functionSource("mountProfileMediaCardHeader"), /host\.prepend\(header\)/);
 });
 
+test("additional private photos extend the open viewer without replacing the selected slide", () => {
+  const slides = [];
+  const element = () => ({
+    dataset: {}, setAttribute(name, value) { this[name] = value; },
+    appendChild(child) { this.image = child; }, querySelector() { return this.image; },
+  });
+  const modalGallery = { querySelector() {}, profilePhotoItems: [{ id: "one", photoUrl: "/preview" }] };
+  const viewer = vm.createContext({
+    profilePhotoViewerImage: { querySelectorAll: () => slides, appendChild: slide => slides.push(slide) },
+    profilePhotoViewer: {}, document: { createElement: element }, modalName: { textContent: "Aria" }, modalGallery,
+    mountProfileMediaCardControls() {}, mountProfileMediaCardHeader() {}, bindProfileMediaCardTap() {},
+    appendProfileMediaBackButton() {}, closeProfilePhotoViewer() {}, mountProfilePhotoCardControls() {},
+  });
+  vm.runInContext(functionSource("renderProfilePhotoViewerSlides"), viewer);
+  viewer.renderProfilePhotoViewerSlides();
+  const selected = slides[0];
+  modalGallery.profilePhotoItems = [{ id: "one", photoUrl: "/large" }, { id: "two", photoUrl: "/next" }];
+  viewer.renderProfilePhotoViewerSlides();
+  assert.equal(slides.length, 2);
+  assert.equal(slides[0], selected);
+  assert.equal(selected["aria-label"], "Aria photo 1 of 2");
+  assert.equal(selected.image.dataset.profilePhotoUrl, "/large");
+  assert.equal(slides[1].image.dataset.profilePhotoUrl, "/next");
+});
+
 test("expanded photos and videos use TV's full-viewport paging and overlay controls for every media shape", () => {
   const root = postcss.parse(css);
   const tv = postcss.parse(fs.readFileSync("src/live-shell/styles/override-styles-01-main-stack-main-stack.css", "utf8"));

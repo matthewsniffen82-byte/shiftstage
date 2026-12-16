@@ -205,12 +205,30 @@ test('next visit exposes public portraits on first render and prioritizes only t
   assert.equal(images.length, 4);
   images.forEach((image, i) => {
     assert.ok(image.includes(`src="/portrait/${i}"`));
-    assert.ok(image.includes(`loading="${i < 3 ? 'eager' : 'lazy'}"`));
+    assert.ok(image.includes('loading="eager"'));
     assert.equal(/fetchPriority="high"/i.test(image), i < 3);
   });
   assert.doesNotMatch(html, />DE<|\/api\/internal\/avatar/);
   assert.match(html, /<li class="vip-request-name">Unavailable<\/li>/);
   assert.doesNotMatch(html, /aria-label="Open Unavailable profile"/);
+});
+
+test('VIP requests share the Home opening rows across multiple visits', () => {
+  const Cards = compileVip('app/vip/VipRequests.tsx', { '@/src/lib/dancr/vip-types': types, '@/src/lib/dancr/vip-calendar': { vipCalendar },
+    './VipDancerPhoto': compileVip('app/vip/VipDancerPhoto.tsx').default }).default;
+  const requests = Array.from({ length: 5 }, (_, group) => ({
+    ...visit, id: String(group), dancers: Array.from({ length: 3 }, (_, i) => ({
+      id: String(i), stageName: 'Aria', photoUrl: `/portrait/${group}/${i}`,
+    })),
+  }));
+  const html = renderToStaticMarkup(React.createElement(Cards, { requests, onOpenDancer() {} }));
+  const images = html.match(/<img\b[^>]+>/g) || [];
+  assert.equal(images.length, 15);
+  images.forEach((tag, index) => {
+    assert.equal(/fetchPriority="high"/i.test(tag), index < 3);
+    assert.equal(/ src="/.test(tag), index < 12);
+    assert.equal(/ data-grid-src="/.test(tag), index >= 12);
+  });
 });
 
 test('past and upcoming visits keep their own actions alongside the same profile cards', () => {

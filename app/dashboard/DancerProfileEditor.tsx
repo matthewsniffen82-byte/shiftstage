@@ -461,7 +461,7 @@ export function DancerProfilePreview({
               </>
             )}
             {isEditor ? mediaUploads : (
-              <DancerPhotoCarousel featured trackVideoViews={false} dancerId={typeof profile?.id === "string" ? profile.id : undefined} photos={photos} stageName={previewName} videos={videos} />
+              <DancerPhotoCarousel featured prioritizeInitialPhotos trackVideoViews={false} dancerId={typeof profile?.id === "string" ? profile.id : undefined} photos={photos} stageName={previewName} videos={videos} />
             )}
             {!isEditor ? (
               <section className="profile-schedule-section dancer-profile-preview-status" aria-labelledby="dancer-profile-preview-status-heading">

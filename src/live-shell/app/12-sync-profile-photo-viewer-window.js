@@ -63,6 +63,10 @@
       );
       syncProfilePhotoViewerWindow(activePhotoIndex);
 
+      // Private galleries need the next page before its slides can be swiped into view.
+      if (modalGallery.loadPhotoPage && activePhotoIndex + 3 >= modalGallery.profileVisiblePhotoCount && profileMediaHasMore("photo")) {
+        appendNextProfileMediaBatch("photo", { skipObserve: true });
+      }
       while (Number(modalGallery.profileVisiblePhotoCount || 0) <= activePhotoIndex && profileMediaHasMore("photo")) {
         appendNextProfileMediaBatch("photo", { skipObserve: true });
       }
@@ -472,6 +476,7 @@
         const end = Math.min(items.length, start + PROFILE_MEDIA_PAGE_SIZE);
         if (end > start) {
           modalGallery.profileVisibleVideoCount = end;
+          void modalGallery.loadRemainingPosters?.();
           appended = true;
         }
       } else {
@@ -480,6 +485,7 @@
         const end = Math.min(items.length, start + PROFILE_MEDIA_PAGE_SIZE);
         if (end > start) {
           modalGallery.profileVisiblePhotoCount = end;
+          void modalGallery.loadPhotoPage?.(end);
           appended = true;
         }
       }

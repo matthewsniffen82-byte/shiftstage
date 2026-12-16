@@ -13,7 +13,7 @@ import * as venueBranding from "../src/lib/dancr/venue-branding.ts";
 import { newRequestTermsAcceptance } from "../src/lib/dancr/request-terms.ts";
 import { DEMO_TABLE_REQUEST_COUNT } from "../src/lib/dancr/venue-dashboard-demo.ts";
 
-import { deferMediaLoad } from "../src/lib/defer-media-load.ts";
+import * as gridLoading from "../src/lib/defer-media-load.ts";
 
 const require = createRequire(import.meta.url);
 const source = readFileSync(new URL("../app/internal/InternalRoster.tsx", import.meta.url), "utf8");
@@ -79,7 +79,7 @@ function harness(fetch, { token = "table-token", session = null, component = "In
     clearInterval: id => timers.delete(id),
     window,
     require(name) {
-      if (name === "@/src/lib/defer-media-load") return { deferMediaLoad: (element, load, options) => deferMediaLoad(element, load, { ...options, Observer }) };
+      if (name === "@/src/lib/defer-media-load") return { ...gridLoading, deferMediaLoad: (element, load, options) => gridLoading.deferMediaLoad(element, load, { ...options, Observer }) };
       if (name === "react/jsx-runtime") return require(name);
       if (name === "../components/RefreshButton") return refreshButtonModule;
       if (name === "../components/DashboardHelp") return { InternalDashboardHelp: () => null };

@@ -26,7 +26,8 @@
     return grid.render({ id: dancer.id, name: dancer.stageName, reference: dancer.id,
       identityVerified: dancer.identityVerified === true,
       href: profileHref || `/dancers/${encodeURIComponent(dancer.slug)}`, newTab: !profileHref, compact: true,
-      groupClass: "is-now", scheduleLabel: "Working now", photoMarkup,
+      groupClass: "is-now", scheduleLabel: "Working now",
+      photoMarkup: index < 12 ? photoMarkup : photoMarkup.replace(/(\s)(src|srcset)=/g, "$1data-grid-$2="),
       venueMarkup: `<span class="home-dancer-grid-venue"><span class="venue-dot" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 21s6-5.3 6-11a6 6 0 0 0-12 0c0 5.7 6 11 6 11Z"></path><circle cx="12" cy="10" r="2.2"></circle></svg></span><span>${escape(venue.name)}</span></span>`,
     });
   }
@@ -333,6 +334,24 @@
     // In-memory identifiers work even when third-party cookies/storage are blocked.
     const session = root.crypto.randomUUID();
     const watchedImages = new WeakSet();
+    function activatePhoto(image) {
+      image.loading = "eager";
+      const sources = image.closest("picture")?.querySelectorAll("source[data-grid-srcset]") || [];
+      for (const source of [...sources, image]) {
+        for (const name of ["srcset", "src"]) {
+          const value = source.getAttribute("data-grid-" + name);
+          if (value) source.setAttribute(name, value);
+          source.removeAttribute("data-grid-" + name);
+        }
+      }
+    }
+    const nearGrid = root.IntersectionObserver && new root.IntersectionObserver(entries => {
+      for (const { isIntersecting, target } of entries) {
+        if (!isIntersecting || !target.isConnected) continue;
+        nearGrid.unobserve(target);
+        activatePhoto(target);
+      }
+    }, { rootMargin: "1200px 0px" });
     let visit = "", nextCursor = null, busy = false, loadedPages = 1, dancers = [], lastMarkup = "", generation = 0;
     const profileDialog = mountProfileDialog(document, () => { if (rosterExpired()) void load(); },
       id => dancers.find(dancer => dancer.id === id));
@@ -340,6 +359,7 @@
     let lastConfirmedAt = null;
     function rosterExpired() { return lastConfirmedAt !== null && Date.now() - lastConfirmedAt >= maxRosterAge; }
     function clearRoster() {
+      nearGrid?.disconnect();
       dancers = []; nextCursor = null; loadedPages = 1; results.innerHTML = lastMarkup = "";
       lastConfirmedAt = null;
       venueHeading.hidden = true;
@@ -363,14 +383,20 @@
       const markup = visible.map((dancer, index) => cardMarkup(dancer, venue, index,
         `/embed/venues/${encodeURIComponent(venue.slug)}/dancers/${encodeURIComponent(dancer.slug)}${suffix}`)).join("");
       if (markup !== lastMarkup) {
+        nearGrid?.disconnect();
         grid.update(results, markup);
         lastMarkup = markup;
         results.querySelectorAll("img").forEach(image => {
-          if (watchedImages.has(image)) return;
-          watchedImages.add(image);
           const ready = () => { image.dataset.imageState = image.naturalWidth ? "ready" : "error"; };
-          image.addEventListener("load", ready, { once: true });
-          image.addEventListener("error", ready, { once: true });
+          if (!watchedImages.has(image)) {
+            watchedImages.add(image);
+            image.addEventListener("load", ready, { once: true });
+            image.addEventListener("error", ready, { once: true });
+          }
+          if (image.hasAttribute("data-grid-src")) {
+            if (nearGrid) return nearGrid.observe(image);
+            activatePhoto(image);
+          }
           if (image.complete) ready();
         });
       }

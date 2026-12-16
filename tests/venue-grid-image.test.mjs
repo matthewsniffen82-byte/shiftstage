@@ -4,6 +4,7 @@ import { createRequire } from 'node:module';
 import test from 'node:test';
 import vm from 'node:vm';
 import ts from 'typescript';
+import * as gridLoading from '../src/lib/defer-media-load.ts';
 
 const require = createRequire(import.meta.url);
 const source = readFileSync(new URL('../app/dashboard/VenueGridImage.tsx', import.meta.url), 'utf8');
@@ -15,6 +16,7 @@ function fixture(props = {}) {
   let state = 'loading', effect;
   const ref = { current: null }, exports = {};
   vm.runInNewContext(code, { exports, URL, require(name) {
+    if (name === '@/src/lib/defer-media-load') return gridLoading;
     if (name === 'react/jsx-runtime') return require(name);
     if (name === 'react') return {
       useState: () => [state, next => { state = next; }],
@@ -30,6 +32,21 @@ function fixture(props = {}) {
   };
 }
 const image = tree => tree.props.children[0];
+
+test('venue grids prioritize three portraits and withhold both sources after the twelfth', () => {
+  const app = fixture();
+  const src = '/portrait.jpg', srcSet = '/large.jpg 2x';
+  for (const gridIndex of [0, 2, 3, 11, 12, 19]) {
+    const child = app.wrapper({ gridIndex, src, srcSet });
+    const { props } = image(app.render(child.props));
+    assert.equal(props.fetchPriority, gridIndex < 3 ? 'high' : 'auto');
+    assert.equal(props.loading, gridIndex < 12 ? 'eager' : 'lazy');
+    assert.equal(props.src, gridIndex < 12 ? src : undefined);
+    assert.equal(props.srcSet, gridIndex < 12 ? srcSet : undefined);
+    assert.equal(props['data-grid-src'], gridIndex >= 12 ? src : undefined);
+    assert.equal(props['data-grid-srcset'], gridIndex >= 12 ? srcSet : undefined);
+  }
+});
 
 test('grid photos keep their placeholder until loaded, with eager opening and deferred later images', () => {
   const app = fixture({ priority: true });

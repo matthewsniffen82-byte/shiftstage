@@ -1,3 +1,4 @@
+import * as gridLoading from '../../src/lib/defer-media-load.ts';
 import * as dashboardUI from '../../app/components/dashboard-ui.ts';
 import { refreshButtonModule } from './refresh-button.mjs';
 import assert from 'node:assert/strict';
@@ -17,7 +18,8 @@ export function compileVip(file, dependencies = {}, globals = {}) {
   vm.runInNewContext(ts.transpileModule(fs.readFileSync(file, 'utf8'), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true },
   }).outputText, { exports, Date, Intl, Error, URLSearchParams, AbortController, crypto: { randomUUID }, console,
-    require: name => dependencies[name] ?? (name === "../components/dashboard-ui" ? dashboardUI
+    require: name => dependencies[name] ?? (name === '@/src/lib/defer-media-load' ? gridLoading
+      : name === "../components/dashboard-ui" ? dashboardUI
       : name === "../components/dashboard-dialog" ? { confirmDashboardAction: globals.window?.confirm }
       : name === './VipDancerPhoto' ? { __esModule: true, default: 'span' } : name === '../components/RefreshButton' ? refreshButtonModule : name === '@/app/components/EmailNotificationGuidance'
       ? compileVip('app/components/EmailNotificationGuidance.tsx')

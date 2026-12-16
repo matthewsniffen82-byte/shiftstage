@@ -904,11 +904,27 @@
       if (!profilePhotoViewerImage) return 0;
       const items = Array.isArray(modalGallery.profilePhotoItems) ? modalGallery.profilePhotoItems : [];
       const profileName = modalName.textContent.trim() || "Dancer";
-      mountProfileMediaCardControls(profilePhotoViewer);
-      mountProfileMediaCardHeader(profilePhotoViewer);
-      profilePhotoViewerImage.innerHTML = "";
+      // A private gallery can grow during a swipe. Keep the matching slides,
+      // including focus and controls, in their current DOM positions.
+      const existing = [...profilePhotoViewerImage.querySelectorAll("[data-profile-photo-viewer-index]")];
+      if (!existing.length) {
+        mountProfileMediaCardControls(profilePhotoViewer);
+        mountProfileMediaCardHeader(profilePhotoViewer);
+        profilePhotoViewerImage.innerHTML = "";
+      }
+      existing.slice(items.length).forEach(slide => slide.remove());
       items.forEach((item, index) => {
+        const old = existing[index];
+        if (old && old.dataset.viewerPhotoId === item.id) {
+          const image = old.querySelector(".profile-photo-viewer-slide-image");
+          const label = `${profileName} photo ${index + 1} of ${items.length}`;
+          old.setAttribute("aria-label", label);
+          image.setAttribute("aria-label", label);
+          image.dataset.profilePhotoUrl = String(item.photoUrl || "").trim();
+          return;
+        }
         const slide = document.createElement("section");
+        slide.dataset.viewerPhotoId = item.id || "";
         slide.className = "profile-photo-viewer-slide";
         slide.dataset.profilePhotoCard = "true";
         slide.dataset.profilePhotoViewerIndex = String(index);
@@ -921,12 +937,13 @@
         slide.appendChild(image);
         bindProfileMediaCardTap(slide, image, "photo", item);
         appendProfileMediaBackButton(slide, closeProfilePhotoViewer);
-        profilePhotoViewerImage.appendChild(slide);
+        if (old) old.replaceWith(slide);
+        else profilePhotoViewerImage.appendChild(slide);
         mountProfilePhotoCardControls(slide, item, index, profileName);
         const thumb = modalGallery.querySelector(`[data-profile-photo-index="${index}"] img`);
         if (thumb?.naturalWidth && thumb?.naturalHeight) sizeProfilePhotoCard(slide, thumb.naturalWidth, thumb.naturalHeight);
       });
-      mountProfileMediaCardHeader(profilePhotoViewer, profilePhotoViewerImage);
+      if (!existing.length) mountProfileMediaCardHeader(profilePhotoViewer, profilePhotoViewerImage);
       return items.length;
     }
 

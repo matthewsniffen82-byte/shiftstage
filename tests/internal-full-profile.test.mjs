@@ -301,7 +301,7 @@ test('late VIP counts update text without replacing the activity bar or moving t
   f.bridge.closeInternalProfileFrame();
 });
 
-test('VIP keeps the tapped portrait and its separate approved crop until decoded replacements can paint with the row', async () => {
+test('VIP replaces the tapped portrait and its approved crop as each is ready, independent of a stalled tile', async () => {
   let release;
   const gate = new Promise(resolve => { release = resolve; });
   const f = fixture({ generic: true, staff: true, publicPayload: { ok: true, profile: { ...profile, videos: [] } },
@@ -315,19 +315,18 @@ test('VIP keeps the tapped portrait and its separate approved crop until decoded
   f.context.window.Image = class {
     async decode() { this.complete = true; this.naturalWidth = 640; }
   };
-  // Hold the bounded fallback open until the delayed tile is released.
-  f.context.window.setTimeout = (fn, ms) => ms === 80 ? 0 : setTimeout(fn, ms);
   const opening = f.bridge.openPublicProfileMessage(f.event({ data: {
     type: 'mydancr:public-profile-open', profileId: profile.id, vipVenueId: id(20), initialPhotoUrl: card,
     vipCard: { avatar: { url: crop, revision: profile.avatarRevision } },
   } }));
   try {
     await new Promise(resolve => setImmediate(resolve));
-    assert.equal(avatar.style.backgroundImage, `url('${crop}')`);
-    assert.deepEqual(paints, [['row', `url('${crop}')`, 1]]);
+    assert.deepEqual(paints[0], ['row', `url('${crop}')`, 1]);
+    assert.equal(avatar.style.backgroundImage, `url('blob:protected-media'), url('${crop}')`);
+    assert.deepEqual(paints.find(([kind]) => kind === 'portrait'), ['portrait', 'blob:protected-media']);
+    assert.equal(f.context.modalGallery.profilePhotoItems.length, 1);
   } finally { release(); await opening; }
-  assert.deepEqual(paints[1], ['portrait', 'blob:protected-media']);
-  assert.deepEqual(paints[2], ['row', `url('blob:protected-media'), url('${crop}')`, 2]);
+  assert.deepEqual(paints.at(-1), ['row', `url('blob:protected-media'), url('${crop}')`, 2]);
   f.bridge.closeInternalProfileFrame();
 });
 
@@ -382,8 +381,9 @@ test('VIP opening keeps the card painted and reserves the final positions of out
     assert.deepEqual(f.opens, [profile.id]);
     assert.equal(f.bridge.profile().mainPhotoUrl, card);
     assert.deepEqual(swaps, []);
-    assert.deepEqual(cells(), ['photo:' + id(2), 'pending:' + id(3), 'pending:' + id(6)]);
-    assert.equal(f.context.modalGallery.profilePhotoItems.length, 1, 'keep the tapped photo while the other tiles decode together');
+    assert.deepEqual(cells(), ['photo:' + id(2), 'pending:' + id(3), 'photo:' + id(6)]);
+    assert.equal(f.context.modalGallery.profilePhotoItems.length, 2, 'paint the ready third tile in its final position');
+    assert.ok(markup.includes(card));
     finishPinned();
     await new Promise(resolve => setImmediate(resolve));
     assert.deepEqual(cells(), [2, 3, 6].map(n => 'photo:' + id(n)));
@@ -1122,7 +1122,7 @@ test('one VIP row read overlaps the profile read, reuses matching downloads and 
 });
 
 test('a missing VIP thumbnail retries individually without delaying the first available photo or reopening', async () => {
-  let release, flush;
+  let release;
   const delayed = new Promise(resolve => { release = resolve; });
   const f = fixture({ generic: true, staff: true, publicPayload: { ok: true, profile },
     mediaGate: url => url.includes('/photo/' + id(3)) ? delayed : null });
@@ -1130,10 +1130,6 @@ test('a missing VIP thumbnail retries individually without delaying the first av
   f.context.fetch = async (url, options) => {
     const response = await fetch(url, options);
     return { ...response, formData: async () => new Map([[id(2), {}]]) };
-  };
-  f.context.window.setTimeout = (callback, delay) => {
-    if (delay === 80) { flush = callback; return 0; }
-    return setTimeout(callback, delay);
   };
   const opening = f.bridge.openPublicProfileMessage(f.event({ data: {
     type: 'mydancr:public-profile-open', profileId: profile.id, vipVenueId: id(20),
@@ -1143,9 +1139,7 @@ test('a missing VIP thumbnail retries individually without delaying the first av
     assert.deepEqual(f.opens, [profile.id]);
     const reads = f.fetches.filter(item => item.url.startsWith('/api/internal/photo/'));
     assert.deepEqual(reads.map(item => item.url.split('?')[0]), ['/api/internal/photo/' + id(3)]);
-    flush();
-    await new Promise(resolve => setImmediate(resolve));
-    assert.deepEqual(Array.from(f.bridge.profile().galleryPhotoIds), [id(2)]);
+    assert.deepEqual(Array.from(f.bridge.profile().galleryPhotoIds), [id(2)], 'the ready tile paints without a timer or its neighbor');
   } finally { release(); await opening; }
   assert.deepEqual(Array.from(f.bridge.profile().galleryPhotoIds), [id(2), id(3)]);
   assert.deepEqual(f.opens, [profile.id]);
@@ -1510,6 +1504,7 @@ test('only the selected profile public metrics load, without exposing its club t
   await f.bridge.openInternalProfileMessage(f.event());
   assert.equal(requests.length, 1);
   assert.equal(requests[0].url, '/api/public/dancers/synthetic-dancer');
+  assert.equal(requests[0].options.priority, 'high');
   assert.doesNotMatch(JSON.stringify(requests), /token|authorization/);
   assert.equal(f.bridge.profile().followerCount, 17);
   assert.equal(f.bridge.profile().profileViewsToday, 42);
@@ -1703,6 +1698,68 @@ test('staff media uses authenticated requests and blob URLs without exposing sto
   assert.ok(f.fetches.some(item => item.url === '/api/internal/video-poster/' + id(4)));
 });
 
+test('a private gallery uses the Home page controls while an expanded photo stays selected', async () => {
+  const f = fixture({ staff: true });
+  const event = f.event();
+  event.data.profile = { ...profile,
+    photos: Array.from({ length: 26 }, (_, i) => ({ id: id(i + 10), is_primary: i === 0 })),
+    videos: Array.from({ length: 14 }, (_, i) => ({ ...profile.videos[0], id: id(i + 50) })) };
+  await f.bridge.openInternalProfileMessage(event);
+  const gallery = f.context.modalGallery;
+  const photos = () => f.fetches.filter(item => item.url.includes('/photo/'));
+  const posters = () => f.fetches.filter(item => item.url.includes('/video-poster/'));
+  const active = gallery.profilePhotoItems[10].id;
+  const viewer = { hidden: false, dataset: { publicDancerId: '', profilePhotoIndex: '10' } };
+  gallery.dataset.profileMediaProfile = profile.id;
+  const updates = [];
+  Object.assign(f.context, {
+    profileModal: { scrollTop: 500 }, profileMediaSentinel: () => ({}),
+    renderProfilePhotoViewerSlides() { updates.push(gallery.profilePhotoItems.length); },
+    syncProfilePhotoViewerPosition(index) { assert.equal(gallery.profilePhotoItems[index].id, active); },
+  });
+  f.context.document.getElementById = name => name === 'profilePhotoViewer' ? viewer : null;
+  const library = readFileSync(new URL('../src/live-shell/app/12-sync-profile-photo-viewer-window.js', import.meta.url), 'utf8');
+  for (const name of ['profileMediaHasMore', 'appendNextProfileMediaBatch']) {
+    vm.runInNewContext(library.match(new RegExp('    function ' + name + '\\([^]*?\\n    \\}'))[0], f.context);
+  }
+  assert.equal(photos().length, 12);
+  f.context.appendNextProfileMediaBatch('photo');
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(photos().length, 24);
+  assert.equal(updates.at(-1), 24);
+  assert.equal(gallery.profilePendingPhotoIds.length, 26);
+  f.context.appendNextProfileMediaBatch('photo');
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(new Set(photos().map(request => request.url)).size, 26);
+  assert.equal(photos().length, 26);
+  assert.equal(gallery.profilePendingPhotoIds, null);
+  assert.equal(updates.at(-1), 26);
+  assert.equal(posters().length, 6);
+  await gallery.loadRemainingPosters();
+  assert.equal(posters().length, 12);
+  f.context.appendNextProfileMediaBatch('video');
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(posters().length, 14);
+  assert.equal(gallery.loadRemainingPosters, null);
+  f.bridge.closeInternalProfileFrame();
+});
+
+test('a failed private photo does not strand the last tile below the initial page', async () => {
+  const f = fixture({ staff: true });
+  const event = f.event();
+  event.data.profile = { ...profile, videos: [],
+    photos: Array.from({ length: 13 }, (_, i) => ({ id: id(i + 10), is_primary: i === 0 })) };
+  const fetch = f.context.fetch;
+  f.context.fetch = (url, options) => url.startsWith('/api/internal/photo/' + id(11))
+    ? Promise.resolve({ ok: false, status: 404 }) : fetch(url, options);
+  await f.bridge.openInternalProfileMessage(event);
+  assert.equal(f.context.modalGallery.profilePhotoItems.length, 12);
+  assert.equal(f.context.modalGallery.profilePhotoItems.at(-1).id, id(22));
+  assert.equal(f.context.modalGallery.profilePendingPhotoIds, null);
+  assert.equal(f.context.modalGallery.loadPhotoPage, null);
+  f.bridge.closeInternalProfileFrame();
+});
+
 test('staff and VIP poster workers match Home’s six eager posters, with no video downloads or stale work', async () => {
   for (const close of [false, true]) {
     const f = fixture({ staff: true });
@@ -1712,6 +1769,9 @@ test('staff and VIP poster workers match Home’s six eager posters, with no vid
       videos: Array.from({ length: 9 }, (_, i) => ({ ...profile.videos[0], id: id(i + 50), is_pinned: i === 8 })) };
     await f.bridge.openInternalProfileMessage(event);
     const photos = f.fetches.filter(item => item.url.includes('/photo/'));
+    assert.equal(photos.length, 12);
+    assert.equal(f.context.modalGallery.profilePendingPhotoIds.length, 14);
+    const morePhotos = f.context.modalGallery.loadPhotoPage;
     for (const [index, photo] of photos.entries()) {
       assert.equal(photo.options.priority, index < 3 ? 'high' : index < 6 ? 'auto' : 'low');
     }
@@ -1720,7 +1780,10 @@ test('staff and VIP poster workers match Home’s six eager posters, with no vid
     assert.ok(posters()[0].url.includes(id(58)), 'pinned clip loads first');
     const more = f.context.modalGallery.loadRemainingPosters;
     if (close) f.bridge.closeInternalProfileFrame();
-    await more();
+    await Promise.all([more(), morePhotos(14)]);
+    assert.equal(f.fetches.filter(item => item.url.includes('/photo/')).length, close ? 12 : 14);
+    assert.equal(f.context.modalGallery.profilePendingPhotoIds, null);
+    assert.equal(f.context.modalGallery.loadPhotoPage, null);
     assert.equal(posters().length, close ? 6 : 9);
     assert.ok(posters().every(item => item.options.priority === 'low'));
     assert.ok(!f.fetches.some(item => item.url.startsWith('/api/internal/video/')));

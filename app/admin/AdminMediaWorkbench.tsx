@@ -140,9 +140,9 @@ export default function AdminMediaWorkbench({ venueId = "", userId, active = tru
         else if (dancers?.dancers[0]) choose(dancers.dancers[0]);
       }}>Next review →</button> : null}{error ? <p role="alert">{error}</p> : null}
     {!loading && !(selected ? page?.items.length : dancers?.dancers.length) && !onlyBatches && !error ? <p>No media in this view.</p> : null}
-    {!selected ? <div className="admin-media-dancer-grid">{dancers?.dancers.map(dancer => <button type="button" className="admin-media-dancer-card" key={dancer.id}
+    {!selected ? <div className="admin-media-dancer-grid">{dancers?.dancers.map((dancer, index) => <button type="button" className="admin-media-dancer-card" key={dancer.id}
       disabled={loading || Boolean(busy)} aria-label={`Review ${dancer.count} uploads from ${dancer.stageName}`} onClick={() => choose(dancer)}>
-      {dancer.previewUrl ? dancer.previewKind === "video" ? <DancerVideoThumbnail videoUrl={dancer.previewUrl} /> : <VenueGridImage src={dancer.previewUrl} lazy /> : <span className="admin-media-placeholder" aria-hidden="true">{dancer.stageName.slice(0, 1)}</span>}
+      {dancer.previewUrl ? dancer.previewKind === "video" ? <DancerVideoThumbnail videoUrl={dancer.previewUrl} /> : <VenueGridImage src={dancer.previewUrl} gridIndex={index} /> : <span className="admin-media-placeholder" aria-hidden="true">{dancer.stageName.slice(0, 1)}</span>}
       <span className="admin-media-count">{dancer.count} {stage === "history" ? "items" : "new"}</span>
       <span className="admin-media-identity"><strong>{dancer.stageName}</strong><span>{[dancer.photoCount ? `${dancer.photoCount} ${dancer.photoCount === 1 ? "photo" : "photos"}` : "", dancer.videoCount ? `${dancer.videoCount} ${dancer.videoCount === 1 ? "video" : "videos"}` : ""].filter(Boolean).join(" · ")}</span></span>
     </button>)}</div> : <div className="admin-media-review-grid">{page?.items.map(item => {

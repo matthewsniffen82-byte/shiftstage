@@ -4,6 +4,7 @@ import vm from 'node:vm';
 import test from 'node:test';
 import ts from 'typescript';
 import { customerDashboardDestination } from '../app/dashboard/customer-dashboard-view.ts';
+import * as gridLoading from '../src/lib/defer-media-load.ts';
 import * as customerNight from '../src/lib/dancr/customer-night.ts';
 import { venueOperatingStatus } from '../src/lib/dancr/venue-operating-status.ts';
 import { versionedStaticAssetUrl } from '../src/lib/dancr/static-asset-cache.mjs';
@@ -39,7 +40,7 @@ function harness(name = 'CustomerPanel', props = {}, hash = '') {
       : path === './DashboardShared' ? { customerDancerHref: d => `/dancers/${d.slug}`, customerVenueHref: v => `/venues/${v.slug}`, customerInitials: () => 'A' }
       : path.endsWith('/static-asset-cache.mjs') ? { versionedStaticAssetUrl }
       : path.endsWith('/useVisibleAutoRefresh') ? { useVisibleAutoRefresh() {} }
-      : path === '@/src/lib/dancr/customer-night' ? customerNight : path.endsWith('/venue-operating-status') ? { venueOperatingStatus } : {},
+      : path === '@/src/lib/defer-media-load' ? gridLoading : path === '@/src/lib/dancr/customer-night' ? customerNight : path.endsWith('/venue-operating-status') ? { venueOperatingStatus } : {},
   });
   function render() {
     for (let i = 0; dirty && i < 30; i++) { dirty = false; cursor = 0; effects = []; tree = exports[name](props); effects.forEach(cb => cb()); }

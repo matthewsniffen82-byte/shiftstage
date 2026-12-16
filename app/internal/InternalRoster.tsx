@@ -14,7 +14,7 @@ import { InternalRequestPushSettings } from "./InternalRequestPushSettings";
 import type { InternalProfile as Profile } from "./InternalFullProfile";
 import { ClubProfileDialog, type ProfileSelection } from "./FullProfileDialog";
 import "../dashboard/venue-dancer-grid.css";
-import { deferMediaLoad, revealGridPhoto } from "@/src/lib/defer-media-load";
+import { dancerGridLoading, deferMediaLoad, gridPhotoSources, revealGridPhoto } from "@/src/lib/defer-media-load";
 import { BROWSER_AUTH_SESSION_KEY, isCurrentBrowserSession, persistRefreshedBrowserAuthSession, readBrowserAuthSession } from "@/src/lib/dancr/browser-session";
 import { ACCESS_TERMS_HREF, TABLE_REQUEST_NOTICE } from "@/src/lib/dancr/access-terms";
 import { DEFAULT_GUEST_ACCENT, venueGuestTheme } from "@/src/lib/dancr/venue-guest-theme";
@@ -88,7 +88,8 @@ async function rosterFetch(url: string, token: string | undefined, body?: Record
   const timer = setTimeout(() => controller.abort(new Error("The request timed out. Please try again.")), 15000);
   const request = async () => {
     if (controller.signal.aborted) throw controller.signal.reason;
-    const response = await fetch(url, { method: body ? "POST" : "GET", body: body ? JSON.stringify(body) : undefined, headers, signal: controller.signal, cache: "no-store", credentials: "same-origin" });
+    const response = await fetch(url, { method: body ? "POST" : "GET", body: body ? JSON.stringify(body) : undefined, headers, signal: controller.signal, cache: "no-store", credentials: "same-origin",
+      priority: url.startsWith("/api/internal/profile/") ? "high" : "auto" });
     const data = await response.json().catch(() => null);
     if (controller.signal.aborted) throw controller.signal.reason;
     if (session && !isCurrentBrowserSession(session)) throw new RosterAccessError("Your account session changed. Refresh this page.");
@@ -132,6 +133,7 @@ function selectedCardPhoto(button?: HTMLButtonElement) {
 function ProtectedMedia({ id, kind, token, alt, className, revision, priority = false, lazy = false, grid = false }: { id: string; kind: "avatar" | "photo" | "video"; token?: string; alt: string; className?: string; revision?: string; priority?: boolean; lazy?: boolean; grid?: boolean }) {
   const mediaElement = useRef<HTMLSpanElement>(null);
   const initialLoad = useRef({ lazy, priority });
+  initialLoad.current = { lazy, priority };
   const [url, setUrl] = useState("");
   const [failed, setFailed] = useState(false);
   useEffect(() => {
@@ -159,8 +161,8 @@ function ProtectedMedia({ id, kind, token, alt, className, revision, priority = 
     return () => { stopWaiting(); clearTimeout(timer); controller.abort(); if (objectUrl) URL.revokeObjectURL(objectUrl); };
   }, [id, kind, token, revision]);
   const mediaUrl = token ? `/api/internal/${kind}/${id}?token=${encodeURIComponent(token)}&revision=${encodeURIComponent(revision || "")}${kind === "video" ? "" : "&width=320"}` : url;
-  if (grid && kind !== "video") return <VenueGridImage src={mediaUrl} pending={!failed} pendingRef={mediaElement} lazy={lazy} priority={priority} />;
-  return mediaUrl ? kind === "video" ? <StableVideo src={mediaUrl} controls playsInline preload="metadata" aria-label={alt} /> : <img ref={revealGridPhoto} className={className} src={mediaUrl} alt={alt} decoding="async" loading={lazy ? "lazy" : "eager"} fetchPriority={priority ? "high" : "auto"} /> : <span ref={mediaElement} className={className} aria-label="Media loading">…</span>;
+  if (grid && kind !== "video") return <VenueGridImage src={mediaUrl} pending={!failed} pendingRef={mediaElement} lazy={!!token && lazy} priority={priority} />;
+  return mediaUrl ? kind === "video" ? <StableVideo src={mediaUrl} controls playsInline preload="metadata" aria-label={alt} /> : <img key={`${mediaUrl}:${lazy}`} ref={revealGridPhoto} className={className} {...gridPhotoSources(mediaUrl, undefined, !!token && lazy)} alt={alt} decoding="async" loading={token && lazy ? "lazy" : "eager"} fetchPriority={priority ? "high" : "auto"} /> : <span ref={mediaElement} className={className} aria-label="Media loading">…</span>;
 }
 
 function VenueBrandLogo({ url, name, embed = false }: { url: string; name: string; embed?: boolean }) {
@@ -672,7 +674,7 @@ export function InternalRoster({ token, operationsOnly = false, sampleTableReque
             onPointerDown={event => { if (staff && event.isPrimary && event.button === 0) openVenueProfile?.prepare(dancer.id); }}
             onPointerCancel={staff ? openVenueProfile?.cancelPreparation : undefined}
             onClick={event => void openProfile(dancer, event?.currentTarget)}>
-            {dancer.mainPhotoId ? <ProtectedMedia key={dancer.mainPhotoId} id={dancer.mainPhotoId} revision={dancer.mainPhotoRevision} kind="photo" token={token} priority={index < 3} lazy={index >= 9} className="ir-main-photo" alt={`${dancer.stageName}’s main photo`} /> : <span className="ir-main-photo ir-photo-placeholder">Photo unavailable</span>}
+            {dancer.mainPhotoId ? <ProtectedMedia key={dancer.mainPhotoId} id={dancer.mainPhotoId} revision={dancer.mainPhotoRevision} kind="photo" token={token} {...dancerGridLoading(index)} className="ir-main-photo" alt={`${dancer.stageName}’s main photo`} /> : <span className="ir-main-photo ir-photo-placeholder">Photo unavailable</span>}
             {!staff && dancer.requestStatus ? <span className="ir-card-request-state">{dancer.requestStatus === "acknowledged" ? "Seen by staff" : "Requested ✓"}</span> : null}
             <span className="ir-dancer-copy"><strong>{dancer.stageName}</strong><span>View profile ↗</span></span>
           </button>
@@ -721,7 +723,7 @@ export function InternalRoster({ token, operationsOnly = false, sampleTableReque
           const requestState = item.status === "pending" ? "pending" : item.attendance === "arrived" ? "arrived" : "acknowledged";
           const requestLabel = item.status === "pending" ? "New request" : item.attendance === "arrived" ? "Arrived at table" : "Seen by staff";
           const identity = <span className="venue-card-portrait"><span className="venue-card-photo" aria-hidden="true">
-            {dancer ? <ProtectedMedia key={`${dancer.mainPhotoId || dancer.id}:${dancer.mainPhotoRevision || dancer.avatarRevision}`} id={dancer.mainPhotoId || dancer.id} kind={dancer.mainPhotoId ? "photo" : "avatar"} revision={dancer.mainPhotoId ? dancer.mainPhotoRevision : dancer.avatarRevision} alt="" grid lazy={index >= 12} priority={index < 3} /> : <VenueGridImage />}</span>
+            {dancer ? <ProtectedMedia key={`${dancer.mainPhotoId || dancer.id}:${dancer.mainPhotoRevision || dancer.avatarRevision}`} id={dancer.mainPhotoId || dancer.id} kind={dancer.mainPhotoId ? "photo" : "avatar"} revision={dancer.mainPhotoId ? dancer.mainPhotoRevision : dancer.avatarRevision} alt="" grid {...dancerGridLoading(index)} /> : <VenueGridImage />}</span>
             <span className="venue-card-caption"><strong>{dancerName}</strong><small>{tableLabel}</small><span className="venue-card-status" data-state={requestState}>{item.sample ? `Sample · ${requestLabel}` : requestLabel}</span></span></span>;
           return <article className="venue-dancer-card" data-request-id={item.id} data-sample={item.sample || undefined} key={item.id}><div className="venue-table-request-identity">
             <button type="button" className="ir-profile-link venue-card-profile" aria-haspopup="dialog" aria-label={`Manage ${tableLabel} request for ${dancerName}`}

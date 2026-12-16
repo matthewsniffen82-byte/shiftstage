@@ -6,6 +6,7 @@ import vm from 'node:vm';
 import ts from 'typescript';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import * as gridLoading from '../src/lib/defer-media-load.ts';
 import * as demo from '../src/lib/dancr/venue-dashboard-demo.ts';
 import { scoreVenueDancers } from '../src/lib/dancr/venue-dancer-scores.ts';
 
@@ -180,7 +181,7 @@ const jsx = require('react/jsx-runtime');
 const gridImage = {};
 vm.runInNewContext(ts.transpileModule(read('app/dashboard/VenueGridImage.tsx'), {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX },
-}).outputText, { exports: gridImage, require });
+}).outputText, { exports: gridImage, require: name => name === '@/src/lib/defer-media-load' ? gridLoading : require(name) });
 const profileDependencies = { VenueRosterProfileButton: ({ dancerId, stageName, children, className }) => React.createElement('button', {
   type: 'button', 'data-profile-id': dancerId, 'aria-label': `View ${stageName} profile`, className,
 }, children) };
@@ -366,6 +367,7 @@ test('demo renders the real report, score and queue components without network a
       if (path === 'react/jsx-runtime') return jsx;
       if (path.endsWith('.css')) return {};
       if (path === '../internal/InternalRoster') return profileDependencies;
+      if (path === '@/src/lib/defer-media-load') return gridLoading;
       if (modules.includes(path.slice(2))) return load(path.slice(2));
       if (path.startsWith('@/src/lib/dancr/')) return require(`../src/lib/dancr/${path.split('/').at(-1)}.ts`);
       throw new Error(`Unexpected dependency: ${path}`);

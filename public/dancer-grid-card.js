@@ -48,7 +48,7 @@
   function syncNode(current, next) {
     const previous = current && snapshots.get(current);
     const changedImage = previous?.nodeName === "IMG" && next.nodeName === "IMG"
-      && ["src", "srcset", "sizes"].some(name => previous.getAttribute(name) !== next.getAttribute(name));
+      && ["src", "srcset", "sizes", "data-grid-src", "data-grid-srcset"].some(name => previous.getAttribute(name) !== next.getAttribute(name));
     if (!previous || previous.nodeName !== next.nodeName || changedImage) {
       remember(next);
       return next;

@@ -302,7 +302,7 @@
         avatarPhotoUrl: avatar, avatarPhotoFocalX: card.avatar?.focalX, avatarPhotoFocalY: card.avatar?.focalY,
         openingPhotoCount: card.summary?.photoCount,
         // The VIP endpoint always suppresses private table activity.
-        requestsTonight: 0,
+        requestsTonight: null,
         scheduled: working, mainPhotoUrl: photo, galleryPhotoUrls: photo ? [photo] : [],
       };
       document.body.dataset.internalProfileAudience = "guest";
@@ -474,26 +474,17 @@
       recordProfileOpen(profile, profile.city);
     }
 
-    // Group the first three tiles without ever holding the profile or its
-    // controls. A slow download gets at most 80ms to join a ready sibling.
-    function thumbnailPaint(sequence, firstRow, paint) {
-      const pending = new Set(firstRow);
-      let timer, queued = false;
-      const flush = () => {
-        if (timer !== undefined) window.clearTimeout(timer);
-        timer = undefined;
-        pending.clear();
+    // As on Home, each ready tile can paint on the next frame. Only combine
+    // completions within that frame, never wait for another download.
+    function thumbnailPaint(sequence, paint) {
+      let queued = false;
+      return () => {
         if (queued || sequence !== internalProfileLoadSequence) return;
         queued = true;
         window.requestAnimationFrame(() => {
           queued = false;
           if (sequence === internalProfileLoadSequence) paint();
         });
-      };
-      return id => {
-        pending.delete(id);
-        if (!pending.size) flush();
-        else timer ??= window.setTimeout(flush, 80);
       };
     }
 
@@ -519,7 +510,7 @@
       const needsPoster = video => video.hasPoster && !video.posterUrl;
       const posters = videos.slice(0, 6).filter(needsPoster);
       const firstRow = videos.slice(0, 3).filter(needsPoster);
-      const paintPosters = thumbnailPaint(sequence, firstRow, () => {
+      const paintPosters = thumbnailPaint(sequence, () => {
         if (!current() || !modalGallery.profileTvVideos?.includes(videos[0])) return;
         renderProfileMediaLibrary();
         window.requestAnimationFrame(observeProfileMediaSentinel);
@@ -534,7 +525,7 @@
           video.posterUrl = url;
           internalProfileMediaIncomplete ||= !url;
           if (modalGallery.profileTvVideos?.includes(video)) {
-            paintPosters(video);
+            paintPosters();
             const viewer = document.getElementById("profileTvViewer");
             if (url && viewer && !viewer.hidden && viewer.profileTvVideos?.includes(video)) {
               syncProfileTvVideoLoading(viewer, Number(viewer.dataset.videoIndex || 0));
@@ -543,14 +534,20 @@
         }
       };
       const eager = Promise.all([loadPoster(), loadPoster()]);
+      let requested = 6, work = eager;
       modalGallery.loadRemainingPosters = videos.length <= 6 ? null : () => {
         if (!current()) return;
-        modalGallery.loadRemainingPosters = null;
-        return eager.then(() => {
+        const start = requested;
+        requested = Math.min(videos.length, Math.max(start, PROFILE_MEDIA_PAGE_SIZE, modalGallery.profileVisibleVideoCount || 0));
+        if (requested === videos.length) modalGallery.loadRemainingPosters = null;
+        if (requested <= start) return work;
+        const page = videos.slice(start, requested).filter(needsPoster);
+        work = work.then(() => {
           if (!current()) return;
-          posters.push(...videos.slice(6).filter(needsPoster));
+          posters.push(...page);
           return Promise.all([loadPoster(), loadPoster()]);
         });
+        return work;
       };
       if (modalGallery.dataset.mediaTab === "video" && internalRosterProfile === viewed) void modalGallery.loadRemainingPosters?.();
       await eager;
@@ -695,19 +692,9 @@
       // from the authorized list while individual private pictures arrive.
       modalGallery.profilePendingPhotoIds = photoOrder.length ? photoOrder : null;
       let photosLoading = source.photos.length > 0;
-      // A visible card can stay in place while its protected images decode.
-      // Use the same bounded frame as the thumbnails for ready replacements.
-      let pendingPortrait = null, refreshAvatar = false;
+      let photoLimit = 0;
       const publishPhotos = () => {
         if (sequence !== internalProfileLoadSequence) return;
-        if (pendingPortrait) {
-          setProfileMainPhoto(viewed.mainPhotoUrl, viewed.mainPhotoSrcSet, pendingPortrait);
-          pendingPortrait = null;
-        }
-        if (refreshAvatar) {
-          syncAvatar();
-          refreshAvatar = false;
-        }
         const gallery = photoOrder.map(id => loadedPhotos.get(id)).filter(photo => photo?.imageUrl);
         viewed.submittedPhotos = gallery;
         viewed.galleryPhotoUrls = gallery.map(photo => photo.imageUrl);
@@ -715,13 +702,26 @@
         viewed.galleryPhotoLikeCounts = gallery.map(photo => photo.likeCount);
         viewed.galleryPhotoPins = gallery.map(photo => photo.isPinned);
         viewed.galleryPhotoSrcSets = gallery.map(photo => photo.imageSrcSet || "");
+        const previousItems = modalGallery.profilePhotoItems || [];
         modalGallery.profilePhotoItems = profilePhotoGalleryItems(viewed, -1);
-        if (!photosLoading) modalGallery.profilePendingPhotoIds = null;
+        if (!photosLoading) {
+          modalGallery.profilePendingPhotoIds = photoLimit < photoOrder.length
+            ? photoOrder.filter((id, index) => index >= photoLimit || loadedPhotos.has(id)) : null;
+        }
         const count = modalGallery.profilePendingPhotoIds?.length || modalGallery.profilePhotoItems.length;
         modalGallery.profileVisiblePhotoCount = Math.min(count, Math.max(PROFILE_MEDIA_PAGE_SIZE, modalGallery.profileVisiblePhotoCount || 0));
         renderProfileMediaLibrary();
         const videoCount = modalGallery.profileTvVideos?.length || 0;
         syncProfileMediaTabCounts(count, videoCount);
+        const viewer = document.getElementById("profilePhotoViewer");
+        if (viewer && !viewer.hidden && modalGallery.dataset.profileMediaProfile === viewed.id) {
+          const active = Number(viewer.dataset.profilePhotoIndex || 0);
+          const selected = previousItems[active]?.id;
+          const position = modalGallery.profilePhotoItems.findIndex(item => item.id === selected);
+          renderProfilePhotoViewerSlides();
+          if (position >= 0 && position !== active) scrollProfilePhotoViewerTo(position, { instant: true });
+          else syncProfilePhotoViewerPosition(active);
+        }
         // The guest's first card may have only a portrait. Keep their selected
         // tab unless the authorized library has media only on the other tab.
         if (modalGallery.dataset.mediaTab === "photo" && !count && videoCount) setProfileMediaTab("video", false);
@@ -755,9 +755,7 @@
       // Only retain a thumbnail still present in this authorized photo list.
       const portraitPreview = photos.find(photo => photo.id === mainPhoto?.id)?.imageUrl;
       const firstRow = !token ? photoOrder.slice(0, 3).filter(id => !loadedPhotos.has(id)) : [];
-      // Group ready thumbnails when the portrait is already visible. Never
-      // hold up the first usable staff photo for a slower neighbour.
-      const paintPhotos = thumbnailPaint(sequence, viewed.vipProfile || portraitPreview ? firstRow : [], () => {
+      const paintPhotos = thumbnailPaint(sequence, () => {
         if (photosLoading) publishPhotos();
       });
       const syncAvatar = () => {
@@ -813,10 +811,7 @@
         avatarPending = false;
         internalProfileMediaIncomplete ||= !avatarPhotoUrl;
         viewed.avatarPhotoUrl = avatarPhotoUrl || "";
-        if (viewed.vipProfile && viewed.openingAvatar && photosLoading) {
-          refreshAvatar = true;
-          paintPhotos();
-        } else syncAvatar();
+        syncAvatar();
       });
       const loadPhoto = async photo => {
         const isPrimary = photo.id === mainPhoto?.id;
@@ -855,31 +850,45 @@
         if (isPrimary) {
           viewed.mainPhotoUrl = result.imageUrl;
           viewed.mainPhotoSrcSet = result.imageSrcSet || "";
-          if (portraitPreview && decodedPortrait) {
-            pendingPortrait = decodedPortrait;
-            // Avoid switching the avatar to the large portrait and then to
-            // the dedicated crop a frame later.
-            if (!viewed.avatarPhotoUrl && !avatarPending) refreshAvatar = true;
-          } else {
-            if (!viewed.avatarPhotoUrl) syncAvatar();
-            if (!portraitPreview) setModalPhoto(portraitClass(-1), viewed.mainPhotoUrl);
-            setProfileMainPhoto(viewed.mainPhotoUrl, viewed.mainPhotoSrcSet, decodedPortrait);
-          }
+          if (!viewed.avatarPhotoUrl && !avatarPending) syncAvatar();
+          if (!portraitPreview) setModalPhoto(portraitClass(-1), viewed.mainPhotoUrl);
+          setProfileMainPhoto(viewed.mainPhotoUrl, viewed.mainPhotoSrcSet, decodedPortrait);
         }
-        paintPhotos(photo.id);
+        paintPhotos();
       };
-      let nextPhoto = 0;
-      const loadGallery = async () => {
-        while (sequence === internalProfileLoadSequence && nextPhoto < gallery.length) {
-          await loadPhoto(gallery[nextPhoto++]);
+      // Guest URLs are native images. Only start authenticated downloads for
+      // the pages Home has exposed, including when swiping through photos.
+      let activePages = 0;
+      const loadPhotoPage = async end => {
+        if (sequence !== internalProfileLoadSequence) return;
+        const start = photoLimit;
+        const missing = photoOrder.length - (modalGallery.profilePendingPhotoIds?.length ?? photoOrder.length);
+        photoLimit = Math.min(photoOrder.length, Math.max(start, end + missing));
+        if (photoLimit === photoOrder.length) modalGallery.loadPhotoPage = null;
+        if (photoLimit === start) return;
+        const page = gallery.slice(Math.max(0, start - 1), photoLimit - 1);
+        let next = 0;
+        const worker = async () => {
+          while (sequence === internalProfileLoadSequence && next < page.length) await loadPhoto(page[next++]);
+        };
+        activePages++;
+        photosLoading = true;
+        await Promise.all([
+          start === 0 ? loadPhoto(mainPhoto) : null,
+          ...(token ? page.map(loadPhoto) : Array.from({ length: Math.min(page.length, 3) }, worker)),
+        ]);
+        activePages--;
+        photosLoading = activePages > 0;
+        publishPhotos();
+        // A failed download can move a later tile into an already visible
+        // slot. Fill it even if there is no longer a next-page sentinel.
+        if (!photosLoading && sequence === internalProfileLoadSequence && photoLimit < photoOrder.length) {
+          await loadPhotoPage(modalGallery.profileVisiblePhotoCount);
         }
       };
-      // Guest URLs are local strings. Staff and VIP photos each need an
-      // authorized download, so leave bandwidth for the portrait and avatar.
-      const photosReady = Promise.all([
-        mainPhoto ? loadPhoto(mainPhoto) : null,
-        ...(token ? gallery.map(loadPhoto) : Array.from({ length: Math.min(gallery.length, 3) }, loadGallery)),
-      ]).then(() => { photosLoading = false; publishPhotos(); });
+      modalGallery.loadPhotoPage = loadPhotoPage;
+      const visible = previous ? modalGallery.profileVisiblePhotoCount || 0 : 0;
+      const photosReady = loadPhotoPage(token ? photoOrder.length : Math.max(PROFILE_MEDIA_PAGE_SIZE, visible));
       const imagesReady = Promise.all([avatarReady, photosReady]);
       let mediaReady;
       if (!token) {
@@ -988,7 +997,7 @@
     async function loadInternalProfilePublicMetrics(profile, sequence) {
       if (!profile.slug) return;
       try {
-        const response = await fetch(`/api/public/dancers/${encodeURIComponent(profile.slug)}`, { signal: internalProfileMediaController.signal });
+        const response = await fetch(`/api/public/dancers/${encodeURIComponent(profile.slug)}`, { signal: internalProfileMediaController.signal, priority: "high" });
         const payload = response.ok ? await response.json() : null;
         if (sequence !== internalProfileLoadSequence || payload?.profile?.id !== profile.id) return;
         syncInternalProfilePublicMetrics(payload.profile);
@@ -1166,6 +1175,7 @@
       modalGallery.dataset.profileMediaProfile = "";
       modalGallery.profileMediaScope = "";
       modalGallery.loadRemainingPosters = null;
+      modalGallery.loadPhotoPage = null;
       modalGallery.profilePhotoItems = [];
       modalGallery.profilePendingPhotoIds = null;
       modalGallery.profileTvVideos = [];

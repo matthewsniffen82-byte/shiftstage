@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { deferMediaLoad, revealGridPhoto } from '../src/lib/defer-media-load.ts';
+import * as gridLoading from '../src/lib/defer-media-load.ts';
 import { compileVip } from './helpers/vip-dashboard-fixture.mjs';
 
 test('native card photos settle cached, slow and failed images without losing the card', () => {
@@ -8,7 +8,7 @@ test('native card photos settle cached, slow and failed images without losing th
     const image = Object.assign(new EventTarget(), {
       complete: cached, naturalWidth: cached ? 320 : 0, style: {}, dataset: {}, hasAttribute: name => name === 'data-vip-photo',
     });
-    const cleanup = revealGridPhoto(image);
+    const cleanup = gridLoading.revealGridPhoto(image);
     assert.equal(image.style.visibility, cached ? '' : 'hidden');
     assert.equal(image.dataset.vipPhotoReady, cached ? 'true' : undefined);
     image.complete = true;
@@ -32,13 +32,13 @@ test('VIP photos defer private requests, preserve authorization, and clean up lo
   class Observer { constructor(callback) { notify = callback; } observe(target) { assert.equal(target, element); } disconnect() {} }
   const Photo = compileVip('app/vip/VipDancerPhoto.tsx', {
     react: { useRef: initial => ({ current: initial ?? element }), useEffect: callback => { effect = callback; }, useState: initial => { const index = states.length; states.push(initial); return [initial, value => { states[index] = value; }]; } },
-    '@/src/lib/defer-media-load': { deferMediaLoad: (node, load, options) => deferMediaLoad(node, load, { ...options, Observer }) },
+    '@/src/lib/defer-media-load': { ...gridLoading, deferMediaLoad: (node, load, options) => gridLoading.deferMediaLoad(node, load, { ...options, Observer }) },
     '@/src/lib/dancr/browser-session': { readBrowserAuthSession: () => ({ accessToken: 'vip-token', refreshToken: 'refresh-token' }), isCurrentBrowserSession: () => current },
   }, {
     setTimeout, clearTimeout, URL: { createObjectURL: () => 'blob:authorized', revokeObjectURL: value => revoked.push(value) },
     fetch: async (url, options) => { calls.push({ url, options }); return { ok: true, blob: async () => ({}) }; },
   }).default;
-  const render = (eager = false, photoUrl = '/api/internal/avatar/dancer') => Photo({ dancer: { stage_name: 'Aria', photoUrl }, width: 56, height: 72, eager });
+  const render = (eager = false, photoUrl = '/api/internal/avatar/dancer', gridIndex) => Photo({ gridIndex, dancer: { stage_name: 'Aria', photoUrl }, width: 56, height: 72, eager });
   const tree = render(); assert.equal(tree.props.ref.current, element); assert.equal(tree.props.style.height, 72);
   assert.equal(tree.props.children, undefined);
   let cleanup = effect(); assert.equal(calls.length, 0);
@@ -54,10 +54,13 @@ test('VIP photos defer private requests, preserve authorization, and clean up lo
   assert.equal(calls[1].options.priority, 'high');
   await new Promise(resolve => setImmediate(resolve)); cleanup();
   const portrait = '/api/internal/photo/main?width=320&vipVenueId=club&dancerId=dancer';
-  render(false, portrait); cleanup = effect();
+  render(true, portrait, 12); cleanup = effect();
   assert.equal(calls.length, 2);
   notify([{ isIntersecting: true }]); await new Promise(resolve => setImmediate(resolve));
   assert.equal(calls[2].url, portrait);
   assert.equal(calls[2].options.headers.authorization, 'Bearer vip-token');
   cleanup();
+  render(false, portrait, 11); cleanup = effect();
+  assert.equal(calls[3].options.priority, 'auto', 'the fourth row starts immediately at normal priority');
+  await new Promise(resolve => setImmediate(resolve)); cleanup();
 });

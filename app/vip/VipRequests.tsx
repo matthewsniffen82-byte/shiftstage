@@ -6,7 +6,7 @@ import VipDancerPhoto from "./VipDancerPhoto";
 
 type RequestActions = {
   busy?: boolean; venueName?: string; featured?: boolean;
-  renderDancers?: (request: VipRequest) => ReactNode;
+  renderDancers?: (request: VipRequest, startIndex: number) => ReactNode;
   onPrepareDancer?: (request: VipRequest, memberId: string) => void;
   onOpenDancer?: (request: VipRequest, dancer: VipRequest["dancers"][number], photoUrl?: string, sourceCard?: HTMLElement) => void;
   onReview?: (request: VipRequest, status: string) => Promise<void>;
@@ -15,12 +15,16 @@ type RequestActions = {
   onWithdraw?: (request: VipRequest) => Promise<boolean>;
 };
 export default function VipRequests({ requests, emptyMessage, confirmed, ...actions }: RequestActions & { requests: VipRequest[]; emptyMessage?: string; confirmed?: string[] }) {
-  return <div className="vip-request-list">{requests.length ? requests.map(request =>
-    <RequestCard key={request.id} request={request} highlight={confirmed?.includes(request.id)} {...actions} />
-  ) : <p className="vip-empty">{emptyMessage || (actions.onReview ? "No visit requests yet." : "No requests yet. Your requests and club responses will appear here.")}</p>}</div>;
+  // A long list of visits shares the same opening photo budget as a single Home grid.
+  let nextIndex = 0;
+  return <div className="vip-request-list">{requests.length ? requests.map(request => {
+    const startIndex = nextIndex;
+    nextIndex += request.dancers.length;
+    return <RequestCard key={request.id} request={request} startIndex={startIndex} highlight={confirmed?.includes(request.id)} {...actions} />;
+  }) : <p className="vip-empty">{emptyMessage || (actions.onReview ? "No visit requests yet." : "No requests yet. Your requests and club responses will appear here.")}</p>}</div>;
 }
 
-function RequestedDancers({ request, showCards, featured, onPrepareDancer, onOpenDancer }: { request: VipRequest; showCards: boolean; featured?: boolean; onPrepareDancer?: RequestActions["onPrepareDancer"]; onOpenDancer?: RequestActions["onOpenDancer"] }) {
+function RequestedDancers({ request, showCards, startIndex, onPrepareDancer, onOpenDancer }: { request: VipRequest; showCards: boolean; startIndex: number; onPrepareDancer?: RequestActions["onPrepareDancer"]; onOpenDancer?: RequestActions["onOpenDancer"] }) {
   if (!showCards) {
     return <p><strong>Requested dancers</strong><br />{request.dancers.map(dancer => dancer.stageName).join(", ")}</p>;
   }
@@ -34,7 +38,7 @@ function RequestedDancers({ request, showCards, featured, onPrepareDancer, onOpe
         const photoUrl = dancer.photoUrl ?? `/api/internal/avatar/${id}?width=320&vipVenueId=${request.venue_id}`;
         const portrait = <>
           <span className="vip-avatar" aria-hidden="true">
-            <VipDancerPhoto dancer={{ stage_name: stageName, photoUrl }} width={180} height={320} eager={featured && index < 3} />
+            <VipDancerPhoto dancer={{ stage_name: stageName, photoUrl }} width={180} height={320} gridIndex={startIndex + index} />
           </span>
           <span className="vip-dancer-copy"><strong>{stageName}</strong></span>
         </>;
@@ -48,7 +52,7 @@ function RequestedDancers({ request, showCards, featured, onPrepareDancer, onOpe
   </>;
 }
 
-function RequestCard({ request, highlight, onReview, busy = false, venueName, featured, onRepeat, onEdit, onWithdraw, renderDancers, onPrepareDancer, onOpenDancer }: { request: VipRequest; highlight?: boolean } & RequestActions) {
+function RequestCard({ request, startIndex, highlight, onReview, busy = false, venueName, featured, onRepeat, onEdit, onWithdraw, renderDancers, onPrepareDancer, onOpenDancer }: { request: VipRequest; startIndex: number; highlight?: boolean } & RequestActions) {
   const [confirmWithdrawal, setConfirmWithdrawal] = useState(false);
   return <article className={`vip-request${featured ? " vip-request-featured" : ""}`}>
     <div className="vip-row">
@@ -62,7 +66,7 @@ function RequestCard({ request, highlight, onReview, busy = false, venueName, fe
     </div>
     {onReview && request.nickname && <small>Guest: {request.guest_name}</small>}
     <p className="vip-request-time"><time dateTime={request.starts_at}>{featured ? <><span>{new Intl.DateTimeFormat("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric", timeZone: request.timezone }).format(new Date(request.starts_at))}</span><strong>{new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", timeZone: request.timezone }).format(new Date(request.starts_at))}</strong></> : formatVipDate(request.starts_at, request.timezone)}</time><small>{request.timezone.replaceAll("_", " ")}</small></p>
-    {renderDancers ? renderDancers(request) : <RequestedDancers request={request} showCards={!onReview} featured={featured} onPrepareDancer={onPrepareDancer} onOpenDancer={onOpenDancer} />}
+    {renderDancers ? renderDancers(request, startIndex) : <RequestedDancers request={request} showCards={!onReview} startIndex={startIndex} onPrepareDancer={onPrepareDancer} onOpenDancer={onOpenDancer} />}
     {request.notes && <p className="vip-note">{request.notes}</p>}
     {request.response_note && <p className="vip-note"><strong>Club response</strong><br />{request.response_note}</p>}
     {request.status === "pending" && !onReview && <small>Awaiting club review. Dancer availability is subject to confirmation.</small>}

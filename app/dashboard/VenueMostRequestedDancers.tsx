@@ -21,7 +21,7 @@ export default function VenueMostRequestedDancers({ dancers, channel }: {
           const profileId = dancer.profileDancerId === undefined ? dancer.id : dancer.profileDancerId;
           const portrait = <span className="venue-card-portrait">
             <span className="venue-card-photo" aria-hidden="true">
-              <VenueGridImage src={dancer.photoUrl} srcSet={dancer.photoSrcSet || undefined} sizes="(max-width: 620px) 30vw, 320px" lazy={index >= 12} priority={index < 3} />
+              <VenueGridImage src={dancer.photoUrl} srcSet={dancer.photoSrcSet || undefined} sizes="(max-width: 620px) 30vw, 320px" gridIndex={index} />
             </span>
             <span className="venue-card-caption"><strong>{dancer.name}</strong><small className="venue-requested-count">{total.toLocaleString()} {total === 1 ? "request" : "requests"}</small></span>
           </span>;

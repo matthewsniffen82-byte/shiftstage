@@ -3,7 +3,7 @@ import { dashboardBadge, switchDashboardTab } from "../components/dashboard-ui";
 import { DancerIdentityBadge } from "../components/DancerIdentityBadge";
 import { useDashboardHelpArea } from "../components/dashboard-help-scope";
 import { useVisibleAutoRefresh } from "../components/useVisibleAutoRefresh";
-import { revealGridPhoto } from "@/src/lib/defer-media-load";
+import { dancerGridLoading, gridPhotoSources, revealGridPhoto } from "@/src/lib/defer-media-load";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
@@ -458,7 +458,7 @@ export function CustomerPanel({
         </details> : null}
 
         {workingFollows.length ? <CustomerSurface id="customer-working-now" title="Working Now" description="Dancers you follow, checked in now." count={workingFollows.length}>
-          <div className="customer-saved-card-grid customer-followed-dancer-grid">{workingFollows.map((item, index) => <FollowedDancerGridCard key={item.dancerId || item.dancer!.id} dancer={item.dancer!} priority={index < 3} onUnfollow={() => void unfollowDancer(String(item.dancerId || item.dancer!.id))} pending={Boolean(pendingAction)} unfollowing={pendingAction === `dancer-${item.dancerId || item.dancer!.id}`} />)}</div>
+          <div className="customer-saved-card-grid customer-followed-dancer-grid">{workingFollows.map((item, index) => <FollowedDancerGridCard key={item.dancerId || item.dancer!.id} dancer={item.dancer!} gridIndex={index} onUnfollow={() => void unfollowDancer(String(item.dancerId || item.dancer!.id))} pending={Boolean(pendingAction)} unfollowing={pendingAction === `dancer-${item.dancerId || item.dancer!.id}`} />)}</div>
         </CustomerSurface> : null}
         <CustomerExplore />
         {!night.passes.length ? wallet : null}
@@ -580,18 +580,19 @@ function CustomerFollowedDancersPanel({
     );
   }
   const followedDancerCityGroups = groupFollowedDancersByCity(followedDancers);
+  let gridIndex = 0;
 
   return (
     <>
       <div className="customer-followed-city-list">
-        {followedDancerCityGroups.map((group, groupIndex) => (
+        {followedDancerCityGroups.map(group => (
           <section className="customer-followed-city-group" key={group.city}>
             <div className="customer-followed-city-heading">
               <h3>{group.city}</h3>
               <span>{group.follows.length} {group.follows.length === 1 ? "dancer" : "dancers"}</span>
             </div>
             <div className="customer-saved-card-grid customer-followed-dancer-grid">
-              {group.follows.map((item, index) => {
+              {group.follows.map(item => {
                 const dancer = item.dancer;
                 const dancerId = String(item.dancerId || dancer?.id || "");
                 if (!dancerId) return null;
@@ -607,7 +608,7 @@ function CustomerFollowedDancersPanel({
                   <FollowedDancerGridCard
                     dancer={dancer}
                     key={dancerId}
-                    priority={groupIndex === 0 && index < 3}
+                    gridIndex={gridIndex++}
                     onUnfollow={() => void onUnfollowDancer(dancerId)}
                     pending={Boolean(pendingAction)}
                     unfollowing={pendingAction === `dancer-${dancerId}`}
@@ -688,13 +689,13 @@ function CustomerFollowedClubsPanel({
 
 function FollowedDancerGridCard({
   dancer,
-  priority,
+  gridIndex,
   onUnfollow,
   pending,
   unfollowing,
 }: {
   dancer: SavedDancerSummary;
-  priority: boolean;
+  gridIndex: number;
   onUnfollow: () => void;
   pending: boolean;
   unfollowing: boolean;
@@ -716,7 +717,7 @@ function FollowedDancerGridCard({
         <SavedCardImage
           image={dancer}
           fallback={dancerName.trim().charAt(0)}
-          priority={priority}
+          gridIndex={gridIndex}
           sizes="(max-width: 720px) calc((100vw - 20px) / 3), (max-width: 1280px) calc((100vw - 64px) / 3), 390px"
         />
       </Link>
@@ -894,24 +895,26 @@ function CustomerDirectionsButton({
 function SavedCardImage({
   image,
   fallback,
-  priority = false,
+  gridIndex,
   sizes = "(max-width: 860px) calc(100vw - 72px), (max-width: 1200px) 30vw, 340px",
 }: {
   image: SavedImageSummary;
   fallback: string;
-  priority?: boolean;
+  gridIndex?: number;
   sizes?: string;
 }) {
   if (image.imageUrl) {
+    const { priority, lazy } = dancerGridLoading(gridIndex ?? Infinity);
+    const deferred = gridIndex !== undefined && lazy;
     return (
       <img
         className="customer-saved-card-image"
+        key={`${image.imageUrl}:${deferred}`}
         ref={revealGridPhoto}
         decoding="async"
-        loading={priority ? "eager" : "lazy"}
+        loading={lazy ? "lazy" : "eager"}
         fetchPriority={priority ? "high" : "auto"}
-        src={image.imageUrl}
-        srcSet={image.imageSrcSet || undefined}
+        {...gridPhotoSources(image.imageUrl, image.imageSrcSet || undefined, deferred)}
         sizes={sizes}
         width={image.imageWidth || undefined}
         height={image.imageHeight || undefined}

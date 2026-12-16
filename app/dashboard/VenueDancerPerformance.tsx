@@ -39,7 +39,7 @@ export default function VenueDancerPerformance({ dancers }: { dancers: DancerPer
     {rows.length ? <div className="venue-card-region"><ul className="venue-dancer-grid venue-performance-cards" aria-label="Dancer performance">{rows.slice(0, limit).map((dancer, index) => {
       const profileId = dancer.profileDancerId === undefined ? dancer.id : dancer.profileDancerId;
       const identity = <span className="venue-card-portrait">
-        <span className="venue-card-photo" aria-hidden="true"><VenueGridImage src={dancer.photoUrl} srcSet={dancer.photoSrcSet || undefined} sizes="(max-width: 620px) 30vw, 320px" lazy={index >= 12} priority={index < 3} /></span>
+        <span className="venue-card-photo" aria-hidden="true"><VenueGridImage src={dancer.photoUrl} srcSet={dancer.photoSrcSet || undefined} sizes="(max-width: 620px) 30vw, 320px" gridIndex={index} /></span>
         <span className="venue-card-caption">
           <strong>{dancer.name}</strong>
         </span>

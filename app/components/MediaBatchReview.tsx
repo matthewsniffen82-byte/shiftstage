@@ -203,11 +203,11 @@ export default function MediaBatchReview(props: Props) {
         lastOpened.current = batches[0].id; setMessage(""); setSelected(batches[0].id); setOffset(0);
       }}>Next review · {batches[0].stage_name} →</button>}
     {!selected && !loading && !batches.length && !error && <p>No submitted media waiting for review.</p>}
-    {!selected && !(role === "venue" && dancerId) && <div className="media-batch-grid venue-dancer-grid" aria-label="Dancer media submissions">{batches.map(row => {
+    {!selected && !(role === "venue" && dancerId) && <div className="media-batch-grid venue-dancer-grid" aria-label="Dancer media submissions">{batches.map((row, index) => {
       const date = new Date(row.created_at).toLocaleDateString();
       return <MediaReviewDancerCard key={row.id} name={row.stage_name} label={row.venue_name} count={row.item_count}
         subtitle={<time dateTime={row.created_at}>{date}</time>}
-        portrait={<span className="venue-card-photo" aria-hidden="true"><VenueGridImage src={row.previewUrl} lazy /></span>}
+        portrait={<span className="venue-card-photo" aria-hidden="true"><VenueGridImage src={row.previewUrl} gridIndex={index} /></span>}
         buttonRef={node => { cardButtons.current[row.id] = node; }} disabled={busy}
         accessibleLabel={`Review ${row.stage_name}: ${mediaItemCount(row.item_count)} for ${row.venue_name}, submitted ${date}`}
         onOpen={() => { lastOpened.current = row.id; setMessage(""); setSelected(row.id); setOffset(0); }} />;

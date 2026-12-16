@@ -78,6 +78,26 @@ test("refresh updates metadata and rank order without remounting visible cards o
   assert.equal(two.parentNode, null, "confirmed removals take effect");
 });
 
+test("a deferred portrait survives refresh until its photo source changes", () => {
+  const f = fixture();
+  function deferred(url) {
+    const item = card("one");
+    item.childNodes[0].removeAttribute("src");
+    item.childNodes[0].setAttribute("data-grid-src", url);
+    return item;
+  }
+  f.render(deferred("one.jpg"));
+  const current = f.container.childNodes[0];
+  const image = current.childNodes[0];
+  image.setAttribute("src", "one.jpg");
+  image.removeAttribute("data-grid-src");
+  f.render(deferred("one.jpg"));
+  assert.equal(current.childNodes[0], image);
+  f.render(deferred("new.jpg"));
+  assert.notEqual(current.childNodes[0], image);
+  assert.equal(current.childNodes[0].getAttribute("data-grid-src"), "new.jpg");
+});
+
 test("a changed portrait only replaces that image, and an empty response removes all cards", () => {
   const f = fixture();
   f.render(card("one"), card("two"));

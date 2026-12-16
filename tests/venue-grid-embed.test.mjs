@@ -228,6 +228,8 @@ test("embed cards use the shared homepage renderer, escape content and open full
   assert.match(first, /loading="eager" fetchpriority="high"/);
   assert.match(secondRow, /loading="eager" fetchpriority="auto"/);
   assert.match(later, /loading="lazy" fetchpriority="auto"/);
+  assert.match(later, / data-grid-src="/);
+  assert.doesNotMatch(later, / (?:src|srcset)="/);
   assert.match(read("src/live-shell/app/19-reset-home-discovery-feed-qr-prompt.js"), /window\.MydancrDancerGrid\.render/);
 });
 
