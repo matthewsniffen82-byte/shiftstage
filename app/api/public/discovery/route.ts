@@ -143,6 +143,7 @@ export async function GET(request: Request) {
         },
       };
     });
+    const compact = part === "dancers" && !venueId && filter !== "all" && url.searchParams.get("cards") === "1";
     const withActiveDeal = (dancer: (typeof discovery.dancers)[number]) => {
       const dancerDeals = (dancer.venueId ? activeDeals.get(dancer.venueId) || [] : []).map(toPublicClubDeal);
       const activeDeal = dancerDeals[0] || null;
@@ -158,8 +159,21 @@ export async function GET(request: Request) {
             }),
           ]))
         : {};
+      // Compress only after club approval, pinning and main photo selection.
+      // The grid already has the main URL and responsive sizes. Keep its like
+      // metadata so the first thumbnail works even during a slow gallery read.
+      const primary = dancer.galleryPhotoUrls?.indexOf(dancer.primaryPhotoUrl || "") ?? -1;
+      const opening = compact && primary >= 0 && dancer.slug ? {
+        galleryCount: dancer.galleryPhotoUrls!.length,
+        galleryPhotoUrls: undefined, galleryPhotoSrcSets: undefined, galleryPhotoSortOrders: undefined,
+        galleryPhotoIds: dancer.galleryPhotoIds?.slice(primary, primary + 1),
+        galleryPhotoLikeCounts: dancer.galleryPhotoLikeCounts?.slice(primary, primary + 1),
+        galleryPhotoPins: dancer.galleryPhotoPins?.slice(primary, primary + 1),
+        ...(dancer.avatarPhotoUrl === dancer.primaryPhotoUrl ? { avatarPhotoSrcSet: undefined } : {}),
+      } : {};
       return {
         ...dancer,
+        ...opening,
         activeDeals: dancerDeals,
         activeDeal,
         dealAttributionTokens,
@@ -177,7 +191,7 @@ export async function GET(request: Request) {
           nextCursor: discovery.nextCursor,
           statusCounts: discovery.statusCounts,
           dancers: rankedDancers.map(withActiveDeal),
-          tonightDancers: rankedTonight.map(withActiveDeal),
+          tonightDancers: compact ? rankedTonight.map(({ id, city }) => ({ id, city })) : rankedTonight.map(withActiveDeal),
         } : {}),
         ...(part !== "dancers" ? { venues } : {}),
       },

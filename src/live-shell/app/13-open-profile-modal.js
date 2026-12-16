@@ -38,11 +38,52 @@
       }
     }
 
+    async function loadDirectoryGallery(profile, index) {
+      const controller = new AbortController();
+      modalGallery.directoryGallery = controller;
+      modalGallery.parentElement.querySelector("[data-gallery-retry]")?.remove();
+      const params = new URLSearchParams({ gallery: profile.id });
+      if (profile.galleryVenueId) params.set("venue", profile.galleryVenueId);
+      const current = () => modalGallery.directoryGallery === controller && !controller.signal.aborted
+        && profileModal.dataset.publicDancerId === profile.id;
+      try {
+        const { gallery } = await fetchJson("/api/public/dancers/" + encodeURIComponent(profile.slug) + "?" + params, {
+          cache: "no-store", signal: controller.signal, retries: PUBLIC_DISCOVERY_REQUEST_RETRIES
+        });
+        if (!current()) return;
+        if (!gallery || gallery.id !== profile.id || (gallery.venueId || "") !== profile.galleryVenueId
+          || gallery.primaryPhotoUrl !== profile.mainPhotoUrl) throw Object.assign(new Error("Profile changed"), { status: 404 });
+        modalGallery.profilePhotoItems = profilePhotoGalleryItems({ ...profile, ...gallery }, index);
+        modalGallery.profilePendingPhotoIds = null;
+        const count = modalGallery.profilePhotoItems.length;
+        modalGallery.profileVisiblePhotoCount = Math.min(count, PROFILE_MEDIA_PAGE_SIZE);
+        renderProfileMediaLibrary();
+        syncProfileMediaTabCounts(count, modalGallery.profileTvVideos.length);
+        window.requestAnimationFrame(observeProfileMediaSentinel);
+      } catch (error) {
+        if (!current()) return;
+        if (error.status === 404 || error.status === 403) {
+          closeProfileModal();
+          void loadLiveDiscovery(selectedCity(), { force: true });
+          return;
+        }
+        const retry = document.createElement("button");
+        retry.type = "button";
+        retry.className = "action-btn secondary";
+        retry.dataset.galleryRetry = "";
+        retry.textContent = "Photos couldn't load. Retry";
+        retry.addEventListener("click", () => { if (current()) void loadDirectoryGallery(profile, index); }, { once: true });
+        modalGallery.before(retry);
+      }
+    }
+
     function openProfileModal(profileReference, options = {}) {
       let city = citySelect.value;
       const isPrivatePreview = Boolean(options.preview);
       const profile = options.dashboardCard || findProfile(profileReference, { includePending: isPrivatePreview });
       if (!profile) return;
+      modalGallery.directoryGallery?.abort();
+      modalGallery.parentElement.querySelector("[data-gallery-retry]")?.remove();
       const internal = profile.internalRoster === true;
       const staffProfile = internal && !profile.internalGuestProfile;
       const lastDancer = profileModal.dataset.publicDancerId;
@@ -65,7 +106,7 @@
       profileModal.dataset.analyticsDancerId = isPrivatePreview || internal ? "" : String(profile.id || "");
       profileModal.dataset.publicDancerId = isPrivatePreview || internal ? "" : String(profile.id || "");
       profileModal.removeAttribute("data-public-visibility-hidden");
-      void loadShellStyles("profile").catch(error => showToast(error.message));
+      void Promise.all([loadPanelStyles(), loadShellStyles("profile")]).catch(error => showToast(error.message));
       city = profileDiscoveryCity(profile, city);
       if (!options.fillCard) {
         profileModalReturnContext = captureProfileReturnContext(options.returnTo || "");
@@ -147,6 +188,7 @@
       }
       modalProfileAvatar.setAttribute("aria-label", `${profile.name} profile photo`);
       initializeProfileMediaLibrary(profile, profileIndex, { preview: isPrivatePreview, fillCard: options.fillCard });
+      if (profile.galleryDeferred && !internal && !isPrivatePreview) void loadDirectoryGallery(profile, profileIndex);
       const photoCount = modalGallery.profilePendingPhotoIds?.length || modalGallery.profilePhotoItems?.length || 0;
       syncProfileMediaTabCounts(photoCount, modalGallery.profileTvVideos.length);
       // Apply the main photo once, even if the first gallery item is pinned.
@@ -1010,6 +1052,7 @@
     }
 
     function closeProfileModal() {
+      modalGallery.directoryGallery?.abort();
       delete profileModal.tvDancer;
       closeInternalProfileFrame();
       profileMediaObserver?.disconnect();

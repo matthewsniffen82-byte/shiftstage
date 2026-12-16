@@ -46,7 +46,7 @@ function installLiveShellRecovery(version, recover) {
     const asset = new URL(reference, window.location.href);
     if (asset.origin !== window.location.origin) return;
     if (element.tagName === 'SCRIPT' && ![
-      '/live-shell.js', '/mydancr-api-transport.js', '/dancer-content-visibility.js',
+      '/live-shell.js', '/outputs/home-helpers.js', '/mydancr-api-transport.js', '/dancer-content-visibility.js',
       '/profile-photo-crop.js', '/profile-video-crop.js',
     ].includes(asset.pathname)) return;
     window.__dancrShellAssetFailed = true;

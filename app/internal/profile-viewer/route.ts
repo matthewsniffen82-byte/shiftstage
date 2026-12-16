@@ -24,7 +24,7 @@ export async function GET(request: Request) {
   }
   // This is the same public viewer shell, with no dancer data or credentials in
   // its HTML. The roster supplies authorized data through its same-origin bridge.
-  const shell = await renderLiveShell();
+  const shell = await renderLiveShell(request);
   const headers = new Headers(shell.headers);
   const policy = headers.get("content-security-policy");
   if (!policy?.includes("frame-ancestors 'none'")) throw new Error("Profile viewer framing policy is unavailable.");

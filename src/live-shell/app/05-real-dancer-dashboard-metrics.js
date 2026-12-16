@@ -507,7 +507,7 @@
 
         try {
           const response = await Promise.race([
-            fetch(url, {
+            (attempt === 0 && options.openingResponse) || fetch(url, {
               headers: { Accept: "application/json", ...options.headers },
               cache: options.cache === "no-store" || attempt > 0 ? "no-store" : "default",
               signal: controller ? controller.signal : undefined
@@ -515,6 +515,7 @@
             timeoutRequest,
             abortRequest
           ]);
+          if (!response) throw new Error("Opening request unavailable.");
           if (!response.ok) {
             const requestError = new Error(`Request failed: ${response.status}`);
             requestError.status = response.status;
@@ -737,7 +738,7 @@
           if (customerDashboard.classList.contains("show")) renderDashboard();
           if (adminDashboard.classList.contains("show")) renderAdminDashboard();
         }
-        if (isCustomerSession() && !background && !more && !savedRequested) {
+        if (isCustomerSession() && !options.initial && !background && !more && !savedRequested) {
           savedRequested = true;
           void loadLiveCustomerSaved();
         }
@@ -753,11 +754,20 @@
           if (progressive) params.set("part", "dancers");
           else if (requestedScope.clubs) params.set("part", "clubs");
           if (cacheBust) params.set("refresh", String(Date.now()));
+          if (progressive && !requestedScope.venue && !headers.Authorization && !new URLSearchParams(window.location?.search).has("profile")) {
+            params.set("cards", "1");
+          }
           const query = params.toString();
+          const opening = window.mydancrOpeningGrid;
+          if (opening) delete window.mydancrOpeningGrid;
+          const adopt = opening && !options.force && !cursor && opening.query === query
+            && opening.viewer === headers["x-discovery-session"] && opening.visit === headers["x-discovery-visit"];
+          if (opening && !adopt) opening.controller.abort();
+          if (adopt) request.controller?.signal.addEventListener("abort", () => opening.controller.abort(), { once: true });
           const prefetched = !cursor && !cacheBust && cached?.request && cached.expiresAt > Date.now() ? await cached.request : null;
           if (request.canceled) return;
           const pageRequest = prefetched || fetchJson(`/api/public/discovery?${query}`, {
-            headers, cache: "no-store",
+            headers, cache: "no-store", openingResponse: adopt ? opening.response : null,
             timeoutMs: LIVE_JSON_REQUEST_TIMEOUT_MS,
             retries: PUBLIC_DISCOVERY_REQUEST_RETRIES,
             signal: request.controller?.signal
@@ -912,6 +922,7 @@
         // old tab, old account, or a shorter list captured before scrolling.
         const page = market.pagination;
         if (!page || page.identity !== identity) return;
+        if (JSON.stringify(page.venues) === JSON.stringify(data.venues)) return;
         page.venues = data.venues;
         applyLiveMarket(city, page.dancers, page.tonightDancers, page.venues);
         if (citySelect.value === city) {
@@ -954,7 +965,7 @@
       const entry = {};
       cacheDiscoveryScope(cacheKey, entry);
       // Warm only the opening batch. The selected tab owns all continuation work.
-      entry.request = fetchJson(`/api/public/discovery?${new URLSearchParams({ city, filter, part: "dancers" })}`, {
+      entry.request = fetchJson(`/api/public/discovery?${new URLSearchParams({ city, filter, part: "dancers", ...(!headers.Authorization ? { cards: "1" } : {}) })}`, {
         headers, cache: "no-store", timeoutMs: LIVE_JSON_REQUEST_TIMEOUT_MS
       }).then(discovery => {
         if (discoveryScopeCache.get(cacheKey) !== entry || identity !== JSON.stringify(discoveryRequestHeaders())) return null;

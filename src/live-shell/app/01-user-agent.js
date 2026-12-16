@@ -31,14 +31,14 @@
         }, { rootMargin: "1200px 0px" })
       : null;
 
-    // Warm the next few grid rows before scrolling reaches them, while keeping
+    // Warm the next grid row before scrolling reaches them, while keeping
     // the rest of a large directory out of the opening photo request queue.
     const stableGridVisibility = typeof IntersectionObserver === "function"
       ? new IntersectionObserver((entries) => {
           entries.forEach(({ target, isIntersecting }) => {
             if (isIntersecting) watchStableImage(target);
           });
-        }, { rootMargin: "1200px 0px" })
+        }, { rootMargin: "200px 0px" })
       : null;
 
     function stableImageRequest(image) {

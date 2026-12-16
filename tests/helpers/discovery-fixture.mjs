@@ -41,7 +41,7 @@ export function fixture(candidates=[row(1),row(2)]) {
      const keys=options.onConflict.split(',');
      const found=all.find(row=>keys.every(key=>row[key]===payload[key]));
      if(!found)all.push({id:randomUUID(),occurred_at:new Date().toISOString(),...structuredClone(payload)});
-     return {data:null,error:null};
+     return {data:single && !found ? structuredClone(all.at(-1)) : null,error:null};
     }
     if(order)rows.sort((a,b)=>String(a[order[0]]).localeCompare(String(b[order[0]]))*(order[1]?.ascending===false?-1:1));
     rows=rows.slice(0,limit);return {data:structuredClone(single?rows[0]||null:rows),error:null};

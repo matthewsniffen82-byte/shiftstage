@@ -15,7 +15,7 @@ test("populated Dancers results render without the removed list-limit state", ()
   );
   assert.match(
     homeSource,
-    /if \(activeTab === "dancers"\) \{\s*renderHomeDancerGrid\(city, items\);\s*observeDiscoveryPagination\(\);\s*observeDiscoveryGrid\(\);\s*return;/,
+    /if \(activeTab === "dancers"\) \{\s*const changed = renderHomeDancerGrid\(city, items\);\s*observeDiscoveryPagination\(\);\s*if \(changed !== false\) observeDiscoveryGrid\(\);\s*return;/,
   );
 });
 

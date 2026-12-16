@@ -693,8 +693,29 @@
       return true;
     }
 
+    // Anticipate panel navigation on intent. Deep links already have the full
+    // cascade. Script-driven openings and signed-in visitors are covered too.
+    if (document.querySelector("link[data-directory-styles]")) {
+      const prepare = () => {
+        void loadPanelStyles().then(() => {
+          lifetime.abort();
+          panelObserver.disconnect();
+        }).catch(() => {});
+      };
+      const onIntent = event => {
+        if (event.target.closest?.("#accountBtn, #guestMenuBtn, [data-tab='venues'], .home-dancer-grid-card")) prepare();
+      };
+      const lifetime = new AbortController();
+      for (const type of ["pointerover", "pointerdown", "focusin"]) {
+        document.addEventListener(type, onIntent, { passive: true, capture: true, signal: lifetime.signal });
+      }
+      const panelObserver = new MutationObserver(entries => {
+        if (entries.some(entry => entry.target.classList.contains("show"))) prepare();
+      });
+      document.querySelectorAll(".page-panel").forEach(panel => panelObserver.observe(panel, { attributeFilter: ["class"] }));
+      if (window.location.hash) prepare();
+    }
     installReferenceHomeShell();
-    if (!internalProfileFrameId) void loadDancerSignupCities();
     restoreLoggedInSessionState();
     updateAccountHeader();
     void validateStoredAuthSession();
@@ -731,8 +752,15 @@
     }
     rememberHomeDiscoveryDestination(activeTab);
     const initialDiscoveryRequest = internalProfileFrameId ? Promise.resolve() : loadLiveDiscovery(citySelect.value, {
-      force: consumePublicDiscoveryRefreshRequest()
+      initial: true, force: consumePublicDiscoveryRefreshRequest()
     });
+    // Cities are supplemental to the built-in market list. Let the directory
+    // claim its connections first, but never block opening a sign-up form.
+    if (!internalProfileFrameId) {
+      if (!initialProfileParams.size && !authSession && window.requestIdleCallback) {
+        window.requestIdleCallback(() => { void loadDancerSignupCities(); }, { timeout: 1500 });
+      } else void loadDancerSignupCities();
+    }
     const initialVenuePreviewRequest = initialVenuePreviewRequested
       ? Promise.resolve(initialDiscoveryRequest).finally(() => openSharedProfileFromUrl())
       : null;
@@ -814,18 +842,26 @@
         void loadHomeTvFeed(homeTvFeedCity, homeTvFeedVenueId, homeTvFeedSelectedVideoId, { refresh: true });
       }
     });
+    let resumeDiscoveryFrame = 0;
+    function queueResumeDiscovery() {
+      if (resumeDiscoveryFrame) return;
+      resumeDiscoveryFrame = window.requestAnimationFrame(() => {
+        resumeDiscoveryFrame = 0;
+        if (document.visibilityState === "visible") void refreshVisibleHomeDiscovery({ bypassCache: true });
+      });
+    }
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "visible") {
         void validateStoredAuthSession();
         renderCustomerQuickActions();
-        void refreshVisibleHomeDiscovery({ bypassCache: true });
+        queueResumeDiscovery();
       }
     });
     window.addEventListener("focus", () => {
       if (refreshBrowserAccountView()) return;
       void validateStoredAuthSession();
       renderCustomerQuickActions();
-      void refreshVisibleHomeDiscovery({ bypassCache: true });
+      queueResumeDiscovery();
     });
     window.addEventListener("storage", (event) => {
       if (event.key === PUBLIC_DISCOVERY_REFRESH_KEY && event.newValue) {
@@ -845,20 +881,29 @@
       if (!event.persisted) return;
       void validateStoredAuthSession();
       consumePublicDiscoveryRefreshRequest();
-      void refreshVisibleHomeDiscovery({ bypassCache: true });
+      queueResumeDiscovery();
       syncDeviceSavedDealPasses();
       renderCustomerQuickActions();
       if (isCustomerSession()) void loadLiveCustomerSaved();
     });
     if (!internalProfileFrameId && isCustomerSession()) loadLiveCustomerDashboardData();
-    if (!internalProfileFrameId && isDancerSession()) {
-      loadLiveDancerAnalytics();
-      loadLiveDancerDeals();
-      loadLiveDancerWeeklyReport();
+    if (!internalProfileFrameId && authSession?.accessToken) {
+      loadLiveNotifications();
+      const openingSession = browserAccountIdentity(authSession);
+      const loadAccountExtras = () => {
+        if (openingSession !== browserAccountIdentity(authSession)) return;
+        if (isDancerSession()) {
+          loadLiveDancerAnalytics();
+          loadLiveDancerDeals();
+          loadLiveDancerWeeklyReport();
+        }
+        if (isCustomerSession() || isDancerSession()) loadLiveSupportThreads();
+        if (isAdminSession()) loadLiveAdminSupportThreads();
+      };
+      if (initialProfileParams.size || window.location.hash) loadAccountExtras();
+      else if (window.requestIdleCallback) window.requestIdleCallback(loadAccountExtras, { timeout: 1500 });
+      else window.setTimeout(loadAccountExtras, 250);
     }
-    if (!internalProfileFrameId && authSession?.accessToken) loadLiveNotifications();
-    if (!internalProfileFrameId && (isCustomerSession() || isDancerSession())) loadLiveSupportThreads();
-    if (!internalProfileFrameId && isAdminSession()) loadLiveAdminSupportThreads();
     const restoredAuthResume = !internalProfileFrameId && restoreAuthConfirmationResume();
     if (internalProfileFrameId) {
       initializeInternalProfileFrame();

@@ -29,7 +29,7 @@ export function isApprovedPublicDancerRow(dancer: any) {
 
 export async function getApprovedDancersByCity(client: DancrClient, city: string): Promise<DancerCard[]> {
   const { rows } = await getApprovedDancerRowsByCity(client, city);
-  return toDancerCards(client, rows);
+  return toDancerCards(client, await withIdentityVerification(client, rows));
 }
 
 export async function getLiveDancerDiscovery(
@@ -40,33 +40,26 @@ export async function getLiveDancerDiscovery(
   { includeMetrics = true } = {},
 ): Promise<{ dancers: DancerCard[]; tonightDancers: DancerCard[]; nextAfterId: string | null }> {
   const { rows, nextAfterId } = await getApprovedDancerRowsByCity(client, city, afterId, dancerIds);
-  const candidates = await withApprovedClubAffiliations(client, rows.map((row) => buildDancerCard(client, row).card));
-  const now = Date.now();
-  const tonightCandidates = rows.map((row) => buildDancerCard(client, row, { checkedInOnly: true }).card);
-  // One permission read per club for both representations. Track the group
-  // explicitly because filtering may remove different cards from each list.
-  const permitted = await restrictClubCards(client, [
-    ...candidates.map(card => ({ ...card, discoveryGroup: "all" as const })),
-    ...tonightCandidates.map(card => ({ ...card, discoveryGroup: "tonight" as const })),
+  // buildDancerCard only chooses an active NFC shift. A fallback affiliation
+  // adds a club, never a shift. Scope each gallery just once, before publishing.
+  const cards: DancerCard[] = rows.map(row => buildDancerCard(client, row).card);
+  const [verified, permitted, metrics] = await Promise.all([
+    getVerifiedDancerUserIds(client, rows.map(row => row.user_id)),
+    withApprovedClubAffiliations(client, cards).then(items => restrictClubCards(client, items)),
+    includeMetrics ? hydrateDancerCardMetrics(client, cards) : cards,
   ]);
-  const stripGroup = ({ discoveryGroup: _group, ...card }: typeof permitted[number]) => card;
-  const dancers = permitted.filter(card => card.discoveryGroup === "all").map(stripGroup);
-  const tonightDancers = permitted.filter(card => card.discoveryGroup === "tonight").map(stripGroup)
-    .filter((card) => {
-      return Boolean(
-        card.shiftId &&
-        card.locationStatus === "club_confirmed" &&
-        new Date(card.locationVerificationExpiresAt || "").getTime() > now
-      );
-    });
-  if (!includeMetrics) return { dancers, tonightDancers, nextAfterId };
-  const hydratedCards = await hydrateDancerCardMetrics(client, [...dancers, ...tonightDancers]);
-
-  return {
-    nextAfterId,
-    dancers: hydratedCards.slice(0, dancers.length),
-    tonightDancers: hydratedCards.slice(dancers.length),
-  };
+  const byId = new Map(metrics.map((item, index) => [item.id, {
+    identityVerified: verified.has(rows[index].user_id),
+    followerCount: item.followerCount, notificationCount: item.notificationCount,
+    profileViewsToday: item.profileViewsToday, goingCount: item.goingCount,
+    ...(item.metricsUnavailable ? { metricsUnavailable: true } : {}),
+  }]));
+  // Only merge counters and the verification badge, never unscoped media.
+  const dancers = permitted.map(card => ({ ...card, ...byId.get(card.id) }));
+  const now = Date.now();
+  const tonightDancers = dancers.filter(card => card.shiftId && card.locationStatus === "club_confirmed"
+    && new Date(card.locationVerificationExpiresAt || "").getTime() > now);
+  return { nextAfterId, dancers, tonightDancers };
 }
 
 function filterPublicDancerCity(query: any, city: string) {
@@ -147,7 +140,7 @@ async function getApprovedDancerRowsByCity(client: DancrClient, city: string, af
     rawCount: data?.length || 0,
     publicApprovedCount: rows.length,
   });
-  return { rows: await withIdentityVerification(client, rows), nextAfterId };
+  return { rows, nextAfterId };
 }
 
 export async function getTonightShifts(client: DancrClient, city: string, now = new Date()): Promise<DancerCard[]> {

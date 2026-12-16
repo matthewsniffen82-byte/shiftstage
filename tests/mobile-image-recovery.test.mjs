@@ -242,20 +242,20 @@ test("dancer grid preloads nearby rows without arming retries for the whole dire
   const h = harness();
   const images = Array.from({ length: 500 }, (_, index) => {
     const image = new h.Image();
-    image.loading = index < 12 ? "eager" : "lazy";
+    image.loading = index < 6 ? "eager" : "lazy";
     image.matches = selector => selector === ".home-dancer-grid-photo";
     h.insert(image);
     return image;
   });
-  assert.equal(h.timers.size, 12);
+  assert.equal(h.timers.size, 6);
   const observer = h.observers.find(item => item.lastImage === images[499]);
-  assert.equal(observer.options.rootMargin, "1200px 0px");
-  h.visible(images[12]);
-  assert.equal(images[12].loading, "eager");
+  assert.equal(observer.options.rootMargin, "200px 0px");
+  h.visible(images[6]);
+  assert.equal(images[6].loading, "eager");
   assert.equal(images[499].loading, "lazy");
-  assert.equal(h.timers.size, 13);
-  h.load(images[12]);
-  assert.equal(h.observed.has(images[12]), false);
+  assert.equal(h.timers.size, 7);
+  h.load(images[6]);
+  assert.equal(h.observed.has(images[6]), false);
 });
 
 test("deferred grid photos activate their original picture sources once when approaching the viewport", () => {

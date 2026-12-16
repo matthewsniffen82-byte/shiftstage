@@ -202,6 +202,39 @@ function pagedDiscoveryFixture() {
 }
 
 const nextPage = () => new Promise(resolve => setImmediate(resolve));
+
+test("the authorized home request is adopted exactly once and never shared across viewer identities", async () => {
+  for (const mismatch of [false, true]) {
+    const { ctx, requests, privateLoads } = pagedDiscoveryFixture();
+    ctx.activeTab = "dancers";
+    const opening = {
+      query: "city=Vegas&filter=now&part=dancers&cards=1", visit: "visit", viewer: "viewer",
+      controller: new AbortController(), response: Promise.resolve(Response.json({ ok: true, dancers: [] })),
+    };
+    ctx.window.mydancrOpeningGrid = opening;
+    ctx.discoveryRequestHeaders = () => ({ "x-discovery-session": mismatch ? "new" : "viewer", "x-discovery-visit": "visit" });
+    const load = ctx.loadLiveDiscovery("Vegas", { initial: true });
+    assert.equal(requests.length, 1);
+    assert.equal(requests[0].options.openingResponse, mismatch ? null : opening.response);
+    assert.equal(opening.controller.signal.aborted, mismatch);
+    assert.equal(ctx.window.mydancrOpeningGrid, undefined);
+    requests[0].resolve({ dancers: [], nextCursor: null });
+    await load;
+    assert.equal(privateLoads(), 0, "account initialization owns the initial saved read");
+  }
+});
+
+test("an adopted JSON response avoids fetch and still observes the normal body timeout", async () => {
+  let calls = 0;
+  const ctx = context({ fetch: () => { calls++; throw new Error("duplicate"); } });
+  vm.runInContext(fetchSource, ctx);
+  const url = "/api/public/discovery";
+  const data = await ctx.fetchJson(url, { openingResponse: Promise.resolve(Response.json({ ok: true })) });
+  assert.equal(data.ok, true);
+  const stalled = { ok: true, json: () => new Promise(() => {}) };
+  await assert.rejects(ctx.fetchJson(url, { openingResponse: Promise.resolve(stalled) }), { name: "TimeoutError" });
+  assert.equal(calls, 0);
+});
 const dancerRows = (start, count) => Array.from({ length: count }, (_, index) => ({ id: `dancer-${start + index}` }));
 
 function clubAvatarFixture() {

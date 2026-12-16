@@ -2,6 +2,7 @@
   "format": 1,
   "template": "shell.html",
   "includes": {
+    "directory-bootstrap": ["directory-bootstrap.js"],
     "device-bootstrap": [
       "device-bootstrap.js",
       "install-bootstrap.js",

@@ -17,6 +17,9 @@ Thumbs.db
 /.chart-data-*/
 .platform-tv-import-*.json
 /public/outputs/live-shell.css
+/public/outputs/directory-*.css
+/public/directory-controls.css
+/public/outputs/home-helpers.js
 /public/outputs/dancr-aesthetic.css
 /public/outputs/live-shell-overrides.css
 /outputs/live-shell-app.js

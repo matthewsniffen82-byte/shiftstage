@@ -69,7 +69,11 @@ test('profile video outages render a recoverable partial page; primary lookup fa
   });
   const entry=await page.default({params:Promise.resolve({slug:'synthetic'})}); const tree=entry.type(entry.props);
   function texts(node){if(!node)return '';if(typeof node==='string')return node;if(Array.isArray(node))return node.map(texts).join(' ');return texts(node.props?.children);}
-  assert.match(texts(tree),/Some profile details are temporarily unavailable/);
+  assert.doesNotMatch(texts(tree),/Some profile details are temporarily unavailable/);
+  const videos=await entry.props.pendingVideos;
+  assert.equal(videos.unavailable,true);
+  assert.equal(videos.tvVideos.length,0);
+  assert.match(read("app/dancers/[slug]/DancerPhotoCarousel.tsx"),/Videos are temporarily unavailable. Reload the page to try again/);
   primaryError=true;await assert.rejects(page.default({params:Promise.resolve({slug:'synthetic'})}),/primary unavailable/);
 });
 

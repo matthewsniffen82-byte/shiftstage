@@ -4,6 +4,22 @@ import {randomUUID,createHash} from 'node:crypto';
 import {fixture,row,id,compile,publication} from './helpers/discovery-fixture.mjs';
 import {DANCER_PLACEMENT_PERIOD,DANCER_SCORE_VERSION} from '../src/lib/dancr/venue-dancer-scores.ts';
 
+test('a fresh grid uses the inserted representation and concurrent requests share one snapshot', async () => {
+ const f=fixture();
+ const context=await f.service.discoveryContext(f.admin,f.request());
+ const from=f.admin.from.bind(f.admin);
+ let calls=0;
+ f.admin.from=table=>{if(table==='discovery_sessions') calls++;return from(table);};
+ const scope={surface:'grid',directory:true,city:'Vegas'};
+ const first=await f.service.discoverySnapshot(f.admin,context,scope);
+ assert.equal(calls,2);
+ assert.ok(first.snapshot.id);
+ const race={...context,visitId:randomUUID()};
+ const [left,right]=await Promise.all([f.service.discoverySnapshot(f.admin,race,scope),f.service.discoverySnapshot(f.admin,race,scope)]);
+ assert.equal(left.snapshot.id,right.snapshot.id);
+ assert.equal(f.data.discovery_sessions.length,2);
+});
+
 test('Star is pinned for guest and account grids without changing scores or TV order', async () => {
  const starId='70e50bad-b7be-45ad-bc7a-64f1cba6b5e2';
  const star=row(3,{id:starId,dancerId:starId,performanceScore:0});

@@ -4,6 +4,7 @@
       syncDiscoveryCityScope();
       const city = citySelect.value;
       homeTvLandingPreload.sync(city);
+      if (activeTab === "venues" && typeof loadPanelStyles === "function") void loadPanelStyles().catch(() => {});
       document.body.classList.toggle("dancer-directory-active", activeTab === "dancers");
       queueHomeTvPageScrollIndicatorSync();
       if (activeTab !== "dancers") syncCityPickerSelection(city, null);
@@ -173,9 +174,9 @@
         return;
       }
       if (activeTab === "dancers") {
-        renderHomeDancerGrid(city, items);
+        const changed = renderHomeDancerGrid(city, items);
         observeDiscoveryPagination();
-        observeDiscoveryGrid();
+        if (changed !== false) observeDiscoveryGrid();
         return;
       }
       const animateResults = globalThis.MyDancrDiscoveryMotion?.resultsChange?.(results, "venues", city, "all", venueFilter);

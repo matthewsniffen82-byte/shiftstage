@@ -7,6 +7,7 @@
   <meta name="color-scheme" content="dark">
   <!-- Keep the page canvas dark before scripts, external CSS, or hydration. -->
   <style id="mydancr-dark-canvas">:root { color-scheme: only dark; background-color: var(--dancr-color-background, #000000); color: var(--dancr-color-text-primary, #f5f3f7); }</style>
+  <script>{{include:directory-bootstrap}}  </script>
   <script src="/mydancr-api-transport.js?v=1"></script>
   <script src="/dancer-identity-badge.js"></script>
   <script src="/dancer-grid-card.js"></script>
@@ -37,6 +38,7 @@
   <meta property="og:url" content="https://www.mydancr.com">
   <meta name="twitter:title" content="mydancr">
   <meta name="twitter:description" content="Choose your city. See who's working now.">
+  <link rel="preload" as="font" href="/fonts/bebas-neue-a7c90c89240c.woff2" type="font/woff2" crossorigin>
   <link href="/dancr-typography.v1.css" rel="stylesheet">
   <script>{{include:device-bootstrap}}  </script>
   <style>{{include:base-styles}}  </style>

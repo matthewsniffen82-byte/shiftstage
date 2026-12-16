@@ -3,6 +3,10 @@
   "installCommand": "npx --yes npm@11.19.1 ci",
   "buildCommand": "node scripts/check-stability.mjs && npx --yes npm@11.19.1 run build",
   "functions": {
+    "app/site-unlock/route.ts": { "regions": ["pdx1"] },
+    "app/api/cron/directory-scores/route.ts": { "regions": ["pdx1"] },
+    "app/api/public/dancers/*/route.ts": { "regions": ["pdx1"] },
+    "app/api/public/cities/route.ts": { "regions": ["pdx1"] },
     "app/api/dancer/dashboard/route.ts": { "regions": ["pdx1"] },
     "app/api/dancer/profile/route.ts": { "regions": ["pdx1"] },
     "app/api/venue/dashboard/route.ts": { "regions": ["pdx1"] },
@@ -25,6 +29,7 @@
     }
   },
   "crons": [
+    { "path": "/api/cron/directory-scores", "schedule": "* * * * *" },
     { "path": "/api/cron/mailbox-retention", "schedule": "37 * * * *" },
     { "path": "/api/cron/lifecycle-retention", "schedule": "27 * * * *" },
     { "path": "/api/cron/retention-media", "schedule": "*/5 * * * *" },

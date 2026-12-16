@@ -7,6 +7,39 @@
   <meta name="color-scheme" content="dark">
   <!-- Keep the page canvas dark before scripts, external CSS, or hydration. -->
   <style id="mydancr-dark-canvas">:root { color-scheme: only dark; background-color: var(--dancr-color-background, #000000); color: var(--dancr-color-text-primary, #f5f3f7); }</style>
+  <script>    // This executes only in the authorized home document. No gate, account,
+    // embed, or shared-link visit should speculate about a destination.
+    (() => {
+      try {
+        if (window !== window.top || location.pathname !== "/" || location.search || location.hash
+          || document.prerendering || document.visibilityState === "hidden"
+          || localStorage.getItem("dancrAuthSessionV1")
+          || sessionStorage.getItem("mydancrPublicDiscoveryRefreshV1")) return;
+        const city = sessionStorage.getItem("mydancrLastDiscoveryCity") || "Las Vegas";
+        if (!["Las Vegas", "Miami", "Atlanta", "New York"].includes(city)) return;
+        const visit = crypto.randomUUID();
+        let viewer = localStorage.getItem("mydancrDiscoveryViewerV1");
+        if (!/^[a-f0-9-]{36}$/i.test(viewer || "")) {
+          viewer = crypto.randomUUID();
+          localStorage.setItem("mydancrDiscoveryViewerV1", viewer);
+        }
+        const query = new URLSearchParams({ city, filter: "now", part: "dancers", cards: "1" }).toString();
+        const controller = new AbortController();
+        const pending = {
+          query, visit, viewer, controller,
+          response: fetch("/api/public/discovery?" + query, {
+            cache: "no-store", priority: "high", signal: controller.signal,
+            headers: { Accept: "application/json", "x-discovery-session": viewer, "x-discovery-visit": visit }
+          }).catch(() => null)
+        };
+        window.mydancrOpeningGrid = pending;
+        window.setTimeout(() => {
+          controller.abort();
+          if (window.mydancrOpeningGrid === pending) delete window.mydancrOpeningGrid;
+        }, 12000);
+      } catch { /* Unavailable storage or fetch leaves normal discovery in charge. */ }
+    })();
+  </script>
   <script src="/mydancr-api-transport.js?v=1"></script>
   <script src="/dancer-identity-badge.js"></script>
   <script src="/dancer-grid-card.js"></script>
@@ -37,6 +70,7 @@
   <meta property="og:url" content="https://www.mydancr.com">
   <meta name="twitter:title" content="mydancr">
   <meta name="twitter:description" content="Choose your city. See who's working now.">
+  <link rel="preload" as="font" href="/fonts/bebas-neue-a7c90c89240c.woff2" type="font/woff2" crossorigin>
   <link href="/dancr-typography.v1.css" rel="stylesheet">
   <script>
     (() => {
@@ -45133,14 +45167,14 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         }, { rootMargin: "1200px 0px" })
       : null;
 
-    // Warm the next few grid rows before scrolling reaches them, while keeping
+    // Warm the next grid row before scrolling reaches them, while keeping
     // the rest of a large directory out of the opening photo request queue.
     const stableGridVisibility = typeof IntersectionObserver === "function"
       ? new IntersectionObserver((entries) => {
           entries.forEach(({ target, isIntersecting }) => {
             if (isIntersecting) watchStableImage(target);
           });
-        }, { rootMargin: "1200px 0px" })
+        }, { rootMargin: "200px 0px" })
       : null;
 
     function stableImageRequest(image) {
@@ -47486,7 +47520,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
     }
     // A visit keeps order stable through background refreshes; the device ID retains only
     // this visitor's preferences. The server hashes identity before storage.
-    const discoveryVisitId = crypto.randomUUID();
+    const discoveryVisitId = globalThis.window?.mydancrOpeningGrid?.visit || crypto.randomUUID();
     // Refreshing TV starts a fresh ranked snapshot. Keep its cursor on
     // that visit without invalidating the directory's order or cache.
     let homeTvVisitId = discoveryVisitId;
@@ -48553,7 +48587,10 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         avatarPhotoSrcSet: item.avatarPhotoSrcSet ||
           (!item.avatarPhotoUrl || item.avatarPhotoUrl === item.primaryPhotoUrl ? item.primaryPhotoSrcSet : "") || "",
         galleryPhotoUrls,
-        galleryPhotoSrcSets: Array.isArray(item.galleryPhotoSrcSets) ? item.galleryPhotoSrcSets : [],
+        galleryVenueId: item.venueId || "",
+        openingPhotoCount: item.galleryCount,
+        galleryDeferred: item.galleryCount > 1,
+        galleryPhotoSrcSets: Array.isArray(item.galleryPhotoSrcSets) ? item.galleryPhotoSrcSets : item.galleryCount ? [item.primaryPhotoSrcSet] : [],
         galleryPhotoIds: Array.isArray(item.galleryPhotoIds) ? item.galleryPhotoIds : [],
         galleryPhotoLikeCounts: Array.isArray(item.galleryPhotoLikeCounts) ? item.galleryPhotoLikeCounts : [],
         galleryPhotoPins: Array.isArray(item.galleryPhotoPins) ? item.galleryPhotoPins : [],
@@ -48848,7 +48885,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       const city = liveCustomerProfile?.city;
       if (city && discoveryMarket(city) && citySelect.value !== city && citySelect.value !== ALL_CITIES) {
         citySelect.value = city;
-        await loadLiveDiscovery(city);
+        await loadLiveDiscovery(city, { initial: true });
       }
       render();
       if (customerDashboard.classList.contains("show")) renderDashboard();
@@ -50242,7 +50279,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
 
         try {
           const response = await Promise.race([
-            fetch(url, {
+            (attempt === 0 && options.openingResponse) || fetch(url, {
               headers: { Accept: "application/json", ...options.headers },
               cache: options.cache === "no-store" || attempt > 0 ? "no-store" : "default",
               signal: controller ? controller.signal : undefined
@@ -50250,6 +50287,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
             timeoutRequest,
             abortRequest
           ]);
+          if (!response) throw new Error("Opening request unavailable.");
           if (!response.ok) {
             const requestError = new Error(`Request failed: ${response.status}`);
             requestError.status = response.status;
@@ -50472,7 +50510,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
           if (customerDashboard.classList.contains("show")) renderDashboard();
           if (adminDashboard.classList.contains("show")) renderAdminDashboard();
         }
-        if (isCustomerSession() && !background && !more && !savedRequested) {
+        if (isCustomerSession() && !options.initial && !background && !more && !savedRequested) {
           savedRequested = true;
           void loadLiveCustomerSaved();
         }
@@ -50488,11 +50526,20 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
           if (progressive) params.set("part", "dancers");
           else if (requestedScope.clubs) params.set("part", "clubs");
           if (cacheBust) params.set("refresh", String(Date.now()));
+          if (progressive && !requestedScope.venue && !headers.Authorization && !new URLSearchParams(window.location?.search).has("profile")) {
+            params.set("cards", "1");
+          }
           const query = params.toString();
+          const opening = window.mydancrOpeningGrid;
+          if (opening) delete window.mydancrOpeningGrid;
+          const adopt = opening && !options.force && !cursor && opening.query === query
+            && opening.viewer === headers["x-discovery-session"] && opening.visit === headers["x-discovery-visit"];
+          if (opening && !adopt) opening.controller.abort();
+          if (adopt) request.controller?.signal.addEventListener("abort", () => opening.controller.abort(), { once: true });
           const prefetched = !cursor && !cacheBust && cached?.request && cached.expiresAt > Date.now() ? await cached.request : null;
           if (request.canceled) return;
           const pageRequest = prefetched || fetchJson(`/api/public/discovery?${query}`, {
-            headers, cache: "no-store",
+            headers, cache: "no-store", openingResponse: adopt ? opening.response : null,
             timeoutMs: LIVE_JSON_REQUEST_TIMEOUT_MS,
             retries: PUBLIC_DISCOVERY_REQUEST_RETRIES,
             signal: request.controller?.signal
@@ -50647,6 +50694,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         // old tab, old account, or a shorter list captured before scrolling.
         const page = market.pagination;
         if (!page || page.identity !== identity) return;
+        if (JSON.stringify(page.venues) === JSON.stringify(data.venues)) return;
         page.venues = data.venues;
         applyLiveMarket(city, page.dancers, page.tonightDancers, page.venues);
         if (citySelect.value === city) {
@@ -50689,7 +50737,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       const entry = {};
       cacheDiscoveryScope(cacheKey, entry);
       // Warm only the opening batch. The selected tab owns all continuation work.
-      entry.request = fetchJson(`/api/public/discovery?${new URLSearchParams({ city, filter, part: "dancers" })}`, {
+      entry.request = fetchJson(`/api/public/discovery?${new URLSearchParams({ city, filter, part: "dancers", ...(!headers.Authorization ? { cards: "1" } : {}) })}`, {
         headers, cache: "no-store", timeoutMs: LIVE_JSON_REQUEST_TIMEOUT_MS
       }).then(discovery => {
         if (discoveryScopeCache.get(cacheKey) !== entry || identity !== JSON.stringify(discoveryRequestHeaders())) return null;
@@ -57343,7 +57391,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       modalGallery.profileTvLoadRequest = null;
       modalGallery.profilePhotoItems = profilePhotoGalleryItems(profile, baseIndex, options);
       if (!profile.internalRoster) modalGallery.profilePendingPhotoIds = null;
-      if (profile.dashboardCardPending || profile.vipCardPending) {
+      if (profile.dashboardCardPending || profile.vipCardPending || profile.galleryDeferred) {
         // Reserve one row while the scoped read runs. These gaps are inert,
         // have no image URLs and never become slides in the photo viewer.
         const count = Number.isSafeInteger(profile.openingPhotoCount) ? Math.min(3, profile.openingPhotoCount) : 3;
@@ -57808,11 +57856,52 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       }
     }
 
+    async function loadDirectoryGallery(profile, index) {
+      const controller = new AbortController();
+      modalGallery.directoryGallery = controller;
+      modalGallery.parentElement.querySelector("[data-gallery-retry]")?.remove();
+      const params = new URLSearchParams({ gallery: profile.id });
+      if (profile.galleryVenueId) params.set("venue", profile.galleryVenueId);
+      const current = () => modalGallery.directoryGallery === controller && !controller.signal.aborted
+        && profileModal.dataset.publicDancerId === profile.id;
+      try {
+        const { gallery } = await fetchJson("/api/public/dancers/" + encodeURIComponent(profile.slug) + "?" + params, {
+          cache: "no-store", signal: controller.signal, retries: PUBLIC_DISCOVERY_REQUEST_RETRIES
+        });
+        if (!current()) return;
+        if (!gallery || gallery.id !== profile.id || (gallery.venueId || "") !== profile.galleryVenueId
+          || gallery.primaryPhotoUrl !== profile.mainPhotoUrl) throw Object.assign(new Error("Profile changed"), { status: 404 });
+        modalGallery.profilePhotoItems = profilePhotoGalleryItems({ ...profile, ...gallery }, index);
+        modalGallery.profilePendingPhotoIds = null;
+        const count = modalGallery.profilePhotoItems.length;
+        modalGallery.profileVisiblePhotoCount = Math.min(count, PROFILE_MEDIA_PAGE_SIZE);
+        renderProfileMediaLibrary();
+        syncProfileMediaTabCounts(count, modalGallery.profileTvVideos.length);
+        window.requestAnimationFrame(observeProfileMediaSentinel);
+      } catch (error) {
+        if (!current()) return;
+        if (error.status === 404 || error.status === 403) {
+          closeProfileModal();
+          void loadLiveDiscovery(selectedCity(), { force: true });
+          return;
+        }
+        const retry = document.createElement("button");
+        retry.type = "button";
+        retry.className = "action-btn secondary";
+        retry.dataset.galleryRetry = "";
+        retry.textContent = "Photos couldn't load. Retry";
+        retry.addEventListener("click", () => { if (current()) void loadDirectoryGallery(profile, index); }, { once: true });
+        modalGallery.before(retry);
+      }
+    }
+
     function openProfileModal(profileReference, options = {}) {
       let city = citySelect.value;
       const isPrivatePreview = Boolean(options.preview);
       const profile = options.dashboardCard || findProfile(profileReference, { includePending: isPrivatePreview });
       if (!profile) return;
+      modalGallery.directoryGallery?.abort();
+      modalGallery.parentElement.querySelector("[data-gallery-retry]")?.remove();
       const internal = profile.internalRoster === true;
       const staffProfile = internal && !profile.internalGuestProfile;
       const lastDancer = profileModal.dataset.publicDancerId;
@@ -57835,7 +57924,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       profileModal.dataset.analyticsDancerId = isPrivatePreview || internal ? "" : String(profile.id || "");
       profileModal.dataset.publicDancerId = isPrivatePreview || internal ? "" : String(profile.id || "");
       profileModal.removeAttribute("data-public-visibility-hidden");
-      void loadShellStyles("profile").catch(error => showToast(error.message));
+      void Promise.all([loadPanelStyles(), loadShellStyles("profile")]).catch(error => showToast(error.message));
       city = profileDiscoveryCity(profile, city);
       if (!options.fillCard) {
         profileModalReturnContext = captureProfileReturnContext(options.returnTo || "");
@@ -57917,6 +58006,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       }
       modalProfileAvatar.setAttribute("aria-label", `${profile.name} profile photo`);
       initializeProfileMediaLibrary(profile, profileIndex, { preview: isPrivatePreview, fillCard: options.fillCard });
+      if (profile.galleryDeferred && !internal && !isPrivatePreview) void loadDirectoryGallery(profile, profileIndex);
       const photoCount = modalGallery.profilePendingPhotoIds?.length || modalGallery.profilePhotoItems?.length || 0;
       syncProfileMediaTabCounts(photoCount, modalGallery.profileTvVideos.length);
       // Apply the main photo once, even if the first gallery item is pinned.
@@ -58780,6 +58870,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
     }
 
     function closeProfileModal() {
+      modalGallery.directoryGallery?.abort();
       delete profileModal.tvDancer;
       closeInternalProfileFrame();
       profileMediaObserver?.disconnect();
@@ -64208,16 +64299,16 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       const photoSrcSet = publicProfilePhotoSrcSet(profile);
       const nativePhotoAttrs = compactDirectory && photoUrl ? nativeResponsivePhotoAttrs(photoUrl, photoSrcSet) : "";
       const photoAttrs = photoUrl && !nativePhotoAttrs ? customPhotoAttrs(photoUrl, photoSrcSet) : null;
-      // Prioritize the first row, with three more rows ready to load. Distant
+      // Prioritize the first row, with one more row ready to load. Distant
       // portraits must not compete with these photos or start retry timers.
-      const imageLoading = imageIndex < 12 ? "eager" : "lazy";
+      const imageLoading = imageIndex < 6 ? "eager" : "lazy";
       const imageFetchPriority = imageIndex < 3 ? "high" : "auto";
       let photoMarkup = photoUrl
         ? compactDirectory && nativePhotoAttrs
           ? `<picture class="photo-thumbnail">${mobileThumbnailSource(photoSrcSet)}<img class="home-dancer-grid-photo has-custom-photo" ${nativePhotoAttrs} sizes="(max-width: 720px) calc((100vw - 20px) / 3), (max-width: 1280px) calc((100vw - 64px) / 3), 390px" width="360" height="640" loading="${imageLoading}" fetchpriority="${imageFetchPriority}" decoding="async" draggable="false" alt="" aria-hidden="true" data-image-state="loading"></picture>`
           : `<div class="home-dancer-grid-photo${photoAttrs.className}"${photoAttrs.style}></div>`
         : `<div class="home-dancer-grid-photo" aria-hidden="true">${escapeHtml(String(profile.name).trim().charAt(0))}</div>`;
-      if (compactDirectory && imageIndex >= 12) {
+      if (compactDirectory && imageIndex >= 6) {
         // Native lazy loading can still fetch many screens ahead. Activate the
         // original responsive sources only inside our bounded preload window.
         photoMarkup = photoMarkup.replace(/(^|\s)(src|srcset)=/g, "$1data-grid-$2=");
@@ -64326,6 +64417,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       grid.dancerGridRevealObserver = null;
       const pending = new Set([...grid.children].filter((card) => card.matches(".home-dancer-grid-card")));
       if (!pending.size) return;
+      const firstRow = [...pending].slice(0, 3);
       const photosFor = (card) => [...card.querySelectorAll(".home-dancer-grid-photo[data-image-state]")];
       const ready = (card) => photosFor(card).every((photo) => ["ready", "error"].includes(photo.dataset.imageState));
       // Reveal each ready portrait immediately, even if a neighboring image is
@@ -64361,6 +64453,13 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
           settled = true;
         }
         if (settled) homeTvLandingPreload.schedule();
+        if (settled && !grid.openingRowMeasured && firstRow.every(card => !pending.has(card))
+          && firstRow.every(card => card.parentNode === grid) && window.performance?.mark) {
+          grid.openingRowMeasured = true;
+          window.requestAnimationFrame(() => {
+            if (firstRow.every(card => card.parentNode === grid)) window.performance.mark("mydancr-directory-ready");
+          });
+        }
         if (!pending.size) {
           observer.disconnect();
           grid.dancerGridRevealObserver = null;
@@ -64373,7 +64472,6 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
     }
 
     function renderHomeDancerGrid(city, profiles) {
-      prefetchDancerDirectory(city);
       const sections = dancerDirectorySections(profiles, city);
       const visibleCount = sections.reduce((total, section) => total + section.profiles.length, 0);
       const venueFilter = selectedVenueFilter();
@@ -64414,7 +64512,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         homeDancerGridRenderKey === nextRenderKey &&
         results.querySelector(":scope > .dancer-directory-filters")
       ) {
-        return;
+        return false;
       }
       homeDancerGridRenderKey = nextRenderKey;
       const animateResults = globalThis.MyDancrDiscoveryMotion?.resultsChange?.(results, "dancers", city, dancerDirectoryFilter, venueFilter);
@@ -64814,6 +64912,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       syncDiscoveryCityScope();
       const city = citySelect.value;
       homeTvLandingPreload.sync(city);
+      if (activeTab === "venues" && typeof loadPanelStyles === "function") void loadPanelStyles().catch(() => {});
       document.body.classList.toggle("dancer-directory-active", activeTab === "dancers");
       queueHomeTvPageScrollIndicatorSync();
       if (activeTab !== "dancers") syncCityPickerSelection(city, null);
@@ -64983,9 +65082,9 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         return;
       }
       if (activeTab === "dancers") {
-        renderHomeDancerGrid(city, items);
+        const changed = renderHomeDancerGrid(city, items);
         observeDiscoveryPagination();
-        observeDiscoveryGrid();
+        if (changed !== false) observeDiscoveryGrid();
         return;
       }
       const animateResults = globalThis.MyDancrDiscoveryMotion?.resultsChange?.(results, "venues", city, "all", venueFilter);
@@ -67398,8 +67497,21 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
     }
 
     const shellStyleLoads = new WeakMap();
+    let panelStyles;
+    function loadPanelStyles() {
+      if (!panelStyles) {
+        panelStyles = loadShellStyles("panels").then(() => {
+          document.querySelectorAll("link[data-directory-styles]").forEach(link => link.remove());
+        }).catch(error => {
+          panelStyles = null;
+          throw error;
+        });
+      }
+      return panelStyles;
+    }
+
     function loadShellStyles(group) {
-      return Promise.all(Array.from(document.querySelectorAll(`link[data-shell-styles="${group}"]`), link => {
+      const loads = Array.from(document.querySelectorAll(`link[data-shell-styles="${group}"]`), link => {
         if (shellStyleLoads.has(link)) return shellStyleLoads.get(link);
         const pending = new Promise((resolve, reject) => {
           link.onload = () => { link.onload = link.onerror = null; resolve(); };
@@ -67413,7 +67525,8 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         });
         shellStyleLoads.set(link, pending);
         return pending;
-      }));
+      });
+      return Promise.all(loads);
     }
 
     async function loadCropEditor(kind) {
@@ -67635,6 +67748,12 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
 
     const handleProfileNavigationIntent = (event) => {
       const target = event.target instanceof Element ? event.target : null;
+      if (target?.closest('[data-dancer-directory-filter][aria-selected="false"]')) {
+        if (!navigator.connection?.saveData && !/2g|3g/.test(navigator.connection?.effectiveType || "")) {
+          prefetchDancerDirectory(selectedCity());
+        }
+        return;
+      }
       prefetchProfileNavigationFromElement(target);
     };
     results.addEventListener("pointerover", handleProfileNavigationIntent, { passive: true });
@@ -72396,8 +72515,29 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       return true;
     }
 
+    // Anticipate panel navigation on intent. Deep links already have the full
+    // cascade. Script-driven openings and signed-in visitors are covered too.
+    if (document.querySelector("link[data-directory-styles]")) {
+      const prepare = () => {
+        void loadPanelStyles().then(() => {
+          lifetime.abort();
+          panelObserver.disconnect();
+        }).catch(() => {});
+      };
+      const onIntent = event => {
+        if (event.target.closest?.("#accountBtn, #guestMenuBtn, [data-tab='venues'], .home-dancer-grid-card")) prepare();
+      };
+      const lifetime = new AbortController();
+      for (const type of ["pointerover", "pointerdown", "focusin"]) {
+        document.addEventListener(type, onIntent, { passive: true, capture: true, signal: lifetime.signal });
+      }
+      const panelObserver = new MutationObserver(entries => {
+        if (entries.some(entry => entry.target.classList.contains("show"))) prepare();
+      });
+      document.querySelectorAll(".page-panel").forEach(panel => panelObserver.observe(panel, { attributeFilter: ["class"] }));
+      if (window.location.hash) prepare();
+    }
     installReferenceHomeShell();
-    if (!internalProfileFrameId) void loadDancerSignupCities();
     restoreLoggedInSessionState();
     updateAccountHeader();
     void validateStoredAuthSession();
@@ -72434,8 +72574,15 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
     }
     rememberHomeDiscoveryDestination(activeTab);
     const initialDiscoveryRequest = internalProfileFrameId ? Promise.resolve() : loadLiveDiscovery(citySelect.value, {
-      force: consumePublicDiscoveryRefreshRequest()
+      initial: true, force: consumePublicDiscoveryRefreshRequest()
     });
+    // Cities are supplemental to the built-in market list. Let the directory
+    // claim its connections first, but never block opening a sign-up form.
+    if (!internalProfileFrameId) {
+      if (!initialProfileParams.size && !authSession && window.requestIdleCallback) {
+        window.requestIdleCallback(() => { void loadDancerSignupCities(); }, { timeout: 1500 });
+      } else void loadDancerSignupCities();
+    }
     const initialVenuePreviewRequest = initialVenuePreviewRequested
       ? Promise.resolve(initialDiscoveryRequest).finally(() => openSharedProfileFromUrl())
       : null;
@@ -72517,18 +72664,26 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         void loadHomeTvFeed(homeTvFeedCity, homeTvFeedVenueId, homeTvFeedSelectedVideoId, { refresh: true });
       }
     });
+    let resumeDiscoveryFrame = 0;
+    function queueResumeDiscovery() {
+      if (resumeDiscoveryFrame) return;
+      resumeDiscoveryFrame = window.requestAnimationFrame(() => {
+        resumeDiscoveryFrame = 0;
+        if (document.visibilityState === "visible") void refreshVisibleHomeDiscovery({ bypassCache: true });
+      });
+    }
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "visible") {
         void validateStoredAuthSession();
         renderCustomerQuickActions();
-        void refreshVisibleHomeDiscovery({ bypassCache: true });
+        queueResumeDiscovery();
       }
     });
     window.addEventListener("focus", () => {
       if (refreshBrowserAccountView()) return;
       void validateStoredAuthSession();
       renderCustomerQuickActions();
-      void refreshVisibleHomeDiscovery({ bypassCache: true });
+      queueResumeDiscovery();
     });
     window.addEventListener("storage", (event) => {
       if (event.key === PUBLIC_DISCOVERY_REFRESH_KEY && event.newValue) {
@@ -72548,20 +72703,29 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       if (!event.persisted) return;
       void validateStoredAuthSession();
       consumePublicDiscoveryRefreshRequest();
-      void refreshVisibleHomeDiscovery({ bypassCache: true });
+      queueResumeDiscovery();
       syncDeviceSavedDealPasses();
       renderCustomerQuickActions();
       if (isCustomerSession()) void loadLiveCustomerSaved();
     });
     if (!internalProfileFrameId && isCustomerSession()) loadLiveCustomerDashboardData();
-    if (!internalProfileFrameId && isDancerSession()) {
-      loadLiveDancerAnalytics();
-      loadLiveDancerDeals();
-      loadLiveDancerWeeklyReport();
+    if (!internalProfileFrameId && authSession?.accessToken) {
+      loadLiveNotifications();
+      const openingSession = browserAccountIdentity(authSession);
+      const loadAccountExtras = () => {
+        if (openingSession !== browserAccountIdentity(authSession)) return;
+        if (isDancerSession()) {
+          loadLiveDancerAnalytics();
+          loadLiveDancerDeals();
+          loadLiveDancerWeeklyReport();
+        }
+        if (isCustomerSession() || isDancerSession()) loadLiveSupportThreads();
+        if (isAdminSession()) loadLiveAdminSupportThreads();
+      };
+      if (initialProfileParams.size || window.location.hash) loadAccountExtras();
+      else if (window.requestIdleCallback) window.requestIdleCallback(loadAccountExtras, { timeout: 1500 });
+      else window.setTimeout(loadAccountExtras, 250);
     }
-    if (!internalProfileFrameId && authSession?.accessToken) loadLiveNotifications();
-    if (!internalProfileFrameId && (isCustomerSession() || isDancerSession())) loadLiveSupportThreads();
-    if (!internalProfileFrameId && isAdminSession()) loadLiveAdminSupportThreads();
     const restoredAuthResume = !internalProfileFrameId && restoreAuthConfirmationResume();
     if (internalProfileFrameId) {
       initializeInternalProfileFrame();

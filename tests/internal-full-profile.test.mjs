@@ -99,7 +99,8 @@ function fixture({ external = true, staff = false, mediaFailure = false, generic
     authSession: staff ? { accessToken: 'test-venue-session' } : null,
     fetch: async (url, options) => { fetches.push({ url, options }); if (mediaGate) await mediaGate(url); if (mediaFailure) throw new Error("Temporary media outage"); return { ok: true, blob: async () => ({}), json: async () => publicPayload }; },
     markets, discoveryMarket: city => markets[city], selectedCity: () => 'Las Vegas', isApprovedPublicProfile: () => true,
-    modalGallery: { dataset: {}, profileVisiblePhotoCount: 1 }, modalMediaPhotoCount: {}, modalMediaTvCount: {}, PROFILE_MEDIA_PAGE_SIZE: 12,
+    loadPanelStyles: async () => {},
+    modalGallery: { parentElement: { querySelector: () => null }, dataset: {}, profileVisiblePhotoCount: 1 }, modalMediaPhotoCount: {}, modalMediaTvCount: {}, PROFILE_MEDIA_PAGE_SIZE: 12,
     safeCssUrl: value => value, avatarPhotoPosition: (x, y) => `${x}% ${y}%`,
     profilePhotoGalleryItems: profile => profile.submittedPhotos, renderProfileMediaLibrary() {}, syncProfileMediaTabCounts() {}, observeProfileMediaSentinel() {},
     loadProfileMyDancrTv() {}, recordProfileOpen() {}, setModalPhoto() {}, setProfileMainPhoto() {}, portraitClass: ()=>'portrait',
@@ -557,7 +558,7 @@ test('customer profiles use one public read, retain public actions and use MyDan
   assert.equal(f.body.style.values['--internal-profile-on-accent'], undefined, 'Public actions retain the MyDancr label color');
   const modal = { dataset: {}, querySelector: () => null };
   vm.runInNewContext(modalIdentity + '\nopenProfileModal("selected");', {
-    citySelect: { value: source.city }, findProfile: () => f.bridge.profile(), profileModal: modal,
+    citySelect: { value: source.city }, findProfile: () => f.bridge.profile(), profileModal: modal, modalGallery: f.context.modalGallery,
   });
   assert.equal(modal.dataset.venueBrand, '');
   f.bridge.closeInternalProfileFrame();
@@ -1433,7 +1434,7 @@ test('staff and guest profiles carry club identity for scoped themes without tru
     const viewed = f.bridge.profile();
     const modal = { dataset: { venueBrand: 'talk-of-the-town' }, querySelector: () => null };
     vm.runInNewContext(modalIdentity + '\nopenProfileModal("selected");', {
-      citySelect: { value: profile.city }, findProfile: () => viewed, profileModal: modal,
+      citySelect: { value: profile.city }, findProfile: () => viewed, profileModal: modal, modalGallery: f.context.modalGallery,
     });
     assert.equal(modal.dataset.venueBrand, staff ? '' : 'talk-of-the-town');
     assert.equal(viewed.venueSlug, 'talk-of-the-town', 'Changing colors must preserve the actual club identity');

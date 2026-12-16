@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { extractLiveShellAppScript } from "../src/lib/dancr/live-shell-script.mjs";
+import { extractLiveShellAppScript, homeHelpers } from "../src/lib/dancr/live-shell-script.mjs";
 import { compactLiveShellScript } from "./lib/compact-live-shell-script.mjs";
 import { splitLiveShellScript } from "./lib/split-live-shell-script.mjs";
 
@@ -26,6 +26,13 @@ if (currentSource !== generatedSource) {
 
 // Build once, never minify on a visitor's request. Hash the delivered bytes so
 // minifier changes also receive a fresh URL instead of reusing an immutable one.
+const helpers = await Promise.all(homeHelpers.map(async name => {
+  const source = await readFile(path.join(repositoryRoot, "public", name + ".js"), "utf8");
+  if (source.includes("currentScript")) throw new Error("Script needs its own tag: " + name);
+  return compactLiveShellScript(source);
+}));
+await writeFile(path.join(repositoryRoot, "public", "outputs", "home-helpers.js"), helpers.join(";\n"));
+
 const split = splitLiveShellScript(extractLiveShellAppScript(normalizedLiveShell));
 const featureVersions = {};
 const featureUrls = {};

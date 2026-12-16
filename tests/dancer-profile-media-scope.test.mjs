@@ -52,12 +52,19 @@ function fixture(initial = profile([shift(clubA)]), { empty = false, fail = fals
     return { data: empty ? [] : [args.p_venue_id === clubA ? 'a' : 'b', 'both'].map(photoId => ({ dancerId: 'dancer', photoId })) };
   } };
   const dependencies = {
+    '@/src/lib/dancr/markets': { MYDANCR_ALL_CITIES: 'All cities' },
     '@/src/lib/dancr/dancer-profile-media-scope': scope, './dancer-profile-media-scope': scope,
     '@/src/lib/dancr/shift-presence': presence,
     '@/src/lib/dancr/club-media-permissions': permissions,
     '@/src/lib/supabase/admin': { createAdminSupabaseClient: () => client },
-    '@/src/lib/dancr/public': { getDancerProfile: async () => current, getVenueProfile: async () => null },
-    '@/src/lib/dancr/public-cache-policy': { PUBLIC_DYNAMIC_CACHE_CONTROL: 'private, no-store' },
+    '@/src/lib/dancr/public': { getDancerProfile: async () => current, getVenueProfile: async () => null,
+      getLiveDancerDiscovery: async (_client, city, after, ids, options) => {
+        assert.equal(city, 'All cities');
+        assert.equal(after, null);
+        assert.equal(options.includeMetrics, false);
+        return { dancers: current && ids[0] === current.id ? [current] : [] };
+      } },
+    '@/src/lib/dancr/public-cache-policy': { PRIVATE_NO_STORE_CACHE_CONTROL: 'private, no-store', PUBLIC_DYNAMIC_CACHE_CONTROL: 'private, no-store' },
     '@/src/lib/dancr/safe-return-path': { safeLocalReturnPath: value => value || '' },
     '@/src/lib/dancr/deals': { getActiveClubDealsForVenue: async () => [] },
     '@/src/lib/dancr/public-club-deal': { toPublicClubDeal: deal => deal },
@@ -80,6 +87,22 @@ function fixture(initial = profile([shift(clubA)]), { empty = false, fail = fals
     page: (params = {}) => page({ params: Promise.resolve({ slug: 'fixture' }), searchParams: Promise.resolve(params) }),
     api: (query = '') => api({ url: 'https://example.invalid/api/public/dancers/fixture' + query }, { params: Promise.resolve({ slug: 'fixture' }) }) };
 }
+
+test('directory galleries reject stale club, slug and visibility without returning other profile fields', async () => {
+  const card = { id: clubB, slug: 'fixture', venueId: clubA, primaryPhotoUrl: 'main', galleryPhotoUrls: ['main','photo'], privateField: 'omit' };
+  const f = fixture(card);
+  const query = '?gallery=' + clubB + '&venue=' + clubA;
+  const response = await f.api(query);
+  assert.equal(response.status, 200);
+  assert.equal(response.headers['Cache-Control'], 'private, no-store');
+  assert.equal(response.body.gallery.galleryPhotoUrls.length, 2);
+  assert.equal(response.body.gallery.privateField, undefined);
+  assert.equal((await f.api('?gallery=invalid')).status, 400);
+  for (const replacement of [{ ...card, venueId: clubB }, { ...card, slug: 'renamed' }, null]) {
+    f.set(replacement);
+    assert.equal((await f.api(query)).status, 404);
+  }
+});
 
 test('page and JSON automatically switch photos, main and avatar for A/B/A without changing saved media', async () => {
   const f = fixture();

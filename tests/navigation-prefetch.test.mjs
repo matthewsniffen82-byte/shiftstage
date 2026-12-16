@@ -33,8 +33,8 @@ test("visible and intent-signaled dancer cards prepare the same profile payload 
   assert.match(liveShell, /results\.addEventListener\("pointerover", handleProfileNavigationIntent, \{ passive: true \}\)/);
   assert.match(liveShell, /results\.addEventListener\("focusin", handleProfileNavigationIntent\)/);
   assert.match(liveShell, /results\.addEventListener\("touchstart", handleProfileNavigationIntent, \{ passive: true \}\)/);
-  assert.match(liveShell, /dancer\.dataset\.profileReference = dancerSlug/);
-  assert.match(liveShell, /dancer\.dataset\.profileCity = dancerCity/);
+  assert.match(liveShell, /link\.dataset\.profileReference = dancerSlug/);
+  assert.match(liveShell, /link\.dataset\.profileCity = dancerCity/);
   assert.match(loader, /const payload = await requestProfileTvPayload\(profile, requestCity\)/);
   assert.doesNotMatch(loader, /fetch\(/);
 });

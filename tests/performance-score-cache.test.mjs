@@ -7,6 +7,45 @@ import * as scoring from '../src/lib/dancr/venue-dancer-scores.ts';
 const cache = compile('src/lib/dancr/performance-score-cache.ts', { 'server-only': {} });
 const venue='92000000-0000-4000-8000-000000000001';
 const now=Date.parse('2026-11-02T23:00:00Z');
+
+test('score worker skips idle periods, bounds parallel reports, and shares fresh summaries with guests', async () => {
+  let busy=false, reports=0, concurrent=0, peak=0;
+  const saved = new Map(), calls=[];
+  const service = compile('src/lib/dancr/performance-placement.ts', {
+    'server-only': {}, './venue-dancer-scores': scoring, './performance-score-cache': {
+      readPerformanceScoreCache: async (_db, id) => saved.get(id),
+      storePerformanceScoreCache: async (_db, id, _version, computedAt, scores) => saved.set(id,{computedAt,scores}),
+    },
+  });
+  const venues = [venue, 'b', 'c'];
+  const db = {
+    from(table) {
+      calls.push(table);
+      const q={ select(){return q;},gt(){return q;},eq(){return q;},lte(){return q;},order(){return q;},
+        async limit(limit) {
+          if (table === 'discovery_sessions') { assert.equal(limit, 1); return {data:busy?[{}]:[]}; }
+          assert.equal(table,'venue_performance_score_cache');
+          assert.equal(limit,8);
+          return {data:venues.map(venue_id=>({venue_id}))};
+        } };
+      return q;
+    },
+    async rpc(name) {
+      assert.equal(name,'get_venue_performance_analytics');
+      reports++; peak=Math.max(++concurrent,peak);
+      await new Promise(resolve=>setImmediate(resolve)); concurrent--;
+      return { data: { performance: { dancers: [] } } };
+    },
+  };
+  assert.equal(await service.warmDirectoryScores(db,now),0);
+  assert.deepEqual(calls,['discovery_sessions']);
+  busy=true;
+  assert.equal(await service.warmDirectoryScores(db,now),3);
+  assert.equal(peak,2);
+  assert.equal(saved.size,3);
+  await service.getPerformancePlacementScores(db,[{venueId:venue,dancerId:'a'}],now+1000);
+  assert.equal(reports,3);
+});
 const card={venueId:venue,periodStart:'2026-10-19T23:00:00Z',periodEnd:new Date(now).toISOString(),externalHours:null,scores:{overall:{value:null}}};
 function fixture() {
   let row=null, error=null;

@@ -205,10 +205,10 @@ test("a large dancer directory prioritizes its first row without eagerly request
   vm.runInContext(shell.match(/function homeDancerGridCard\([^]*?(?=\n    function spreadDancerGridPhotos)/)[0], context);
   const cards = Array.from({length: 500}, (_, index) => context.homeDancerGridCard({id: String(index), name: `Dancer ${index}`}, "Las Vegas", true, index));
   assert.equal(cards.filter(markup => markup.includes('loading="eager" fetchpriority="high"')).length, 3);
-  assert.equal(cards.filter(markup => markup.includes('loading="lazy" fetchpriority="auto"')).length, 488);
-  assert.ok(cards.slice(0, 12).every(markup => markup.includes(' src="https://images.example/photo-small"')));
-  assert.ok(cards.slice(12).every(markup => markup.includes(' data-grid-src="https://images.example/photo-small"') && markup.includes('data-grid-srcset="https://images.example/photo-small 320w"')));
-  assert.ok(cards.slice(12).every(markup => !/\s(?:src|srcset)=/.test(markup)), "distant cards must not start native image requests");
+  assert.equal(cards.filter(markup => markup.includes('loading="lazy" fetchpriority="auto"')).length, 494);
+  assert.ok(cards.slice(0, 6).every(markup => markup.includes(' src="https://images.example/photo-small"')));
+  assert.ok(cards.slice(6).every(markup => markup.includes(' data-grid-src="https://images.example/photo-small"') && markup.includes('data-grid-srcset="https://images.example/photo-small 320w"')));
+  assert.ok(cards.slice(6).every(markup => !/\s(?:src|srcset)=/.test(markup)), "distant cards must not start native image requests");
 });
 
 test("responsive hero assets retain geometry and use content-addressed, smaller WebP files", async () => {

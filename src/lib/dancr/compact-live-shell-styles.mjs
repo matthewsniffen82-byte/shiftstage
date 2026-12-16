@@ -1,5 +1,22 @@
 import postcss from "postcss";
 
+// Restrict only selectors whose mandatory prefix targets a secondary view.
+// Keep generic visibility rules, layer order, variables, animations and any
+// mixed selector list. A match inside :not(), :has() or :is() proves nothing.
+const secondary = /#(?:profileBackdrop|profileModal|profilePhotoViewer|profileTvViewer|customerDashboard|venueDashboard|adminDashboard|dancerDashboard|authPage|dancerSignupPage)\b|#approved[A-Z]|\.(?:profile-(?:modal|portrait|photo-viewer|tv-viewer|media-|split-layout)|approved-|dancer-dashboard|admin-(?:shell|dashboard|approval)|dashboard-(?:shell|grid|head)|home-venue-discovery-|venue-profile-overlay|venue-card-grid)/;
+export function directoryStyleSubset(css) {
+  const root = postcss.parse(css);
+  root.walkRules(rule => {
+    if (rule.selectors.every(selector => {
+      // Never take TV player or its media rules out of the initial cascade.
+      if (/home-tv|video|tv-viewer|profileTvViewer/i.test(selector)) return false;
+      return secondary.test(selector.split(":", 1)[0].split("[", 1)[0]);
+    })) rule.remove();
+  });
+  root.walkAtRules(rule => { if (!rule.nodes?.length && /^(media|supports|container)$/i.test(rule.name)) rule.remove(); });
+  return compactLiveShellStyles(root.toString());
+}
+
 // Build-time formatting and exact duplicate removal; never rewrite selectors or values.
 export function compactLiveShellStyles(css) {
   const root = postcss.parse(css);

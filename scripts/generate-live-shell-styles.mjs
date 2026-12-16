@@ -1,6 +1,7 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { extractLiveShellStyles, extractLiveShellOverrideStyles } from "../src/lib/dancr/live-shell-styles.mjs";
-import { compactLiveShellStyles } from "../src/lib/dancr/compact-live-shell-styles.mjs";
+import { compactLiveShellStyles, directoryStyleSubset } from "../src/lib/dancr/compact-live-shell-styles.mjs";
+import { directorySheets } from "../src/lib/dancr/live-shell-styles.mjs";
 import { savedVenueCardStyles } from "../src/lib/dancr/saved-venue-card-styles.mjs";
 
 const html = (await readFile(new URL("../outputs/index.html", import.meta.url), "utf8")).replace(/\r\n?/g, "\n");
@@ -16,6 +17,12 @@ if (await readFile(overrideTarget, 'utf8').catch(() => '') !== overrides) await 
 const theme = compactLiveShellStyles(await readFile(new URL('../public/dancr-aesthetic.v1.css', import.meta.url), 'utf8'));
 const themeTarget = new URL('../public/outputs/dancr-aesthetic.css', import.meta.url);
 if (await readFile(themeTarget, 'utf8').catch(() => '') !== theme) await writeFile(themeTarget, theme);
+
+for (const [source, destination] of Object.entries(directorySheets)) {
+  const original = await readFile(new URL("../public" + source, import.meta.url), "utf8");
+  const subset = directoryStyleSubset(original.replace(/\r\n?/g, "\n"));
+  await writeFile(new URL("../public" + destination, import.meta.url), subset);
+}
 
 // Preserve the source shell's stylesheet order for Saved's identical venue cards.
 const cardSources = [];

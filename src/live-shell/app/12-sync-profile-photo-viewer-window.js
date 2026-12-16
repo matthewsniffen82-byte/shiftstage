@@ -559,7 +559,7 @@
       modalGallery.profileTvLoadRequest = null;
       modalGallery.profilePhotoItems = profilePhotoGalleryItems(profile, baseIndex, options);
       if (!profile.internalRoster) modalGallery.profilePendingPhotoIds = null;
-      if (profile.dashboardCardPending || profile.vipCardPending) {
+      if (profile.dashboardCardPending || profile.vipCardPending || profile.galleryDeferred) {
         // Reserve one row while the scoped read runs. These gaps are inert,
         // have no image URLs and never become slides in the photo viewer.
         const count = Number.isSafeInteger(profile.openingPhotoCount) ? Math.min(3, profile.openingPhotoCount) : 3;

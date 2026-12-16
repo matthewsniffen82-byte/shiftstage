@@ -14,7 +14,7 @@ const linter = new ESLint({ overrideConfigFile: true, overrideConfig: [{
     'no-empty': ['error', { allowEmptyCatch: true }], 'no-control-regex': 'off' }
 }] });
 const diagnostics = [];
-for (const name of ['device-bootstrap', 'application']) diagnostics.push(...await linter.lintText(includes[name], { filePath: name + '.js' }));
+for (const name of ['directory-bootstrap', 'device-bootstrap', 'application']) diagnostics.push(...await linter.lintText(includes[name], { filePath: name + '.js' }));
 for (const name of ['base-styles', 'directory-styles', 'override-styles']) postcss.parse(includes[name], { from: name + '.css' });
 const formatter = await linter.loadFormatter('stylish');
 if (diagnostics.some(result => result.errorCount || result.warningCount)) {

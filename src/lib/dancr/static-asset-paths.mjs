@@ -1,5 +1,9 @@
-// Only public, checked-in assets belong here. Never include API or user media URLs.
+import { directorySheets } from "./live-shell-styles.mjs";
+
+// Only public assets belong here. Never include API or user media URLs.
 export const staticAssetPaths = [
+  ...Object.values(directorySheets),
+  "/outputs/home-helpers.js",
   "/dancr-typography.v1.css",
   "/dashboard-base.css",
   "/club-logos.js",

@@ -317,16 +317,16 @@
       const photoSrcSet = publicProfilePhotoSrcSet(profile);
       const nativePhotoAttrs = compactDirectory && photoUrl ? nativeResponsivePhotoAttrs(photoUrl, photoSrcSet) : "";
       const photoAttrs = photoUrl && !nativePhotoAttrs ? customPhotoAttrs(photoUrl, photoSrcSet) : null;
-      // Prioritize the first row, with three more rows ready to load. Distant
+      // Prioritize the first row, with one more row ready to load. Distant
       // portraits must not compete with these photos or start retry timers.
-      const imageLoading = imageIndex < 12 ? "eager" : "lazy";
+      const imageLoading = imageIndex < 6 ? "eager" : "lazy";
       const imageFetchPriority = imageIndex < 3 ? "high" : "auto";
       let photoMarkup = photoUrl
         ? compactDirectory && nativePhotoAttrs
           ? `<picture class="photo-thumbnail">${mobileThumbnailSource(photoSrcSet)}<img class="home-dancer-grid-photo has-custom-photo" ${nativePhotoAttrs} sizes="(max-width: 720px) calc((100vw - 20px) / 3), (max-width: 1280px) calc((100vw - 64px) / 3), 390px" width="360" height="640" loading="${imageLoading}" fetchpriority="${imageFetchPriority}" decoding="async" draggable="false" alt="" aria-hidden="true" data-image-state="loading"></picture>`
           : `<div class="home-dancer-grid-photo${photoAttrs.className}"${photoAttrs.style}></div>`
         : `<div class="home-dancer-grid-photo" aria-hidden="true">${escapeHtml(String(profile.name).trim().charAt(0))}</div>`;
-      if (compactDirectory && imageIndex >= 12) {
+      if (compactDirectory && imageIndex >= 6) {
         // Native lazy loading can still fetch many screens ahead. Activate the
         // original responsive sources only inside our bounded preload window.
         photoMarkup = photoMarkup.replace(/(^|\s)(src|srcset)=/g, "$1data-grid-$2=");
@@ -435,6 +435,7 @@
       grid.dancerGridRevealObserver = null;
       const pending = new Set([...grid.children].filter((card) => card.matches(".home-dancer-grid-card")));
       if (!pending.size) return;
+      const firstRow = [...pending].slice(0, 3);
       const photosFor = (card) => [...card.querySelectorAll(".home-dancer-grid-photo[data-image-state]")];
       const ready = (card) => photosFor(card).every((photo) => ["ready", "error"].includes(photo.dataset.imageState));
       // Reveal each ready portrait immediately, even if a neighboring image is
@@ -470,6 +471,13 @@
           settled = true;
         }
         if (settled) homeTvLandingPreload.schedule();
+        if (settled && !grid.openingRowMeasured && firstRow.every(card => !pending.has(card))
+          && firstRow.every(card => card.parentNode === grid) && window.performance?.mark) {
+          grid.openingRowMeasured = true;
+          window.requestAnimationFrame(() => {
+            if (firstRow.every(card => card.parentNode === grid)) window.performance.mark("mydancr-directory-ready");
+          });
+        }
         if (!pending.size) {
           observer.disconnect();
           grid.dancerGridRevealObserver = null;
@@ -482,7 +490,6 @@
     }
 
     function renderHomeDancerGrid(city, profiles) {
-      prefetchDancerDirectory(city);
       const sections = dancerDirectorySections(profiles, city);
       const visibleCount = sections.reduce((total, section) => total + section.profiles.length, 0);
       const venueFilter = selectedVenueFilter();
@@ -523,7 +530,7 @@
         homeDancerGridRenderKey === nextRenderKey &&
         results.querySelector(":scope > .dancer-directory-filters")
       ) {
-        return;
+        return false;
       }
       homeDancerGridRenderKey = nextRenderKey;
       const animateResults = globalThis.MyDancrDiscoveryMotion?.resultsChange?.(results, "dancers", city, dancerDirectoryFilter, venueFilter);

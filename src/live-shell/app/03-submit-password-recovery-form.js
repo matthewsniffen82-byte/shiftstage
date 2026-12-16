@@ -885,7 +885,10 @@
         avatarPhotoSrcSet: item.avatarPhotoSrcSet ||
           (!item.avatarPhotoUrl || item.avatarPhotoUrl === item.primaryPhotoUrl ? item.primaryPhotoSrcSet : "") || "",
         galleryPhotoUrls,
-        galleryPhotoSrcSets: Array.isArray(item.galleryPhotoSrcSets) ? item.galleryPhotoSrcSets : [],
+        galleryVenueId: item.venueId || "",
+        openingPhotoCount: item.galleryCount,
+        galleryDeferred: item.galleryCount > 1,
+        galleryPhotoSrcSets: Array.isArray(item.galleryPhotoSrcSets) ? item.galleryPhotoSrcSets : item.galleryCount ? [item.primaryPhotoSrcSet] : [],
         galleryPhotoIds: Array.isArray(item.galleryPhotoIds) ? item.galleryPhotoIds : [],
         galleryPhotoLikeCounts: Array.isArray(item.galleryPhotoLikeCounts) ? item.galleryPhotoLikeCounts : [],
         galleryPhotoPins: Array.isArray(item.galleryPhotoPins) ? item.galleryPhotoPins : [],

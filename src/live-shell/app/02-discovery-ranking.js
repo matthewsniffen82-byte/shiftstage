@@ -1,6 +1,6 @@
     // A visit keeps order stable through background refreshes; the device ID retains only
     // this visitor's preferences. The server hashes identity before storage.
-    const discoveryVisitId = crypto.randomUUID();
+    const discoveryVisitId = globalThis.window?.mydancrOpeningGrid?.visit || crypto.randomUUID();
     // Refreshing TV starts a fresh ranked snapshot. Keep its cursor on
     // that visit without invalidating the directory's order or cache.
     let homeTvVisitId = discoveryVisitId;

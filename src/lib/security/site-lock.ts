@@ -22,6 +22,7 @@ const passwordVerifier = {
 };
 const encoder = new TextEncoder();
 const workerPaths = new Set([
+  "/api/cron/directory-scores",
   "/api/cron/lifecycle-retention", "/api/cron/diagnostic-retention",
   "/api/cron/mailbox-retention", "/api/cron/retention-media",
   "/api/cron/admin-review-emails",

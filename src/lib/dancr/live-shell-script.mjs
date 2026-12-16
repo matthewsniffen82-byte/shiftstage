@@ -1,3 +1,18 @@
+// These classic helpers are self-contained and always run in this order.
+// Scripts that inspect document.currentScript keep their individual tags.
+export const homeHelpers = [
+  "dancer-identity-badge", "dancer-grid-card", "dancer-content-visibility", "club-logos",
+];
+
+export function bundleHomeHelpers(html) {
+  let index = 0;
+  const bundled = html.replace(/<script\b[^>]*src="\/([a-z0-9-]+)\.js[^"]*"[^>]*><\/script>/g, (tag, name) => {
+    if (name !== homeHelpers[index]) return tag;
+    return index++ === 0 ? '<script src="/outputs/home-helpers.js" defer></script>' : "";
+  });
+  return index === homeHelpers.length ? bundled : html;
+}
+
 const INLINE_SCRIPT_PATTERN = /<script\b(?![^>]*\bsrc\s*=)[^>]*>([\s\S]*?)<\/script\s*>/gi;
 const LIVE_APP_MARKERS = ["const markets = {", "installReferenceHomeShell();"];
 

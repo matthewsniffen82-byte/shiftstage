@@ -1,4 +1,24 @@
+import { versionedStaticAssetUrl } from "./static-asset-cache.mjs";
+
 const STYLE_PATTERN = /<style\b[^>]*>([\s\S]*?)<\/style\s*>/gi;
+
+export const directorySheets = {
+  "/outputs/live-shell.css": "/outputs/directory-base.css",
+  "/outputs/dancr-aesthetic.css": "/outputs/directory-theme.css",
+  "/dancr-ui-consistency.v1.css": "/directory-controls.css",
+  "/outputs/live-shell-overrides.css": "/outputs/directory-overrides.css",
+};
+
+// Preserve each link's cascade position. The complete version replaces the
+// opening subset on navigation. Inserting an unordered tail would change ties.
+export function directoryStyles(html) {
+  return html.replace(/<link\b[^>]*href="([^"?]+)(?:\?[^"]*)?"[^>]*>/g, (tag, href) => {
+    const subset = directorySheets[href];
+    if (!subset || !tag.includes('rel="stylesheet"')) return tag;
+    return tag.replace(versionedStaticAssetUrl(href), versionedStaticAssetUrl(subset)).replace("<link ", "<link data-directory-styles ")
+      + tag.replace('rel="stylesheet"', 'data-shell-styles="panels"');
+  });
+}
 
 function mainStyleTag(html) {
   const match = [...html.matchAll(STYLE_PATTERN)].find(candidate =>

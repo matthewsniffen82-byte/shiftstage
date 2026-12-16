@@ -155,8 +155,21 @@
     }
 
     const shellStyleLoads = new WeakMap();
+    let panelStyles;
+    function loadPanelStyles() {
+      if (!panelStyles) {
+        panelStyles = loadShellStyles("panels").then(() => {
+          document.querySelectorAll("link[data-directory-styles]").forEach(link => link.remove());
+        }).catch(error => {
+          panelStyles = null;
+          throw error;
+        });
+      }
+      return panelStyles;
+    }
+
     function loadShellStyles(group) {
-      return Promise.all(Array.from(document.querySelectorAll(`link[data-shell-styles="${group}"]`), link => {
+      const loads = Array.from(document.querySelectorAll(`link[data-shell-styles="${group}"]`), link => {
         if (shellStyleLoads.has(link)) return shellStyleLoads.get(link);
         const pending = new Promise((resolve, reject) => {
           link.onload = () => { link.onload = link.onerror = null; resolve(); };
@@ -170,7 +183,8 @@
         });
         shellStyleLoads.set(link, pending);
         return pending;
-      }));
+      });
+      return Promise.all(loads);
     }
 
     async function loadCropEditor(kind) {
@@ -392,6 +406,12 @@
 
     const handleProfileNavigationIntent = (event) => {
       const target = event.target instanceof Element ? event.target : null;
+      if (target?.closest('[data-dancer-directory-filter][aria-selected="false"]')) {
+        if (!navigator.connection?.saveData && !/2g|3g/.test(navigator.connection?.effectiveType || "")) {
+          prefetchDancerDirectory(selectedCity());
+        }
+        return;
+      }
       prefetchProfileNavigationFromElement(target);
     };
     results.addEventListener("pointerover", handleProfileNavigationIntent, { passive: true });

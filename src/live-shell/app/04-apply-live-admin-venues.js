@@ -136,7 +136,7 @@
       const city = liveCustomerProfile?.city;
       if (city && discoveryMarket(city) && citySelect.value !== city && citySelect.value !== ALL_CITIES) {
         citySelect.value = city;
-        await loadLiveDiscovery(city);
+        await loadLiveDiscovery(city, { initial: true });
       }
       render();
       if (customerDashboard.classList.contains("show")) renderDashboard();

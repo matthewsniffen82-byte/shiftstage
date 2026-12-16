@@ -107,10 +107,13 @@ export async function discoverySnapshot(admin: SupabaseClient, context: Discover
     const deleted = await admin.from("discovery_sessions").delete().eq("id",existing.data.id).lte("expires_at",new Date(now).toISOString());
     if (deleted.error) throw deleted.error;
   }
-  const inserted = await admin.from("discovery_sessions").upsert({ viewer_hash: context.viewerHash, visit_id: visitId,
+  const insert = admin.from("discovery_sessions").upsert({ viewer_hash: context.viewerHash, visit_id: visitId,
     scope_hash: scopeHash, surface: scope.surface, ordered_ids: orderedIds, expires_at: expiresAt },
     { onConflict: "viewer_hash,visit_id,scope_hash", ignoreDuplicates: true });
+  const inserted = scope.surface === "grid" ? await insert.select("id,ordered_ids,expires_at").maybeSingle() : await insert;
   if (inserted.error) throw inserted.error;
+  if (scope.surface === "grid" && inserted.data) return { snapshot: inserted.data as Snapshot, offset: 0, directoryCandidates, followed };
+  // Read the winner after a grid conflict. TV keeps its existing follow-up read.
   const saved = await admin.from("discovery_sessions").select("id,ordered_ids,expires_at")
     .eq("viewer_hash",context.viewerHash).eq("visit_id",visitId).eq("scope_hash",scopeHash).single();
   if (saved.error) throw saved.error;

@@ -25,7 +25,11 @@ export const LIVE_SHELL_ASYNC_FEATURES = Object.freeze({
     "cropApprovedProfilePhoto", "submitApprovedProfileChangesForReview", "handleApprovedEditPopoverClick",
     "persistQueuedApprovedPhotoDeletionsBeforeUpload", "uploadSetupPhotoFile", "hydrateConfirmedApprovedDancerPhoto"],
   account: ["sendPasswordReset", "submitVenueSignup", "submitPublicContactForm", "verifyVenueAccessCode",
-    "submitLoginRecoveryForm", "updateAccountPassword", "sendSupportMessage", "createDancerVenueVerification"],
+    "submitLoginRecoveryForm", "updateAccountPassword", "sendSupportMessage", "createDancerVenueVerification",
+    "reviewAdminSubmittedContent", "reviewAdminImageModeration", "deleteLiveAdminDancerContent",
+    "deleteLiveAdminDancerProfile", "loadLiveAdminApprovals", "openAdminFullProfile", "loadLiveAdminSupportThreads",
+    "sendAdminSupportReply", "approveVenueDancerVerification", "removeVenueDancerAffiliation",
+    "applyVenueDashboardPreview", "removeDancerVenueAffiliation", "updateAccountEmail"],
   profile: ["openInternalProfileMessage", "openPublicProfileMessage", "saveProfileGoing", "saveProfileFollow",
     "saveProfileNotifications", "shareProfilePhoto", "shareProfileTvVideo"],
 });

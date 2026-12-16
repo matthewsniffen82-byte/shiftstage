@@ -13,14 +13,14 @@ const DAY = 86_400_000;
 // requests share one report per club; a new visit sees updates within a minute.
 const scoreCache = new Map<string, { expires: number; scores: Promise<Map<string, DancerPlacementScorecard>> }>();
 
-function venueScores(admin: SupabaseClient, venueId: string, now: number) {
+function venueScores(admin: SupabaseClient, venueId: string, now: number, refreshAhead = false) {
   const key = `${PLACEMENT_VERSION}:${venueId}`;
   const cached = scoreCache.get(key);
-  if (cached && cached.expires > now) return cached.scores;
+  if (cached && cached.expires > now + (refreshAhead ? 30_000 : 0)) return cached.scores;
   const periodStart = new Date(now - DANCER_PLACEMENT_DAYS * DAY).toISOString();
   const scores = Promise.resolve().then(async () => {
     const persisted = await readPerformanceScoreCache(admin, venueId, PLACEMENT_VERSION, now);
-    if (persisted) {
+    if (persisted && (!refreshAhead || persisted.computedAt + 30_000 > now)) {
       entry.expires = persisted.computedAt + 60_000;
       return persisted.scores;
     }
@@ -53,6 +53,27 @@ function venueScores(admin: SupabaseClient, venueId: string, now: number) {
   if (scoreCache.size > 256) scoreCache.delete(scoreCache.keys().next().value!);
   void scores.catch(() => { if (scoreCache.get(key) === entry) scoreCache.delete(key); });
   return scores;
+}
+
+// Grid snapshots live for two hours. Use the expiry index to skip idle
+// periods, then refresh a bounded set of recently requested score summaries.
+// Never cache eligibility, club permissions, check-ins or a visitor's order.
+export async function warmDirectoryScores(admin: SupabaseClient, now = Date.now()) {
+  const recent = await admin.from("discovery_sessions").select("id")
+    .gt("expires_at", new Date(now + 117 * 60_000).toISOString()).eq("surface", "grid").limit(1);
+  if (recent.error) throw recent.error;
+  if (!recent.data?.length) return 0;
+  const due = await admin.from("venue_performance_score_cache").select("venue_id")
+    .eq("score_version", PLACEMENT_VERSION)
+    .gt("computed_at", new Date(now - 3 * 60_000).toISOString())
+    .lte("computed_at", new Date(now - 30_000).toISOString())
+    .order("computed_at").limit(8);
+  if (due.error) throw due.error;
+  const venues = due.data || [];
+  for (let start = 0; start < venues.length; start += 2) {
+    await Promise.all(venues.slice(start, start + 2).map(row => venueScores(admin, row.venue_id, now, true)));
+  }
+  return venues.length;
 }
 
 // Only authenticated owner routes may return these summaries to clients.

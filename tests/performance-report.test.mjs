@@ -34,12 +34,12 @@ test('logging has a bounded instance window and resumes after the window', async
   assert.equal(count, 121);
 });
 
-function browser({ sampleRate = 0, privacy = false } = {}) {
+function browser({ sampleRate = 0, privacy = false, navigation } = {}) {
   const observers = [], events = new Map(), sends = [];
   const listen = { addEventListener: (name, callback) => events.set(name, callback), removeEventListener: name => events.delete(name) };
   const document = { ...listen, currentScript: { dataset: { release: sample.release } }, visibilityState: 'visible' };
   const context = { navigator: { globalPrivacyControl: privacy }, document, window: listen, URL, location: { href: 'https://app.example/?private=ignored' },
-    Math: Object.assign(Object.create(Math), { random: () => sampleRate }), innerWidth: 390, performance: { now: () => 2500 },
+    Math: Object.assign(Object.create(Math), { random: () => sampleRate }), innerWidth: 390, performance: { now: () => 2500, getEntriesByType: () => [navigation] },
     fetch: (url, options) => { sends.push({ url, options }); return Promise.resolve(); },
     PerformanceObserver: class {
       constructor(callback) { this.callback = callback; this.entries = []; observers.push(this); }
@@ -69,6 +69,15 @@ test('sampled browser flushes once, drains buffered records, excludes preload wa
   assert.ok(f.observers.every(o => o.disconnected));
   assert.equal(f.events.size, 0);
   assert.doesNotMatch(options.body, /private|ignored/);
+});
+
+test('navigation timings report only elapsed durations and allowlisted directory marks', () => {
+  const f = browser({ navigation: { responseStart: 380, redirectEnd: 210 } });
+  f.observers.find(o => o.type === 'paint').entries.push({ name: 'first-contentful-paint', startTime: 650 });
+  f.observers.find(o => o.type === 'mark').entries.push({name:'unknown',startTime:1},{name:'mydancr-directory-ready',startTime:900});
+  f.events.get('pagehide')();
+  const report = validatePerformanceReport(JSON.parse(f.sends[0].options.body));
+  assert.deepEqual(report.metrics, { cls: 0, ttfbMs: 380, fcpMs: 650, gridReadyMs: 900, postRedirectFcpMs: 440, postRedirectGridMs: 690 });
 });
 
 test('unsampled visits and privacy opt-outs create no observers or requests', () => {

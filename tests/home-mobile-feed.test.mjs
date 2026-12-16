@@ -224,7 +224,7 @@ test("Dancers uses grouped grid browsing while Venues retains its inline feed", 
   );
   assert.match(
     homeSource,
-    /if \(activeTab === "dancers"\) \{\s*renderHomeDancerGrid\(city, items\);\s*observeDiscoveryPagination\(\);\s*observeDiscoveryGrid\(\);\s*return;/,
+    /if \(activeTab === "dancers"\) \{\s*const changed = renderHomeDancerGrid\(city, items\);\s*observeDiscoveryPagination\(\);\s*if \(changed !== false\) observeDiscoveryGrid\(\);\s*return;/,
   );
   assert.match(
     homeSource,
@@ -339,7 +339,7 @@ test("Dancers reuses unchanged grid cards and prioritizes the first row of photo
   assert.match(renderer, /const nextRenderKey = homeDancerGridContentKey\(city, pagedMarkup\)/);
   assert.match(
     renderer,
-    /homeDancerGridRenderKey === nextRenderKey[\s\S]*?results\.querySelector\(":scope > \.dancer-directory-filters"\)[\s\S]*?return;/,
+    /homeDancerGridRenderKey === nextRenderKey[\s\S]*?results\.querySelector\(":scope > \.dancer-directory-filters"\)[\s\S]*?return false;/,
   );
   assert.match(renderer, /homeDancerGridRenderKey = nextRenderKey;[\s\S]*?renderStableMediaMarkup\(results, pagedMarkup\);/);
   assert.match(compactCardRule, /contain: layout style;/);
@@ -354,7 +354,7 @@ test("Dancers reuses unchanged grid cards and prioritizes the first row of photo
   );
   assert.match(
     homeSource,
-    /const imageLoading = imageIndex < 12 \? "eager" : "lazy";[\s\S]*?const imageFetchPriority = imageIndex < 3 \? "high" : "auto";[\s\S]*?compactDirectory && nativePhotoAttrs[\s\S]*?<img class="home-dancer-grid-photo has-custom-photo" \$\{nativePhotoAttrs\} sizes="\(max-width: 720px\) calc\(\(100vw - 20px\) \/ 3\)[\s\S]*?loading="\$\{imageLoading\}" fetchpriority="\$\{imageFetchPriority\}" decoding="async" draggable="false"/,
+    /const imageLoading = imageIndex < 6 \? "eager" : "lazy";[\s\S]*?const imageFetchPriority = imageIndex < 3 \? "high" : "auto";[\s\S]*?compactDirectory && nativePhotoAttrs[\s\S]*?<img class="home-dancer-grid-photo has-custom-photo" \$\{nativePhotoAttrs\} sizes="\(max-width: 720px\) calc\(\(100vw - 20px\) \/ 3\)[\s\S]*?loading="\$\{imageLoading\}" fetchpriority="\$\{imageFetchPriority\}" decoding="async" draggable="false"/,
   );
   assert.match(renderer, /let imageOffset = 0;[\s\S]*?startIndex|let imageOffset = 0;[\s\S]*?imageOffset \+= section\.profiles\.length/);
   assert.match(renderer, /renderStableMediaMarkup\(results, pagedMarkup\);/);

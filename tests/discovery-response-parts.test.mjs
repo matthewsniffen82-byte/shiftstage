@@ -2,16 +2,17 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import vm from 'node:vm';
+import { gzipSync } from 'node:zlib';
 import ts from 'typescript';
 
 const code = ts.transpileModule(readFileSync('app/api/public/discovery/route.ts', 'utf8'), {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
 }).outputText;
-function fixture({ part, venueFailure = false, rankingGate, venueGate } = {}) {
+function fixture({ part, extras, profiles, venueFailure = false, rankingGate, venueGate } = {}) {
   const calls = { ranked: 0, lineups: 0, rateLimits: 0, venues: 0, popularity: 0, deals: [] };
-  const profile = { id: 'dancer', venueId: 'club', shiftId: 'shift' };
+  const profile = { id: 'dancer', venueId: 'club', shiftId: 'shift', ...extras };
   const deal = { id: 'entry', venueId: 'club' };
-  const ranked = { dancers: [profile], tonightDancers: [profile], nextCursor: 'next', statusCounts: { now: 300, not_now: 40 }, cookie: 'visitor=ranked' };
+  const ranked = { dancers: profiles || [profile], tonightDancers: profiles || [profile], nextCursor: 'next', statusCounts: { now: 300, not_now: 40 }, cookie: 'visitor=ranked' };
   const query = {};
   for (const name of ['select', 'eq', 'order', 'limit']) query[name] = () => query;
   query.then = (resolve, reject) => Promise.resolve(venueGate).then(() => {
@@ -46,6 +47,46 @@ function fixture({ part, venueFailure = false, rankingGate, venueGate } = {}) {
   vm.runInNewContext(code, { exports, URL, console: { error() {} }, require: name => { assert.ok(deps[name], name); return deps[name]; } });
   return { calls, run: () => exports.GET(new Request(`https://example.invalid/api/public/discovery?city=Las+Vegas${part ? `&part=${part}` : ''}`)) };
 }
+
+test('card responses keep the approved main and signed deal without repeating secondary media or tonight cards', async () => {
+  const extras = { city: 'Las Vegas', slug: 'fixture', primaryPhotoUrl: 'main', primaryPhotoSrcSet: 'responsive',
+    avatarPhotoUrl: 'main', avatarPhotoSrcSet: 'responsive', galleryPhotoUrls: ['other','main'],
+    galleryPhotoSrcSets: ['other-sizes','responsive'], galleryPhotoIds: ['a','b'], galleryPhotoLikeCounts: [10,20] };
+  const { body } = await fixture({ part: 'dancers&cards=1', extras }).run();
+  const card = body.dancers[0];
+  assert.equal(card.galleryCount, 2);
+  assert.equal(card.galleryPhotoIds[0], 'b');
+  assert.equal(card.galleryPhotoLikeCounts[0], 20);
+  assert.equal(card.primaryPhotoSrcSet, 'responsive');
+  assert.equal(card.dealAttributionToken, 'signed:dancer:entry');
+  assert.doesNotMatch(JSON.stringify(body), /other|galleryPhotoUrls|galleryPhotoSrcSets|avatarPhotoSrcSet/);
+  assert.deepEqual(JSON.parse(JSON.stringify(body.tonightDancers)), [{ id: 'dancer', city: 'Las Vegas' }]);
+  const legacy = await fixture({ part: 'dancers', extras }).run();
+  assert.equal(legacy.body.tonightDancers[0].galleryPhotoUrls.length, 2);
+});
+
+test('a 24-card grid sends less compressed JSON than the full profile response', async t => {
+  const profiles = Array.from({ length: 24 }, (_, i) => {
+    const urls = [0, 1, 2].map(j => 'https://media.example.invalid/approved/fixture-' + i + '/photo-' + j);
+    const sets = urls.map(url => [96, 160, 320, 480, 640, 1280, 2048].map(w => url + '-' + w + '.webp ' + w + 'w').join(', '));
+    return {
+      id: 'id-' + i, slug: 'fixture-' + i, city: 'Las Vegas', venueId: 'club', shiftId: 'shift-' + i,
+      primaryPhotoUrl: urls[0], primaryPhotoSrcSet: sets[0], avatarPhotoUrl: urls[0], avatarPhotoSrcSet: sets[0],
+      galleryPhotoUrls: urls, galleryPhotoSrcSets: sets, galleryPhotoIds: urls.map((_, j) => i + '-' + j),
+      galleryPhotoLikeCounts: [0, 1, 2], galleryPhotoPins: [false, false, false],
+    };
+  });
+  const measure = async part => {
+    const { body } = await fixture({ part, profiles }).run();
+    assert.equal(body.dancers.length, profiles.length);
+    const json = Buffer.from(JSON.stringify(body));
+    return { bytes: json.length, gzip: gzipSync(json).length };
+  };
+  const full = await measure('dancers');
+  const compact = await measure('dancers&cards=1');
+  t.diagnostic(JSON.stringify({ full, compact }));
+  assert.ok(compact.bytes < full.bytes && compact.gzip < full.gzip);
+});
 
 test('combined discovery enriches venues before the ranked dancer read completes', async () => {
   const gate = Promise.withResolvers();

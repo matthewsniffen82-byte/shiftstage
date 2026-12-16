@@ -29,6 +29,21 @@
       observers.push({ observer, receive });
     } catch { /* Older browsers omit unavailable measurements. */ }
   };
+  const nav = performance.getEntriesByType?.("navigation")?.[0];
+  if (nav?.responseStart > 0) metrics.ttfbMs = Math.round(nav.responseStart);
+  // The end of an exposed same-origin redirect approximates the start of
+  // the final document request. It cannot identify which redirect took place.
+  const redirectEnd = nav?.redirectEnd || 0;
+  observe("paint", entry => {
+    if (entry.name !== "first-contentful-paint") return;
+    metrics.fcpMs = Math.round(entry.startTime);
+    if (redirectEnd && redirectEnd <= entry.startTime) metrics.postRedirectFcpMs = Math.round(entry.startTime - redirectEnd);
+  });
+  if (route === "home") observe("mark", entry => {
+    if (entry.name !== "mydancr-directory-ready" || route !== "home") return;
+    metrics.gridReadyMs = Math.round(entry.startTime);
+    if (redirectEnd && redirectEnd <= entry.startTime) metrics.postRedirectGridMs = Math.round(entry.startTime - redirectEnd);
+  });
   observe("largest-contentful-paint", entry => { metrics.lcpMs = Math.round(entry.startTime); });
   let clsStart = 0, clsLast = 0, clsWindow = 0;
   observe("layout-shift", entry => {

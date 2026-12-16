@@ -8,9 +8,9 @@ import {
   createActiveEditProfileScript,
   createRootContentSecurityPolicy,
 } from "../src/lib/security/root-content-security-policy.mjs";
-import { externalizeLiveShellAppScript } from "../src/lib/dancr/live-shell-script.mjs";
+import { externalizeLiveShellAppScript, bundleHomeHelpers } from "../src/lib/dancr/live-shell-script.mjs";
 import { versionStaticAssetReferences, versionedStaticAssetUrl } from "../src/lib/dancr/static-asset-cache.mjs";
-import { externalizeLiveShellStyles } from "../src/lib/dancr/live-shell-styles.mjs";
+import { externalizeLiveShellStyles, directoryStyles } from "../src/lib/dancr/live-shell-styles.mjs";
 import { createLiveShellRecoveryScript } from "../src/lib/dancr/live-shell-recovery.mjs";
 
 export const runtime = "nodejs";
@@ -21,7 +21,7 @@ export const revalidate = 0;
 
 let productionShell: ReturnType<typeof renderLiveShell> | undefined;
 
-export async function GET() {
+export async function GET(request: Request) {
   // Only deployment files live here. Discovery, accounts and live schedules
   // still load through their existing APIs and retain their HTTP freshness.
   const rendered = process.env.NODE_ENV === "production"
@@ -30,9 +30,11 @@ export async function GET() {
         throw error;
       })
     : renderLiveShell();
-  const { html, headers } = await rendered;
+  const { html, directory, headers } = await rendered;
   // Never retain a Response/body stream across callers.
-  return new Response(html, { headers });
+  // Deep links and embedded views need secondary panels immediately.
+  const url = request && new URL(request.url);
+  return new Response(url && (url.pathname !== "/" || url.search) ? html : directory, { headers });
 }
 
 async function renderLiveShell() {
@@ -60,14 +62,16 @@ async function renderLiveShell() {
   const withPerformance = process.env.NODE_ENV === 'production' && /^[a-f0-9]{40}$/.test(release)
     ? withPushInvitations.replace('</head>', `<script defer src="/mydancr-performance.js" data-release="${release}"></script></head>`)
     : withPushInvitations;
-  const withVersionedAssets = versionStaticAssetReferences(withPerformance);
-  const shellRelease = createHash("sha256").update(withVersionedAssets).digest("hex");
-  const withRecovery = withVersionedAssets.replace("<head>",
-    `<head><script>${createLiveShellRecoveryScript(shellRelease)}</script>`);
+  const withVersionedAssets = versionStaticAssetReferences(process.env.NODE_ENV === 'production' ? bundleHomeHelpers(withPerformance) : withPerformance);
+  const opening = process.env.NODE_ENV === "production" ? directoryStyles(withVersionedAssets) : withVersionedAssets;
+  const shellRelease = createHash("sha256").update(opening).digest("hex");
+  const recoveryHead = `<head><script>${createLiveShellRecoveryScript(shellRelease)}</script>`;
+  const withRecovery = withVersionedAssets.replace("<head>", recoveryHead);
   const contentSecurityPolicy = createRootContentSecurityPolicy(withRecovery);
 
   return {
     html: withRecovery,
+    directory: opening === withVersionedAssets ? withRecovery : opening.replace("<head>", recoveryHead),
     headers: {
       "content-type": "text/html; charset=utf-8",
       // Page documents must not outlive their deployment's CSS and scripts.
