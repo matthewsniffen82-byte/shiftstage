@@ -532,7 +532,7 @@
     const homeFeedReturnHomeBtn = document.getElementById("homeFeedReturnHomeBtn");
     let activeTab = "dancers";
     let dancerDirectoryFilter = "now";
-    let clubHoursFilter = "all";
+    let clubHoursFilter = "open";
     let homeTvLaunchRequest = 0;
     let homeTvLaunchScope = "";
     let homeTvApprovedCount = null;

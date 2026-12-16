@@ -794,7 +794,8 @@
       const previousDestinationIndex = homeDestinationOrder.indexOf(activeTab);
       const nextDestinationIndex = homeDestinationOrder.indexOf(nextTab);
       const transitionDirection = Math.sign(nextDestinationIndex - previousDestinationIndex);
-      const leavingAnotherDestination = activeTab !== "dancers";
+      const leavingAnotherDestination = activeTab !== nextTab;
+      if (nextTab === "venues" && leavingAnotherDestination) clubHoursFilter = "open";
       if (nextTab === "dancers") {
         dancerDirectoryFilter = dancerDirectoryFilters.includes(options.dancerFilter)
           ? options.dancerFilter

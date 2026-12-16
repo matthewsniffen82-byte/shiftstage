@@ -127,7 +127,7 @@
     });
 
     homeFilterReset?.addEventListener("click", () => {
-      clubHoursFilter = "all";
+      clubHoursFilter = "open";
       if (distanceSelect) distanceSelect.value = "25 mi";
       if (venueSelect) venueSelect.value = "all";
       syncVenuePickerSelection("all");

@@ -42100,8 +42100,8 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
           <button id="homeTvNewVideos" type="button" hidden>New videos</button>
         </div>
         <div id="homeClubFilters" role="group" aria-label="Club hours" hidden>
-          <button type="button" data-club-hours="open" aria-pressed="false" aria-controls="results">Open Now</button>
-          <button type="button" data-club-hours="all" aria-pressed="true" aria-controls="results">All Clubs</button>
+          <button type="button" data-club-hours="open" aria-pressed="true" aria-controls="results">Open Now</button>
+          <button type="button" data-club-hours="all" aria-pressed="false" aria-controls="results">All Clubs</button>
         </div>
         <div id="homeTvFeeds" role="group" aria-label="MyDancr TV feeds" hidden>
           <button type="button" data-tv-mode="for-you" aria-pressed="true">For You</button>
@@ -45673,7 +45673,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
     const homeFeedReturnHomeBtn = document.getElementById("homeFeedReturnHomeBtn");
     let activeTab = "dancers";
     let dancerDirectoryFilter = "now";
-    let clubHoursFilter = "all";
+    let clubHoursFilter = "open";
     let homeTvLaunchRequest = 0;
     let homeTvLaunchScope = "";
     let homeTvApprovedCount = null;
@@ -71578,7 +71578,8 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       const previousDestinationIndex = homeDestinationOrder.indexOf(activeTab);
       const nextDestinationIndex = homeDestinationOrder.indexOf(nextTab);
       const transitionDirection = Math.sign(nextDestinationIndex - previousDestinationIndex);
-      const leavingAnotherDestination = activeTab !== "dancers";
+      const leavingAnotherDestination = activeTab !== nextTab;
+      if (nextTab === "venues" && leavingAnotherDestination) clubHoursFilter = "open";
       if (nextTab === "dancers") {
         dancerDirectoryFilter = dancerDirectoryFilters.includes(options.dancerFilter)
           ? options.dancerFilter
@@ -71977,7 +71978,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
     });
 
     homeFilterReset?.addEventListener("click", () => {
-      clubHoursFilter = "all";
+      clubHoursFilter = "open";
       if (distanceSelect) distanceSelect.value = "25 mi";
       if (venueSelect) venueSelect.value = "all";
       syncVenuePickerSelection("all");

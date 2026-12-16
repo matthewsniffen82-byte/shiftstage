@@ -74,7 +74,7 @@ test("the hero stays in the page across city selections and tab switches, and Ho
   const noop = () => {};
   const context = vm.createContext({
     activeTab: "dancers", homeDestinationOrder: ["dancers", "tv", "venues"],
-    dancerDirectoryFilters: ["now", "not_now"], dancerDirectoryFilter: "now",
+    dancerDirectoryFilters: ["now", "not_now"], dancerDirectoryFilter: "not_now", clubHoursFilter: "all",
     profileBackdrop: { classList: { contains: () => false } }, homeBottomTv: null,
     Event, citySelect: { value: "Vegas", options: [{ value: "Vegas" }, { value: "Boise" }],
       dispatchEvent: event => changes.push(event.type) }, userLocationOutsideMarkets: false,
@@ -94,10 +94,17 @@ test("the hero stays in the page across city selections and tab switches, and Ho
   context.applyCityPickerSelection("Boise");
   assert.deepEqual(changes, ["change"]);
   assert.equal(context.citySelect.value, "Boise");
-  for (const next of ["tv", "venues", "dancers"]) {
+  for (const next of ["tv", "venues", "dancers", "venues"]) {
     context.activateHomeDestination(next, { scroll: false });
     assert.equal(context.activeTab, next);
     assert.equal(classes.has("discovery-hero-collapsed"), false);
+    if (next === "dancers") assert.equal(context.dancerDirectoryFilter, "now");
+    if (next === "venues") {
+      assert.equal(context.clubHoursFilter, "open");
+      context.clubHoursFilter = "all";
+      context.activateHomeDestination("venues", { scroll: false });
+      assert.equal(context.clubHoursFilter, "all", "View All Clubs stays selected within Clubs");
+    }
   }
   context.returnToHomeDiscoveryMain();
   assert.deepEqual(scrolls, [0]);

@@ -6,6 +6,7 @@ import vm from "node:vm";
 const homeSource = fs.readFileSync(new URL("../outputs/index.html", import.meta.url), "utf8");
 const clubFilters = homeSource.match(/<div id="homeClubFilters"[^>]*>([\s\S]*?)<\/div>/)[1];
 const hoursOrder = Array.from(clubFilters.matchAll(/data-club-hours="([^"]+)"/g), match => match[1]);
+const initialClubHours = homeSource.match(/let clubHoursFilter = "([^"]+)";/)[1];
 
 test("populated Dancers results render without the removed list-limit state", () => {
   assert.doesNotMatch(homeSource, /\bshouldLimit\b/);
@@ -36,7 +37,7 @@ function directoryFixture(profiles) {
   const hoursButtons = hoursOrder.map(clubHours => ({ ...element(), dataset: { clubHours } }));
   const state = {
     profiles, results, activeTab: "dancers", dancerDirectoryFilter: "now",
-    homeClubFilters: { querySelectorAll: () => hoursButtons }, clubHoursFilter: "all",
+    homeClubFilters: { querySelectorAll: () => hoursButtons }, clubHoursFilter: initialClubHours,
     headerCount: "", loading: false, venueFilter: "all", ALL_CITIES: "All cities",
     citySelect: { value: "Las Vegas" }, liveMarketState: { "Las Vegas": "ready" },
     selectedVenueName: null, userLocationOutsideMarkets: false,
@@ -87,8 +88,9 @@ function directoryFixture(profiles) {
   return { state, get markup() { return markup; }, get writes() { return writes; } };
 }
 
-test("Clubs switches hours and result counts on both layouts and leaves profiles unfiltered", () => {
+test("Clubs opens on Open Now, switches counts on both layouts and leaves profiles unfiltered", () => {
   assert.deepEqual(hoursOrder, ["open", "all"]);
+  assert.deepEqual(Array.from(clubFilters.matchAll(/aria-pressed="(true|false)"/g), match => match[1]), ["true", "false"]);
   const allDay = { name: "Always", hours: "24 hours" };
   const closed = { name: "Later", weeklyHours: Array(7).fill({ mode: "closed" }) };
   const unknown = { name: "Unlisted" };
@@ -111,6 +113,11 @@ test("Clubs switches hours and result counts on both layouts and leaves profiles
     });
     state.render();
     assert.equal(state.homeClubFilters.hidden, false);
+    assert.equal(fixture.markup, "Always");
+    assert.equal(state.headerCount, "1 club");
+    assert.deepEqual(buttons.map(b => b.attributes["aria-pressed"]), ["true", "false"]);
+    state.selectHours(1);
+    state.render();
     assert.equal(fixture.markup, "LaterAlwaysUnlisted");
     assert.equal(state.headerCount, "3 clubs");
     assert.deepEqual(buttons.map(b => b.attributes["aria-pressed"]), ["false", "true"]);
