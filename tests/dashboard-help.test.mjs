@@ -17,6 +17,14 @@ test('every account and staff workspace has scoped topics and a human handoff', 
   assert.ok(!helpTopicsFor('billing').some(topic => topic.id === 'admin-review'));
 });
 
+test('guest and club help use the same Working Now disclaimer as Home', () => {
+  const home = readFileSync(new URL('../src/live-shell/shell.html', import.meta.url), 'utf8');
+  const disclaimer = home.match(/<p class="roster-participation-note discovery-roster-note">([^<]+)<\/p>/)?.[1];
+  assert.ok(disclaimer);
+  assert.ok(HELP_TOPICS.find(topic => topic.id === 'guest-discovery')?.answer.endsWith(disclaimer));
+  assert.ok(SECTION_HELP_TOPICS.find(topic => topic.id === 'club-tonight')?.answer.endsWith(disclaimer));
+});
+
 test('both guest notification topics open the actual preferences disclosure', () => {
   for (const id of ['guest-alerts', 'guest-push']) {
     assert.equal(helpTopicsFor('customer').find(topic => topic.id === id)?.href, '/dashboard/customer#customer-notification-preferences');
