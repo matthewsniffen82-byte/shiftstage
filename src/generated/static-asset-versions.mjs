@@ -27,7 +27,7 @@ export const staticAssetVersions = {
   "/dancr-brand-tokens.v1.css": "eabd1942587caac8",
   "/dancr-palette.v1.css": "8db6a883af672d63",
   "/dancr-button-system.v1.css": "9f692478b2ec776c",
-  "/dancr-feedback.v1.css": "630beb3eabb04b17",
+  "/dancr-feedback.v1.css": "19f27ac53d3e9832",
   "/mobile-social-strip.css": "b1a1f47e8eda7853",
   "/mydancr-api-transport.js": "f194ea302ddd7b2f",
   "/dancer-content-visibility.js": "56797808d1179353",

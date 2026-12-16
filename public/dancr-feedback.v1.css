@@ -37,7 +37,7 @@
   color: var(--notice-icon);
   font: 700 11px/1 system-ui, sans-serif;
 }
-.dancr-notice[data-tone="info"]::before { content: "i"; }
+.dancr-notice[data-tone="info"]::before { content: "i"; color: #8cbeff; }
 .dancr-notice[data-tone="warning"]::before { content: "⚠︎"; border: 0; font-size: 17px; color: #ffc16a; }
 .dancr-notice[data-tone="error"]::before { content: "×"; font-size: 14px; color: #ff777e; }
 .dancr-notice.is-contextual { padding: 6px 9px; min-height: 34px; gap: 6px; }
