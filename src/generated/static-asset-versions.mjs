@@ -2,7 +2,7 @@
 export const staticAssetVersions = {
   "/outputs/directory-base.css": "935eaf6064522f87",
   "/outputs/directory-theme.css": "3eb559ba6a1b21c2",
-  "/directory-controls.css": "be593abf899b3721",
+  "/directory-controls.css": "460fcddce02fb869",
   "/outputs/directory-overrides.css": "76e42e710fc50774",
   "/outputs/home-helpers.js": "5895832853ad80cf",
   "/dancr-typography.v1.css": "a32e3cf26139dc40",
@@ -20,7 +20,7 @@ export const staticAssetVersions = {
   "/venue-roster-header.css": "777799f8c555d263",
   "/venue-brand-themes.css": "41af2e5c0d3ef42e",
   "/dancr-account-forms.v1.css": "cce7be97f70da3dd",
-  "/dancr-ui-consistency.v1.css": "9f286424c61a9d95",
+  "/dancr-ui-consistency.v1.css": "a8aa568ab052264c",
   "/dancr-auth.v1.css": "3ecc2f4f5070cb0c",
   "/dancr-checkboxes.v1.css": "412ddff9485b8f76",
   "/dancr-aesthetic.v1.css": "3230c03a80ca51b1",

@@ -2096,7 +2096,7 @@ html body.dancr-button-system > .app > header #brandHome .home-wordmark {
   }
   html body.dancr-button-system > .app > header #guestMenuBtn {
     /* In the 44px target the centered bars end (44 - (16 + 1.8) × 22/24) / 2 px from the edge. */
-    --guest-menu-icon-shift: calc(13.84px - var(--discovery-edge));
+    --guest-menu-icon-shift: calc(13.84px - var(--discovery-edge) - 2px);
     border: 1px solid rgba(255, 255, 255, 0.14) !important;
     border-radius: 999px !important;
     color: rgba(255, 255, 255, 0.9) !important;

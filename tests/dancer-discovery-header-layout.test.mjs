@@ -102,18 +102,18 @@ test("the home wordmark follows the hero headline within the existing header hei
   assert.equal(menu["margin-inline-end"], undefined);
 });
 
-test("mobile hamburger strokes end at the filter edge within the 44px target", () => {
+test("mobile hamburger strokes end 2px inside the filter edge within the 44px target", () => {
   assert.match(liveShell, /#guestMenuBtn \{[^}]*width: 44px; height: 44px;/);
   assert.match(liveShell, /#guestMenuBtn svg \{[^}]*width: 22px;[^}]*stroke-width: 1\.8; stroke-linecap: round/);
   assert.match(liveShell, /id="guestMenuBtn"[^>]*>\s*<svg viewBox="0 0 24 24"[^>]*><path d="M4 6h16M4 12h16M4 18h16"/);
   let shift;
   consistency.walkDecls("--guest-menu-icon-shift", decl => { shift = decl.value; });
-  const [, inset] = shift.match(/^calc\(([\d.]+)px - var\(--discovery-edge\)\)$/);
+  const [, inset] = shift.match(/^calc\(([\d.]+)px - var\(--discovery-edge\) - 2px\)$/);
   const strokeInset = (44 - (16 + 1.8) * 22 / 24) / 2;
   assert.ok(Math.abs(strokeInset - Number(inset)) < 0.01);
 });
 
-test("Android aligns the hamburger strokes with the filter without shifting Login / Join", () => {
+test("Android offsets the hamburger strokes without shifting Login / Join", () => {
   const header = "html.is-android body.dancr-button-system > .app > header";
   const media = "screen and (max-width: 720px) and (forced-colors: none)";
   const mobileRule = selector => {
@@ -128,7 +128,7 @@ test("Android aligns the hamburger strokes with the filter without shifting Logi
   consistency.walkRules(header + " #guestMenuBtn", rule => assert.equal(value(rule, "translate"), undefined));
 });
 
-test("iPhone moves the target to the viewport edge and aligns the strokes with the filter", () => {
+test("iPhone keeps the target at the viewport edge and applies the shared icon offset", () => {
   const selector = "html:not(.is-android) body.dancr-button-system > .app > header #guestMenuBtn:not([hidden])";
   let rule;
   consistency.walkRules(selector, node => { rule = node; });
