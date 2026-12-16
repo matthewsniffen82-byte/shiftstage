@@ -313,7 +313,7 @@
     & #dancer-details-section { padding: var(--dancr-content-gap) !important; }
     & .dancer-profile-identity-form { gap: var(--dancr-content-gap) !important; }
     & .dancer-setup-identity-hint {
-      margin: var(--dancr-heading-gap) 0 0;
+      margin: var(--dancr-content-gap) 0 0 !important;
       color: var(--dash-secondary);
       font-size: 13px;
       line-height: 1.45;
