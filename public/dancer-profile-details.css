@@ -56,16 +56,12 @@ html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profil
 
 html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profile-shell).profile-split-layout.profile-split-layout.profile-split-layout[data-profile-layout="portrait-details"] :is(.profile-modal-header-controls, .profile-titlebar-controls) {
   position: absolute !important;
-  inset: 16px 12px auto !important;
+  inset: 20px 16px auto !important;
   width: auto !important;
   height: 44px !important;
   display: flex !important;
   justify-content: space-between !important;
   z-index: 5 !important;
-}
-
-.profile-titlebar-controls > .public-profile-close[data-close-control]:only-child {
-  margin-inline-start: auto !important;
 }
 
 /* A lighter glass face lets the photo show through every circular control. */

@@ -100,7 +100,7 @@ export default function EmbeddedDancerProfile({ venueSlug, returnHref, accent, m
         <section className="venue-embed-profile-unavailable">
           <h1>Profile unavailable</h1>
           <p role="status">This profile is no longer available or could not be verified. Return to the grid to see who’s working now.</p>
-          <a href={returnHref} data-step-back="" onClick={event => { event.preventDefault(); closeProfile(); }}>Working now</a>
+          <a href={returnHref} onClick={event => { event.preventDefault(); closeProfile(); }}>← Working now</a>
         </section>
       )}
       <footer className="venue-embed-profile-credit">

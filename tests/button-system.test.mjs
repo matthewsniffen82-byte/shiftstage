@@ -259,15 +259,16 @@ test("iPhone and Android touch controls share one lightweight compositor treatme
   );
 });
 
-test("page and media Back controls share a target and white arrow, while dismiss controls keep their X", async () => {
+test("page, club and TV Back controls keep the shared arrow separate from dancer profiles and media", async () => {
   const source = await readFile(new URL("../public/dancr-ui-consistency.v1.css", import.meta.url), "utf8");
   const layer = postcss.parse(source).nodes.find(node => node.params === "dancr-actions.back");
   const rules = layer.nodes.find(node => node.selector === "body.dancr-button-system").nodes;
   const circle = rules.find(rule => rule.selector?.includes(":not([data-close-control], [data-step-back])"));
   for (const selector of [".dancr-home-back", ".legal-hub-back", ".legal-document-back", ".nfc-exit",
-    "#modalClose", ".public-profile-close", ".venue-detail-close", ".home-tv-feed-full-view-close", ".profile-media-card-back"]) {
+    ".venue-detail-close", ".home-tv-feed-full-view-close"]) {
     assert.ok(circle.selector.includes(selector), selector);
   }
+  assert.doesNotMatch(layer.toString(), /#modalClose|\.public-profile-close|\.profile-media-card-back/);
   const size = properties(circle);
   assert.equal(size.width, "44px");
   assert.equal(size.height, "44px");

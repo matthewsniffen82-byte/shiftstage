@@ -107,7 +107,7 @@
       font-size: 0 !important;
     }
 
-    & :is(#modalClose, .public-profile-close, .venue-detail-close, .home-tv-feed-full-view-close, .profile-media-card-back):not([data-close-control]) {
+    & :is(.venue-detail-close, .home-tv-feed-full-view-close):not([data-close-control]) {
       background: rgb(0 0 0 / 52%) !important;
       border: 0 !important;
       box-shadow: var(--dancr-circle-shadow) !important;
@@ -116,7 +116,7 @@
     }
 
     & :is(.dancr-home-back, .legal-document-back, .legal-hub-back, .nfc-exit,
-          #modalClose, .public-profile-close, .venue-detail-close, .home-tv-feed-full-view-close, .profile-media-card-back):not([data-close-control], [data-step-back]) {
+          .venue-detail-close, .home-tv-feed-full-view-close):not([data-close-control], [data-step-back]) {
       box-sizing: border-box !important;
       flex: none !important;
       width: 44px !important;
@@ -173,7 +173,7 @@
     }
 
     & :is(.dancr-home-back, .legal-document-back, .legal-hub-back, .nfc-exit, [data-step-back],
-          #modalClose, .public-profile-close, .venue-detail-close, .home-tv-feed-full-view-close, .profile-media-card-back):not([data-close-control]) {
+          .venue-detail-close, .home-tv-feed-full-view-close):not([data-close-control]) {
       &:focus-visible:not([data-auto-focus]) {
         outline: 2px solid var(--dancr-color-brand-primary) !important;
         outline-offset: 3px !important;
