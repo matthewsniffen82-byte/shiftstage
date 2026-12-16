@@ -203,6 +203,22 @@ test("portrait club and follow copy match TV typography, row height and notifica
   assert.equal(value(link, "margin-block"), "calc((var(--dancr-profile-venue-min-height) - var(--dancr-target)) / 2)");
 });
 
+test("the follow prompt and bell share the TV bell color until the dancer is followed", () => {
+  const feed = postcss.parse(read("public/profile-media-card-feed.css"));
+  const token = "--dancr-profile-shift-prompt-color";
+  assert.equal(value(feed.nodes.find(node => node.selector === ":root"), token), "rgb(255 255 255 / 70%)");
+  const portrait = findRule(/^& \.profile-working-alert$/);
+  const tvCopy = feed.nodes.find(node => node.selector?.endsWith(".home-tv-feed-copy:has(.home-tv-feed-inactive-profile)"));
+  const tv = tvCopy.nodes.find(node => node.selector === "& .home-tv-feed-working-alert");
+  for (const alert of [portrait, tv]) {
+    const prompt = alert.nodes.find(node => node.selector === '&:not(:has(> [data-shift-alert-following="true"])) :is(span, svg)');
+    assert.equal(value(prompt, "color"), `var(${token})`);
+    assert.equal(value(prompt, "-webkit-text-fill-color"), "currentColor");
+    const bell = alert.nodes.find(node => node.selectors?.includes("& svg"));
+    assert.equal(value(bell, "stroke"), "currentColor");
+  }
+});
+
 test("the live avatar sits 8px outside the centered Working now pill and replaces the dot", () => {
   const pill = findRule(/^&:has\(> :is\(\.profile-modal-avatar, \.profile-titlebar-avatar\)\)$/);
   const avatar = pill.nodes.find(rule => rule.selector?.startsWith("& > :is("));

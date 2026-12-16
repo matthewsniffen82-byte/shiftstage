@@ -78,6 +78,7 @@ test('direct profile links render the TV bell and shift prompt together before a
   assert.equal(alert.props.className, 'profile-empty-copy profile-working-alert');
   const [bell, message] = alert.props.children;
   assert.equal(bell.type, 'svg');
+  assert.equal(message.props['data-shift-alert-following'], false);
   assert.equal(message.props.children, 'Follow for shift alerts');
 });
 

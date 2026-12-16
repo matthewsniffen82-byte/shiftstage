@@ -350,6 +350,11 @@ html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profil
   & .profile-working-alert {
     overflow: visible !important;
 
+    &:not(:has(> [data-shift-alert-following="true"])) :is(span, svg) {
+      color: var(--dancr-profile-shift-prompt-color) !important;
+      -webkit-text-fill-color: currentColor !important;
+    }
+
     /* The modal wraps the bell in .action-icon. Direct links render the SVG alone. */
     & > .action-icon {
       display: grid !important;

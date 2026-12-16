@@ -685,6 +685,7 @@
     async function updateWorkingAlert(hint, name, following) {
       if (following) synchronizeAuthSession();
       const userId = following && isCustomerSession() ? authSession?.account?.id : "";
+      hint.dataset.shiftAlertFollowing = String(Boolean(userId));
       if (!userId) {
         hint.workingAlertRequest = null;
         hint.textContent = "Follow for shift alerts";

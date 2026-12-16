@@ -12,6 +12,7 @@
   --dancr-profile-column-gap: 12px;
   --dancr-profile-icon-size: 18px;
   --dancr-profile-icon-gap: 8px;
+  --dancr-profile-shift-prompt-color: rgb(255 255 255 / 70%);
   --dancr-profile-venue-min-height: 28px;
   --dancr-profile-deal-column: minmax(98px, 116px);
   --dancr-media-entry-height: 44px;
@@ -923,6 +924,10 @@ html body.dancr-button-system #results.home-tv-feed .home-tv-feed-copy:has(.home
   }
   & .home-tv-feed-working-alert {
     white-space: normal;
+    &:not(:has(> [data-shift-alert-following="true"])) :is(span, svg) {
+      color: var(--dancr-profile-shift-prompt-color) !important;
+      -webkit-text-fill-color: currentColor !important;
+    }
     & > .action-icon {
       display: grid;
       place-items: center;
