@@ -67,7 +67,7 @@ test('unlisted, blank, and malformed cities cannot be saved or silently replaced
    await assert.rejects(f.save({city}),error=>{
      const response=resolveApiError(error,'Unable to update venue.');
      assert.equal(response.status,400);
-     assert.equal(response.body.error,'Select an available city for this venue.');
+     assert.equal(response.body.error,'Select an available city for this club.');
      return true;
    });
    assert.equal(f.row(),undefined);
@@ -123,7 +123,7 @@ test('saving entered coordinates preserves zero and fine precision while rejecti
  const f=fixture();await f.save({latitude:'0',longitude:'-122.1234567',opensAt:'04:32',closesAt:'22:32'});
  assert.equal(f.row().latitude,0);assert.equal(f.row().longitude,-122.1234567);
  assert.equal(f.row().opens_at,'04:32');assert.equal(f.row().closes_at,'22:32');
- for(const input of [{latitude:'91'},{longitude:'-181'},{latitude:'invalid'}]) await assert.rejects(f.save(input),/valid venue/);
+ for(const input of [{latitude:'91'},{longitude:'-181'},{latitude:'invalid'}]) await assert.rejects(f.save(input),/valid club (latitude|longitude)/);
 });
 test('a save error remains next to the draft button, and publication requirements remain separate',()=>{
  const ui=readFileSync(new URL('../app/admin/AdminClient.tsx',import.meta.url),'utf8');

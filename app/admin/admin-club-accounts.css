@@ -111,6 +111,11 @@
   box-shadow: none;
 }
 #admin-club-accounts .admin-club-shortcuts { margin: 0; }
+#admin-club-accounts .venue-page-workflow-actions {
+  border-top: var(--club-rule);
+  padding-top: 16px;
+  gap: 12px;
+}
 #admin-club-accounts .venue-page-media-admin form > span {
   color: var(--dancr-color-text-muted);
   text-align: center;

@@ -70,7 +70,7 @@ function fixture(name, s, { fail = false, accountId = 'admin-a', club = venue, d
     setStage(stage) { props.stage = stage; }, scopedVenueId: club.id, venues: [club], claimCodes: [], clubDeals: deals, dealRequests: [],
     onClubDealsChange(rows) { props.clubDeals = rows; }, onDealRequestsChange() {}, onActionConfirmed() {},
     onVenuesChange(rows) { props.venues = rows; }, onClaimCodesChange() {}, onOpenOperations() {} };
-  const context = { exports, require, AbortController, URLSearchParams, console,
+  const context = { exports, require, AbortController, URLSearchParams, console, Error,
     useState(initial) { const i = cursor++; if (!(i in states)) states[i] = typeof initial === 'function' ? initial() : initial;
       return [states[i], value => { states[i] = typeof value === 'function' ? value(states[i]) : value; }]; },
     useRef(initial) { const i = cursor++; if (!(i in states)) states[i] = { current: initial }; return states[i]; },
@@ -110,7 +110,7 @@ test('club editor approves a saved logo without reuploading and uses the exact r
   const approvals = [];
   let uploads = 0, failApproval = false;
   const f = fixture('VenueManager', storage(), { media: {
-    FormData, LogoReviewError: Error, Error,
+    FormData, LogoReviewError: Error,
     async requestAdminJson(url, { body }) {
       assert.equal(url, '/api/admin/venues/media');
       assert.equal(body.get('file'), file);
@@ -303,6 +303,68 @@ test('cancelling page changes drops the recovery draft and remounts saved fields
   assert.equal(f.form().props['data-admin-unsaved'], false);
 });
 
+test('the Club page ends with the actions after both images, then saves and opens Deals', async () => {
+  const f = fixture('VenueManager', storage(), { deals: [] });
+  const panel = f.nodes().find(n => n.props['data-setup-step'] === 'page');
+  const children = React.Children.toArray(panel.props.children.props.children);
+  assert.equal(children.at(-2).props.className, 'venue-page-media-admin');
+  assert.equal(children.at(-1).props.className, 'venue-page-workflow-actions');
+  assert.ok(walk(children.at(-2)).some(n => n.type === 'AdminClubLogo'));
+  assert.ok(walk(children.at(-2)).some(n => n.props.children === 'Upload cover'));
+  const save = walk(children.at(-1)).find(n => n.props.type === 'submit');
+  assert.equal(save.props.form, f.form().props.id);
+  assert.equal(save.props.children, 'Save & go to Deals →');
+  const selected = () => f.nodes().find(n => n.type === 'AdminSectionNav').props.selected;
+  const submit = () => f.form().props.onSubmit({ preventDefault() {}, currentTarget: page });
+  submit();
+  submit();
+  assert.equal(selected(), 'page');
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(selected(), 'deals');
+  assert.equal(f.nodes().find(n => n.type === 'AdminClubDealManager').props.scopedVenueId, venue.id);
+  assert.equal(f.requests.length, 1);
+  assert.equal(f.requests[0].body.venueId, venue.id);
+});
+
+test('an active deal goes to review unless there is a deal draft to finish', async () => {
+  for (const dirty of [false, true]) {
+    const s = storage();
+    if (dirty) writeAdminDraft(s, 'admin-a', 'club-deal', venue.id, deal);
+    const f = fixture('VenueManager', s);
+    f.form().props.onChange({ target: { getAttribute: () => 'name' }, currentTarget: page });
+    f.form().props.onSubmit({ preventDefault() {}, currentTarget: page });
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(f.nodes().find(n => n.type === 'AdminSectionNav').props.selected, dirty ? 'deals' : 'overview');
+    assert.equal(f.requests.length, 1);
+    assert.equal(f.requests[0].body.action, undefined);
+    assert.equal(Boolean(readAdminDraft(s, 'admin-a', 'club-deal', venue.id)), dirty);
+  }
+});
+
+test('continuing with an unchanged page awaiting approval leaves its review intact', () => {
+  const f = fixture('VenueManager', storage(), { club: { ...venue, page_review_status: 'venue_review' } });
+  assert.equal(f.nodes().find(n => n.props.form === f.form().props.id).props.children, 'Preview and review →');
+  f.form().props.onSubmit({ preventDefault() {}, currentTarget: page });
+  assert.equal(f.nodes().find(n => n.type === 'AdminSectionNav').props.selected, 'overview');
+  assert.equal(f.requests.length, 0);
+});
+
+test('a save response cannot redirect a different section or clear a draft for the wrong club', async () => {
+  for (const wrongClub of [true, false]) {
+    const s = storage();
+    writeAdminDraft(s, 'admin-a', 'club-page', venue.id, page);
+    let finish;
+    const f = fixture('VenueManager', s, { media: { requestAdminJson: () => new Promise(resolve => { finish = resolve; }) } });
+    f.form().props.onSubmit({ preventDefault() {}, currentTarget: page });
+    if (!wrongClub) f.select('access');
+    f.render();
+    finish({ venue: wrongClub ? { ...venue, id: 'another-club' } : venue });
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(f.nodes().find(n => n.type === 'AdminSectionNav').props.selected, wrongClub ? 'page' : 'access');
+    assert.equal(f.form().props['data-admin-unsaved'], wrongClub);
+  }
+});
+
 test('failed page saves retain recovery; confirmed saves clear it', async () => {
   for (const fail of [true, false]) {
     const s = storage(); writeAdminDraft(s, 'admin-a', 'club-page', 'club-a', page);
@@ -311,6 +373,11 @@ test('failed page saves retain recovery; confirmed saves clear it', async () => 
     await new Promise(resolve => setImmediate(resolve));
     assert.equal(Boolean(readAdminDraft(s, 'admin-a', 'club-page', 'club-a')), fail);
     assert.equal(f.form().props['data-admin-unsaved'], fail);
+    assert.equal(f.nodes().find(n => n.type === 'AdminSectionNav').props.selected, fail ? 'page' : 'overview');
+    if (fail) {
+      const footer = f.nodes().find(n => n.props.className === 'venue-page-workflow-actions');
+      assert.equal(walk(footer).find(n => n.props.role === 'status').props.children, 'Save failed');
+    }
   }
 });
 

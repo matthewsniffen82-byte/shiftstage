@@ -3065,6 +3065,8 @@ function VenueManager({
   const returnPoint = useRef<{ id: string; top?: number } | null>(null);
   const previousOverview = useRef(overviewRevision);
   const section = view.id === requestedClubId ? view.section : "overview";
+  const activePage = useRef("");
+  activePage.current = section === "page" ? requestedClubId : "";
   const selectSection = useCallback((next: string, step = "") => {
     setFocusStep(step);
     setView(current => ({
@@ -3148,7 +3150,7 @@ function VenueManager({
       const target = account?.querySelector<HTMLElement>(`[data-setup-step="${focusStep}"]`)
         || account?.querySelector<HTMLElement>('[role="tabpanel"]:not([hidden])');
       if (!target) return;
-      const control = target.matches("button,a,input") ? target
+      const control = focusStep === "deal" || target.matches("button,a,input") ? target
         : target.querySelector<HTMLElement>(focusStep === "publish" ? "[data-send-review]" : "input,select,button,a");
       (control || target).focus({ preventScroll: true });
       target.scrollIntoView({ block: "start", behavior: "instant" });
@@ -3229,6 +3231,11 @@ function VenueManager({
   async function saveVenuePage(event: React.FormEvent<HTMLFormElement>, venue: Record<string, unknown>) {
     event.preventDefault();
     const venueId = asText(venue.id);
+    if (actionInFlightRef.current || commercialBusy) return;
+    if (!saveDetails) {
+      openSetupStep(nextPageStep);
+      return;
+    }
     const form = new FormData(event.currentTarget);
     const isPublished = clubAccountStatus(venue).canHide;
     const fields = ["name", "address", "city", "state", "phone", "website", "timezone", "opensAt", "closesAt"];
@@ -3248,10 +3255,12 @@ function VenueManager({
       });
       if (!isCurrentVenueAction(action)) return;
       if (!data.venue) throw new Error("Unable to save club page.");
+      if (data.venue.id !== venueId) throw new Error("The saved page did not match this club. Please try again.");
       clearPageDraft(venueId);
       mergeVenue(venueId, data.venue);
       setUnsavedByVenue(current => ({ ...current, [venueId]: false }));
-      setVenueStatus(venueId, isPublished ? "Club page updated. Your changes are live." : venue.page_review_status === "published" ? "Club details updated. Approval is saved and the club remains hidden." : "Private page saved. Complete the remaining items before sending it for approval.");
+      setVenueStatus(venueId, isPublished ? "Club page updated. Your changes are live." : venue.page_review_status === "published" ? "Club details updated. Approval is saved and the club remains hidden." : "Club page saved.");
+      if (activePage.current === venueId) openSetupStep(nextPageStep);
     } catch (error) {
       if (!isCurrentVenueAction(action)) return;
       setVenueStatus(venueId, error instanceof Error ? error.message : "Unable to save club page.");
@@ -3561,6 +3570,11 @@ function VenueManager({
   const commercialDirty = commercialState?.dirty ?? Boolean(loadAdminFormDraft("club-deal", venueId));
   const commercialBusy = commercialState?.busy;
   const requirements = pageRequirements(venue);
+  const saveDetails = Boolean(unsavedByVenue[venueId]) || (!setupComplete && reviewStatus === "admin_draft");
+  const nextPageStep = commercialDirty || !requirements[4].complete ? "deal" : "preview";
+  const pageAction = nextPageStep === "deal"
+    ? saveDetails ? "Save & go to Deals →" : "Continue to Deals →"
+    : saveDetails ? "Save & review →" : "Preview and review →";
   const missing = requirements.find(requirement => !requirement.complete);
   const isReady = !missing;
   const pendingDeals = pendingDealsByClub.get(venueId) || 0;
@@ -3583,7 +3597,7 @@ function VenueManager({
       }}>← All club accounts</button>
       <AdminClubIdentity venue={venue} detail />
       <AdminSectionNav id={navId} label="Club account sections" items={clubAccountSections} selected={section} onSelect={selectSection} />
-      {statusByVenue[venueId] ? <p className="club-account-message" role="status" aria-live="polite">{statusByVenue[venueId]}</p> : null}
+      {section !== "page" && statusByVenue[venueId] ? <p className="club-account-message" role="status" aria-live="polite">{statusByVenue[venueId]}</p> : null}
       <section {...panel("overview")}>
         {asText(venue.address) && <p>{asText(venue.address)}</p>}
         {reviewStatus === "changes_requested" && <div className="club-account-notice">
@@ -3670,14 +3684,6 @@ function VenueManager({
             {!requirements[2].complete && <small>Set opening and closing hours before approval.</small>}
             {canHide ? <small>Save changes to update the live club page.</small> : null}
           </form>
-          <div className="venue-page-workflow-actions">
-            <button aria-busy={busyVenueId === venueId} className="primary-action" type="submit" form={`venue-page-editor-${venueId}`} disabled={controlsBusy || (setupComplete && !unsavedByVenue[venueId])}>{busyVenueId === venueId ? "Saving..." : setupComplete ? "Save changes" : "Save progress"}</button>
-            {unsavedByVenue[venueId] && <><span>Unsaved page changes</span><button data-dancr-action="tertiary" type="button" disabled={controlsBusy} onClick={() => {
-              (document.getElementById(`venue-page-editor-${venueId}`) as HTMLFormElement | null)?.reset();
-              setUnsavedByVenue(current => ({ ...current, [venueId]: false }));
-            }}>Cancel changes</button></>}
-            <button type="button" onClick={() => selectSection("overview", "preview")}>Preview and review →</button>
-          </div>
           <h3>Club images</h3>
           <div className="venue-page-media-admin" data-setup-step="branding">
             <AdminClubLogo key={venueId} venueId={venueId} active={section === "page"} disabled={controlsBusy}
@@ -3698,6 +3704,18 @@ function VenueManager({
               {asText(venue.cover_image_url) && <button data-dancr-action="danger" className="secondary" type="button" disabled={controlsBusy}
                 onClick={() => void removeVenueImage(venue, "cover")}>Remove</button>}
             </form>
+          </div>
+          <div className="venue-page-workflow-actions">
+            {section === "page" && statusByVenue[venueId] && <p className="club-account-message" role="status">{statusByVenue[venueId]}</p>}
+            <small>Save images separately above.</small>
+            <button className="primary-action" type="submit" form={`venue-page-editor-${venueId}`} aria-busy={busyVenueId === venueId}
+              disabled={controlsBusy || commercialBusy}>{pageAction}</button>
+            {nextPageStep === "deal" && <button type="button" disabled={controlsBusy || commercialBusy}
+              onClick={() => openSetupStep("preview")}>{unsavedByVenue[venueId] ? "Preview saved page →" : "Preview and review →"}</button>}
+            {unsavedByVenue[venueId] && <><span>Unsaved page changes</span><button data-dancr-action="tertiary" type="button" disabled={controlsBusy} onClick={() => {
+              (document.getElementById(`venue-page-editor-${venueId}`) as HTMLFormElement | null)?.reset();
+              setUnsavedByVenue(current => ({ ...current, [venueId]: false }));
+            }}>Cancel changes</button></>}
           </div>
         </>}
       </section>
