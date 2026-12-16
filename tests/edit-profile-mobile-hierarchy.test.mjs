@@ -26,7 +26,7 @@ test("non-working guidance distinguishes the editor from guest discovery without
   const render = vm.runInNewContext(`${source}; shiftsMarkup`, {
     selectedCity: () => "Las Vegas",
     isWorkingTonight: profile => Boolean(profile.working),
-    actionIconMarkup: () => "<svg></svg>",
+    actionIconMarkup: vm.runInNewContext("(" + liveApp.match(/function actionIconMarkup\(type\)[^]*?\n    \}/)[0] + ")"),
     escapeHtml: value => value,
     escapeOptionValue: value => value,
     profileVenueDestinationMarkup: () => "<button>Club details</button>",
@@ -37,8 +37,7 @@ test("non-working guidance distinguishes the editor from guest discovery without
   assert.match(editor, /Not working now/);
   assert.match(editor, /Tap a club’s dancer check-in tag/);
   assert.doesNotMatch(editor, /data-profile-working-alert|profile-club-deal-tile/);
-  assert.match(guest, /Follow to get notified when Sample is working/);
-  assert.match(guest, /data-profile-working-alert="sample"/);
+  assert.match(guest, /class="action-icon action-icon-bell"[^>]*><svg[^]*?<\/svg><\/span><span data-profile-working-alert="sample">Follow for shift alerts<\/span>/);
   assert.doesNotMatch(guest, /profile-club-deal-tile/);
   assert.match(render({ ...dancer, working: true, scheduled: true }, {}, { preview: true }), />Working now<\/div>/);
   assert.match(liveApp, /const dealMarkup = vip \? vipProfileRequestActionsMarkup\(profile\) : !internal && profile\?\.scheduled[^;]*: "";/);

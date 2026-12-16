@@ -637,7 +637,7 @@
       }
       const emptyScheduleCopy = isEditorPreview
         ? "<span>Tap a club’s dancer check-in tag to show guests where you are working now.</span>"
-        : `${actionIconMarkup("bell")}<span data-profile-working-alert="${escapeOptionValue(profile.id || profile.name)}">Follow to get notified when ${escapeHtml(profile.name)} is working.</span>`;
+        : `${actionIconMarkup("bell")}<span data-profile-working-alert="${escapeOptionValue(profile.id || profile.name)}">Follow for shift alerts</span>`;
       return `
         <div class="info-tile profile-schedule-card profile-shift-card schedule-empty${isEditorPreview ? "" : " has-working-alert"}" aria-label="Schedule status">
           <span class="profile-empty-state">Not working now</span>
@@ -677,9 +677,7 @@
       const userId = following && isCustomerSession() ? authSession?.account?.id : "";
       if (!userId) {
         hint.workingAlertRequest = null;
-        hint.textContent = hint.dataset.tvWorkingAlert !== undefined
-          ? "Follow for shift alerts"
-          : `Follow to get notified when ${name} is working.`;
+        hint.textContent = "Follow for shift alerts";
         return;
       }
       const request = {};

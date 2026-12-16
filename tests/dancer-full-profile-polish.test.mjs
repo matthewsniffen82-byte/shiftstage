@@ -30,7 +30,7 @@ const profilePolishBlock = liveApp.match(
 test("opening profiles show a current club or the working alert when off shift", () => {
   const shifts = liveApp.match(/function shiftsMarkup\([^]*?\n    \}/)?.[0] || "";
   assert.match(shifts, /if \(isWorkingTonight\(profile\) && profile\.scheduled\)[^]*?schedule-live[^]*?profileVenueDestinationMarkup\(profile, \{ live: true, preview: isEditorPreview \}\)/);
-  assert.match(shifts, /const emptyScheduleCopy = isEditorPreview[^]*?data-profile-working-alert[^]*?Follow to get notified when [^]*? is working\.[^]*?schedule-empty[^]*?Not working now[^]*?aria-live="polite"[^]*?\$\{emptyScheduleCopy\}/);
+  assert.match(shifts, /const emptyScheduleCopy = isEditorPreview[^]*?data-profile-working-alert[^]*?Follow for shift alerts[^]*?schedule-empty[^]*?Not working now[^]*?aria-live="polite"[^]*?\$\{emptyScheduleCopy\}/);
   assert.doesNotMatch(shifts, /schedule-upcoming|Upcoming ·/);
   assert.doesNotMatch(
     liveApp,

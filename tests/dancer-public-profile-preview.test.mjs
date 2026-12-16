@@ -71,6 +71,16 @@ test('off-shift portraits keep the avatar beside the status and activity below t
   assert.equal(content.filter(node => node.type === 'DancerProfileActions').length, 1);
 });
 
+test('direct profile links render the TV bell and shift prompt together before any account refresh', () => {
+  const react = { createContext: () => ({}), useContext: () => ({}), useState: value => [value], useEffect() {} };
+  const { DancerWorkingAlertHint } = load('app/dancers/[slug]/DancerProfileActions.tsx', { react });
+  const alert = DancerWorkingAlertHint({ stageName: profile.stageName });
+  assert.equal(alert.props.className, 'profile-empty-copy profile-working-alert');
+  const [bell, message] = alert.props.children;
+  assert.equal(bell.type, 'svg');
+  assert.equal(message.props.children, 'Follow for shift alerts');
+});
+
 test('working profiles place the single cropped avatar inside the live label and keep the club destination', () => {
   const now = new Date().toISOString();
   const shift = { id: 'shift', venueSlug: 'velvet', venueName: 'Velvet Room', checkedInAt: now, startsAt: now,

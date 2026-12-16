@@ -102,17 +102,26 @@ test("both TV states lift the same three rows without moving Free Entry", () => 
   assert.ok(tv.endsWith(" :is(.home-tv-feed-dancer, .home-tv-feed-live-profile, .home-tv-feed-inactive-profile, .home-tv-feed-venue, .home-tv-feed-working-alert)"));
 });
 
-test("off-shift profiles align the status and alert with the live avatar and club columns", () => {
+test("profile clubs and shift prompts use the TV columns for both wrapped and standalone icons", () => {
+  const feed = postcss.parse(read("public/profile-media-card-feed.css"));
+  const context = feed.nodes.find(node => node.selector?.endsWith(".home-tv-feed-context:has(> .home-tv-feed-live-profile)"));
+  const tv = context.nodes.find(node => node.selectors?.includes("& > .home-tv-feed-working-alert"));
   const status = findRule(/^& \.profile-empty-state/);
-  const alert = status.nodes.find(node => node.selector?.startsWith("& + .profile-working-alert"));
-  const club = findRule(/^&:has\(\.profile-modal-avatar, \.profile-titlebar-avatar\) :is\(\.profile-venue-destination/);
-  assert.equal(status.parent, club.parent);
+  const row = findRule(/^&:has\(\.profile-modal-avatar, \.profile-titlebar-avatar\) :is\(\.profile-venue-destination, \.profile-working-copy, \.profile-working-alert:not\(\[hidden\]\)\)$/);
+  assert.equal(status.parent, row.parent);
   assert.equal(value(status, "align-items"), "center");
   assert.equal(value(status, "gap"), "var(--dancr-profile-icon-gap)");
-  assert.equal(value(alert, "grid-template-columns"), value(club, "grid-template-columns"));
-  assert.equal(value(alert, "gap"), value(status, "gap"));
-  assert.equal(value(alert.nodes.find(node => node.selector === "& > svg"), "justify-self"), "center");
-  assert.equal(value(alert.nodes.find(node => node.selector === "& > span"), "white-space"), "normal");
+  for (const prop of ["display", "grid-template-columns", "column-gap", "align-items"]) {
+    assert.equal(value(row, prop), value(tv, prop));
+  }
+  const icons = row.nodes.find(node => node.selector === "& > :is(.venue-dot, svg, .action-icon)");
+  assert.equal(value(icons, "justify-self"), "center");
+  const size = icons.nodes.find(node => node.selector === "&, & > svg");
+  for (const prop of ["width", "min-width", "height"]) assert.equal(value(size, prop), "var(--dancr-profile-icon-size)");
+  const club = row.nodes.find(node => node.selector === "& :is(.profile-venue-name, strong)");
+  assert.equal(value(club, "-webkit-line-clamp"), "2");
+  const distance = row.nodes.find(node => node.selector === "&:has(.profile-venue-distance)");
+  assert.equal(value(distance, "grid-template-areas"), '"pin name" ". distance"');
 });
 
 test("full-profile variants match the Home baseline without moving controls or requiring a shift", () => {
@@ -177,18 +186,22 @@ test("the action buttons clear a centered offer when a club wraps above its dist
   assert.match(value(tvDistance, "--dancr-media-actions-bottom"), /\+ 88px\)$/);
 });
 
-test("live portraits center the pin below the avatar and align the club with the pill", () => {
-  const shift = findRule(/\.profile-portrait-copy > \.profile-shift-card$/);
-  const row = findRule(/^&:has\(\.profile-modal-avatar, \.profile-titlebar-avatar\) :is\(\.profile-venue-destination, \.profile-working-copy\)$/);
-  const venue = findRule(/\[data-profile-layout="portrait-details"\] :is\(\.profile-venue-destination, \.profile-working-copy\)$/);
-  const pin = row.nodes.find(node => node.selector === "& > :is(.venue-dot, svg)");
-  const distance = row.nodes.find(node => node.selector === "&:has(.profile-venue-distance)");
-  assert.equal(row.parent, shift);
-  assert.equal(value(row, "display"), "grid");
-  assert.equal(value(row, "grid-template-columns"), "var(--dancr-profile-avatar-size) minmax(0, 1fr)");
-  assert.equal(value(pin, "justify-self"), "center");
-  assert.equal(value(venue, "gap"), "var(--dancr-profile-icon-gap)");
-  assert.equal(value(distance, "grid-template-areas"), '"pin name" ". distance"');
+test("portrait club and follow copy match TV typography, row height and notification link sizing", () => {
+  const feed = postcss.parse(read("public/profile-media-card-feed.css"));
+  const tv = feed.nodes.find(node => node.selector?.endsWith(".home-tv-feed-club-row .home-tv-feed-venue"));
+  const row = findRule(/:is\(\.profile-venue-destination, \.profile-working-copy, \.profile-working-alert\)$/);
+  const label = findRule(/:is\(\.profile-venue-name, \.profile-working-copy strong, \.profile-working-alert > span:last-child\)$/);
+  assert.equal(value(row, "min-height"), value(tv, "min-height"));
+  for (const prop of ["color", "-webkit-text-fill-color", "font-family", "font-size", "font-weight", "line-height", "text-shadow", "overflow-wrap"]) {
+    assert.equal(value(label, prop), value(tv, prop));
+  }
+  assert.equal(value(label, "white-space"), "normal");
+  const alert = findRule(/^& \.profile-working-alert$/);
+  assert.equal(value(alert.nodes.find(node => node.selector === "& svg"), "display"), "block");
+  assert.equal(value(alert.nodes.find(node => node.selector === "& > .action-icon"), "place-items"), "center");
+  const link = alert.nodes.find(node => node.selector === "& a");
+  assert.equal(value(link, "min-height"), "var(--dancr-target)");
+  assert.equal(value(link, "margin-block"), "calc((var(--dancr-profile-venue-min-height) - var(--dancr-target)) / 2)");
 });
 
 test("the live avatar sits 8px outside the centered Working now pill and replaces the dot", () => {

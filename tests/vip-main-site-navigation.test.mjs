@@ -118,6 +118,12 @@ test('a followed dancer who is not working links to VIP notification preferences
   assert.equal(hint.link.href, `/vip?venueId=${venueId}#vip-notification-preferences`);
   assert.equal(tv.link.href, hint.link.href);
   assert.equal(tv.link.textContent, hint.link.textContent);
+  context.isFollowingProfile = () => false;
+  context.results.dataset.tvFeed = 'for-you';
+  context.followedDancerIds = new Set();
+  await context.refreshOpenProfileWorkingAlert();
+  assert.equal(hint.textContent, 'Follow for shift alerts');
+  assert.equal(hint.textContent, tv.textContent);
 });
 
 test('TV shares a delivery check across cards and ignores a late response after unfollow', async () => {
