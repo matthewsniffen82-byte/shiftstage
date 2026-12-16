@@ -2,6 +2,7 @@
   /* Keep the lounge's neutral text and icons separate from invitations and club tools. */
   .vip-dashboard-shell {
     --vip-champagne: #d8ba7a;
+    --dancr-field-focus: var(--vip-champagne);
     --dancr-color-text-primary: #fff;
     --dancr-color-text-body: #e8e8e8;
     --dancr-color-text-secondary: #c4c4c4;

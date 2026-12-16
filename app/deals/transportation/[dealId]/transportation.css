@@ -258,7 +258,10 @@ body.dancr-button-system .is-free-entry .club-transport-card .club-entry-toggle 
 body.dancr-button-system .is-free-entry .club-transport-card :is(.club-transport-fields input:not([type=checkbox]),.club-transport-address textarea) {
   min-height: 48px; padding: 12px; border: 1px solid var(--dancr-color-border) !important; border-radius: 10px; background: var(--dancr-color-background) !important; color: var(--dancr-color-text-primary); font-size: 16px;
 }
-body.dancr-button-system .club-transport-page .club-transport-card .club-transport-fields input[aria-invalid=true] { border-color: #e998a5 !important; }
+body.dancr-button-system .club-transport-page .club-transport-card .club-transport-fields input[aria-invalid=true] {
+  --dancr-field-error: #e998a5;
+  border-color: var(--dancr-field-error) !important;
+}
 .is-free-entry .club-transport-fields .club-transport-consent { font-size: 12px; font-weight: 400; color: var(--entry-text-secondary); }
 body.dancr-button-system .is-free-entry .club-transport-card .club-transport-submit {
   min-height: 48px; margin-top: 16px; padding: 12px; border: 1px solid var(--dancr-color-border) !important; border-radius: 10px !important;
@@ -355,7 +358,7 @@ body.dancr-button-system .is-free-entry .club-transport-card :is(input,textarea,
       border-color: var(--dancr-color-brand-primary) !important;
     }
     .club-transport-page .club-transport-fields input[aria-invalid=true] {
-      border-color: #e998a5 !important;
+      border-color: var(--dancr-field-error) !important;
     }
   }
 }

@@ -22,7 +22,9 @@ form{margin-top:12px;padding-top:20px;border-top:1px solid #2d2936;text-align:le
 label{display:block;margin-bottom:8px;font-size:13px;font-weight:600}
 input,button{width:100%;min-width:0;min-height:48px;border-radius:10px;font:inherit}
 input{padding:12px 14px;color:#fff;background:#191820;border:1px solid #35313f}
-input:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid #b69aef;outline-offset:3px}
+button:focus-visible,summary:focus-visible{outline:2px solid #b69aef;outline-offset:3px}
+input:focus{border-color:#6d28ff;outline:2px solid #6d28ff;outline-offset:-2px;box-shadow:none}
+input:is([aria-invalid="true"],:user-invalid):focus{border-color:#fb7185;outline-color:#fb7185}
 button{margin-top:16px;padding:12px 16px;border:1px solid #6d28ff;background:#6d28ff;color:#fff;font-weight:700;cursor:pointer}
 button:hover{background:#792fff}
 .error{margin:12px 0 0;font-size:13px;line-height:1.5;color:#fb7185}

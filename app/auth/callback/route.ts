@@ -158,7 +158,9 @@ function callbackHtml(
       .confirmation-resend input { width: 100%; min-height: 48px; padding: 12px; border: 1px solid #57515f; border-radius: 12px; background: #25232b; color: #fff; font: inherit; }
       .confirmation-resend button { min-height: 48px; padding: 13px 16px; border: 1px solid #6d28ff; border-radius: 13px; background: #6d28ff; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
       .confirmation-resend button:disabled { opacity: .6; cursor: default; }
-      .confirmation-resend :focus-visible { outline: 3px solid #b89cff; outline-offset: 3px; }
+      .confirmation-resend button:focus-visible { outline: 3px solid #b89cff; outline-offset: 3px; }
+      .confirmation-resend input:focus { border-color: #6d28ff; outline: 2px solid #6d28ff; outline-offset: -2px; box-shadow: none; }
+      .confirmation-resend input:user-invalid:focus { border-color: #fb7185; outline-color: #fb7185; }
       .confirmation-resend p { font-size: 14px; }
       #confirmationError .confirmation-sign-in { background: transparent !important; border-color: #57515f !important; box-shadow: none !important; }
       [hidden] { display: none !important; }

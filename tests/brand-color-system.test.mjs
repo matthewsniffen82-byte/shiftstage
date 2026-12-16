@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
+import postcss from "postcss";
 
 const [
   tokens,
@@ -186,23 +187,66 @@ test("the shared palette does not target the frozen navigation systems", () => {
   );
 });
 
-test("form fields use neutral borders and a crisp tokenized focus ring", () => {
+function assertInsetFocus(rule, color, important = false) {
+  assert.ok(rule, "expected a field focus rule");
+  for (const [prop, value] of Object.entries({
+    "border-color": color,
+    outline: "2px solid " + color,
+    "outline-offset": "-2px",
+    "box-shadow": "none",
+  })) {
+    const declaration = rule.nodes.find(node => node.prop === prop);
+    assert.equal(declaration?.value, value, prop);
+    assert.equal(Boolean(declaration.important), important, prop);
+  }
+}
+
+test("text fields and custom pickers share an inset focus border above general keyboard styles", () => {
   assert.match(
     aesthetic,
     /border-color: var\(--dancr-color-border\) !important;[\s\S]*?box-shadow: none !important;/,
   );
-  assert.match(
-    aesthetic,
-    /\):focus,[\s\S]*?border-color: var\(--dancr-color-brand-primary\) !important;[\s\S]*?outline: 2px solid var\(--dancr-color-brand-primary\) !important;[\s\S]*?outline-offset: -2px !important;[\s\S]*?box-shadow: none !important;/,
-  );
-  assert.match(
-    aesthetic,
-    /\[aria-invalid="true"\][\s\S]*?var\(--dancr-color-danger\)/,
+  const layer = postcss.parse(aesthetic).nodes.find(node => node.params === "dancr-actions.fields");
+  const focus = layer.nodes.find(rule => rule.selector?.includes("):focus,"));
+  assertInsetFocus(focus, "var(--dancr-field-focus, var(--dancr-color-brand-primary))", true);
+  for (const field of [
+    "input:not(", "select", "textarea", '[role="combobox"]', "#citySelectButton",
+    "#distanceSelectButton", "#venueSelectButton", ".dancer-results-club):focus-within",
+  ]) {
+    assert.ok(focus.selector.includes(field), field);
+  }
+  for (const type of ["checkbox", "radio", "range", "file", "submit"]) {
+    assert.ok(focus.selector.includes('[type="' + type + '"]'), type);
+  }
+  const invalid = layer.nodes.find(rule => rule.selector?.includes('[aria-invalid="true"]'));
+  assert.match(invalid.selector, /:user-invalid/);
+  assert.equal(
+    invalid.nodes.find(node => node.prop === "--dancr-field-focus")?.value,
+    "var(--dancr-field-error, var(--dash-error, var(--dancr-color-danger)))",
   );
   assert.match(
     liveShell,
     /<link href="\/outputs\/dancr-aesthetic\.css" rel="stylesheet">/,
   );
+});
+
+test("VIP keeps champagne focus and invalid fields retain their local error colors", async () => {
+  const vip = await readFile(new URL("../app/vip/vip-appearance.css", import.meta.url), "utf8");
+  const auth = await readFile(new URL("../public/dancr-auth.v1.css", import.meta.url), "utf8");
+  const entry = await readFile(new URL("../app/deals/transportation/[dealId]/transportation.css", import.meta.url), "utf8");
+  assert.match(vip, /\.vip-dashboard-shell \{[^}]*--vip-champagne: #d8ba7a;[^}]*--dancr-field-focus: var\(--vip-champagne\)/);
+  assert.match(auth, /#venueRequestStateButton\[aria-invalid="true"\] \{[^}]*--dancr-field-error: #fca5a5/);
+  assert.match(entry, /input\[aria-invalid=true\] \{[^}]*--dancr-field-error: #e998a5/);
+});
+
+test("standalone email confirmation and private access fields match the shared focus style", async () => {
+  for (const path of ["../app/auth/callback/route.ts", "../src/lib/security/site-lock-page.ts"]) {
+    const source = await readFile(new URL(path, import.meta.url), "utf8");
+    const rules = postcss.parse(source.match(/<style[^>]*>([\s\S]*?)<\/style>/)[1]).nodes;
+    assertInsetFocus(rules.find(rule => rule.selector?.endsWith("input:focus")), "#6d28ff");
+    const invalid = rules.find(rule => rule.selector?.includes(":user-invalid"));
+    assert.equal(invalid.nodes.find(node => node.prop === "outline-color")?.value, "#fb7185");
+  }
 });
 
 test("live-shell dancer schedule venue and date controls share one compact field height", () => {

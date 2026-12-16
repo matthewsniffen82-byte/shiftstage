@@ -84,7 +84,8 @@ test("discovery and dashboard pickers use one charcoal panel, checked rows and s
   assert.equal(paint('[role="option"][aria-selected="true"]', "background"), "var(--picker-highlight)");
   assert.equal(paint('[aria-selected="true"] > .discovery-option-check', "background"), "var(--picker-accent)");
   assert.equal(paint('[role="option"]::before', "content"), "none");
-  assert.match(paint('[role="option"]:focus-visible', "outline"), /2px solid/);
+  assert.equal(paint('[role="option"]:focus-visible', "outline"), "2px solid var(--dancr-color-brand-primary)");
+  assert.equal(paint('[role="option"]:focus-visible', "outline-offset"), "-2px");
   assert.equal(paint("#citySelectOptions .city-picker-stats", "text-align"), "right");
   assert.equal(paint("#homeAdvancedFilters .field > label", "text-transform"), "uppercase");
   assert.equal(paint("#homeAdvancedFilters .field > label", "color"), "var(--dancr-color-section-label)");

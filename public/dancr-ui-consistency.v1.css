@@ -4419,8 +4419,8 @@ body.dancr-button-system :is(
     :is(#citySelectOptions, #venueSelectOptions) [role="option"]:focus-visible,
     .dancer-venue-picker-list [data-active="true"]:not([aria-selected="true"]),
     #distanceSelectDialog .distance-picker-options input:focus-visible + span {
-      outline: 2px solid var(--dancr-color-section-label) !important;
-      outline-offset: -3px !important;
+      outline: 2px solid var(--dancr-color-brand-primary) !important;
+      outline-offset: -2px !important;
     }
 
     /* A single painted surface avoids stacking the old Android button face

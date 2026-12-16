@@ -10000,16 +10000,24 @@ body.dancr-button-system :is(
   box-shadow: none !important;
 }
 
-body.dancr-button-system :is(
-  input:not([type="button"]):not([type="checkbox"]):not([type="color"]):not([type="file"]):not([type="hidden"]):not([type="image"]):not([type="radio"]):not([type="range"]):not([type="reset"]):not([type="submit"]),
-  select,
-  textarea
-):focus,
-body.dancr-button-system :is(.select-field, .form-field):focus-within {
-  border-color: var(--dancr-color-brand-primary) !important;
-  outline: 2px solid var(--dancr-color-brand-primary) !important;
-  outline-offset: -2px !important;
-  box-shadow: none !important;
+/* Fields take precedence over the general keyboard rings on dashboard and
+   dialog controls. An inset outline leaves the field and its contents in place. */
+@layer dancr-actions.fields {
+  body.dancr-button-system :is(
+    input:not([type="button"], [type="checkbox"], [type="color"], [type="file"], [type="hidden"],
+      [type="image"], [type="radio"], [type="range"], [type="reset"], [type="submit"]),
+    select, textarea, [role="combobox"], #citySelectButton, #distanceSelectButton, #venueSelectButton
+  ):focus,
+  body.dancr-button-system :is(.select-field, .form-field, .dancer-results-club):focus-within {
+    border-color: var(--dancr-field-focus, var(--dancr-color-brand-primary)) !important;
+    outline: 2px solid var(--dancr-field-focus, var(--dancr-color-brand-primary)) !important;
+    outline-offset: -2px !important;
+    box-shadow: none !important;
+  }
+
+  body.dancr-button-system :is(input, select, textarea, [role="combobox"]):is([aria-invalid="true"], :user-invalid) {
+    --dancr-field-focus: var(--dancr-field-error, var(--dash-error, var(--dancr-color-danger)));
+  }
 }
 
 body.dancr-button-system :is(
