@@ -360,7 +360,7 @@
           <button class="dancr-home-back" id="authClose" type="button">
             <span aria-hidden="true">‹</span> Back to MyDancr
           </button>
-          <button class="dancr-home-back" id="authBackToTypes" type="button" hidden><span aria-hidden="true">‹</span> Back to account types</button>
+          <button class="dancr-home-back" id="authBackToTypes" type="button" data-step-back hidden><span aria-hidden="true">‹</span> Back to account types</button>
           <h2 tabindex="-1" id="authPageTitle">Sign in</h2>
         </div>
         <div class="auth-card auth-choice-card">
@@ -728,7 +728,7 @@
             </label>
             <div class="club-step-actions">
               <button class="action-btn venue-request-submit" id="venueRequestSubmit" type="submit">Continue</button>
-              <button type="button" id="clubStepBack" class="club-step-secondary" hidden>Back</button>
+              <button type="button" id="clubStepBack" class="club-step-secondary" data-step-back hidden>Back</button>
             </div>
             <div class="venue-request-privacy">Only approved public club details appear on your listing. <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a></div>
             <a class="venue-request-back" href="/venue/confirm-email">Need another confirmation email?</a>
@@ -750,7 +750,7 @@
                 </div>
                 <button class="action-btn" id="passwordRecoverySubmit" type="submit"><svg class="password-recovery-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg><span id="passwordRecoverySubmitLabel">Send reset link</span></button>
                 <div class="password-recovery-status" id="passwordRecoveryStatus" role="status" aria-live="polite" aria-atomic="true" hidden><strong id="passwordRecoveryStatusTitle" hidden>Check your inbox</strong><span id="passwordRecoveryStatusMessage"></span></div>
-                <button class="ghost" id="passwordRecoveryBack" type="button"><span aria-hidden="true">←</span> Back to sign in</button>
+                <button class="ghost" id="passwordRecoveryBack" type="button" data-step-back>Back to sign in</button>
               </form>
             </div>
           </section>
@@ -791,7 +791,7 @@
                 <p class="account-form-security">Never send a password, reset code, government ID, or payment information. Support verifies ownership before providing access.</p>
                 <button class="action-btn account-form-primary" id="loginRecoverySubmit" type="submit">Send recovery request</button>
                 <div class="auth-status" id="loginRecoveryStatus" role="status" aria-live="polite" aria-atomic="true" hidden></div>
-                <button class="ghost account-form-back" id="loginRecoveryBack" type="button">← Back to sign in</button>
+                <button class="ghost account-form-back" id="loginRecoveryBack" type="button" data-step-back>Back to sign in</button>
               </form>
             </div>
           </section>
@@ -806,7 +806,7 @@
     <section class="page-panel" id="dancerSignupPage" aria-hidden="true">
       <div class="page-inner">
         <div class="page-head">
-          <button class="dancr-home-back" id="dancerSignupClose" type="button"><span aria-hidden="true">‹</span> Back to account types</button>
+          <button class="dancr-home-back" id="dancerSignupClose" type="button" data-step-back><span aria-hidden="true">‹</span> Back to account types</button>
           <h2 tabindex="-1">Create dancer account</h2>
         </div>
         <div class="dancer-signup-progress" role="progressbar" aria-label="Dancer signup" aria-valuetext="Step 1 of 3 · Email &amp; password" aria-valuemin="1" aria-valuemax="3" aria-valuenow="1">

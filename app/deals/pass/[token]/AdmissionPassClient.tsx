@@ -90,7 +90,7 @@ export default function AdmissionPassClient({ token, initialRedemption, qrImage 
       try { await navigator.clipboard.writeText(window.location.href); setMessage("Pass link copied. Keep it private."); }
       catch { setMessage("Bookmark this page to keep your pass."); }
     }}>Copy pass link</button> : null}
-      <Link className="deal-pass-continue is-secondary" href="/?view=venues">Back to clubs</Link>
+      <Link className="deal-pass-continue is-secondary" href="/?view=venues" data-step-back="">Back to clubs</Link>
     </div>
     {message ? <small role="status">{message}</small> : null}
   </section>;

@@ -62,16 +62,14 @@ export function ProfileCloseButton({
 
   return (
     <button
-      data-close-control={profileType === "venue" ? "" : undefined} aria-label={dancerReturnHref ? "Back to dancer dashboard" : vipReturnHref ? "Back to VIP dashboard" : venueReturnHref ? "Back to club dashboard" : profileType === "dancer" ? "Back to previous page or dancer discovery results" : `Close full ${profileType} profile and return to the previous page or discovery results`}
+      aria-label={dancerReturnHref ? "Back to dancer dashboard" : vipReturnHref ? "Back to VIP dashboard" : venueReturnHref ? "Back to club dashboard" : profileType === "dancer" ? "Back to previous page or dancer discovery results" : "Back to previous page or club discovery results"}
       className="public-profile-close"
       onClick={closeProfile}
       type="button"
     >
-      {profileType === "dancer" ? (
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="m12 5-7 7 7 7M5 12h14" />
-        </svg>
-      ) : <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 6 12 12M18 6 6 18" /></svg>}
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="m12 5-7 7 7 7M5 12h14" />
+      </svg>
     </button>
   );
 }

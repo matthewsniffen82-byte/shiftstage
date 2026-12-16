@@ -129,7 +129,7 @@ export default function AdminMediaWorkbench({ venueId = "", userId, active = tru
       <label>Media<select value={kind} disabled={locked} onChange={event => changeFilter(() => setKind(event.target.value))}><option value="all">Photos & videos</option><option value="photo">Photos</option><option value="video">Videos</option></select></label>
       <label>Waiting<select value={hours} disabled={locked} onChange={event => changeFilter(() => setHours(event.target.value))}><option value="0">Any time</option><option value="24">Over 24 hours</option><option value="72">Over 3 days</option><option value="168">Over 7 days</option></select></label></div>
     <div className="admin-media-toolbar">
-      {selected ? <button className="admin-media-back" type="button" disabled={Boolean(busy)} onClick={() => choose(null)}>← All dancers</button> : null}
+      {selected ? <button className="admin-media-back" data-step-back="" type="button" disabled={Boolean(busy)} onClick={() => choose(null)}>All dancers</button> : null}
       {!onlyBatches && <p role="status">{selected ? page ? `${page.total} uploads · ${page.items.length} loaded` : "Loading uploads…" : dancers ? `${dancers.dancerCount} dancers · ${dancers.total} uploads` : "Loading dancers…"}</p>}
     </div>
     {kind !== "all" && stage === "staff" && <p>Showing individual uploads. Choose Photos & videos to include dancer submissions.</p>}

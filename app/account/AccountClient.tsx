@@ -513,8 +513,8 @@ export default function AccountClient() {
       <AccountStyles />
       {isNfcAuth ? (
         <header className="nfc-account-header">
+          <Link className="nfc-back-link" data-step-back="" href={nfcReturnHref}>Back to club tap</Link>
           <Link className="brand nfc-brand" href="/" aria-label="MyDancr home">mydancr</Link>
-          <Link className="nfc-back-link" href={nfcReturnHref}>Back to club tap</Link>
         </header>
       ) : null}
 
@@ -695,7 +695,7 @@ export default function AccountClient() {
                 {isResettingPassword ? "Sending reset link…" : recoveryOutcome === "success" ? "✓ Reset link requested" : "Send reset link"}
               </button>
               {recoveryStatus ? <p className="recovery-status" role="status" aria-live="polite" aria-atomic="true">{recoveryStatus}</p> : null}
-              <button className="recovery-cancel account-form-back" type="button" onClick={closeRecovery}>← Back to sign in</button>
+              <button className="recovery-cancel account-form-back" type="button" data-step-back="" onClick={closeRecovery}>Back to sign in</button>
             </div>
           </section>
         ) : null}
@@ -735,7 +735,7 @@ export default function AccountClient() {
                 {isSendingLoginHelp ? "Sending request…" : recoveryOutcome === "success" ? "✓ Recovery request sent" : "Send recovery request"}
               </button>
               {recoveryStatus ? <p className="recovery-status" role="status" aria-live="polite" aria-atomic="true">{recoveryStatus}</p> : null}
-              <button className="recovery-cancel account-form-back" type="button" onClick={closeRecovery}>← Back to sign in</button>
+              <button className="recovery-cancel account-form-back" type="button" data-step-back="" onClick={closeRecovery}>Back to sign in</button>
             </div>
           </section>
         ) : null}

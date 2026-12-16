@@ -935,13 +935,6 @@ body.dancr-button-system :is(
           &:active { scale: .98 !important; }
         }
       }
-      /* Retain the dashboard's compact arrow and accessible name on phones. */
-      @media (max-width: 480px) {
-        & .dashboard-identity-back-row .dancr-home-back[aria-label] {
-          font-size: 0 !important;
-          border-radius: 50% !important;
-        }
-      }
     }
   }
 }

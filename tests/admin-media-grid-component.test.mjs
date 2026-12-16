@@ -64,9 +64,9 @@ test('dancer cards open a media grid with controls under each photo/video and re
     for(const card of f.cards){const nodes=walk(card);assert.ok(nodes.findIndex(n=>n.props.className==='admin-media-preview')<nodes.findIndex(n=>n.props.children==='Approve'));}
     const approve=f.button('Approve');const pending=approve.props.onClick();approve.props.onClick();await pending;await f.settle();
     assert.equal(f.calls.filter(([,o])=>o.method==='POST').length,1,'duplicate taps cannot submit twice');
-    assert.equal(f.cards.length,1);assert.ok(f.button('← All dancers'));
+    assert.equal(f.cards.length,1);assert.ok(f.button('All dancers'));
     await f.button('Approve').props.onClick();await f.settle();await f.settle();
-    assert.equal(f.cards.length,0);assert.equal(f.button('← All dancers'),undefined);assert.equal(f.saved.length,2);
+    assert.equal(f.cards.length,0);assert.equal(f.button('All dancers'),undefined);assert.equal(f.saved.length,2);
     const writes=f.calls.filter(([,o])=>o.method==='POST');
     assert.equal(writes[0][0],'/api/admin/image-moderation');assert.equal(writes[1][0],'/api/admin/tv/videos');
     assert.equal(JSON.parse(writes[0][1].body).version,'2026-10-23T00:00:00Z');
@@ -144,13 +144,13 @@ test('filter controls and the back/count toolbar retain their navigation and rev
     assert.ok(walk(toolbar).some(node => node.props.className === 'admin-media-back'));
     assert.ok(walk(toolbar).some(node => node.props.role === 'status' && node.props.children === '2 uploads · 2 loaded'));
     assert.equal(f.nodes().filter(node => node.props.className === 'admin-media-search').length, 1);
-    f.button('← All dancers').props.onClick(); await f.settle();
+    f.button('All dancers').props.onClick(); await f.settle();
     assert.equal(f.cards.length, 0);
     assert.ok(f.nodes().some(node => node.props.className === 'admin-media-dancer-card'));
     await f.open();
     f.nodes().find(node => node.type === 'select' && node.props.value === 'all').props.onChange({ target: { value: 'video' } });
     await f.settle();
-    assert.equal(f.button('← All dancers'), undefined);
+    assert.equal(f.button('All dancers'), undefined);
     assert.ok(f.calls.at(-1)[0].includes('kind=video'));
   } finally { f.unmount(); }
 });

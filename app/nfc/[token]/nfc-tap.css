@@ -13,8 +13,8 @@ body.dancr-button-system .nfc-card {
 }
 .nfc-page :is(input,button,a,summary) { scroll-margin-bottom:max(12px,env(safe-area-inset-bottom)); }
 .nfc-page .nfc-card :is(h1,h2,p) { margin:0; }
-.nfc-heading { display:flex; align-items:flex-start; gap:10px; min-width:0; padding-right:24px; }
-.nfc-venue { display:grid; gap:4px; min-width:0; }
+.nfc-heading { display:flex; align-items:flex-start; gap:10px; min-width:0; }
+.nfc-venue { flex:1; display:grid; gap:4px; min-width:0; }
 body.dancr-button-system .nfc-venue h1 {
   font-size:24px; font-weight:600; line-height:1.2; letter-spacing:-.025em; overflow-wrap:anywhere;
 }
@@ -26,7 +26,6 @@ body.dancr-button-system .nfc-card .nfc-symbol {
   background:var(--dancr-color-control-secondary); box-shadow:none;
 }
 body.dancr-button-system .nfc-card .nfc-symbol svg { width:24px; height:24px; padding:0; border:0; background:transparent; }
-.nfc-page .nfc-exit { position:absolute; z-index:2; top:4px; right:4px; width:44px; height:44px; }
 .nfc-page :is(.nfc-action-copy,.nfc-deals) { display:grid; min-width:0; gap:8px; }
 .nfc-action-copy > strong,.nfc-deals > strong { font-size:16px; font-weight:600; }
 .nfc-page :is(.nfc-action-copy p,.nfc-deals p,.nfc-deals small) { color:var(--dancr-color-text-muted); font-size:13px; line-height:1.45; }

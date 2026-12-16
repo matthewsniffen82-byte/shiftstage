@@ -196,7 +196,7 @@ test("a club expands from the original card before revealing its details on the 
   const navigation = read("app/22-create-home-tv-landing-preloader.js");
   Object.assign(context, {
     URL, results, selectedVenueName: null, citySelect: { value: "Las Vegas" }, homeBottomTv: null,
-    resolveVenueByName: () => ({ id: "rhino", slug: "rhino" }), captureProfileReturnContext: () => null,
+    resolveVenueByName: () => ({ id: "rhino", slug: "rhino" }), discoveryPosition: () => ({}), captureProfileReturnContext: () => null,
     loadLiveDiscovery() {}, syncOverlayScrollLock() {}, focusVenueProfileStart() {},
     deactivateHomeDiscoveryFeed() { card.getBoundingClientRect = () => assert.fail("measure before removing the card"); },
     render() { assert.equal(results.animations.length, 0); },

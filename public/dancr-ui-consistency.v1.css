@@ -71,43 +71,124 @@
   }
 }
 
-/* Text return controls share a visible secondary surface across page headers. */
-@layer dancr-palette {
-html body.dancr-button-system .dancr-home-back {
-  --dancr-home-back-surface: var(--dancr-color-control-secondary);
-  box-sizing: border-box !important;
-  display: inline-flex !important; align-items: center; justify-content: flex-start; align-self: start; justify-self: start; gap: 6px;
-  grid-column: 1 / -1;
-  flex: 0 0 auto !important; width: fit-content !important; min-width: 0 !important; max-width: 100% !important;
-  height: auto !important; min-height: 40px !important; max-height: none !important;
-  padding: 7px 10px !important; margin: 0;
-  border: 1px solid var(--dancr-color-border) !important; border-radius: 8px !important;
-  color: var(--dancr-color-text-primary) !important; background: var(--dancr-home-back-surface) !important;
-  -webkit-text-fill-color: currentColor !important;
-  /* Retain the gray face when a mobile browser recolors link backgrounds. */
-  box-shadow: inset 0 0 0 100px var(--dancr-home-back-surface) !important; text-shadow: none !important;
-  font-family: Inter, ui-sans-serif, system-ui, sans-serif !important;
-  font-size: 12px !important; font-weight: 600 !important; line-height: 1.5 !important;
-  letter-spacing: 0 !important; text-decoration: none !important; white-space: normal; text-align: left;
-  backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
-  cursor: pointer; touch-action: manipulation;
+/* Back navigates, while data-close-control dismisses an editor or dialog.
+   Use the shared actions layer so route-specific button paint cannot change the glyph. */
+@layer dancr-actions.back {
+  body.dancr-button-system {
+    & :is(.dancr-home-back, .legal-document-back, .legal-hub-back, .nfc-exit, [data-step-back]) {
+      --back-surface: var(--dancr-color-control-secondary);
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      color-scheme: only dark;
+      background: var(--back-surface) !important;
+      box-shadow: inset 0 0 0 100px var(--back-surface) !important;
+      border: 1px solid var(--dancr-color-border) !important;
+      text-decoration: none !important;
+      text-shadow: none !important;
+      cursor: pointer;
+      touch-action: manipulation;
+
+      &[hidden] { display: none !important; }
+      &:disabled { cursor: default; opacity: .55; }
+      @media (hover: hover) {
+        &:hover:not(:disabled) { --back-surface: var(--dancr-color-control-hover); }
+      }
+    }
+
+    & .dancr-home-back {
+      grid-column: 1 / -1;
+      justify-self: start;
+    }
+
+    /* Keep the original text as the accessible name on legacy shell buttons. */
+    & :is(.dancr-home-back, .legal-document-back, .legal-hub-back, .nfc-exit):not([data-step-back]) {
+      gap: 0 !important;
+      font-size: 0 !important;
+    }
+
+    & :is(#modalClose, .public-profile-close, .venue-detail-close, .home-tv-feed-full-view-close, .profile-media-card-back):not([data-close-control]) {
+      background: rgb(0 0 0 / 52%) !important;
+      border: 0 !important;
+      box-shadow: var(--dancr-circle-shadow) !important;
+      -webkit-backdrop-filter: none !important;
+      backdrop-filter: none !important;
+    }
+
+    & :is(.dancr-home-back, .legal-document-back, .legal-hub-back, .nfc-exit,
+          #modalClose, .public-profile-close, .venue-detail-close, .home-tv-feed-full-view-close, .profile-media-card-back):not([data-close-control], [data-step-back]) {
+      box-sizing: border-box !important;
+      flex: none !important;
+      width: 44px !important;
+      min-width: 44px !important;
+      max-width: 44px !important;
+      height: 44px !important;
+      min-height: 44px !important;
+      max-height: 44px !important;
+      padding: 0 !important;
+      border-radius: 50% !important;
+      color: #fff !important;
+      -webkit-text-fill-color: currentColor !important;
+
+      & :is(.action-icon, svg) {
+        display: block !important;
+        width: 22px !important;
+        height: 22px !important;
+      }
+      & :is(svg, path) {
+        fill: none !important;
+        stroke: currentColor !important;
+        stroke-width: 1.8 !important;
+        stroke-linecap: round !important;
+        stroke-linejoin: round !important;
+        color: #fff !important;
+      }
+    }
+
+    & [data-step-back] {
+      box-sizing: border-box !important;
+      min-height: 44px !important;
+      padding: 8px 12px !important;
+      gap: 6px !important;
+      border-radius: 12px !important;
+      color: #fff !important;
+      -webkit-text-fill-color: currentColor !important;
+      font: 600 14px/1.35 var(--font-ui, system-ui) !important;
+      white-space: normal !important;
+    }
+
+    & [data-step-back]:not(.dancr-home-back)::before { content: "" !important; }
+    & .dancr-home-back > span[aria-hidden="true"], & [data-step-back]:not(.dancr-home-back)::before {
+      --back-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M19 12H5m7-7-7 7 7 7' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+      display: block !important;
+      position: static !important;
+      flex: 0 0 22px !important;
+      width: 22px !important;
+      height: 22px !important;
+      color: inherit !important;
+      font-size: 0 !important;
+      background: currentColor !important;
+      -webkit-mask: var(--back-arrow) center / contain no-repeat;
+      mask: var(--back-arrow) center / contain no-repeat;
+    }
+
+    & :is(.dancr-home-back, .legal-document-back, .legal-hub-back, .nfc-exit, [data-step-back],
+          #modalClose, .public-profile-close, .venue-detail-close, .home-tv-feed-full-view-close, .profile-media-card-back):not([data-close-control]) {
+      &:focus-visible:not([data-auto-focus]) {
+        outline: 2px solid var(--dancr-color-brand-primary) !important;
+        outline-offset: 3px !important;
+      }
+      @media screen and (forced-colors: none) {
+        &:where(html[data-android-dimmed] *, html.is-samsung-browser *, .venue-embed-profile-page[data-guest-dimmed] *) {
+          & svg > path, &.dancr-home-back > span[aria-hidden], &[data-step-back]:not(.dancr-home-back)::before {
+            filter: contrast(0) brightness(2) !important;
+          }
+        }
+      }
+    }
+  }
 }
-html body.dancr-button-system .dancr-home-back::before,
-html body.dancr-button-system .dancr-home-back::after { content: none !important; }
-html body.dancr-button-system .dancr-home-back > span[aria-hidden="true"] {
-  /* The existing decorative span renders the same vector arrow on every page. */
-  display: inline-block !important; flex: 0 0 16px; width: 16px; height: 16px;
-  color: inherit !important; background: currentColor !important;
-  font-size: 0 !important; line-height: 0 !important; letter-spacing: 0 !important;
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M19 12H5m7-7-7 7 7 7' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M19 12H5m7-7-7 7 7 7' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
-}
-html body.dancr-button-system .dancr-home-back:focus-visible { outline: 2px solid var(--dancr-color-brand-primary) !important; outline-offset: 3px !important; }
-@media (hover: hover) {
-  html body.dancr-button-system .dancr-home-back:hover { --dancr-home-back-surface: var(--dancr-color-control-hover); border-color: var(--dancr-color-border-strong) !important; }
-}
-html body.dancr-button-system .dancr-home-back[hidden] { display: none !important; }
-}
+
 /* Return links occupy the first row, above the page identity, at every width. */
 body.dancr-button-system .dashboard-head-row:has(> .dancr-home-back) {
   grid-template-columns: minmax(0, 1fr) !important;
@@ -1456,7 +1537,7 @@ html body.dancr-button-system #results.venue-profile-overlay .venue-detail .venu
 /* Keep Back inside the card without adding a row above the logo. */
 html body.dancr-button-system #results.venue-profile-overlay .venue-detail .venue-hero > .venue-detail-close {
   position: absolute !important;
-  inset: 2px auto auto 2px !important;
+  inset: 16px auto auto 12px !important;
   z-index: 3;
   -webkit-tap-highlight-color: transparent;
 }
@@ -4042,6 +4123,10 @@ body.dancr-button-system :is(
   :is(.club-brand-card, .club-brand-hero) {
     padding: var(--dancr-card-padding) !important;
     row-gap: var(--dancr-content-gap) !important;
+  }
+  /* Offset just the arrow from the hero padding, keeping the hours in place. */
+  .club-brand-hero .club-hero-controls > .venue-detail-close {
+    translate: calc(12px - var(--dancr-card-padding)) calc(16px - var(--dancr-card-padding));
   }
   .club-brand-card .club-card-information, .club-brand-hero .club-card-copy {
     row-gap: var(--dancr-heading-gap) !important;

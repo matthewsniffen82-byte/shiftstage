@@ -270,7 +270,7 @@ export default function TransportationClient({ deal, venue, shuttleAvailable, in
 
   return <main className={`club-transport-page${deal ? " is-free-entry" : ""}`}>
     <section className="club-transport-card" aria-labelledby="club-transport-heading">
-      <Link className="dancr-home-back" href={preview?.returnHref || `/venues/${encodeURIComponent(venue.slug)}`}>
+      <Link className="dancr-home-back" href={preview?.returnHref || `/venues/${encodeURIComponent(venue.slug)}`} data-step-back="">
         <span aria-hidden="true">‹</span> {venue.name} details
       </Link>
       <header className="club-entry-header">

@@ -148,7 +148,7 @@ test('site admins review the same portraits and controls as a club and return to
  assert.match(text(admin.render()),/Profile approved by club/);
  assert.match(text(admin.render()),/Club note:.*Saved note/);
  assert.doesNotMatch(text(admin.render()),/Club: approved/);
- await admin.click('← All submissions');
+ await admin.click('All submissions');
  assert.equal(admin.render().props['data-review-open'],undefined);
  assert.ok(admin.nodes().some(node=>node.props.className==='venue-dancer-card'));
  await admin.open();assert.equal(admin.button('Approved').props['aria-pressed'],true);

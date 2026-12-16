@@ -94,7 +94,6 @@
 .dialog .error { color: var(--dancr-color-danger); overflow-wrap: anywhere; padding: 6px 14px; }
 .handoff { display: flex; flex-direction: column; min-height: 0; flex: 1; }
 .messageTools { display: flex; flex-shrink: 0; justify-content: space-between; align-items: center; gap: 6px; padding: 8px 14px 0; min-height: 44px; }
-.messageTools .back span { font-size: 20px; vertical-align: -1px; }
 .welcome { height: 100%; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; gap: 12px; color: var(--dancr-color-text-secondary); }
 .welcome svg { width: 36px; height: 36px; }
 .welcome p { max-width: 24ch; text-wrap: balance; }
@@ -214,13 +213,6 @@
     padding: 0 4px !important;
     text-decoration: underline !important;
     text-underline-offset: 3px;
-  }
-  :global(html body.dancr-button-system) .dialog .back {
-    padding-inline: 0 !important;
-    border: 0 !important;
-    background: transparent !important;
-    color: var(--dancr-color-text-muted) !important;
-    font-weight: 400 !important;
   }
   :global(html body.dancr-button-system) .dialog a:not(.primary) {
     color: var(--dancr-color-text-primary) !important;

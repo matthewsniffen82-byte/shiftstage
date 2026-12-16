@@ -10,7 +10,6 @@
   margin-bottom: 24px;
   background: var(--dancr-color-background);
 }
-.legal-document-back { gap: 6px; }
 .legal-document-toolbar ~ article .legal-document-content h2 {
   scroll-margin-top: calc(var(--mydancr-preview-banner-offset, 0px) + 76px);
 }

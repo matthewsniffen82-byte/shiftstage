@@ -27,15 +27,15 @@ body dialog.ir-full-profile-dialog::backdrop { background: transparent; }
 }
 .ir-profile-opening {
   position: absolute;
-  inset: auto 16px max(20px, env(safe-area-inset-bottom)) 16px;
-  margin: auto;
+  inset: calc(16px + env(safe-area-inset-top, 0px)) auto auto max(12px, env(safe-area-inset-left, 0px));
+  margin: 0;
   width: fit-content;
   max-width: calc(100% - 32px);
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 6px 18px 6px 6px;
-  border: 1px solid var(--dancr-color-border);
+  padding: 0 18px 0 0;
+  border: 0;
   border-radius: 32px;
   background: var(--dancr-color-surface-card, #19191e);
   box-shadow: 0 4px 20px #0006;

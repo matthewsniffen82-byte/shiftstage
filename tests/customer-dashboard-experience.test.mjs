@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { readFile } from "./helpers/dashboard-test-fs-promises.mjs";
 import test from "node:test";
 
-const [nightStyles, savedStyles, surfaces, tokens, backButton] = await Promise.all([
+const [nightStyles, savedStyles, surfaces, tokens, backButton, controls] = await Promise.all([
   "dashboard/customer-night.css", "dashboard/customer-appearance.css", "components/dashboard-surfaces.css",
-  "components/dashboard-tokens.css", "components/DashboardCloseButton.tsx",
+  "components/dashboard-tokens.css", "components/DashboardCloseButton.tsx", "../public/dancr-ui-consistency.v1.css",
 ].map(path => readFile(new URL("../app/" + path, import.meta.url), "utf8")));
 
 const [dashboard, customerService, favoritesRoute, venueFollowsRoute, directionsRoute, customerPage, savedRoute, dealSavesRoute, dealSaveClient, clubDealCard, dealSaveMigration] = await Promise.all([
@@ -136,7 +136,7 @@ test("Club Deal wallet and alerts expose real status, expiry, history, and direc
   assert.match(dashboard, /item\.status === "generated" && new Date\(item\.expiresAt\)\.getTime\(\) > now/);
   assert.match(dashboard, /dealExpiryLabel\(item\.expiresAt, now\)/);
   assert.match(dashboard, /function useCustomerMinuteClock\(\)[\s\S]*?window\.setInterval\(update, 60_000\)/);
-  assert.match(dashboard, /<details className="past-deal-history">/);
+  assert.match(dashboard, /<details className="past-deal-history"[^>]*>/);
   assert.match(dashboard, /href=\{`\/deals\/pass\/\$\{encodeURIComponent\(item\.redemptionToken\)\}`\}/);
   assert.match(dashboard, /function customerNotificationHref/);
   assert.match(dashboard, /formatNotificationTimestamp\(notification\.createdAt\)/);
@@ -218,9 +218,9 @@ test("customer dashboard remains touch-friendly and responsive without owning th
   assert.doesNotMatch(dashboard, /GlobalMobileBottomNav|home-mobile-bottom-nav/);
 });
 
-test("the guest dashboard keeps a labeled, round mobile back control", () => {
+test("the guest dashboard keeps a labeled, round back control at every width", () => {
   assert.match(backButton, /aria-label=\{label\}\s+className="dancr-home-back"/);
-  assert.match(surfaces, /\.dashboard-identity-back-row :is\(\.dancr-home-back[^}]*min-height: 44px[^}]*background: var\(--dash-raised\)/);
-  assert.match(surfaces, /@media \(max-width: 480px\)[\s\S]*?\.dancr-home-back\[aria-label\] \{[^}]*width: 44px[^}]*border-radius: 50%/);
-  assert.match(surfaces, /\.dancr-home-back > span\[aria-hidden\] \{[^}]*width: 20px[^}]*height: 20px/);
+  assert.match(controls, /\.dancr-home-back,[^{]*\[data-step-back\]\) \{[^}]*width: 44px[^}]*height: 44px[^}]*border-radius: 50%/);
+  assert.match(controls, /\.dancr-home-back > span\[aria-hidden="true"\][^{]*\{[^}]*width: 22px[^}]*height: 22px/);
+  assert.doesNotMatch(surfaces, /\.dancr-home-back/);
 });

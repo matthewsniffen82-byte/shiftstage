@@ -153,7 +153,7 @@ export default function ResetPasswordClient() {
           <h1>{vipSetupAccount.passwordSetupComplete ? "Enter your VIP account" : "Create your VIP account"}</h1>
         </header>
         <VipPasswordSetup key={`${vipSetupAccount.id}:${vipReturn}`} account={vipSetupAccount} invitationPath={vipReturn} />
-        <a className="vip-setup-back" href={vipReturn}>Back to invitation</a>
+        <a className="vip-setup-back" data-step-back="" href={vipReturn}>Back to invitation</a>
       </div>
     </main>;
   }
@@ -190,7 +190,7 @@ export default function ResetPasswordClient() {
           {completionWarning ? <p role="alert">{completionWarning}</p> : null}
           <a className="account-form-primary" href={destination}>{vipReturn && destination === vipReturn ? "Continue to VIP access" : "Continue to your account"}</a>
         </> : null}
-        {phase !== "complete" && <a className="account-form-back" href={vipReturn || "/account?mode=login"}>Back to sign in</a>}
+        {phase !== "complete" && <a className="account-form-back" data-step-back="" href={vipReturn || "/account?mode=login"}>Back to sign in</a>}
       </section>
       <style>{`
         .reset-page{min-height:100dvh;box-sizing:border-box;display:grid;place-items:center;padding:24px 16px;background:radial-gradient(circle at 50% 10%,#221143,transparent 60%),#050507;color:#f7f2ff;font-family:Arial,sans-serif}

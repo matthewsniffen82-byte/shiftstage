@@ -590,7 +590,7 @@
     let tonightExpanded = false;
     let dancersExpanded = false;
     let selectedVenueName = null;
-    let venueProfileSavedScrollY = 0;
+    let venueProfileOrigin = null;
     let venueProfileReturnContext = null;
     let clubDealOverlayReturnContext = null;
     let isCustomerLoggedIn = false;

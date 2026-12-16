@@ -295,7 +295,7 @@
       // The directory and the full club reuse #results, so measure before rendering.
       const openingRect = options.sourceCard?.getBoundingClientRect();
       if (!selectedVenueName) {
-        venueProfileSavedScrollY = window.scrollY || 0;
+        venueProfileOrigin = discoveryPosition();
         venueProfileReturnContext = captureProfileReturnContext(options.returnTo || "");
       }
       if (venueProfileReturnContext) suspendProfileReturnSurface(venueProfileReturnContext);
@@ -355,27 +355,18 @@
         return true;
       }
       const returnContext = venueProfileReturnContext;
+      const origin = venueProfileOrigin;
       venueProfileReturnContext = null;
+      venueProfileOrigin = null;
       selectedVenueName = null;
-      activeTab = "venues";
-      homeDiscoveryFeedOpen = homeDiscoveryFeedUsesInlineLayout();
-      document.querySelectorAll(".tab").forEach((item) => {
-        const isActive = item.dataset.tab === "venues";
-        item.classList.toggle("active", isActive);
-        item.setAttribute("aria-current", isActive ? "page" : "false");
-      });
-      homeBottomTv?.classList.toggle("active", false);
-      homeBottomTv?.setAttribute("aria-current", "false");
-      syncHomeDestinationLocation("venues");
-      render();
-      const restoredReturnContext = restoreProfileReturnContext(returnContext);
-      if (!restoredReturnContext) {
-        void loadLiveDiscovery(citySelect.value);
+      if (origin) restoreDiscoveryFilters(origin);
+      activateHomeDestination(origin?.tab || "venues", { scroll: false, dancerFilter: origin?.dancerFilter });
+      if (!restoreProfileReturnContext(returnContext)) {
         syncOverlayScrollLock();
-        requestAnimationFrame(() => {
-          window.scrollTo({ top: venueProfileSavedScrollY, left: 0, behavior: "auto" });
-          document.querySelector('.tab[data-tab="venues"]')?.focus({ preventScroll: true });
-        });
+        const tab = activeTab === "tv" ? homeBottomTv : document.querySelector(`.tab[data-tab="${activeTab}"]`);
+        tab?.focus({ preventScroll: true });
+        if (origin) restoreDiscoveryPosition(origin);
+        else focusHomeResults();
       }
       return true;
     }

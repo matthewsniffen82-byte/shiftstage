@@ -459,7 +459,7 @@
         .home-tv-feed-slide {
           --home-tv-action-control-size: 46px;
           --home-tv-action-inset-right: calc(10px + env(safe-area-inset-right, 0px));
-          --home-tv-action-inset-left: calc(10px + env(safe-area-inset-left, 0px));
+          --home-tv-action-inset-left: max(12px, env(safe-area-inset-left, 0px));
           position: relative;
           box-sizing: border-box;
           width: 100%;
@@ -978,8 +978,8 @@
         }
         .home-tv-feed-full-view-close .action-icon,
         .home-tv-feed-full-view-close svg {
-          width: 20px !important;
-          height: 20px !important;
+          width: 22px !important;
+          height: 22px !important;
         }
         .home-tv-feed-deal-action {
           position: relative;

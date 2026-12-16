@@ -30,7 +30,7 @@ export default function TableRequestConsent(props: Props) {
       <p>{TABLE_REQUEST_NOTICE}</p>
       <RequestTermsCheckbox table />
       <div className="ir-consent-actions">
-        <button type="button" data-dancr-action="tertiary" onClick={props.onClose}>Go back</button>
+        <button type="button" data-dancr-action="tertiary" data-step-back="" onClick={props.onClose}>Go back</button>
         <button type="submit">Send request</button>
       </div>
     </form>}

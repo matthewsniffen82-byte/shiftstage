@@ -27,7 +27,7 @@ function fixture(load = async () => true) {
     showToast: text => notices.push(text),
     document: { visibilityState: 'visible', querySelectorAll: () => buttons,
       addEventListener: (name, handler) => { listeners.document[name] = handler; } },
-    window: { setInterval: (handler, interval) => { timer = handler; timerInterval = interval; },
+    window: { requestAnimationFrame: handler => { handler(); }, setInterval: (handler, interval) => { timer = handler; timerInterval = interval; },
       addEventListener: (name, handler) => { listeners.window[name] = handler; } },
     refreshBrowserAccountView: () => false, renderCustomerQuickActions() {},
     validateStoredAuthSession: async () => {},
@@ -178,7 +178,7 @@ test('opening a club requests its data immediately after leaving another dancer 
     resolveVenueByName: () => ({ id: 'rhino', slug: 'talk-of-the-town', name: 'Spearmint Rhino' }),
     window: { scrollY: 0, location: { href: 'https://mydancr.com/?view=not_now' }, history: { replaceState() {} } },
     document: { title: 'MyDancr', querySelectorAll: () => [] }, homeBottomTv: null,
-    captureProfileReturnContext: () => null, deactivateHomeDiscoveryFeed() {},
+    discoveryPosition: () => ({}), captureProfileReturnContext: () => null, deactivateHomeDiscoveryFeed() {},
     render() {}, syncOverlayScrollLock() {}, focusVenueProfileStart() {},
     loadLiveDiscovery: city => { requests.push({ city, tab: context.activeTab, club: context.selectedVenueName }); },
   });

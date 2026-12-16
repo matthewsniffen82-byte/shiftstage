@@ -126,8 +126,8 @@ export default function VenueDancerApprovalPanel({ venueId, active, refreshKey, 
       <div className="media-batch-grid venue-dancer-grid">{declined.map((card, index) => dancerCard(card, pending.length + index))}</div>
     </details>}
     {selected ? <section aria-labelledby="venue-join-media-title">
-      <div className="venue-media-controls"><button className="venue-media-back" type="button" disabled={Boolean(busy) || mediaBusy}
-        onClick={() => { setSelectedId(""); setPendingMedia(null); }}>← All dancers</button></div>
+      <div className="venue-media-controls"><button className="venue-media-back" data-step-back="" type="button" disabled={Boolean(busy) || mediaBusy}
+        onClick={() => { setSelectedId(""); setPendingMedia(null); }}>All dancers</button></div>
       <h2 id="venue-join-media-title" ref={heading} tabIndex={-1}>{selected.stageName}</h2>
       {selected.status !== "rejected" && <VenueMediaReviewPanel key={selected.dancerId} venueId={venueId} active={active} refreshKey={`${refreshKey ?? ""}/${refresh}`} reviewDancer={{ id: selected.dancerId, stageName: selected.stageName }}
         profileReview={profileReview} locked={Boolean(busy)} onReviewStateChange={(pending, revisions) => { setPendingMedia(pending); setBatchRevisions(revisions); }}

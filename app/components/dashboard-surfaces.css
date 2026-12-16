@@ -44,7 +44,7 @@
     color: var(--dash-main) !important;
   }
   .dashboard-identity-avatar .venue-dashboard-logo img { object-fit: contain !important; }
-  .dashboard-identity-back-row :is(.dancr-home-back, button[aria-haspopup="dialog"]) {
+  .dashboard-identity-back-row button[aria-haspopup="dialog"] {
     min-height: 44px !important;
     border-radius: var(--dash-inset) !important;
     color: var(--dash-copy) !important;
@@ -53,20 +53,6 @@
     box-shadow: none !important;
   }
   @media (max-width: 480px) {
-    /* Preserve the link's aria-label and the vector arrow at narrow widths. */
-    .dashboard-identity-back-row .dancr-home-back[aria-label] {
-      width: 44px !important;
-      padding: 0 !important;
-      font-size: 0 !important;
-      gap: 0 !important;
-      justify-content: center !important;
-      border-radius: 50% !important;
-    }
-    .dashboard-identity-back-row .dancr-home-back > span[aria-hidden] {
-      width: 20px !important;
-      height: 20px !important;
-      flex-basis: 20px !important;
-    }
     .dashboard-identity-back-row button[aria-haspopup="dialog"] { padding-inline: 6px !important; }
   }
 
@@ -119,8 +105,7 @@
     color: inherit !important;
     text-wrap: balance;
   }
-  :is(.customer-workspace-nav, .dancer-dashboard-nav, .venue-workspace-tabs, .vip-dashboard-nav, .admin-workspace-nav) > button svg,
-  .dashboard-identity-back-row .dancr-home-back svg {
+  :is(.customer-workspace-nav, .dancer-dashboard-nav, .venue-workspace-tabs, .vip-dashboard-nav, .admin-workspace-nav) > button svg {
     width: 21px !important;
     height: 21px !important;
     flex: 0 0 21px !important;

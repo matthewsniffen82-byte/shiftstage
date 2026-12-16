@@ -82,3 +82,101 @@ test('customer previews return to the originating dashboard without replacing th
 test('customer, dancer, club, staff, admin and VIP headers use the shared return control', () => {
   for(const file of ['app/dashboard/DashboardClient.tsx','app/admin/AdminClient.tsx','app/vip/VipDashboard.tsx','app/vip/VipClient.tsx','app/account/AccountClient.tsx']) assert.match(read(file),/<DashboardCloseButton\b/,file);
 });
+
+function returnFixture(tab = 'dancers') {
+  const { state, memory } = shell();
+  const events = read('src/live-shell/app/25-events.js');
+  vm.runInContext(events.slice(events.indexOf('    function discoveryPosition('), events.indexOf('    function clearHomeDestinationLocation(')), state);
+  const scrolls = [];
+  let resize;
+  Object.assign(state, {
+    document: { referrer: origin + '/dashboard/customer', querySelector: () => null },
+    activeTab: tab, selectedVenueName: null, clubHoursFilter: 'all', homeBottomTv: null,
+    distanceSelect: { value: '50 mi', options: [{ value: '25 mi' }, { value: '50 mi' }] },
+    venueSelect: { value: 'all', options: [{ value: 'all' }] },
+    selectedVenueFilter: () => state.venueSelect.value,
+    results: { dataset: { tvFeed: 'following' } }, isCustomerSession: () => true,
+    syncDistancePickerSelection() {}, syncOverlayScrollLock() {}, restoreProfileReturnContext: () => false,
+    homeResultsFocusRun: 0, cancelHomeResultsFocus() { state.homeResultsFocusRun++; },
+    ResizeObserver: class {
+      constructor(callback) { resize = callback; }
+      observe(target) { assert.equal(target, state.results); }
+      disconnect() { resize = null; }
+    },
+    activateHomeDestination(next, options) {
+      assert.equal(options.scroll, false);
+      state.activeTab = next;
+      state.dancerDirectoryFilter = options.dancerFilter;
+    },
+  });
+  Object.assign(state.window, {
+    scrollY: 632, setTimeout() {}, clearTimeout() {}, addEventListener() {}, removeEventListener() {},
+    scrollTo({ top }) { scrolls.push(top); state.window.scrollY = Math.min(top, state.availableHeight); },
+  });
+  state.window.location.origin = origin;
+  state.window.sessionStorage.getItem = key => memory.get(key);
+  state.window.sessionStorage.removeItem = key => memory.delete(key);
+  return { state, scrolls, resize(height) { state.availableHeight = height; resize?.(); } };
+}
+
+test('club Back returns to the original directory and waits for the grid or feed to regain its height', () => {
+  for (const tab of ['dancers', 'tv', 'venues']) {
+    const { state, scrolls, resize } = returnFixture(tab);
+    state.venueProfileOrigin = state.discoveryPosition();
+    Object.assign(state, { selectedVenueName: 'rhino', activeTab: 'venues', venueProfileReturnContext: null, dancerDirectoryFilter: 'now', clubHoursFilter: 'open' });
+    delete state.results.dataset.tvFeed;
+    assert.equal(state.closeVenueProfile(), true);
+    assert.equal(state.activeTab, tab);
+    if (tab === 'dancers') assert.equal(state.dancerDirectoryFilter, 'not_now');
+    if (tab === 'venues') assert.equal(state.clubHoursFilter, 'all');
+    if (tab === 'tv') assert.equal(state.results.dataset.tvFeed, 'following');
+    resize(150);
+    resize(850);
+    resize(1250);
+    assert.equal(state.window.scrollY, 632);
+    assert.deepEqual(scrolls, [632, 632]);
+  }
+});
+
+test('dashboard returns restore distance and a valid club once, and yield to user scrolling', () => {
+  const { state, resize, scrolls } = returnFixture('tv');
+  state.venueSelect.value = 'rhino';
+  state.saveDiscoveryPosition();
+  const params = new URLSearchParams('city=Las+Vegas&view=tv');
+  const saved = state.takeDiscoveryPosition(params);
+  assert.equal(state.takeDiscoveryPosition(params), null);
+  state.distanceSelect.value = '25 mi';
+  state.venueSelect.value = 'all';
+  state.restoreDiscoveryFilters(saved);
+  assert.equal(state.distanceSelect.value, '50 mi');
+  state.restoreDiscoveryPosition(saved);
+  resize(300);
+  assert.equal(state.venueSelect.value, 'all');
+  state.venueSelect.options.push({ value: 'rhino' });
+  state.loadLiveDiscovery = city => assert.equal(city, 'Las Vegas');
+  state.render = () => {};
+  resize(350);
+  assert.equal(state.venueSelect.value, 'rhino');
+  state.cancelHomeResultsFocus();
+  resize(940);
+  assert.deepEqual(scrolls, [632]);
+});
+
+test('fresh visits, external referrals, changed filters and deep links keep their own landing behavior', () => {
+  const { state } = returnFixture();
+  for (const query of ['', 'city=Miami&view=dancers', 'city=Las+Vegas&view=tv', 'city=Las+Vegas&view=dancers&profile=demo']) {
+    state.saveDiscoveryPosition();
+    assert.equal(state.takeDiscoveryPosition(new URLSearchParams(query)), null);
+  }
+  const params = new URLSearchParams('city=Las+Vegas&view=dancers');
+  state.saveDiscoveryPosition();
+  state.dancerDirectoryFilter = 'now';
+  assert.equal(state.takeDiscoveryPosition(params), null);
+  for (const referrer of ['', 'https://example.org/dashboard', origin + '/legal']) {
+    state.document.referrer = referrer;
+    state.saveDiscoveryPosition();
+    assert.equal(state.takeDiscoveryPosition(params), null);
+  }
+  state.window.sessionStorage.getItem = () => { throw new Error('Blocked'); };
+  assert.equal(state.takeDiscoveryPosition(params), null);
+});

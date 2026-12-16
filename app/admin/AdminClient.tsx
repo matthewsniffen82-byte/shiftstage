@@ -3624,11 +3624,11 @@ function VenueManager({
     : !connectedManager ? "Connect the manager before sending for approval." : "";
   return (
     <section key={venueId} className="venue-manager club-account" id={`admin-club-${venueId}`} tabIndex={-1} aria-label={asText(venue.name)}>
-      <button type="button" className="club-account-back" disabled={controlsBusy || commercialBusy} onClick={() => {
+      <button type="button" className="club-account-back" data-step-back="" disabled={controlsBusy || commercialBusy} onClick={() => {
         returnPoint.current ??= { id: venueId };
         setFocusStep("");
         onClubChange?.("");
-      }}>← All club accounts</button>
+      }}>All club accounts</button>
       <AdminClubIdentity venue={venue} detail />
       <AdminSectionNav id={navId} label="Club account sections" items={clubAccountSections} selected={section} onSelect={selectSection} />
       {section !== "page" && statusByVenue[venueId] ? <p className="club-account-message" role="status" aria-live="polite">{statusByVenue[venueId]}</p> : null}

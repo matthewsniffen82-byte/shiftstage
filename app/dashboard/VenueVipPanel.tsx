@@ -135,7 +135,7 @@ export default function VenueVipPanel({ shortcut, refreshKey, active = true }: {
       <RefreshButton label="Refresh VIP access" busy={loading} type="button" className="venue-vip-refresh" disabled={busy || loading} onClick={() => { setError(""); void load(page, memberSearch, memberPage, pendingOnly); }} />
       <button ref={inviteButton} type="button" className="vip-primary" aria-expanded={section === "invitations" && inviteOpen} aria-controls="venue-vip-invite-form" disabled={busy} onClick={openInvitation}>Invite guest</button>
     </div></div>
-    <button type="button" className="secondary" aria-expanded={manage} aria-controls="venue-vip-management" onClick={() => setSection(manage ? "requests" : "members")}>{manage ? "Back to VIP requests" : "Manage VIP access"}</button>
+    <button type="button" className="secondary" data-step-back={manage ? "" : undefined} aria-expanded={manage} aria-controls="venue-vip-management" onClick={() => setSection(manage ? "requests" : "members")}>{manage ? "Back to VIP requests" : "Manage VIP access"}</button>
     <div id="venue-vip-management" hidden={!manage}><div className="venue-vip-tabs" role="tablist" aria-label="VIP access">
       {sections.map(([id, label]) => <button key={id} type="button" role="tab" id={`venue-vip-tab-${id}`} aria-controls={`venue-vip-panel-${id}`} aria-selected={section === id} tabIndex={section === id ? 0 : -1} onClick={() => setSection(id)} onKeyDown={event => moveTab(event, id)}>
         {label}{counts[id] != null && <span className="venue-vip-count" aria-label={`${counts[id]} ${label.toLowerCase()}`}>{counts[id]}</span>}

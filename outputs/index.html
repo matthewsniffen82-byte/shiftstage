@@ -33041,7 +33041,7 @@
         .home-tv-feed-slide {
           --home-tv-action-control-size: 46px;
           --home-tv-action-inset-right: calc(10px + env(safe-area-inset-right, 0px));
-          --home-tv-action-inset-left: calc(10px + env(safe-area-inset-left, 0px));
+          --home-tv-action-inset-left: max(12px, env(safe-area-inset-left, 0px));
           position: relative;
           box-sizing: border-box;
           width: 100%;
@@ -33560,8 +33560,8 @@
         }
         .home-tv-feed-full-view-close .action-icon,
         .home-tv-feed-full-view-close svg {
-          width: 20px !important;
-          height: 20px !important;
+          width: 22px !important;
+          height: 22px !important;
         }
         .home-tv-feed-deal-action {
           position: relative;
@@ -35476,7 +35476,6 @@
           }
           .home-tv-feed-slide {
             --home-tv-action-inset-right: calc(9px + env(safe-area-inset-right, 0px));
-            --home-tv-action-inset-left: calc(9px + env(safe-area-inset-left, 0px));
           }
           .home-tv-feed-actions {
             bottom: 76px;
@@ -42133,7 +42132,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
           <button class="dancr-home-back" id="authClose" type="button">
             <span aria-hidden="true">‹</span> Back to MyDancr
           </button>
-          <button class="dancr-home-back" id="authBackToTypes" type="button" hidden><span aria-hidden="true">‹</span> Back to account types</button>
+          <button class="dancr-home-back" id="authBackToTypes" type="button" data-step-back hidden><span aria-hidden="true">‹</span> Back to account types</button>
           <h2 tabindex="-1" id="authPageTitle">Sign in</h2>
         </div>
         <div class="auth-card auth-choice-card">
@@ -42501,7 +42500,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
             </label>
             <div class="club-step-actions">
               <button class="action-btn venue-request-submit" id="venueRequestSubmit" type="submit">Continue</button>
-              <button type="button" id="clubStepBack" class="club-step-secondary" hidden>Back</button>
+              <button type="button" id="clubStepBack" class="club-step-secondary" data-step-back hidden>Back</button>
             </div>
             <div class="venue-request-privacy">Only approved public club details appear on your listing. <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a></div>
             <a class="venue-request-back" href="/venue/confirm-email">Need another confirmation email?</a>
@@ -42523,7 +42522,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
                 </div>
                 <button class="action-btn" id="passwordRecoverySubmit" type="submit"><svg class="password-recovery-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg><span id="passwordRecoverySubmitLabel">Send reset link</span></button>
                 <div class="password-recovery-status" id="passwordRecoveryStatus" role="status" aria-live="polite" aria-atomic="true" hidden><strong id="passwordRecoveryStatusTitle" hidden>Check your inbox</strong><span id="passwordRecoveryStatusMessage"></span></div>
-                <button class="ghost" id="passwordRecoveryBack" type="button"><span aria-hidden="true">←</span> Back to sign in</button>
+                <button class="ghost" id="passwordRecoveryBack" type="button" data-step-back>Back to sign in</button>
               </form>
             </div>
           </section>
@@ -42564,7 +42563,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
                 <p class="account-form-security">Never send a password, reset code, government ID, or payment information. Support verifies ownership before providing access.</p>
                 <button class="action-btn account-form-primary" id="loginRecoverySubmit" type="submit">Send recovery request</button>
                 <div class="auth-status" id="loginRecoveryStatus" role="status" aria-live="polite" aria-atomic="true" hidden></div>
-                <button class="ghost account-form-back" id="loginRecoveryBack" type="button">← Back to sign in</button>
+                <button class="ghost account-form-back" id="loginRecoveryBack" type="button" data-step-back>Back to sign in</button>
               </form>
             </div>
           </section>
@@ -42579,7 +42578,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
     <section class="page-panel" id="dancerSignupPage" aria-hidden="true">
       <div class="page-inner">
         <div class="page-head">
-          <button class="dancr-home-back" id="dancerSignupClose" type="button"><span aria-hidden="true">‹</span> Back to account types</button>
+          <button class="dancr-home-back" id="dancerSignupClose" type="button" data-step-back><span aria-hidden="true">‹</span> Back to account types</button>
           <h2 tabindex="-1">Create dancer account</h2>
         </div>
         <div class="dancer-signup-progress" role="progressbar" aria-label="Dancer signup" aria-valuetext="Step 1 of 3 · Email &amp; password" aria-valuemin="1" aria-valuemax="3" aria-valuenow="1">
@@ -45732,7 +45731,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
     let tonightExpanded = false;
     let dancersExpanded = false;
     let selectedVenueName = null;
-    let venueProfileSavedScrollY = 0;
+    let venueProfileOrigin = null;
     let venueProfileReturnContext = null;
     let clubDealOverlayReturnContext = null;
     let isCustomerLoggedIn = false;
@@ -67689,7 +67688,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       // The directory and the full club reuse #results, so measure before rendering.
       const openingRect = options.sourceCard?.getBoundingClientRect();
       if (!selectedVenueName) {
-        venueProfileSavedScrollY = window.scrollY || 0;
+        venueProfileOrigin = discoveryPosition();
         venueProfileReturnContext = captureProfileReturnContext(options.returnTo || "");
       }
       if (venueProfileReturnContext) suspendProfileReturnSurface(venueProfileReturnContext);
@@ -67749,27 +67748,18 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         return true;
       }
       const returnContext = venueProfileReturnContext;
+      const origin = venueProfileOrigin;
       venueProfileReturnContext = null;
+      venueProfileOrigin = null;
       selectedVenueName = null;
-      activeTab = "venues";
-      homeDiscoveryFeedOpen = homeDiscoveryFeedUsesInlineLayout();
-      document.querySelectorAll(".tab").forEach((item) => {
-        const isActive = item.dataset.tab === "venues";
-        item.classList.toggle("active", isActive);
-        item.setAttribute("aria-current", isActive ? "page" : "false");
-      });
-      homeBottomTv?.classList.toggle("active", false);
-      homeBottomTv?.setAttribute("aria-current", "false");
-      syncHomeDestinationLocation("venues");
-      render();
-      const restoredReturnContext = restoreProfileReturnContext(returnContext);
-      if (!restoredReturnContext) {
-        void loadLiveDiscovery(citySelect.value);
+      if (origin) restoreDiscoveryFilters(origin);
+      activateHomeDestination(origin?.tab || "venues", { scroll: false, dancerFilter: origin?.dancerFilter });
+      if (!restoreProfileReturnContext(returnContext)) {
         syncOverlayScrollLock();
-        requestAnimationFrame(() => {
-          window.scrollTo({ top: venueProfileSavedScrollY, left: 0, behavior: "auto" });
-          document.querySelector('.tab[data-tab="venues"]')?.focus({ preventScroll: true });
-        });
+        const tab = activeTab === "tv" ? homeBottomTv : document.querySelector(`.tab[data-tab="${activeTab}"]`);
+        tab?.focus({ preventScroll: true });
+        if (origin) restoreDiscoveryPosition(origin);
+        else focusHomeResults();
       }
       return true;
     }
@@ -71581,6 +71571,82 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       try { window.sessionStorage.setItem("mydancr:home-return:v1", `/?${remembered}`); } catch { /* The dashboard can still use its referring homepage. */ }
     }
 
+    // Local to this tab. Never reuse a deep link, preview or authentication URL.
+    function discoveryPosition() {
+      return {
+        city: citySelect.value, tab: activeTab, scrollY: Math.max(0, window.scrollY || 0),
+        dancerFilter: dancerDirectoryFilter, clubHours: clubHoursFilter,
+        following: activeTab === "tv" && results.dataset.tvFeed === "following",
+        distance: distanceSelect.value, venue: selectedVenueFilter()
+      };
+    }
+
+    function saveDiscoveryPosition() {
+      if (internalProfileFrameId || selectedVenueName || !homeDestinationOrder.includes(activeTab)) return;
+      try {
+        window.sessionStorage.setItem("mydancr:discovery-position:v1", JSON.stringify(discoveryPosition()));
+      } catch { /* The normal destination URL still works without storage. */ }
+    }
+
+    function takeDiscoveryPosition(params) {
+      if (internalProfileFrameId) return null;
+      try {
+        const key = "mydancr:discovery-position:v1";
+        const raw = window.sessionStorage.getItem(key);
+        window.sessionStorage.removeItem(key);
+        if (!raw || !document.referrer || params.get("view") !== activeTab ||
+          [...params.keys()].some(key => !["city", "view", "dancer_filter"].includes(key))) return null;
+        const from = new URL(document.referrer);
+        if (from.origin !== window.location.origin || !/^\/(dashboard|admin|vip|account)(\/|$)/.test(from.pathname)) return null;
+        const saved = JSON.parse(raw);
+        if (saved?.tab !== activeTab || saved.city !== citySelect.value || saved.city !== params.get("city") ||
+          (activeTab === "dancers" && saved.dancerFilter !== dancerDirectoryFilter) ||
+          !Number.isFinite(saved.scrollY) || saved.scrollY < 0) return null;
+        return saved;
+      } catch { return null; }
+    }
+
+    function restoreDiscoveryFilters(saved) {
+      if (saved.tab === "venues" && saved.clubHours === "all") clubHoursFilter = "all";
+      if (saved.tab === "tv" && saved.following === true && isCustomerSession()) results.dataset.tvFeed = "following";
+      if ([...distanceSelect.options].some(option => option.value === saved.distance)) {
+        distanceSelect.value = saved.distance;
+        syncDistancePickerSelection();
+      }
+    }
+
+    // Wait for the grid or TV feed to regain its height. A new tap, scroll or
+    // destination cancels the pending restoration just like a normal tab landing.
+    function restoreDiscoveryPosition(saved) {
+      cancelHomeResultsFocus({ releaseTvLanding: true });
+      const run = homeResultsFocusRun;
+      const observer = typeof ResizeObserver === "function" ? new ResizeObserver(restore) : null;
+      let pendingVenue = saved.venue && saved.venue !== "all" ? saved.venue : null;
+      const timeout = window.setTimeout(stop, 4000);
+      function stop() {
+        observer?.disconnect();
+        window.removeEventListener("pointerdown", stop, true);
+        window.clearTimeout(timeout);
+      }
+      function restore() {
+        if (run !== homeResultsFocusRun || activeTab !== saved.tab || selectedVenueName || citySelect.value !== saved.city) return stop();
+        if (pendingVenue && venueSelect) {
+          if (![...venueSelect.options].some(option => option.value === pendingVenue)) return;
+          if (venueSelect.value !== pendingVenue) {
+            venueSelect.value = pendingVenue;
+            void loadLiveDiscovery(saved.city);
+            render();
+          }
+          pendingVenue = null;
+        }
+        window.scrollTo({ top: saved.scrollY, left: 0, behavior: "instant" });
+        if (Math.abs(window.scrollY - saved.scrollY) < 1) stop();
+      }
+      window.addEventListener("pointerdown", stop, { capture: true, once: true });
+      if (observer) observer.observe(results);
+      else window.requestAnimationFrame(restore);
+    }
+
     function clearHomeDestinationLocation() {
       const url = new URL(window.location.href);
       url.searchParams.delete("view");
@@ -72631,6 +72697,12 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       selectedVenueName = initialProfileParams.get("venue");
       activeTab = "venues";
     }
+    const returningDiscovery = takeDiscoveryPosition(initialProfileParams);
+    if (returningDiscovery) {
+      homeTvFeedLandingPending = false;
+      restoreDiscoveryFilters(returningDiscovery);
+    }
+    window.addEventListener("pagehide", saveDiscoveryPosition);
     rememberHomeDiscoveryDestination(activeTab);
     const initialDiscoveryRequest = internalProfileFrameId ? Promise.resolve() : loadLiveDiscovery(citySelect.value, {
       initial: true, force: consumePublicDiscoveryRefreshRequest()
@@ -72648,7 +72720,9 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
     try { localStorage.removeItem("mydancrGuestPickupsV1"); localStorage.removeItem("mydancrGuestPickupReadV1"); } catch { /* Storage may be unavailable. */ }
     if (!internalProfileFrameId) render();
     if (!internalProfileFrameId) void restoreVisitorLocation();
-    if (initialHomeDestinationRequested) {
+    if (returningDiscovery) {
+      restoreDiscoveryPosition(returningDiscovery);
+    } else if (initialHomeDestinationRequested) {
       focusHomeResults();
     }
     function discoveryRefreshButtonMarkup() {

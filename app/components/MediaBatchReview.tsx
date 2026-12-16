@@ -190,7 +190,7 @@ export default function MediaBatchReview(props: Props) {
   const submitLabel = role === "admin" ? "Submit media review" : "Submit review";
   return <section className="media-batch-review" aria-label={title} data-review-open={selected ? true : undefined} aria-busy={loading || busy}>
     {selected && !(role === "venue" && dancerId) && <div className="media-batch-context">
-      <button type="button" disabled={busy} onClick={() => { setSelected(""); setBatch(null); setOffset(0); setMessage(""); }}>← All submissions</button>
+      <button type="button" data-step-back="" disabled={busy} onClick={() => { setSelected(""); setBatch(null); setOffset(0); setMessage(""); }}>All submissions</button>
       <h2 ref={selectionHeading} tabIndex={-1}>{selectedSummary?.stage_name}</h2>
       <p>{selectedSummary?.venue_name}</p>
     </div>}

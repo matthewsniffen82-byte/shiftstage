@@ -67,7 +67,7 @@ export default function DancerAgreementGate({ children }: { children: ReactNode 
       <h1 id="agreement-heading">Unable to open this dancer tool</h1>
       <p role="alert">{error}</p>
       <button type="button" onClick={() => setAttempt(value => value + 1)}>Try again</button>
-      <p className="dancer-agreement-note"><Link href="/dashboard/dancer">Back to dashboard</Link>{" · "}<a href="mailto:support@mydancr.com">Contact support</a></p>
+      <p className="dancer-agreement-note"><Link href="/dashboard/dancer" data-step-back="">Back to dashboard</Link>{" · "}<a href="mailto:support@mydancr.com">Contact support</a></p>
     </section>
   </main>;
 }

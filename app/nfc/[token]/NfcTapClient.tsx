@@ -263,16 +263,16 @@ export function NfcTapClient({ token }: { token: string }) {
   return (
     <main className="nfc-page">
       <section className={`nfc-card${complete ? " complete" : ""}`} data-phase={phase} aria-busy={phase === "reading" || phase === "redeeming"}>
-        <a className="nfc-exit" href={exitHref} data-close-control="" aria-label={exitLabel} title={exitLabel}>
-          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 6 12 12M18 6 6 18" /></svg>
-        </a>
         <header className="nfc-heading">
-          <div className="nfc-symbol"><NfcIcon /></div>
+          <a className="nfc-exit" href={exitHref} aria-label={exitLabel} title={exitLabel}>
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m12 5-7 7 7 7M5 12h14" /></svg>
+          </a>
           <div className="nfc-venue">
             <span className="eyebrow">{state?.tag.type === "cashier" ? "Cashier tap redemption" : isFirstTap ? "First check-in at this club" : "Verified club tap"}</span>
             <h1>{state?.venue.name || "MyDancr tap"}</h1>
             {state ? <p>{state.venue.city}, {state.venue.state}{!isFirstTap && ` · ${state.tag.label}`}</p> : null}
           </div>
+          <div className="nfc-symbol"><NfcIcon /></div>
         </header>
 
         {state?.tag.type === "dressing_room" && !complete ? (
@@ -340,7 +340,7 @@ export function NfcTapClient({ token }: { token: string }) {
         {state?.tag.type === "dressing_room" && !complete ? (
           <DancerCheckInHelp className="nfc-help" />
         ) : null}
-        {phase === "error" && !complete && !setupAction ? <a className="nfc-secondary" href={exitHref}>{exitLabel}</a> : null}
+        {phase === "error" && !complete && !setupAction ? <a className="nfc-secondary" data-step-back="" href={exitHref}>{exitLabel}</a> : null}
         {complete ? (
           <a
             className="nfc-secondary"

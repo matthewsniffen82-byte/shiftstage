@@ -13,11 +13,10 @@ export default function LegalPage() {
   return (
     <main className="legal-document-shell legal-hub">
       <nav className="legal-document-nav" aria-label="Legal navigation">
-        <Link className="legal-document-brand" href="/" aria-label="MyDancr home">mydancr</Link>
         <Link className="legal-hub-back" href="/" aria-label="Back to MyDancr">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6" /></svg>
-          Back
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 5-7 7 7 7M5 12h14" /></svg>
         </Link>
+        <Link className="legal-document-brand" href="/" aria-label="MyDancr home">mydancr</Link>
       </nav>
       <header className="legal-document-header">
         <h1>Legal &amp; Privacy</h1>

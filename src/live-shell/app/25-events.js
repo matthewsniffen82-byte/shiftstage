@@ -773,6 +773,82 @@
       try { window.sessionStorage.setItem("mydancr:home-return:v1", `/?${remembered}`); } catch { /* The dashboard can still use its referring homepage. */ }
     }
 
+    // Local to this tab. Never reuse a deep link, preview or authentication URL.
+    function discoveryPosition() {
+      return {
+        city: citySelect.value, tab: activeTab, scrollY: Math.max(0, window.scrollY || 0),
+        dancerFilter: dancerDirectoryFilter, clubHours: clubHoursFilter,
+        following: activeTab === "tv" && results.dataset.tvFeed === "following",
+        distance: distanceSelect.value, venue: selectedVenueFilter()
+      };
+    }
+
+    function saveDiscoveryPosition() {
+      if (internalProfileFrameId || selectedVenueName || !homeDestinationOrder.includes(activeTab)) return;
+      try {
+        window.sessionStorage.setItem("mydancr:discovery-position:v1", JSON.stringify(discoveryPosition()));
+      } catch { /* The normal destination URL still works without storage. */ }
+    }
+
+    function takeDiscoveryPosition(params) {
+      if (internalProfileFrameId) return null;
+      try {
+        const key = "mydancr:discovery-position:v1";
+        const raw = window.sessionStorage.getItem(key);
+        window.sessionStorage.removeItem(key);
+        if (!raw || !document.referrer || params.get("view") !== activeTab ||
+          [...params.keys()].some(key => !["city", "view", "dancer_filter"].includes(key))) return null;
+        const from = new URL(document.referrer);
+        if (from.origin !== window.location.origin || !/^\/(dashboard|admin|vip|account)(\/|$)/.test(from.pathname)) return null;
+        const saved = JSON.parse(raw);
+        if (saved?.tab !== activeTab || saved.city !== citySelect.value || saved.city !== params.get("city") ||
+          (activeTab === "dancers" && saved.dancerFilter !== dancerDirectoryFilter) ||
+          !Number.isFinite(saved.scrollY) || saved.scrollY < 0) return null;
+        return saved;
+      } catch { return null; }
+    }
+
+    function restoreDiscoveryFilters(saved) {
+      if (saved.tab === "venues" && saved.clubHours === "all") clubHoursFilter = "all";
+      if (saved.tab === "tv" && saved.following === true && isCustomerSession()) results.dataset.tvFeed = "following";
+      if ([...distanceSelect.options].some(option => option.value === saved.distance)) {
+        distanceSelect.value = saved.distance;
+        syncDistancePickerSelection();
+      }
+    }
+
+    // Wait for the grid or TV feed to regain its height. A new tap, scroll or
+    // destination cancels the pending restoration just like a normal tab landing.
+    function restoreDiscoveryPosition(saved) {
+      cancelHomeResultsFocus({ releaseTvLanding: true });
+      const run = homeResultsFocusRun;
+      const observer = typeof ResizeObserver === "function" ? new ResizeObserver(restore) : null;
+      let pendingVenue = saved.venue && saved.venue !== "all" ? saved.venue : null;
+      const timeout = window.setTimeout(stop, 4000);
+      function stop() {
+        observer?.disconnect();
+        window.removeEventListener("pointerdown", stop, true);
+        window.clearTimeout(timeout);
+      }
+      function restore() {
+        if (run !== homeResultsFocusRun || activeTab !== saved.tab || selectedVenueName || citySelect.value !== saved.city) return stop();
+        if (pendingVenue && venueSelect) {
+          if (![...venueSelect.options].some(option => option.value === pendingVenue)) return;
+          if (venueSelect.value !== pendingVenue) {
+            venueSelect.value = pendingVenue;
+            void loadLiveDiscovery(saved.city);
+            render();
+          }
+          pendingVenue = null;
+        }
+        window.scrollTo({ top: saved.scrollY, left: 0, behavior: "instant" });
+        if (Math.abs(window.scrollY - saved.scrollY) < 1) stop();
+      }
+      window.addEventListener("pointerdown", stop, { capture: true, once: true });
+      if (observer) observer.observe(results);
+      else window.requestAnimationFrame(restore);
+    }
+
     function clearHomeDestinationLocation() {
       const url = new URL(window.location.href);
       url.searchParams.delete("view");

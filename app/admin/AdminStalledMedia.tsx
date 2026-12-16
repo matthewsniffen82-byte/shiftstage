@@ -27,7 +27,7 @@ export default function AdminStalledMedia({ venueId, active, onBack }: { venueId
     <div className="admin-panel-head"><h2>File preparation stalled</h2>
       <RefreshButton label="Refresh stalled files" busy={!result && !error} onClick={() => setRevision(n => n + 1)} /></div>
     <p>Files with no progress for over 30 minutes. Review becomes available once preparation and club approval are complete.</p>
-    <button type="button" onClick={onBack}>Back to media reviews</button>
+    <button type="button" data-step-back="" onClick={onBack}>Back to media reviews</button>
     {error ? <p role="alert">Could not check file preparation. Refresh to try again.</p> :
       !result ? <p role="status">Checking stalled files…</p> :
       !result.count ? <p role="status">No stalled files.</p> : <>

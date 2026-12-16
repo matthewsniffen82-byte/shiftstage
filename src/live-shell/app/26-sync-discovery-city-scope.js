@@ -756,6 +756,12 @@
       selectedVenueName = initialProfileParams.get("venue");
       activeTab = "venues";
     }
+    const returningDiscovery = takeDiscoveryPosition(initialProfileParams);
+    if (returningDiscovery) {
+      homeTvFeedLandingPending = false;
+      restoreDiscoveryFilters(returningDiscovery);
+    }
+    window.addEventListener("pagehide", saveDiscoveryPosition);
     rememberHomeDiscoveryDestination(activeTab);
     const initialDiscoveryRequest = internalProfileFrameId ? Promise.resolve() : loadLiveDiscovery(citySelect.value, {
       initial: true, force: consumePublicDiscoveryRefreshRequest()
@@ -773,7 +779,9 @@
     try { localStorage.removeItem("mydancrGuestPickupsV1"); localStorage.removeItem("mydancrGuestPickupReadV1"); } catch { /* Storage may be unavailable. */ }
     if (!internalProfileFrameId) render();
     if (!internalProfileFrameId) void restoreVisitorLocation();
-    if (initialHomeDestinationRequested) {
+    if (returningDiscovery) {
+      restoreDiscoveryPosition(returningDiscovery);
+    } else if (initialHomeDestinationRequested) {
       focusHomeResults();
     }
     function discoveryRefreshButtonMarkup() {

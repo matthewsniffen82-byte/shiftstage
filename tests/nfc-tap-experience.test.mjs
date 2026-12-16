@@ -125,8 +125,8 @@ test("failed NFC taps always provide a clear mobile escape route", () => {
   assert.match(client, /phase === "error"[\s\S]*?"Try again"/);
   assert.match(client, /<p className="nfc-error" role="alert">\{error\}<\/p>/);
   assert.doesNotMatch(client, /stay at this sticker and try the tap again/);
-  assert.match(tapStyles, /\.nfc-exit\s*\{[^}]*width:44px; height:44px/);
-  assert.match(client, /className="nfc-exit"[^>]*data-close-control/);
+  assert.match(client, /<header className="nfc-heading">\s*<a className="nfc-exit"[^>]*>\s*<svg[^>]*><path d="m12 5-7 7 7 7M5 12h14"/);
+  assert.doesNotMatch(client, /className="nfc-exit"[^>]*data-close-control/);
 });
 
 test("NFC exits use native navigation so mobile browsers can leave immediately", () => {

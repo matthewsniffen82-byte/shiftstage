@@ -205,8 +205,9 @@ export default function VipClient({ token = "", initialVenueId = "" }: { token?:
         <button className="vip-primary" data-sign-in-action={mode === "login" || undefined} aria-busy={busy || undefined} disabled={busy} type="submit">{busy ? "Please wait…" : mode === "signup" ? "Send confirmation link" : mode === "reset_password" ? "Send reset link" : "Sign in"}</button>
       </form>
       <div className="vip-auth-help">
-        {invitation && mode !== "reset_password" && <button className="vip-text-button" type="button" data-dancr-action="tertiary" disabled={busy} onClick={() => chooseMode("choose")}>Back to VIP options</button>}
+        {invitation && mode !== "reset_password" && <button className="vip-text-button" type="button" data-dancr-action="tertiary" disabled={busy} data-step-back="" onClick={() => chooseMode("choose")}>Back to VIP options</button>}
         {mode !== "signup" && <button className="vip-text-button" type="button" data-dancr-action="tertiary" disabled={busy}
+          data-step-back={mode === "reset_password" ? "" : undefined}
           onClick={() => chooseMode(mode === "reset_password" ? "login" : "reset_password")}>
           {mode === "reset_password" ? "Back to sign in" : "Forgot password?"}
         </button>}

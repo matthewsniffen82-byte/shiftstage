@@ -258,3 +258,30 @@ test("iPhone and Android touch controls share one lightweight compositor treatme
     /\b(?:width|height|padding|margin|position|transform|font-size|font-weight|box-shadow|background)\s*:/,
   );
 });
+
+test("page and media Back controls share a target and white arrow, while dismiss controls keep their X", async () => {
+  const source = await readFile(new URL("../public/dancr-ui-consistency.v1.css", import.meta.url), "utf8");
+  const layer = postcss.parse(source).nodes.find(node => node.params === "dancr-actions.back");
+  const rules = layer.nodes.find(node => node.selector === "body.dancr-button-system").nodes;
+  const circle = rules.find(rule => rule.selector?.includes(":not([data-close-control], [data-step-back])"));
+  for (const selector of [".dancr-home-back", ".legal-hub-back", ".legal-document-back", ".nfc-exit",
+    "#modalClose", ".public-profile-close", ".venue-detail-close", ".home-tv-feed-full-view-close", ".profile-media-card-back"]) {
+    assert.ok(circle.selector.includes(selector), selector);
+  }
+  const size = properties(circle);
+  assert.equal(size.width, "44px");
+  assert.equal(size.height, "44px");
+  assert.equal(size["border-radius"], "50%");
+  const icon = properties(circle.nodes.find(node => node.selector?.includes(".action-icon")));
+  assert.equal(icon.width, "22px");
+  assert.equal(icon.height, "22px");
+  const stroke = properties(circle.nodes.find(node => node.selector?.includes("svg, path")));
+  assert.equal(stroke["stroke-width"], "1.8");
+  assert.equal(stroke.color, "#fff");
+  assert.match(layer.toString(), /data-android-dimmed[\s\S]*?filter: contrast\(0\) brightness\(2\)/);
+  assert.equal(properties(rules.find(rule => rule.selector === "& [data-step-back]"))["min-height"], "44px");
+  assert.match(liveSource, /id="authClose"[^>]*>\s*<span aria-hidden="true">[^<]+<\/span> Back to MyDancr/);
+  assert.match(liveSource, /id="authBackToTypes"[^>]*data-step-back[^>]*hidden/);
+  const legalHub = await readFile(new URL("../app/legal/page.tsx", import.meta.url), "utf8");
+  assert.match(legalHub, /legal-document-nav[^>]*>\s*<Link className="legal-hub-back"[^>]*aria-label="Back to MyDancr"/);
+});

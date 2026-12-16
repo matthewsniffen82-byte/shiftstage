@@ -546,8 +546,9 @@ test("TV back control shares rail glass at the upper left and stays hidden on sc
   assert.doesNotMatch(sharedGlass, /display:/);
   assert.match(homeSource, /--home-tv-action-inset-right: calc\(10px \+ env\(safe-area-inset-right, 0px\)\);/);
   assert.match(homeSource, /--home-tv-action-inset-right: calc\(9px \+ env\(safe-area-inset-right, 0px\)\);/);
-  assert.match(homeSource, /--home-tv-action-inset-left: calc\(10px \+ env\(safe-area-inset-left, 0px\)\);/);
-  assert.match(homeSource, /--home-tv-action-inset-left: calc\(9px \+ env\(safe-area-inset-left, 0px\)\);/);
+  assert.match(homeSource, /--home-tv-action-inset-left: max\(12px, env\(safe-area-inset-left, 0px\)\);/);
+  assert.equal(homeSource.match(/--home-tv-action-inset-left:/g)?.length, 1);
+  assert.match(homeSource, /\.home-tv-feed-full-view-close svg \{[^}]*width: 22px[^}]*height: 22px/);
   for (const [selector, side] of [["home-tv-feed-actions", "right"], ["home-tv-feed-full-view-close", "left"]]) {
     const rule = homeSource.match(new RegExp(`\\.${selector} \\{[^}]*\\}`))?.[0] || "";
     assert.ok(rule.includes(`${side}: var(--home-tv-action-inset-${side});`));
