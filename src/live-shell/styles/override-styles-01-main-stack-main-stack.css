@@ -385,6 +385,11 @@
             background: var(--dancr-action-glass) !important;
             box-shadow: none !important;
           }
+          html body.dancr-button-system #results.home-dancer-grid button[data-dancer-directory-filter][aria-pressed="false"],
+          html body.dancr-button-system #homeClubFilters button[data-club-hours][aria-pressed="false"],
+          html body.dancr-button-system #homeTvFeeds button[data-tv-mode][aria-pressed="false"] {
+            color: #b8b8c2 !important;
+          }
           html body.dancr-button-system #results.home-dancer-grid button[data-dancer-directory-filter][aria-pressed="true"],
           html body.dancr-button-system #homeClubFilters button[data-club-hours][aria-pressed="true"],
           html body.dancr-button-system #homeTvFeeds button[data-tv-mode][aria-pressed="true"] {

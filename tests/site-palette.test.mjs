@@ -140,7 +140,7 @@ test('dashboard cards and controls have distinct fills without recoloring public
   assert.ok(portal.nodes.some(decl => decl.prop === 'background' && decl.value === 'var(--dancr-palette-surface, var(--dancr-color-surface))'));
 });
 
-test('dancer filters share white labels, the floating dock keeps its own paint, and the account shortcut stays charcoal', () => {
+test('dancer filters leave selection colors to the home shell, the floating dock keeps its own paint, and the account shortcut stays charcoal', () => {
   const filters = rules.find(rule => rule.selector === 'html body.dancr-button-system :where(.dancer-directory-filter)');
   assert.ok(filters.nodes.some(decl => decl.prop === 'color' && decl.value === '#fff'));
   assert.ok(!rules.some(rule => rule.selector.includes('[data-dancer-directory-filter=')), 'the palette leaves both selection states to the shared discovery styles');

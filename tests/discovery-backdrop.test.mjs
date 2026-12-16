@@ -107,7 +107,7 @@ test('Clubs, TV and Dancers use 36px rounded faces with 44px tap targets and pre
   const button = 'html body.dancr-button-system #homeTvFeeds button[data-tv-mode]';
   const clubButton = 'html body.dancr-button-system #homeClubFilters button[data-club-hours]';
   const dancerButton = 'html body.dancr-button-system #results.home-dancer-grid button[data-dancer-directory-filter]';
-  for (const suffix of ['', '::before', '[aria-pressed="true"]', '[aria-pressed="true"]::before', '[aria-pressed="true"]::after']) {
+  for (const suffix of ['', '::before', '[aria-pressed="false"]', '[aria-pressed="true"]', '[aria-pressed="true"]::before', '[aria-pressed="true"]::after']) {
     assert.deepEqual(rules.get(clubButton + suffix), rules.get(button + suffix));
     if (suffix) assert.deepEqual(rules.get(dancerButton + suffix), rules.get(button + suffix));
   }
@@ -118,14 +118,14 @@ test('Clubs, TV and Dancers use 36px rounded faces with 44px tap targets and pre
   assert.equal(target['margin-block'], 'calc(-1 * var(--discovery-control-inset))');
   assert.equal(target['border-radius'], '8px');
   assert.equal(target.background, 'none');
-  assert.equal(target.color, '#fff');
+  assert.deepEqual(rules.get(button + '[aria-pressed="false"]'), { color: '#b8b8c2' });
   const palette = postcss.parse(await read('dancr-palette.v1.css'));
   let statusColor, text;
   palette.walkRules(rule => {
     if (rule.selector === 'html body.dancr-button-system :where(.dancer-directory-filter)') statusColor = declarations(rule).color;
     if (rule.selector.endsWith('> :where(.dancer-directory-filter-label, .dancer-directory-filter-count)')) text = declarations(rule);
   });
-  assert.equal(statusColor, target.color, 'inactive dancer filters use the same white text as TV');
+  assert.equal(statusColor, target.color, 'dancer filters and TV share the same base text color');
   const dot = styles.nodes.find(rule => rule.selector?.includes('[data-dancer-directory-filter="now"][aria-selected="true"]:not(.is-empty)')
     && rule.selector.endsWith('> .dancer-directory-filter-status'));
   assert.equal(declarations(dot).background, 'var(--dancr-color-live)');
@@ -133,7 +133,7 @@ test('Clubs, TV and Dancers use 36px rounded faces with 44px tap targets and pre
   assert.equal(text['-webkit-text-fill-color'], 'currentColor');
   const aesthetic = postcss.parse(await read('dancr-aesthetic.v1.css'));
   aesthetic.walkRules(/data-android-dimmed.*dancer-directory-filter.*aria-selected="false"/s, rule => {
-    assert.equal(declarations(rule).color, undefined, 'Android leaves both inactive labels and counts white');
+    assert.equal(declarations(rule).color, undefined, 'Android preserves the shared inactive label and count color');
   });
   assert.equal(face.inset, 'var(--discovery-control-inset) 0');
   assert.equal(face['border-radius'], 'inherit');
