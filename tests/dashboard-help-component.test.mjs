@@ -189,6 +189,23 @@ test('one launcher opens Quick Help first unless there are unread messages', () 
   }
 });
 
+test('Quick Help uses the shared Ask control for every role and resets it after submission', () => {
+  for (const role of Object.keys(knowledge.HELP_ROLE_LABELS)) {
+    const f = fixture(role);
+    const input = () => find(f.render(), node => node.props?.['aria-label'] === 'Ask a question');
+    const ask = () => f.button('Ask').props;
+    assert.equal(ask()['data-dashboard-ask'], '', role);
+    assert.equal(ask().disabled, true, role);
+    input().props.onChange({ target: { value: '   ' } });
+    assert.equal(ask().disabled, true, role);
+    input().props.onChange({ target: { value: 'How do I get help?' } });
+    assert.equal(ask().disabled, false, role);
+    find(f.render(), node => node.type === 'form').props.onSubmit({ preventDefault() {} });
+    assert.equal(ask().disabled, true, role);
+    f.unmount();
+  }
+});
+
 test('dancer overview offers four questions and hands off only the latest question for review', async () => {
   const f = fixture('dancer', { helpContext: 'dancer-overview' });
   for (const title of ['How do I check in or out?', 'Who can see me working?', 'Can I schedule a shift?', 'Where are my pending requests?']) assert.ok(f.button(title));
@@ -449,7 +466,7 @@ test('prior conversations and team replies load and stay in the panel', async ()
   assert.match(f.text(), /Original question/); assert.match(f.text(), /Here is the answer from the team/);
   assert.match(f.text(), /MyDancr team/); assert.equal(f.posts().length, 0);
   previous.messages.at(-1).readAt = '2026-10-25T12:01:00Z';
-  f.button('‹ Conversations').props.onClick(); f.refresh(); await flush();
+  f.button('Conversations').props.onClick(); f.refresh(); await flush();
   assert.doesNotMatch(plainText(find(f.render(), node => node.type === 'button' && node.key === 'old')), /New message/);
   f.unmount();
 });
@@ -459,7 +476,7 @@ test('VIP notifications select only an existing thread and do not reopen it afte
     f.respond(async () => ({ threads: [thread('first'), thread('second')] }));
     f.render(); await flush();
     if (initialThreadId === 'second') {
-      f.button('‹ Conversations').props.onClick();
+      f.button('Conversations').props.onClick();
       f.refresh(); await flush();
     }
     assert.ok(find(f.render(), node => node.type === 'button' && node.key === 'first'));
@@ -506,10 +523,10 @@ test('switching conversations preserves reply drafts and uncertain-send retry ke
   find(f.render(), node => node.type === 'button' && node.key === 'first').props.onClick();
   f.draft('First reply'); f.respond(async () => { throw new Error('Connection lost'); }); await f.submit();
   const requestId = JSON.parse(f.posts()[0][1].body).requestId;
-  f.button('‹ Conversations').props.onClick();
+  f.button('Conversations').props.onClick();
   find(f.render(), node => node.type === 'button' && node.key === 'second').props.onClick();
   f.draft('Second reply'); f.respond(async () => ({ thread: second })); await f.submit();
-  f.button('‹ Conversations').props.onClick();
+  f.button('Conversations').props.onClick();
   find(f.render(), node => node.type === 'button' && node.key === 'first').props.onClick();
   assert.equal(find(f.render(), node => node.type === 'textarea').props.value, 'First reply');
   f.respond(async () => ({ thread: first })); await f.submit();

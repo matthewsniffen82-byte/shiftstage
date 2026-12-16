@@ -540,6 +540,24 @@ test("Help & Messages restores the secondary fill on dimmed dashboards without f
   assert.equal(overrides("::before").content, "none");
 });
 
+test("dimmed Quick Help restores the disabled Ask surface and puts violet behind the enabled label", () => {
+  const selector = "button[data-dashboard-ask]";
+  const actions = new Map();
+  let face;
+  sheet.walkRules(rule => {
+    if (rule.parent.params === "dancr-actions") actions.set(rule.selector, rule);
+    if (rule.selector === "&::before" && rule.parent.selector?.includes(selector + ":enabled")) face = rule;
+  });
+  const disabled = actions.get("html[data-android-dimmed] " + selector + ":disabled");
+  const enabled = actions.get("html[data-android-dimmed] " + selector + ":enabled");
+  assert.equal(important(disabled, "background-image"), "var(--android-control)");
+  assert.equal(important(disabled, "color"), "var(--dancr-color-text-secondary)");
+  assert.equal(important(enabled, "background"), "transparent");
+  assert.equal(important(enabled, "color"), "var(--dancr-color-text-primary)");
+  assert.equal(important(face, "background"), "var(--android-brand)");
+  assert.equal(important(face, "z-index"), "-1");
+});
+
 test("Tonight restores all three guest panels, active controls and contrasting counts", () => {
   const faces = new Map();
   sheet.walkDecls("background-image", decl => {

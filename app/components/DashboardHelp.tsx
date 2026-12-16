@@ -253,7 +253,7 @@ function HelpDialog({ role, context, accountId, initialView, initialThreadId, op
       <form className={styles.composer} onSubmit={event => { event.preventDefault(); ask(question); }}>
         <div className={styles.inputRow}>
           <input aria-label="Ask a question" value={question} onChange={event => setQuestion(event.target.value)} maxLength={600} placeholder="Ask a question…" autoComplete="off" />
-          <button type="submit" disabled={!question.trim()}>Ask</button>
+          <button type="submit" data-dashboard-ask="" disabled={!question.trim()}>Ask</button>
         </div>
       </form>
       <footer className={styles.actions}>
