@@ -143,13 +143,16 @@
   html body.dancr-button-system #dancer-dashboard .dancer-setup-media .dancer-media-identity-controls > summary {
     padding-block: 8px !important;
   }
-  /* Leave a sliver of the next portrait visible without shrinking the tap targets. */
+  /* Leave a sliver of the next portrait visible when the strip can scroll. */
   html body.dancr-button-system #dancer-dashboard .dancer-setup-media .profile-upload-items[data-setup-strip] {
     grid-template-columns: none !important;
     grid-auto-flow: column;
     grid-auto-columns: max(96px, calc((100% - 3 * var(--dancr-media-grid-gap, 7px)) / 3.25));
     overflow-x: auto !important; overflow-y: hidden !important;
     overscroll-behavior-x: contain; scroll-snap-type: x proximity; scrollbar-width: thin;
+  }
+  #dancer-dashboard [data-guided-signup] .dancer-setup-media .profile-upload-items[data-setup-strip]:not(:has(> li:nth-child(4))) {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
   }
   #dancer-dashboard .dancer-setup-media [data-setup-strip] > li {
     scroll-snap-align: start;
@@ -298,17 +301,58 @@
   html body.dancr-button-system #dancer-dashboard .dancer-profile-workspace[data-onboarding] .dancer-workspace-footer > button {
     min-height: 44px !important; padding: 8px 10px !important; font-size: 13px !important; line-height: 1.35 !important;
   }
-  html body.dancr-button-system #dancer-dashboard:has(.dancer-onboarding-command) #dancer-account > summary {
-    min-height: 56px !important; gap: 8px !important; padding: 10px !important;
-  }
-  html body.dancr-button-system #dancer-dashboard:has(.dancer-onboarding-command) #dancer-account .venue-dashboard-section-copy {
-    gap: 2px !important;
-  }
-  html body.dancr-button-system #dancer-dashboard:has(.dancer-onboarding-command) #dancer-account .venue-dashboard-section-copy > strong {
-    font-size: 16px !important; line-height: 1.3 !important;
-  }
-  html body.dancr-button-system #dancer-dashboard:has(.dancer-onboarding-command) #dancer-account .venue-dashboard-section-copy > span:last-child {
-    font-size: 12px !important; line-height: 1.35 !important;
-  }
 }
+}
+
+/* Step 2 is one form. Keep both required uploads visible and separate the
+   agreement from the upload controls without adding another card around them. */
+@layer dancr-nightlife {
+  #dancer-dashboard [data-guided-signup] #dancer-profile-media {
+    & > .dancer-setup-fields { padding: 0 !important; }
+    & .dancer-workspace-edit { row-gap: var(--dancr-form-gap) !important; }
+    & #dancer-details-section { padding: var(--dancr-content-gap) !important; }
+    & .dancer-profile-identity-form { gap: var(--dancr-content-gap) !important; }
+    & .dancer-setup-identity-hint {
+      margin: var(--dancr-heading-gap) 0 0;
+      color: var(--dash-secondary);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+    & .dancer-builder-heading { row-gap: var(--dancr-heading-gap) !important; }
+    & .dancer-media-required-summary { margin: 0 !important; }
+    & .dancer-profile-media-area, & .dancer-setup-media {
+      row-gap: var(--dancr-card-gap) !important;
+    }
+    & .dancer-workspace-media {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      row-gap: var(--dancr-heading-gap) !important;
+    }
+    & #media-panel-videos, & > .dancer-onboarding-agreement {
+      border-top: 1px solid var(--dash-edge);
+      padding-top: var(--dancr-content-gap) !important;
+    }
+    & > .dancer-onboarding-agreement { margin-top: var(--dancr-card-gap) !important; }
+    & .dancer-profile-agreement form { margin-top: 0 !important; }
+  }
+
+  /* Only setup uses a disclosure here. The signed-in Account tab is a section. */
+  #dancer-dashboard details#dancer-account {
+    padding: 0 !important;
+    & > summary {
+      box-sizing: border-box;
+      min-height: 52px !important;
+      gap: 8px !important;
+      padding: 10px 14px !important;
+      background: transparent !important;
+      border: 0 !important;
+      box-shadow: none !important;
+    }
+    & > summary .venue-dashboard-section-copy > strong {
+      font-size: 16px !important;
+      line-height: 1.3 !important;
+    }
+    &:not([open]) > summary .venue-dashboard-section-copy > span { display: none; }
+    & > .venue-dashboard-section-body { padding: 0 14px 14px !important; }
+  }
 }

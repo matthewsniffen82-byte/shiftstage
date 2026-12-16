@@ -432,6 +432,33 @@
     html[data-android-dimmed] #dancer-dashboard .dancer-results-trend svg :is(polyline, circle) {
       filter: brightness(1.42);
     }
+    /* Keep setup guidance readable without brightening photo previews or the
+       active step, which has its own SamsungBrandFill. */
+    html[data-android-dimmed] #dancer-dashboard [data-guided-signup] {
+      & .dancer-onboarding-progress-track > span:not(.is-current, .is-complete) {
+        background-image: var(--android-count) !important;
+      }
+      & .dancer-onboarding-progress-track > .is-complete {
+        background-image: linear-gradient(var(--dash-live), var(--dash-live)) !important;
+        filter: brightness(2);
+      }
+      & :is(.dancer-setup-identity-hint, .dancer-media-required-summary > span,
+        .dancer-workspace-media > h4 small:not([data-complete]), .dancer-setup-photo-hint,
+        .dancer-media-submit-bar > p[role="status"], .dancer-profile-agreement-check > span) {
+        color: var(--dash-copy) !important;
+        -webkit-text-fill-color: currentColor !important;
+      }
+      & :is(.dancer-media-required-summary, .dancer-media-empty-slot > .dancer-media-slot-add,
+        #dancer-onboarding-agreement-button:disabled) {
+        background-image: var(--android-card) !important;
+      }
+      & .dancer-media-empty-slot > .dancer-media-slot-add > span {
+        background-image: var(--android-control) !important;
+      }
+      & .dancer-profile-agreement-check > input:not(:checked) {
+        border-color: var(--dash-secondary) !important;
+      }
+    }
     html[data-android-dimmed] #dancer-dashboard .dancer-account-disclosure > summary {
       color: #fff !important;
     }

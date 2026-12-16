@@ -83,6 +83,19 @@ function dancerRule(selector) {
 
 const important = (rule, prop) => rule.nodes.find(node => node.prop === prop && node.important)?.value;
 
+test("dimmed dancer setup corrects guidance and empty slots without filtering uploaded media", () => {
+  const setup = dancerRule("[data-guided-signup]");
+  assert.ok(setup.selector.startsWith("html[data-android-dimmed]"));
+  const find = selector => setup.nodes.find(node => node.selector?.includes(selector));
+  for (const text of [".dancer-setup-identity-hint", ".dancer-media-required-summary > span",
+    ".dancer-setup-photo-hint", "small:not([data-complete])", ".dancer-profile-agreement-check > span"]) {
+    assert.equal(important(find(text), "color"), "var(--dash-copy)");
+  }
+  assert.equal(important(find(".dancer-media-empty-slot"), "background-image"), "var(--android-card)");
+  assert.equal(important(find("span:not(.is-current, .is-complete)"), "background-image"), "var(--android-count)");
+  setup.walkDecls("filter", decl => assert.match(decl.parent.selector, /progress-track > \.is-complete$/));
+});
+
 test("dimmed Guest Account and Alerts share a single card per disclosure and legible controls", () => {
   const guest = sheet.nodes.find(node => node.name === "media").nodes
     .find(node => node.params === "dancr-dashboard").nodes

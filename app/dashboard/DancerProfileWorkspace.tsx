@@ -238,7 +238,7 @@ export default function DancerProfileWorkspace({
   }, [confirmed, canSave, editorVenueId, onMediaSubmissionChange]);
   const hint = dancerMediaRequirementHint({ ...mediaRequirements, compact: true, action: "continue", includeOptionalGuidance: false });
   const emptyLibrary = !libraryPhotos.length && !libraryVideos.length && !transfers.length && !savedPhotoUploads.length;
-  const setupHint = identityHint || (clubCountsUnknown ? "Checking this club’s media requirements…" : "")
+  const setupHint = (clubCountsUnknown ? "Checking this club’s media requirements…" : "")
     || videoReadinessHint || (emptyLibrary ? null : hint || (batch && !batch.ready ? "Check your uploads for items that need attention." : ""));
   useEffect(() => { setStatus(""); }, [submittedMedia.count, submittedMedia.hasMain, videoCount, videoProcessing, isMediaLoading, mediaError]);
   // Upload panels expose their own busy state; retain them while switching steps.
@@ -366,6 +366,7 @@ export default function DancerProfileWorkspace({
     aria-label={onboarding ? "Name and city" : undefined} aria-labelledby={onboarding ? undefined : "dancer-details-title"}>
     {!onboarding ? <header><h3 id="dancer-details-title">Name &amp; city</h3></header> : null}
     {identityContent}
+    {onboarding && identityHint && <p className="dancer-setup-identity-hint" role="status">{identityHint}</p>}
   </section>;
 
   return <div ref={root} className="dancer-profile-workspace" data-media-layout="shared" data-onboarding={onboarding || undefined} aria-label={onboarding ? "Create your profile" : "Edit your profile"}>
@@ -402,7 +403,7 @@ export default function DancerProfileWorkspace({
       displayedMedia: { photos: [...libraryPhotos.map(photo => photo.id), ...removedMedia.photos], videos: [...libraryVideos.map(video => video.id), ...removedMedia.videos] } }}>
     <fieldset disabled={saving} className="dancer-workspace-edit">
       {detailsSection}
-      <div className="dancer-profile-media-area">
+      <div className="dancer-profile-media-area" role={onboarding ? "group" : undefined} aria-labelledby={onboarding ? "dancer-builder-title" : undefined}>
       {onboarding && <header className="dancer-builder-heading">
         <h3 id="dancer-builder-title">Photos &amp; videos</h3>
         <DancerMediaRequirements progress={requirementProgress ?? null} confirmed={requirementsMet} />
