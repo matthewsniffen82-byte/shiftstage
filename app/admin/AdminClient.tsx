@@ -66,7 +66,10 @@ import "./admin-dashboard-consistency.css";
 import "./admin-daily.css";
 import AdminStalledMedia from "./AdminStalledMedia";
 import AdminHomeSummary from "./AdminHomeSummary";
-import { clubStages, clubStage, clubNextStep, type ClubStage } from "./admin-club-stage";
+import { clubStages, clubStage, clubNextStep, clubAccountStatus, clubAccountSections, clubStepSection, type ClubStage } from "./admin-club-stage";
+import AdminClubIdentity from "./AdminClubIdentity";
+import AdminClubAgreement from "./AdminClubAgreement";
+import "./admin-club-accounts.css";
 import { adminWorkspaceCounts, adminCountLabel } from "./admin-workspace-counts";
 import { adminAttentionItems } from "./admin-attention";
 import { ADMIN_DATA_CHANGED, ADMIN_INBOX_ARCHIVE_CHANGED } from "./admin-data-events";
@@ -213,6 +216,7 @@ function AdminClientContent() {
   const [clubFilterRevision, setClubFilterRevision] = useState(0);
   const [rosterTarget, setRosterTarget] = useState<{ mode: string } | null>(null);
   const [resumeClub, setResumeClub] = useState("");
+  const [overviewRevision, setOverviewRevision] = useState(0);
   const [recentOnly, setRecentOnly] = useState(false);
   const [reportFilter, setReportFilter] = useState("all");
   const [inboxTarget, setInboxTarget] = useState<{ status: string } | null>(null);
@@ -420,7 +424,7 @@ function AdminClientContent() {
   useEffect(() => {
     if (!requestedPanel || !workspaceReady || isLoading || state.authRequired) return;
     const frame = window.requestAnimationFrame(() => {
-      // Club rows mount only after their collapsed directory is opened.
+      // Club deep links may land before the selected account has loaded.
       const panel = document.getElementById(requestedPanel)
         || (workspace === "clubs" && requestedPanel.startsWith("admin-club-") ? document.getElementById("admin-club-accounts") : null);
       if (!(panel instanceof HTMLElement)) return;
@@ -428,7 +432,7 @@ function AdminClientContent() {
       for (let parent = panel.parentElement; parent; parent = parent.parentElement) {
         if (parent instanceof HTMLDetailsElement) parent.open = true;
       }
-      (panel.querySelector<HTMLElement>("summary") || panel).focus({ preventScroll: true });
+      (panel.closest("#admin-club-accounts") ? panel : panel.querySelector<HTMLElement>("summary") || panel).focus({ preventScroll: true });
       panel.scrollIntoView({ block: "start", behavior: "smooth" });
     });
     return () => window.cancelAnimationFrame(frame);
@@ -515,11 +519,8 @@ function AdminClientContent() {
     } : venue) }));
     if (!(state.venues || []).some(venue => asText(venue.id) === request.id)) completedWorkspaces.current.clubs = false;
     setRequestedClubId(request.id);
+    setOverviewRevision(value => value + 1);
     openWorkspace("clubs", `admin-club-${request.id}`);
-    window.requestAnimationFrame(() => {
-      const row = document.getElementById(`admin-club-${request.id}`);
-      if (row instanceof HTMLDetailsElement) { row.open = true; row.scrollIntoView({ block: "start", behavior: "smooth" }); }
-    });
   }
 
   function selectAuthMode(next: "login" | "signup") {
@@ -869,7 +870,7 @@ function AdminClientContent() {
   }, []);
   const showClubScope = access?.role === "reviewer" || access?.role === "billing"
     || access?.role === "owner" && (workspace === "approvals" && reviewSection === "media"
-      || ["people", "money"].includes(workspace) || workspace === "clubs" && clubSection !== "requests");
+      || ["people", "money"].includes(workspace) || workspace === "clubs" && (clubSection === "guests" || clubSection === "tools"));
   const reportError = state.warnings?.find(warning => warning.startsWith("Reports:"));
   const reportsLocked = /authenticator|verification|verify|two.factor/i.test(reportError || "");
   // The Reports panel already shows the verification step and a link to staff security.
@@ -1201,8 +1202,11 @@ function AdminClientContent() {
               </section>
               {loadedWorkspaces.clubs && <section className="admin-grid">
                 <section id="admin-clubs-directory-panel" role="tabpanel" aria-labelledby="admin-clubs-directory-tab" hidden={clubSection !== "directory"}>
-                <Panel id="admin-club-accounts" title="Club accounts" badge={`${adminCountLabel(state.operations?.counts?.clubs)} managed`}>
-                  <VenueManager
+                <div id="admin-club-accounts" tabIndex={-1} className="admin-panel club-accounts-panel">
+                  {loadingWorkspace === "clubs" && (!state.venues || !state.clubDeals)
+                    ? <AdminWorkspaceLoadingState workspace="clubs" />
+                    : <VenueManager
+                    overviewRevision={overviewRevision}
                     resumeClub={resumeClub} onResume={() => setResumeClub("")} stage={clubFilter} setStage={setClubFilter} filterRevision={clubFilterRevision}
                     onApplications={() => openWorkspace("clubs", "admin-club-requests")}
                     clubDeals={state.clubDeals || []}
@@ -1219,7 +1223,7 @@ function AdminClientContent() {
                     onOpenOperations={openClubOperations}
                     requestedClubId={requestedClubId}
                     requestedDealTarget={requestedDealTarget}
-                    onClubChange={setRequestedClubId}
+                    onClubChange={id => { setRequestedPanel(""); setRequestedClubId(id); }}
                     claimCodes={state.venueClaimCodes || []}
                     onVenuesChange={(venues) => setState((current) => ({ ...current, venues }))}
                     onVenueDeleted={venueId => {
@@ -1235,8 +1239,8 @@ function AdminClientContent() {
                       window.dispatchEvent(new Event(ADMIN_DATA_CHANGED));
                     }}
                     onClaimCodesChange={(venueClaimCodes) => setState((current) => ({ ...current, venueClaimCodes }))}
-                  />
-                </Panel>
+                  />}
+                </div>
                 </section>
                 <section id="admin-clubs-guests-panel" role="tabpanel" aria-labelledby="admin-clubs-guests-tab" hidden={clubSection !== "guests"}>
                 <div id="admin-guest-operations" className="admin-panel" tabIndex={-1}>
@@ -1666,11 +1670,12 @@ function AdminClubDealManager({
   }
 
   return (
-    <section className="operations-center admin-club-deal-manager" aria-labelledby={`admin-club-deal-manager-heading-${scopedVenueId || "all"}`}>
-      <Panel title="Contract Club Deals" badge={`${(scopedVenueId ? venueDeals : clubDeals).filter((deal) => deal.isActive === true).length} live`}>
-        <span className="eyebrow">MyDancr controlled</span>
-        <h2 id={`admin-club-deal-manager-heading-${scopedVenueId || "all"}`}>Create and publish club offers</h2>
-        <p>Enter only the admission offer authorized by the signed deal order. Club dashboards receive a read-only copy of every offer, fee, status, and settlement metric.</p>
+    <section className="admin-club-deal-manager" aria-labelledby={`admin-club-deal-manager-heading-${scopedVenueId || "all"}`}>
+      <div className="club-account-section-title">
+        <h3 id={`admin-club-deal-manager-heading-${scopedVenueId || "all"}`}>Club deals</h3>
+        <small>{venueDeals.filter(deal => deal.isActive === true).length} active</small>
+      </div>
+      <p>Use the admission offer authorized by the signed deal order. The club can view published offers and guest terms.</p>
         {!scopedVenueId || openDealRequests.length ? <section className="admin-deal-request-inbox" aria-labelledby={`admin-deal-request-inbox-heading-${scopedVenueId || "all"}`}>
           <div>
             <h3 id={`admin-deal-request-inbox-heading-${scopedVenueId || "all"}`}>Club deal requests</h3>
@@ -1693,7 +1698,7 @@ function AdminClubDealManager({
         <form className="admin-club-deal-form" data-admin-unsaved={isDirty} onSubmit={saveDeal} onChangeCapture={() => setIsDirty(true)} onChange={event => {
           if ((event.target as HTMLElement).getAttribute("name") !== "venueId") keepDealDraft(event.currentTarget);
         }}>
-          <label>
+          <label hidden={Boolean(scopedVenueId)}>
             Contracted club
             <select name="venueId" value={venueId} disabled={isSaving || Boolean(scopedVenueId)} onChange={(event) => resetEditor(event.target.value)} required>
               <option value="">Choose club</option>
@@ -1742,7 +1747,6 @@ function AdminClubDealManager({
           ))}
           {venueId && !venueDeals.length ? <p className="empty">No contract Club Deals have been entered for this club.</p> : null}
         </div>
-      </Panel>
     </section>
   );
 }
@@ -3034,7 +3038,7 @@ function VenueManager({
   onVenuesChange, onVenueDeleted,
   onClaimCodesChange,
   onOpenOperations,
-  resumeClub, onResume, requestedClubId = "", onClubChange, requestedDealTarget, stage = "all", setStage, filterRevision, onApplications,
+  resumeClub, onResume, overviewRevision, requestedClubId = "", onClubChange, requestedDealTarget, stage = "all", setStage, filterRevision, onApplications,
 }: {
   clubDeals: Array<Record<string, unknown>>;
   dealRequests: Array<Record<string, unknown>>;
@@ -3049,13 +3053,26 @@ function VenueManager({
   onOpenOperations: (venueId: string, section: AdminGuestSection) => void;
   requestedClubId?: string; onClubChange?: (id: string) => void;
   stage?: ClubStage;
-  resumeClub: string; onResume: () => void;
+  resumeClub: string; onResume: () => void; overviewRevision?: number;
   setStage: (stage: ClubStage) => void;
   filterRevision: number;
   onApplications: () => void;
   requestedDealTarget?: { id: string; venueId: string; revision: number } | null;
 }) {
-  const [openedVenues, setOpenedVenues] = useState<Record<string, boolean>>({});
+  const [view, setView] = useState({ id: "", section: "overview", page: false, deals: false, equipment: false });
+  const [focusStep, setFocusStep] = useState("");
+  const returnPoint = useRef<{ id: string; top?: number } | null>(null);
+  const previousOverview = useRef(overviewRevision);
+  const section = view.id === requestedClubId ? view.section : "overview";
+  const selectSection = useCallback((next: string, step = "") => {
+    setFocusStep(step);
+    setView(current => ({
+      id: requestedClubId, section: next,
+      page: next === "page" || (current.id === requestedClubId && current.page),
+      deals: next === "deals" || (current.id === requestedClubId && current.deals),
+      equipment: next === "equipment" || (current.id === requestedClubId && current.equipment),
+    }));
+  }, [requestedClubId]);
   const [commercialStates, setCommercialStates] = useState<Record<string, { dirty: boolean; busy: boolean }>>({});
   const [searchQuery, setSearchQuery] = useState("");
   useEffect(() => { setSearchQuery(""); }, [filterRevision]);
@@ -3071,38 +3088,73 @@ function VenueManager({
   const actionAbortRef = useRef<AbortController | null>(null);
   const actionInFlightRef = useRef(false);
   const controlsBusy = Boolean(busyVenueId);
-  const requestedVenueAvailable = venues.some(venue => asText(venue.id) === requestedClubId);
+  const dealVenues = new Set(clubDeals.filter(deal => deal.isActive === true).map(deal => asText(deal.venueId)));
+  const accounts = venues.map(venue => venue.has_active_club_deal == null
+    ? { ...venue, has_active_club_deal: dealVenues.has(asText(venue.id)) } : venue);
+  const venue = accounts.find(item => asText(item.id) === requestedClubId);
+  const requestedVenueAvailable = Boolean(venue);
   const revealedDealRevision = useRef(0);
 
   useEffect(() => {
-    if (!requestedDealTarget || !openedVenues[requestedDealTarget.venueId] || revealedDealRevision.current === requestedDealTarget.revision) return;
+    if (!requestedDealTarget || requestedClubId !== requestedDealTarget.venueId || !requestedVenueAvailable
+      || revealedDealRevision.current === requestedDealTarget.revision) return;
+    if (section !== "deals") {
+      selectSection("deals");
+      return;
+    }
     const frame = window.requestAnimationFrame(() => {
       const target = document.getElementById(`admin-deal-request-${requestedDealTarget.id}`);
+      revealedDealRevision.current = requestedDealTarget.revision;
       if (!target) return;
-      for (let parent = target.parentElement; parent; parent = parent.parentElement) {
-        if (parent instanceof HTMLDetailsElement) parent.open = true;
-      }
       target.focus({ preventScroll: true });
       target.scrollIntoView({ block: "center", behavior: "smooth" });
-      revealedDealRevision.current = requestedDealTarget.revision;
     });
     return () => window.cancelAnimationFrame(frame);
-  }, [requestedDealTarget, openedVenues, dealRequests]);
+  }, [requestedDealTarget, requestedClubId, requestedVenueAvailable, section, dealRequests, selectSection]);
 
   useEffect(() => {
-    if (!requestedClubId || !requestedVenueAvailable) return;
-    setSearchQuery("");
-    const destination = venues.find(venue => venue.id === requestedClubId);
-    if (destination && stage !== "all" && clubStage(destination) !== stage) setStage("all");
-    setOpenedVenues(current => ({ ...current, [requestedClubId]: true }));
+    if (previousOverview.current === overviewRevision && !resumeClub) return;
+    previousOverview.current = overviewRevision;
+    selectSection("overview");
+  }, [overviewRevision, resumeClub, selectSection]);
+
+  useEffect(() => {
+    if (!requestedClubId && !returnPoint.current) return;
     const frame = window.requestAnimationFrame(() => {
-      const row = document.getElementById(`admin-club-${requestedClubId}`);
-      if (row instanceof HTMLDetailsElement) { row.open = true; row.scrollIntoView({ block: "start", behavior: "smooth" }); }
+      if (requestedClubId && requestedVenueAvailable) {
+        const detail = document.getElementById(`admin-club-${requestedClubId}`);
+        if (detail && !detail.closest("[hidden]")) {
+          detail.focus({ preventScroll: true });
+          detail.scrollIntoView({ block: "start", behavior: "instant" });
+        }
+      } else if (!requestedClubId && returnPoint.current) {
+        const { id, top } = returnPoint.current;
+        const button = document.getElementById(`manage-club-${id}`);
+        const target = button || document.getElementById("admin-club-accounts");
+        target?.focus({ preventScroll: true });
+        if (button && top !== undefined) window.scrollTo({ top, behavior: "instant" });
+        else target?.scrollIntoView({ block: "start" });
+        returnPoint.current = null;
+      }
     });
     return () => window.cancelAnimationFrame(frame);
-    // Only a new destination should override the operator's current filters.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [requestedClubId, requestedVenueAvailable]);
+
+  useEffect(() => {
+    if (!focusStep || clubStepSection(focusStep) !== section) return;
+    const frame = window.requestAnimationFrame(() => {
+      const account = document.getElementById(`admin-club-${requestedClubId}`);
+      const target = account?.querySelector<HTMLElement>(`[data-setup-step="${focusStep}"]`)
+        || account?.querySelector<HTMLElement>('[role="tabpanel"]:not([hidden])');
+      if (!target) return;
+      const control = target.matches("button,a,input") ? target
+        : target.querySelector<HTMLElement>(focusStep === "publish" ? "[data-send-review]" : "input,select,button,a");
+      (control || target).focus({ preventScroll: true });
+      target.scrollIntoView({ block: "start", behavior: "instant" });
+      setFocusStep("");
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [focusStep, section, requestedClubId]);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -3136,7 +3188,7 @@ function VenueManager({
   }
 
   const normalizedSearch = searchQuery.trim().toLowerCase();
-  const matchingStage = stage === "all" ? venues : venues.filter(venue =>
+  const matchingStage = stage === "all" ? accounts : accounts.filter(venue =>
     clubStage(venue) === stage && (stage === "live" || stage === "hidden" || !venue.admin_archived_at));
   const visibleVenues = normalizedSearch
     ? matchingStage.filter((venue) => [venue.name, venue.city, venue.state, venue.address]
@@ -3177,7 +3229,7 @@ function VenueManager({
     event.preventDefault();
     const venueId = asText(venue.id);
     const form = new FormData(event.currentTarget);
-    const isPublished = venue.is_active !== false;
+    const isPublished = clubAccountStatus(venue).canHide;
     const fields = ["name", "address", "city", "state", "phone", "website", "timezone", "opensAt", "closesAt"];
     const body = Object.fromEntries(fields
       .map((key) => [key, String(form.get(key) || "").trim()]));
@@ -3232,7 +3284,7 @@ function VenueManager({
         setVenueStatus(venueId, asText(data.message));
         return;
       }
-      setVenueStatus(venueId, venue.is_active !== false ? `Club ${kind} updated on the live page.` : venue.page_review_status === "published" ? `Club ${kind} updated. Approval is saved and the club remains hidden.` : `Club ${kind} uploaded. Complete the page, then send it for approval.`);
+      setVenueStatus(venueId, clubAccountStatus(venue).canHide ? `Club ${kind} updated on the live page.` : venue.page_review_status === "published" ? `Club ${kind} updated. Approval is saved and the club remains hidden.` : `Club ${kind} uploaded. Complete the page, then send it for approval.`);
     } catch (error) {
       if (!isCurrentVenueAction(action)) return;
       setVenueStatus(venueId, error instanceof Error ? error.message : `Unable to upload club ${kind}.`);
@@ -3313,19 +3365,8 @@ function VenueManager({
     return `/?${params.toString()}`;
   }
 
-  function openSetupStep(venueId: string, step: string) {
-    const row = document.getElementById(`admin-club-${venueId}`);
-    const target = row?.querySelector<HTMLElement>(`[data-setup-step="${step}"]`)
-      || (step === "application" ? row?.querySelector<HTMLElement>('[data-setup-step="page"]') : null);
-    if (!target) return;
-    const disclosure = target.matches("details") ? null : target.querySelector("details");
-    if (disclosure) disclosure.open = true;
-    for (let parent: HTMLElement | null = target; parent && parent !== row; parent = parent.parentElement) {
-      if (parent instanceof HTMLDetailsElement) parent.open = true;
-    }
-    target.scrollIntoView({ block: "start", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-    const control = target.matches("summary, input, button, a") ? target : target.querySelector<HTMLElement>(step === "publish" ? "button[data-send-review]" : "summary, input, button, a");
-    control?.focus({ preventScroll: true });
+  function openSetupStep(step: string) {
+    selectSection(clubStepSection(step), step);
   }
 
   async function changeVenueVisibility(venue: Record<string, unknown>, visible: boolean) {
@@ -3350,7 +3391,7 @@ function VenueManager({
       if (!data.venue || data.venue.id !== venueId || data.venue.is_active !== visible || data.venue.page_review_status !== "published") throw new Error("Could not confirm the club visibility change. Refresh and try again.");
 
       onVenuesChange(venues.map((item) => (String(item.id) === venueId ? { ...item, ...data.venue } : item)));
-      setVenueStatus(venueId, visible ? "Club restored. Its existing approval and setup were kept." : "Club hidden. Its approval and setup are saved; you can restore it here.");
+      setVenueStatus(venueId, visible ? "Club restored. Its existing approval and setup were kept." : "Club hidden. Its approval and setup are saved. You can restore it here.");
     } catch (error) {
       if (!isCurrentVenueAction(action)) return;
       setVenueStatus(venueId, error instanceof Error ? error.message : "Unable to update club.");
@@ -3362,12 +3403,13 @@ function VenueManager({
   async function deleteClub(venue: Record<string, unknown>) {
     const venueId = asText(venue.id);
     const name = asText(venue.name).trim();
-    const typedName = await promptDashboardAction(`Permanently delete ${name} in ${asText(venue.city)}? This closes the club workspace, ends dancer check-ins and disables its tags and roster links. Dancers keep their accounts and media. Billing history is retained.\n\nType the club name to confirm deletion of ${name}`, { field: "Club name", action: "Delete club", danger: true });
+    const typedName = await promptDashboardAction(`Permanently delete ${name} in ${asText(venue.city)}? This closes the club workspace, ends dancer check-ins and disables its tags and roster links. Dancers keep their accounts and media. Billing history is retained.\n\nType the club name to confirm deletion of ${name}`, { field: "Club name", action: "Continue", danger: true });
     if (typedName === null) return;
     if (typedName.trim() !== name) {
       setVenueStatus(venueId, "The name did not match. The club is still here.");
       return;
     }
+    if (!await confirmDashboardAction(`Delete ${name} permanently? This cannot be undone.`, "Delete club", true)) return;
     const action = beginVenueAction();
     if (!action) return;
     try {
@@ -3424,250 +3466,312 @@ function VenueManager({
     }
   }
 
-  return (
-    <div className="venue-manager">
-      <div className="admin-club-filters">
-        <label className="admin-filter">Club status
-          <select value={stage} onChange={event => { setStage(event.target.value as ClubStage); onClubChange?.(""); }}>
+  function pageRequirements(item: Record<string, unknown>) {
+    return [
+      { label: "Club details", step: "page", complete: Boolean(asText(item.name) && asText(item.address) && findAvailableMyDancrCity(item.city) && asText(item.state)) },
+      { label: "Public phone", step: "page", complete: Boolean(asText(item.phone)) },
+      { label: "Club hours", step: "hours", complete: Boolean(asText(item.opens_at) && asText(item.closes_at) && asText(item.timezone)) },
+      { label: "Club logo", step: "branding", complete: Boolean(asText(item.logo_image_url)) },
+      { label: "Active Club Deal", step: "deal", complete: dealVenues.has(asText(item.id)) },
+    ];
+  }
+  const pendingDealsByClub = new Map<string, number>();
+  for (const request of dealRequests) {
+    if (!["pending", "under_review"].includes(asText(request.status))) continue;
+    const id = asText(request.venueId);
+    pendingDealsByClub.set(id, (pendingDealsByClub.get(id) || 0) + 1);
+  }
+
+  if (!venue) return (
+    <div className="venue-manager club-directory">
+      <div className="club-account-section-title">
+        <h2>Club directory</h2>
+        <button type="button" onClick={onApplications}>New applications →</button>
+      </div>
+      <div className="club-directory-filters">
+        <label>Search by name or location
+          <input type="search" value={searchQuery} onChange={event => setSearchQuery(event.target.value)}
+            placeholder="Name, city, state or address" />
+        </label>
+        <label>Club status
+          <select value={stage} onChange={event => setStage(event.target.value as ClubStage)}>
             {clubStages.map(([value, label]) => <option value={value} key={value}>{label}</option>)}
           </select>
         </label>
-        <button type="button" onClick={onApplications}>New applications →</button>
       </div>
-      <label className="venue-search">
-        Find club
-        <input
-          type="search"
-          value={searchQuery}
-          disabled={controlsBusy}
-          onChange={(event) => setSearchQuery(event.target.value)}
-          placeholder="Search name, city, state, or address"
-        />
-      </label>
-      <div className="venue-list-heading">
-        <strong>Club access</strong>
-        <small>{visibleVenues.length} {visibleVenues.length === 1 ? "club" : "clubs"}</small>
+      <div className="club-account-section-title">
+        <small role="status">{visibleVenues.length} of {venues.length} {venues.length === 1 ? "club" : "clubs"}</small>
+        {normalizedSearch || stage !== "all" ? <button type="button" onClick={() => { setSearchQuery(""); setStage("all"); }}>Clear filters</button> : null}
       </div>
-      <div className="venue-list">
-        {visibleVenues.map((venue) => {
-          const venueId = asText(venue.id);
-          const pageDraft = pageDrafts[venueId];
-          const activeCode = activeCodeForVenue(venueId);
-          const availableCity = findAvailableMyDancrCity(venue.city);
-          const registration = asRecordObject(venue.signup_request);
-          const connectedManager = Boolean(asText(venue.owner_user_id || venue.ownerUserId));
-          const isActive = venue.is_active !== false;
-          const reviewStatus = asText(venue.page_review_status) || (isActive ? "published" : "admin_draft");
-          const setupComplete = isActive || Boolean(venue.published_at);
-          const canRestore = !isActive && reviewStatus === "published" && Boolean(venue.published_at);
-          const commercialDirty = commercialStates[venueId + ":deal"]?.dirty;
-          const commercialBusy = commercialStates[venueId + ":deal"]?.busy;
-          const requirements = [
-            { label: "Club details", complete: Boolean(asText(venue.name) && asText(venue.address) && availableCity && asText(venue.state)) },
-            { label: "Public phone", complete: Boolean(asText(venue.phone)) },
-            { label: "Club hours", complete: Boolean(asText(venue.opens_at) && asText(venue.closes_at) && asText(venue.timezone)) },
-            { label: "Club logo", complete: Boolean(asText(venue.logo_image_url)) },
-            { label: "Active Club Deal", complete: clubDeals.some(deal => asText(deal.venueId) === venueId && deal.isActive === true) },
-          ];
-          const isReady = requirements.every((requirement) => requirement.complete);
-          const reviewLabel = canRestore ? "Hidden · approval saved" : reviewStatus === "venue_review"
-            ? "Waiting for club approval"
-            : reviewStatus === "changes_requested"
-              ? "Changes requested"
-              : reviewStatus === "venue_approved"
-                ? "Club approved"
-                : reviewStatus === "published"
-                  ? (venue.has_active_club_deal ?? requirements[4].complete) ? "Live" : "Hidden · needs an active deal"
-                  : "MyDancr draft";
-          return (
-            <details className="venue-admin-row" id={`admin-club-${venueId}`} key={venueId} onToggle={event => { if (event.target === event.currentTarget && event.currentTarget.open) { setOpenedVenues(current => current[venueId] ? current : { ...current, [venueId]: true }); onClubChange?.(venueId); } }}>
-              <summary>
-                <span className="venue-admin-identity">
-                  <strong>{asText(venue.name) || "Club"}</strong>
-                  <small>{[asText(venue.city) || "City", asText(venue.state)].filter(Boolean).join(", ")}</small>
-                  <small className="admin-next-step">{clubNextStep(venue, requirements.find(item => !item.complete)?.label)} →</small>
-                </span>
-                <span className="venue-admin-summary-state">
-                  <em className={reviewStatus === "published" || reviewStatus === "venue_approved" ? "connected" : isActive ? "active" : "inactive"}>
-                    {reviewLabel}
-                  </em>
-                  <span className="venue-disclosure" aria-hidden="true">⌄</span>
-                </span>
-              </summary>
-              {reviewStatus === "changes_requested" && asText(venue.page_review_notes) ? (
-                <div className="venue-page-change-request"><strong>Club requested changes</strong><p>{asText(venue.page_review_notes)}</p>{venue.page_reviewed_at ? <small>{formatDate(venue.page_reviewed_at)}</small> : null}</div>
-              ) : null}
-              {openedVenues[venueId] ? <AdminClubSetupChecklist resume={resumeClub === venueId && requestedClubId === venueId} onResume={onResume} venue={venue} pageReady={requirements.slice(0, 2).every(item => item.complete)} hasDeal={requirements[4].complete} previewVersion={clubPreviewVersion(venue, clubDeals)} onOpen={step => openSetupStep(venueId, step)} /> : null}
-              <nav className="admin-club-shortcuts" aria-label={`${asText(venue.name)} operations`}>
-                {([["visits", "VIP visits"], ["guests", "Guest list"], ["rides", "Ride requests"], ["results", "Results"]] as const).map(([section, label]) => <button key={section} type="button" disabled={controlsBusy} onClick={() => onOpenOperations(venueId, section)}>{label}</button>)}
-              </nav>
-              <div className="venue-admin-actions">
-                <small>{asText(venue.address) || "No address submitted"}</small>
-                {isActive ? <button type="button" disabled={controlsBusy} onClick={() => changeVenueVisibility(venue, false)}>Hide club</button>
-                  : canRestore ? <button type="button" disabled={controlsBusy || !isReady || Boolean(commercialDirty || unsavedByVenue[venueId])} onClick={() => changeVenueVisibility(venue, true)}>Restore club</button>
-                  : <span>{reviewLabel} · {connectedManager ? "manager connected" : "waiting for manager account"}</span>}
-                {canRestore && !isReady ? <small>Complete the club details and active deal below before restoring.</small> : null}
-                <button className="danger-action" type="button" disabled={controlsBusy || Boolean(commercialBusy)} onClick={() => void deleteClub(venue)}>Delete club</button>
-                {statusByVenue[venueId] ? <p role="status" aria-live="polite">{statusByVenue[venueId]}</p> : null}
-              </div>
-              {registration.id ? <details className="admin-record-section" data-setup-step="application">
-                <summary>Original signup details</summary>
-                <section className="submission-section" aria-label="Club registration details">
-                <h3>Provided during signup</h3>
-                <p className="empty">Original club submission. The managed page below contains the current public details.</p>
-                <div className="submission-grid">
-                  <SubmissionValue label="Club name" value={registration.venueName} />
-                  <SubmissionValue label="Public address" value={[registration.streetAddress, registration.city, registration.state, registration.postalCode].filter(Boolean).join(", ")} wide />
-                  <SubmissionValue label="Contact name" value={registration.contactName} />
-                  <SubmissionValue label="Contact title" value={registration.contactTitle} />
-                  <SubmissionValue label="Business email" value={registration.contactEmail} />
-                  <SubmissionValue label="Private verification phone" value={registration.contactPhone} />
-                  <SubmissionValue label="Public club phone" value={registration.publicPhone} />
-                  <SubmissionValue label="Manager login email" value={registration.loginEmail} />
-                  <SubmissionValue label="Website" value={registration.website} />
-                  {registration.message ? <SubmissionValue label="Signup note" value={registration.message} wide /> : null}
-                  <SubmissionValue label="Submitted" value={formatDate(registration.submittedAt)} />
-                </div>
-              </section></details> : null}
-              <details className="admin-record-section">
-              <summary data-setup-step="access">Manager access</summary>
-              <section className="venue-access-panel" aria-label={`${asText(venue.name) || "Club"} access code`}>
-                <span className="eyebrow">Manager access</span>
-                {connectedManager ? (
-                  <div className="venue-access-state connected">
-                    <strong>Club account connected</strong>
-                    <p>A verified manager already controls this club. Access codes are disabled.</p>
-                  </div>
-                ) : activeCode ? (
-                  <>
-                    <div className="venue-access-state">
-                      <strong>Active one-time access code</strong>
-                      <p>
-                        {`Created from the approved club request and expires ${formatDate(activeCode.expiresAt)}. The code can be used once to create this club's manager account.`}
-                      </p>
-                    </div>
-                    <div className="venue-access-actions">
-                      <button data-dancr-action="danger" className="secondary" type="button" disabled={controlsBusy} onClick={() => revokeAccessCode(venueId, activeCode)}>
-                        Revoke access code
-                      </button>
-                    </div>
-                  </>
-                ) : (
-                  <div className="venue-access-state inactive">
-                    <strong>No active access code</strong>
-                    <p>Review the original club request. New codes are issued only through the approved request workflow.</p>
-                  </div>
-                )}
-              </section>
-              </details>
-              <details className="admin-record-section" data-setup-step="page">
-              <summary>{setupComplete ? "Club details & deal" : "Prepare club page & deal"}</summary>
-              <section className="venue-page-admin-panel" aria-label={`${asText(venue.name) || "Club"} managed page`}>
-                <div className="venue-page-admin-heading">
-                  <span><small>Managed club page</small><strong>{reviewLabel}</strong></span>
-                  <b>{isReady ? "Ready" : "Details needed"}</b>
-                </div>
-                <form id={`venue-page-editor-${venueId}`} key={`${venueId}:${hoursResetByVenue[venueId] || 0}`} className="venue-page-editor" data-admin-unsaved={Boolean(unsavedByVenue[venueId])} onChange={event => {
-                  if (!((event.target as HTMLElement).getAttribute("name") || "").startsWith("clubHours")) keepPageDraft(venueId, event.currentTarget);
-                }} onReset={() => { clearPageDraft(venueId); setHoursResetByVenue(current => ({ ...current, [venueId]: (current[venueId] || 0) + 1 })); }} onSubmit={(event) => void saveVenuePage(event, venue)} onInvalidCapture={(event) => {
-                  const input = event.target as HTMLInputElement;
-                  setVenueStatus(venueId, `${input.labels?.[0]?.textContent || "Field"}: ${input.validationMessage}`);
-                }}>
-                  <label>Club name<input name="name" defaultValue={pageDraft?.name ?? asText(venue.name)} required readOnly={controlsBusy} /></label>
-                  <label>Public address<input name="address" defaultValue={pageDraft?.address ?? asText(venue.address)} readOnly={controlsBusy} />{!asText(venue.address) && <small>Needed before approval</small>}</label>
-                  <label>City
-                    <select name="city" defaultValue={pageDraft?.city ?? availableCity ?? ""} required disabled={controlsBusy} onChange={event => {
-                      const city = findAvailableMyDancrCity(event.currentTarget.value);
-                      const form = event.currentTarget.form;
-                      if (city && form) {
-                        (form.elements.namedItem("state") as HTMLInputElement).value = CLUB_MARKET_STATES[city];
-                        (form.elements.namedItem("timezone") as HTMLInputElement).value = city === "Las Vegas" ? "America/Los_Angeles" : "America/New_York";
-                      }
-                    }}>
-                      <option value="" disabled>Select an available city</option>
-                      {MYDANCR_AVAILABLE_CITIES.map(city => <option key={city} value={city}>{city}</option>)}
-                    </select>
-                    {!availableCity && asText(venue.city) ? <small>The submitted city, {asText(venue.city)}, is unavailable. Select an available city.</small> : null}
-                  </label>
-                  <label>State<input name="state" defaultValue={pageDraft?.state ?? asText(venue.state)} readOnly={controlsBusy} />{!asText(venue.state) && <small>Needed before approval</small>}</label>
-                  <label>Public phone<input name="phone" defaultValue={pageDraft?.phone ?? asText(venue.phone)} readOnly={controlsBusy} type="tel" />{!asText(venue.phone) && <small>Needed before approval</small>}</label>
-                  <label>Website<input name="website" defaultValue={pageDraft?.website ?? asText(venue.website)} readOnly={controlsBusy} inputMode="url" /></label>
-                  <label>Offers transport
-                    <select name="transportEnabled" defaultValue={pageDraft?.transportEnabled ?? (venue.transport_enabled === true ? "yes" : "no")} disabled={controlsBusy}>
-                      <option value="no">No</option><option value="yes">Yes</option>
-                    </select>
-                    <small>Enables guest ride requests and the club’s transport inbox.</small>
-                  </label>
-                  <label data-setup-step="hours">Time zone<input name="timezone" defaultValue={pageDraft?.timezone ?? (asText(venue.timezone) || (availableCity && availableCity !== "Las Vegas" ? "America/New_York" : "America/Los_Angeles"))} required readOnly={controlsBusy} /></label>
-                  <AdminClubHoursFields key={JSON.stringify([venue.opens_at, venue.closes_at, venue.open_days, venue.weekly_hours, hoursResetByVenue[venueId]])}
-                    opensAt={pageDraft?.opensAt ?? asText(venue.opens_at)} closesAt={pageDraft?.closesAt ?? asText(venue.closes_at)} busy={controlsBusy}
-                    openDays={pageDraft?.openDays !== undefined ? pageDraft.openDays.split(",").filter(Boolean).map(Number) : Array.isArray(venue.open_days) ? venue.open_days as number[] : undefined}
-                    weeklyHours={pageDraft ? undefined : venue.weekly_hours} weeklyHoursDraft={pageDraft?.weeklyHours}
-                    onHoursChange={(hours, form) => { if (form) keepPageDraft(venueId, form, hours); }} />
-                  {!requirements[2].complete && <small>Set opening and closing hours before approval.</small>}
-                  {isActive ? <small>Save changes to update the live club page.</small> : null}
-                </form>
-                <div className="venue-page-media-admin" data-setup-step="branding">
-                  {(["logo", "cover"] as const).map((kind) => {
-                    const imageUrl = asText(venue[`${kind}_image_url`]);
-                    return (
-                      <form key={kind} onSubmit={(event) => {
-                        event.preventDefault();
-                        const file = new FormData(event.currentTarget).get("file");
-                        void uploadVenueImage(venue, kind, file instanceof File ? file : null);
-                      }}>
-                        <strong>{kind === "logo" ? "Official logo" : "Club detail cover (optional)"}</strong>
-                        <small>{kind === "logo" ? "Use the original high-resolution logo file." : "Use the original camera image for the clearest club page."}</small>
-                        {imageUrl ? <img src={imageUrl} data-club-logo={kind === "logo" ? "" : undefined} alt={`${asText(venue.name)} ${kind}`} /> : <span>{kind === "logo" ? "Logo needed before approval" : "No cover uploaded"}</span>}
-                        <input accept="image/*,.heic,.heif" name="file" type="file" required disabled={controlsBusy} />
-                        <button type="submit" disabled={controlsBusy}>{imageUrl ? `Replace ${kind}` : `Upload ${kind}`}</button>
-                        {imageUrl ? <button data-dancr-action="danger" className="secondary" type="button" disabled={controlsBusy} onClick={() => void removeVenueImage(venue, kind)}>Remove</button> : null}
-                      </form>
-                    );
-                  })}
-                </div>
-                {openedVenues[venueId] ? <section className="venue-commercial-setup" data-setup-step="deal" aria-label={`${asText(venue.name)} Club Deal and contract`}>
-                  <AdminClubDealManager scopedVenueId={venueId} venues={[venue]} clubDeals={clubDeals} dealRequests={dealRequests}
-                    onClubDealsChange={onClubDealsChange} onDealRequestsChange={onDealRequestsChange} onActionConfirmed={onActionConfirmed}
-                    onEditorStateChange={state => setCommercialStates(current => ({ ...current, [venueId + ":deal"]: state }))} />
-                </section> : null}
-                {!requirements[4].complete && <p>Save an active Club Deal before sending for approval.</p>}
-                <div className="venue-page-workflow-actions" data-setup-step="publish">
-                  <div className="venue-page-workflow-copy">
-                    <small>{setupComplete ? "Club maintenance" : "Club approval"}</small>
-                    <strong>{setupComplete ? "Save changes to the club page." : "Preview the page, then send it to the club."}</strong>
-                    <p>{setupComplete ? "Routine updates keep the existing approval. Visibility is managed separately above." : "The club reviews its information and deal together, then approves the page to go live."}</p>
-                  </div>
-                  <button aria-busy={busyVenueId === venueId} className="primary-action" type="submit" form={`venue-page-editor-${venueId}`} disabled={controlsBusy || (setupComplete && !unsavedByVenue[venueId])}>{busyVenueId === venueId ? "Saving..." : setupComplete ? "Save changes" : "Save progress"}</button>
-                  {unsavedByVenue[venueId] && <><span>Unsaved page changes</span><button data-dancr-action="tertiary" type="button" disabled={controlsBusy} onClick={() => {
-                    (document.getElementById(`venue-page-editor-${venueId}`) as HTMLFormElement | null)?.reset();
-                    setUnsavedByVenue(current => ({ ...current, [venueId]: false }));
-                  }}>Cancel changes</button></>}
-                  {!setupComplete ? <small>Save changes before previewing. The preview shows the saved page and deal.</small> : null}
-                  {statusByVenue[venueId] ? <p className="venue-status" role="status" aria-live="polite">{statusByVenue[venueId]}</p> : null}
-                  <a data-setup-step="preview" className="venue-page-preview-action" href={venuePagePreviewHref(venue)} rel="noopener noreferrer" target="_blank">Preview full customer page</a>
-                  {!setupComplete && reviewStatus !== "venue_approved" ? (
-                    <button type="button" disabled={controlsBusy || Boolean(commercialBusy || commercialDirty || unsavedByVenue[venueId]) || !isReady || !connectedManager} data-send-review onClick={() => void sendVenuePageForReview(venue)}>{reviewStatus === "venue_review" ? "Resend club review" : "Send for approval"}</button>
-                  ) : null}
-                  {commercialDirty ? <small>{setupComplete ? "Save the Club Deal and agreement edits in their sections." : "Save the Club Deal and agreement edits in their sections before sending for approval."}</small> : unsavedByVenue[venueId] ? <small>{setupComplete ? "Save your page changes." : "Save your changes before sending this page for approval."}</small> : !isReady && !setupComplete ? <small>Complete every requirement before sending this page to the club.</small> : !connectedManager && !setupComplete ? <small>Connect the manager account before sending the page for review.</small> : null}
-                </div>
-              </section>
-              </details>
-              <details className="admin-record-section">
-                <summary>Customer roster stickers &amp; dancer check-in tags</summary>
-              <div data-setup-step="tables">{openedVenues[venueId] ? <AdminInternalNfcTables key={venueId} venueId={venueId} name={asText(venue.name)} /> : null}</div>
-              <div data-setup-step="stickers"><Panel title="Dancer Check-In Tags"><AdminNfcInventoryPanel scopedVenueId={venueId} /></Panel></div>
-              </details>
-              <details className="admin-record-section">
-                <summary>Colors &amp; website embed</summary>
-                {openedVenues[venueId] ? <AdminVenueColors key={venueId} venueId={venueId} slug={asText(venue.slug)} name={asText(venue.name)} /> : null}
-              </details>
-            </details>
-          );
+      <ul className="club-directory-list">
+        {visibleVenues.map(item => {
+          const id = asText(item.id);
+          const state = clubAccountStatus(item);
+          const pendingDeals = pendingDealsByClub.get(id) || 0;
+          const next = state.stage !== "live" ? clubNextStep(item, pageRequirements(item).find(requirement => !requirement.complete)?.label)
+            : pendingDeals ? `${pendingDeals} deal request${pendingDeals === 1 ? "" : "s"}`
+            : unsavedByVenue[id] ? "Unsaved club page changes" : "";
+          return <li key={id} className="club-directory-card">
+            <AdminClubIdentity venue={item} />
+            {next ? <small className="club-directory-next">{next}</small> : null}
+            <button type="button" id={`manage-club-${id}`} className="club-directory-open"
+              aria-label={`Manage club ${asText(item.name)} in ${asText(item.city)}`}
+              onClick={() => {
+                returnPoint.current = { id, top: window.scrollY };
+                setView({ id, section: "overview", page: false, deals: false, equipment: false });
+                setFocusStep("");
+                onClubChange?.(id);
+              }}>Manage club <span aria-hidden="true">→</span></button>
+          </li>;
         })}
-        {!visibleVenues.length ? <p className="empty">{venues.length ? "No clubs match this search." : "No clubs returned."}</p> : null}
-      </div>
+      </ul>
+      {!visibleVenues.length ? <p className="empty">{venues.length ? "No clubs match this search." : "No clubs returned."}</p> : null}
     </div>
+  );
+
+  const venueId = asText(venue.id);
+  const pageDraft = pageDrafts[venueId];
+  const activeCode = activeCodeForVenue(venueId);
+  const availableCity = findAvailableMyDancrCity(venue.city);
+  const registration = asRecordObject(venue.signup_request);
+  const connectedManager = Boolean(asText(venue.owner_user_id || venue.ownerUserId));
+  const reviewStatus = asText(venue.page_review_status);
+  const { stage: accountStage, canRestore, canHide, needsDeal } = clubAccountStatus(venue);
+  const setupComplete = accountStage === "live" || accountStage === "hidden";
+  const commercialState = commercialStates[venueId + ":deal"];
+  const commercialDirty = commercialState?.dirty ?? Boolean(loadAdminFormDraft("club-deal", venueId));
+  const commercialBusy = commercialState?.busy;
+  const requirements = pageRequirements(venue);
+  const missing = requirements.find(requirement => !requirement.complete);
+  const isReady = !missing;
+  const pendingDeals = pendingDealsByClub.get(venueId) || 0;
+  const opened = view.id === venueId;
+  const navId = `club-account-${venueId}`;
+  const panel = (id: string) => ({
+    id: `${navId}-${id}-panel`, role: "tabpanel", "aria-labelledby": `${navId}-${id}-tab`,
+    hidden: section !== id, tabIndex: -1, className: "club-account-content",
+  });
+  const reviewBlocker = commercialDirty ? "Save the edited deal before continuing."
+    : unsavedByVenue[venueId] ? "Save the club page before continuing."
+    : missing ? `Complete ${missing.label.toLowerCase()} before continuing.`
+    : !connectedManager ? "Connect the manager before sending for approval." : "";
+  return (
+    <section key={venueId} className="venue-manager club-account" id={`admin-club-${venueId}`} tabIndex={-1} aria-label={asText(venue.name)}>
+      <button type="button" className="club-account-back" disabled={controlsBusy || commercialBusy} onClick={() => {
+        returnPoint.current ??= { id: venueId };
+        setFocusStep("");
+        onClubChange?.("");
+      }}>← All club accounts</button>
+      <AdminClubIdentity venue={venue} detail />
+      <AdminSectionNav id={navId} label="Club account sections" items={clubAccountSections} selected={section} onSelect={selectSection} />
+      {statusByVenue[venueId] ? <p className="club-account-message" role="status" aria-live="polite">{statusByVenue[venueId]}</p> : null}
+      <section {...panel("overview")}>
+        {asText(venue.address) && <p>{asText(venue.address)}</p>}
+        {reviewStatus === "changes_requested" && <div className="club-account-notice">
+          <strong>Changes requested by the club</strong>
+          {asText(venue.page_review_notes) && <p>{asText(venue.page_review_notes)}</p>}
+          {venue.page_reviewed_at ? <small>{formatDate(venue.page_reviewed_at)}</small> : null}
+          <button type="button" onClick={() => openSetupStep("page")}>Review club page →</button>
+        </div>}
+        {needsDeal ? <div className="club-account-notice">
+          <strong>Hidden until an offer is active</strong>
+          <p>Activating a deal will return this approved club to the public site.</p>
+          <button type="button" onClick={() => openSetupStep("deal")}>Add an active deal →</button>
+        </div> : canRestore ? <div className="club-account-notice">
+          <strong>Hidden by an administrator</strong>
+          <p>Approval is saved. Review visibility before restoring this club.</p>
+          <button type="button" onClick={() => openSetupStep("visibility")}>Review visibility →</button>
+        </div> : null}
+        {pendingDeals > 0 && <button type="button" onClick={() => openSetupStep("deal")}>Review {pendingDeals} deal request{pendingDeals === 1 ? "" : "s"} →</button>}
+        {unsavedByVenue[venueId] && <button type="button" onClick={() => openSetupStep("page")}>Continue editing club page →</button>}
+        {commercialDirty && <button type="button" onClick={() => openSetupStep("deal")}>Continue editing deal →</button>}
+        {!setupComplete && <AdminClubSetupChecklist resume={resumeClub === venueId} onResume={onResume} venue={venue}
+          pageReady={requirements.slice(0, 2).every(item => item.complete)} hasDeal={requirements[4].complete}
+          previewVersion={clubPreviewVersion(venue, clubDeals)} onOpen={openSetupStep} />}
+        <div className="club-account-review" data-setup-step="publish" tabIndex={-1}>
+          {!setupComplete && <p>{reviewStatus === "venue_review" ? "Waiting for the manager to approve the saved page and deal."
+            : reviewStatus === "venue_approved" ? "The manager approved the saved club page."
+            : "The club reviews its information and deal together before going live."}</p>}
+          <a data-setup-step="preview" className="venue-page-preview-action" href={venuePagePreviewHref(venue)} rel="noopener noreferrer" target="_blank">Preview full customer page</a>
+          {!setupComplete && reviewStatus !== "venue_approved" && <>
+            <button type="button" className="primary-action" disabled={controlsBusy || Boolean(commercialBusy || commercialDirty || unsavedByVenue[venueId]) || !isReady || !connectedManager}
+              data-send-review onClick={() => void sendVenuePageForReview(venue)}>{reviewStatus === "venue_review" ? "Resend club review" : "Send for approval"}</button>
+            {reviewBlocker && <small>{reviewBlocker}</small>}
+          </>}
+          {(commercialDirty || unsavedByVenue[venueId]) && <small>Preview shows the last saved page and deal.</small>}
+        </div>
+        <div className="club-account-block">
+          <h3>Guest operations</h3>
+          <nav className="admin-club-shortcuts" aria-label={`${asText(venue.name)} operations`}>
+            {([["visits", "VIP visits"], ["guests", "Guest list"], ["rides", "Ride requests"], ["results", "Results"]] as const)
+              .map(([destination, label]) => <button key={destination} type="button" disabled={controlsBusy} onClick={() => onOpenOperations(venueId, destination)}>{label}</button>)}
+          </nav>
+        </div>
+      </section>
+      <section {...panel("page")} data-setup-step="page">
+        {opened && view.page && <>
+          <h3>Public details</h3>
+          <form id={`venue-page-editor-${venueId}`} key={`${venueId}:${hoursResetByVenue[venueId] || 0}`} className="venue-page-editor" data-admin-unsaved={Boolean(unsavedByVenue[venueId])} onChange={event => {
+            if (!((event.target as HTMLElement).getAttribute("name") || "").startsWith("clubHours")) keepPageDraft(venueId, event.currentTarget);
+          }} onReset={() => { clearPageDraft(venueId); setHoursResetByVenue(current => ({ ...current, [venueId]: (current[venueId] || 0) + 1 })); }} onSubmit={(event) => void saveVenuePage(event, venue)} onInvalidCapture={(event) => {
+            const input = event.target as HTMLInputElement;
+            setVenueStatus(venueId, `${input.labels?.[0]?.textContent || "Field"}: ${input.validationMessage}`);
+          }}>
+            <label>Club name<input name="name" defaultValue={pageDraft?.name ?? asText(venue.name)} required readOnly={controlsBusy} /></label>
+            <label>Public address<input name="address" defaultValue={pageDraft?.address ?? asText(venue.address)} readOnly={controlsBusy} />{!asText(venue.address) && <small>Needed before approval</small>}</label>
+            <label>City
+              <select name="city" defaultValue={pageDraft?.city ?? availableCity ?? ""} required disabled={controlsBusy} onChange={event => {
+                const city = findAvailableMyDancrCity(event.currentTarget.value);
+                const form = event.currentTarget.form;
+                if (city && form) {
+                  (form.elements.namedItem("state") as HTMLInputElement).value = CLUB_MARKET_STATES[city];
+                  (form.elements.namedItem("timezone") as HTMLInputElement).value = city === "Las Vegas" ? "America/Los_Angeles" : "America/New_York";
+                }
+              }}>
+                <option value="" disabled>Select an available city</option>
+                {MYDANCR_AVAILABLE_CITIES.map(city => <option key={city} value={city}>{city}</option>)}
+              </select>
+              {!availableCity && asText(venue.city) ? <small>The submitted city, {asText(venue.city)}, is unavailable. Select an available city.</small> : null}
+            </label>
+            <label>State<input name="state" defaultValue={pageDraft?.state ?? asText(venue.state)} readOnly={controlsBusy} />{!asText(venue.state) && <small>Needed before approval</small>}</label>
+            <label>Public phone<input name="phone" defaultValue={pageDraft?.phone ?? asText(venue.phone)} readOnly={controlsBusy} type="tel" />{!asText(venue.phone) && <small>Needed before approval</small>}</label>
+            <label>Website<input name="website" defaultValue={pageDraft?.website ?? asText(venue.website)} readOnly={controlsBusy} inputMode="url" /></label>
+            <label>Offers transport
+              <select name="transportEnabled" defaultValue={pageDraft?.transportEnabled ?? (venue.transport_enabled === true ? "yes" : "no")} disabled={controlsBusy}>
+                <option value="no">No</option><option value="yes">Yes</option>
+              </select>
+              <small>Enables guest ride requests and the club’s transport inbox.</small>
+            </label>
+            <label data-setup-step="hours">Time zone<input name="timezone" defaultValue={pageDraft?.timezone ?? (asText(venue.timezone) || (availableCity && availableCity !== "Las Vegas" ? "America/New_York" : "America/Los_Angeles"))} required readOnly={controlsBusy} /></label>
+            <AdminClubHoursFields key={JSON.stringify([venue.opens_at, venue.closes_at, venue.open_days, venue.weekly_hours, hoursResetByVenue[venueId]])}
+              opensAt={pageDraft?.opensAt ?? asText(venue.opens_at)} closesAt={pageDraft?.closesAt ?? asText(venue.closes_at)} busy={controlsBusy}
+              openDays={pageDraft?.openDays !== undefined ? pageDraft.openDays.split(",").filter(Boolean).map(Number) : Array.isArray(venue.open_days) ? venue.open_days as number[] : undefined}
+              weeklyHours={pageDraft ? undefined : venue.weekly_hours} weeklyHoursDraft={pageDraft?.weeklyHours}
+              onHoursChange={(hours, form) => { if (form) keepPageDraft(venueId, form, hours); }} />
+            {!requirements[2].complete && <small>Set opening and closing hours before approval.</small>}
+            {canHide ? <small>Save changes to update the live club page.</small> : null}
+          </form>
+          <div className="venue-page-workflow-actions">
+            <button aria-busy={busyVenueId === venueId} className="primary-action" type="submit" form={`venue-page-editor-${venueId}`} disabled={controlsBusy || (setupComplete && !unsavedByVenue[venueId])}>{busyVenueId === venueId ? "Saving..." : setupComplete ? "Save changes" : "Save progress"}</button>
+            {unsavedByVenue[venueId] && <><span>Unsaved page changes</span><button data-dancr-action="tertiary" type="button" disabled={controlsBusy} onClick={() => {
+              (document.getElementById(`venue-page-editor-${venueId}`) as HTMLFormElement | null)?.reset();
+              setUnsavedByVenue(current => ({ ...current, [venueId]: false }));
+            }}>Cancel changes</button></>}
+            <button type="button" onClick={() => selectSection("overview", "preview")}>Preview and review →</button>
+          </div>
+          <h3>Club images</h3>
+          <div className="venue-page-media-admin" data-setup-step="branding">
+            {(["logo", "cover"] as const).map((kind) => {
+              const imageUrl = asText(venue[`${kind}_image_url`]);
+              return (
+                <form key={kind} onSubmit={(event) => {
+                  event.preventDefault();
+                  const file = new FormData(event.currentTarget).get("file");
+                  void uploadVenueImage(venue, kind, file instanceof File ? file : null);
+                }}>
+                  <strong>{kind === "logo" ? "Official logo" : "Club detail cover (optional)"}</strong>
+                  <small>{kind === "logo" ? "Use the original high-resolution logo file." : "Use the original camera image for the clearest club page."}</small>
+                  {imageUrl ? <img src={imageUrl} data-club-logo={kind === "logo" ? "" : undefined} alt={`${asText(venue.name)} ${kind}`} /> : <span>{kind === "logo" ? "Logo needed before approval" : "No cover uploaded"}</span>}
+                  <input accept="image/*,.heic,.heif" name="file" type="file" required disabled={controlsBusy} />
+                  <button type="submit" disabled={controlsBusy}>{imageUrl ? `Replace ${kind}` : `Upload ${kind}`}</button>
+                  {imageUrl ? <button data-dancr-action="danger" className="secondary" type="button" disabled={controlsBusy} onClick={() => void removeVenueImage(venue, kind)}>Remove</button> : null}
+                </form>
+              );
+            })}
+          </div>
+        </>}
+      </section>
+      <section {...panel("deals")} data-setup-step="deal">
+        {opened && view.deals && <>
+          <AdminClubDealManager scopedVenueId={venueId} venues={[venue]} clubDeals={clubDeals} dealRequests={dealRequests}
+            onClubDealsChange={onClubDealsChange} onDealRequestsChange={onDealRequestsChange} onActionConfirmed={onActionConfirmed}
+            onEditorStateChange={state => setCommercialStates(current => ({ ...current, [venueId + ":deal"]: state }))} />
+          <AdminClubAgreement key={venueId} venueId={venueId} />
+        </>}
+      </section>
+      <section {...panel("access")} data-setup-step="access">
+        {section === "access" && <>
+          <h3>Manager access</h3>
+          {connectedManager ? (
+            <div className="venue-access-state connected">
+              <p>Club account connected. A verified manager controls access, so one-time codes are disabled.</p>
+            </div>
+          ) : activeCode ? (
+            <>
+              <div className="venue-access-state">
+                <strong>Active one-time access code</strong>
+                <p>
+                  {`Created from the approved club request and expires ${formatDate(activeCode.expiresAt)}. The code can be used once to create this club's manager account.`}
+                </p>
+              </div>
+              <div className="venue-access-actions">
+                <button data-dancr-action="danger" className="secondary" type="button" disabled={controlsBusy} onClick={() => revokeAccessCode(venueId, activeCode)}>
+                  Revoke access code
+                </button>
+              </div>
+            </>
+          ) : (
+            <div className="venue-access-state inactive">
+              <strong>No active access code</strong>
+              <p>Review the original club request. New codes are issued only through the approved request workflow.</p>
+            </div>
+          )}
+          {registration.id ? <section className="club-account-block" aria-label="Club registration details" data-setup-step="application" tabIndex={-1}>
+            <h3>Original application</h3>
+            <p>These are the details provided at signup. Edit current information in Club page.</p>
+            <div className="submission-grid">
+              <SubmissionValue label="Club name" value={registration.venueName} />
+              <SubmissionValue label="Public address" value={[registration.streetAddress, registration.city, registration.state, registration.postalCode].filter(Boolean).join(", ")} wide />
+              <SubmissionValue label="Contact name" value={registration.contactName} />
+              <SubmissionValue label="Contact title" value={registration.contactTitle} />
+              <SubmissionValue label="Business email" value={registration.contactEmail} />
+              <SubmissionValue label="Private verification phone" value={registration.contactPhone} />
+              <SubmissionValue label="Public club phone" value={registration.publicPhone} />
+              <SubmissionValue label="Manager login email" value={registration.loginEmail} />
+              <SubmissionValue label="Website" value={registration.website} />
+              {registration.message ? <SubmissionValue label="Signup note" value={registration.message} wide /> : null}
+              <SubmissionValue label="Submitted" value={formatDate(registration.submittedAt)} />
+            </div>
+          </section> : <p data-setup-step="application" tabIndex={-1}>No original application is linked to this club.</p>}
+          <button type="button" onClick={onApplications}>View club requests →</button>
+        </>}
+      </section>
+      <section {...panel("equipment")}>
+        {opened && view.equipment && <>
+          <p>Test each sticker and check-in tag at the club. Equipment does not block publication.</p>
+          <div data-setup-step="tables"><AdminInternalNfcTables key={venueId} venueId={venueId} name={asText(venue.name)} inline active={section === "equipment"} /></div>
+          <div className="club-account-block" data-setup-step="stickers">
+            <h3>Dancer check-in tags</h3>
+            <AdminNfcInventoryPanel scopedVenueId={venueId} />
+          </div>
+        </>}
+      </section>
+      <section {...panel("settings")}>
+        {section === "settings" && <>
+          <div className="club-account-visibility" data-setup-step="visibility" tabIndex={-1}>
+            <h3>Public visibility</h3>
+            {canHide ? <>
+              <p>This club is listed. Hiding it keeps its approval and setup.</p>
+              <button type="button" disabled={controlsBusy || commercialBusy} onClick={() => changeVenueVisibility(venue, false)}>Hide club</button>
+            </> : canRestore ? <>
+              <p>The page is hidden. Restoring it uses the existing approval.</p>
+              {missing && <button type="button" onClick={() => openSetupStep(missing.step)}>Complete {missing.label.toLowerCase()} →</button>}
+              {reviewBlocker && isReady && <small>{reviewBlocker}</small>}
+              <button type="button" disabled={controlsBusy || !isReady || Boolean(commercialBusy || commercialDirty || unsavedByVenue[venueId])} onClick={() => changeVenueVisibility(venue, true)}>Restore club</button>
+            </> : needsDeal ? <>
+              <p>The page is hidden until it has an active deal.</p>
+              <button type="button" onClick={() => openSetupStep("deal")}>Add an active deal →</button>
+            </> : <button type="button" onClick={() => selectSection("overview")}>Review setup and approval →</button>}
+          </div>
+          <div className="club-account-block"><AdminVenueColors key={venueId} venueId={venueId} slug={asText(venue.slug)} name={asText(venue.name)} /></div>
+          <div className="club-account-block club-account-danger">
+            <h3>Permanent deletion</h3>
+            <p>Deleting this club closes its workspace, ends check-ins and disables its tags and roster links. Dancer accounts, media and billing history are kept.</p>
+            <button className="danger-action" data-dancr-action="danger" type="button" disabled={controlsBusy || Boolean(commercialBusy)} onClick={() => void deleteClub(venue)}>Delete club</button>
+          </div>
+        </>}
+      </section>
+    </section>
   );
 }
 
@@ -5412,66 +5516,25 @@ function AdminStyles() {
       .venue-manager button.secondary { color: var(--dancr-color-text-primary); border-color: rgba(255,255,255,.16); background: rgba(255,255,255,.06); }
       .venue-manager button:disabled { cursor: wait; opacity: .62; }
       .venue-manager p { color: #94e5ff; font-size: 14px; }
-      .venue-create-panel { padding: 12px; border: 1px solid rgba(255,255,255,.1); border-radius: 10px; background: rgba(255,255,255,.025); }
-      .venue-create-panel > summary { cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 12px; list-style: none; }
-      .venue-create-panel > summary::-webkit-details-marker, .venue-admin-row > summary::-webkit-details-marker { display: none; }
-      .venue-create-panel > summary > span:first-child { display: grid; gap: 3px; }
-      .venue-create-panel > summary strong { color: #fff; }
-      .venue-create-panel > summary small { color: var(--dancr-color-text-muted); }
       .venue-disclosure { color: var(--dancr-color-text-muted); font-size: 21px; line-height: 1; transition: transform .18s ease; }
-      .venue-create-panel[open] > summary .venue-disclosure, .venue-admin-row[open] > summary .venue-disclosure { transform: rotate(180deg); }
-      .venue-search input::-webkit-search-cancel-button { filter: invert(1); opacity: .72; }
-      .venue-list-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: #fff; }
-      .venue-list-heading small { color: var(--dancr-color-text-muted); }
-      .venue-list { display: grid; gap: 8px; }
-      .venue-admin-row { padding: 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,.09); background: linear-gradient(145deg, rgba(255,255,255,.045), rgba(255,255,255,.018)); overflow: hidden; }
-      .venue-admin-row > summary { cursor: pointer; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; color: #fff; list-style: none; }
-      .venue-admin-row > summary:focus-visible, .venue-create-panel > summary:focus-visible { border-radius: 8px; outline: 2px solid #94e5ff; outline-offset: 4px; }
-      .venue-admin-row summary strong, .venue-admin-row summary small { display: block; min-width: 0; overflow-wrap: anywhere; }
-      .venue-admin-row small { color: var(--dancr-color-text-muted); }
-      .venue-admin-identity { display: grid; gap: 3px; min-width: 0; }
-      .venue-admin-summary-state { display: flex; align-items: center; gap: 8px; }
-      .venue-admin-row em { padding: 5px 8px; border: 1px solid rgba(148,229,255,.22); border-radius: 999px; color: #94e5ff; background: rgba(148,229,255,.06); font-size: 11px; font-style: normal; font-weight: 700; }
-      .venue-admin-row em.connected { color: var(--dancr-color-success); border-color: var(--dancr-color-success-medium); background: var(--dancr-color-success-soft); }
-      .venue-admin-row em.inactive { color: var(--dancr-color-text-muted); border-color: var(--dancr-color-border); background: rgba(20, 20, 27, 0.05); }
-      .venue-admin-actions { display: grid; gap: 8px; padding-top: 12px; }
-      .venue-admin-actions button { justify-self: start; }
-      .venue-access-panel { display: grid; gap: 11px; margin-top: 12px; padding: 13px; border: 1px solid rgba(148,229,255,.16); border-radius: 10px; background: #08090d; }
       .venue-access-state { display: grid; gap: 5px; }
       .venue-access-state strong { color: #fff; }
       .venue-access-state p { color: var(--dancr-color-text-muted); font-size: 13px; }
-      .venue-access-state.connected strong { color: var(--dancr-color-success); }
       .venue-access-state.inactive strong { color: var(--dancr-color-text-muted); }
       .venue-access-secret { display: grid; gap: 8px; padding: 12px; border: 1px solid rgba(148,229,255,.42); border-radius: 9px; background: rgba(148,229,255,.065); }
       .venue-access-secret > span { color: #94e5ff; font-size: 11px; font-weight: 700; letter-spacing: .15em; text-transform: uppercase; }
       .venue-access-secret code { user-select: all; color: #fff; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: clamp(18px, 5vw, 24px); font-weight: 700; letter-spacing: .08em; overflow-wrap: anywhere; }
-      .venue-access-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+      .venue-access-actions { display: grid; gap: 8px; }
       .venue-status { margin-top: 10px; color: #94e5ff !important; }
-      .venue-page-admin-panel { display: grid; gap: 12px; margin-top: 12px; padding: 13px; border: 1px solid var(--dancr-color-border); border-radius: 10px; background: #08080d; }
-      .venue-page-admin-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-      .venue-page-admin-heading > span { display: grid; gap: 3px; }
-      .venue-page-admin-heading small { color: #94a3b8; font-size: 10px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
-      .venue-page-admin-heading strong { color: #f8fafc; }
-      .venue-page-admin-heading b { padding: 5px 8px; border: 1px solid rgba(34,211,238,.28); border-radius: 999px; color: #67e8f9; font-size: 10px; }
-      .venue-page-change-request { display: grid; gap: 5px; padding: 11px; border: 1px solid rgba(251,191,36,.32); border-radius: 8px; background: rgba(251,191,36,.07); }
-      .venue-page-change-request strong { color: #fde68a; }
-      .venue-page-change-request p { margin: 0; color: #fef3c7; font-size: 12px; line-height: 1.45; }
-      .venue-page-editor { grid-template-columns: repeat(2,minmax(0,1fr)); padding: 12px !important; border: 1px solid rgba(255,255,255,.09); border-radius: 9px; background: #111118; }
+      .venue-page-editor { grid-template-columns: repeat(2,minmax(0,1fr)); }
       .venue-page-editor label:nth-child(1), .venue-page-editor label:nth-child(2), .venue-page-editor > button, .venue-page-editor > small { grid-column: 1 / -1; }
       .venue-page-editor > button { justify-self: start; min-height: 42px; }
       .venue-page-media-admin { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px; }
-      .venue-page-media-admin form { align-content: start; padding: 11px !important; border: 1px solid rgba(255,255,255,.09); border-radius: 9px; background: #111118; }
+      .venue-page-media-admin form { align-content: start; min-width: 0; }
       .venue-page-media-admin strong { color: #f8fafc; }
       .venue-page-media-admin img, .venue-page-media-admin form > span { width: 100%; aspect-ratio: 16 / 10; display: grid; place-items: center; border: 1px solid rgba(255,255,255,.08); border-radius: 7px; color: #64748b; background: #050507; object-fit: contain; }
       .venue-page-media-admin input[type="file"] { width: 100%; min-width: 0; font-size: 11px; }
-      .venue-page-requirements { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 7px; margin: 0; padding: 0; list-style: none; }
-      .venue-page-requirements li { display: flex; align-items: center; gap: 7px; padding: 9px; border: 1px solid rgba(255,255,255,.08); border-radius: 7px; color: #94a3b8; font-size: 11px; font-weight: 700; background: #111118; }
-      .venue-page-requirements li.complete { color: var(--dancr-color-success); border-color: var(--dancr-color-success-medium); }
       .venue-page-workflow-actions { display: grid; gap: 8px; }
-      .venue-page-workflow-copy { display: grid; gap: 5px; padding: 11px; border: 1px solid var(--dancr-color-border); border-radius: 8px; background: rgba(20, 20, 27, 0.07); }
-      .venue-page-workflow-copy small { color: var(--dancr-color-text-muted); font-size: 10px; font-weight: 700; letter-spacing: .13em; text-transform: uppercase; }
-      .venue-page-workflow-copy strong { color: #f8fafc; line-height: 1.35; }
-      .venue-page-workflow-copy p { margin: 0; color: var(--dancr-color-text-muted); font-size: 12px; line-height: 1.45; }
       .venue-page-workflow-actions button, .venue-page-preview-action { min-height: 44px; }
       .venue-page-preview-action { display: inline-flex; align-items: center; justify-content: center; padding: 0 15px; border: 1px solid var(--dancr-color-border); border-radius: 8px; color: #fff; background: linear-gradient(135deg,rgba(48, 48, 56, 0.26),rgba(48, 48, 56, 0.14)); box-shadow: none; font-size: 12px; font-weight: 700; text-align: center; text-decoration: none; }
       .venue-page-preview-action:hover { border-color: var(--dancr-color-border-strong); background: linear-gradient(135deg,rgba(48, 48, 56, 0.38),rgba(48, 48, 56, 0.22)); }
@@ -5595,7 +5658,6 @@ function AdminStyles() {
       .admin-workspace-loading span:not(.dashboard-sr-only) { display: block; min-height: 62px; border-radius: 10px; background: linear-gradient(100deg, rgba(255,255,255,.045) 20%, rgba(20, 20, 27, 0.12) 45%, rgba(255,255,255,.045) 70%); background-size: 240% 100%; animation: adminDashboardLoadingPulse 1.25s ease-in-out infinite; }
       .admin-workspace-loading header span { min-height: 15px; width: 58%; }
       .admin-workspace-loading header span.wide { min-height: 28px; width: 34%; }
-      .admin-club-deal-manager .admin-panel-body > p { color: var(--dancr-color-text-muted); line-height: 1.5; }
       .admin-club-deal-form { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; padding: 12px; border: 1px solid var(--dancr-color-border); border-radius: 10px; background: rgba(20, 20, 27, 0.045); }
       .admin-deal-request-inbox { display: grid; gap: 8px; padding: 12px; border: 1px solid rgba(34,211,238,.24); border-radius: 10px; background: rgba(34,211,238,.035); }
       .admin-deal-request-inbox > div { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
@@ -5683,7 +5745,7 @@ function AdminStyles() {
       .account-state.disabled { color: #ffd19a !important; border-color: rgba(255,180,84,.3); background: rgba(255,180,84,.08); }
       @media (max-width: 1020px) { .admin-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
       @media (max-width: 680px) {
-        .admin-grid, .venue-admin-row, .venue-page-editor, .venue-page-media-admin, .venue-page-requirements, .deal-filters, .submission-grid, .submission-media-grid, .image-moderation-row, .image-moderation-filters, .dmca-agent-settings form, .dmca-case-actions { grid-template-columns: 1fr; }
+        .admin-grid, .venue-page-editor, .venue-page-media-admin, .deal-filters, .submission-grid, .submission-media-grid, .image-moderation-row, .image-moderation-filters, .dmca-agent-settings form, .dmca-case-actions { grid-template-columns: 1fr; }
         .support-admin-panel { grid-column: auto; }
         .top-nav, .admin-warning { align-items: flex-start; flex-direction: column; margin-bottom: 28px; }
         .nav-links { justify-content: flex-start; }

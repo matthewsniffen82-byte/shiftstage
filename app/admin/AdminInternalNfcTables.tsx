@@ -10,13 +10,14 @@ import "./admin-table-qr.css";
 type Tag = { id: string; uid: string; status: string; generation: string; verified_at: string | null };
 type Table = { id: string; venue_id: string; label: string; active: boolean; updated_at: string; tag: Tag | null };
 type Programming = { uid: string; url: string; ndefHex: string; adminKey: string; metaKey: string; fileKey: string; piccOffset: number; macOffset: number; macInputOffset: number; fileOption: string; accessRights: string; sdmOptions: string; sdmAccessRights: string };
-export default function AdminInternalNfcTables({ venueId, name }: { venueId: string; name: string }) {
+export default function AdminInternalNfcTables({ venueId, name, inline = false, active = true }: { venueId: string; name: string; inline?: boolean; active?: boolean }) {
   const [refreshing, setRefreshing] = useState(false);
-  const [opened, setOpened] = useState(false), [revision, setRevision] = useState(0);
+  const [opened, setOpened] = useState(inline), [revision, setRevision] = useState(0);
   const [links, setLinks] = useState<Table[] | null>(null), [busy, setBusy] = useState(false), [message, setMessage] = useState("");
   const [label, setLabel] = useState(""), [rangeMode, setRangeMode] = useState(false), [first, setFirst] = useState("1"), [last, setLast] = useState("20");
   const [selected, setSelected] = useState(""), [uid, setUid] = useState(""), [programming, setProgramming] = useState<Programming | null>(null);
   const pending = useRef(false), attempt = useRef<{ label: string; id: string } | null>(null), lifetime = useRef<AbortController | null>(null);
+  useEffect(() => { if (!active && programming) setProgramming(null); }, [active, programming]);
   const base = "/api/admin/venues/internal-nfc";
   const apk = "/downloads/mydancr-sticker-programmer.apk?v=2";
   const [androidSetup, setAndroidSetup] = useState(false);
@@ -70,13 +71,12 @@ export default function AdminInternalNfcTables({ venueId, name }: { venueId: str
     if (data.programming) { setSelected(table.id); setProgramming(data.programming); setMessage("Programming settings ready. Keep the keys private."); }
     else { setProgramming(null); setMessage(action === "activate" ? "Sticker active. Customers can now tap it to open the roster." : "Sticker disabled. Its customer sessions are revoked."); }
   }
-  return <details className="admin-table-qr" onToggle={event => { if (event.currentTarget.open) setOpened(true); else { setProgramming(null); setSelected(""); } }}>
-    <summary><strong>Customer roster NFC stickers</strong></summary>
-    {opened ? <div className="admin-table-qr-body" aria-label={`${name} table NFC stickers`}>
-      <div className="admin-table-qr-heading"><h3>{name}</h3><RefreshButton label="Refresh table assignments" busy={refreshing} disabled={busy} onClick={() => setRevision(value => value + 1)} /></div>
+  const content = opened ? <div className="admin-table-qr-body" aria-label={`${name} table NFC stickers`}>
+      <div className="admin-table-qr-heading"><h3>{inline ? "Customer roster stickers" : name}</h3><RefreshButton label="Refresh table assignments" busy={refreshing} disabled={busy} onClick={() => setRevision(value => value + 1)} /></div>
       <p>Assign an NTAG 424 DNA sticker to each table, then program, test and activate it. Customers tap the sticker to see who’s working and send table requests.</p>
       {message ? <p role="status">{message}</p> : null}
       {!links ? <p>Loading table assignments…</p> : <>
+        {inline && <small>{links.filter(row => row.active && row.tag?.status === "active").length} active stickers</small>}
         <div className="admin-table-qr-mode"><button type="button" aria-pressed={!rangeMode} disabled={busy} onClick={() => setRangeMode(false)}>Single table</button><button type="button" aria-pressed={rangeMode} disabled={busy} onClick={() => setRangeMode(true)}>Number range</button></div>
         <form className="admin-table-qr-create" onSubmit={event => { event.preventDefault(); void run(createTables); }}>
           {rangeMode ? <><label>First table<input inputMode="numeric" value={first} onChange={event => setFirst(event.target.value)} disabled={busy} required /></label><label>Last table<input inputMode="numeric" value={last} onChange={event => setLast(event.target.value)} disabled={busy} required /></label></> : <label>Table number<input inputMode="numeric" pattern="0*[1-9][0-9]*" value={label} onChange={event => setLabel(event.target.value)} maxLength={54} placeholder="1" disabled={busy} required /></label>}
@@ -118,18 +118,22 @@ export default function AdminInternalNfcTables({ venueId, name }: { venueId: str
               <details><summary>Manual sticker setup</summary><div className="admin-table-qr-body">
               {!table.tag ? <form className="admin-table-qr-create" onSubmit={event => { event.preventDefault(); void run(() => action(table, "prepare")); }}><label>Sticker UID<input value={uid} onChange={event => setUid(event.target.value)} placeholder="04… (14 hex characters)" maxLength={30} disabled={busy} required /></label><button type="submit" disabled={busy || !uid.trim()}>Prepare sticker</button></form> : <><p>UID: {table.tag.uid}</p><button type="button" disabled={busy} onClick={() => void run(() => action(table, "settings"))}>Show programming settings</button></>}
               <ol><li>Read the NTAG 424 DNA UID with your NFC reader and assign it here.</li><li>Use an NTAG 424 DNA SDM programmer to apply the private settings. Writing only the URL in NFC Tools is not enough.</li><li>Tap the programmed sticker on a phone. Confirm that Sticker verified appears.</li><li>Refresh this list, activate the sticker, then tap it again to check the grid.</li></ol>
-              {programming ? <details open><summary>Private programming settings</summary>
+              {programming ? <section><h4>Private programming settings</h4>
                 <p>Use AES mode, NDEF file 02, free read and Key 0 for write/change. Set Key 1 to metaKey, Key 2 to fileKey, and protect Key 0 with adminKey. Keep these keys private. The NDEF bytes include NLEN and an uncompressed URI; do not change the encoding or offsets.</p>
                 <label>Settings for your programmer<textarea readOnly rows={10} value={JSON.stringify(programming, null, 2)} onFocus={event => event.currentTarget.select()} style={{ width: "100%", boxSizing: "border-box", fontSize: 12 }} /></label>
                 <button type="button" onClick={() => { void navigator.clipboard.writeText(JSON.stringify(programming, null, 2)).then(() => setMessage("Settings copied.")).catch(() => setMessage("Select the settings above, then use your device’s Copy command.")); }}>Copy settings</button>
                 <button type="button" onClick={() => setProgramming(null)}>Hide keys</button>
-              </details> : null}
+              </section> : null}
               </div></details>
             </div> : null}
           </> : null}
         </li>)}</ul>
         {!links.length ? <p>No table stickers yet.</p> : null}
       </>}
-    </div> : null}
+    </div> : null;
+  if (inline) return <section className="admin-table-qr">{content}</section>;
+  return <details className="admin-table-qr" onToggle={event => { if (event.currentTarget.open) setOpened(true); else { setProgramming(null); setSelected(""); } }}>
+    <summary><strong>Customer roster NFC stickers</strong></summary>
+    {content}
   </details>;
 }

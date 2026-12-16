@@ -88,12 +88,21 @@ test('club applications have one mounted home; no club request lists are visible
   assert.ok(requestLists.every(n=>n.props.visible===false),'background counts remain connected without showing lists');
 });
 
-test('global-only screens omit a misleading club filter; media, directory and billing retain it',()=>{
-  for(const config of [{workspace:'home'},{workspace:'more'},{workspace:'clubs',clubSection:'requests'},{workspace:'approvals',reviewSection:'reports'}]) {
+test('the directory uses its own search while guest operations, tools, media and billing retain the club filter',()=>{
+  for(const config of [{workspace:'home'},{workspace:'more'},{workspace:'clubs',clubSection:'directory'},{workspace:'clubs',clubSection:'requests'},{workspace:'approvals',reviewSection:'reports'}]) {
     assert.equal(shell(config).all().some(n=>n.type==='select' && n.props.value===''),false);
   }
-  for(const workspace of ['approvals','clubs','money']) {
-    assert.ok(shell({workspace}).all().some(n=>n.type==='select' && n.props.value===''));
+  for(const config of [{workspace:'approvals'},{workspace:'clubs',clubSection:'guests'},{workspace:'clubs',clubSection:'tools'},{workspace:'money'}]) {
+    assert.ok(shell(config).all().some(n=>n.type==='select' && n.props.id==='admin-club-scope'));
+  }
+});
+
+test('the first directory render waits for both clubs and deals before recovering drafts',()=>{
+  for(const state of [{}, {venues:[]}, {clubDeals:[]}, {venues:[],clubDeals:[]}]) {
+    const all=shell({workspace:'clubs',clubSection:'directory',loadingWorkspace:'clubs',state}).all();
+    const ready = Boolean(state.venues && state.clubDeals);
+    assert.equal(all.some(node=>node.type?.name==='VenueManager'), ready);
+    assert.equal(all.some(node=>node.props?.workspace==='clubs' && node.type?.name==='AdminWorkspaceLoadingState'), !ready);
   }
 });
 

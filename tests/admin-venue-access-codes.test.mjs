@@ -40,11 +40,13 @@ test("venue access controls communicate connected, private, and expiring states"
   assert.match(adminClient, /No clubs match this search/);
 });
 
-test("admin panels and individual venue controls remain collapsible without manual venue creation", () => {
+test("admin panels stay collapsible while club accounts have a dedicated view without manual creation", () => {
   assert.match(adminClient, /<details id=\{id\} className=\{title === "Support Inbox"/);
   assert.match(adminClient, /<summary className="admin-panel-head">/);
   assert.match(adminClient, /className="admin-panel-body"/);
-  assert.match(adminClient, /<details className="venue-admin-row"[^>]*key=\{venueId\} onToggle=/);
+  assert.doesNotMatch(adminClient, /<details className="venue-admin-row"/);
+  assert.match(adminClient, /className="club-directory-open"/);
+  assert.match(adminClient, /className="club-account-back"/);
   assert.match(adminClient, /\.admin-panel\[open\] \.admin-panel-chevron/);
   assert.doesNotMatch(adminClient, /<details className="venue-create-panel">/);
 });

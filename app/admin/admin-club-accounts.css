@@ -1,0 +1,121 @@
+/* Club accounts uses a directory or one workspace, with a single surface around the tools. */
+.admin-shell #admin-club-accounts {
+  --club-rule: 1px solid var(--dancr-color-border, rgba(255, 255, 255, .12));
+  min-width: 0;
+  padding: 0;
+}
+
+#admin-club-accounts [hidden] { display: none !important; }
+#admin-club-accounts > .venue-manager {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  padding: clamp(12px, 2vw, 20px);
+  scroll-margin-top: 100px;
+}
+#admin-club-accounts :is(.club-account-content, [data-setup-step], .club-directory-open) { scroll-margin-top: 112px; }
+#admin-club-accounts :is(h2, h3, p, ul) { margin: 0; }
+#admin-club-accounts :is(p, small) { color: var(--dancr-color-text-muted); line-height: 1.5; }
+#admin-club-accounts :is(input:not([type=checkbox], [type=radio]), select, textarea) {
+  min-width: 0;
+  max-width: 100%;
+}
+#admin-club-accounts .club-account-section-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+#admin-club-accounts :is(.club-directory-filters, .club-directory-list, .club-account-content,
+    .club-account-notice, .club-account-block, .club-account-review, .club-account-visibility, .admin-club-deal-manager) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 12px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#admin-club-accounts .club-directory-filters { grid-template-columns: minmax(0, 2fr) minmax(210px, 1fr); }
+#admin-club-accounts .club-directory-filters :is(input, select) { width: 100%; min-height: 44px; }
+#admin-club-accounts .club-directory-list { list-style: none; gap: 0; padding: 0; }
+#admin-club-accounts .club-directory-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px 16px;
+  align-items: center;
+  padding: 16px 0;
+  border-top: var(--club-rule);
+}
+#admin-club-accounts .club-directory-open { grid-area: 1 / 2 / 3; min-height: 44px; }
+#admin-club-accounts .club-directory-next { padding-left: 64px; color: var(--dancr-color-text-primary); }
+#admin-club-accounts .club-account-back { justify-self: start; min-height: 44px; }
+#admin-club-accounts .club-account-identity {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+}
+#admin-club-accounts .club-account-identity :is(img, .club-account-initial) {
+  width: 52px;
+  height: 52px;
+  object-fit: contain;
+  border-radius: 12px;
+}
+#admin-club-accounts .club-account-initial {
+  display: grid;
+  place-items: center;
+  background: var(--dancr-color-brand-primary);
+  color: white;
+  font-size: 22px;
+}
+#admin-club-accounts .club-account-name { display: grid; gap: 3px; overflow-wrap: anywhere; }
+#admin-club-accounts .club-account-name > strong { font-size: 16px; }
+#admin-club-accounts .club-account-badges { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+#admin-club-accounts .club-account-badges span {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--dancr-color-text-muted);
+  padding: 3px 8px;
+  border-radius: 16px;
+  border: var(--club-rule);
+}
+#admin-club-accounts .club-account-badges [data-club-stage="live"] { color: var(--dancr-color-success, #52df92); }
+#admin-club-accounts .club-account-badges :is([data-club-stage="setup"], [data-club-stage="waiting"], [data-club-stage="changes"]) { color: #c9b7ff; }
+
+#admin-club-accounts .admin-section-nav {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0;
+}
+#admin-club-accounts .admin-section-nav > button {
+  min-height: 44px;
+  padding: 8px 4px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#admin-club-accounts .club-account-content { gap: 16px; }
+#admin-club-accounts .club-account-block { padding-top: 16px; border-top: var(--club-rule); }
+#admin-club-accounts :is(.club-account-notice, .club-account-message) {
+  padding-left: 12px;
+  border-left: 3px solid var(--dancr-color-brand-primary);
+  color: var(--dancr-color-text-primary);
+}
+#admin-club-accounts .club-account-danger h3 { color: var(--dancr-color-danger, #ff8098); }
+#admin-club-accounts :is(.admin-club-checklist, .admin-club-deal-form, .admin-table-qr, .admin-venue-colors) {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+#admin-club-accounts .admin-club-shortcuts { margin: 0; }
+@media (max-width: 760px) {
+  #admin-club-accounts .admin-section-nav { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  #admin-club-accounts .admin-section-nav > button { font-size: clamp(11px, 3.35vw, 14px); }
+}
+@media (max-width: 560px) {
+  #admin-club-accounts :is(.club-directory-filters, .club-directory-card) { grid-template-columns: minmax(0, 1fr); }
+  #admin-club-accounts .club-directory-open { grid-area: auto; width: 100%; }
+}

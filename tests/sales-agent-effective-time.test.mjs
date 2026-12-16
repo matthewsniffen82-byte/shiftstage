@@ -11,14 +11,18 @@ const { PublicApiError, resolveApiError } = await import(new URL("src/lib/api-er
 const { readBoundedJsonObject } = await import(new URL("src/lib/bounded-json-body.ts", root));
 const { requestRoleFixture } = await import(new URL("tests/helpers/request-role-fixture.mjs", root));
 const compile = source => ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
+const staffPolicy = await import(new URL("src/lib/dancr/admin-workspace-policy.ts", root));
 const adminCode = compile(readFileSync(new URL("src/lib/dancr/admin.ts", root), "utf8"));
 const serviceCode = compile(readFileSync(new URL("src/lib/dancr/sales-agents.ts", root), "utf8"));
 const actor = "verified-owner", target = "a1510000-0000-4000-8000-000000000010", venue = "a1510000-0000-4000-8000-000000000100", sponsor = "a1510000-0000-4000-8000-000000000011";
 const body = { action: "set_agent", userId: target, status: "active", commissionDepthLimit: 3, sponsorAgentId: sponsor };
 function fixture({ role = "admin", failure = null } = {}) {
     const auth = requestRoleFixture({ role }), calls = [], exports = {}, adminExports = {}, serviceExports = {};
+    if (role === "admin") auth.row.admin_workspace_role = "owner";
     const service = { async rpc(name, args) { calls.push({ name, args: structuredClone(args) }); return { data: "synthetic-result", error: failure }; } };
-    vm.runInNewContext(adminCode, { exports: adminExports, Error, require(name) { if (name === "server-only")
+    vm.runInNewContext(adminCode, { exports: adminExports, Error, require(name) {
+        if (name === "./admin-workspace-policy") return staffPolicy;
+        if (name === "server-only")
             return {}; if (name === "../api-error-policy")
             return { PublicApiError }; return new Proxy({}, { get(_target, key) { if (key === "__esModule")
                 return false; return () => { throw new Error("Unexpected admin dependency " + name + "." + String(key)); }; } }); } });

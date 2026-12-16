@@ -1,4 +1,4 @@
-import { clubStages, clubStage, clubNextStep } from '../app/admin/admin-club-stage.ts';
+import { clubStages, clubStage, clubNextStep, clubAccountStatus, clubAccountSections, clubStepSection } from '../app/admin/admin-club-stage.ts';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
@@ -9,7 +9,7 @@ import ts from 'typescript';
 import { ADMIN_DRAFT_PREFIX, readAdminDraft, writeAdminDraft } from '../app/admin/admin-form-drafts.ts';
 
 const require = createRequire(import.meta.url);
-const ui = readFileSync(new URL('../app/admin/AdminClient.tsx', import.meta.url), 'utf8');
+const ui = readFileSync(new URL('../app/admin/AdminClient.tsx', import.meta.url), 'utf8').replaceAll('\r\n', '\n');
 const page = { name: 'Rhino draft', address: '3340 S Highland Dr', city: 'Las Vegas', state: 'NV', phone: '702-555-0100', website: 'https://example.test', timezone: 'America/Los_Angeles', opensAt: '00:00', closesAt: '00:00', transportEnabled: 'yes' };
 const deal = { venueId: 'club-a', dealId: 'deal-a', requestId: '', dealTitle: 'Free admission', dealDescription: 'Draft admission details', dealTerms: 'Draft guest terms', sortOrder: '2', isActive: false };
 function storage() {
@@ -60,13 +60,14 @@ const walk = node => Array.isArray(node) ? node.flatMap(walk) : React.isValidEle
 const venue = { id: 'club-a', name: 'Saved club', city: 'Las Vegas', state: 'NV', address: 'Saved address', phone: 'Saved phone', website: '', timezone: 'America/Los_Angeles', opens_at: '20:00', closes_at: '04:00', transport_enabled: false, is_active: false, page_review_status: 'admin_draft' };
 const savedDeal = { id: 'deal-a', venueId: 'club-a', dealTitle: 'Free admission', dealDescription: 'Saved description', dealTerms: 'Saved terms', sortOrder: 0, isActive: true };
 const preset = { title: 'Free admission', description: 'Preset description', terms: 'Preset terms' };
-function fixture(name, s, { fail = false, accountId = 'admin-a', club = venue, deals = [savedDeal] } = {}) {
+function fixture(name, s, { fail = false, accountId = 'admin-a', club = venue, deals = [savedDeal], directory = false, dialog = {} } = {}) {
   const start = ui.indexOf('function ' + name + '(');
   const source = ui.slice(start, ui.indexOf('\nfunction ', start + 1));
   const output = ts.transpileModule('export ' + source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX } }).outputText;
   const states = [], effects = [], exports = {}, requests = [];
   let cursor = 0, mounted = false;
-  const props = { scopedVenueId: club.id, venues: [club], claimCodes: [], clubDeals: deals, dealRequests: [],
+  const props = { requestedClubId: directory ? '' : club.id, onClubChange(id) { props.requestedClubId = id; },
+    setStage(stage) { props.stage = stage; }, scopedVenueId: club.id, venues: [club], claimCodes: [], clubDeals: deals, dealRequests: [],
     onClubDealsChange(rows) { props.clubDeals = rows; }, onDealRequestsChange() {}, onActionConfirmed() {},
     onVenuesChange(rows) { props.venues = rows; }, onClaimCodesChange() {}, onOpenOperations() {} };
   const context = { exports, require, AbortController, URLSearchParams, console,
@@ -81,7 +82,8 @@ function fixture(name, s, { fail = false, accountId = 'admin-a', club = venue, d
     findAvailableMyDancrCity: value => value === 'Las Vegas' ? value : null,
     clubPreviewVersion: () => 'saved', MYDANCR_AVAILABLE_CITIES: ['Las Vegas'], venuePagePreviewHref: () => '/preview', formatDate: String,
     FormData: class { constructor(values) { return new Map(Object.entries(values)); } },
-    clubStages, clubStage, clubNextStep, confirmDashboardAction: async () => true,
+    clubStages, clubStage, clubNextStep, clubAccountStatus, clubAccountSections, clubStepSection,
+    useCallback: fn => fn, confirmDashboardAction: async () => true, ...dialog,
     window: { requestAnimationFrame: () => 1, cancelAnimationFrame() {} },
     document: { getElementById: () => ({ reset() { form().props.onReset(); } }) },
     async requestAdminJson(url, options) {
@@ -96,8 +98,124 @@ function fixture(name, s, { fail = false, accountId = 'admin-a', club = venue, d
   function render() { cursor = 0; const tree = exports[name](props); if (!mounted) { mounted = true; effects.forEach(fn => fn()); } return tree; }
   const nodes = () => walk(render());
   const form = () => nodes().find(node => node.type === 'form' && ['venue-page-editor', 'admin-club-deal-form'].includes(node.props.className));
-  return { nodes, form, requests, props, render };
+  const select = id => nodes().find(node => node.type === 'AdminSectionNav').props.onSelect(id);
+  if (name === 'VenueManager' && !directory) select('page');
+  return { nodes, form, requests, props, render, select };
 }
+
+test('directory keeps search and status on return and lazily mounts editors for just the selected club', () => {
+  const f = fixture('VenueManager', storage(), {directory: true});
+  f.props.venues.push({ ...venue, id: 'b', city: 'Reno' }, { ...venue, id: 'c', is_active: true });
+  const byType = type => f.nodes().filter(node => node.type === type);
+  const byClass = name => f.nodes().find(node => node.props.className === name);
+  byType('input')[0].props.onChange({target: {value: 'vegas'}});
+  byType('select')[0].props.onChange({target: {value: 'setup'}});
+  assert.equal(byType('li').length, 1);
+  byClass('club-directory-open').props.onClick();
+  assert.equal(f.props.requestedClubId, venue.id);
+  assert.equal(byType('li').length, 0);
+  assert.equal(byType('AdminClubSetupChecklist').length, 1);
+  assert.equal(byType('form').length, 0);
+  assert.equal(byType('AdminClubDealManager').length, 0);
+  assert.equal(byType('AdminInternalNfcTables').length, 0);
+  assert.equal(byType('AdminVenueColors').length, 0);
+  const active = () => f.nodes().filter(node => node.props.role === 'tabpanel' && !node.props.hidden).map(node => node.props.id);
+  const nav = byType('AdminSectionNav')[0];
+  assert.deepEqual(nav.props.items.map(item => item.label), ['Overview', 'Club page', 'Deals', 'Access', 'Equipment', 'Settings']);
+  for (const item of nav.props.items) {
+    f.select(item.id);
+    assert.deepEqual(active(), [nav.props.id + '-' + item.id + '-panel']);
+  }
+  assert.equal(byType('AdminClubDealManager')[0].props.scopedVenueId, venue.id);
+  assert.equal(byType('AdminClubAgreement')[0].props.venueId, venue.id);
+  assert.equal(byType('AdminInternalNfcTables')[0].props.active, false);
+  assert.equal(byType('AdminNfcInventoryPanel')[0].props.scopedVenueId, venue.id);
+  f.select('page');
+  f.form().props.onChange({ target: { getAttribute: () => 'name' }, currentTarget: page });
+  f.select('deals');
+  assert.equal(f.form().props['data-admin-unsaved'], true);
+  f.select('overview');
+  assert.equal(byType('AdminClubDealManager').length, 1);
+  assert.equal(f.nodes().find(node => node.props['data-send-review']).props.disabled, true);
+  byClass('club-account-back').props.onClick();
+  assert.equal(byType('input')[0].props.value, 'vegas');
+  assert.equal(byType('select')[0].props.value, 'setup');
+  assert.equal(byType('li').length, 1);
+  assert.equal(f.requests.length, 0);
+});
+
+test('Back restores focus and scroll, with a fallback if the filter no longer matches', () => {
+  const start = ui.indexOf('  useEffect(() => {\n    if (!requestedClubId && !returnPoint.current)');
+  assert.ok(start > 0);
+  const effect = ui.slice(start, ui.indexOf('  }, [requestedClubId, requestedVenueAvailable]);', start) + '  }, [requestedClubId, requestedVenueAvailable]);'.length);
+  for (const found of [true, false]) {
+    const actions = [], returnPoint = {current: {id: venue.id, top: 680}};
+    vm.runInNewContext(ts.transpileModule(effect, {compilerOptions: {target: ts.ScriptTarget.ES2022}}).outputText, {
+      useEffect: fn => fn(), requestedClubId: '', requestedVenueAvailable: false, returnPoint,
+      window: {requestAnimationFrame: fn => fn(), scrollTo: options => actions.push(options.top)},
+      document: {getElementById: id => !found && id.startsWith('manage-club-') ? null : {
+        focus: options => actions.push([id, options.preventScroll]), scrollIntoView: options => actions.push(options.block),
+      }},
+    });
+    assert.deepEqual(actions, found ? [['manage-club-club-a', true], 680] : [['admin-club-accounts', true], 'start']);
+    assert.equal(returnPoint.current, null);
+  }
+});
+
+test('onboarding shortcuts point at their own section and guest actions keep the selected club', () => {
+  const f = fixture('VenueManager', storage());
+  const actions = [];
+  f.props.onOpenOperations = (...args) => actions.push(args);
+  const open = f.nodes().find(node => node.type === 'AdminClubSetupChecklist').props.onOpen;
+  for (const [step, tab] of Object.entries({application:'access', access:'access', hours:'page', branding:'page', deal:'deals', preview:'overview', publish:'overview'})) {
+    open(step);
+    assert.equal(f.nodes().find(node => node.type === 'AdminSectionNav').props.selected, tab);
+  }
+  const shortcuts = f.nodes().find(node => node.props.className === 'admin-club-shortcuts');
+  walk(shortcuts).filter(node => node.type === 'button').forEach(node => node.props.onClick());
+  assert.deepEqual(actions, ['visits','guests','rides','results'].map(section => [venue.id, section]));
+});
+
+const publishedClub = { ...venue, owner_user_id: 'owner', logo_image_url: '/logo', page_review_status: 'published', published_at: '2026-12-01', is_active: true };
+test('auto-hidden, manually hidden and live clubs show different actions without the setup checklist', () => {
+  for (const [active, deals, stage, action] of [
+    [true, [], 'hidden', 'Add an active deal →'], [true, [savedDeal], 'live', 'Hide club'],
+    [false, [savedDeal], 'hidden', 'Restore club'], [false, [], 'hidden', 'Restore club'],
+  ]) {
+    const f = fixture('VenueManager', storage(), {club: {...publishedClub, is_active: active}, deals});
+    f.select('settings');
+    const identity = f.nodes().find(node => node.type === 'AdminClubIdentity');
+    assert.equal(clubAccountStatus(identity.props.venue).stage, stage);
+    assert.ok(!f.nodes().some(node => node.type === 'AdminClubSetupChecklist'));
+    const visibility = f.nodes().find(node => node.props.className === 'club-account-visibility');
+    const actions = walk(visibility).filter(node => node.type === 'button' && ['Hide club', 'Restore club', 'Add an active deal →'].includes(node.props.children));
+    assert.deepEqual(actions.map(node => node.props.children), [action]);
+    if (action === 'Restore club') assert.equal(actions[0].props.disabled, !deals.length);
+    if (action === 'Add an active deal →') {
+      actions[0].props.onClick();
+      assert.equal(f.nodes().find(node => node.type === 'AdminSectionNav').props.selected, 'deals');
+    }
+    assert.equal(f.requests.length, 0);
+  }
+});
+
+test('deletion stays in Settings and requires the exact name and a final confirmation', async () => {
+  let typed = 'other', confirmations = 0;
+  const f = fixture('VenueManager', storage(), {club: publishedClub, dialog: {
+    promptDashboardAction: async () => typed, confirmDashboardAction: async () => { confirmations++; return false; },
+  }});
+  const remove = () => f.nodes().find(node => node.type === 'button' && node.props.children === 'Delete club');
+  assert.equal(remove(), undefined);
+  f.select('settings');
+  remove().props.onClick();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(confirmations, 0);
+  typed = venue.name;
+  remove().props.onClick();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(confirmations, 1);
+  assert.equal(f.requests.length, 0);
+});
 
 test('club page remount restores all entered fields and keeps sending for approval blocked', () => {
   const s = storage(), first = fixture('VenueManager', s);

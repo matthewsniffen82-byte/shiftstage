@@ -111,7 +111,7 @@ test('explicit record shortcuts reveal their collapsed dashboard directory', () 
   });
   assert.deepEqual(selected, ['dancer-one']);
   assert.deepEqual(destinations, [['people', 'admin-dancer-management']]);
-  class Element { focus() {} scrollIntoView() {} querySelector() { return null; } }
+  class Element { focus() {} scrollIntoView() {} querySelector() { return null; } closest() { return null; } }
   class Details extends Element { open = false; }
   for (const requestedPanel of ['', 'admin-dancer-management', 'admin-club-unmounted-row']) {
     const dancerDirectory = new Details(), clubDirectory = new Details();

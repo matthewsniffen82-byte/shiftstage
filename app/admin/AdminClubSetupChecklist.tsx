@@ -1,8 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { requestAdminJson } from "./admin-session";
-import { ADMIN_DATA_CHANGED } from "./admin-data-events";
 
 export type ClubSetupStep = { id: string; label: string; complete: boolean; detail: string };
 export function clubSetupSteps(venue: Record<string, unknown>, pageReady: boolean, hasDeal: boolean, previewed: boolean): ClubSetupStep[] {
@@ -49,29 +47,6 @@ export default function AdminClubSetupChecklist({ resume, onResume, venue, pageR
     window.addEventListener("storage", changed);
     return () => window.removeEventListener("storage", changed);
   }, [venueId, completed]);
-  const [equipmentOpen, setEquipmentOpen] = useState(false);
-  const [equipment, setEquipment] = useState<{ tables: number; dressing: boolean } | null>(null);
-  const [error, setError] = useState(false), [revision, setRevision] = useState(0);
-  useEffect(() => {
-    let timer: ReturnType<typeof setTimeout>;
-    const refresh = () => { clearTimeout(timer); timer = setTimeout(() => setRevision(value => value + 1), 350); };
-    window.addEventListener(ADMIN_DATA_CHANGED, refresh);
-    return () => { clearTimeout(timer); window.removeEventListener(ADMIN_DATA_CHANGED, refresh); };
-  }, []);
-  useEffect(() => {
-    if (!equipmentOpen) return;
-    const controller = new AbortController(); setError(false);
-    const options = { cache: "no-store" as const, signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]) };
-    void Promise.all([requestAdminJson(`/api/admin/venues/internal-nfc?venueId=${encodeURIComponent(venueId)}`, options), requestAdminJson("/api/admin/nfc-tags", options)])
-      .then(([tables, stickers]) => {
-        if (controller.signal.aborted) return;
-        if (tables.venueId !== venueId || !Array.isArray(tables.links) || !Array.isArray(stickers.tags)) throw new Error("Setup could not be confirmed.");
-        const tags = stickers.tags.filter((tag: { venueId: string; status: string }) => tag.venueId === venueId && tag.status === "active");
-        setEquipment({ tables: tables.links.filter((link: { active: boolean; tag?: { status: string } | null }) => link.active && link.tag?.status === "active").length,
-          dressing: tags.some((tag: { type: string }) => tag.type === "dressing_room") });
-      }).catch(() => { if (!controller.signal.aborted) { setEquipment(null); setError(true); } });
-    return () => controller.abort();
-  }, [venueId, revision, equipmentOpen]);
   const steps = clubSetupSteps(venue, pageReady, hasDeal, preview === previewVersion);
   const next = steps.find(step => !step.complete);
   const waiting = venue.page_review_status === "venue_review";
@@ -83,26 +58,14 @@ export default function AdminClubSetupChecklist({ resume, onResume, venue, pageR
     });
     return () => cancelAnimationFrame(frame);
   }, [resume, completed, waiting, next, onOpen, onResume]);
-  return <section className="admin-club-checklist" aria-label={completed ? "Club maintenance" : "Club setup checklist"}>
-    {completed ? <>
-      <header><strong>Club maintenance</strong><span className="is-complete">Setup complete</span></header>
-      <p>Manage the club’s details, requests, equipment and access below.</p>
-    </> : <>
-    <header><strong>Club setup</strong><span>{steps.filter(step => step.complete).length} of {steps.length} ready</span></header>
-    {waiting ? <p role="status">Waiting for the club’s approval. You can resend the review below.</p> :
-      next ? <button type="button" className="admin-setup-next" onClick={() => onOpen(next.id)}>Next · {next.label} →</button> : <p>Setup recorded. Keep physical tags tested and the club page current.</p>}
+  if (completed) return null;
+  return <section className="admin-club-checklist" aria-label="Club setup checklist">
+    <header><strong>Setup progress</strong><span>{steps.filter(step => step.complete).length} of {steps.length} ready</span></header>
+    {!waiting && next && next.id !== "publish" && next.id !== "preview" &&
+      <button type="button" className="admin-setup-next" onClick={() => onOpen(next.id)}>Next · {next.label} →</button>}
     <ol>{steps.map(step => <li key={step.id}><button type="button" onClick={() => onOpen(step.id)}>
       <span className={step.complete ? "is-complete" : ""} aria-label={step.complete ? "Complete" : "Needs attention"}>{step.complete ? "✓" : "○"}</span>
       <span><strong>{step.label}</strong><small>{step.detail}</small></span><span aria-hidden="true">›</span>
     </button></li>)}</ol>
-    </>}
-    <details className="admin-setup-equipment" onToggle={event => setEquipmentOpen(event.currentTarget.open)}>
-      <summary>Equipment checklist{equipment ? ` · ${Number(equipment.tables > 0) + Number(equipment.dressing)} of 2 assigned` : ""}</summary>
-      <p>These items never block publication. Test the stickers and check-in tags at the club.</p>
-      {!equipment && !error && <p role="status">Checking equipment…</p>}
-      <button type="button" onClick={() => onOpen("tables")}>{equipment ? `${equipment.tables ? "✓" : "○"} ${equipment.tables} active customer roster stickers` : "View active customer roster stickers"}</button>
-      <button type="button" onClick={() => onOpen("stickers")}>{equipment?.dressing ? "✓ Check-in tag assigned" : "○ Assign check-in tag"}</button>
-      {error ? <button type="button" onClick={() => setRevision(value => value + 1)}>Retry equipment status</button> : null}
-    </details>
   </section>;
 }

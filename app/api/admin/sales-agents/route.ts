@@ -17,6 +17,20 @@ const MAX_SALES_AGENT_ADMIN_BODY_BYTES = 8_192;
 export async function GET(request: Request) {
   try {
     const { client, user, session } = await createRequestSupabaseContext(request); await requireAdmin(client, user.id);
+    const venueId = new URL(request.url).searchParams.get("venueId");
+    if (venueId !== null) {
+      if (!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(venueId)) {
+        throw new PublicApiError("INVALID_REQUEST", "Choose a valid club.", 400);
+      }
+      // The club editor only needs this location's signed reference, never
+      // the full sales program, account list or commission details.
+      const { data, error } = await createAdminSupabaseClient().from("venue_sales_attributions")
+        .select("agreement_reference").eq("venue_id", venueId).is("superseded_at", null)
+        .order("effective_from", { ascending: false }).limit(1).maybeSingle();
+      if (error) throw error;
+      return NextResponse.json({ ok: true, venueId, agreement: data, session: session || null },
+        { headers: { "cache-control": "private, no-store" } });
+    }
     return NextResponse.json({ ok: true, program: await getAdminSalesAgentProgram(createAdminSupabaseClient()), session: session || null },
       { headers: { "cache-control": "private, no-store" } });
   } catch (error) { return apiError(error, "Unable to load the sales agent program."); }

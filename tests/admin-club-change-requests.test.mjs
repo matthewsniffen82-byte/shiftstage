@@ -84,6 +84,7 @@ function component() {
   vm.runInNewContext(compile(source('app/admin/AdminClubChangeRequests.tsx')), { exports, window, document, AbortController, Error, require(name) {
     if (name === 'react') return hooks;
     if (name === 'react/jsx-runtime') return { jsx, jsxs: jsx };
+    if (name === '../components/RefreshButton') return { default: 'RefreshButton' };
     if (name === './AdminInboxActions') return { default: 'ArchiveControls' };
     if (name === './admin-session') return { requestAdminJson: (url, options) => new Promise((resolve, reject) => pending.push({ url, options, resolve, reject })) };
     if (name === './admin-data-events') return { ADMIN_DATA_CHANGED: 'changed' };
@@ -145,14 +146,13 @@ test('opening a queued request refreshes review metadata without overwriting uns
   for (const loaded of [true, false]) {
     const state = { venues: loaded ? [{ id: request.id, name: 'Name already being edited', page_review_status: 'venue_review' }] : [] };
     const completedWorkspaces = { current: { clubs: true } }, opened = [], selected = [], exports = {};
-    class Details { open = false; scrollIntoView() {} } const row = new Details();
+    let overview = 0;
     vm.runInNewContext(compile(fn.getText(ast) + '\nexport {openClubChangeRequest};'), {
       exports, state, completedWorkspaces, asText: String, setState: update => Object.assign(state, update(state)),
-      setRequestedClubId: value => selected.push(value), openWorkspace: (...args) => opened.push(args),
-      window: { requestAnimationFrame: callback => callback() }, document: { getElementById: () => row }, HTMLDetailsElement: Details,
+      setOverviewRevision(update) { overview = update(overview); }, setRequestedClubId: value => selected.push(value), openWorkspace: (...args) => opened.push(args),
     });
     exports.openClubChangeRequest(request);
-    assert.deepEqual(opened[0], ['clubs', 'admin-club-club-a']); assert.deepEqual(selected, ['club-a']); assert.equal(row.open, true);
+    assert.deepEqual(opened[0], ['clubs', 'admin-club-club-a']); assert.deepEqual(selected, ['club-a']); assert.equal(overview, 1);
     if (loaded) { assert.equal(state.venues[0].name, 'Name already being edited'); assert.equal(state.venues[0].page_review_notes, request.page_review_notes); }
     else assert.equal(completedWorkspaces.current.clubs, false);
   }

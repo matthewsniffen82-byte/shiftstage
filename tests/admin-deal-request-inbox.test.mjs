@@ -87,23 +87,23 @@ test('reviewing a queued deal loads current club requests before opening the exa
   findTargets(ast); assert.deepEqual(targetsInUi, ['VenueManager']);
 });
 
-test('the review destination opens enclosing panels and focuses the exact deal without resetting form values', () => {
+test('the review destination selects the Deals tab and focuses the exact deal without resetting form values', () => {
   const code = source('app/admin/AdminClient.tsx'), ast = ts.createSourceFile('client.tsx', code, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
   const manager = ast.statements.find(node => ts.isFunctionDeclaration(node) && node.name?.text === 'VenueManager');
   const effect = manager.body.statements.find(node => ts.isExpressionStatement(node) && node.getText(ast).startsWith('useEffect') && node.getText(ast).includes('revealedDealRevision.current'));
-  class Details { open = false; parentElement = null; }
-  const club = new Details(), panel = new Details(); panel.parentElement = club;
+  const selected = [];
   const focused = [], scrolled = [], exports = {}, revealedDealRevision = { current: 0 };
-  const target = { parentElement: panel, draftValue: 'Keep this draft', focus: options => focused.push(options), scrollIntoView: options => scrolled.push(options) };
-  vm.runInNewContext(compile('export function run() {' + effect.getText(ast) + '}'), {
-    exports, requestedDealTarget: { id: request.id, venueId: request.venue_id, revision: 1 }, openedVenues: { [request.venue_id]: true }, dealRequests: [], revealedDealRevision,
-    useEffect: callback => callback(), HTMLDetailsElement: Details,
+  const target = { draftValue: 'Keep this draft', focus: options => focused.push(options), scrollIntoView: options => scrolled.push(options) };
+  vm.runInNewContext(compile('export function run(section) {' + effect.getText(ast) + '}'), {
+    exports, requestedDealTarget: { id: request.id, venueId: request.venue_id, revision: 1 }, requestedClubId: request.venue_id, requestedVenueAvailable: true, selectSection: id => selected.push(id), dealRequests: [], revealedDealRevision,
+    useEffect: callback => callback(),
     window: { requestAnimationFrame: callback => { callback(); return 1; }, cancelAnimationFrame() {} },
     document: { getElementById(id) { assert.equal(id, 'admin-deal-request-' + request.id); return target; } },
   });
-  exports.run(); assert.equal(club.open, true); assert.equal(panel.open, true); assert.equal(focused.length, 1);
+  exports.run('overview'); assert.deepEqual(selected, ['deals']); assert.equal(focused.length, 0);
+  exports.run('deals'); assert.equal(focused.length, 1);
   assert.equal(scrolled[0].block, 'center'); assert.equal(target.draftValue, 'Keep this draft');
-  exports.run(); assert.equal(focused.length, 1, 'a background refresh must not move focus again');
+  exports.run('overview'); assert.deepEqual(selected, ['deals']); assert.equal(focused.length, 1, 'a background refresh must not move focus again');
 });
 
 function endpoint({ allowed = true, failed = false, missingCount = false } = {}) {
@@ -149,6 +149,7 @@ function component() {
   vm.runInNewContext(compile(source('app/admin/AdminClubDealRequests.tsx')), { exports, window, document, AbortController, Error, require(name) {
     if (name === 'react') return hooks;
     if (name === 'react/jsx-runtime') return { jsx, jsxs: jsx };
+    if (name === '../components/RefreshButton') return { default: 'RefreshButton' };
     if (name === './AdminInboxActions') return { default: 'ArchiveControls' };
     if (name === './admin-session') return { requestAdminJson: (url, options) => new Promise((resolve, reject) => pending.push({ url, options, resolve, reject })) };
     if (name === './admin-data-events') return { ADMIN_DATA_CHANGED: 'changed' };
