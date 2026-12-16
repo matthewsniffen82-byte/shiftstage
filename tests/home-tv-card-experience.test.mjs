@@ -538,6 +538,7 @@ test("TV action rail keeps every rail control visible without exposing the full-
 });
 
 test("TV back control shares rail glass at the upper left and stays hidden on scroll cards", () => {
+  assert.match(homeSource, /\.home-tv-feed-full-view-close \{[^}]*--home-tv-action-control-size: 44px;/);
   const sharedGlass = aestheticSource.match(/\.home-tv-feed-action\.home-tv-feed-full-view-close:not\(\.home-tv-feed-deal-action\) \{[^}]*\}/)?.[0] || "";
   assert.match(sharedGlass, /background-color: rgba\(18, 18, 28, 0\.38\) !important;/);
   assert.match(sharedGlass, /-webkit-backdrop-filter: blur\(16px\) saturate\(1\.18\) !important;/);
