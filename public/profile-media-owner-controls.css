@@ -44,3 +44,25 @@ html body details.dancer-media-menu :is(summary, button):focus-visible { outline
 html body details.dancer-media-menu > .dancer-media-menu-popover > button:focus-visible { outline-offset:-3px; }
 html body details.dancer-media-menu > summary[aria-disabled="true"] { opacity:.7; cursor:wait; }
 html body details.dancer-media-menu > .dancer-media-menu-popover > button:disabled { opacity:.55 !important; cursor:not-allowed; }
+
+/* Media editor overlays only. Keep inline dashboard menus compact. */
+html body details.dancer-media-menu.is-right {
+  top: var(--dancr-card-control-top);
+  right: var(--dancr-card-control-inset);
+}
+@layer dancr-follow-controls {
+  html body.dancr-button-system details.dancer-media-menu.is-right > summary.dashboard-menu-trigger {
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 0 !important;
+  }
+}
+html body details.dancer-media-menu.is-right ~ :is(.photo-card-remove-action, .video-preview-delete, .profile-upload-delete) {
+  right: var(--dancr-card-control-inset) !important;
+  bottom: var(--dancr-card-control-inset);
+}
+html body details.dancer-media-menu.is-right ~ :is(.photo-card-remove-action, .video-preview-delete, .profile-upload-delete) > span {
+  box-sizing: border-box;
+  width: 44px;
+  height: 44px;
+}

@@ -1150,7 +1150,7 @@ function TvStyles() {
       .tv-notification-list button span { color: #bdb4ca; font-size: 11px; line-height: 1.35; }
       .tv-notification-clear { min-height: 38px; border: 1px solid rgba(139,92,246,.32); border-radius: 999px; color: #fff; background: rgba(109,40,217,.16); font-weight: 700; cursor: pointer; }
       .tv-notification-status { margin: 0; color: #9fefff; font-size: 11px; font-weight: 700; }
-      .tv-close { width: 46px; height: 46px; flex: 0 0 46px; display: grid; place-items: center; border: 1px solid rgba(53,216,255,.46); border-radius: 50%; color: #fff; background: rgba(5,5,9,.9); box-shadow: 0 0 22px rgba(53,216,255,.14); font-size: 28px; line-height: 1; text-decoration: none; }
+      .tv-close { width: 44px; height: 44px; flex: 0 0 44px; display: grid; place-items: center; border: 1px solid rgba(53,216,255,.46); border-radius: 50%; color: #fff; background: rgba(5,5,9,.9); box-shadow: 0 0 22px rgba(53,216,255,.14); font-size: 28px; line-height: 1; text-decoration: none; }
       .tv-global-logo:focus-visible, .tv-global-account:focus-visible, .tv-close:focus-visible { outline: 2px solid rgba(192,132,255,.72); outline-offset: 3px; }
       .tv-header { width: 100%; max-width: 1000px; flex: 0 0 auto; margin: 0 auto 12px; padding: 13px 14px; display: flex; justify-content: space-between; align-items: center; gap: 12px; border: 1px solid rgba(139,92,246,.28); border-radius: 14px; background: rgba(7,7,11,.84); box-shadow: inset 0 0 20px rgba(109,40,217,.06); }
       .tv-header > div { display: grid; gap: 2px; }
@@ -1188,8 +1188,8 @@ function TvStyles() {
       .tv-playback-retry svg { width: 27px; height: 27px; fill: currentColor; stroke: none; }
       .tv-player-shade { pointer-events: none; position: absolute; inset: 30% 0 0; background: linear-gradient(180deg, rgba(3,3,5,0), rgba(3,3,5,.24) 38%, rgba(3,3,5,.96) 100%); }
       .tv-media-actions { position: absolute; z-index: 5; top: 12px; right: 12px; display: grid; gap: 8px; }
-      .tv-sound { width: 52px; min-width: 52px; max-width: 52px; height: 52px; min-height: 52px; max-height: 52px; display: grid; place-items: center; gap: 0; padding: 5px 0 3px; border: 1px solid rgba(255,255,255,.18); border-radius: 999px; color: #fff; background: rgba(0,0,0,.64); font-size: 9px; font-weight: 700; line-height: 1; cursor: pointer; }
-      .tv-like { width: 52px; min-width: 52px; max-width: 52px; height: 52px; min-height: 52px; max-height: 52px; display: grid; place-items: center; gap: 0; padding: 5px 0 3px; border: 1px solid rgba(255,255,255,.18); border-radius: 999px; color: #fff; background: rgba(0,0,0,.64); font-size: 9px; font-weight: 700; line-height: 1; cursor: pointer; }
+      .tv-sound { width: 44px; min-width: 44px; max-width: 44px; height: 44px; min-height: 44px; max-height: 44px; display: grid; place-items: center; gap: 0; padding: 5px 0 3px; border: 1px solid rgba(255,255,255,.18); border-radius: 999px; color: #fff; background: rgba(0,0,0,.64); font-size: 9px; font-weight: 700; line-height: 1; cursor: pointer; }
+      .tv-like { width: 44px; min-width: 44px; max-width: 44px; height: 44px; min-height: 44px; max-height: 44px; display: grid; place-items: center; gap: 0; padding: 5px 0 3px; border: 1px solid rgba(255,255,255,.18); border-radius: 999px; color: #fff; background: rgba(0,0,0,.64); font-size: 9px; font-weight: 700; line-height: 1; cursor: pointer; }
       .tv-sound svg, .tv-like svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
       .tv-like.is-liked { color: #fff; }
       .tv-like.is-liked svg { color: #ff304f; fill: currentColor; }

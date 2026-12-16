@@ -4,8 +4,8 @@
 @layer dancr-palette {
 html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profile-shell).profile-split-layout.profile-split-layout.profile-split-layout[data-profile-layout="portrait-details"] {
   --dancr-profile-copy-gap: 12px;
-  /* Adjacent floating controls are one 46px button and one gap apart. */
-  --profile-action-step: calc(46px + var(--dancr-action-gap));
+  /* Adjacent floating controls are one 44px button and one gap apart. */
+  --profile-action-step: calc(44px + var(--dancr-action-gap));
   --profile-rail-bottom: 84px;
   grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
   grid-template-rows: var(--dancr-scroll-card-height) repeat(11, auto) !important;
@@ -56,7 +56,8 @@ html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profil
 
 html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profile-shell).profile-split-layout.profile-split-layout.profile-split-layout[data-profile-layout="portrait-details"] :is(.profile-modal-header-controls, .profile-titlebar-controls) {
   position: absolute !important;
-  inset: 20px 16px auto !important;
+  /* Header controls use the outer frame. The action column is already inside the photo. */
+  inset: calc(8px + var(--dancr-card-control-top)) calc(var(--profile-photo-inset, 5px) + var(--dancr-card-control-inset)) auto !important;
   width: auto !important;
   height: 44px !important;
   display: flex !important;
@@ -819,15 +820,15 @@ html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profil
   position: absolute !important;
   /* The copy ends 12px above the photo edge. Offset that inset so the rail
      stays anchored to the card, independently of the footer's height. */
-  inset: auto 16px calc(var(--profile-action-bottom) - 12px) auto !important;
+  inset: auto var(--dancr-card-control-inset) calc(var(--profile-action-bottom) - 12px) auto !important;
   display: grid !important;
   place-items: center !important;
-  width: 46px !important;
-  min-width: 46px !important;
-  max-width: 46px !important;
-  min-height: 46px !important;
-  height: 46px !important;
-  max-height: 46px !important;
+  width: 44px !important;
+  min-width: 44px !important;
+  max-width: 44px !important;
+  min-height: 44px !important;
+  height: 44px !important;
+  max-height: 44px !important;
   margin: 0 !important;
   padding: 0 !important;
   border: 0 !important;
@@ -878,12 +879,6 @@ html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profil
   height: 1px !important;
   width: 1px !important;
   clip-path: inset(50%) !important;
-}
-
-@media (max-width: 720px) {
-  html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profile-shell).profile-split-layout.profile-split-layout.profile-split-layout[data-profile-layout="portrait-details"] .profile-actions-compact .profile-action-icon-control:not([data-internal-table-request]) {
-    right: 16px !important;
-  }
 }
 
 /* End the rail beside the identity, above the admission row. */

@@ -16,7 +16,7 @@ test("homepage TV overlays use a compact safe action system", () => {
   );
   assert.match(
     homeSource,
-    /\.home-tv-feed-slide \{[\s\S]*?--home-tv-action-control-size: 46px;/,
+    /\.home-tv-feed-slide \{[\s\S]*?--home-tv-action-control-size: 44px;/,
   );
   assert.match(
     homeSource,
@@ -34,10 +34,14 @@ test("homepage TV overlays use a compact safe action system", () => {
   assert.doesNotMatch(fullTvSource, /TvClubDealUnavailable|tv-club-deal-unavailable/);
 });
 
-test("standalone TV cards use the same sound, avatar, and title scale", () => {
+test("standalone TV cards have 44px controls and retain the avatar and title scale", () => {
   assert.match(
     fullTvSource,
-    /\.tv-sound \{[^}]*width: 52px[^}]*height: 52px[^}]*max-height: 52px/,
+    /\.tv-sound \{[^}]*width: 44px[^}]*height: 44px[^}]*max-height: 44px/,
+  );
+  assert.match(
+    fullTvSource,
+    /\.tv-like \{[^}]*width: 44px[^}]*height: 44px[^}]*max-height: 44px/,
   );
   assert.match(
     fullTvSource,

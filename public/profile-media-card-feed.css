@@ -2,6 +2,8 @@
  * Leave a small neighboring-card peek without resizing as browser bars collapse. */
 :root {
   /* Portraits and media cards use the shared scale in dancr-typography. */
+  --dancr-card-control-inset: 7px;
+  --dancr-card-control-top: 12px;
   --dancr-profile-copy-inset: 16px;
   --dancr-profile-copy-gap: 12px;
   --dancr-profile-name-city-gap: 4px;
@@ -21,6 +23,20 @@
   --dancr-media-entry-radius: 10px;
   --dancr-scroll-card-height: clamp(560px, calc(100vh - 80px), 920px);
   --dancr-scroll-card-height: clamp(560px, calc(100svh - 80px), 920px);
+}
+
+/* Fullscreen removes the outer frame. Keep the same space from the screen edges. */
+.profile-media-card-feed:is(.is-media-fullscreen, :fullscreen, :-webkit-full-screen),
+#results.home-tv-feed:is(.is-fullscreen-feed, :fullscreen, :-webkit-full-screen) {
+  --dancr-card-control-inset: 16px;
+  --dancr-card-control-top: 20px;
+}
+
+.profile-media-card-feed,
+#results.home-tv-feed {
+  --dancr-media-control-top: calc(var(--dancr-card-control-top) + env(safe-area-inset-top, 0px));
+  --dancr-media-control-right: calc(var(--dancr-card-control-inset) + env(safe-area-inset-right, 0px));
+  --dancr-media-control-left: calc(var(--dancr-card-control-inset) + env(safe-area-inset-left, 0px));
 }
 
 .profile-media-card-feed {
@@ -128,8 +144,8 @@ body.dancr-button-system :is(#profilePhotoViewer, #profileTvViewer, .public-prof
 body.dancr-button-system :is(#profilePhotoViewer, #profileTvViewer, .profile-media-viewer).profile-media-card-feed .profile-media-card-back {
   position: absolute !important;
   z-index: 5;
-  top: calc(16px + env(safe-area-inset-top, 0px)) !important;
-  left: max(12px, env(safe-area-inset-left, 0px)) !important;
+  top: var(--dancr-media-control-top) !important;
+  left: var(--dancr-media-control-left) !important;
   width: 44px !important;
   min-width: 44px !important;
   max-width: 44px !important;
@@ -307,13 +323,13 @@ body.dancr-button-system :is(#profilePhotoViewer, #profileTvViewer, .profile-med
 
 .profile-media-card-feed :is(.profile-photo-viewer-actions, .profile-tv-viewer-actions, .profile-media-viewer-actions) {
   position: absolute !important;
-  right: calc(10px + env(safe-area-inset-right, 0px)) !important;
+  right: var(--dancr-media-control-right) !important;
   bottom: var(--dancr-media-actions-bottom, 92px) !important;
-  width: 46px !important;
-  min-width: 46px !important;
-  max-width: 46px !important;
+  width: 44px !important;
+  min-width: 44px !important;
+  max-width: 44px !important;
   display: grid !important;
-  grid-template-columns: 46px !important;
+  grid-template-columns: 44px !important;
   gap: var(--dancr-action-gap) !important;
   pointer-events: auto;
 }
@@ -426,19 +442,19 @@ html body.dancr-button-system #results.home-tv-feed .home-tv-feed-dancer-photo {
 
 .profile-media-card-feed :is(.profile-photo-viewer-actions, .profile-tv-viewer-actions, .profile-media-viewer-actions) > button {
   box-sizing: border-box !important;
-  width: 46px !important;
-  min-width: 46px !important;
-  max-width: 46px !important;
-  height: 46px !important;
-  min-height: 46px !important;
-  max-height: 46px !important;
+  width: 44px !important;
+  min-width: 44px !important;
+  max-width: 44px !important;
+  height: 44px !important;
+  min-height: 44px !important;
+  max-height: 44px !important;
 }
 
 .profile-media-card-feed :is(.profile-photo-viewer-previous, .profile-photo-viewer-next, .profile-tv-viewer-previous, .profile-tv-viewer-next, .profile-media-viewer-previous, .profile-media-viewer-next) {
   position: absolute !important;
   z-index: 4;
   left: auto !important;
-  right: 9px !important;
+  right: var(--dancr-media-control-right) !important;
 }
 
 .profile-media-card-feed :is(.profile-photo-viewer-previous, .profile-tv-viewer-previous, .profile-media-viewer-previous) {
@@ -450,8 +466,8 @@ html body.dancr-button-system #results.home-tv-feed .home-tv-feed-dancer-photo {
 }
 
 .profile-media-card-feed :is(.profile-photo-viewer-previous, .profile-photo-viewer-next, .profile-tv-viewer-previous, .profile-tv-viewer-next, .profile-media-viewer-previous, .profile-media-viewer-next) {
-  width: 46px !important;
-  height: 46px !important;
+  width: 44px !important;
+  height: 44px !important;
   transform: none !important;
 }
 
@@ -469,9 +485,6 @@ html body.dancr-button-system #results.home-tv-feed .home-tv-feed-dancer-photo {
   .profile-media-card-feed:not(.is-media-fullscreen) :is(.profile-photo-viewer-image, .profile-tv-viewer-stage, .profile-media-viewer-stage) {
     padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px)) !important;
     scrollbar-width: none;
-  }
-  .profile-media-card-feed :is(.profile-photo-viewer-actions, .profile-tv-viewer-actions, .profile-media-viewer-actions) {
-    right: calc(9px + env(safe-area-inset-right, 0px)) !important;
   }
 }
 
@@ -537,8 +550,8 @@ body.dancr-button-system :is(#profilePhotoViewer, #profileTvViewer, .profile-med
 .profile-media-card-feed .profile-media-control-tools {
   position: absolute;
   z-index: 9;
-  top: calc(16px + env(safe-area-inset-top, 0px));
-  right: calc(10px + env(safe-area-inset-right, 0px));
+  top: var(--dancr-media-control-top);
+  right: var(--dancr-media-control-right);
   display: flex;
   align-items: center;
   gap: 6px;
@@ -548,9 +561,9 @@ body.dancr-button-system :is(#profilePhotoViewer, #profileTvViewer, .profile-med
 html body.dancr-button-system .profile-media-card-feed .profile-media-control-overflow {
   display: grid;
   place-items: center;
-  width: 46px;
+  width: 44px;
   min-width: 44px;
-  height: 46px;
+  height: 44px;
   min-height: 44px;
   margin: 0;
   padding: 0;
@@ -1076,6 +1089,7 @@ html body.dancr-button-system .profile-media-card-feed .profile-media-entry > sp
 /* Match the media back button in the same layer as the compact menu reset.
  * Only the summary gets a circle so the dots never have a second background. */
 @layer dancr-palette.menu-controls {
+  html body.dancr-button-system details.dancer-media-menu.is-right > summary.dashboard-menu-trigger,
   html body.dancr-button-system .profile-media-card-feed summary.profile-media-control-overflow,
   html body.dancr-button-system .home-tv-feed summary.home-tv-feed-overflow-action {
     width: 44px !important;
@@ -1085,6 +1099,7 @@ html body.dancr-button-system .profile-media-card-feed .profile-media-entry > sp
     box-shadow: var(--dancr-circle-shadow) !important;
     color: #fff !important;
   }
+  html body.dancr-button-system details.dancer-media-menu.is-right > summary.dashboard-menu-trigger > span,
   html body.dancr-button-system .profile-media-card-feed summary.profile-media-control-overflow > span,
   html body.dancr-button-system .home-tv-feed summary.home-tv-feed-overflow-action > span {
     text-shadow: none !important;

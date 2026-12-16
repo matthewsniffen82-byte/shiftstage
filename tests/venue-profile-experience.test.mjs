@@ -54,7 +54,7 @@ test("the canonical in-app venue page is dedicated to the selected club and its 
   assert.match(venueDetail, /class="club-card-information"[\s\S]*?class="club-secondary-actions" aria-label="Club actions"[\s\S]*?venue-address-directions/);
   assert.doesNotMatch(venueDetail, /rideMarkup|uberRideLinkMarkup/);
   const brand = await readFile(new URL("../public/club-brand-cards.css", import.meta.url), "utf8");
-  assert.match(brand, /\.club-secondary-actions \{[^}]*grid-template-columns: 46px !important;/);
+  assert.match(brand, /\.club-secondary-actions \{[^}]*grid-template-columns: 44px !important;/);
   assert.ok(venueDetail.indexOf("${venueOfferMarkup(venue)}") < venueDetail.indexOf("${activitySections}"));
   assert.ok(venueDetail.indexOf("club-brand-location") < venueDetail.indexOf("${activitySections}"));
   assert.ok(venueDetail.indexOf("club-brand-location") < venueDetail.indexOf("club-secondary-actions"));

@@ -33039,9 +33039,9 @@
           .home-tv-feed-loading::before { animation: none; }
         }
         .home-tv-feed-slide {
-          --home-tv-action-control-size: 46px;
-          --home-tv-action-inset-right: calc(10px + env(safe-area-inset-right, 0px));
-          --home-tv-action-inset-left: max(12px, env(safe-area-inset-left, 0px));
+          --home-tv-action-control-size: 44px;
+          --home-tv-action-inset-right: var(--dancr-media-control-right);
+          --home-tv-action-inset-left: var(--dancr-media-control-left);
           position: relative;
           box-sizing: border-box;
           width: 100%;
@@ -33541,7 +33541,7 @@
           --home-tv-action-control-size: 44px;
           position: absolute;
           z-index: 12;
-          top: calc(16px + env(safe-area-inset-top, 0px));
+          top: var(--dancr-media-control-top);
           left: var(--home-tv-action-inset-left);
           right: auto;
           display: none;
@@ -35473,9 +35473,6 @@
           }
           .home-tv-feed-media-position {
             top: calc(106px + env(safe-area-inset-top));
-          }
-          .home-tv-feed-slide {
-            --home-tv-action-inset-right: calc(9px + env(safe-area-inset-right, 0px));
           }
           .home-tv-feed-actions {
             bottom: 76px;

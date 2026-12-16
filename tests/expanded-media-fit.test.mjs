@@ -64,11 +64,12 @@ test("expanded exit controls stay inset from their top and side safe-area edges"
     [dashboard, "dancer-profile-preview-overlay \\.profile-media-viewer-close"],
   ]) {
     const rule = source.match(new RegExp(`\\.${selector} \\{[^}]*\\}`))?.[0] || "";
-    assert.match(rule, /top: calc\(16px \+ env\(safe-area-inset-top, 0px\)\)/);
     if (selector === "home-tv-feed-full-view-close") {
+      assert.match(rule, /top: var\(--dancr-media-control-top\);/);
       assert.match(rule, /left: var\(--home-tv-action-inset-left\);/);
       assert.match(rule, /right: auto;/);
     } else {
+      assert.match(rule, /top: calc\(16px \+ env\(safe-area-inset-top, 0px\)\)/);
       assert.match(rule, /right: calc\(16px \+ env\(safe-area-inset-right, 0px\)\)/);
     }
   }

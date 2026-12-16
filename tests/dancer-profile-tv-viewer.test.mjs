@@ -122,10 +122,10 @@ test("dancer profile viewers reuse translucent TV glass with anonymous media lik
   assert.equal((profileTvStrip.match(/className="tv-video-viewer-like"/g) || []).length, 1);
   assert.equal((profileTvStrip.match(/className="tv-video-viewer-share"/g) || []).length, 1);
   assert.match(profileTvStrip, /aria-label="Share this profile video"[\s\S]*?onClick=\{\(\) => shareVideo\(activeVideo\)\}[\s\S]*?<ShareIcon \/>/);
-  assert.match(profileTvStrip, /\.tv-video-viewer-actions \{[^}]*grid-template-columns: repeat\(3, 52px\)/);
+  assert.match(profileTvStrip, /\.tv-video-viewer-actions \{[^}]*grid-template-columns: repeat\(3, 44px\)/);
   assert.match(
     profileTvStrip,
-    /\.tv-video-viewer-actions button \{[^}]*width: 52px;[^}]*height: 52px;[^}]*border-radius: 50% !important;/,
+    /\.tv-video-viewer-actions button \{[^}]*width: 44px;[^}]*height: 44px;[^}]*border-radius: 50% !important;/,
   );
 
   assert.match(

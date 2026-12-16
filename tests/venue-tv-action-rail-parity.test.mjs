@@ -15,8 +15,8 @@ test("venue-card secondary actions use compact labels and retain accessible name
   assert.match(clubProfileIcon, /M5 20V9l7-4 7 4v11/);
   assert.doesNotMatch(clubProfileIcon, /<circle|\.01/);
   assert.match(venueSlide, /venueDirectionsMarkup\(\{[\s\S]*?venue-card-directions-action[\s\S]*?\$\{directionsMarkup\}/);
-  assert.doesNotMatch(venueSlide, /data-share-venue/);
-  assert.match(venueSlide, /data-venue-follow[\s\S]*?aria-label="\$\{followsVenue \? `Unfollow \$\{safeName\}` : `Follow \$\{safeName\}`\}"[\s\S]*?actionButtonLabel\(followsVenue \? "check" : "personPlus", followsVenue \? "Following" : "Follow"\)/);
+  assert.match(venueSlide, /data-share-venue[^>]*aria-label="Share \$\{safeName\} club profile"[^>]*>\$\{actionButtonLabel\("share", "Share"\)\}/);
+  assert.match(venueSlide, /data-venue-follow[\s\S]*?aria-label="\$\{followsVenue \? `Unfollow \$\{safeName\}` : `Follow \$\{safeName\}`\}"[\s\S]*?actionButtonLabel\(followsVenue \? "clubCheck" : "clubPlus", followsVenue \? "Following" : "Follow"\)/);
   assert.doesNotMatch(venueSlide, /actionIconMarkup\("clubProfile"\)|actionIconMarkup\("share"\)/);
 });
 
@@ -29,7 +29,7 @@ test("venue cards retain Club Deal availability states while TV renders the acti
 });
 
 test("mobile venue actions use a horizontal discovery row while TV keeps compact glass geometry", () => {
-  assert.match(aesthetic, /\.home-tv-feed-profile-action \{[\s\S]*?width: 46px !important;[\s\S]*?height: 46px !important;[\s\S]*?border-radius: 999px !important;[\s\S]*?\.home-tv-feed-profile-action \.action-icon > svg \{[\s\S]*?width: 19px !important;[\s\S]*?height: 19px !important;/);
+  assert.match(aesthetic, /\.home-tv-feed-profile-action \{[\s\S]*?width: 44px !important;[\s\S]*?height: 44px !important;[\s\S]*?border-radius: 999px !important;[\s\S]*?\.home-tv-feed-profile-action \.action-icon > svg \{[\s\S]*?width: 19px !important;[\s\S]*?height: 19px !important;/);
   assert.match(aesthetic, /\.home-venue-discovery-profile-action \{[\s\S]*?width: 52px !important;[\s\S]*?height: 52px !important;[\s\S]*?border-radius: 999px !important;[\s\S]*?\.home-venue-discovery-profile-action \.action-icon > svg \{[\s\S]*?width: 21px !important;[\s\S]*?height: 21px !important;/);
   assert.match(aesthetic, /Clubs card presentation repair[\s\S]*?grid-template-columns: repeat\(4, minmax\(0, 1fr\)\) !important;[\s\S]*?\.home-venue-discovery-action-rail \.feed-card-action,[\s\S]*?width: 100% !important;[\s\S]*?height: 44px !important;[\s\S]*?border-radius: 11px !important/);
   assert.match(aesthetic, /Clubs card presentation repair[\s\S]*?\.home-venue-discovery-rail-qr\.is-available \{[\s\S]*?rgba\(34, 197, 94, 0\.5\)/);

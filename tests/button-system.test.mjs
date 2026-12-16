@@ -73,7 +73,7 @@ test("Share keeps the round Follow and Calendar styling even when marked seconda
   details.walkRules(rule => {
     if (rule.selector.endsWith(rail) && properties(rule).width) size = properties(rule);
   });
-  assert.equal(size.width, "46px");
+  assert.equal(size.width, "44px");
   assert.equal(size.height, size.width);
   assert.equal(size["border-radius"], "50%");
   const shared = postcss.parse(await readFile(new URL("../public/dancr-ui-consistency.v1.css", import.meta.url), "utf8"));

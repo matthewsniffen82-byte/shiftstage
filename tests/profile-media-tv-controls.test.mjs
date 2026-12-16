@@ -131,11 +131,47 @@ test("photo rail actions and reports target their own card after scrolling", () 
   assert.deepEqual(calls, [["follow", "dancer-id"], ["like", "photo", "photo-7"], ["share", 7], ["report", "profile_photo", "photo-7", "Star profile photo 8"]]);
 });
 
+test("portrait and media actions stay in the same 44px column as their menus", () => {
+  const media = postcss.parse(css);
+  const portrait = postcss.parse(fs.readFileSync("public/dancer-profile-details.css", "utf8"));
+  const owner = postcss.parse(fs.readFileSync("public/profile-media-owner-controls.css", "utf8"));
+  const tv = postcss.parse(fs.readFileSync("public/dancr-aesthetic.v1.css", "utf8"));
+  const values = (root, selector, prop) => {
+    const found = [];
+    root.walkRules(selector, rule => {
+      for (const node of rule.nodes) if (node.prop === prop) found.push(node.value);
+    });
+    return found;
+  };
+
+  // The phone's 9px photo margin + 7px inset preserves the original 16px edge.
+  assert.deepEqual(values(media, ":root", "--dancr-card-control-inset"), ["7px"]);
+  assert.deepEqual(values(media, ":root", "--dancr-card-control-top"), ["12px"]);
+  assert.deepEqual(values(portrait, /\.profile-titlebar-controls\)$/, "inset"),
+    ["calc(8px + var(--dancr-card-control-top)) calc(var(--profile-photo-inset, 5px) + var(--dancr-card-control-inset)) auto"]);
+  const action = /\.profile-actions-compact \.profile-action-icon-control:not\(\[data-internal-table-request\]\)$/;
+  assert.deepEqual(values(portrait, action, "inset"),
+    ["auto var(--dancr-card-control-inset) calc(var(--profile-action-bottom) - 12px) auto"]);
+  assert.deepEqual(values(portrait, action, "right"), []);
+  for (const [sheet, tools] of [[media, /\.profile-media-control-tools$/], [tv, /\.home-tv-feed-tools$/]]) {
+    assert.deepEqual(values(sheet, tools, "top"), ["var(--dancr-media-control-top)"]);
+    assert.deepEqual(values(sheet, tools, "right"), [
+      sheet === tv ? "var(--home-tv-action-inset-right)" : "var(--dancr-media-control-right)",
+    ]);
+  }
+  assert.deepEqual(values(media, /\.profile-media-viewer-actions\)$/, "right"), ["var(--dancr-media-control-right)"]);
+  for (const dimension of ["width", "height"]) {
+    assert.deepEqual(values(media, /\.profile-media-viewer-actions\) > button$/, dimension), ["44px"]);
+  }
+  assert.deepEqual(values(owner, /details\.dancer-media-menu\.is-right$/, "right"), ["var(--dancr-card-control-inset)"]);
+  assert.deepEqual(values(owner, /\.is-right ~ :is\(.*\.profile-upload-delete\)$/, "right"), ["var(--dancr-card-control-inset)"]);
+});
+
 test("profile rails retain TV dimensions, spacing and glass material", () => {
   const root = postcss.parse(css);
   const rail = root.nodes.find((node) => node.type === "rule" && node.selector === ".profile-media-card-feed :is(.profile-photo-viewer-actions, .profile-tv-viewer-actions, .profile-media-viewer-actions)");
   const values = Object.fromEntries(rail.nodes.map((node) => [node.prop, node.value]));
-  assert.equal(values.width, "46px");
+  assert.equal(values.width, "44px");
   assert.equal(values.gap, "var(--dancr-action-gap)");
   assert.match(fs.readFileSync("public/dancr-brand-tokens.v1.css", "utf8"), /--dancr-action-gap:\s*10px;/);
   assert.equal(values.bottom, "var(--dancr-media-actions-bottom, 92px)");

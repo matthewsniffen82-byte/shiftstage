@@ -112,7 +112,7 @@ test("TV cards stack playback and social actions together and keep the seek bar"
   assert.match(renderFactory, /playback,[\s\S]*?createHomeTvFeedActions\(item, slide, video\),[\s\S]*?createHomeTvFeedCopy[\s\S]*?createHomeTvFeedProgress\(slide, video\)/);
   assert.doesNotMatch(renderFactory, /createHomeTvFeedSoundButton\(slide\)|createHomeTvFeedFullscreenButton\(slide, video\)/);
   assert.doesNotMatch(renderFactory, /shade|home-tv-feed-shade|linear-gradient/);
-  assert.match(homeSource, /\.home-tv-feed-slide \{[\s\S]*?--home-tv-action-control-size: 46px;/);
+  assert.match(homeSource, /\.home-tv-feed-slide \{[\s\S]*?--home-tv-action-control-size: 44px;/);
   assert.match(homeSource, /\.home-tv-feed-actions \{[\s\S]*?right: var\(--home-tv-action-inset-right\);[\s\S]*?bottom: 76px;[\s\S]*?width: var\(--home-tv-action-control-size\);[\s\S]*?display: grid;[\s\S]*?justify-items: center;[\s\S]*?gap: 6px;/);
   assert.match(homeSource, /\.home-tv-feed-fullscreen \{ position: relative; \}/);
   assert.doesNotMatch(homeSource, /function createHomeTvFeedVideoControls|className = "home-tv-feed-video-controls"/);
@@ -509,7 +509,7 @@ test("TV action rail keeps every rail control visible without exposing the full-
 
   assert.match(
     railConsistency,
-    /\.home-tv-feed-action:not\(\.home-tv-feed-deal-action\):not\(\.home-tv-feed-full-view-close\),[^{}]*\.home-tv-feed-action\.home-tv-feed-full-view-close:not\(\.home-tv-feed-deal-action\) \{[^}]*width: var\(--home-tv-action-control-size, 46px\) !important;[^}]*height: var\(--home-tv-action-control-size, 46px\) !important;[^}]*border-radius: 50% !important;/,
+    /\.home-tv-feed-action:not\(\.home-tv-feed-deal-action\):not\(\.home-tv-feed-full-view-close\),[^{}]*\.home-tv-feed-action\.home-tv-feed-full-view-close:not\(\.home-tv-feed-deal-action\) \{[^}]*width: var\(--home-tv-action-control-size, 44px\) !important;[^}]*height: var\(--home-tv-action-control-size, 44px\) !important;[^}]*border-radius: 50% !important;/,
   );
   assert.match(
     railConsistency,
@@ -538,16 +538,16 @@ test("TV back control shares rail glass at the upper left and stays hidden on sc
   assert.match(sharedGlass, /-webkit-backdrop-filter: blur\(16px\) saturate\(1\.18\) !important;/);
   assert.match(sharedGlass, /-webkit-appearance: none !important;/);
   assert.doesNotMatch(sharedGlass, /display:/);
-  assert.match(homeSource, /--home-tv-action-inset-right: calc\(10px \+ env\(safe-area-inset-right, 0px\)\);/);
-  assert.match(homeSource, /--home-tv-action-inset-right: calc\(9px \+ env\(safe-area-inset-right, 0px\)\);/);
-  assert.match(homeSource, /--home-tv-action-inset-left: max\(12px, env\(safe-area-inset-left, 0px\)\);/);
-  assert.equal(homeSource.match(/--home-tv-action-inset-left:/g)?.length, 1);
+  for (const side of ["right", "left"]) {
+    assert.deepEqual(homeSource.match(new RegExp(`--home-tv-action-inset-${side}:[^;]+;`, "g")),
+      [`--home-tv-action-inset-${side}: var(--dancr-media-control-${side});`]);
+  }
   assert.match(homeSource, /\.home-tv-feed-full-view-close svg \{[^}]*width: 22px[^}]*height: 22px/);
   for (const [selector, side] of [["home-tv-feed-actions", "right"], ["home-tv-feed-full-view-close", "left"]]) {
     const rule = homeSource.match(new RegExp(`\\.${selector} \\{[^}]*\\}`))?.[0] || "";
     assert.ok(rule.includes(`${side}: var(--home-tv-action-inset-${side});`));
   }
-  assert.match(homeSource, /\.home-tv-feed-full-view-close \{[^}]*top: calc\(16px \+ env\(safe-area-inset-top, 0px\)\);[^}]*display: none;/);
+  assert.match(homeSource, /\.home-tv-feed-full-view-close \{[^}]*top: var\(--dancr-media-control-top\);[^}]*display: none;/);
   assert.match(homeSource, /\.home-tv-feed-full-view-close\[hidden\] \{\s*display: none !important;/);
 });
 

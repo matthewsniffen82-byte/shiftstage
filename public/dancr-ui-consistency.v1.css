@@ -3166,12 +3166,12 @@ html body.dancr-button-system > .app main.stack > section.stack
   body.dancr-button-system .profile-media-card-feed .profile-media-control-follow,
   body.dancr-button-system #results.home-tv-feed .home-tv-feed-follow-action {
     display: grid !important; place-items: center !important; gap: 0 !important; padding: 0 !important;
-    width: var(--home-tv-action-control-size, 46px) !important;
-    min-width: var(--home-tv-action-control-size, 46px) !important;
-    max-width: var(--home-tv-action-control-size, 46px) !important;
-    height: var(--home-tv-action-control-size, 46px) !important;
-    min-height: var(--home-tv-action-control-size, 46px) !important;
-    max-height: var(--home-tv-action-control-size, 46px) !important;
+    width: var(--home-tv-action-control-size, 44px) !important;
+    min-width: var(--home-tv-action-control-size, 44px) !important;
+    max-width: var(--home-tv-action-control-size, 44px) !important;
+    height: var(--home-tv-action-control-size, 44px) !important;
+    min-height: var(--home-tv-action-control-size, 44px) !important;
+    max-height: var(--home-tv-action-control-size, 44px) !important;
     border: 1px solid rgba(255, 255, 255, .28) !important; border-radius: 50% !important;
     color: var(--dancr-color-text-primary) !important;
     background: linear-gradient(155deg, rgba(255, 255, 255, .17), rgba(255, 255, 255, .035)), rgba(18, 18, 28, .38) !important;
