@@ -21,9 +21,9 @@ const legacy = functions('src/live-shell/app/08-save-customer-deal-pass.js', ['o
 const react = functions('app/components/ClubDealCard.tsx', ['openDealDialog', 'selectForNfcTap', 'selectOffer']);
 
 function legacyHarness(ready = null) {
-  const destinations = [];
+  const destinations = [], messages = [];
   const context = {
-    URLSearchParams, customerFacingDealTitle,
+    URLSearchParams, customerFacingDealTitle, messages, showToast: message => messages.push(message),
     window: { location: { assign: url => destinations.push(url) } },
     pendingNfcDealIntentForPass: () => ready,
     dealPassOverlay: () => assert.fail('Free Entry must not create an intermediate popup'),
@@ -43,6 +43,31 @@ test('legacy Free Entry links go directly to arrival options with their dancer a
     assert.equal(url.pathname, '/deals/transportation/offer%2Fone');
     assert.equal(url.searchParams.get('dancerId'), 'dancer-one');
     assert.equal(url.searchParams.get('attributionToken'), 'signed+token');
+  }
+});
+
+test('issued Home passes always open the original receipt with the correct status', () => {
+  const context = {};
+  vm.runInNewContext(functions('src/live-shell/app/07-shift-window-for-date.js', ['savedDealIsReady']) +
+    functions('src/live-shell/app/04-apply-live-admin-venues.js', ['quickDealLabel']), context);
+  for (const [status, expiresAt, label] of [
+    ['generated', '2099-01-01', 'Pass ready'], ['generated', '2000-01-01', 'Expired pass'],
+    ['redeemed', '2000-01-01', 'Redeemed pass'], ['expired', null, 'Expired pass'], ['voided', null, 'Ended pass'],
+  ]) {
+    const ui = legacyHarness();
+    const pass = { title: 'Free admission', status, expiresAt, redemptionToken: 'a_b-'.repeat(10), serverGenerated: true };
+    assert.equal(context.quickDealLabel(pass), label);
+    ui.openDealPassOverlay(pass);
+    assert.deepEqual(ui.destinations, ['/deals/pass/' + pass.redemptionToken]);
+  }
+});
+
+test('invalid offers and damaged pass records never navigate to an undefined deal', () => {
+  for (const record of [{}, { dealId:'undefined' }, { dealId:' ' }, { serverGenerated:true, redemptionToken:'bad', dealId:'offer' }]) {
+    const ui = legacyHarness();
+    ui.openDealPassOverlay({ title: 'Free Entry', ...record });
+    assert.deepEqual(ui.destinations, []);
+    assert.match(ui.messages[0], /unavailable/);
   }
 });
 

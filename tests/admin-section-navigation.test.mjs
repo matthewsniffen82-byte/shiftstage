@@ -35,7 +35,7 @@ function shell(overrides = {}) {
     workspace:'home', ...overrides,
   };
   const exports = {}, fallback = new Proxy({}, {get: (_target,key) => key === '__esModule' ? false : String(key)});
-  vm.runInNewContext(compiled,{exports,Date,window:{},require(name) {
+  vm.runInNewContext(compiled,{exports,Date,AbortController,window:{requestAnimationFrame(){}},require(name) {
     if(name==='../components/dashboard-ui')return dashboardUI;
     if(name==='react')return {
       useState(initial,key) { if(!(key in values)) values[key] = typeof initial==='function'?initial():initial;
@@ -44,10 +44,10 @@ function shell(overrides = {}) {
     };
     if(name==='react/jsx-runtime')return {jsx,jsxs:jsx};
     if(name==='next/dynamic')return {default:()=> 'DynamicPanel'};
-    if(name==='./admin-section-navigation')return navigation;
+    if(name==='./admin-section-navigation')return {...navigation,clearAdminSettingsHash(){}};
     if(name==='./admin-workspace-counts')return {adminWorkspaceCounts,adminCountLabel};
     if(name.includes('browser-session'))return {readBrowserAuthSession:()=>null};
-    if(name==='./admin-session')return {readAdminSession:()=>null};
+    if(name==='./admin-session')return {readAdminSession:()=>null,requestAdminJson:async()=>({})};
     if(name.includes('dashboard-help-scope'))return {useDashboardHelpArea(){}};
     if(name.includes('dashboard-help-context'))return {adminHelpContext:()=> 'dashboard'};
     if(name.endsWith('/navigation'))return {homeDiscoveryHref:()=>'/'};
@@ -97,6 +97,22 @@ test('the directory uses its own search while guest operations, tools, media and
   }
 });
 
+test('opening a table from global search carries both IDs into the club directory, even on repeat', () => {
+  const ui = shell({ workspace:'more', clubSection:'requests', state:{venues:[],clubDeals:[]} });
+  let previous;
+  for (const id of ['a', 'b', 'b']) {
+    const search = ui.all().find(node => node.type === 'AdminGlobalSearch');
+    search.props.onOpen({ type:'table', id, label:'Table', venueId:'club' });
+    assert.equal(ui.values.workspace, 'clubs');
+    assert.equal(ui.values.clubSection, 'directory');
+    const manager = ui.all().find(node => node.type?.name === 'VenueManager');
+    assert.equal(manager.props.requestedClubId, 'club');
+    assert.deepEqual({...manager.props.requestedTableTarget}, { id, venueId:'club' });
+    assert.notEqual(manager.props.requestedTableTarget, previous);
+    previous = manager.props.requestedTableTarget;
+  }
+});
+
 test('the first directory render waits for both clubs and deals before recovering drafts',()=>{
   for(const state of [{}, {venues:[]}, {clubDeals:[]}, {venues:[],clubDeals:[]}]) {
     const all=shell({workspace:'clubs',clubSection:'directory',loadingWorkspace:'clubs',state}).all();
@@ -120,7 +136,7 @@ test('existing queue links select their destination category, including legacy c
   let fn;const visit=n=>{if(ts.isFunctionDeclaration(n)&&n.name?.text==='openWorkspace')fn=n;ts.forEachChild(n,visit);};visit(ast);
   const state={},exports={};
   vm.runInNewContext(ts.transpileModule(fn.getText(ast)+'\nexport {openWorkspace};',{compilerOptions}).outputText,{
-    exports,adminSectionForPanel:navigation.adminSectionForPanel,workspace:'home',access:{userId:'admin'},scrollPositions:{current:{}},
+    exports,clearAdminSettingsHash(){},setRequestedTableTarget(){},adminSectionForPanel:navigation.adminSectionForPanel,workspace:'home',access:{userId:'admin'},scrollPositions:{current:{}},
     setReportFilter:v=>state.priority=v,setInboxTarget:v=>state.inbox=v,setReviewSection:v=>state.review=v,setClubSection:v=>state.club=v,setToolSection:v=>state.tool=v,
     setClubFilter:v=>state.stage=v,setClubFilterRevision:()=>{},setRequestedDancerId:()=>{},setRosterTarget:v=>state.roster=v,
     setRequestedClubId:v=>state.scope=v,setMediaQueue:update=>state.media=update(state.media || {revision:0,hours:'0'}),
@@ -160,10 +176,32 @@ test('existing queue links select their destination category, including legacy c
   }
 });
 
+test('saved sections are limited to valid categories in the active workspace', () => {
+  assert.equal(navigation.savedAdminSection('more', 'platform'), 'platform');
+  assert.equal(navigation.savedAdminSection('approvals', 'reports'), 'reports');
+  assert.equal(navigation.savedAdminSection('clubs', 'guests'), 'guests');
+  assert.equal(navigation.savedAdminSection('clubs', 'platform'), undefined);
+  assert.equal(navigation.savedAdminSection('more', null), undefined);
+});
+
+test('settings cleanup preserves the page, query, router state and unrelated hashes', () => {
+  const history = { state: { page: 1 }, replaceState(...args) { this.args = args; } };
+  const location = { pathname: '/admin', search: '?alert=review' };
+  const exports = {};
+  vm.runInNewContext(ts.transpileModule(read('app/admin/admin-section-navigation.ts'), {compilerOptions}).outputText,
+    { exports, window: { history, location } });
+  for (const hash of ['#admin-account-settings', '#admin-staff-security', '#admin-support', '']) {
+    location.hash = hash;
+    history.args = null;
+    exports.clearAdminSettingsHash();
+    assert.deepEqual(history.args, hash && hash !== '#admin-support' ? [history.state, '', '/admin?alert=review'] : null);
+  }
+});
+
 test('category controls preserve accessible selection and support wrapping keyboard navigation',()=>{
   const exports={},focused=[],selected=[];
   vm.runInNewContext(ts.transpileModule(read('app/admin/AdminSectionNav.tsx'),{compilerOptions}).outputText,{
-    exports,document:{getElementById:id=>({focus:()=>focused.push(id)})},require:()=>({jsx,jsxs:jsx}),
+    exports,document:{getElementById:id=>({focus:()=>focused.push(id)})},require:()=>({jsx,jsxs:jsx,clearAdminSettingsHash(){}}),
   });
   const tree=exports.default({id:'test',label:'Queues',items:navigation.ADMIN_REVIEW_SECTIONS,selected:'media',onSelect:id=>selected.push(id)});
   const buttons=nodes(tree).filter(n=>n.type==='button');

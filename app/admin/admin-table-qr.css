@@ -4,6 +4,7 @@
 .admin-table-qr[open] > summary::before { content: "-"; }
 .admin-table-qr > summary span { margin-left: auto; color: #a5cabb; font-size: 12px; }
 .admin-table-qr-body { display: grid; gap: 12px; padding: 0 0 16px; }
+.admin-table-qr-list > li:focus { outline: 2px solid var(--dancr-color-brand-primary); outline-offset: 2px; }
 .admin-table-qr-heading, .admin-table-qr-identity { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .admin-table-qr-heading h3 { margin: 0; font-size: 16px; overflow-wrap: anywhere; }
 .admin-table-qr .admin-table-qr-create, .admin-table-qr .admin-table-qr-rename { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 8px; padding: 0; }

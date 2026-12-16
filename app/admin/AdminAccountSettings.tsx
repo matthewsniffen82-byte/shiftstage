@@ -4,6 +4,7 @@ import { useDashboardHelpArea } from "../components/dashboard-help-scope";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { readAdminSession, requestAdminJson } from "./admin-session";
 import styles from "./AdminAccountSettings.module.css";
+import { clearAdminSettingsHash } from "./admin-section-navigation";
 import AdminStaffSecurity from "./AdminStaffSecurity";
 
 type SignInDetails = { userId: string; email: string | null; username: string | null; usernameOnly: boolean };
@@ -26,7 +27,7 @@ export default function AdminAccountSettings({ accountId }: { accountId: string 
   return (
     <section className={`admin-panel ${styles.panel}`} aria-label="Admin account settings">
       <button type="button" className={styles.toggle} aria-expanded={opened} aria-controls="admin-account-settings"
-        onClick={() => setOpened(value => !value)}>
+        onClick={() => { if (opened) clearAdminSettingsHash(); setOpened(!opened); }}>
         <span>Account settings</span><span aria-hidden="true">{opened ? "−" : "+"}</span>
       </button>
       <div id="admin-account-settings" tabIndex={-1} hidden={!opened}>

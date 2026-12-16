@@ -10,7 +10,12 @@ import "./admin-table-qr.css";
 type Tag = { id: string; uid: string; status: string; generation: string; verified_at: string | null };
 type Table = { id: string; venue_id: string; label: string; active: boolean; updated_at: string; tag: Tag | null };
 type Programming = { uid: string; url: string; ndefHex: string; adminKey: string; metaKey: string; fileKey: string; piccOffset: number; macOffset: number; macInputOffset: number; fileOption: string; accessRights: string; sdmOptions: string; sdmAccessRights: string };
-export default function AdminInternalNfcTables({ venueId, name, inline = false, active = true }: { venueId: string; name: string; inline?: boolean; active?: boolean }) {
+export default function AdminInternalNfcTables({ venueId, name, inline = false, active = true, searchTarget = null }: {
+  venueId: string; name: string; inline?: boolean; active?: boolean; searchTarget?: { id: string; venueId: string } | null;
+}) {
+  const [loadedSearch, setLoadedSearch] = useState<typeof searchTarget>(null);
+  const searchRow = useRef<HTMLLIElement>(null);
+  const missingRow = useRef<HTMLParagraphElement>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [opened, setOpened] = useState(inline), [revision, setRevision] = useState(0);
   const [links, setLinks] = useState<Table[] | null>(null), [busy, setBusy] = useState(false), [message, setMessage] = useState("");
@@ -36,10 +41,23 @@ export default function AdminInternalNfcTables({ venueId, name, inline = false, 
       if (controller.signal.aborted) return;
       if (data.venueId !== venueId || !Array.isArray(data.links)) throw new Error("Unable to confirm table setup.");
       setLinks(data.links);
+      setLoadedSearch(searchTarget?.venueId === venueId ? searchTarget : null);
     }).catch(reason => { if (!controller.signal.aborted) { setLinks(null); setMessage(reason.message); } })
       .finally(() => { if (!controller.signal.aborted) setRefreshing(false); });
     return () => controller.abort();
-  }, [venueId, opened, revision]);
+  }, [venueId, opened, revision, searchTarget]);
+
+  // Only focus a fresh result. Refreshing the same list must not interrupt sticker setup.
+  useEffect(() => {
+    if (!loadedSearch || loadedSearch !== searchTarget) return;
+    const frame = window.requestAnimationFrame(() => {
+      const target = searchRow.current || missingRow.current;
+      if (!target || target.closest("[hidden]")) return;
+      target.focus({ preventScroll: true });
+      target.scrollIntoView({ block: "center" });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [loadedSearch, searchTarget]);
   async function run(work: () => Promise<void>) {
     if (pending.current) return;
     pending.current = true; setBusy(true); setMessage("");
@@ -75,7 +93,7 @@ export default function AdminInternalNfcTables({ venueId, name, inline = false, 
       <div className="admin-table-qr-heading"><h3>{inline ? "Customer roster stickers" : name}</h3><RefreshButton label="Refresh table assignments" busy={refreshing} disabled={busy} onClick={() => setRevision(value => value + 1)} /></div>
       <p>Assign an NTAG 424 DNA sticker to each table, then program, test and activate it. Customers tap the sticker to see who’s working and send table requests.</p>
       {message ? <p role="status">{message}</p> : null}
-      {!links ? <p>Loading table assignments…</p> : <>
+      {!links ? (refreshing && <p>Loading table assignments…</p>) : <>
         {inline && <small>{links.filter(row => row.active && row.tag?.status === "active").length} active stickers</small>}
         <div className="admin-table-qr-mode"><button type="button" aria-pressed={!rangeMode} disabled={busy} onClick={() => setRangeMode(false)}>Single table</button><button type="button" aria-pressed={rangeMode} disabled={busy} onClick={() => setRangeMode(true)}>Number range</button></div>
         <form className="admin-table-qr-create" onSubmit={event => { event.preventDefault(); void run(createTables); }}>
@@ -83,7 +101,9 @@ export default function AdminInternalNfcTables({ venueId, name, inline = false, 
           <button type="submit" disabled={busy || (rangeMode ? !readTableQrRange(first, last).range : !label.trim())}>Create table{rangeMode ? "s" : ""}</button>
         </form>
         {rangeMode ? <p>{readTableQrRange(first, last).error || "Existing table numbers are kept. Each new table needs its own sticker."}</p> : null}
-        <ul className="admin-table-qr-list">{[...links].sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true })).map(table => <li key={table.id}>
+        {loadedSearch && loadedSearch === searchTarget && !links.some(table => table.id === loadedSearch.id) &&
+          <p role="status" ref={missingRow} tabIndex={-1}>That table is no longer listed for this club. Check the current assignments below.</p>}
+        <ul className="admin-table-qr-list">{[...links].sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true })).map(table => <li key={table.id} tabIndex={-1} ref={table.id === loadedSearch?.id ? searchRow : undefined}>
           <div className="admin-table-qr-identity"><strong>{table.label}</strong><span>{!table.active ? "Table disabled" : table.tag?.status === "active" ? "Active · ready to tap" : table.tag?.status === "disabled" ? "Sticker disabled" : table.tag?.verified_at ? "Test passed · ready to activate" : table.tag ? "Needs programming / test" : "No sticker assigned"}</span></div>
           {table.active ? <>
             <div className="admin-table-qr-actions">

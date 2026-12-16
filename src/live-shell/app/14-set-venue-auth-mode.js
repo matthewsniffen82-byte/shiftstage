@@ -553,7 +553,9 @@
       const vipDestination = dashboardRole === "customer" ? vipDashboardHref() : "";
       if (vipDestination) {
         const preferences = section === "customer-alerts" || section === "customer-notification-preferences";
-        window.location.assign(preferences ? customerNotificationPreferencesHref() : vipDestination + (section ? "#vip-account" : ""));
+        const support = section === "customer-support" || section === "customer-support-section";
+        const supportUrl = (vipDestination.startsWith("/vip?") ? vipDestination : "/vip") + "#vip-support";
+        window.location.assign(support ? supportUrl : preferences ? customerNotificationPreferencesHref() : vipDestination + (section ? "#vip-account" : ""));
         return true;
       }
       const sectionHash = section && role === dashboardRole ? `#${encodeURIComponent(section)}` : "";

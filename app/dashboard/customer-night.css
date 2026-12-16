@@ -41,6 +41,7 @@ body.dancr-button-system main#customer-dashboard.dashboard-shell.dashboard-shell
 body.dancr-button-system main#customer-dashboard.dashboard-shell.dashboard-shell-customer .customer-pass-copy p { margin:0 0 7px; color:#d3c4df; font-size:14px; }
 body.dancr-button-system main#customer-dashboard.dashboard-shell.dashboard-shell-customer .customer-pass-copy time { color:#cbbbd9; font-size:12px; }
 body.dancr-button-system main#customer-dashboard.dashboard-shell.dashboard-shell-customer .customer-pass-cta { display:flex; align-items:center; justify-content:center; gap:10px; min-height:44px; padding:11px 18px; border:1px solid var(--customer-line); border-radius:10px; background:linear-gradient(var(--customer-control),var(--customer-control)); font-size:14px; font-weight:600; white-space:nowrap; }
+#customer-passes.customer-empty-passes:not(:target) { display: none; }
 body.dancr-button-system main#customer-dashboard.dashboard-shell.dashboard-shell-customer :is(.customer-pass-help,.past-deal-history) { margin:14px 0 0; border:0; border-top:1px solid #ffffff12; border-radius:0; background:transparent; }
 body.dancr-button-system main#customer-dashboard.dashboard-shell.dashboard-shell-customer :is(.customer-pass-help,.past-deal-history)>summary { min-height:44px; padding:13px 0; color:#c5bbd0; font-size:12px; font-weight:500; }
 body.dancr-button-system main#customer-dashboard.dashboard-shell.dashboard-shell-customer .customer-pass-help p { color:var(--customer-muted); font-size:13px; line-height:1.6; }

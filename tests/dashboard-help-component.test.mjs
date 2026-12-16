@@ -44,7 +44,7 @@ function scrollPage() {
   return { document, window };
 }
 
-function fixture(role = 'customer', { messages = false, hash = '', unreadCount = 0, subject, renderMessages, onOpenChange, helpContext = 'dashboard' } = {}) {
+function fixture(role = 'customer', { messages = false, initialThreadId, hash = '', unreadCount = 0, subject, renderMessages, onOpenChange, helpContext = 'dashboard' } = {}) {
   let active, draft = '', revision = 0;
   const renderInbox = renderMessages || (['admin', 'support'].includes(role) ? active => ({ type: 'AdminInbox', props: { active } }) : undefined);
   let session = { accessToken: 'example-token', account: { id: 'account-one', role: knowledge.helpSupportRole(role) || 'admin' } };
@@ -123,7 +123,7 @@ function fixture(role = 'customer', { messages = false, hash = '', unreadCount =
   const studio = mount(exports.DancerStudioHelp, {});
   const accountLink = mount(exports.DashboardHelpShortcut, { panelId: 'customer-support', conversationCount: 1 });
   let view;
-  if (messages) view = mount(messageExports.default, () => ({ role, accountId: 'account-one', subject, draft, draftRevision: revision, onDraftChange: next => { draft = next; } }));
+  if (messages) view = mount(messageExports.default, () => ({ role, accountId: 'account-one', initialThreadId, subject, draft, draftRevision: revision, onDraftChange: next => { draft = next; } }));
   else {
     const initial = parent.render();
     if (!hash) find(initial, node => node.type === 'button' && plainText(node).includes('Help')).props.onClick();
@@ -453,6 +453,21 @@ test('prior conversations and team replies load and stay in the panel', async ()
   assert.doesNotMatch(plainText(find(f.render(), node => node.type === 'button' && node.key === 'old')), /New message/);
   f.unmount();
 });
+test('VIP notifications select only an existing thread and do not reopen it after returning to the inbox', async () => {
+  for (const initialThreadId of ['second', 'absent']) {
+    const f = fixture('vip', { messages: true, initialThreadId });
+    f.respond(async () => ({ threads: [thread('first'), thread('second')] }));
+    f.render(); await flush();
+    if (initialThreadId === 'second') {
+      f.button('‹ Conversations').props.onClick();
+      f.refresh(); await flush();
+    }
+    assert.ok(find(f.render(), node => node.type === 'button' && node.key === 'first'));
+    assert.ok(find(f.render(), node => node.type === 'button' && node.key === 'second'));
+    f.unmount();
+  }
+});
+
 test('reviewed message sends once, opens its conversation and supports replies', async () => {
   const f = fixture('vip', { messages: true }); f.render(); await flush();
   f.draft('Reviewed details only'); await f.submit();

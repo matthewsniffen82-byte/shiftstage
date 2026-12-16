@@ -69,7 +69,11 @@ test('a verified VIP visit survives the main site, token refresh and Back with a
   const newHome = shell(readBrowserAuthSession()); newHome.context.openUnifiedDashboard('customer');
   assert.deepEqual(newHome.navigations, [`/vip?venueId=${venueId}`]);
   // Section shortcuts also stay inside the selected VIP club.
-  newHome.context.openUnifiedDashboard('customer', 'customer-support');
+  for (const section of ['customer-support', 'customer-support-section']) {
+    newHome.context.openUnifiedDashboard('customer', section);
+    assert.equal(newHome.navigations.at(-1), `/vip?venueId=${venueId}#vip-support`);
+  }
+  newHome.context.openUnifiedDashboard('customer', 'customer-account');
   assert.equal(newHome.navigations.at(-1), `/vip?venueId=${venueId}#vip-account`);
   newHome.context.openUnifiedDashboard('customer', 'customer-alerts');
   assert.equal(newHome.navigations.at(-1), `/vip?venueId=${venueId}#vip-notification-preferences`);
@@ -171,7 +175,8 @@ test('direct Guest URLs return VIPs to their lounge and preserve pending email c
   assert.deepEqual(navigations, []);
   rememberVipDashboard(guest.id, venueId);
   const base = `/vip?venueId=${venueId}`;
-  for (const [hash, target] of [['', base], ['#customer-support', base + '#vip-account'],
+  for (const [hash, target] of [['', base], ['#customer-support', base + '#vip-support'],
+    ['#customer-support-section', base + '#vip-support'], ['#customer-account', base + '#vip-account'],
     ['#customer-alerts', base + '#vip-notification-preferences'], ['#customer-notification-preferences', base + '#vip-notification-preferences']]) {
     location.hash = hash;
     assert.equal(redirectVipFromGuestDashboard(), true);

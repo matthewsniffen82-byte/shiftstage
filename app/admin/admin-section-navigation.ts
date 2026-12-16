@@ -18,6 +18,19 @@ export const ADMIN_TOOL_SECTIONS = [
   { id: "history", label: "Archive" },
 ] as const;
 
+export function savedAdminSection(workspace: string, section: string | null) {
+  const sections = workspace === "approvals" ? ADMIN_REVIEW_SECTIONS
+    : workspace === "clubs" ? ADMIN_CLUB_SECTIONS : workspace === "more" ? ADMIN_TOOL_SECTIONS : [];
+  return sections.find(item => item.id === section)?.id;
+}
+
+export function clearAdminSettingsHash() {
+  const { hash, pathname, search } = window.location;
+  if (hash === "#admin-account-settings" || hash === "#admin-staff-security") {
+    window.history.replaceState(window.history.state, "", pathname + search);
+  }
+}
+
 export function adminSectionForPanel(workspace: string, panel: string): string | null {
   if (!panel) return null;
   if (workspace === "approvals") {

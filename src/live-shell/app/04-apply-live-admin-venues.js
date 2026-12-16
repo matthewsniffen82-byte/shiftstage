@@ -491,6 +491,13 @@
             : "No new alerts yet. Recent dancer, club, and deal notifications will appear here."}</div>`;
     }
 
+    function quickDealLabel(pass) {
+      if (pass.status === "redeemed") return "Redeemed pass";
+      if (pass.status === "voided" || pass.status === "reversed") return "Ended pass";
+      if (!savedDealIsReady(pass)) return "Expired pass";
+      return pass.serverGenerated ? "Pass ready" : "Saved offer";
+    }
+
     function renderCustomerQuickDeals() {
       if (!customerDealsQuickList) return;
       customerDealsQuickList.innerHTML = savedDealPasses.length
@@ -498,7 +505,7 @@
             <button class="customer-quick-item has-qr" type="button" data-deal-pass="${encodeDealPass(pass)}">
               <span class="customer-quick-deal-copy">
                 <strong>${displayText(pass.title)}</strong>
-                <span>${displayText(pass.venueName)} · admission pass</span>
+                <span>${displayText(pass.venueName)} · ${quickDealLabel(pass)}</span>
               </span>
               ${clubDealQrSymbolMarkup("saved-deal-nfc-symbol")}
             </button>

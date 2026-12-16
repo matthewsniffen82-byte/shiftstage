@@ -17,6 +17,12 @@ test('every account and staff workspace has scoped topics and a human handoff', 
   assert.ok(!helpTopicsFor('billing').some(topic => topic.id === 'admin-review'));
 });
 
+test('both guest notification topics open the actual preferences disclosure', () => {
+  for (const id of ['guest-alerts', 'guest-push']) {
+    assert.equal(helpTopicsFor('customer').find(topic => topic.id === id)?.href, '/dashboard/customer#customer-notification-preferences');
+  }
+});
+
 test('knowledge entries reference existing product code and internal destinations', () => {
   const allTopics = [...HELP_TOPICS, ...DANCER_ONBOARDING_HELP_TOPICS, ...CLUB_APPROVAL_HELP_TOPICS, ...SECTION_HELP_TOPICS];
   assert.equal(new Set(allTopics.map(topic => topic.id)).size, allTopics.length);
@@ -234,7 +240,7 @@ test('handoff maps VIP and club staff to their real account roles; admins use a 
   assert.equal(helpSupportRole('vip'), 'customer');
   assert.equal(helpSupportRole('staff'), 'venue');
   for (const role of ['admin', 'reviewer', 'support', 'billing']) assert.equal(helpSupportRole(role), null);
-  assert.match(helpSupportHref('vip'), /^\/dashboard\/customer\?help=support#customer-support$/);
+  assert.equal(helpSupportHref('vip'), '/vip#vip-support');
   const url = new URL(helpEmailHref('admin', 'Question? & private details\nSecond line'));
   assert.equal(url.pathname, 'support@mydancr.com');
   assert.equal(url.searchParams.get('body'), 'Question? & private details\nSecond line');

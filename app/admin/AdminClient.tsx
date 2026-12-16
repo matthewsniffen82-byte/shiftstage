@@ -10,7 +10,7 @@ import AdminInboxActions from "./AdminInboxActions";
 import AdminInboxArchive from "./AdminInboxArchive";
 import AdminAccountSettings from "./AdminAccountSettings";
 import AdminSectionNav from "./AdminSectionNav";
-import { ADMIN_REVIEW_SECTIONS, ADMIN_CLUB_SECTIONS, ADMIN_TOOL_SECTIONS, adminSectionForPanel } from "./admin-section-navigation";
+import { ADMIN_REVIEW_SECTIONS, ADMIN_CLUB_SECTIONS, ADMIN_TOOL_SECTIONS, adminSectionForPanel, savedAdminSection, clearAdminSettingsHash } from "./admin-section-navigation";
 import AdminClubDealRequests, { type ClubDealRequest } from "./AdminClubDealRequests";
 const AdminMediaWorkbench = dynamic(() => import("./AdminMediaWorkbench"));
 const AdminCompliance = dynamic(() => import("./AdminCompliance"));
@@ -233,6 +233,7 @@ function AdminClientContent() {
   const [clubDealRequestCount, setClubDealRequestCount] = useState<number | null>(null);
   const [dealOpenError, setDealOpenError] = useState("");
   const dealOpenSequenceRef = useRef(0);
+  const [requestedTableTarget, setRequestedTableTarget] = useState<{ id: string; venueId: string } | null>(null);
   const [requestedDealTarget, setRequestedDealTarget] = useState<{ id: string; venueId: string; revision: number } | null>(null);
   const [requestedClubId, setRequestedClubId] = useState("");
   const mountedRef = useRef(false);
@@ -440,6 +441,8 @@ function AdminClientContent() {
   }, [requestedPanel, workspace, workspaceReady, isLoading, state.authRequired]);
 
   function openWorkspace(nextWorkspace: AdminWorkspace, panel = "") {
+    clearAdminSettingsHash();
+    setRequestedTableTarget(null);
     if (panel === "admin-recent-accounts") setRecentOnly(true);
     const overdueMedia = panel === "admin-overdue-media";
     const stalled = panel === "admin-stalled-media";
@@ -645,6 +648,7 @@ function AdminClientContent() {
     setClubPageChangeCount(null);
     setRequestedDancerId("");
     setRequestedClubId("");
+    setRequestedTableTarget(null);
     setGuestDestination(null);
     setClubFilter("all");
     setRosterTarget(null);
@@ -837,7 +841,14 @@ function AdminClientContent() {
             void loadWorkspaceData(emailDestination.workspace);
           } else {
             const saved = sessionStorage.getItem(`admin-workspace:${workspaceAccess.userId}`) as AdminWorkspace;
-            if (workspaceAccess.workspaces.includes(saved) && saved !== "home") { setWorkspace(saved); void loadWorkspaceData(saved); }
+            if (workspaceAccess.workspaces.includes(saved) && saved !== "home") {
+              const section = savedAdminSection(saved, sessionStorage.getItem(`admin-section:${workspaceAccess.userId}:${saved}`));
+              if (section && saved === "approvals") setReviewSection(section);
+              if (section && saved === "clubs") setClubSection(section);
+              if (section && saved === "more") setToolSection(section);
+              setWorkspace(saved);
+              void loadWorkspaceData(saved);
+            }
           }
         } catch {}
       }
@@ -863,6 +874,13 @@ function AdminClientContent() {
     if (!access) return;
     try { sessionStorage.setItem(`admin-club:${access.userId}`, requestedClubId); } catch {}
   }, [requestedClubId, access]);
+  useEffect(() => {
+    if (access?.role !== "owner") return;
+    const section = workspace === "approvals" ? reviewSection : workspace === "clubs" ? clubSection : workspace === "more" ? toolSection : null;
+    if (section) {
+      try { sessionStorage.setItem(`admin-section:${access.userId}:${workspace}`, section); } catch {}
+    }
+  }, [access, workspace, reviewSection, clubSection, toolSection]);
   const needsSignIn = state.authRequired === true;
   useEffect(() => {
     const warn = (event: BeforeUnloadEvent) => { if (document.querySelector('[data-admin-unsaved="true"]')) event.preventDefault(); };
@@ -1063,7 +1081,13 @@ function AdminClientContent() {
             {(access.role === "owner" || access.role === "support") && <AdminGlobalSearch onAccount={access.role === "owner" ? openLinkedAccount : undefined} onOpen={result => {
               if (access.role !== "owner") return;
               if (result.type === "dancer") openDancerManagement(result.id);
-              if (result.venueId) openLinkedAccount({ kind: "club", id: result.venueId, label: result.label });
+              if (result.type === "table" && result.venueId) {
+                setClubFilter("all");
+                setRequestedClubId(result.venueId);
+                setClubSection("directory");
+                openWorkspace("clubs");
+                setRequestedTableTarget({ id: result.id, venueId: result.venueId });
+              } else if (result.venueId) openLinkedAccount({ kind: "club", id: result.venueId, label: result.label });
             }} />}
           </div>}
           {access?.role === "reviewer" && <AdminMediaWorkbench venueId={requestedClubId} userId={access.userId} onSaved={confirmAdminAction} />}
@@ -1224,7 +1248,8 @@ function AdminClientContent() {
                     onOpenOperations={openClubOperations}
                     requestedClubId={requestedClubId}
                     requestedDealTarget={requestedDealTarget}
-                    onClubChange={id => { setRequestedPanel(""); setRequestedClubId(id); }}
+                    requestedTableTarget={requestedTableTarget}
+                    onClubChange={id => { setRequestedPanel(""); setRequestedTableTarget(null); setRequestedClubId(id); }}
                     claimCodes={state.venueClaimCodes || []}
                     onVenuesChange={(venues) => setState((current) => ({ ...current, venues }))}
                     onVenueDeleted={venueId => {
@@ -3043,7 +3068,7 @@ function VenueManager({
   onVenuesChange, onVenueDeleted,
   onClaimCodesChange,
   onOpenOperations,
-  resumeClub, onResume, overviewRevision, requestedClubId = "", onClubChange, requestedDealTarget, stage = "all", setStage, filterRevision, onApplications,
+  resumeClub, onResume, overviewRevision, requestedClubId = "", onClubChange, requestedDealTarget, requestedTableTarget, stage = "all", setStage, filterRevision, onApplications,
 }: {
   clubDeals: Array<Record<string, unknown>>;
   dealRequests: Array<Record<string, unknown>>;
@@ -3062,6 +3087,7 @@ function VenueManager({
   setStage: (stage: ClubStage) => void;
   filterRevision: number;
   onApplications: () => void;
+  requestedTableTarget?: { id: string; venueId: string } | null;
   requestedDealTarget?: { id: string; venueId: string; revision: number } | null;
 }) {
   const [view, setView] = useState({ id: "", section: "overview", page: false, deals: false, equipment: false });
@@ -3124,6 +3150,10 @@ function VenueManager({
     previousOverview.current = overviewRevision;
     selectSection("overview");
   }, [overviewRevision, resumeClub, selectSection]);
+
+  useEffect(() => {
+    if (requestedTableTarget?.venueId === requestedClubId && requestedVenueAvailable) selectSection("equipment");
+  }, [requestedTableTarget, requestedClubId, requestedVenueAvailable, selectSection]);
 
   useEffect(() => {
     if (!requestedClubId && !returnPoint.current) return;
@@ -3781,7 +3811,7 @@ function VenueManager({
       <section {...panel("equipment")}>
         {opened && view.equipment && <>
           <p>Test each sticker and check-in tag at the club. Equipment does not block publication.</p>
-          <div data-setup-step="tables"><AdminInternalNfcTables key={venueId} venueId={venueId} name={asText(venue.name)} inline active={section === "equipment"} /></div>
+          <div data-setup-step="tables"><AdminInternalNfcTables key={venueId} venueId={venueId} name={asText(venue.name)} inline active={section === "equipment"} searchTarget={requestedTableTarget?.venueId === venueId ? requestedTableTarget : null} /></div>
           <div className="club-account-block" data-setup-step="stickers">
             <h3>Dancer check-in tags</h3>
             <AdminNfcInventoryPanel scopedVenueId={venueId} />

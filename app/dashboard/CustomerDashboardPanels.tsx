@@ -177,6 +177,7 @@ export function CustomerPanel({
   const workspaceRef = useRef<HTMLDivElement>(null);
   const navigationFrameRef = useRef(0);
 
+  const hasPasses = Boolean(saved?.dealRedemptions?.length);
   function focusDestination(id: string, scroll = false) {
     window.cancelAnimationFrame(navigationFrameRef.current);
     navigationFrameRef.current = window.requestAnimationFrame(() => {
@@ -202,6 +203,11 @@ export function CustomerPanel({
     window.addEventListener("hashchange", sync);
     return () => { window.removeEventListener("hashchange", sync); window.cancelAnimationFrame(navigationFrameRef.current); };
   }, [initialSection, isLoading]);
+
+  // Saved passes can arrive after the rest of My Night.
+  useEffect(() => {
+    if (hasPasses && window.location.hash === "#customer-passes") focusDestination("customer-passes", true);
+  }, [hasPasses]);
 
   function navigate(next: CustomerView) {
     setView(next);
@@ -438,7 +444,9 @@ export function CustomerPanel({
   const workingFollows = (saved?.follows || []).filter(item => item.dancer?.slug && item.dancer.nextShift?.status === "posted" && customerShiftLabel(item.dancer.nextShift) === "Working now");
   const night = customerNightSummary(saved, now);
   const nextShift = night.plans[0]?.shift;
-  const wallet = saved?.dealRedemptions?.length ? <div id="customer-pass-wallet"><CustomerPassWallet deals={saved.dealRedemptions} /></div> : null;
+  const wallet = saved?.dealRedemptions?.length
+    ? <div id="customer-pass-wallet"><CustomerPassWallet deals={saved.dealRedemptions} /></div>
+    : !isLoading && <p id="customer-passes" className="customer-empty-passes" tabIndex={-1}>You don’t have any QR passes yet.</p>;
   const savedKey = savedFilter === "dancers" ? "follows" : savedFilter === "clubs" ? "venueFollows" : "dealSaves";
   const noCityMatches = Boolean(selectedCity && saved?.[savedKey]?.length && !filteredSaved?.[savedKey]?.length);
   return <CustomerProfileViewer saved={confirmedSaved} onSavedChange={onSavedChange}><div className="customer-workspace" ref={workspaceRef}>
@@ -1008,7 +1016,7 @@ function CustomerPassWallet({ deals }: { deals: NonNullable<CustomerSavedState["
   const pastDeals = deals
     .filter((item) => !activeDeals.some((active) => active.id === item.id))
     .sort((left, right) => new Date(right.generatedAt).getTime() - new Date(left.generatedAt).getTime());
-  const history = pastDeals.length ? <details className="past-deal-history"><summary>Past passes <span>{pastDeals.length}</span></summary><div>{pastDeals.map(item => <Link className="customer-past-pass" key={item.id} href={`/deals/pass/${encodeURIComponent(item.redemptionToken)}`}><span><strong>{item.deal?.title || "Club Deal"}</strong><small>{item.venue?.name || "Club"}</small></span><span>{dealPassStatus(item.status, new Date(item.expiresAt).getTime() <= now)}</span></Link>)}</div></details> : null;
+  const history = pastDeals.length ? <details className="past-deal-history" id={!activeDeals.length ? "customer-passes" : undefined} tabIndex={-1}><summary>Past passes <span>{pastDeals.length}</span></summary><div>{pastDeals.map(item => <Link className="customer-past-pass" key={item.id} href={`/deals/pass/${encodeURIComponent(item.redemptionToken)}`}><span><strong>{item.deal?.title || "Club Deal"}</strong><small>{item.venue?.name || "Club"}</small></span><span>{dealPassStatus(item.status, new Date(item.expiresAt).getTime() <= now)}</span></Link>)}</div></details> : null;
   if (!activeDeals.length) return history;
   return <CustomerSurface id="customer-passes" title="My QR passes" description="Your saved admission QR codes." count={activeDeals.length}>
     <div className="customer-pass-list">

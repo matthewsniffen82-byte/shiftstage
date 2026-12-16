@@ -96,6 +96,10 @@
     }
 
     function selectDealPassForNfc(pass, openGuestList = false) {
+      if (typeof pass.dealId !== "string" || !pass.dealId.trim() || /^(undefined|null|\.{1,2})$/i.test(pass.dealId.trim())) {
+        showToast("This offer is unavailable. Check My Night for your passes.");
+        return { ok: false, intent: null };
+      }
       const ready = pass.preview ? null : pendingNfcDealIntentForPass(pass);
       if (!openGuestList && ready && !ready.expired) { window.location.assign(ready.passUrl); return { ok: true, intent: ready }; }
       const query = new URLSearchParams({
@@ -479,6 +483,15 @@
     }
 
     function openDealPassOverlay(pass, triggerButton = null) {
+      // An issued pass (including an expired one) has its own receipt, not a new arrival flow.
+      if (pass.serverGenerated && !pass.preview) {
+        if (!/^[A-Za-z0-9_-]{32,160}$/.test(pass.redemptionToken || "")) {
+          showToast("This pass is unavailable. Check My Night for your passes.");
+          return;
+        }
+        window.location.assign(`/deals/pass/${encodeURIComponent(pass.redemptionToken)}`);
+        return;
+      }
       if (customerFacingDealTitle(pass.title) === "Free Entry") {
         selectDealPassForNfc(pass);
         return;

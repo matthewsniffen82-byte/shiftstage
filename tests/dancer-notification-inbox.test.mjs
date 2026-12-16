@@ -102,23 +102,39 @@ function interactiveInbox(props={dancerMode:true}) {
   const dependenciesChanged = (prior,deps) => !prior || deps.some((value,index)=>!Object.is(value,prior.deps[index]));
   const document={visibilityState:'visible',addEventListener(){},removeEventListener(){}};
   const window={location:{search:""},addEventListener(){},removeEventListener(){},setInterval(){return 1;},clearInterval(){}};
-  vm.runInNewContext(compile(panel),{exports,window,document,URLSearchParams,AbortController,Error,
+  const support = [];
+  const destinations = source.slice(source.indexOf('function customerNotificationHref('), source.indexOf('function notificationCategory('));
+  vm.runInNewContext(compile(panel + destinations),{exports,window,document,URLSearchParams,AbortController,Error,
+    readSession:()=>({account:{id:'current'}}),openDashboardHelp:(...args)=>support.push(args),
     useState(initial){const state=slot(initial);return [state.value,next=>{const value=typeof next==='function'?next(state.value):next;if(!Object.is(value,state.value)){state.value=value;dirty=true;}}];},
     useRef(current){return slot({current}).value;},
     useCallback(callback,deps){const index=cursor++;if(dependenciesChanged(slots[index],deps))slots[index]={value:callback,deps};return slots[index].value;},
     useEffect(effect,deps){const index=cursor++,prior=slots[index];if(dependenciesChanged(prior,deps))effects.push(()=>{prior?.cleanup?.();slots[index]={deps,cleanup:effect()};});},
-    Link:'a',NotificationIcon:'NotificationIcon',pickupNotificationHref:()=>'',customerNotificationHref:()=>'',notificationCategory:()=> 'VIP',formatNotificationTimestamp:()=> 'Today',homeDiscoveryHref:()=> '/',
+    Link:'a',NotificationIcon:'NotificationIcon',pickupNotificationHref:()=>'',notificationCategory:()=> 'VIP',formatNotificationTimestamp:()=> 'Today',homeDiscoveryHref:()=> '/',
     requestDashboardJson:(path,options)=>new Promise((resolve,reject)=>calls.push({path,options,resolve,reject})),
-    require:()=>({jsx:(type,props)=>({type,props}),jsxs:(type,props)=>({type,props})}),
+    require:()=>({createElement:(type,props,children)=>({type,props:{...props,children}}),jsx:(type,props)=>({type,props}),jsxs:(type,props)=>({type,props})}),
   });
   const nodes=node=>node&&typeof node==='object'?[node,...[node.props?.children].flat(Infinity).flatMap(nodes)]:[];
   const text=node=>typeof node==='string'?node:typeof node==='number'?String(node):node&&typeof node==='object'?[node.props?.children].flat(Infinity).map(text).join(''):'';
   function render(){dirty=true;for(let i=0;dirty&&i<20;i++){cursor=0;effects=[];dirty=false;tree=exports.NotificationPanel(props);effects.forEach(run=>run());}assert.equal(dirty,false);}
   render();
-  return {calls,render,text:()=>text(tree),button:name=>nodes(tree).find(node=>node.type==='button'&&text(node)===name),
+  return {calls,support,render,text:()=>text(tree),button:name=>nodes(tree).find(node=>node.type==='button'&&text(node)===name),
     rows:()=>nodes(tree).filter(node=>node.props?.className?.startsWith('notification-row')&&!node.props.className.startsWith('notification-row-meta')),
     async settle(){await tick();render();},close(){slots.forEach(state=>state?.cleanup?.());}};
 }
+
+test('VIP support alerts stay inside VIP and pass the conversation to Help',async()=>{
+  const ui=interactiveInbox({vipMode:true,customerMode:true});
+  ui.calls[0].resolve({notifications:[{id:'alert',type:'support_message',payload:{threadId:'reply'},title:'Team reply'}]});
+  await ui.settle();
+  const link=ui.rows()[0];
+  assert.equal(link.props.href,'#vip-support');
+  let prevented=false;
+  link.props.onClick({preventDefault(){prevented=true;}});
+  assert.equal(prevented,true);
+  assert.deepEqual(ui.support,[['current','messages','reply']]);
+  ui.close();
+});
 
 test('older dancer VIP and table alerts can be revealed and marked read individually',async()=>{
   const ui=interactiveInbox();

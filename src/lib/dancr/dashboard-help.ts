@@ -24,9 +24,9 @@ const everyone = [...guests, ...clubs, ...admins, "dancer"] as const;
 export const HELP_TOPICS: readonly Topic[] = [
   { id: "admin-safety-privacy", roles: ["admin", "compliance"], title: "How do I handle a safety or privacy case?", phrases: ["review a case", "safety case", "privacy", "deadline", "coverage", "restrict", "training", "assign a case owner", "backup", "handle safety and privacy cases"], answer: "Review the start-up checklist and the urgent and overdue cases. Assign a case owner and backup, record the receipt and deadline, and check that required actions and notices are recorded before closing a case. Use the coverage contacts on this screen if a backup is missing.", sources: ["app/admin/AdminCompliance.tsx"] },
   { id: "guest-alerts", roles: ["customer"], title: "Which alerts can I receive?", phrases: ["alerts", "notifications", "working now alerts", "upcoming shifts", "club deals", "new dancers"],
-    answer: "Choose Working Now, New Club Deals and New dancers in Alerts. Follow alerts pauses or resumes all three. Each type also has its own switch. Follow emails and push notifications are separate delivery choices, and changes save automatically.", href: "/dashboard/customer#customer-alerts", sources: ["src/lib/dancr/customer-notification-preferences.ts"] },
+    answer: "Choose Working Now, New Club Deals and New dancers in Alerts. Follow alerts pauses or resumes all three. Each type also has its own switch. Follow emails and push notifications are separate delivery choices, and changes save automatically.", href: "/dashboard/customer#customer-notification-preferences", sources: ["src/lib/dancr/customer-notification-preferences.ts"] },
   { id: "guest-push", roles: ["customer"], title: "How do I turn on phone notifications?", phrases: ["push", "enable push", "phone alerts", "browser notifications", "device notifications", "enable push on this device", "turn off notifications", "enable alerts on my phone", "notifications on my phone", "allow notifications", "push alerts"],
-    answer: "In Alerts, turn on Push notifications. If you see Enable push on this device, tap it and allow notifications in your browser. If you blocked notifications, allow them for MyDancr in your browser settings and try again. To stop push alerts, turn off Push notifications.", href: "/dashboard/customer#customer-alerts", sources: ["app/dashboard/CustomerDashboardPanels.tsx"] },
+    answer: "In Alerts, turn on Push notifications. If you see Enable push on this device, tap it and allow notifications in your browser. If you blocked notifications, allow them for MyDancr in your browser settings and try again. To stop push alerts, turn off Push notifications.", href: "/dashboard/customer#customer-notification-preferences", sources: ["app/dashboard/CustomerDashboardPanels.tsx"] },
   { id: "guest-follow", roles: ["customer"], title: "How do I follow a dancer or club?", phrases: ["follow", "following", "saved", "favorites", "favourites", "unfollow", "save dancer", "save and follow dancers or clubs"],
     answer: "Tap Follow on the dancer’s or club’s page. In Saved, choose Dancers or Clubs to see who you follow. Tap Unfollow to remove someone from your list.", href: "/dashboard/customer#customer-saved", sources: ["app/dashboard/CustomerDashboardPanels.tsx"] },
   { id: "guest-privacy", roles: ["customer"], title: "Who can see my account?", phrases: ["privacy", "private", "public account", "share email", "share phone", "club contact", "who can see"],
@@ -269,6 +269,7 @@ export function helpSupportRole(role: HelpRole) {
   return role === "dancer" ? "dancer" : null;
 }
 export function helpSupportHref(role: HelpRole) {
+  if (role === "vip") return "/vip#vip-support";
   const accountRole = helpSupportRole(role);
   return accountRole ? `/dashboard/${accountRole}?help=support#${accountRole}-support` : null;
 }

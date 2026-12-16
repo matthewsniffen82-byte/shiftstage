@@ -33,6 +33,15 @@ body .venue-dancer-grid .venue-dancer-card {
   overflow: visible;
   color-scheme: only dark;
 }
+body .venue-dancer-grid .venue-card-unavailable {
+  display: grid;
+  place-content: center;
+  height: 100%;
+  padding-inline: 6px;
+  gap: 6px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
 body .venue-dancer-grid .ir-profile-control,
 body .venue-dancer-grid .venue-table-request-identity { position: absolute; inset: 0; min-width: 0; }
 body .venue-dancer-grid button.ir-profile-link.venue-card-profile {

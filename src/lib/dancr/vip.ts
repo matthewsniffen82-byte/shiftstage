@@ -164,7 +164,7 @@ export async function getVenueVipState(client: SupabaseClient, userId: string, s
   const nicknames = new Map((labels.data || []).map(member => [member.user_id, member.nickname]));
   const namedRequests = requestPage.map(({ user_id, ...request }) => ({ ...request, nickname: nicknames.get(user_id) || "" }));
   const requestCards = namedRequests.some(request => request.dancers?.length)
-    ? await withVenueVipDancerCards(client, namedRequests) : namedRequests;
+    ? await withVenueVipDancerCards(client, namedRequests, access.venueId) : namedRequests;
   return { invitations: invitations.data || [], members: members.data?.members || [], memberCount: members.data?.memberCount || 0,
     membersHasMore: members.data?.membersHasMore || false, requests: requestCards, hasMore: (requests.data?.length || 0) > 50, requestCount: requests.count || 0 };
 }

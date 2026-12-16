@@ -49245,6 +49245,13 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
             : "No new alerts yet. Recent dancer, club, and deal notifications will appear here."}</div>`;
     }
 
+    function quickDealLabel(pass) {
+      if (pass.status === "redeemed") return "Redeemed pass";
+      if (pass.status === "voided" || pass.status === "reversed") return "Ended pass";
+      if (!savedDealIsReady(pass)) return "Expired pass";
+      return pass.serverGenerated ? "Pass ready" : "Saved offer";
+    }
+
     function renderCustomerQuickDeals() {
       if (!customerDealsQuickList) return;
       customerDealsQuickList.innerHTML = savedDealPasses.length
@@ -49252,7 +49259,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
             <button class="customer-quick-item has-qr" type="button" data-deal-pass="${encodeDealPass(pass)}">
               <span class="customer-quick-deal-copy">
                 <strong>${displayText(pass.title)}</strong>
-                <span>${displayText(pass.venueName)} · admission pass</span>
+                <span>${displayText(pass.venueName)} · ${quickDealLabel(pass)}</span>
               </span>
               ${clubDealQrSymbolMarkup("saved-deal-nfc-symbol")}
             </button>
@@ -53142,6 +53149,10 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
     }
 
     function selectDealPassForNfc(pass, openGuestList = false) {
+      if (typeof pass.dealId !== "string" || !pass.dealId.trim() || /^(undefined|null|\.{1,2})$/i.test(pass.dealId.trim())) {
+        showToast("This offer is unavailable. Check My Night for your passes.");
+        return { ok: false, intent: null };
+      }
       const ready = pass.preview ? null : pendingNfcDealIntentForPass(pass);
       if (!openGuestList && ready && !ready.expired) { window.location.assign(ready.passUrl); return { ok: true, intent: ready }; }
       const query = new URLSearchParams({
@@ -53525,6 +53536,15 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
     }
 
     function openDealPassOverlay(pass, triggerButton = null) {
+      // An issued pass (including an expired one) has its own receipt, not a new arrival flow.
+      if (pass.serverGenerated && !pass.preview) {
+        if (!/^[A-Za-z0-9_-]{32,160}$/.test(pass.redemptionToken || "")) {
+          showToast("This pass is unavailable. Check My Night for your passes.");
+          return;
+        }
+        window.location.assign(`/deals/pass/${encodeURIComponent(pass.redemptionToken)}`);
+        return;
+      }
       if (customerFacingDealTitle(pass.title) === "Free Entry") {
         selectDealPassForNfc(pass);
         return;
@@ -59722,7 +59742,9 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       const vipDestination = dashboardRole === "customer" ? vipDashboardHref() : "";
       if (vipDestination) {
         const preferences = section === "customer-alerts" || section === "customer-notification-preferences";
-        window.location.assign(preferences ? customerNotificationPreferencesHref() : vipDestination + (section ? "#vip-account" : ""));
+        const support = section === "customer-support" || section === "customer-support-section";
+        const supportUrl = (vipDestination.startsWith("/vip?") ? vipDestination : "/vip") + "#vip-support";
+        window.location.assign(support ? supportUrl : preferences ? customerNotificationPreferencesHref() : vipDestination + (section ? "#vip-account" : ""));
         return true;
       }
       const sectionHash = section && role === dashboardRole ? `#${encodeURIComponent(section)}` : "";

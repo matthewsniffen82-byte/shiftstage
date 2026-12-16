@@ -76,6 +76,7 @@ export default function DashboardHelp({ role, context: fallbackContext = "suppor
   const [opened, setOpened] = useState(false);
   const [identity, setIdentity] = useState("");
   const [initialView, setInitialView] = useState<HelpView>("assistant");
+  const [initialThreadId, setInitialThreadId] = useState("");
   const [openRevision, setOpenRevision] = useState(0);
   const launcher = useRef<HTMLButtonElement>(null);
   const opener = useRef<HTMLElement | null>(null);
@@ -85,16 +86,17 @@ export default function DashboardHelp({ role, context: fallbackContext = "suppor
     return () => onOpenChange?.(false);
   }, [opened, onOpenChange]);
   useEffect(() => {
-    const open = (view: HelpView) => {
+    const open = (view: HelpView, threadId = "") => {
       const session = readSession();
       const id = accountId || session?.account?.id;
       if (!id || !session?.accessToken || session.account?.id !== id || session.account.role !== (helpSupportRole(role) || "admin")) return;
       opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : launcher.current;
+      setInitialThreadId(threadId);
       setIdentity(id); setInitialView(view); setOpenRevision(current => current + 1); setOpened(true);
     };
     const requested = (event: Event) => {
-      const detail = (event as CustomEvent<{ accountId: string; view: HelpView }>).detail;
-      if (detail && detail.accountId === (accountId || readSession()?.account?.id)) open(detail.view === "assistant" ? "assistant" : "messages");
+      const detail = (event as CustomEvent<{ accountId: string; view: HelpView; threadId?: string }>).detail;
+      if (detail && detail.accountId === (accountId || readSession()?.account?.id)) open(detail.view === "assistant" ? "assistant" : "messages", detail.threadId);
     };
     const fromHash = () => {
       if (isSupportHash(role, window.location.hash)) open("messages");
@@ -131,12 +133,12 @@ export default function DashboardHelp({ role, context: fallbackContext = "suppor
       <svg className={styles.messageIcon} viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H7l-5 3V11.5a9.5 9.5 0 0 1 19 0Z" /><path d="M7 10h10M7 14h6" /></svg>
       Help &amp; Messages {Boolean(unreadCount) && <span className={styles.unreadBadge} aria-hidden="true">{dashboardBadge(unreadCount)}</span>}
     </button>
-    {opened && createPortal(<HelpDialog key={`${role}:${identity}`} role={role} context={context} accountId={identity} initialView={initialView} openRevision={openRevision} renderMessages={renderMessages} onClose={close} />, document.body)}
+    {opened && createPortal(<HelpDialog key={`${role}:${identity}`} role={role} context={context} accountId={identity} initialView={initialView} initialThreadId={initialThreadId} openRevision={openRevision} renderMessages={renderMessages} onClose={close} />, document.body)}
   </>;
 }
 
-function HelpDialog({ role, context, accountId, initialView, openRevision, renderMessages, onClose }: {
-  role: HelpRole; context: HelpContext; accountId: string; initialView: HelpView; openRevision: number; renderMessages?: (active: boolean, close: () => void) => ReactNode; onClose: () => void;
+function HelpDialog({ role, context, accountId, initialView, initialThreadId, openRevision, renderMessages, onClose }: {
+  role: HelpRole; context: HelpContext; accountId: string; initialView: HelpView; initialThreadId: string; openRevision: number; renderMessages?: (active: boolean, close: () => void) => ReactNode; onClose: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const log = useRef<HTMLDivElement>(null);
@@ -222,7 +224,13 @@ function HelpDialog({ role, context, accountId, initialView, openRevision, rende
         {!entries.length && <h3 className={styles.intro}>How can we help?</h3>}
         {entries.map((entry, index) => <div ref={index === entries.length - 1 ? latestAnswer : undefined} className={`${styles.message} ${entry.who === "you" ? styles.mine : ""}`} key={index}>
           <strong>{entry.who === "you" ? "You" : "MyDancr help"}</strong><p>{entry.text}</p>
-          {entry.href && <a href={entry.href} onClick={onClose}>Open this section →</a>}
+          {entry.href && <a href={entry.href} onClick={event => {
+            onClose();
+            // Reopen a collapsed disclosure even if the URL already points to it.
+            if (event.currentTarget.hash && event.currentTarget.href === window.location.href) {
+              window.dispatchEvent(new HashChangeEvent("hashchange"));
+            }
+          }}>Open this section →</a>}
           {entry.topics && <div className={styles.topics}>{entry.topics.map(topic => <button type="button" key={topic.id} onClick={() => choose(topic)}>{topic.title}</button>)}</div>}
         </div>)}
         {(!entries.length || showTopics) && topics.length > 0 && (
@@ -256,7 +264,7 @@ function HelpDialog({ role, context, accountId, initialView, openRevision, rende
     <section className={styles.messagesPane} data-dashboard-messages="" hidden={mode !== "messages"} aria-label="Messages">
       {messagesOpened && (renderMessages
         ? <div className={styles.adminMessages}>{renderMessages(mode === "messages", onClose)}</div>
-        : <DashboardHelpMessages subject={draft.text ? draft.subject : subject} role={role} accountId={accountId} draft={draft.text} onDraftChange={editDraft} draftRevision={draftRevision} active={mode === "messages"} />)}
+        : <DashboardHelpMessages initialThreadId={initialThreadId} subject={draft.text ? draft.subject : subject} role={role} accountId={accountId} draft={draft.text} onDraftChange={editDraft} draftRevision={draftRevision} active={mode === "messages"} />)}
     </section>
   </dialog>;
 }

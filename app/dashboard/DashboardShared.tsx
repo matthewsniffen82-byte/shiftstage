@@ -14,6 +14,7 @@ import { homeDiscoveryHref } from "@/src/lib/dancr/navigation";
 import { isCurrentBrowserSession } from "@/src/lib/dancr/browser-session";
 import { fictionalVenueTravelAddress } from "@/src/lib/dancr/venue-branding";
 import { disableCustomerPush } from "@/src/lib/dancr/customer-push";
+import { openDashboardHelp } from "../components/dashboard-help-events";
 import { clearDashboardSession, readSession, requestAccountJson, requestDashboardJson, revokeDashboardSession } from "./dashboard-session";
 import type { LoadState, DashboardRole, SavedDancerSummary, SavedVenueSummary, CustomerSavedState, CustomerGoingSignal, SavedShiftSummary, DancerProfileEditorSectionId, DancerProfileEditorSaveRequest } from "./dashboard-types";
 export const PUBLIC_DISCOVERY_REFRESH_KEY = "mydancrPublicDiscoveryRefreshV1";
@@ -156,7 +157,7 @@ export function NotificationPanel({
     } finally {
       if (requestId === loadSequenceRef.current && loadAbortRef.current === controller) loadAbortRef.current = null;
     }
-  }, [customerMode, dancerMode, vipMode]);
+  }, [customerMode, dancerMode]);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -342,9 +343,9 @@ export function NotificationPanel({
           const mediaReview = dancerMode && (payload.kind === "dancer_media_rejected" || visibilityAlert);
           const mediaDestination = visibilityAlert ? dancerVisibilityAlertPath(payload) : mediaReview ? (/^\/dashboard\/dancer#dancer-(?:main-photo|photos-title|videos-title)$/.test(String(payload.emailPath)) ? String(payload.emailPath) : "/dashboard/dancer#dancer-photos-title") : "";
           const dancer = customerMode && payload.dancerId ? notificationDancer(String(payload.dancerId), saved) : null;
-          const destination = mediaDestination || (venueReview ? "/dashboard/venue#venue-publication" : "") || vipDestination || pickupNotificationHref(notification.payload) || (customerMode ? customerNotificationHref(notification, saved, dancer) : "");
+          const destination = mediaDestination || (venueReview ? "/dashboard/venue#venue-publication" : "") || vipDestination || pickupNotificationHref(notification.payload) || (customerMode ? customerNotificationHref(notification, saved, dancer, vipMode) : "");
           // Reload club-specific alerts so the destination initializes the correct workspace.
-          const DestinationLink = visibilityAlert || payload.kind === "vip_dancer_working_now" ? "a" : Link;
+          const DestinationLink = visibilityAlert || destination === "#vip-support" || payload.kind === "vip_dancer_working_now" ? "a" : Link;
           const profile = dancer?.slug && destination === customerDancerHref(dancer) ? dancer : null;
           const dancerPortrait = dancer?.imageUrl;
           const clubLogo = customerMode && payload.venueId ? (saved?.venueFollows || []).find(item => item.venue?.id === payload.venueId)?.venue?.logoImageUrl : null;
@@ -377,6 +378,13 @@ export function NotificationPanel({
               data-profile-id={profile?.id} data-profile-name={profile?.stageName} data-profile-city={profile?.city}
               key={notificationId}
               onClick={event => {
+                if (destination === "#vip-support" && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
+                  const accountId = readSession()?.account?.id;
+                  if (accountId) {
+                    event.preventDefault();
+                    openDashboardHelp(accountId, "messages", typeof payload.threadId === "string" ? payload.threadId : undefined);
+                  }
+                }
                 if (venueReview) onVenueReview?.(event);
                 void markRead(notificationId);
               }}
@@ -730,13 +738,13 @@ function notificationDancer(dancerId: string, saved?: LoadState["saved"]) {
     || saved?.goingSignals?.find(item => item.shift?.dancer?.id === dancerId)?.shift?.dancer;
 }
 
-function customerNotificationHref(notification: Record<string, unknown>, saved?: LoadState["saved"], dancer?: SavedDancerSummary | null) {
+function customerNotificationHref(notification: Record<string, unknown>, saved?: LoadState["saved"], dancer?: SavedDancerSummary | null, vipMode = false) {
   const payload = notification.payload && typeof notification.payload === "object" && !Array.isArray(notification.payload)
     ? notification.payload as Record<string, unknown>
     : {};
   const pickupHref = pickupNotificationHref(payload);
   if (pickupHref) return pickupHref;
-  if (payload.threadId || notification.type === "support_message") return "/dashboard/customer#customer-support";
+  if (payload.threadId || notification.type === "support_message") return vipMode ? "#vip-support" : "/dashboard/customer#customer-support";
 
   if (dancer?.slug) return customerDancerHref(dancer);
 

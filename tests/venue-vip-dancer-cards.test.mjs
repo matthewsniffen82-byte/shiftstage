@@ -11,11 +11,15 @@ import { importMediaModule } from './helpers/server-media-module.mjs';
 const { responsivePublicImage } = await importMediaModule('responsive-image.ts');
 const { withVenueVipDancerCards } = compileVip('src/lib/dancr/venue-vip-dancer-cards.ts', {
   './responsive-image': { responsivePublicImage },
+  './internal-roster': { venueRosterMembers: async (client, venueId) => {
+    assert.equal(venueId, 'club');
+    return client.roster;
+  } },
 });
 const publicProfile = id => ({ id, status: 'approved', verification_status: 'approved', is_public: true, disabled_at: null, avatar_storage_path: `${id}/avatar.jpg` });
 function database(profiles, photos = [], failure) {
   const calls = [];
-  return { calls, client: { from(table) {
+  return { calls, client: { roster: profiles.map(({ id }) => ({ id })), from(table) {
     const call = { table, filters: [] }; calls.push(call);
     let rows = table === 'dancer_profiles' ? profiles : photos;
     const query = {
@@ -40,7 +44,7 @@ test('venue VIP cards batch only requested public dancers and prefer their appro
   ]);
   const requests = [{ id: 'request', dancers: profiles.filter(p => p.id !== 'unrequested').map(p => ({ id: p.id, stageName: p.id, photoUrl: 'stale' })) },
     { id: 'other-request', dancers: [{ id: 'main', stageName: 'Original request name' }] }];
-  const result = await withVenueVipDancerCards(db.client, requests);
+  const result = await withVenueVipDancerCards(db.client, requests, 'club');
   const dancers = result[0].dancers;
   assert.match(dancers[0].photoUrl, /primary/);
   assert.match(dancers[0].photoSrcSet, /320w/);
@@ -58,15 +62,15 @@ test('large request pages use bounded image batches and failed lookups are not r
   const profiles = Array.from({ length: 450 }, (_, index) => publicProfile(String(index)));
   const db = database(profiles);
   const requests = [{ id: 'page', dancers: profiles.map(p => ({ id: p.id, stageName: p.id })) }];
-  const result = await withVenueVipDancerCards(db.client, requests);
+  const result = await withVenueVipDancerCards(db.client, requests, 'club');
   assert.equal(result[0].dancers.length, 450);
   assert.equal(db.calls.filter(call => call.table === 'dancer_profiles').length, 3);
   assert.ok(db.calls.every(call => call.filters[0][1].length <= 200));
   for (const failure of ['dancer_profiles', 'dancer_photos']) {
-    await assert.rejects(withVenueVipDancerCards(database(profiles, [], failure).client, requests), /Photo lookup failed/);
+    await assert.rejects(withVenueVipDancerCards(database(profiles, [], failure).client, requests, 'club'), /Photo lookup failed/);
   }
   const empty = database([]);
-  assert.equal((await withVenueVipDancerCards(empty.client, [])).length, 0);
+  assert.equal((await withVenueVipDancerCards(empty.client, [], 'club')).length, 0);
   assert.equal(empty.calls.length, 0);
 });
 
@@ -77,6 +81,21 @@ const Cards = compileVip('app/dashboard/VenueVipDancerCards.tsx', {
   './VenueGridImage': { __esModule: true, default: GridImage },
 }).default;
 const Requests = compileVip('app/vip/VipRequests.tsx', { '@/src/lib/dancr/vip-types': types }).default;
+
+test('former members keep their request name without a stale profile link or portrait', async () => {
+  const db = database([publicProfile('former'), { ...publicProfile('current'), is_public: false }]);
+  db.client.roster = [{ id: 'current' }];
+  const [result] = await withVenueVipDancerCards(db.client, [{ dancers: [
+    { id: 'former', stageName: 'Former name', photoUrl: 'stale' }, { id: 'current', stageName: 'Current' },
+  ] }], 'club');
+  assert.deepEqual(Array.from(db.calls[0].filters[0][1]), ['current']);
+  assert.equal(result.dancers[0].photoUrl, null);
+  const html = renderToStaticMarkup(React.createElement(Cards, { dancers: result.dancers }));
+  assert.match(html, /Former name.*Profile unavailable/);
+  assert.doesNotMatch(html, /data-profile-id="former"|stale/);
+  assert.match(html, /href="#venue-dancer-roster"/);
+  assert.match(html, /data-profile-id="current"/);
+});
 
 test('venue requests render every dancer as a shared portrait and profile target', () => {
   const dancers = [{ id: 'aria', stageName: 'Aria', photoUrl: '/approved-photo', photoSrcSet: '/small 320w' },

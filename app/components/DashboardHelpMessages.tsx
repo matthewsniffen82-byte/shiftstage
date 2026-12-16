@@ -16,12 +16,13 @@ function dateLabel(value: string) {
   return Number.isNaN(date.getTime()) ? "" : date.toLocaleString(undefined, { dateStyle: "short", timeStyle: "short" });
 }
 
-export default function DashboardHelpMessages({ role, accountId, draft, onDraftChange, draftRevision, subject = `${HELP_ROLE_LABELS[role]} dashboard help`, active = true }: {
-  role: HelpRole; accountId: string; subject?: string; draft: string; onDraftChange: (value: string) => void; draftRevision: number; active?: boolean;
+export default function DashboardHelpMessages({ role, accountId, initialThreadId, draft, onDraftChange, draftRevision, subject = `${HELP_ROLE_LABELS[role]} dashboard help`, active = true }: {
+  role: HelpRole; accountId: string; initialThreadId?: string; subject?: string; draft: string; onDraftChange: (value: string) => void; draftRevision: number; active?: boolean;
 }) {
   const id = useId();
   const [threads, setThreads] = useState<HelpThread[]>([]);
   const [selected, setSelected] = useState("");
+  const requestedThread = useRef(initialThreadId);
   const [replies, setReplies] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -50,6 +51,10 @@ export default function DashboardHelpMessages({ role, accountId, draft, onDraftC
       const next = await loadHelpThreads({ role, accountId, signal: controller.signal }, dependencies);
       if (!alive.current || controller.signal.aborted || sequence !== loadSequence.current) return;
       setThreads(next);
+      // Open a notification target only once, from this account's own conversations.
+      const target = requestedThread.current;
+      requestedThread.current = undefined;
+      if (target && next.some(thread => thread.id === target)) setSelected(target);
       window.dispatchEvent(new CustomEvent(DASHBOARD_HELP_UPDATED, { detail: { accountId, count: next.length } }));
     } catch (error) {
       if (alive.current && !controller.signal.aborted && sequence === loadSequence.current) setLoadError(error instanceof Error ? error.message : "Unable to load conversations.");

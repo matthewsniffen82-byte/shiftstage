@@ -10,13 +10,17 @@ type SearchResult = { type: string; id: string; label: string; detail: string; r
 export function AdminGlobalSearch({ onOpen, onAccount }: { onAccount?: OpenAccount; onOpen?: (result: SearchResult) => void }) {
   const [q, setQ] = useState(""), [results, setResults] = useState<SearchResult[]>([]), [error, setError] = useState("");
   const [selected, setSelected] = useState<SearchResult | null>(null);
+  const [searching, setSearching] = useState(false);
+  const [retry, setRetry] = useState(0);
   useEffect(() => {
     const controller = new AbortController();
     if (q.trim().length < 2) { setResults([]); return; }
     const timer = setTimeout(() => void requestAdminJson(`/api/admin/search?q=${encodeURIComponent(q.trim())}`, { signal: controller.signal })
-      .then(data => { if (!controller.signal.aborted) { setResults(data.results); setError(""); } }).catch(e => { if (!controller.signal.aborted) setError(e.message); }), 300);
+      .then(data => { if (!controller.signal.aborted) setResults(data.results); })
+      .catch(e => { if (!controller.signal.aborted) setError(e.message); })
+      .finally(() => { if (!controller.signal.aborted) setSearching(false); }), 300);
     return () => { clearTimeout(timer); controller.abort(); };
-  }, [q]);
+  }, [q, retry]);
   useEffect(() => {
     function focusSearch(event: KeyboardEvent) {
       if (event.key !== "/" || event.ctrlKey || event.altKey || event.metaKey || document.querySelector('[role="dialog"]')) return;
@@ -27,9 +31,12 @@ export function AdminGlobalSearch({ onOpen, onAccount }: { onAccount?: OpenAccou
     document.addEventListener("keydown", focusSearch);
     return () => document.removeEventListener("keydown", focusSearch);
   }, []);
-  return <div className="admin-global-search"><label>Search MyDancr<input id="admin-search" type="search" aria-keyshortcuts="/" placeholder={onAccount ? "Dancer, club, email or table" : "Dancer, club or email"} value={q} onChange={e => { setSelected(null); setResults([]); setError(""); setQ(e.target.value); }} /></label>
-    {error && <p role="alert">{error}</p>}
-    {q.length > 1 && <ul aria-label="Search results">{results.map(result => <li key={`${result.type}:${result.id}`}><button type="button" onClick={() => { setSelected(result); setQ(""); onOpen?.(result); }}><strong>{result.label}</strong><small>{result.type} · {result.detail}</small></button></li>)}</ul>}
+  return <div className="admin-global-search"><label>Search MyDancr<input id="admin-search" type="search" aria-keyshortcuts="/" placeholder={onAccount ? "Dancer, club, email or table" : "Dancer, club or email"} value={q} onChange={e => { setSelected(null); setResults([]); setError(""); setSearching(e.target.value.trim().length >= 2); setQ(e.target.value); }} /></label>
+    {error && <p role="alert">{error} <button type="button" onClick={() => { setError(""); setSearching(true); setRetry(value => value + 1); }}>Try again</button></p>}
+    {q.trim().length >= 2 && !error && (searching || !results.length) && <p role="status">
+      {searching ? "Searching…" : "No results found. Try a different search."}
+    </p>}
+    {q.trim().length >= 2 && results.length > 0 && <ul aria-label="Search results">{results.map(result => <li key={`${result.type}:${result.id}`}><button type="button" onClick={() => { setSelected(result); setQ(""); onOpen?.(result); }}><strong>{result.label}</strong><small>{result.type} · {result.detail}</small></button></li>)}</ul>}
     {selected && selected.type !== "account" && !onAccount && <aside><strong>{selected.label}</strong><p>{selected.detail}</p><button type="button" onClick={() => setSelected(null)}>Close details</button></aside>}
     {selected?.type === "account" && <aside><strong>{selected.label}</strong><p>{selected.detail}</p>{onAccount && <AdminAccountLink key={selected.id} role={selected.role || ""} userId={selected.id} onOpen={link => { setSelected(null); onAccount(link); }} />}<button type="button" onClick={() => setSelected(null)}>Close account details</button></aside>}
   </div>;

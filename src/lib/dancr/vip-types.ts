@@ -7,7 +7,7 @@ export type VipProfileImages = {
 export type VipDancer = { id: string; stage_name: string; city?: string | null; working_now: boolean; photoUrl?: string | null; previewPhotoIds?: string[]; profileSummary?: VipProfileSummary; profileImages?: VipProfileImages; profileHref?: string | null; following?: boolean; workingAlertsEnabled?: boolean; previouslyRequested?: boolean; canRequest?: boolean };
 export type VipRequest = {
   id: string; venue_id: string; guest_name: string; nickname?: string; starts_at: string; timezone: string;
-  dancers: Array<{ id: string; stageName: string; photoUrl?: string | null; photoSrcSet?: string | null;
+  dancers: Array<{ id: string; stageName: string; profileAvailable?: boolean; photoUrl?: string | null; photoSrcSet?: string | null;
     preview?: Pick<VipDancer, "city" | "working_now" | "profileSummary" | "profileImages" | "previewPhotoIds"> }>; notes: string;
   status: "pending" | "confirmed" | "declined" | "cancelled";
   response_note: string; created_at: string; updated_at?: string;

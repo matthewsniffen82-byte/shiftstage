@@ -157,12 +157,23 @@ test('city filter applies to all saved types and falls back when the last item i
   assert.equal(component(ui,'CustomerFollowedDancersPanel').props.saved.follows[0].dancer.id,'1');
 });
 
+test('the pass return link targets the history disclosure for a past-only wallet', () => {
+  const past = harness('CustomerPassWallet', { deals: [{ id:'expired', status:'expired', redemptionToken:'original' }] });
+  const target = byId(past, 'customer-passes');
+  assert.equal(target.type, 'details');
+  assert.equal(target.props.tabIndex, -1);
+  assert.equal(past.nodes().find(n => n.props?.className === 'customer-past-pass').props.href, '/deals/pass/original');
+  const empty = harness('CustomerPanel', { saved: { dealRedemptions: [] } }, '#customer-passes');
+  assert.equal(byId(empty, 'customer-passes').props.className, 'customer-empty-passes');
+});
+
 test('wallet promotes only unexpired generated passes; redeemed, voided and expired passes stay in history', () => {
   const future = new Date(Date.now()+3_600_000).toISOString(), past = new Date(Date.now()-1000).toISOString();
   const deals = ['generated','redeemed','voided','expired'].map((status,i) => ({id:String(i),status,expiresAt:future,generatedAt:past,redemptionToken:`token-${i}`,deal:{title:status}}));
   deals.push({...deals[0],id:'old',expiresAt:past,redemptionToken:'old-token'});
   const ui = harness('CustomerPassWallet',{deals,isLoading:false});
   assert.equal(component(ui,'CustomerSurface').props.title,'My QR passes');
+  assert.equal(ui.nodes().filter(n => n.props?.id === 'customer-passes').length, 1);
   const active = ui.nodes().filter(n => n.props?.className === 'customer-pass-card');
   assert.equal(active.length,1); assert.equal(active[0].props.href,'/deals/pass/token-0');
   assert.equal(ui.nodes().find(n=>n.props?.className==='customer-pass-cta').props.children[0],'Show QR ');
