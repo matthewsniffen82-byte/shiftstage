@@ -4403,6 +4403,9 @@ body.dancr-button-system :is(
       filter: url("#profile-label-violet") drop-shadow(0 1px 4px #000) !important;
     }
     html:is([data-android-dimmed], .is-samsung-browser):not(.internal-profile-embed) body.dancr-button-system:not(.venue-grid-embed) {
+      & #results.home-dancer-grid button[data-dancer-directory-filter][aria-pressed="true"]::before,
+      & #homeClubFilters button[aria-pressed="true"]::before,
+      & #homeTvFeeds button[aria-pressed="true"]::before,
       & .home-discovery-controls .city-picker-chevron,
       & :is(#citySelectOptions, #venueSelectOptions) [aria-selected="true"] > .discovery-option-check {
         filter: url("#profile-label-violet") !important;
@@ -4423,11 +4426,6 @@ body.dancr-button-system :is(
       & #homeTvFeeds button[aria-pressed="false"]::before,
       & #distanceSelectDialog .distance-picker-options input:not(:checked) + span {
         background: transparent var(--android-glass) !important;
-      }
-      & #results.home-dancer-grid button[data-dancer-directory-filter][aria-pressed="true"]::before,
-      & #homeClubFilters button[aria-pressed="true"]::before,
-      & #homeTvFeeds button[aria-pressed="true"]::before {
-        filter: url("#auth-brand-violet") !important;
       }
       & :is(#citySelectOptions, #venueSelectOptions) [role="option"][aria-selected="true"],
       & #distanceSelectDialog .distance-picker-options input:checked + span {
