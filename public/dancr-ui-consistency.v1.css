@@ -4097,6 +4097,22 @@ body.dancr-button-system :is(
       width: var(--club-card-width) !important;
       margin-inline: calc(-1 * var(--club-card-outset)) !important;
       padding-inline: calc(var(--dancr-card-padding) + var(--club-card-outset)) !important;
+      /* Keep previews compact while letting long names and hours wrap. */
+      padding-block: 12px !important;
+      row-gap: var(--dancr-heading-gap, 8px) !important;
+
+      /* Hours sit above the logo so the full-size actions can start alongside them. */
+      & .club-card-status {
+        grid-column: 1 !important;
+        justify-content: center !important;
+      }
+      & .club-logo-shell {
+        width: min(100%, clamp(116px, 30vw, 180px)) !important;
+      }
+      & .club-secondary-actions {
+        grid-row: 1 / 4 !important;
+        gap: var(--dancr-heading-gap, 8px) !important;
+      }
     }
     body:not(.venue-grid-embed) > .app > main.stack > section.stack:has(> .tv-section-head)
       > .tv-section-head {

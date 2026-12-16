@@ -80,7 +80,7 @@ test('scroll card control groups opt out of destination swipes while the logo an
   assert.doesNotMatch(html, /<(?:article|a class="club-brand-visual)[^>]*data-global-navigation-swipe/);
 });
 
-test('mobile Clubs scroll cards match TV edges without widening the content', async () => {
+test('mobile Clubs cards keep TV edges and compact vertical spacing without a fixed height', async () => {
   const css = postcss.parse(await readFile(new URL('../public/dancr-ui-consistency.v1.css', import.meta.url), 'utf8'));
   const home = await readFile(new URL('../outputs/index.html', import.meta.url), 'utf8');
   const tv = home.match(/#results\.home-tv-feed \{[^}]*--home-tv-feed-width: ([^;]+);[^}]*padding: 0 (\d+)px;/);
@@ -89,13 +89,24 @@ test('mobile Clubs scroll cards match TV edges without widening the content', as
   css.walkDecls('--club-card-width', decl => { card = decl.parent; });
   assert.equal(card.parent.params, '(max-width: 720px)');
   assert.match(card.selector, /> #results\.home-venue-discovery-feed > \.club-brand-card$/);
-  assert.deepEqual(Object.fromEntries(card.nodes.map(d => [d.prop, d.value])), {
+  assert.deepEqual(Object.fromEntries(card.nodes.filter(d => d.type === 'decl').map(d => [d.prop, d.value])), {
     '--club-card-width': 'calc(' + tv[1] + ' - ' + 2 * Number(tv[2]) + 'px)',
     '--club-card-outset': 'calc((var(--club-card-width) - 100%) / 2)',
     width: 'var(--club-card-width)',
     'margin-inline': 'calc(-1 * var(--club-card-outset))',
     'padding-inline': 'calc(var(--dancr-card-padding) + var(--club-card-outset))',
+    'padding-block': '12px',
+    'row-gap': 'var(--dancr-heading-gap, 8px)',
   });
+  const hours = card.nodes.find(rule => rule.selector === '& .club-card-status');
+  const logo = card.nodes.find(rule => rule.selector === '& .club-logo-shell');
+  const controls = card.nodes.find(rule => rule.selector === '& .club-secondary-actions');
+  const hoursColumn = hours.nodes.find(d => d.prop === 'grid-column');
+  assert.equal(hoursColumn.value, '1');
+  assert.ok(hoursColumn.important, 'keep the hours out of the action column over the base card styles');
+  assert.equal(logo.nodes.find(d => d.prop === 'width').value, 'min(100%, clamp(116px, 30vw, 180px))');
+  assert.equal(controls.nodes.find(d => d.prop === 'grid-row').value, '1 / 4');
+  assert.equal(controls.nodes.find(d => d.prop === 'gap').value, 'var(--dancr-heading-gap, 8px)');
 });
 
 test('scroll card button effects cannot blend into the club artwork or animate the whole card', async () => {
