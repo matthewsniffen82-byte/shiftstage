@@ -4101,17 +4101,11 @@ body.dancr-button-system :is(
       padding-block: 12px !important;
       row-gap: var(--dancr-heading-gap, 8px) !important;
 
-      /* Hours sit above the logo so the full-size actions can start alongside them. */
-      & .club-card-status {
-        grid-column: 1 !important;
-        justify-content: center !important;
-      }
       & .club-logo-shell {
-        width: min(100%, clamp(116px, 30vw, 180px)) !important;
+        width: min(100%, clamp(128px, 30vw, 180px)) !important;
       }
       & .club-secondary-actions {
-        grid-row: 1 / 4 !important;
-        gap: var(--dancr-heading-gap, 8px) !important;
+        gap: 6px !important;
       }
     }
     body:not(.venue-grid-embed) > .app > main.stack > section.stack:has(> .tv-section-head)

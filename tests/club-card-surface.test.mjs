@@ -98,15 +98,12 @@ test('mobile Clubs cards keep TV edges and compact vertical spacing without a fi
     'padding-block': '12px',
     'row-gap': 'var(--dancr-heading-gap, 8px)',
   });
-  const hours = card.nodes.find(rule => rule.selector === '& .club-card-status');
+  // The base layout keeps hours on the top right and the four actions below.
+  assert.ok(!card.nodes.some(rule => rule.selector?.includes('.club-card-status')));
   const logo = card.nodes.find(rule => rule.selector === '& .club-logo-shell');
   const controls = card.nodes.find(rule => rule.selector === '& .club-secondary-actions');
-  const hoursColumn = hours.nodes.find(d => d.prop === 'grid-column');
-  assert.equal(hoursColumn.value, '1');
-  assert.ok(hoursColumn.important, 'keep the hours out of the action column over the base card styles');
-  assert.equal(logo.nodes.find(d => d.prop === 'width').value, 'min(100%, clamp(116px, 30vw, 180px))');
-  assert.equal(controls.nodes.find(d => d.prop === 'grid-row').value, '1 / 4');
-  assert.equal(controls.nodes.find(d => d.prop === 'gap').value, 'var(--dancr-heading-gap, 8px)');
+  assert.equal(logo.nodes.find(d => d.prop === 'width').value, 'min(100%, clamp(128px, 30vw, 180px))');
+  assert.deepEqual(Object.fromEntries(controls.nodes.map(d => [d.prop, d.value])), { gap: '6px' });
 });
 
 test('scroll card button effects cannot blend into the club artwork or animate the whole card', async () => {
