@@ -7,11 +7,14 @@ import { MAX_DANCR_RAW_UPLOAD_BYTES } from "@/src/lib/dancr/image-validation";
 import {
   deleteVenueCoverImageByAdmin,
   deleteVenueLogoImageByAdmin,
+  getVenueById,
   uploadVenueCoverImageByAdmin,
   uploadVenueLogoImageByAdmin,
 } from "@/src/lib/dancr/venue";
 import { createAdminSupabaseClient } from "@/src/lib/supabase/admin";
 import { createRequestSupabaseContext } from "@/src/lib/supabase/request";
+import { signedPreviewUrl } from "@/src/lib/dancr/signed-preview";
+import { MODERATION_REVIEW_BUCKET } from "@/src/lib/dancr/image-moderation";
 import { VENUE_MEDIA_REVIEW_MESSAGE } from "@/src/lib/dancr/venue-media-review";
 
 export const runtime = "nodejs";
@@ -23,6 +26,46 @@ type VenueImageKind = "logo" | "cover";
 
 function imageKind(value: FormDataEntryValue | string | null): VenueImageKind | null {
   return value === "logo" || value === "cover" ? value : null;
+}
+
+// Pending artwork belongs to the private editor only. The directory and
+// publication checklist continue to use the approved logo.
+export async function GET(request: Request) {
+  try {
+    const { client, session, user } = await createRequestSupabaseContext(request);
+    await requireAdmin(client, user.id);
+    const venueId = new URL(request.url).searchParams.get("venueId") || "";
+    if (!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(venueId)) {
+      return NextResponse.json({ ok: false, error: "Choose a valid club." }, { status: 400 });
+    }
+
+    const admin = createAdminSupabaseClient();
+    const venue = await getVenueById(admin, venueId);
+    // Only the latest submission can be offered here. Removing an approved
+    // logo must not bring back an older pending upload against a blank club.
+    const { data, error } = await admin.from("image_moderation_records")
+      .select("id, user_id, updated_at, decision, status, temporary_storage_path, venue_media_context")
+      .eq("upload_context", "venue_logo").eq("venue_media_context->>venueId", venue.id)
+      .order("created_at", { ascending: false }).order("id", { ascending: false }).limit(1).maybeSingle();
+    if (error) throw error;
+    const context = data?.venue_media_context;
+    const path = data?.temporary_storage_path;
+    let pending = null;
+    if (data?.decision === "review" && data.status === "pending_review"
+      && context?.venueId === venue.id && context.kind === "logo"
+      && context.expectedPath === venue.logoStoragePath && context.expectedUpdatedAt === venue.logoUpdatedAt
+      && path?.startsWith(`${data.user_id}/venue-logo/${venue.id}/`)) {
+      const previewUrl = await signedPreviewUrl(admin, MODERATION_REVIEW_BUCKET, path);
+      pending = { id: data.id, version: data.updated_at, previewUrl };
+    }
+    return NextResponse.json({ ok: true, pending, session: session || null, venue: {
+      id: venue.id, logoImageUrl: venue.logoImageUrl, logoStoragePath: venue.logoStoragePath,
+      page_review_status: venue.pageReviewStatus, page_review_notes: venue.pageReviewNotes,
+      page_reviewed_at: venue.pageReviewedAt, page_review_sent_at: venue.pageReviewSentAt,
+    } }, { headers: { "cache-control": "private, no-store" } });
+  } catch (error) {
+    return apiError(error, "Unable to load this club’s logo.");
+  }
 }
 
 export async function POST(request: Request) {

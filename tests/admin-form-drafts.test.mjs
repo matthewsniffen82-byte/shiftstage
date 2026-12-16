@@ -60,7 +60,7 @@ const walk = node => Array.isArray(node) ? node.flatMap(walk) : React.isValidEle
 const venue = { id: 'club-a', name: 'Saved club', city: 'Las Vegas', state: 'NV', address: 'Saved address', phone: 'Saved phone', website: '', timezone: 'America/Los_Angeles', opens_at: '20:00', closes_at: '04:00', transport_enabled: false, is_active: false, page_review_status: 'admin_draft' };
 const savedDeal = { id: 'deal-a', venueId: 'club-a', dealTitle: 'Free admission', dealDescription: 'Saved description', dealTerms: 'Saved terms', sortOrder: 0, isActive: true };
 const preset = { title: 'Free admission', description: 'Preset description', terms: 'Preset terms' };
-function fixture(name, s, { fail = false, accountId = 'admin-a', club = venue, deals = [savedDeal], directory = false, dialog = {} } = {}) {
+function fixture(name, s, { fail = false, accountId = 'admin-a', club = venue, deals = [savedDeal], directory = false, dialog = {}, media = {} } = {}) {
   const start = ui.indexOf('function ' + name + '(');
   const source = ui.slice(start, ui.indexOf('\nfunction ', start + 1));
   const output = ts.transpileModule('export ' + source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX } }).outputText;
@@ -92,6 +92,7 @@ function fixture(name, s, { fail = false, accountId = 'admin-a', club = venue, d
       return { venue: { ...club, name: page.name, opens_at: page.opensAt, closes_at: page.closesAt },
         deal: savedDeal, clubDeals: deals, dealRequests: [] };
     },
+    ...media,
   };
   for (const match of source.matchAll(/<([A-Z]\w*)[\s>]/g)) context[match[1]] ||= match[1];
   vm.runInNewContext(output, context);
@@ -102,6 +103,47 @@ function fixture(name, s, { fail = false, accountId = 'admin-a', club = venue, d
   if (name === 'VenueManager' && !directory) select('page');
   return { nodes, form, requests, props, render, select };
 }
+
+test('club editor approves a saved logo without reuploading and uses the exact receipt for a new file', async () => {
+  const previous = { id: 'previous', version: 'v1' }, uploaded = { id: 'upload', version: 'v2' };
+  const file = new File(['logo'], 'logo.png', { type: 'image/png' });
+  const approvals = [];
+  let uploads = 0, failApproval = false;
+  const f = fixture('VenueManager', storage(), { media: {
+    FormData, LogoReviewError: Error, Error,
+    async requestAdminJson(url, { body }) {
+      assert.equal(url, '/api/admin/venues/media');
+      assert.equal(body.get('file'), file);
+      assert.equal(body.get('kind'), 'logo');
+      assert.equal(body.get('venueId'), venue.id);
+      uploads++;
+      return { pendingReview: true, venue: { id: venue.id, logoReview: uploaded } };
+    },
+    async approveClubLogo(venueId, review, signal) {
+      assert.equal(venueId, venue.id);
+      assert.equal(signal.aborted, false);
+      approvals.push(review);
+      if (failApproval) throw Error('Review changed');
+      return { id: venueId, logoImageUrl: '/' + review.id, logoStoragePath: review.id };
+    },
+  } });
+  const logo = () => f.nodes().find(node => node.type === 'AdminClubLogo').props;
+  await logo().onSave(null, previous);
+  assert.equal(uploads, 0);
+  assert.equal(logo().currentUrl, '/previous');
+  await logo().onSave(file);
+  assert.deepEqual(approvals, [previous]);
+  assert.equal(logo().currentUrl, '/previous');
+  failApproval = true;
+  await assert.rejects(logo().onSave(file, 'selected'), /Logo uploaded. Review changed/);
+  assert.equal(logo().currentUrl, '/previous');
+  failApproval = false;
+  await logo().onSave(file, 'selected');
+  assert.equal(uploads, 3);
+  assert.deepEqual(approvals, [previous, uploaded, uploaded]);
+  assert.equal(logo().currentUrl, '/upload');
+  assert.equal(f.props.venues[0].logo_storage_path, uploaded.id);
+});
 
 test('directory keeps search and status on return and lazily mounts editors for just the selected club', () => {
   const f = fixture('VenueManager', storage(), {directory: true});

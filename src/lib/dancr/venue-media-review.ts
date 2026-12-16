@@ -30,11 +30,13 @@ export async function queueVenueMediaReview(client: SupabaseClient, input: {
     venue_media_context: { venueId: venue.id, kind,
       expectedPath: kind === "logo" ? venue.logoStoragePath : venue.coverImageStoragePath,
       expectedUpdatedAt: kind === "logo" ? venue.logoUpdatedAt : venue.coverImageUpdatedAt },
-  }).select("id, decision, status, temporary_storage_path").single();
+  }).select("id, updated_at, decision, status, temporary_storage_path").single();
   if (error) throw error;
-  if (!data?.id || data.decision !== "review" || data.status !== "pending_review" || data.temporary_storage_path !== path) {
+  if (typeof data?.id !== "string" || !data.id || typeof data.updated_at !== "string" || !data.updated_at
+    || data.decision !== "review" || data.status !== "pending_review" || data.temporary_storage_path !== path) {
     throw new Error("Club image review could not be confirmed. The image was not published.");
   }
+  return { id: data.id, version: data.updated_at };
 }
 
 export async function approveVenueMediaReview(client: SupabaseClient, record: any, reviewerId: string, notes: string) {

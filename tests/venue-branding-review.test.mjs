@@ -94,8 +94,9 @@ test('failed venue providers stay private; independent safety rejection still wi
  assert.equal((await lib.evaluateVenueImage({},async()=>({flagged:true,categories:{'violence/graphic':true}}))).decision,'rejected');
 });
 test('venue queue retains a private original and expected venue image version',async()=>{
- let inserted;const buckets=[],client={storage:{from(bucket){buckets.push(bucket);return {upload:async(path)=>({data:{path},error:null})};}},from(table){assert.equal(table,'image_moderation_records');return {insert(row){inserted=row;return {select(){return {single:async()=>({data:{...row,id:'review'},error:null})};}};}};}};
- await library().queueVenueMediaReview(client,{adminId:id(3),venue:{id:id(11),coverImageStoragePath:'old',coverImageUpdatedAt:stamp},kind:'cover',image:{buffer:Buffer.from('original'),contentType:'image/jpeg'},path:'private/source',evaluation:{decision:'review',reasonCodes:['branding_or_logo_uncertain'],categoryScores:{},providerFlagged:false}});
+ let inserted;const buckets=[],client={storage:{from(bucket){buckets.push(bucket);return {upload:async(path)=>({data:{path},error:null})};}},from(table){assert.equal(table,'image_moderation_records');return {insert(row){inserted=row;return {select(){return {single:async()=>({data:{...row,id:'review',updated_at:stamp},error:null})};}};}};}};
+ const receipt=await library().queueVenueMediaReview(client,{adminId:id(3),venue:{id:id(11),coverImageStoragePath:'old',coverImageUpdatedAt:stamp},kind:'cover',image:{buffer:Buffer.from('original'),contentType:'image/jpeg'},path:'private/source',evaluation:{decision:'review',reasonCodes:['branding_or_logo_uncertain'],categoryScores:{},providerFlagged:false}});
+ assert.deepEqual({...receipt},{id:'review',version:stamp});
  assert.deepEqual(buckets,['dancr-image-moderation-review']);assert.equal(inserted.status,'pending_review');assert.equal(inserted.venue_media_context.expectedPath,'old');assert.equal(inserted.venue_media_context.expectedUpdatedAt,stamp);
 });
 test('uncertain publication acknowledgment retains private original and published bytes',async()=>{

@@ -68,6 +68,7 @@ import AdminStalledMedia from "./AdminStalledMedia";
 import AdminHomeSummary from "./AdminHomeSummary";
 import { clubStages, clubStage, clubNextStep, clubAccountStatus, clubAccountSections, clubStepSection, type ClubStage } from "./admin-club-stage";
 import AdminClubIdentity from "./AdminClubIdentity";
+import AdminClubLogo, { approveClubLogo, LogoReviewError, type LogoReview } from "./AdminClubLogo";
 import AdminClubAgreement from "./AdminClubAgreement";
 import "./admin-club-accounts.css";
 import { adminWorkspaceCounts, adminCountLabel } from "./admin-workspace-counts";
@@ -3259,35 +3260,53 @@ function VenueManager({
     }
   }
 
-  async function uploadVenueImage(venue: Record<string, unknown>, kind: "logo" | "cover", file: File | null) {
+  async function uploadVenueImage(venue: Record<string, unknown>, kind: "logo" | "cover", file: File | null, approval?: "selected" | LogoReview) {
     const venueId = asText(venue.id);
-    if (!file) return setVenueStatus(venueId, `Choose a ${kind} image first.`);
+    if (!file && !approval) { setVenueStatus(venueId, `Choose a ${kind} image first.`); return; }
     const action = beginVenueAction();
     if (!action) return;
+    let queued = false;
     try {
       setBusyVenueId(venueId);
-      setVenueStatus(venueId, `Checking and uploading club ${kind}...`);
-      const body = new FormData();
-      body.set("venueId", venueId);
-      body.set("kind", kind);
-      body.set("file", file);
-      const data = await requestAdminJson("/api/admin/venues/media", {
-        method: "POST",
-        signal: action.controller.signal,
-        body,
-        fallbackMessage: `Unable to upload club ${kind}.`,
-      });
-      if (!isCurrentVenueAction(action)) return;
-      if (!data.venue) throw new Error(`Unable to upload club ${kind}.`);
-      mergeVenue(venueId, data.venue);
-      if (data.pendingReview) {
-        setVenueStatus(venueId, asText(data.message));
-        return;
+      setVenueStatus(venueId, kind === "logo" ? "" : "Checking and uploading club cover…");
+      let review = approval === "selected" ? undefined : approval;
+      if (file) {
+        const body = new FormData();
+        body.set("venueId", venueId);
+        body.set("kind", kind);
+        body.set("file", file);
+        const data = await requestAdminJson("/api/admin/venues/media", {
+          method: "POST", signal: action.controller.signal, body,
+          fallbackMessage: `Unable to upload club ${kind}.`,
+        });
+        if (!isCurrentVenueAction(action)) return;
+        if (!data.venue) throw new Error(`Unable to upload club ${kind}.`);
+        if (data.venue.id !== venueId) throw new Error("The upload did not match this club.");
+        if (!data.pendingReview) {
+          mergeVenue(venueId, data.venue);
+          const message = `Club ${kind} saved.`;
+          if (kind === "cover") setVenueStatus(venueId, message);
+          return message;
+        }
+        if (kind === "cover") {
+          setVenueStatus(venueId, asText(data.message));
+          return;
+        }
+        queued = true;
+        if (approval !== "selected") return "Logo uploaded privately. Check the preview to approve it.";
+        review = data.venue.logoReview;
       }
-      setVenueStatus(venueId, clubAccountStatus(venue).canHide ? `Club ${kind} updated on the live page.` : venue.page_review_status === "published" ? `Club ${kind} updated. Approval is saved and the club remains hidden.` : `Club ${kind} uploaded. Complete the page, then send it for approval.`);
+      if (!review || kind !== "logo") throw new Error("Refresh the logo to check its review status.");
+      const saved = await approveClubLogo(venueId, review, action.controller.signal);
+      if (!isCurrentVenueAction(action)) return;
+      mergeVenue(venueId, saved);
+      return "Logo approved and saved.";
     } catch (error) {
       if (!isCurrentVenueAction(action)) return;
-      setVenueStatus(venueId, error instanceof Error ? error.message : `Unable to upload club ${kind}.`);
+      const message = error instanceof Error ? error.message : `Unable to upload club ${kind}.`;
+      if (kind === "cover") setVenueStatus(venueId, message);
+      else if (queued) throw new LogoReviewError("Logo uploaded. " + message);
+      else throw error;
     } finally {
       finishVenueAction(action);
     }
@@ -3661,23 +3680,24 @@ function VenueManager({
           </div>
           <h3>Club images</h3>
           <div className="venue-page-media-admin" data-setup-step="branding">
-            {(["logo", "cover"] as const).map((kind) => {
-              const imageUrl = asText(venue[`${kind}_image_url`]);
-              return (
-                <form key={kind} onSubmit={(event) => {
-                  event.preventDefault();
-                  const file = new FormData(event.currentTarget).get("file");
-                  void uploadVenueImage(venue, kind, file instanceof File ? file : null);
-                }}>
-                  <strong>{kind === "logo" ? "Official logo" : "Club detail cover (optional)"}</strong>
-                  <small>{kind === "logo" ? "Use the original high-resolution logo file." : "Use the original camera image for the clearest club page."}</small>
-                  {imageUrl ? <img src={imageUrl} data-club-logo={kind === "logo" ? "" : undefined} alt={`${asText(venue.name)} ${kind}`} /> : <span>{kind === "logo" ? "Logo needed before approval" : "No cover uploaded"}</span>}
-                  <input accept="image/*,.heic,.heif" name="file" type="file" required disabled={controlsBusy} />
-                  <button type="submit" disabled={controlsBusy}>{imageUrl ? `Replace ${kind}` : `Upload ${kind}`}</button>
-                  {imageUrl ? <button data-dancr-action="danger" className="secondary" type="button" disabled={controlsBusy} onClick={() => void removeVenueImage(venue, kind)}>Remove</button> : null}
-                </form>
-              );
-            })}
+            <AdminClubLogo key={venueId} venueId={venueId} active={section === "page"} disabled={controlsBusy}
+              currentUrl={asText(venue.logo_image_url)}
+              onRefresh={saved => mergeVenue(venueId, saved)}
+              onSave={(file, approval) => uploadVenueImage(venue, "logo", file, approval)}
+              onRemove={() => void removeVenueImage(venue, "logo")} />
+            <form onSubmit={event => {
+              event.preventDefault();
+              const file = new FormData(event.currentTarget).get("file");
+              void uploadVenueImage(venue, "cover", file instanceof File ? file : null);
+            }}>
+              <strong>Club detail cover (optional)</strong>
+              <small>Use the original camera image for the clearest club page.</small>
+              {asText(venue.cover_image_url) ? <img src={asText(venue.cover_image_url)} alt={`${asText(venue.name)} cover`} /> : <span>No cover uploaded</span>}
+              <input accept="image/*,.heic,.heif" name="file" type="file" required disabled={controlsBusy} />
+              <button type="submit" disabled={controlsBusy}>{asText(venue.cover_image_url) ? "Replace cover" : "Upload cover"}</button>
+              {asText(venue.cover_image_url) && <button data-dancr-action="danger" className="secondary" type="button" disabled={controlsBusy}
+                onClick={() => void removeVenueImage(venue, "cover")}>Remove</button>}
+            </form>
           </div>
         </>}
       </section>

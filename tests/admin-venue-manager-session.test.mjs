@@ -28,9 +28,10 @@ test("admin venue management uses the refresh-aware role-isolated session bounda
   assert.match(deletion, /\.\.\.data, session/);
   assert.equal(
     (venueMediaRoute.match(/const \{ client, session, user \} = await createRequestSupabaseContext\(request\)/g) || []).length,
-    2,
+    3,
   );
-  assert.equal((venueMediaRoute.match(/session: session \|\| null/g) || []).length, 3);
+  assert.equal((venueMediaRoute.match(/session: session \|\| null/g) || []).length, 4);
+  assert.equal((venueMediaRoute.match(/await requireAdmin\(client, user.id\)/g) || []).length, 3);
   assert.equal(
     (venueClaimCodesRoute.match(/const \{ client, session, user \} = await createRequestSupabaseContext\(request\)/g) || []).length,
     2,

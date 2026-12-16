@@ -111,6 +111,16 @@
   box-shadow: none;
 }
 #admin-club-accounts .admin-club-shortcuts { margin: 0; }
+#admin-club-accounts .venue-page-media-admin form > span {
+  color: var(--dancr-color-text-muted);
+  text-align: center;
+}
+#admin-club-accounts .venue-page-media-admin img[data-club-logo] {
+  mix-blend-mode: normal;
+  background: #55555e;
+  border-radius: 7px;
+}
+#admin-club-accounts .venue-page-media-admin [role="status"] { color: var(--dancr-color-text-primary); }
 @media (max-width: 760px) {
   #admin-club-accounts .admin-section-nav { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   #admin-club-accounts .admin-section-nav > button { font-size: clamp(11px, 3.35vw, 14px); }

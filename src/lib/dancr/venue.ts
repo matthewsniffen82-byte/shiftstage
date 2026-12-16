@@ -309,15 +309,15 @@ export async function uploadVenueLogoImageByAdmin(
   adminId: string,
   venueId: string,
   file: Blob,
-): Promise<VenueOwnerProfile & { mediaReviewPending?: boolean }> {
+): Promise<VenueOwnerProfile & { mediaReviewPending?: boolean; logoReview?: { id: string; version: string } }> {
   const venue = await getVenueById(client, venueId);
   const validatedImage = await validateAndPrepareDancrImage(file);
   if (validatedImage.width < 512 || validatedImage.height < 512) {
-    throw new Error("Club logo must be at least 512 by 512 pixels.");
+    throw new PublicApiError("INVALID_REQUEST", "Club logo must be at least 512 by 512 pixels.", 400);
   }
   const ratio = validatedImage.width / validatedImage.height;
   if (ratio < 0.5 || ratio > 2) {
-    throw new Error("Choose a square or moderately rectangular club logo.");
+    throw new PublicApiError("INVALID_REQUEST", "Choose a logo between 1:2 and 2:1 in shape.", 400);
   }
   const image = await normalizeDancrVenueLogoImage(validatedImage);
 
@@ -335,8 +335,8 @@ export async function uploadVenueLogoImageByAdmin(
 
     const evaluation = await evaluateVenueImage();
     if (evaluation.decision === "review") {
-      await queueVenueMediaReview(client, { adminId, venue, kind: "logo", image: validatedImage, path: tempPath, evaluation });
-      return { ...venue, mediaReviewPending: true };
+      const logoReview = await queueVenueMediaReview(client, { adminId, venue, kind: "logo", image: validatedImage, path: tempPath, evaluation });
+      return { ...venue, mediaReviewPending: true, logoReview };
     }
     if (evaluation.decision !== "approved") {
       throw new PublicApiError("INVALID_REQUEST", "This image was blocked. Clear branding, logos, and unsafe content are not allowed.", 400);
