@@ -370,7 +370,9 @@ test("expanded discovery filters stay compact and expose truthful reset state", 
   assert.match(liveShell, /class="home-filter-actions">\s*<button class="location-btn" id="locationBtn"[^>]*>[^]*?Use current location<\/span>\s*<\/button>\s*<button class="home-filter-reset" id="homeFilterReset"[^>]*hidden>Reset<\/button>\s*<\/div>/);
   assert.match(liveShell, /const homeFilterReset = document\.getElementById\("homeFilterReset"\)/);
   assert.match(liveShell, /if \(homeFilterReset\) homeFilterReset\.hidden = activeFilterCount === 0/);
-  assert.match(liveShell, /homeFilterReset\?\.addEventListener\("click"[\s\S]*?distanceSelect\.value = "25 mi"[\s\S]*?venueSelect\.value = "all"[\s\S]*?syncVenuePickerSelection\("all"\)[\s\S]*?render\(\)[\s\S]*?showToast\("Filters reset"\)/);
+  const reset = liveShell.match(/homeFilterReset\?\.addEventListener\("click"[\s\S]*?\n    \}\);/)?.[0] || "";
+  assert.match(reset, /clubHoursFilter = "open"[\s\S]*?distanceSelect\.value = "25 mi"[\s\S]*?venueSelect\.value = "all"[\s\S]*?syncVenuePickerSelection\("all"\)[\s\S]*?render\(\)/);
+  assert.doesNotMatch(reset, /showToast\(/);
   assert.match(aesthetic, /Expanded filters stay compact[\s\S]*?\.home-filter-toggle:is\(\.is-open, \.has-active-filters\) \{[\s\S]*?border-color: var\(--dancr-color-brand-primary-strong\) !important;[\s\S]*?outline: 0 !important;[\s\S]*?box-shadow: none !important;/);
   assert.match(aesthetic, /\.home-advanced-filters\.is-open \{[\s\S]*?gap: 8px !important;[\s\S]*?padding: 10px !important;[\s\S]*?box-shadow: none !important;/);
   assert.match(aesthetic, /\.home-advanced-filters :is\(#distanceSelect, #venueSelect, \.venue-picker-trigger\) \{[\s\S]*?height: 44px !important;[\s\S]*?max-height: 44px !important;/);

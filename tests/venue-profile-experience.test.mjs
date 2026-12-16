@@ -324,7 +324,9 @@ test("venue profile restores the compact logo position and keeps the Back target
   assert.equal(target.width, "44px");
   assert.equal(target.height, "44px");
   assert.equal(back.position, "absolute");
-  assert.equal(back.inset, "2px auto auto 2px");
+  assert.equal(back.inset, "16px auto auto 12px");
+  const controls = declarations(consistency, ".club-brand-hero .club-hero-controls > .venue-detail-close");
+  assert.equal(controls.translate, "calc(12px - var(--dancr-card-padding)) calc(16px - var(--dancr-card-padding))");
   assert.equal(brand.padding, "12px 12px 4px");
   assert.equal(brand["--venue-detail-logo-size"], "clamp(100px, 30.6vw, 166px)");
   assert.equal(brand["grid-template-columns"], "var(--venue-detail-logo-size) minmax(0, 1fr)");
@@ -362,7 +364,11 @@ test("venue profiles keep Back inside the card and preserve the shared floating 
   );
   assert.match(
     liveApp,
-    /function closeVenueProfile\(\) \{[\s\S]*?selectedVenueName = null;[\s\S]*?item\.setAttribute\("aria-current", isActive \? "page" : "false"\);[\s\S]*?syncHomeDestinationLocation\("venues"\);[\s\S]*?render\(\);/,
+    /function closeVenueProfile\(\) \{[\s\S]*?selectedVenueName = null;[\s\S]*?restoreDiscoveryFilters\(origin\);[\s\S]*?activateHomeDestination\(origin\?\.tab \|\| "venues", \{ scroll: false, dancerFilter: origin\?\.dancerFilter \}\);/,
+  );
+  assert.match(
+    liveApp,
+    /function activateHomeDestination\(nextTab, options = \{\}\) \{[\s\S]*?item\.setAttribute\("aria-current", isActive \? "page" : "false"\);[\s\S]*?syncHomeDestinationLocation\(nextTab\);[\s\S]*?render\(\);/,
   );
   assert.match(
     liveApp,
