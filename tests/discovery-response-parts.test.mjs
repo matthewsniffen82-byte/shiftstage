@@ -8,15 +8,18 @@ import ts from 'typescript';
 const code = ts.transpileModule(readFileSync('app/api/public/discovery/route.ts', 'utf8'), {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
 }).outputText;
-function fixture({ part, extras, profiles, venueFailure = false, rankingGate, venueGate } = {}) {
+function fixture({ venueRows, part, extras, profiles, venueFailure = false, rankingGate, venueGate } = {}) {
   const calls = { ranked: 0, lineups: 0, rateLimits: 0, venues: 0, popularity: 0, deals: [] };
   const profile = { id: 'dancer', venueId: 'club', shiftId: 'shift', ...extras };
   const deal = { id: 'entry', venueId: 'club' };
   const ranked = { dancers: profiles || [profile], tonightDancers: profiles || [profile], nextCursor: 'next', statusCounts: { now: 300, not_now: 40 }, cookie: 'visitor=ranked' };
   const query = {};
-  for (const name of ['select', 'eq', 'order', 'limit']) query[name] = () => query;
+  let range;
+  for (const name of ['select', 'eq', 'order', 'range']) query[name] = () => query;
+  query.range = (start,end) => {range=[start,end];return query};
   query.then = (resolve, reject) => Promise.resolve(venueGate).then(() => {
     if (venueFailure) throw new Error('club database unavailable');
+    if(venueRows)return {data:venueRows.slice(range[0],range[1]+1)};
     return { data: [{ id: 'club', name: 'Club', slug: 'club' }] };
   }).then(resolve, reject);
   const deps = {
@@ -156,4 +159,15 @@ test('club directory returns direct lineups and full counts without a city-wide 
   assert.equal(result.body.dancers[0].dealAttributionToken, 'signed:dancer:entry');
   assert.equal(result.body.statusCounts.nowByVenue.club, 31);
   assert.equal(result.headers['cache-control'], 'private, no-store');
+});
+
+test("independent club metadata pages beyond city and nationwide cutoffs",async()=>{
+  for(const n of [201,801]){
+    const venueRows=Array.from({length:n},(_,i)=>({id:"club-"+i,slug:"club-"+i,name:"Club "+i}));
+    const f=fixture({part:'venues',venueRows});
+    const {body}=await f.run();
+    assert.equal(body.venues.length,n);
+    assert.equal(body.venues.at(-1).id,"club-"+(n-1));
+    assert.equal(f.calls.venues,Math.ceil(n/200));
+  }
 });

@@ -472,13 +472,19 @@
 
     function openSharedProfileMedia(params) {
       if (params.get("media") !== "photo") return;
-      const photoThumbs = [...modalGallery.querySelectorAll(".thumb:not([data-profile-tv-index])")];
-      if (!photoThumbs.length) return;
+      if (modalGallery.profilePendingPhotoIds) {
+        modalGallery.pendingSharedMedia = params;
+        return;
+      }
+      modalGallery.pendingSharedMedia = null;
+      const items = modalGallery.profilePhotoItems || [];
       const requestedIndex = Number(params.get("mediaIndex"));
-      const photoIndex = Number.isInteger(requestedIndex)
-        ? Math.min(Math.max(requestedIndex, 0), photoThumbs.length - 1)
-        : 0;
-      selectModalMediaThumb(photoThumbs[photoIndex], { syncViewer: true });
+      const photoIndex = params.has("photoId")
+        ? items.findIndex(item => item.id === params.get("photoId"))
+        : Number.isInteger(requestedIndex) ? Math.min(Math.max(requestedIndex, 0), items.length - 1) : 0;
+      if (!items.length || photoIndex < 0) { showToast("This photo is no longer available."); return; }
+      const photoThumbs = [...modalGallery.querySelectorAll(".thumb:not([data-profile-tv-index])")];
+      if (photoThumbs[photoIndex]) selectModalMediaThumb(photoThumbs[photoIndex], { syncViewer: true });
       openPhotoViewerFromElement(modalImage, photoIndex);
     }
 
@@ -531,7 +537,7 @@
       } else if (/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(profileSlug)) {
         // Previously assigned links resolve through the same public approval checks.
         const target = new URL(`/dancers/${profileSlug}`, window.location.origin);
-        for (const key of ["media", "mediaIndex"]) {
+        for (const key of ["media", "mediaIndex", "photoId"]) {
           if (params.has(key)) target.searchParams.set(key, params.get(key));
         }
         window.location.replace(target.toString());

@@ -157,7 +157,11 @@
         : Math.max(0, Number(activePhoto?.dataset.profilePhotoIndex || 0));
       const profileName = modalName.textContent.trim() || "Dancer";
       const activeItem = modalGallery.profilePhotoItems?.[activePhotoIndex];
-      const url = profilePhotoShareUrl(profileName, citySelect.value || selectedCity(), activePhotoIndex);
+      const share = new URL(profilePhotoShareUrl(profileName, citySelect.value || selectedCity(), activePhotoIndex));
+      if (activeItem?.id) share.searchParams.set("photoId", activeItem.id);
+      const venue = modalGallery.shareVenueId;
+      if (venue && share.pathname.startsWith("/dancers/")) share.searchParams.set("venue", venue);
+      const url = share.toString();
       const restore = navigator.share ? window.MyDancrActionFeedback?.captureMediaPosition?.(statusTarget) : null;
       if (statusTarget) statusTarget.textContent = "";
       try {
@@ -560,9 +564,9 @@
       modalGallery.profilePhotoItems = profilePhotoGalleryItems(profile, baseIndex, options);
       if (!profile.internalRoster) modalGallery.profilePendingPhotoIds = null;
       if (profile.dashboardCardPending || profile.vipCardPending || profile.galleryDeferred) {
-        // Reserve one row while the scoped read runs. These gaps are inert,
+        // Reserve the known count or one row while the scoped read runs. These gaps are inert,
         // have no image URLs and never become slides in the photo viewer.
-        const count = Number.isSafeInteger(profile.openingPhotoCount) ? Math.min(3, profile.openingPhotoCount) : 3;
+        const count = Number.isSafeInteger(profile.openingPhotoCount) ? Math.min(50, profile.openingPhotoCount) : 3;
         modalGallery.profilePendingPhotoIds = Array.from({ length: count }, (_, index) =>
           modalGallery.profilePhotoItems[index]?.id ?? `opening-${index}`);
       } else if (options.fillCard) {

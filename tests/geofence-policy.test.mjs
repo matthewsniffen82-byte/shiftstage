@@ -112,8 +112,8 @@ test("dancer controls explain the physical tap and never request phone coordinat
 });
 
 test("server-confirmed NFC presence remains visible and can be ended without shortening the cycle", () => {
-  assert.match(shiftManager, /Working Now at \{venueName\(activeShift\)\}/);
-  assert.match(shiftManager, /Checked in until <time dateTime=\{activeUntil\}>\{formatTime\(activeUntil\)\}/);
+  assert.match(shiftManager, /<strong>\{venueName\(activeShift\)\}/);
+  assert.match(shiftManager, /Until <time dateTime=\{activeUntil\}>\{formatTime\(activeUntil\)\}/);
   assert.match(shiftManager, /End Working Now/);
   assert.match(shiftManager, /role="alertdialog"[\s\S]*?End Working Now\?[\s\S]*?Keep working[\s\S]*?Yes, end now/);
   assert.match(shiftManager, /Guests will stop seeing you in Working Now immediately/);

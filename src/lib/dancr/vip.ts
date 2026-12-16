@@ -102,7 +102,7 @@ export async function getVipState(client: SupabaseClient, userId: string, search
   if (view === "overview") {
     const now = new Date().toISOString();
     const [pending, upcoming, nextVisit, follows] = await Promise.all([
-      client.from("venue_vip_requests").select("starts_at,timezone", { count: "exact" }).eq("user_id", userId).eq("venue_id", selected.id).eq("status", "pending").order("starts_at").limit(1),
+      client.from("venue_vip_requests").select("starts_at,timezone", { count: "exact" }).eq("user_id", userId).eq("venue_id", selected.id).eq("status", "pending").gt("starts_at", now).order("starts_at").order("id").limit(1),
       client.from("venue_vip_requests").select("id", { count: "exact", head: true }).eq("user_id", userId).eq("venue_id", selected.id).eq("status", "confirmed").gt("starts_at", now),
       client.from("venue_vip_requests").select(requestColumns).eq("user_id", userId).eq("venue_id", selected.id).eq("status", "confirmed").gt("starts_at", now)
         .order("starts_at").order("id").limit(1),

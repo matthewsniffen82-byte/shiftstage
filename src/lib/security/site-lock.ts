@@ -31,7 +31,7 @@ const workerPaths = new Set([
   "/api/cron/photo-upload-cleanup",
   "/api/cron/internal-request-push", "/api/cron/image-moderation",
   "/api/cron/video-moderation", "/api/cron/dmca-restoration",
-  "/api/cron/shift-checkins", "/api/cron/finance",
+  "/api/cron/site-delivery", "/api/cron/shift-checkins", "/api/cron/finance",
 ]);
 
 export function siteLockEnabled() {

@@ -29,6 +29,7 @@
     }
   },
   "crons": [
+    { "path": "/api/cron/site-delivery", "schedule": "* * * * *" },
     { "path": "/api/cron/directory-scores", "schedule": "* * * * *" },
     { "path": "/api/cron/mailbox-retention", "schedule": "37 * * * *" },
     { "path": "/api/cron/lifecycle-retention", "schedule": "27 * * * *" },
@@ -58,7 +59,7 @@
     },
     {
       "path": "/api/cron/shift-checkins",
-      "schedule": "45 9 * * *"
+      "schedule": "*/5 * * * *"
     },
     {
       "path": "/api/cron/finance",

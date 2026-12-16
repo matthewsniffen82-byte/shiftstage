@@ -485,3 +485,13 @@ test("Upcoming and past visits partition confirmed history and match the overvie
   assert.equal(past.requests[0].id, "2"); assert.equal(confirmed.requests.length, 2);
   assert.ok(overview.summary.pendingVisit.starts_at);
 });
+
+test("past and already started pending visits cannot displace a future request",async()=>{
+  const extraRequests = [-60000,0].map((offset,i)=>({id:String(5+i),user_id:guest.id,venue_id:venues[0].id,
+    status:"pending",starts_at:new Date(Date.now()+offset).toISOString()}));
+  const db=database({extraRequests});
+  const {summary}=await service.getVipState(db.client,guest.id,new URLSearchParams({view:"overview"}));
+  assert.ok(Date.parse(summary.pendingVisit.starts_at)>Date.now());
+  assert.equal(summary.pending,60);
+  assert.equal(summary.nextVisit.id,"1");
+});

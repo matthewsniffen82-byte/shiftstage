@@ -31,7 +31,7 @@ export default async function DancerPublicPage({ params, searchParams }: PagePro
   const dancerReturnHref = requestedReturn && Object.values(dancerProfileReturnPaths).some(path => path === requestedReturn) ? requestedReturn : "";
   if (profile.slug !== slug) {
     const query = new URLSearchParams();
-    for (const key of ["media", "mediaIndex", "venue"]) {
+    for (const key of ["media", "mediaIndex", "photoId", "venue"]) {
       const value = queryParams?.[key];
       if (typeof value === "string") query.set(key, value);
     }

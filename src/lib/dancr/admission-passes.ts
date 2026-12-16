@@ -1,6 +1,6 @@
 import "server-only";
 import { randomBytes, randomUUID } from "node:crypto";
-import { after, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { PublicApiError } from "../api-error-policy";
 import { resolveDealRedemptionAttribution, DealRedemptionAttributionError } from "./deal-redemption-attribution";
 import { getActiveClubDealById } from "./deals";
@@ -75,10 +75,10 @@ export async function createAdmissionPass(request: Request, body: Record<string,
   if (!data?.token || !ADMISSION_TOKEN_PATTERN.test(data.token)) throw new Error("Admission pass receipt missing.");
   const updates = withUpdates ? venueUpdateReceiptLinks(data.updates, guest.updates!) : [];
   if (receiptEmail && (!guest || data.guestListJoined === true)) {
-    after(() => sendGuestVisitReceipt(admin, {
+    await sendGuestVisitReceipt(admin, {
       kind: guest ? "guest_list" : "free_entry", email: receiptEmail,
       venueId: deal.venueId, passToken: data.token, request,
-    }));
+    });
   }
   const response = NextResponse.json({ ok: true, passUrl: `/deals/pass/${data.token}`, expiresAt: data.expiresAt, guestListJoined: data.guestListJoined === true, acceptance, updates, session: session || null }, { headers: PASS_HEADERS });
   response.cookies.set(COOKIE, sessionId, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: 365 * 86400 });

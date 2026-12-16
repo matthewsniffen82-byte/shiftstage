@@ -30,7 +30,7 @@ type Recipient = {
   role?: string;
 };
 
-export async function deliverNotificationRows(client: DancrClient, rows: NotificationDeliveryRow[], options: { email?: boolean; push?: boolean } = {}) {
+export async function deliverNotificationRows(client: DancrClient, rows: NotificationDeliveryRow[], options: { email?: boolean; push?: boolean; retry?: boolean } = {}) {
   // These notices have dedicated delivery workers; offers must never send an email per alert.
   rows = rows.filter(row => !["club_pickup", "club_offer", "dancer_visibility_blocked"].includes(String((row.payload as Record<string, unknown> | null)?.kind || "")));
   if (!rows.length) return { push: 0, email: 0 };
@@ -50,6 +50,7 @@ export async function deliverNotificationRows(client: DancrClient, rows: Notific
   if (customerIds.length) {
     const { data, error } = await client.from("customer_profiles").select("user_id, notification_settings").in("user_id", customerIds);
     if (error) {
+      if (options.retry) throw error;
       console.warn("NOTIFICATION_PREFERENCES_UNAVAILABLE");
       // Do not use defaults when stored preferences could not be read.
     }
@@ -74,7 +75,7 @@ export async function deliverNotificationRows(client: DancrClient, rows: Notific
     return customerNotificationSettings(settings)[preference] && (!key || customerFollowAlertEnabled(settings, key));
   };
   const pushRows = rows.filter(row => allowed(row, "pushEnabled"));
-  const push = options.push === false ? 0 : await deliverPushNotifications(client, pushRows);
+  const push = options.push === false ? 0 : await deliverPushNotifications(client, pushRows, options.retry);
   let venueEmailQueued = false;
   if (options.email !== false && recipients.some(recipient => recipient.role === "venue")
     && rows.some(row => (row.payload as Record<string, unknown> | null)?.kind !== "internal_table_request")) {
@@ -87,7 +88,7 @@ export async function deliverNotificationRows(client: DancrClient, rows: Notific
   const emailRows = rows.filter(row => allowed(row, "emailEnabled") && (!venueEmailQueued
     || recipientById.get(row.recipient_id)?.role !== "venue"
     || (row.payload as Record<string, unknown> | null)?.kind === "internal_table_request"));
-  const email = options.email === false ? 0 : await deliverEmailNotifications(client, emailRows, recipients);
+  const email = options.email === false ? 0 : await deliverEmailNotifications(client, emailRows, recipients, options.retry);
 
   return { push, email };
 }
@@ -164,7 +165,7 @@ async function getRecipients(client: DancrClient, recipientIds: string[]): Promi
   return data || [];
 }
 
-async function deliverPushNotifications(client: DancrClient, rows: NotificationDeliveryRow[]) {
+async function deliverPushNotifications(client: DancrClient, rows: NotificationDeliveryRow[], retry = false) {
   let delivered = 0;
   for (const row of rows) {
     const shuttleRequest = (row.payload as Record<string, unknown> | null)?.kind === "club_shuttle_request";
@@ -173,15 +174,15 @@ async function deliverPushNotifications(client: DancrClient, rows: NotificationD
       title: row.title,
       body: shuttleRequest ? "New free shuttle request. Open your club dashboard to contact the guest and confirm pickup." : row.body,
       url: notificationActionUrl(row) || publicAppUrl(), ttl: tableRequest ? 60 : 3600,
-    }, row.deliveryId)) delivered += 1;
+    }, row.deliveryId, retry)) delivered += 1;
   }
   return delivered;
 }
 
-async function deliverEmailNotifications(client: DancrClient, rows: NotificationDeliveryRow[], recipients: Recipient[]) {
+async function deliverEmailNotifications(client: DancrClient, rows: NotificationDeliveryRow[], recipients: Recipient[], retry = false) {
   const apiKey = process.env.RESEND_API_KEY;
   const from = process.env.EMAIL_FROM;
-  if (!apiKey || !from) return 0;
+  if (!apiKey || !from) { if (retry) throw new Error("Mail unavailable"); return 0; }
 
   const recipientById = new Map(recipients.map((recipient) => [recipient.id, recipient]));
   let delivered = 0;
@@ -205,11 +206,12 @@ async function deliverEmailNotifications(client: DancrClient, rows: Notification
           p_user_id: row.recipient_id,
           p_channel: followAlertKey((row.payload as Record<string, unknown> | null)?.kind) ? "follow" : "marketing",
         });
+        if (error && retry) throw error;
         if (error || !data || typeof data.email !== "string" || !/^[a-f0-9]{64}$/.test(data.token || "")) continue;
         email = data.email;
         unsubscribeUrl = `${publicAppUrl()}/email-preferences/${data.token}`;
         oneClickUrl = `${publicAppUrl()}/api/public/customer-email?token=${data.token}`;
-      } catch { continue; }
+      } catch (error) { if (retry) throw error; continue; }
     }
     if (!email) continue;
     let actionUrl = notificationActionUrl(row);
@@ -253,7 +255,7 @@ async function deliverEmailNotifications(client: DancrClient, rows: Notification
       headers: {
         "Authorization": `Bearer ${apiKey}`,
         "Content-Type": "application/json",
-        ...((isCustomerServiceEmail(row) || isDancerWithdrawal(row)) && (row.id || row.deliveryId)
+        ...((retry || isCustomerServiceEmail(row) || isDancerWithdrawal(row)) && (row.id || row.deliveryId)
           ? { "Idempotency-Key": `notification/${row.id || row.deliveryId}` }
           : row.deliveryId && ["dancer_table_request", "internal_table_request"].includes(String((row.payload as Record<string, unknown> | null)?.kind))
           ? { "Idempotency-Key": `notification/${row.deliveryId}` } : {}),
@@ -268,6 +270,7 @@ async function deliverEmailNotifications(client: DancrClient, rows: Notification
       }),
     });
 
+    if (retry && !response?.ok) throw new Error("Mail delivery failed");
     if (!response) continue;
     if (!response.ok) {
       logProviderRejection("resend", response.status);

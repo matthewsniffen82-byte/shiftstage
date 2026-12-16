@@ -153,6 +153,7 @@ export async function reconcileExpiredDancerShifts(
     .not("location_verification_expires_at", "is", null)
     .lt("location_verification_expires_at", new Date().toISOString())
     .order("location_verification_expires_at", { ascending: true })
+    .order("id")
     .limit(Math.max(1, Math.min(100, limit)));
   if (dancerId) query = query.eq("dancer_id", dancerId);
 
@@ -160,15 +161,22 @@ export async function reconcileExpiredDancerShifts(
   if (error) throw error;
 
   const completed = [];
-  for (const shift of data || []) {
-    const ended = shift.checked_out_at
-      ? shift
-      : await endDancerShift(client, String(shift.dancer_id), shift, "automatic");
-    if (ended) {
-      const summary = await completeClosedShiftSummary(client, { ...shift, ...ended });
-      if (summary) completed.push(summary);
+  let failed = 0;
+  for (let start = 0; start < (data?.length || 0); start += 4) {
+    const results = await Promise.allSettled(data.slice(start, start + 4).map(async (shift: Record<string, any>) => {
+      const ended = shift.checked_out_at
+        ? shift
+        : await endDancerShift(client, String(shift.dancer_id), shift, "automatic");
+      return ended && completeClosedShiftSummary(client, { ...shift, ...ended });
+    }));
+    for (const result of results) {
+      if (result.status === "rejected") failed++;
+      else if (result.value) completed.push(result.value);
     }
   }
+  if (failed || data?.length >= limit) console.warn("SHIFT_RECONCILIATION_BACKLOG", {
+    failed, selected: data.length, oldestExpiry: data[0]?.location_verification_expires_at,
+  });
   return completed;
 }
 

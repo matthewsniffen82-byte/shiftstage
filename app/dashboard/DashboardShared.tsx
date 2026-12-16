@@ -88,7 +88,12 @@ export function NotificationPanel({
   const [confirmedNotifications, setNotifications] = useState<Array<Record<string, unknown>>>([]);
   const [optimisticNotifications, setOptimisticNotifications] = useState<((items: Array<Record<string, unknown>>) => Array<Record<string, unknown>>) | null>(null);
   const notifications = optimisticNotifications ? optimisticNotifications(confirmedNotifications) : confirmedNotifications;
-  const notificationCount = customerMode || dancerMode ? notifications.filter(item => !item.readAt).length : notifications.length;
+  const [totalUnread, setTotalUnread] = useState<number | undefined>();
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
+  const loadedPages = useRef(1);
+  const unreadCount = optimisticNotifications || totalUnread === undefined
+    ? notifications.filter(item => !item.readAt).length : totalUnread;
+  const notificationCount = customerMode || dancerMode ? unreadCount : notifications.length;
   useEffect(() => { onCountChange?.(notificationCount); }, [notificationCount, onCountChange]);
   const [visibleAlerts, setVisibleAlerts] = useState(customerMode ? 10 : 6);
   const [notificationLoadState, setNotificationLoadState] = useState<"loading" | "ready" | "error">("loading");
@@ -102,7 +107,7 @@ export function NotificationPanel({
   const actionInFlightRef = useRef(false);
   const loadQueuedRef = useRef(false);
 
-  const loadNotifications = useCallback(async (background = false) => {
+  const loadNotifications = useCallback(async (background = false, older?: string) => {
     if (!mountedRef.current) return;
     if (actionInFlightRef.current) {
       loadQueuedRef.current = true;
@@ -116,16 +121,33 @@ export function NotificationPanel({
     if (!background) setNotificationLoadState("loading");
     setNotificationLoadError("");
     try {
-      const alert = (dancerMode || (customerMode && !vipMode))
+      const alert = (dancerMode || customerMode)
         ? new URLSearchParams(window.location.search).get("alert") || "" : "";
       const target = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(alert) ? alert : "";
       setLinkedAlert(target);
-      const data = await requestDashboardJson(target ? `/api/notifications?alert=${target}` : "/api/notifications", {
-        fallbackMessage: "Unable to load notifications.",
-        signal: controller.signal,
-      });
-      if (!mountedRef.current || controller.signal.aborted || requestId !== loadSequenceRef.current) return;
-      setNotifications(data.notifications || []);
+      const rows: Array<Record<string, unknown>> = [];
+      let cursor = older || null;
+      let count: number | undefined;
+      // Rebuild the loaded window on refresh. New alerts can shift every boundary.
+      for (let index = 0; index < (older ? 1 : loadedPages.current); index++) {
+        const path: string = cursor ? "/api/notifications?cursor=" + encodeURIComponent(cursor)
+          : target ? `/api/notifications?alert=${target}` : "/api/notifications";
+        const data = await requestDashboardJson(path, {
+          fallbackMessage: "Unable to load notifications.",
+          signal: controller.signal,
+        });
+        if (!mountedRef.current || controller.signal.aborted || requestId !== loadSequenceRef.current) return;
+        rows.push(...(data.notifications || []));
+        if (!cursor) count = data.unreadCount;
+        cursor = data.nextCursor || null;
+        if (!cursor) break;
+      }
+      if (older) {
+        loadedPages.current++;
+        setVisibleAlerts(current => current + (customerMode ? 10 : 6));
+      } else setTotalUnread(count);
+      setNextCursor(cursor);
+      setNotifications(current => [...new Map([...(older ? current : []), ...rows].map(row => [row.id, row])).values()]);
       setNotificationLoadState("ready");
     } catch (error) {
       if (!mountedRef.current || controller.signal.aborted || requestId !== loadSequenceRef.current) return;
@@ -203,6 +225,7 @@ export function NotificationPanel({
         fallbackMessage: "Unable to update notifications.",
       });
       if (!isCurrentNotificationAction(requestId)) return;
+      setTotalUnread(0);
       setNotifications((current) => current.map((item) => ({ ...item, readAt: data.readAt })));
       setStatus(`${data.count || 0} marked read.`);
     } catch (error) {
@@ -245,6 +268,9 @@ export function NotificationPanel({
         fallbackMessage: "Unable to clear notifications.",
       });
       if (!isCurrentNotificationAction(requestId)) return;
+      loadedPages.current = 1;
+      setTotalUnread(0);
+      setNextCursor(null);
       setNotifications([]);
       setStatus(`${data.count || 0} notifications cleared.`);
     } catch (error) {
@@ -254,7 +280,14 @@ export function NotificationPanel({
     }
   }
 
-  const unreadCount = notifications.filter((item) => !item.readAt).length;
+
+  const focusedVipAlert = useRef("");
+  useEffect(() => {
+    if (!vipMode || !linkedAlert || notificationLoadState !== "ready" || focusedVipAlert.current === linkedAlert
+      || window.location.hash !== "#vip-updates") return;
+    focusedVipAlert.current = linkedAlert;
+    document.getElementById("vip-updates")?.focus();
+  }, [vipMode, linkedAlert, notificationLoadState]);
   const unreadBadge = useRef<HTMLSpanElement>(null);
   const previousAlerts = useRef<Set<unknown> | null>(null);
   useEffect(() => {
@@ -300,7 +333,7 @@ export function NotificationPanel({
       {linkedAlert && notificationLoadState === "ready" && !notifications.some(item => item.id === linkedAlert)
         ? <p role="status">This alert is no longer available for this account.</p> : null}
       <div className="notification-list">
-        {notifications.slice(0, customerMode || dancerMode ? visibleAlerts : 6).map((notification) => {
+        {notifications.slice(0, visibleAlerts).map((notification) => {
           const notificationId = String(notification.id);
           const payload = notification.payload && typeof notification.payload === "object" ? notification.payload as Record<string, unknown> : {};
           const vipDestination = payload.kind === "vip_dancer_working_now" ? `/vip?venueId=${encodeURIComponent(String(payload.venueId || ""))}#vip-plan` : (payload.kind === "vip_request" || payload.kind === "vip_nickname_changed") ? "/dashboard/venue#venue-vip" : payload.kind === "vip_request_status" ? "/vip" : "";
@@ -374,7 +407,10 @@ export function NotificationPanel({
           </div>
         ) : null}
       </div>
-      {(customerMode || dancerMode) && notifications.length > visibleAlerts ? <button type="button" onClick={() => setVisibleAlerts(count => count + (customerMode ? 10 : 6))}>{customerMode ? "Show more alerts" : "Show more notifications"}</button> : null}
+      {(notifications.length > visibleAlerts || nextCursor) ? <button type="button" disabled={notificationLoadState === "loading"} onClick={() => {
+        if (nextCursor && visibleAlerts >= notifications.length) void loadNotifications(false, nextCursor);
+        else setVisibleAlerts(count => count + (customerMode ? 10 : 6));
+      }}>{customerMode ? "Show more alerts" : "Show more notifications"}</button> : null}
       {notificationLoadError ? <div role="alert"><p>{notificationLoadError}</p><button type="button" onClick={() => void loadNotifications()}>Retry notifications</button></div> : null}
       {notifications.length && !dancerMode ? (
         <button className="notification-clear-button" type="button" onClick={clearNotifications}>

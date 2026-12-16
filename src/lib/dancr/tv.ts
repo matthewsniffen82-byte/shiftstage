@@ -184,23 +184,43 @@ export async function getPublicMyDancrTvVideoCount(
   if (venueId && !venueDancerIds.length) return { approvedVideoCount: 0, latestPublishedAt: null };
   // Return one timestamp with the total so a new post is visible even if
   // another video expired between checks. No media is loaded by the poll.
-  let query = admin
-    .from("mydancr_tv_videos")
-    .select("published_at, dancer_profiles!inner(id)", { count: "exact" })
-    .eq("status", "approved")
-    .lte("duration_seconds", MYDANCR_TV_MAX_DURATION_SECONDS)
-    .lte("published_at", nowIso)
-    .or(`expires_at.is.null,expires_at.gt.${nowIso}`)
-    .eq("dancer_profiles.status", "approved")
-    .eq("dancer_profiles.verification_status", "approved")
-    .is("dancer_profiles.disabled_at", null)
-    .eq("dancer_profiles.is_public", true);
+  const countPage = async (allowedIds?: string[]) => {
+    let query = admin
+      .from("mydancr_tv_videos")
+      .select("published_at, dancer_profiles!inner(id)", { count: "exact" })
+      .eq("status", "approved")
+      .lte("duration_seconds", MYDANCR_TV_MAX_DURATION_SECONDS)
+      .lte("published_at", nowIso)
+      .or(`expires_at.is.null,expires_at.gt.${nowIso}`)
+      .eq("dancer_profiles.status", "approved")
+      .eq("dancer_profiles.verification_status", "approved")
+      .is("dancer_profiles.disabled_at", null)
+      .eq("dancer_profiles.is_public", true);
 
-  if (city) query = query.ilike("dancer_profiles.city", city);
-  if (venueDancerIds.length) query = query.in("dancer_id", venueDancerIds);
-  const { count, data, error } = await query.order("published_at", { ascending: false }).limit(1);
-  if (error) throw error;
-  return { approvedVideoCount: Math.max(0, Number(count || 0)), latestPublishedAt: data?.[0]?.published_at ?? null };
+    if (city) query = query.ilike("dancer_profiles.city", city);
+    if (allowedIds) query = query.in("id", allowedIds);
+    const { count, data, error } = await query.order("published_at", { ascending: false }).limit(1);
+    if (error) throw error;
+    return { approvedVideoCount: Math.max(0, Number(count || 0)), latestPublishedAt: data?.[0]?.published_at ?? null };
+  };
+  if (!venueId) return countPage();
+
+  // Count exactly the videos approved for each working dancer at this club.
+  const total: { approvedVideoCount: number; latestPublishedAt: string | null } =
+    { approvedVideoCount: 0, latestPublishedAt: null };
+  for (let start = 0; start < venueDancerIds.length; start += 40) {
+    const dancers = venueDancerIds.slice(start, start + 40);
+    const allowed = await clubMediaPermissions(admin, venueId, dancers);
+    const ids = dancers.flatMap(id => Array.from(allowed.get(id)?.videoIds || []));
+    for (let index = 0; index < ids.length; index += 80) {
+      const page = await countPage(ids.slice(index, index + 80));
+      total.approvedVideoCount += page.approvedVideoCount;
+      if (page.latestPublishedAt && (!total.latestPublishedAt || Date.parse(page.latestPublishedAt) > Date.parse(total.latestPublishedAt))) {
+        total.latestPublishedAt = page.latestPublishedAt;
+      }
+    }
+  }
+  return total;
 }
 
 type TvFeedPageOptions = FeedOptions & { page: { cursor?: string } };
@@ -519,26 +539,29 @@ async function getPublicTvVenueScope(
   venueId: string,
   now: number,
 ): Promise<PublicTvVenueScope> {
-  const shiftResult = await admin
-    .from("shifts")
-    .select(
-      "dancer_id, shift_date, shift_source, starts_at, ends_at, status, location_status, checked_in_at, checked_out_at, location_verification_expires_at, venues!inner(id, is_active, has_active_club_deal)",
-    )
-    .eq("venue_id", venueId)
-    .eq("status", "posted")
-    .eq("venues.is_active", true)
-    .eq("venues.has_active_club_deal", true)
-    .is("checked_out_at", null)
-    .gt("location_verification_expires_at", new Date(now).toISOString())
-    .order("starts_at", { ascending: true })
-    .limit(240);
+  const ids = new Set<string>();
+  for (let offset = 0; ; offset += 200) {
+    const shiftResult = await admin
+      .from("shifts")
+      .select(
+        "dancer_id, shift_date, shift_source, starts_at, ends_at, status, location_status, checked_in_at, checked_out_at, location_verification_expires_at, venues!inner(id, is_active, has_active_club_deal)",
+      )
+      .eq("venue_id", venueId)
+      .eq("status", "posted")
+      .eq("venues.is_active", true)
+      .eq("venues.has_active_club_deal", true)
+      .is("checked_out_at", null)
+      .gt("location_verification_expires_at", new Date(now).toISOString())
+      .order("starts_at", { ascending: true })
+      .order("id").range(offset, offset + 199);
 
-  if (shiftResult.error) throw shiftResult.error;
-  const shiftDancerIds = (shiftResult.data || []).flatMap((shift) => {
-    const active = isConfirmedActiveTvShift(shift, now);
-    return active ? [String(shift.dancer_id || "")] : [];
-  }).filter(Boolean);
-  const candidateDancerIds = [...new Set(shiftDancerIds)];
+    if (shiftResult.error) throw shiftResult.error;
+    for (const shift of shiftResult.data || []) {
+      if (shift.dancer_id && isConfirmedActiveTvShift(shift, now)) ids.add(shift.dancer_id);
+    }
+    if ((shiftResult.data?.length ?? 0) < 200) break;
+  }
+  const candidateDancerIds = [...ids];
   const resolvedContexts = await getPublicTvShiftContexts(admin, candidateDancerIds, now);
 
   return {
@@ -556,6 +579,14 @@ async function getPublicTvShiftContexts(
 ): Promise<Map<string, PublicTvShiftContext>> {
   const uniqueDancerIds = [...new Set(dancerIds.filter(Boolean))];
   if (!uniqueDancerIds.length) return new Map();
+  if (uniqueDancerIds.length > 20) {
+    const merged = new Map<string, PublicTvShiftContext>();
+    for (let i = 0; i < uniqueDancerIds.length; i += 20) {
+      const part = await getPublicTvShiftContexts(admin, uniqueDancerIds.slice(i, i + 20), now, venueId);
+      for (const [key, context] of part) merged.set(key, context);
+    }
+    return merged;
+  }
 
   let query = admin
     .from("shifts")

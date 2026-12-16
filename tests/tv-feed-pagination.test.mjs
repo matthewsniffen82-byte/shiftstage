@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 
 const source = readFileSync('src/lib/dancr/tv.ts', 'utf8');
 const ast = ts.createSourceFile('tv.ts', source, ts.ScriptTarget.Latest, true);
-const names = ['parseTvFeedCursor', 'getPublicMyDancrTvFeed', 'publicTvRowsQuery'];
+const names = ['getPublicMyDancrTvVideoCount', 'parseTvFeedCursor', 'getPublicMyDancrTvFeed', 'publicTvRowsQuery'];
 const code = ast.statements.filter(node => ts.isFunctionDeclaration(node) && node.body && names.includes(node.name?.text))
   .map(node => node.getText(ast)).join('\n');
 const uuid = index => `90000000-0000-4000-8000-${String(index).padStart(12, '0')}`;
@@ -27,8 +27,10 @@ function fixture(count, excluded = new Set()) {
         if (selected) return resolve({ data: rows.find(row => row.id === selected[2]), error: null });
         const boundary = operations.find(([method, value]) => method === 'or' && value.startsWith('published_at.lt.'));
         if (boundary) data = data.filter(row => row.id < boundary[1].match(/id\.lt\.([a-f0-9-]+)/)[1]);
+        const allowed = operations.find(([method,key]) => method === 'in' && key === 'id');
+        if (allowed) data = data.filter(row => allowed[2].includes(row.id));
         const limit = operations.find(([method]) => method === 'limit')[1];
-        return resolve({ data: data.slice(0, limit), error: null });
+        return resolve({ data: data.slice(0, limit), count:data.length, error: null });
       };
       return (...args) => { operations.push([name, ...args]); return query; };
     } });
@@ -129,4 +131,17 @@ test('HTTP pagination is opt-in, rejects malformed cursors, and leaves dancer re
   assert.equal(calls[0].selectedVideoId, undefined, 'do not reinsert the deep link on every page');
   const dancer = await (await get('paging=1&dancer='+uuid(3))).json();
   assert.equal(calls[1].page, undefined); assert.equal('nextCursor' in dancer, false);
+});
+
+test("club TV count and newest publication use the same club-approved IDs as playback",async()=>{
+  const {admin, context, rows, getPublicMyDancrTvVideoCount:count} = fixture(2);
+  rows[0].published_at = "2026-10-02T00:00:00Z";
+  context.getPublicTvVenueScope=async()=>({dancerIds:[uuid(5)]});
+  const videos = new Set([rows[1].id]);
+  context.clubMediaPermissions=async()=>new Map([[uuid(5),{videoIds:videos}]]);
+  const venue = {venueId:uuid(9)};
+  assert.deepEqual({...await count(admin,venue)},{approvedVideoCount:1,latestPublishedAt:timestamp});
+  videos.clear();
+  assert.deepEqual({...await count(admin,venue)},{approvedVideoCount:0,latestPublishedAt:null});
+  assert.equal((await count(admin)).approvedVideoCount,2);
 });

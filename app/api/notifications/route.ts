@@ -30,16 +30,18 @@ export async function GET(request: Request) {
     const include = account?.role === "venue"
       ? (row: { notification_type: string; payload: unknown }) => venueNotificationEnabled(user.user_metadata, row)
       : account?.role === "dancer" ? (row: { notification_type: string }) => row.notification_type !== "ranking_milestone" : undefined;
-    const notifications = await getUserNotifications(client, user.id, unreadOnly, include);
+    const page = { cursor: new URL(request.url).searchParams.get("cursor"), role: account?.role,
+      nextCursor: null as string | null, unreadCount: undefined as number | undefined };
+    const notifications = await getUserNotifications(client, user.id, unreadOnly, include, undefined, page);
     const linkedId = new URL(request.url).searchParams.get("alert");
-    if (linkedId && UUID_PATTERN.test(linkedId)) {
+    if (!page.cursor && linkedId && UUID_PATTERN.test(linkedId)) {
       const index = notifications.findIndex(row => row.id === linkedId);
       const [linked] = index >= 0 ? notifications.splice(index, 1)
         : await getUserNotifications(client, user.id, unreadOnly, include, linkedId);
       if (linked) notifications.unshift(linked);
     }
 
-    return NextResponse.json({ ok: true, notifications, pushUserId: user.id, notificationDelivery: notificationPushDelivery(user.id) }, {
+    return NextResponse.json({ ok: true, notifications, nextCursor: page.nextCursor, unreadCount: page.unreadCount, pushUserId: user.id, notificationDelivery: notificationPushDelivery(user.id) }, {
       headers: { "cache-control": "private, no-store" },
     });
   } catch (error) {

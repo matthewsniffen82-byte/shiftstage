@@ -53,12 +53,28 @@
         if (!current()) return;
         if (!gallery || gallery.id !== profile.id || (gallery.venueId || "") !== profile.galleryVenueId
           || gallery.primaryPhotoUrl !== profile.mainPhotoUrl) throw Object.assign(new Error("Profile changed"), { status: 404 });
+        const viewerOpen = !profilePhotoViewer.hidden && profilePhotoViewer.dataset.publicDancerId === profile.id;
+        const selectedId = viewerOpen && modalGallery.profilePhotoItems[Number(profilePhotoViewer.dataset.profilePhotoIndex || 0)]?.id;
         modalGallery.profilePhotoItems = profilePhotoGalleryItems({ ...profile, ...gallery }, index);
         modalGallery.profilePendingPhotoIds = null;
         const count = modalGallery.profilePhotoItems.length;
         modalGallery.profileVisiblePhotoCount = Math.min(count, PROFILE_MEDIA_PAGE_SIZE);
         renderProfileMediaLibrary();
         syncProfileMediaTabCounts(count, modalGallery.profileTvVideos.length);
+        if (modalMediaTvTab.getAttribute("aria-busy") === "true" && !modalGallery.profileTvVideos.length) {
+          modalMediaTvTab.setAttribute("aria-label", "Loading profile videos");
+          modalMediaTvCount.textContent = "…";
+        }
+        if (viewerOpen) {
+          const position = Math.max(0, modalGallery.profilePhotoItems.findIndex(item => item.id === selectedId));
+          renderProfilePhotoViewerSlides();
+          syncProfilePhotoViewerPosition(position);
+          scrollProfilePhotoViewerTo(position, { instant: true });
+          void loadPublicMediaLikes(modalGallery.profilePhotoItems.map(item => ({
+            mediaType: "photo", mediaId: String(item.id || ""), likeCount: item.likeCount
+          })));
+        }
+        if (modalGallery.pendingSharedMedia) openSharedProfileMedia(modalGallery.pendingSharedMedia);
         window.requestAnimationFrame(observeProfileMediaSentinel);
       } catch (error) {
         if (!current()) return;
@@ -82,9 +98,11 @@
       const isPrivatePreview = Boolean(options.preview);
       const profile = options.dashboardCard || findProfile(profileReference, { includePending: isPrivatePreview });
       if (!profile) return;
+      modalGallery.pendingSharedMedia = null;
       modalGallery.directoryGallery?.abort();
       modalGallery.parentElement.querySelector("[data-gallery-retry]")?.remove();
       const internal = profile.internalRoster === true;
+      modalGallery.shareVenueId = !internal && !isPrivatePreview ? profile.galleryVenueId || profile.venueId || "" : "";
       const staffProfile = internal && !profile.internalGuestProfile;
       const lastDancer = profileModal.dataset.publicDancerId;
       profileModal.dataset.profileLayout = "portrait-details";
@@ -1043,6 +1061,7 @@
       url.searchParams.delete("profile");
       url.searchParams.delete("media");
       url.searchParams.delete("mediaIndex");
+      url.searchParams.delete("photoId");
       const search = url.searchParams.toString();
       window.history.replaceState(
         {},

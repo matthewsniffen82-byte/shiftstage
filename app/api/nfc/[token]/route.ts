@@ -140,6 +140,7 @@ export async function POST(request: Request, context: RouteContext) {
       const followNotificationTasks: Promise<unknown>[] = [];
       if (affiliation?.visibility !== "internal" && !affiliation?.replayed && affiliation?.affiliationActivated === true && affiliation?.id && affiliation?.dancerId) {
         followNotificationTasks.push(broadcastFollowedClubRosterAddition(admin, {
+          fromTap: true,
           dancerId: String(affiliation.dancerId),
           eventId: String(affiliation.id),
           stageName: String(affiliation.stageName || "A new dancer"),
@@ -150,6 +151,7 @@ export async function POST(request: Request, context: RouteContext) {
       }
       if (affiliation?.visibility !== "internal" && !affiliation?.replayed && affiliation?.shiftCheckedIn === true && affiliation?.tapApplied === true && affiliation?.shiftId && affiliation?.dancerId) {
         followNotificationTasks.push(broadcastFollowedDancerWorkingNow(admin, {
+          fromTap: true,
           dancerId: String(affiliation.dancerId),
           eventId: String(affiliation.shiftId),
           stageName: String(affiliation.stageName || "A dancer you follow"),

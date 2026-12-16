@@ -558,3 +558,14 @@ test('unauthenticated completion cannot revoke a private approval link', async (
   const response = await route.POST(new Request('https://www.mydancr.com/api/venue/approval-login/complete', { method: 'POST' }));
   assert.equal(response.status, 401); assert.equal(completed, false);
 });
+
+test("fresh customer email sign-in remembers only a verified active VIP membership",async()=>{
+  for(const vipVenues of [[venueId],[]]){
+    const to="/dashboard/customer?alert="+requestId+"#customer-alerts";
+    const result=await pageFixture({to,exchangeResult:{account:{role:"customer",accountState:"active",id:userId},
+      session:{accessToken:"access",refreshToken:"refresh"},vipVenues,completionId:requestId}});
+    assert.deepEqual(result.navigations,[to]);
+    assert.deepEqual(JSON.parse(result.writes[0]).vipNavigation,vipVenues.length?{accountId:userId,venueId}:undefined);
+    assert.equal(JSON.parse(result.tab.get("mydancr:email-arrival")).to,to);
+  }
+});

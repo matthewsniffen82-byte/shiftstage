@@ -75,21 +75,30 @@ export async function getCustomerSavedItems(
 }
 
 export async function getCustomerSavedClubDeals(client: DancrClient, customerId: string) {
-  const { data, error } = await (client as any)
-    .from("customer_deal_saves")
-    .select(
-      "club_deal_id, source_type, dancer_id, created_at, club_deals(id, venue_id, deal_title, deal_description, deal_terms, is_active, valid_days, valid_start_time, valid_end_time, offer_type, venues(id, slug, name, city, state, address, latitude, longitude, is_active, has_active_club_deal, cover_image_storage_path))",
-    )
-    .eq("customer_id", customerId)
-    .order("created_at", { ascending: false })
-    .limit(20);
+  const data: any[] = [];
+  let cursor: { created_at: string; club_deal_id: string } | undefined;
+  for (;;) {
+    let query = (client as any)
+      .from("customer_deal_saves")
+      .select(
+        "club_deal_id, source_type, dancer_id, created_at, club_deals(id, venue_id, deal_title, deal_description, deal_terms, is_active, valid_days, valid_start_time, valid_end_time, offer_type, venues(id, slug, name, city, state, address, latitude, longitude, is_active, has_active_club_deal, cover_image_storage_path))",
+      )
+      .eq("customer_id", customerId)
+      .order("created_at", { ascending: false })
+      .order("club_deal_id").limit(100);
+    if (cursor) query = query.or(`created_at.lt.${cursor.created_at},and(created_at.eq.${cursor.created_at},club_deal_id.gt.${cursor.club_deal_id})`);
+    const { data: rows, error } = await query;
 
-  if (error) {
-    if (isMissingCustomerDealSavesTableError(error)) {
-      warnCustomerDealSavesUnavailable("load", error);
-      return [];
+    if (error) {
+      if (isMissingCustomerDealSavesTableError(error)) {
+        warnCustomerDealSavesUnavailable("load", error);
+        return [];
+      }
+      throw error;
     }
-    throw error;
+    data.push(...(rows || []));
+    if (!rows || rows.length < 100) break;
+    cursor = rows[rows.length - 1];
   }
 
   return (data || []).map((row: any) => {

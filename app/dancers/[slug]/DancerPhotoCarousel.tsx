@@ -212,6 +212,7 @@ export function DancerPhotoCarousel({
   const allowVideoWarmup = useAdaptiveVideoWarmup();
   const [viewerVideoReadyVersion, setViewerVideoReadyVersion] = useState(0);
   const [shareStatus, setShareStatus] = useState("");
+  const [missingSharedPhoto, setMissingSharedPhoto] = useState(false);
   const [shareStatusIndex, setShareStatusIndex] = useState(0);
   const [reportTarget, setReportTarget] = useState<MediaReportTarget | null>(null);
   const reportReturn = useRef<(() => void) | undefined>(undefined);
@@ -364,11 +365,18 @@ export function DancerPhotoCarousel({
       return;
     }
     const requestedItems = requestedKind === "photo" ? photoMedia : videoMedia;
+    const byId = requestedKind === "photo" && params.has("photoId")
+      ? photoMedia.findIndex(item => item.id === params.get("photoId")) : null;
+    if (byId === -1) {
+      deepLinkHandled.current = true;
+      setMissingSharedPhoto(true);
+      return;
+    }
     if (!requestedItems.length) return;
     const requestedIndex = Number(params.get("mediaIndex"));
-    const index = Number.isInteger(requestedIndex)
+    const index = byId ?? (Number.isInteger(requestedIndex)
       ? Math.min(Math.max(requestedIndex, 0), requestedItems.length - 1)
-      : 0;
+      : 0);
     deepLinkHandled.current = true;
     pendingViewerIndex.current = index;
     viewerOpeningIndex.current = index;
@@ -694,6 +702,7 @@ export function DancerPhotoCarousel({
     const url = new URL(window.location.href);
     url.searchParams.set("media", "photo");
     url.searchParams.set("mediaIndex", String(index));
+    url.searchParams.set("photoId", item.id);
     return url.toString();
   }
 
@@ -1144,6 +1153,7 @@ export function DancerPhotoCarousel({
           </p>
         ) : null}
       </div>
+      {missingSharedPhoto && <p role="status">This photo is no longer available.</p>}
       {videosUnavailable ? <p role="status">Videos are temporarily unavailable. Reload the page to try again.</p> : null}
       {viewer && activeViewerItem ? (
         <ProfileMediaDealHost deal={viewerStatus === "Working Now" ? viewerDeal : null}>
@@ -1445,5 +1455,6 @@ function clearMediaDeepLink() {
   if (!url.searchParams.has("media") && !url.searchParams.has("mediaIndex")) return;
   url.searchParams.delete("media");
   url.searchParams.delete("mediaIndex");
+  url.searchParams.delete("photoId");
   window.history.replaceState({}, document.title, `${url.pathname}${url.search}${url.hash}`);
 }

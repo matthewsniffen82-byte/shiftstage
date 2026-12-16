@@ -19,7 +19,7 @@ function fixture(dancerMode=true, props={}, notifications=[]) {
     useState:initial=>[Array.isArray(initial)?notifications:initial,()=>{}],useRef:current=>({current}),useCallback:fn=>fn,useEffect:effect=>effects.push(effect),
     Link:'a',NotificationIcon:'NotificationIcon',pickupNotificationHref:()=>'',notificationCategory:()=> 'Account',formatNotificationTimestamp:()=> 'Today',
     requestDashboardJson:async(path,options)=>{calls.push({path,options});return respond();},
-    require:()=>({jsx:(type,props)=>({type,props}),jsxs:(type,props)=>({type,props})}),
+    require:()=>({createElement:(type,props,...children)=>({type,props:{...props,children}}),jsx:(type,props)=>({type,props}),jsxs:(type,props)=>({type,props})}),
   });
   const tree=exports.NotificationPanel({dancerMode,...props});
   for(const effect of effects)cleanups.push(effect());
@@ -154,4 +154,19 @@ test('customer inbox keeps its ten-alert pages',async()=>{
   ui.button('Show more alerts').props.onClick();ui.render();assert.equal(ui.rows().length,20);
   ui.button('Show more alerts').props.onClick();ui.render();assert.equal(ui.rows().length,21);
   assert.equal(ui.button('Show more alerts'),undefined);ui.close();
+});
+
+test("a read first page shows the total unread count and can reveal an older unread alert",async()=>{
+  const ui=interactiveInbox();
+  const rows=Array.from({length:50},(_,i)=>({id:String(i),title:"Already read",readAt:"yesterday"}));
+  ui.calls[0].resolve({notifications:rows,unreadCount:1,nextCursor:"older|id"});await ui.settle();
+  assert.match(ui.text(),/1 unread/);
+  for(let i=0;i<9;i++){ui.button("Show more notifications").props.onClick();ui.render();}
+  assert.equal(ui.calls.length,2);
+  ui.calls[1].resolve({notifications:[{id:"old",title:"Older unread alert",readAt:null}],nextCursor:null});
+  await ui.settle();
+  assert.match(ui.text(),/Older unread alert/);
+  assert.equal(ui.rows().length,51);
+  assert.equal(ui.button("Show more notifications"),undefined);
+  ui.close();
 });

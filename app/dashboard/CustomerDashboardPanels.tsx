@@ -947,6 +947,7 @@ function CustomerDealPassPanel({
   pendingAction: string;
   savedDeals: NonNullable<NonNullable<LoadState["saved"]>["dealSaves"]>;
 }) {
+  const [visibleDeals, setVisibleDeals] = useState(20);
   return (
     <article className="info-panel saved-deal-panel" tabIndex={-1}>
       <div className="saved-deal-head">
@@ -958,7 +959,7 @@ function CustomerDealPassPanel({
       </div>
       {savedDeals.length > 0 ? <p className="saved-deal-privacy-note">Saved deals are private bookmarks. Saving does not reserve, select, or redeem an offer.</p> : null}
       <div className="saved-deal-list saved-deal-bookmarks">
-        {savedDeals.map((item) => (
+        {savedDeals.slice(0, visibleDeals).map((item) => (
           <article className={`saved-deal-item saved-deal-bookmark${item.deviceOnly || item.deal.isActive ? "" : " unavailable"}`} key={item.dealId}>
             <div className="saved-deal-heading">
               <span className="saved-deal-icon" aria-hidden="true"><CustomerDashboardIcon section="customer-saved-deals" /></span>
@@ -983,6 +984,7 @@ function CustomerDealPassPanel({
             </div>
           </article>
         ))}
+        {visibleDeals < savedDeals.length && <button type="button" onClick={() => setVisibleDeals(count => count + 20)}>Show more saved deals</button>}
         {accountSavedUnavailable ? <p role="status">Account saves could not be loaded. Any deals saved on this device are shown here. Try loading your saved activity again above.</p> : null}
         {!savedDeals.length && !accountSavedUnavailable ? (
           <div className="customer-empty-state compact">

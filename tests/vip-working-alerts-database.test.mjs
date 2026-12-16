@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
 
 const id = n => `96000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
@@ -130,4 +130,45 @@ test('fanout rechecks current presence, privacy, membership, venue owners, and g
     await admin(db,"update customer_profiles set notification_settings='{}'");
     assert.deepEqual((await emit(db)).notifications.map(n=>n.recipient_id),[id(3)]);
   } finally {await db.close();}
+});
+
+test("direct and saved shifts share one transactional outbox with isolated, recoverable channel leases", async t => {
+  const db = await fixture();
+  t.after(() => db.close());
+  await db.exec(`reset role;
+    alter table shifts add column shift_source text not null default 'nfc';
+    create table dancer_shift_channels(shift_id uuid primary key references shifts,visibility text);
+    grant all on dancer_shift_channels to service_role;`);
+  const root = new URL('../supabase/migrations/', import.meta.url);
+  const file = readdirSync(root).find(name => name.endsWith('_reliable_site_notifications.sql'));
+  await db.exec(readFileSync(new URL(file, root), 'utf8'));
+  await db.exec("set role authenticated");
+  await denied(db.query("select * from site_delivery_jobs"), "42501");
+  await denied(db.query("select * from claim_site_delivery_jobs(1)"), "42501");
+  await db.exec("reset role; set role service_role");
+  await enable(db);
+  for (const [shift, visibility] of [[30,'external'],[31,'both'],[32,'internal'],[33,'external']]) {
+    await checkIn(db,10,shift);
+    if (shift === 33) await admin(db,"update shifts set shift_source='demo_locked' where id=$1",[id(shift)]);
+    await db.query("insert into dancer_shift_channels values($1,$2)",[id(shift),visibility]);
+  }
+  await db.exec("update dancer_shift_channels set visibility=visibility");
+  const claim = async()=> (await db.query("select * from claim_site_delivery_jobs(10)")).rows;
+  const shifts = await claim();
+  assert.deepEqual(shifts.map(row=>row.payload.shiftId).sort(),[id(30),id(31)]);
+  assert.equal((await claim()).length,0);
+  for (const n of [30,30,31]) await db.query("select queue_vip_working_alerts($1)",[id(n)]);
+  assert.equal((await db.query("select * from notifications")).rows.length,2);
+  await db.query("insert into notifications(payload) values($1),($2)", [
+    {kind:"followed_dancer_working_now",queuedDelivery:true},{kind:"followed_dancer_working_now"}]);
+  const deliveries = await claim();
+  assert.deepEqual(deliveries.map(row=>row.kind).sort(),["email","email","email","push","push","push"]);
+  await db.query("update site_delivery_jobs set ready_at=now() where job_key=$1",[deliveries[0].job_key]);
+  const [retried] = await claim();
+  assert.equal(retried.attempts,2);
+  assert.notEqual(retried.lease,deliveries[0].lease);
+  assert.equal((await db.query("update site_delivery_jobs set finished_at=now() where lease=$1 returning *",[deliveries[0].lease])).rows.length,0);
+  await db.exec("insert into site_delivery_jobs(job_key,kind,payload,attempts) values ('visit/test','receipt','{\"email\":\"guest@example.test\"}',8)");
+  await claim();
+  assert.deepEqual((await db.query("select failed,payload from site_delivery_jobs where job_key='visit/test'")).rows,[{failed:true,payload:{}}]);
 });

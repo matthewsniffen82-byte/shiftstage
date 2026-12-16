@@ -4,6 +4,9 @@ import { resolve } from "node:path";
 import { releaseCheckEnvironment } from "./lib/release-validation.mjs";
 
 export const stabilityTests = [
+  "tests/site-audit-regressions.test.mjs",
+  "tests/gallery-moderation-lifecycle.test.mjs",
+  "tests/dancer-dashboard-onboarding.test.mjs",
   "tests/public-directory-shift-window.test.mjs",
   "tests/directory-card-eligibility.test.mjs",
   "tests/global-discovery-ranking.test.mjs",

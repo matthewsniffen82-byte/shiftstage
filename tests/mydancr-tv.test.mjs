@@ -201,7 +201,7 @@ test("public feed is real, navigable, measurable, and preserves existing discove
   assert.doesNotMatch(feedClient, /slugifyLiveProfileName\(video\.dancer\.stageName\)|`\/dancers\/\$\{encodeURIComponent\(slug\)\}`/);
   assert.match(
     liveApp,
-    /const initialDiscoveryRequest = internalProfileFrameId \? Promise\.resolve\(\) : loadLiveDiscovery\(citySelect\.value, \{\s*force: consumePublicDiscoveryRefreshRequest\(\)\s*\}\)/,
+    /const initialDiscoveryRequest = internalProfileFrameId \? Promise\.resolve\(\) : loadLiveDiscovery\(citySelect\.value, \{\s*initial: true, force: consumePublicDiscoveryRefreshRequest\(\)\s*\}\)/,
   );
   assert.match(liveApp, /initialDiscoveryRequest\.catch\(\(\) => \{\}\)\.then\(async \(\) => \{[\s\S]*?await openSharedProfileFromUrl\(\)/);
   assert.match(liveApp, /const approvedProfiles = discoveryMarket\(city\)\.dancers\.filter\(isApprovedPublicProfile\);[\s\S]*?approvedProfiles\.find\(\(item\) => item\.slug === profileSlug\)[\s\S]*?\|\| approvedProfiles\.find\(\(item\) => slugify\(item\.name\) === profileSlug\)/);
@@ -249,7 +249,7 @@ test("public feed is real, navigable, measurable, and preserves existing discove
   assert.match(feedClient, /function formatShift\(value: string, timeZone: string\)[\s\S]*?timeZone,/);
   assert.match(tvSource, /await orderByPerformance/);
   assert.doesNotMatch(tvSource, /function (?:tvSchedulePriority|shuffleVideos|diversifyDancers)|const scheduleOrdered/);
-  assert.match(tvSource, /from\("shifts"\)[\s\S]*?eq\("status", "posted"\)[\s\S]*?is\("checked_out_at", null\)[\s\S]*?const active = isConfirmedActiveTvShift\(shift, now\);[\s\S]*?return active \? \[String\(shift\.dancer_id \|\| ""\)\] : \[\]/);
+  assert.match(tvSource, /from\("shifts"\)[\s\S]*?eq\("status", "posted"\)[\s\S]*?is\("checked_out_at", null\)[\s\S]*?shift\.dancer_id && isConfirmedActiveTvShift\(shift, now\)\) ids.add\(shift.dancer_id\)/);
   assert.match(liveApp, /class="controls home-discovery-controls"[\s\S]*?class="field home-city-filter"[\s\S]*?id="homeFilterToggle"[\s\S]*?aria-controls="homeAdvancedFilters"/);
   assert.match(liveApp, /class="home-advanced-filters" id="homeAdvancedFilters"[\s\S]*?id="distanceSelect"[\s\S]*?id="venueSelect"[\s\S]*?id="locationBtn"/);
   assert.match(liveApp, /homeFilterToggle\?\.addEventListener\("click"[\s\S]*?aria-expanded[\s\S]*?classList\.toggle\("is-open"/);

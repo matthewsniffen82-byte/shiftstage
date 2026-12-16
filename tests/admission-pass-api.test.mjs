@@ -48,7 +48,7 @@ test('guest-list acceptance is required and durably recorded before issuing a pa
  const valid=fixture();const response=await valid.issue();assert.equal((await response.json()).acceptance.id,termsAcceptance.id);
  assert.ok(valid.calls.findIndex(c=>c.acceptance)<valid.calls.findIndex(c=>c.name?.startsWith('issue_')));
 });
-test('admission receipts are deferred, respect the form and fall back only to verified accounts',async()=>{
+test('admission receipts are queued before responding, respect the form and fall back only to verified accounts',async()=>{
  for(const [fields,kind,email] of [
   [{transportation:'guest_list',guest:{...guest,email:'listed@example.test'}},'guest_list','listed@example.test'],
   [{guest:undefined,receiptEmail:'pass@example.test'},'free_entry','pass@example.test'],
@@ -58,8 +58,8 @@ test('admission receipts are deferred, respect the form and fall back only to ve
  ]){
   const f=fixture({verified:true});
   const response=await f.issue(fields,{authorization:'Bearer test'});
-  assert.equal(response.status,200);assert.equal(f.receipts.length,0);
-  assert.equal(f.scheduled.length,1);await f.scheduled[0]();
+  assert.equal(response.status,200);assert.equal(f.receipts.length,1);
+  assert.equal(f.scheduled.length,0);
   const [receipt]=f.receipts;
   assert.equal(receipt.kind,kind);assert.equal(receipt.email,email);assert.equal(receipt.passToken,token);
   assert.equal(receipt.venueId,dealId);
@@ -67,7 +67,7 @@ test('admission receipts are deferred, respect the form and fall back only to ve
  }
  const anonymous=fixture();
  await anonymous.issue({guest:undefined,receiptEmail:'visitor@example.test'});
- await anonymous.scheduled[0]();assert.equal(anonymous.receipts[0].email,'visitor@example.test');
+ assert.equal(anonymous.receipts[0].email,'visitor@example.test');
 });
 test('no admission receipt for missing or invalid contact, failed issuance or unconfirmed enrollment',async()=>{
  const f=fixture({unconfirmed:true});

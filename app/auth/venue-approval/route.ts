@@ -91,9 +91,19 @@ export function GET(request: Request) {
           if(!response.ok||!data.ok)throw new Error(data.error||'Unable to sign in. Please try this email link again.');
           var reuse=(notification||review)&&headers.authorization&&data.alreadySignedIn;
           var manual=(notification||review)&&data.signInRequired;
+          var vipNavigation;
+          if(role==='customer'&&!manual&&Array.isArray(data.vipVenues)){
+            var recipient=reuse?data.recipientId:data.account?.id;
+            var preferred=current?.vipNavigation?.accountId===recipient?current.vipNavigation.venueId:null;
+            var venue=data.vipVenues.includes(preferred)?preferred:data.vipVenues[0];
+            if(venue)vipNavigation={accountId:recipient,venueId:venue};
+            if(reuse&&current?.account?.id===recipient){
+              window.localStorage.setItem(key,JSON.stringify({...current,vipNavigation:vipNavigation}));
+            }
+          }
           if(!reuse&&!manual){
             if(!data.session?.accessToken||!data.session?.refreshToken||!data.account?.id||data.account?.role!==role||data.account?.accountState!=='active')throw new Error('Unable to confirm your account. Please try again.');
-            var saved=JSON.stringify({...data.session,account:data.account});
+            var saved=JSON.stringify({...data.session,account:data.account,vipNavigation:vipNavigation});
             window.localStorage.setItem(key,saved);
             if(window.localStorage.getItem(key)!==saved)throw new Error('Unable to save your sign-in in this browser. Allow site storage and try again.');
           }

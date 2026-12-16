@@ -185,17 +185,24 @@ export async function createVenueSignupRequest(
 }
 
 export async function getAdminVenueSignupRequests(client: DancrClient, status = "pending") {
-  let query = (client as any)
-    .from("venue_signup_requests")
-    .select(REQUEST_COLUMNS)
-    .is("admin_archived_at", null)
-    .order("submitted_at", { ascending: true })
-    .limit(250);
+  const requests: ReturnType<typeof mapVenueSignupRequest>[] = [];
+  let cursor: { submitted_at: string; id: string } | undefined;
+  for (;;) {
+    let query = (client as any)
+      .from("venue_signup_requests")
+      .select(REQUEST_COLUMNS)
+      .is("admin_archived_at", null)
+      .order("submitted_at", { ascending: true })
+      .order("id").limit(250);
+    if (cursor) query = query.or(`submitted_at.gt.${cursor.submitted_at},and(submitted_at.eq.${cursor.submitted_at},id.gt.${cursor.id})`);
 
-  if (status) query = query.eq("status", status);
-  const { data, error } = await query;
-  if (error) throw error;
-  return (data || []).map(mapVenueSignupRequest);
+    if (status) query = query.eq("status", status);
+    const { data, error } = await query;
+    if (error) throw error;
+    requests.push(...(data || []).map(mapVenueSignupRequest));
+    if (!data || data.length < 250) return requests;
+    cursor = data[data.length - 1];
+  }
 }
 
 export async function reviewVenueSignupRequest(

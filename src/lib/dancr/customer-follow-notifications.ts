@@ -10,6 +10,9 @@ type DancrClient = SupabaseClient;
 type FollowSource = "follows" | "venue_follows";
 
 type FollowNotificationInput = {
+  fromTap?: boolean;
+  queuedDelivery?: boolean;
+  checkedInAt?: string;
   dancerId?: string;
   dealId?: string;
   eventId: string;
@@ -39,21 +42,35 @@ export async function broadcastFollowedDancerWorkingNow(
   client: DancrClient,
   input: FollowNotificationInput,
 ) {
+  // The database trigger covers direct and saved check-ins. Reconcile by
+  // shift ID here as well, so a tap can never synchronously contact a provider.
+  if (input.fromTap) {
+    const { error } = await client.from("site_delivery_jobs").upsert({
+      job_key: "shift/" + input.eventId, kind: "shift", payload: { shiftId: input.eventId },
+    }, { onConflict: "job_key", ignoreDuplicates: true });
+    if (error) throw error;
+    return 0;
+  }
   // VIP alerts do not require a public club deal or a public Follow subscription.
   // Keep each audience's optional delivery failure from suppressing the other.
   const vipRecipients = new Set<string>();
   let vipCount = 0;
   try {
-    const { data, error } = await client.rpc("vip_emit_working_alerts", { p_shift: input.eventId });
+    const { data, error } = await client.rpc(input.queuedDelivery ? "queue_vip_working_alerts" : "vip_emit_working_alerts", { p_shift: input.eventId });
     if (error) throw error;
     for (const id of data?.recipientIds || []) vipRecipients.add(id);
     const notices: NotificationDeliveryRow[] = data?.notifications || [];
     vipCount = notices.length;
-    try { await deliverNotificationRows(client, notices); } catch { console.warn("VIP_WORKING_ALERT_DELIVERY_FAILED"); }
-  } catch { console.warn("VIP_WORKING_ALERT_FAILED"); }
+    if (!input.queuedDelivery) {
+      try { await deliverNotificationRows(client, notices); } catch { console.warn("VIP_WORKING_ALERT_DELIVERY_FAILED"); }
+    }
+  } catch (error) {
+    if (input.queuedDelivery) throw error;
+    console.warn("VIP_WORKING_ALERT_FAILED");
+  }
   if (!await isDancerExternallyListed(client, input.dancerId)) return vipCount;
   if (!await isVenueListed(client, input.venueId)) return vipCount;
-  const recipientIds = await followedCustomerIds(client, "follows", "dancer_id", input.dancerId || "", "workingNow");
+  const recipientIds = await followedCustomerIds(client, "follows", "dancer_id", input.dancerId || "", "workingNow", input.checkedInAt);
   return vipCount + await persistAndDeliver(client, recipientIds.filter(id => !vipRecipients.has(id)), input, {
     notificationType: "shift_updated",
     title: `${input.stageName} is Working Now`,
@@ -80,6 +97,14 @@ export async function broadcastFollowedClubRosterAddition(
   client: DancrClient,
   input: FollowNotificationInput,
 ) {
+  if (input.fromTap) {
+    const { error } = await client.from("site_delivery_jobs").upsert({
+      job_key: "roster/" + input.eventId, kind: "roster",
+      payload: { dancerId: input.dancerId, eventId: input.eventId, venueId: input.venueId },
+    }, { onConflict: "job_key", ignoreDuplicates: true });
+    if (error) throw error;
+    return 0;
+  }
   if (!await isDancerExternallyListed(client, input.dancerId)) return 0;
   if (!await isVenueListed(client, input.venueId)) return 0;
   const recipientIds = await followedCustomerIds(client, "venue_follows", "venue_id", input.venueId, "newDancers");
@@ -112,14 +137,24 @@ async function followedCustomerIds(
   targetColumn: "dancer_id" | "venue_id",
   targetId: string,
   alertKey: CustomerAlertKey,
+  checkedInAt?: string,
 ): Promise<string[]> {
   if (!targetId) return [];
-  const { data: follows, error: followsError } = await (client as any)
-    .from(source)
-    .select("customer_id")
-    .eq(targetColumn, targetId);
-  if (followsError) throw followsError;
+  const ids: string[] = [];
+  let after: string | undefined;
+  for (;;) {
+    let query = (client as any).from(source).select("customer_id").eq(targetColumn, targetId);
+    if (checkedInAt) query = query.lte("created_at", checkedInAt);
+    if (after) query = query.gt("customer_id", after);
+    const { data: follows, error } = await query.order("customer_id").limit(100);
+    if (error) throw error;
+    ids.push(...await eligibleCustomers(client, follows, alertKey));
+    if (!follows || follows.length < 100) return ids;
+    after = follows[follows.length - 1].customer_id;
+  }
+}
 
+async function eligibleCustomers(client: DancrClient, follows: { customer_id: string }[], alertKey: CustomerAlertKey) {
   const candidateIds: string[] = Array.from(new Set<string>(
     (follows || []).map((follow: { customer_id: string }) => String(follow.customer_id)),
   ));
@@ -171,6 +206,7 @@ async function persistAndDeliver(
     body: notification.body,
     payload: {
       kind: notification.kind,
+      ...(input.queuedDelivery ? { queuedDelivery: true, ...(input.checkedInAt ? { shiftId: input.eventId } : {}) } : {}),
       dancerId: input.dancerId || null,
       dealId: input.dealId || null,
       venueId: input.venueId,
@@ -181,16 +217,20 @@ async function persistAndDeliver(
   }));
   if (!rows.length) return 0;
 
-  const { data, error } = await (client as any)
-    .from("notifications")
-    .upsert(rows, { onConflict: "id", ignoreDuplicates: true })
-    .select("id");
-  if (error) throw error;
-
-  const insertedIds = new Set((data || []).map((row: { id: string }) => row.id));
-  const insertedRows = rows.filter((row) => insertedIds.has(row.id));
-  await deliverNotificationRows(client, insertedRows);
-  return insertedRows.length;
+  let count = 0;
+  for (let offset = 0; offset < rows.length; offset += 100) {
+    const batch = rows.slice(offset, offset + 100);
+    const { data, error } = await (client as any)
+      .from("notifications")
+      .upsert(batch, { onConflict: "id", ignoreDuplicates: true })
+      .select("id");
+    if (error) throw error;
+    const insertedIds = new Set((data || []).map((row: { id: string }) => row.id));
+    const insertedRows = batch.filter((row) => insertedIds.has(row.id));
+    if (!input.queuedDelivery) await deliverNotificationRows(client, insertedRows);
+    count += insertedRows.length;
+  }
+  return count;
 }
 
 function deterministicNotificationId(kind: string, eventId: string, recipientId: string) {

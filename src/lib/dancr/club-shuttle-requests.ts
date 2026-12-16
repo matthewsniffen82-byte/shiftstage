@@ -120,6 +120,9 @@ async function handoffRequest(client: SupabaseClient, receipt: ShuttleReceipt, d
   // External alerts are best effort after the inbox transaction. A replay never
   // repeats an external send, even after provider idempotency keys expire.
   if (data.newly_handed_off) {
+    await sendGuestVisitReceipt(client, {
+      kind: "ride", email: details.email, requestId: receipt.id, venueId: receipt.venue_id,
+    });
     const deliver = async () => {
       [push, sms] = await Promise.all([
         deliverNotificationRows(client, receipt.notification_rows.map(row => ({ ...row, deliveryId: row.id })), { email: false })
@@ -127,9 +130,6 @@ async function handoffRequest(client: SupabaseClient, receipt: ShuttleReceipt, d
         receipt.venue_phone ? sendShuttlePhoneAlert({ phone: receipt.venue_phone,
           requestId: notificationId(receipt.id, receipt.venue_id) })
           .catch(() => { console.warn("SHUTTLE_PHONE_UNAVAILABLE"); return false; }) : Promise.resolve(false),
-        sendGuestVisitReceipt(client, {
-          kind: "ride", email: details.email, requestId: receipt.id, venueId: receipt.venue_id,
-        }),
       ]);
     };
     // Route handlers pass Next's after() so Vercel retains the response lifetime.

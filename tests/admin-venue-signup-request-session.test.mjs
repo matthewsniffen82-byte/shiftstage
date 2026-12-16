@@ -34,6 +34,7 @@ test("admin venue signup reviews retain validation, recovery, and duplicate-subm
   assert.match(venueSignupRequestQueue, /decision === "rejected" && !applicantFeedback/);
   assert.match(venueSignupRequestQueue, /catch \(error\)[\s\S]*?error instanceof Error \? error\.message/);
   assert.match(venueSignupRequestQueue, /finally \{[\s\S]*?finishVenueSignupReview\(review\)/);
-  assert.equal((venueSignupRequestQueue.match(/disabled=\{Boolean\(busyRequestId\) \|\| archiving\}/g) || []).length, 6);
+  assert.equal((venueSignupRequestQueue.match(/disabled=\{Boolean\(busyRequestId\) \|\| archiving\}/g) || []).length, 7);
+  assert.match(venueSignupRequestQueue, /visibleRequests.length < requests.length[\s\S]+Show more applications/);
   assert.match(venueSignupRequestQueue, /onContinueSetup\(approvedVenue\.id\)/);
 });

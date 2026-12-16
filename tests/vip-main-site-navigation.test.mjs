@@ -173,6 +173,13 @@ test('direct Guest URLs return VIPs to their lounge and preserve pending email c
     assert.equal(redirectVipFromGuestDashboard(), true);
     assert.equal(navigations.at(-1), target);
   }
+  location.search = '?alert=' + secondVenueId;
+  location.hash = '#customer-alerts';
+  const selected = {id:'valid',accountId:guest.id,to:location.pathname+location.search+location.hash};
+  markers.set('mydancr:email-arrival', JSON.stringify(selected));
+  assert.equal(redirectVipFromGuestDashboard(), true);
+  assert.equal(navigations.at(-1), base + '&alert=' + secondVenueId + '#vip-updates');
+  assert.equal(JSON.parse(markers.get('mydancr:email-arrival')).to, navigations.at(-1));
   location.search = '?alert=example';
   location.hash = '#customer-alerts';
   const arrival = { id: 'pending', accountId: guest.id, to: location.pathname + location.search + location.hash };

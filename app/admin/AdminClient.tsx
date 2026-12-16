@@ -2795,6 +2795,8 @@ function VenueSignupRequestQueue({
   onActionConfirmed: (message: string) => void;
   onContinueSetup?: (venueId: string) => void;
 }) {
+  const [visibleCount, setVisibleCount] = useState(25);
+  const visibleRequests = requests.slice(0, visibleCount);
   const [feedbackByRequest, setFeedbackByRequest] = useState<Record<string, string>>({});
   const [notesByRequest, setNotesByRequest] = useState<Record<string, string>>({});
   const [statusByRequest, setStatusByRequest] = useState<Record<string, string>>({});
@@ -2941,9 +2943,9 @@ function VenueSignupRequestQueue({
           <strong id="venue-request-queue-title">Club signup requests</strong>
           <small>Verify the business before issuing manager access.</small>
         </span>
-        <em>{requests.length} pending</em>
+        <em>{visibleRequests.length} of {requests.length} pending</em>
       </div>
-      <AdminInboxActions disabled={Boolean(busyRequestId) || archiving} items={requests.map(request => ({ kind: "club_application", id: asText(request.id), version: asText(request.updatedAt), title: asText(request.venueName) || "Club application" }))}
+      <AdminInboxActions disabled={Boolean(busyRequestId) || archiving} items={visibleRequests.map(request => ({ kind: "club_application", id: asText(request.id), version: asText(request.updatedAt), title: asText(request.venueName) || "Club application" }))}
         onStart={() => { actionInFlightRef.current = true; setArchiving(true); }}
         onSettled={() => { actionInFlightRef.current = false; setArchiving(false); }}
         onComplete={archived => onRequestsChange(requests.filter(request => !archived.some(item => item.id === asText(request.id))))} />
@@ -2963,7 +2965,7 @@ function VenueSignupRequestQueue({
       ) : null}
       {approvedVenue && onContinueSetup ? <button ref={continueSetup} data-dancr-action="primary" type="button" disabled={Boolean(busyRequestId) || archiving} onClick={() => onContinueSetup(approvedVenue.id)}>Continue {approvedVenue.name} setup →</button> : null}
       <div className="venue-request-list">
-        {requests.map((request) => {
+        {visibleRequests.map((request) => {
           const requestId = asText(request.id);
           const isBusy = busyRequestId === requestId;
           return (
@@ -3026,6 +3028,8 @@ function VenueSignupRequestQueue({
             </details>
           );
         })}
+        {visibleRequests.length < requests.length && <button type="button" disabled={Boolean(busyRequestId) || archiving}
+          onClick={() => setVisibleCount(count => count + 25)}>Show more applications</button>}
         {!requests.length ? <p className="empty">No club signup requests are waiting for review.</p> : null}
       </div>
     </section>

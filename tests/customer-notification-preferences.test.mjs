@@ -345,7 +345,7 @@ for (const [key, method] of [
         { user_id: "paused", notification_settings: { followAlertsEnabled: false } },
       ],
     };
-    const query = { select() { return query; }, eq() { return query; }, in() { return query; },
+    const query = { select() { return query; }, eq() { return query; }, order() { return query; }, limit() { return query; }, in() { return query; },
       upsert(rows) { inserted = rows; return query; },
       then(resolve) { return Promise.resolve({ data: table === "notifications" ? inserted.map(({ id }) => ({ id })) : records[table] }).then(resolve); },
     };

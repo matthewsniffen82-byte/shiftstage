@@ -48,7 +48,7 @@ test("I’m Going and followed profile sections use live customer records and pr
   assert.match(dashboard, /"\/api\/customer\/going"/);
   assert.match(dashboard, /"\/api\/customer\/venue-follows"/);
   assert.match(dashboard, /"\/api\/customer\/directions"/);
-  assert.match(dashboard, /srcSet=\{image\.imageSrcSet \|\| undefined\}/);
+  assert.match(dashboard, /gridPhotoSources\(image\.imageUrl, image\.imageSrcSet \|\| undefined, deferred\)/);
   assert.match(dashboard, /customerDancerHref\(dancer\)/);
   assert.match(dashboard, /customerVenueHref\(venue\)/);
   assert.match(dashboard, /No plans yet[\s\S]*?Find dancers/);

@@ -154,7 +154,7 @@ test('verified working broadcasts reach private-club VIPs, suppress duplicate fo
     const client={rpc:async(name,args)=>{assert.equal(name,'vip_emit_working_alerts');assert.equal(args.p_shift,'shift-1');return{data:{notifications:notices,recipientIds:['both']}};},from(table){
       const rows={dancer_profiles:{id:'aria'},venues:listed?{id:'club'}:null,follows:[{customer_id:'both'},{customer_id:'follower'}],app_users:[{id:'both'},{id:'follower'}],customer_profiles:[]};
       let data=rows[table];
-      const q={select(){return q;},eq(){return q;},is(){return q;},in(){return q;},maybeSingle(){return q;},
+      const q={select(){return q;},eq(){return q;},is(){return q;},order(){return q;},limit(){return q;},in(){return q;},maybeSingle(){return q;},
         upsert(values){inserted.push(...values);data=values;return q;},then(resolve){return Promise.resolve({data}).then(resolve);}};return q;
     }};
     const count=await broadcast.broadcastFollowedDancerWorkingNow(client,{eventId:'shift-1',dancerId:'aria',venueId:'club',venueName:'Club',stageName:'Aria'});

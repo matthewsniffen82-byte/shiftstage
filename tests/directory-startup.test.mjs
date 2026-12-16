@@ -72,6 +72,7 @@ test("a late gallery cannot overwrite a new profile at a different club", async 
   const modalGallery = { parentElement: { querySelector: () => null }, profileTvVideos: [] };
   const ctx = vm.createContext({
     modalGallery, profileModal: { dataset: { publicDancerId: "same-id" } },
+    profilePhotoViewer: {hidden:true}, modalMediaTvTab: {getAttribute:()=>null},
     fetchJson: url => {
       const request = Promise.withResolvers();
       requests.push({ ...request, url });
@@ -104,4 +105,39 @@ test("mixed lists, negations, media rules and visibility guards survive extracti
   assert.match(subset, /color:blue/);
   assert.match(subset, /margin:0/);
   assert.match(subset, /@media.*width:100%.*width:90%/);
+});
+
+test("an open portrait adopts the deferred gallery and keeps the selected image by ID",async()=>{
+  const script = readFileSync("src/live-shell/app/13-open-profile-modal.js","utf8");
+  const items=[{id:"a"},{id:"main"},{id:"b"}], calls=[];
+  const modalGallery={parentElement:{querySelector:()=>null}, profileTvVideos:[],profilePhotoItems:[items[1]]};
+  const ctx=vm.createContext({modalGallery,profileModal:{dataset:{publicDancerId:"one"}},
+    profilePhotoViewer:{hidden:false,dataset:{publicDancerId:"one",profilePhotoIndex:"0"}},
+    fetchJson:async()=>({gallery:{primaryPhotoUrl:"main",id:"one"}}),
+    AbortController,URLSearchParams,PROFILE_MEDIA_PAGE_SIZE:12,PUBLIC_DISCOVERY_REQUEST_RETRIES:0,
+    profilePhotoGalleryItems:()=>items,window:{requestAnimationFrame(){}},observeProfileMediaSentinel(){},
+    renderProfileMediaLibrary(){},syncProfileMediaTabCounts(){},modalMediaTvTab:{getAttribute:()=>null},
+    renderProfilePhotoViewerSlides(){calls.push(modalGallery.profilePhotoItems.length)},
+    syncProfilePhotoViewerPosition:i=>calls.push(i),scrollProfilePhotoViewerTo:i=>calls.push(i),
+    loadPublicMediaLikes:rows=>calls.push(rows.length)});
+  vm.runInContext(script.slice(script.indexOf("async function loadDirectoryGallery("),script.indexOf("function openProfileModal(")),ctx);
+  await ctx.loadDirectoryGallery({id:"one",slug:"one",galleryVenueId:"",mainPhotoUrl:"main"},0);
+  assert.deepEqual(calls,[3,1,1,3]);
+});
+
+test("a shared photo waits for deferred content, survives reordering, and never substitutes a removed photo",()=>{
+  const script=readFileSync("src/live-shell/app/26-sync-discovery-city-scope.js","utf8"), calls=[];
+  const modalGallery={profilePendingPhotoIds:["one"],querySelectorAll:()=>[],profilePhotoItems:[{id:"one"},{id:"three"},{id:"two"}]};
+  const ctx=vm.createContext({modalGallery,modalImage:{},showToast:message=>calls.push(message),
+    openPhotoViewerFromElement:(_,index)=>calls.push(index)});
+  vm.runInContext(script.slice(script.indexOf("function openSharedProfileMedia("),script.indexOf("async function openSharedProfileFromUrl(")),ctx);
+  const params=new URLSearchParams("media=photo&mediaIndex=2&photoId=three");
+  ctx.openSharedProfileMedia(params);
+  assert.equal(calls.length,0);
+  modalGallery.profilePendingPhotoIds=null;
+  ctx.openSharedProfileMedia(modalGallery.pendingSharedMedia);
+  modalGallery.profilePhotoItems.splice(1,1);
+  ctx.openSharedProfileMedia(params);
+  ctx.openSharedProfileMedia(new URLSearchParams("media=photo&mediaIndex=0"));
+  assert.deepEqual(calls,[1,"This photo is no longer available.",0]);
 });

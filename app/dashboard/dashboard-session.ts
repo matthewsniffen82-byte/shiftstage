@@ -50,7 +50,10 @@ export function redirectVipFromGuestDashboard() {
   const { pathname, search, hash } = window.location;
   const preferences = hash === "#customer-notification-preferences" || (hash === "#customer-alerts" && !search);
   const account = hash.startsWith("#customer-account") || hash.startsWith("#customer-support") || hash === "#customer-settings";
-  const target = vip + (preferences ? "#vip-notification-preferences" : account ? "#vip-account" : "");
+  const alert = new URLSearchParams(search).get("alert");
+  const target = alert && /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(alert)
+    ? vip + (vip.includes("?") ? "&" : "?") + "alert=" + alert + "#vip-updates"
+    : vip + (preferences ? "#vip-notification-preferences" : account ? "#vip-account" : "");
   // A private email link is completed only after its recipient reaches the dashboard.
   try {
     const key = "mydancr:email-arrival";

@@ -7,8 +7,9 @@ import { webPushSubscription } from "./web-push-subscriptions";
 
 type PushMessage = { title: string; body: string; url: string; ttl: number };
 
-export async function deliverWebPush(client: SupabaseClient, userId: string, message: PushMessage, deliveryId?: string) {
+export async function deliverWebPush(client: SupabaseClient, userId: string, message: PushMessage, deliveryId?: string, retry = false) {
   const config = webPushConfig();
+  if (!config && retry) throw new Error("Push unavailable");
   if (!config) return false;
   const { data, error } = await client.from("web_push_subscriptions")
     .select("endpoint_hash, endpoint, p256dh, auth").eq("user_id", userId).eq("vapid_public_key", config.publicKey).limit(12);
@@ -55,5 +56,6 @@ export async function deliverWebPush(client: SupabaseClient, userId: string, mes
       return "retry";
     }
   }));
+  if (retry && outcomes.includes("retry")) throw new Error("Push delivery failed");
   return outcomes.includes("accepted") && !outcomes.includes("retry");
 }
