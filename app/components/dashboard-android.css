@@ -498,6 +498,12 @@
       -webkit-text-fill-color: currentColor !important;
     }
 
+    /* Let the violet layer below replace the browser's lightened badge fill. */
+    html[data-android-dimmed] [data-dashboard-help-unread] {
+      background: transparent !important;
+      color: #fff !important;
+      -webkit-text-fill-color: currentColor !important;
+    }
     html[data-android-dimmed] dialog:has([data-dashboard-messages]) {
       background-image: var(--android-dialog) !important;
     }
@@ -555,6 +561,7 @@
       .dashboard-shell-venue .venue-deal-request-actions > button[aria-expanded="true"][data-action-state="idle"]:enabled,
       .dashboard-shell-venue .venue-deal-request-center form button[type="submit"]:enabled,
       .ir-staff .ir-consent-dialog .ir-consent-actions button:not(.ir-secondary),
+      [data-dashboard-help-unread],
       dialog:has([data-dashboard-messages]) nav button[aria-pressed="true"],
       button[data-dashboard-ask]:enabled,
       :is(.dashboard-shell, .admin-shell, .vip-dashboard-shell, .pickup-inbox)

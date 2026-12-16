@@ -171,11 +171,13 @@ function fixture(role = 'customer', { messages = false, initialThreadId, hash = 
 
 test('one launcher opens Quick Help first unless there are unread messages', () => {
   for (const role of Object.keys(knowledge.HELP_ROLE_LABELS)) {
-    for (const unreadCount of [null, 0, 2]) {
+    for (const unreadCount of [null, 0, 1, 2, 100]) {
       const f = fixture(role, { unreadCount });
       const hasUnread = unreadCount && (knowledge.helpSupportRole(role) || ['admin', 'support'].includes(role));
       const expected = hasUnread ? 'Messages' : 'Quick Help';
-      assert.match(f.headerMessages().props['aria-label'], hasUnread ? /Help & Messages, 2 unread/ : /^Help & Messages$/);
+      const badge = find(f.headerMessages(), node => node.props?.['data-dashboard-help-unread'] !== undefined);
+      assert.equal(plainText(badge), hasUnread ? (unreadCount > 99 ? '99+' : String(unreadCount)) : '');
+      assert.equal(f.headerMessages().props['aria-label'], hasUnread ? `Help & Messages, ${unreadCount} unread` : 'Help & Messages');
       assert.equal(f.headerMessages().props['aria-haspopup'], 'dialog');
       assert.equal([f.header().props.children].flat().filter(node => node?.type === 'button').length, 1);
       assert.equal(plainText(find(f.render(), node => node.type === 'nav')), 'Quick Help Messages');

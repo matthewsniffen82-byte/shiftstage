@@ -558,6 +558,22 @@ test("Help & Messages restores the secondary fill on dimmed dashboards without f
   assert.equal(overrides("::before").content, "none");
 });
 
+test("dimmed Help & Messages badges put corrected violet behind the white unread number", () => {
+  const selector = "[data-dashboard-help-unread]";
+  let badge, face;
+  sheet.walkRules(rule => {
+    if (rule.selector === "html[data-android-dimmed] " + selector) badge = rule;
+    if (rule.selector === "&::before" && rule.parent.selector?.includes(selector)) face = rule;
+  });
+  assert.equal(important(badge, "background"), "transparent");
+  assert.equal(important(badge, "color"), "#fff");
+  assert.equal(important(badge, "-webkit-text-fill-color"), "currentColor");
+  assert.equal(important(face, "background"), "var(--android-brand)");
+  assert.equal(important(face, "filter"), "brightness(2)");
+  assert.equal(important(face, "border-radius"), "inherit");
+  assert.equal(important(face, "z-index"), "-1");
+});
+
 test("dimmed Quick Help restores the disabled Ask surface and puts violet behind the enabled label", () => {
   const selector = "button[data-dashboard-ask]";
   const actions = new Map();
