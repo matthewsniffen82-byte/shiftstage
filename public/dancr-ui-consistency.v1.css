@@ -2069,14 +2069,13 @@ html body.dancr-button-system > .app > header #brandHome .home-wordmark {
     border-radius: 3.6px;
   }
 }
-/* Keep Login / Join in place on Android. Inset the whole 44px menu by
-   the available gap so its centered strokes clear the native scrollbar. */
+/* Android already places the unboxed menu target at the viewport edge. */
 @media screen and (max-width: 720px) and (forced-colors: none) {
   html.is-android body.dancr-button-system > .app > header:has(#guestMenuBtn:not([hidden])) {
     padding-inline-end: 0 !important;
   }
-  html.is-android body.dancr-button-system > .app > header #guestMenuBtn {
-    translate: calc(-1 * var(--guest-menu-gap)) 0;
+  html.is-android body.dancr-button-system > .app > header #guestMenuBtn > svg {
+    translate: var(--guest-menu-icon-shift) 0;
   }
 }
 @media (min-width: 721px) {
@@ -2093,10 +2092,11 @@ html body.dancr-button-system > .app > header #brandHome .home-wordmark {
 }
 @media (max-width: 720px) {
   html body.dancr-button-system > .app > header .utility-menu {
-    --guest-menu-gap: 4px;
-    column-gap: var(--guest-menu-gap);
+    column-gap: 4px;
   }
   html body.dancr-button-system > .app > header #guestMenuBtn {
+    /* In the 44px target the centered bars end (44 - (16 + 1.8) × 22/24) / 2 px from the edge. */
+    --guest-menu-icon-shift: calc(13.84px - var(--discovery-edge));
     border: 1px solid rgba(255, 255, 255, 0.14) !important;
     border-radius: 999px !important;
     color: rgba(255, 255, 255, 0.9) !important;
@@ -2180,14 +2180,16 @@ html body.dancr-button-system > .app > header
     color: #fff !important;
     -webkit-text-fill-color: currentColor !important;
   }
-  /* The 44px menu and filter already share the same inset on iPhone. */
+  /* Move the iPhone target into the gutter without moving Login / Join. */
   html:not(.is-android) body.dancr-button-system > .app > header #guestMenuBtn:not([hidden]) {
     @media screen and (max-width: 720px) and (pointer: coarse) and (forced-colors: none) {
+      translate: var(--discovery-edge) 0;
       appearance: none !important;
       background: transparent !important;
       border-color: transparent !important;
       box-shadow: none !important;
       backdrop-filter: none !important;
+      & > svg { translate: var(--guest-menu-icon-shift) 0; }
       &::before, &::after { content: none !important; }
       &:focus-visible {
         outline: 2px solid var(--dancr-color-brand-primary) !important;

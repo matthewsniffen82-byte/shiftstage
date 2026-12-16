@@ -98,45 +98,48 @@ test("the home wordmark follows the hero headline within the existing header hei
 
   const menu = values("#guestMenuBtn", mobile);
   assert.equal(menu["inset-inline-start"], undefined);
-  assert.equal(values(".utility-menu", mobile)["column-gap"], "var(--guest-menu-gap)");
-  assert.equal(values(".utility-menu", mobile)["--guest-menu-gap"], "4px");
+  assert.equal(values(".utility-menu", mobile)["column-gap"], "4px");
   assert.equal(menu["margin-inline-end"], undefined);
 });
 
-test("Android centers the hamburger in its inset target and keeps the strokes clear of the scrollbar", () => {
+test("mobile hamburger strokes end at the filter edge within the 44px target", () => {
+  assert.match(liveShell, /#guestMenuBtn \{[^}]*width: 44px; height: 44px;/);
+  assert.match(liveShell, /#guestMenuBtn svg \{[^}]*width: 22px;[^}]*stroke-width: 1\.8; stroke-linecap: round/);
+  assert.match(liveShell, /id="guestMenuBtn"[^>]*>\s*<svg viewBox="0 0 24 24"[^>]*><path d="M4 6h16M4 12h16M4 18h16"/);
+  let shift;
+  consistency.walkDecls("--guest-menu-icon-shift", decl => { shift = decl.value; });
+  const [, inset] = shift.match(/^calc\(([\d.]+)px - var\(--discovery-edge\)\)$/);
+  const strokeInset = (44 - (16 + 1.8) * 22 / 24) / 2;
+  assert.ok(Math.abs(strokeInset - Number(inset)) < 0.01);
+});
+
+test("Android aligns the hamburger strokes with the filter without shifting Login / Join", () => {
   const header = "html.is-android body.dancr-button-system > .app > header";
   const media = "screen and (max-width: 720px) and (forced-colors: none)";
-  const mobileRule = (selector, params = media) => {
+  const mobileRule = selector => {
     let match;
-    consistency.walkRules(selector, rule => { if (rule.parent.params === params) match = rule; });
+    consistency.walkRules(selector, rule => { if (rule.parent.params === media) match = rule; });
     assert.ok(match, selector);
     return match;
   };
   const value = (rule, prop) => rule.nodes.find(d => d.prop === prop)?.value;
-  const utility = mobileRule("html body.dancr-button-system > .app > header .utility-menu", "(max-width: 720px)");
-  const inset = parseFloat(value(utility, "--guest-menu-gap"));
-  assert.match(liveShell, /#guestMenuBtn \{[^}]*width: 44px; height: 44px;/);
   assert.equal(value(mobileRule(header + ":has(#guestMenuBtn:not([hidden]))"), "padding-inline-end"), "0");
-  const menu = mobileRule(header + " #guestMenuBtn");
-  assert.equal(value(menu, "translate"), "calc(-1 * var(--guest-menu-gap)) 0");
-  menu.walkDecls("translate", decl => assert.equal(decl.parent, menu, "Only the target moves"));
-  // The 22px icon has 16-unit bars with round caps in a 24-unit viewBox.
-  const rightInset = inset + (44 - (16 + 1.8) * 22 / 24) / 2;
-  assert.ok(rightInset >= 17 && rightInset <= 18);
+  assert.equal(value(mobileRule(header + " #guestMenuBtn > svg"), "translate"), "var(--guest-menu-icon-shift) 0");
+  consistency.walkRules(header + " #guestMenuBtn", rule => assert.equal(value(rule, "translate"), undefined));
 });
 
-test("iPhone keeps the hamburger centered in the same 44px column as the filter", () => {
+test("iPhone moves the target to the viewport edge and aligns the strokes with the filter", () => {
   const selector = "html:not(.is-android) body.dancr-button-system > .app > header #guestMenuBtn:not([hidden])";
   let rule;
   consistency.walkRules(selector, node => { rule = node; });
   const mobile = rule.nodes.find(node => node.name === "media");
   assert.equal(mobile.params, "screen and (max-width: 720px) and (pointer: coarse) and (forced-colors: none)");
   const values = node => Object.fromEntries(node.nodes.filter(d => d.type === "decl").map(d => [d.prop, d.value]));
-  mobile.walkDecls("translate", () => assert.fail("Keep the menu and its icon at the header inset"));
+  assert.equal(values(mobile).translate, "var(--discovery-edge) 0");
+  assert.equal(values(mobile.nodes.find(node => node.selector === "& > svg")).translate, "var(--guest-menu-icon-shift) 0");
   assert.equal(values(mobile).background, "transparent");
   assert.equal(values(mobile)["border-color"], "transparent");
   assert.equal(values(mobile.nodes.find(node => node.selector === "&:focus-visible"))["outline-offset"], "-2px");
-  assert.match(liveShell, /#guestMenuBtn \{[^}]*width: 44px; height: 44px;/);
 });
 
 test("Login / Join uses white text without changing its surface or the signed-in icon", () => {
