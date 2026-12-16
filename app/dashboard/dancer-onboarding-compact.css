@@ -336,9 +336,18 @@
     & .dancer-profile-agreement form { margin-top: 0 !important; }
   }
 
-  /* The shared Account row supplies the label and rotating chevron. */
+  /* Direct panels share the disclosure's inset and surface. */
   #dancer-dashboard details#dancer-account > .venue-dashboard-section-body {
+    grid-template-columns: minmax(0, 1fr);
     padding: 0 var(--dash-pad) var(--dash-pad) !important;
     & > span { color: var(--dash-secondary); font-size: 13px; }
+    & > .account-form-surface {
+      margin: 0 !important;
+      border-radius: 0 !important;
+    }
+    & > .account-controls-panel {
+      border-top: 1px solid var(--dash-edge) !important;
+      padding-top: var(--dancr-content-gap) !important;
+    }
   }
 }

@@ -533,9 +533,9 @@ export default function DashboardClient({
 
   const dancerControls = <AccountControlsPanel accountRole="dancer" accountState={String(state.account?.accountState || "active")} />;
   const dancerSettings = (
-    <div className="venue-dashboard-inner-grid venue-dashboard-account-grid">
+    <>
       <CustomerAccountPanel account={state.account || {}} accountRole="dancer" onAccountChange={updateAccountDetails} />
-      {!dancerOnboarding ? <>
+      {dancerOnboarding ? dancerControls : <>
         <NotificationPanel dancerMode onCountChange={setDancerUnread} refreshKey={loadAttempt.revision} />
         <details className="dancer-account-disclosure" id="dancer-notification-settings" tabIndex={-1}>
           <summary>Notification preferences</summary>
@@ -549,16 +549,20 @@ export default function DashboardClient({
             <DancerAgreementLink className="secondary-action">Dancer Agreement</DancerAgreementLink>
           </nav>
         </details>
-      </> : null}
-      {dancerOnboarding ? dancerControls : <details className="dashboard-account-controls"><summary>Account controls</summary>{dancerControls}</details>}
-    </div>
+        <details className="dashboard-account-controls"><summary>Account controls</summary>{dancerControls}</details>
+      </>}
+    </>
   );
   const dancerAccountContent = dancerOnboarding ? (
     <DashboardSection id="dancer-account" title="Account settings" description="Sign-in details and account controls."
       emphasis="account" helpContext="setup-account">
       {dancerSettings}
     </DashboardSection>
-  ) : <section id="dancer-account" className="dashboard-account-stack" tabIndex={-1} aria-label="Account">{dancerSettings}</section>;
+  ) : (
+    <section id="dancer-account" className="dashboard-account-stack" tabIndex={-1} aria-label="Account">
+      <div className="venue-dashboard-inner-grid venue-dashboard-account-grid">{dancerSettings}</div>
+    </section>
+  );
 
   if (role === "dancer" && isLoading && !state.error) {
     return <main className="dashboard-shell dashboard-shell-dancer" aria-busy="true">

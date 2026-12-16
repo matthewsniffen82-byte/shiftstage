@@ -96,6 +96,24 @@ test("dimmed dancer setup corrects guidance and empty slots without filtering up
   setup.walkDecls("filter", decl => assert.match(decl.parent.selector, /progress-track > \.is-complete$/));
 });
 
+test("dimmed dancer setup keeps Account settings on one surface with distinct actions", () => {
+  const selector = "html[data-android-dimmed] #dancer-dashboard details#dancer-account";
+  const rules = [];
+  sheet.walkRules(rule => { if (rule.selector.includes(selector)) rules.push(rule); });
+  const panel = rules.find(rule => rule.selector === selector);
+  const part = name => panel.nodes.find(node => node.selector === name);
+  assert.equal(important(panel, "background-image"), "var(--android-card)");
+  assert.equal(important(part("& > summary"), "background"), "transparent");
+  assert.equal(important(part("& .account-status-pill"), "background-image"), "var(--android-button)");
+  const buttons = rules.find(rule => rule.parent.params === "dancr-actions");
+  assert.ok(buttons.selector.replace(/\s+/g, " ").includes(selector + " :is(.account-action-button, .customer-credential-option"));
+  const neutral = buttons.nodes.find(node => node.selector?.includes(":not(.danger-button"));
+  assert.equal(important(neutral, "background-image"), "var(--android-control)");
+  assert.ok(neutral.selector.includes(".is-complete"));
+  const danger = buttons.nodes.find(node => node.selector === "&.danger-button:enabled");
+  assert.equal(important(danger, "border-color"), "rgb(255 115 125 / 65%)");
+});
+
 test("dimmed Guest Account and Alerts share a single card per disclosure and legible controls", () => {
   const guest = sheet.nodes.find(node => node.name === "media").nodes
     .find(node => node.params === "dancr-dashboard").nodes

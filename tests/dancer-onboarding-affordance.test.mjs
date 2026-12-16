@@ -3,32 +3,34 @@ import { readFile } from "./helpers/dashboard-test-fs-promises.mjs";
 import test from "node:test";
 
 const dashboard = await readFile(new URL("../app/dashboard/DashboardClient.tsx", import.meta.url), "utf8");
+const dashboardStyles = await readFile(new URL("../public/dashboard-base.css", import.meta.url), "utf8");
 const onboarding = dashboard.match(/function DancerOnboardingCommand[\s\S]*?function DancerAvatarPanel/)?.[0] || "";
 
-test("onboarding rows expose explicit controls from the existing authoritative state", () => {
-  assert.match(onboarding, /const controlLabel = step\.locked[\s\S]*?"Locked"[\s\S]*?"Complete"[\s\S]*?"Continue" : "Start"[\s\S]*?"Verify"/);
-  assert.match(onboarding, /const displayComplete = step\.complete/);
-  assert.match(onboarding, /disabled=\{step\.locked\}/);
-  assert.match(onboarding, /className="dancer-onboarding-step-control-icon"[\s\S]*?<rect x="5" y="10"/);
+test("guided signup exposes the current step and gates continuation on media readiness", () => {
+  assert.match(onboarding, /const currentStep = showProfile \? 2 : 3/);
+  assert.match(onboarding, /role="progressbar"[\s\S]*?aria-valuemax=\{3\} aria-valuenow=\{currentStep\}/);
+  assert.match(onboarding, /disabled=\{!renewingAgreement && !media\?\.ready\}/);
+  assert.match(onboarding, /submitLabel=\{renewingAgreement \? "Save agreement" : "Save & continue"\}/);
   assert.doesNotMatch(onboarding, /dancer-onboarding-step-toggle/);
   assert.doesNotMatch(onboarding, /dancer-onboarding-step-state/);
 });
 
-test("profile setup proceeds directly to club verification", () => {
-  assert.match(onboarding, /label: "Create profile"/);
-  assert.match(onboarding, /label: "Club & media approval"/);
+test("profile submission leads to identity verification before club check-in", () => {
+  assert.match(onboarding, /const showClub = submitted && !editing && ageVerified/);
+  assert.match(onboarding, /submitted && !editing && <>\s*<div id="dancer-onboarding-age" hidden=\{showClub\}>\s*<DancerAgeVerificationGate/);
+  assert.match(onboarding, /showClub && <div id="dancer-onboarding-nfc">\{venueVerificationContent\}/);
   assert.doesNotMatch(onboarding, /isPayoutStep|payoutSkipped|Commission payouts/);
 });
 
 test("onboarding cards are compact while the fixed navigation retains safe scrolling clearance", () => {
-  assert.match(dashboard, /\.dancer-onboarding-steps > li > button \{ width: 100%; min-height: 58px;/);
-  assert.match(dashboard, /\.dancer-onboarding-steps > li > button \{ min-height: 60px; grid-template-columns: 30px minmax\(0,1fr\) auto/);
-  assert.match(dashboard, /\.dashboard-shell-dancer \{ padding-bottom: max\(128px, calc\(env\(safe-area-inset-bottom\) \+ 104px\)\); \}/);
+  assert.match(dashboardStyles, /\.dancer-onboarding-steps > li > button \{ width: 100%; min-height: 58px;/);
+  assert.match(dashboardStyles, /\.dancer-onboarding-steps > li > button \{ min-height: 60px; grid-template-columns: 30px minmax\(0,1fr\) auto/);
+  assert.match(dashboardStyles, /\.dashboard-shell-dancer \{ padding-bottom: max\(128px, calc\(env\(safe-area-inset-bottom\) \+ 104px\)\); \}/);
 });
 
 test("mobile checklist columns cannot leak into nested profile editor buttons", () => {
-  assert.doesNotMatch(dashboard, /\.dancer-onboarding-steps button\s*\{/);
-  assert.match(dashboard, /\.dancer-onboarding-steps > li > button \{ min-height: 82px;/);
+  assert.doesNotMatch(dashboardStyles, /\.dancer-onboarding-steps button\s*\{/);
+  assert.match(dashboardStyles, /\.dancer-onboarding-steps > li > button \{ min-height: 82px;/);
 });
 
 test("Account settings uses the shared account chevron and retains setup help", async () => {
@@ -38,4 +40,6 @@ test("Account settings uses the shared account chevron and retains setup help", 
   assert.match(shared, /\.dashboard-account-controls > summary::after\s*\{[^}]*rotate\(45deg\)/);
   assert.match(shared, /\.dashboard-account-controls\[open\] > summary::after\s*\{[^}]*rotate\(225deg\)/);
   assert.doesNotMatch(setup, /details#dancer-account\s*(?:\{|> summary)/);
+  assert.match(shared, /\.venue-dashboard-section-body, \.ir-panel\) > \.info-panel:not\([^)]+\) \{[^}]*background: transparent[^}]*padding: 0/);
+  assert.match(setup, /& > \.account-controls-panel \{[^}]*border-top: 1px solid var\(--dash-edge\)/);
 });

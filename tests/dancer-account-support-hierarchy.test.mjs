@@ -8,11 +8,11 @@ const help = await readFile(new URL("../app/components/DashboardHelp.tsx", impor
 
 test("dancer account details expose the sign-in editor before optional dashboard tools", () => {
   const dancerAccountSection = dashboard.match(/const dancerSettings = [\s\S]*?const dancerAccountContent =/)?.[0] || "";
-  assert.match(dashboard, /<section id="dancer-account"[^>]*>\{dancerSettings\}<\/section>/);
+  assert.match(dashboard, /<section id="dancer-account"[^>]*>\s*<div className="venue-dashboard-inner-grid venue-dashboard-account-grid">\{dancerSettings\}<\/div>\s*<\/section>/);
 
   assert.match(dancerAccountSection, /<CustomerAccountPanel account=\{state\.account \|\| \{\}\} accountRole="dancer" onAccountChange=\{updateAccountDetails\} \/>/);
   assert.doesNotMatch(dancerAccountSection, /<Metric label="(?:Status|Email|Role)"/);
-  assert.ok(dancerAccountSection.indexOf("<CustomerAccountPanel") < dancerAccountSection.indexOf('!dancerOnboarding ?'));
+  assert.ok(dancerAccountSection.indexOf("<CustomerAccountPanel") < dancerAccountSection.indexOf('dancerOnboarding ? dancerControls'));
 });
 
 test("notifications read like a compact inbox with quiet bulk actions", () => {

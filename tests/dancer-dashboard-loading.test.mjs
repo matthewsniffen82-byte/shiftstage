@@ -101,7 +101,7 @@ test('onboarding account tools contain essentials without notifications or a sec
     const html = renderToStaticMarkup(React.createElement(account.Account, { state: { profile: { status }, agreement, account: { accountState: accountState || 'active' } } }));
     assert.match(html, /<details class="dashboard-account-controls" id="dancer-account"[^>]*><summary>Account settings<\/summary>/);
     assert.equal((html.match(/<summary>/g) || []).length, 1);
-    assert.doesNotMatch(html, /dancer-dashboard-section-icon|venue-dashboard-section-toggle/);
+    assert.doesNotMatch(html, /dancer-dashboard-section-icon|venue-dashboard-section-toggle|venue-dashboard-account-grid/);
     assert.match(html, /Sign-in details and account controls/);
     assert.match(html, /Sign out · Account controls/);
     assert.doesNotMatch(html, /Notification inbox|Notification preferences|Phone notifications|Open support|Open guides|Read agreement/);
@@ -113,6 +113,7 @@ test('completed dancers retain their account notification settings and support t
   for (const agreement of [undefined, { required: true, accepted: true }]) {
     const html = renderToStaticMarkup(React.createElement(account.Account, { state: { profile: { status: 'approved', verification_status: 'approved' }, agreement } }));
     assert.match(html, /<section id="dancer-account"[^>]+aria-label="Account">/);
+    assert.match(html, /class="venue-dashboard-inner-grid venue-dashboard-account-grid"/);
     assert.match(html, /<details[^>]+id="dancer-notification-settings"[^>]*><summary>Notification preferences<\/summary>/);
     assert.match(html, /<summary>Help &amp; resources<\/summary>[\s\S]*?Open support[\s\S]*?Onboarding guides[\s\S]*?Dancer Agreement/);
     assert.match(html, /<details class="dashboard-account-controls"><summary>Account controls<\/summary>/);
