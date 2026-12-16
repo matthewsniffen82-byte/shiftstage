@@ -32939,6 +32939,17 @@
             border: 0 !important;
             background: var(--dancr-color-brand-primary, #6d28ff) !important;
           }
+          /* Keep the highlight above the violet color filter used on Android. */
+          html body.dancr-button-system #results.home-dancer-grid button[data-dancer-directory-filter][aria-pressed="true"]::after,
+          html body.dancr-button-system #homeClubFilters button[data-club-hours][aria-pressed="true"]::after,
+          html body.dancr-button-system #homeTvFeeds button[data-tv-mode][aria-pressed="true"]::after {
+            content: "";
+            position: absolute;
+            inset: var(--discovery-control-inset) 0;
+            border-radius: inherit;
+            box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.24);
+            pointer-events: none;
+          }
         }
         #homeClubFilters button:focus-visible,
         #homeTvFeeds button:focus-visible { outline: 2px solid #fff; outline-offset: -3px; }

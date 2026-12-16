@@ -107,7 +107,7 @@ test('Clubs, TV and Dancers use 36px rounded faces with 44px tap targets and pre
   const button = 'html body.dancr-button-system #homeTvFeeds button[data-tv-mode]';
   const clubButton = 'html body.dancr-button-system #homeClubFilters button[data-club-hours]';
   const dancerButton = 'html body.dancr-button-system #results.home-dancer-grid button[data-dancer-directory-filter]';
-  for (const suffix of ['', '::before', '[aria-pressed="true"]::before']) {
+  for (const suffix of ['', '::before', '[aria-pressed="true"]::before', '[aria-pressed="true"]::after']) {
     assert.deepEqual(rules.get(clubButton + suffix), rules.get(button + suffix));
     if (suffix) assert.deepEqual(rules.get(dancerButton + suffix), rules.get(button + suffix));
   }
@@ -141,6 +141,12 @@ test('Clubs, TV and Dancers use 36px rounded faces with 44px tap targets and pre
   assert.equal(face.background, 'var(--dancr-action-glass)');
   assert.match(face.border, /--dancr-action-outline/);
   assert.match(rules.get(button + '[aria-pressed="true"]::before').background, /--dancr-color-brand-primary/);
+  const highlight = rules.get(button + '[aria-pressed="true"]::after');
+  assert.equal(highlight.position, 'absolute');
+  assert.equal(highlight.inset, face.inset);
+  assert.equal(highlight['border-radius'], face['border-radius']);
+  assert.equal(highlight['box-shadow'], 'inset 0 0 0 1px rgba(255, 255, 255, 0.24)');
+  assert.equal(highlight['pointer-events'], 'none');
   assert.match(rules.get('#homeTvFeeds button:focus-visible').outline, /solid/);
 
   const directory = styles.nodes.find(rule => rule.selector?.endsWith('.home-dancer-grid .dancer-directory-filters'));
