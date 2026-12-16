@@ -118,6 +118,17 @@ test('VIP filter faces retain dark artwork and Android gets compact spacing with
   assert.equal(declarations(rule(polish,selector)).margin,'6px 0');
 });
 
+test('VIP roster and selected grids track their container width on resize', () => {
+  const ui = plannerHarness({ draft: { ...helpers.emptyVipDraft(), selected: [dancers[0].id] } });
+  const wrappers = ui.nodes().filter(node => node.props?.className?.split(' ').includes('vip-roster-scroll'));
+  assert.deepEqual(wrappers.map(node => node.props.children.props.className), ['vip-dancers', 'vip-dancers vip-selected-cards']);
+  assert.equal(declarations(rule(premium, '.vip-roster-scroll'))['container-type'], 'inline-size');
+  assert.equal(declarations(rule(premium, '.vip-dashboard-shell .vip-dancers')).width, '100cqw');
+  const visitPanel = rule(premium, '.vip-plan-grid > .vip-visit-panel');
+  assert.equal(visitPanel.parent.params, '(max-width: 720px)');
+  assert.equal(declarations(visitPanel)['justify-self'], 'center');
+});
+
 test('selected visit cards size their rows from the club roster portrait ratio', () => {
   const grid = declarations(rule(premium, '.vip-dashboard-shell .vip-selected-cards'));
   assert.equal(grid['grid-auto-rows'], 'auto');
