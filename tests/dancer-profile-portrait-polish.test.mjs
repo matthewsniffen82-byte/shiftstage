@@ -102,19 +102,20 @@ test("both TV states lift the same three rows without moving Free Entry", () => 
   assert.ok(tv.endsWith(" :is(.home-tv-feed-dancer, .home-tv-feed-live-profile, .home-tv-feed-inactive-profile, .home-tv-feed-venue, .home-tv-feed-working-alert)"));
 });
 
-test("Home and standalone profiles keep club names and shift alerts 4px from the icon under the avatar", () => {
+test("profile clubs and shift prompts use the TV columns for both wrapped and standalone icons", () => {
+  const feed = postcss.parse(read("public/profile-media-card-feed.css"));
+  const context = feed.nodes.find(node => node.selector?.endsWith(".home-tv-feed-context:has(> .home-tv-feed-live-profile)"));
+  const tv = context.nodes.find(node => node.selectors?.includes("& > .home-tv-feed-working-alert"));
   const status = findRule(/^& \.profile-empty-state/);
-  const row = findRule(/^& :is\(\.profile-venue-destination, \.profile-working-copy, \.profile-working-alert:not\(\[hidden\]\)\)$/);
+  const row = findRule(/^&:has\(\.profile-modal-avatar, \.profile-titlebar-avatar\) :is\(\.profile-venue-destination, \.profile-working-copy, \.profile-working-alert:not\(\[hidden\]\)\)$/);
   assert.equal(status.parent, row.parent);
-  assert.match(row.parent.selector, /:is\(#profileBackdrop #profileModal, \.public-profile-shell\).*\.profile-portrait-copy > \.profile-shift-card$/);
   assert.equal(value(status, "align-items"), "center");
   assert.equal(value(status, "gap"), "var(--dancr-profile-icon-gap)");
-  assert.equal(value(row, "display"), "grid");
-  assert.equal(value(row, "align-items"), "center");
-  assert.equal(value(row, "grid-template-columns"), "calc((var(--dancr-profile-avatar-size) + var(--dancr-profile-icon-size)) / 2) minmax(0, 1fr)");
-  assert.equal(value(row, "column-gap"), "4px");
+  for (const prop of ["display", "grid-template-columns", "column-gap", "align-items"]) {
+    assert.equal(value(row, prop), value(tv, prop));
+  }
   const icons = row.nodes.find(node => node.selector === "& > :is(.venue-dot, svg, .action-icon)");
-  assert.equal(value(icons, "justify-self"), "end");
+  assert.equal(value(icons, "justify-self"), "center");
   const size = icons.nodes.find(node => node.selector === "&, & > svg");
   for (const prop of ["width", "min-width", "height"]) assert.equal(value(size, prop), "var(--dancr-profile-icon-size)");
   const club = row.nodes.find(node => node.selector === "& :is(.profile-venue-name, strong)");

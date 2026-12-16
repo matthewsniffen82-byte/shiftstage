@@ -318,16 +318,15 @@ html body.dancr-button-system :is(#profileBackdrop #profileModal, .public-profil
     white-space: normal !important;
   }
 
-  /* End the first column at the icon's edge so its center stays under the avatar
-     and the text gap is independent of the avatar width. */
-  & :is(.profile-venue-destination, .profile-working-copy, .profile-working-alert:not([hidden])) {
+  /* As on TV, only the status row needs an extra gap after the avatar. */
+  &:has(.profile-modal-avatar, .profile-titlebar-avatar) :is(.profile-venue-destination, .profile-working-copy, .profile-working-alert:not([hidden])) {
     display: grid !important;
-    grid-template-columns: calc((var(--dancr-profile-avatar-size) + var(--dancr-profile-icon-size)) / 2) minmax(0, 1fr) !important;
+    grid-template-columns: var(--dancr-profile-avatar-size) minmax(0, 1fr) !important;
     align-items: center !important;
-    column-gap: 4px !important;
+    column-gap: 0 !important;
 
     & > :is(.venue-dot, svg, .action-icon) {
-      justify-self: end !important;
+      justify-self: center !important;
       &, & > svg {
         width: var(--dancr-profile-icon-size) !important;
         min-width: var(--dancr-profile-icon-size) !important;
