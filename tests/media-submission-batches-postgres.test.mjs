@@ -88,6 +88,8 @@ before(async()=>{
  await db.exec(read('supabase/migrations/20261031005946_club_join_review_scoped_media.sql'));
  const combined=readdirSync(new URL('../supabase/migrations/',import.meta.url)).find(name=>name.endsWith('_unified_club_dancer_review.sql'));
  await db.exec(read('supabase/migrations/'+combined));
+ const applications=readdirSync(new URL('../supabase/migrations/',import.meta.url)).find(name=>name.endsWith('_club_application_shared_approval_email.sql'));
+ await db.exec(read('supabase/migrations/'+applications));
  await db.exec(read('supabase/migrations/20261016093521_main_photo_avatar.sql'));
  await db.exec(`alter table dancer_profiles add column city text default 'Las Vegas', add column is_public boolean default false,
    add column venue_approved_by_user_id uuid, add column venue_approved_venue_id uuid;
@@ -495,15 +497,18 @@ test('repair removes only the untouched generated-avatar batch and unlocks the e
  });
 });
 
-test('individual media review emails route to the shared inbox while other review categories keep individual delivery',async()=>{
- for(const kind of ['media_approval','club_application']){
+test('media and applications use only the shared inbox while deals and page changes retain individual emails',async()=>{
+ for(const kind of ['media_approval','club_application','deal_request','page_changes']){
   await query('insert into admin_review_email_events(event_key,kind) values($1,$1)',[kind]);
   await query('insert into admin_review_email_deliveries(event_key,recipient_id) values($1,$2)',[kind,id(3)]);
  }
  assert.deepEqual(await query('select event_key,recipient_id,mailbox from admin_review_email_deliveries order by event_key,recipient_id nulls last'),[
-  {event_key:'club_application',recipient_id:id(3),mailbox:null},
   {event_key:'club_application',recipient_id:null,mailbox:'approvals@mydancr.com'},
+  {event_key:'deal_request',recipient_id:id(3),mailbox:null},
+  {event_key:'deal_request',recipient_id:null,mailbox:'approvals@mydancr.com'},
   {event_key:'media_approval',recipient_id:null,mailbox:'approvals@mydancr.com'},
+  {event_key:'page_changes',recipient_id:id(3),mailbox:null},
+  {event_key:'page_changes',recipient_id:null,mailbox:'approvals@mydancr.com'},
  ]);
 });
 

@@ -24,10 +24,12 @@ mail; Zoho receives incoming mail and human replies.
 - Resend must have the `mydancr.com` sending domain verified. Aliases do not
   require separate Resend accounts.
 - Supabase's separate SMTP configuration should retain `no-reply@mydancr.com`.
-- New internal approval and copyright events queue one shared alias copy, using
-  the existing durable delivery worker. Individual staff alerts remain intact.
-  Historical events are not replayed. Safety/privacy shared copies remain owned
-  by the existing case worker, avoiding duplicate shared alerts.
+- Each verified club application sends one email to `approvals@mydancr.com`.
+  Each active owner still receives a dashboard notification. Media reviews
+  also use the shared inbox and retain their dashboard notifications.
+- Deal requests, page changes and copyright events retain individual staff
+  emails alongside one shared copy. The case worker handles shared safety
+  and privacy alerts. Routing changes apply only to new events.
 - Private account/setup links go only to their intended recipient; no shared
   CC/BCC. Existing verification, preferences, consent and unsubscribe checks
   still apply.

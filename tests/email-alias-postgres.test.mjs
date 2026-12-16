@@ -7,6 +7,8 @@ const folder = 'supabase/migrations/';
 const base = readFileSync(folder + '20261029030601_admin_review_email_alerts.sql', 'utf8');
 const cases = readFileSync(folder + '20261031020951_internal_case_operations.sql', 'utf8');
 const aliases = readFileSync(folder + readdirSync(folder).find(name => name.endsWith('_email_alias_routing.sql')), 'utf8');
+const media = readFileSync(folder + readdirSync(folder).find(name => name.endsWith('_unified_club_dancer_review.sql')), 'utf8');
+const applications = readFileSync(folder + readdirSync(folder).find(name => name.endsWith('_club_application_shared_approval_email.sql')), 'utf8');
 const id = n => `ac000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 
 async function fixture() {
@@ -29,6 +31,8 @@ async function fixture() {
   await db.exec(base);
   await db.exec(cases.slice(cases.indexOf('alter table public.admin_review_email_deliveries alter column'), cases.indexOf('create function public.enqueue_case_alerts()')));
   await db.exec(aliases);
+  await db.exec(media.slice(media.indexOf('create function private.route_individual_admin_review_email()')));
+  await db.exec(applications);
   return db;
 }
 async function event(db, key, kind, source = id(80)) {
@@ -38,6 +42,33 @@ async function target(db, key, mailbox) {
   const job = (await db.query("update public.admin_review_email_deliveries set status='sending',lease_id=gen_random_uuid(),lease_until=now()+interval '1 minute' where event_key=$1 and mailbox=$2 returning id,lease_id", [key, mailbox])).rows[0];
   return (await db.query('select public.admin_review_email_target($1,$2) as target', [job.id, job.lease_id])).rows[0].target;
 }
+
+test('one verified club application emails only Approvals and leaves each active owner one dashboard alert', async () => {
+  const db = await fixture();
+  try {
+    for (const [n, role, state] of [[1, 'owner', 'active'], [2, 'owner', 'active'], [3, 'reviewer', 'active'], [4, 'owner', 'disabled']]) {
+      await db.query("insert into public.app_users(id,role,admin_workspace_role,account_state) values($1,'admin',$2,$3)", [id(n), role, state]);
+    }
+    const request = id(40);
+    await db.query("insert into public.venue_signup_requests values($1,'Test Club','awaiting_email_confirmation')", [request]);
+    assert.equal((await db.query('select * from public.admin_review_email_events')).rows.length, 0);
+    for (let i = 0; i < 2; i++) {
+      await db.query("update public.venue_signup_requests set status='pending' where id=$1", [request]);
+    }
+    assert.deepEqual((await db.query('select recipient_id,channel,payload from public.notifications order by recipient_id')).rows,
+      [1, 2].map(n => ({
+        recipient_id: id(n), channel: 'in_app',
+        payload: { kind: 'admin_review', reviewKind: 'club_application', sourceId: request, emailPath: '/admin?alert=club_application' },
+      })));
+    const key = 'venue_signup_requests:' + request;
+    const mailbox = 'approvals@mydancr.com';
+    assert.deepEqual((await db.query('select event_key,mailbox,recipient_id,status from public.admin_review_email_deliveries')).rows,
+      [{ event_key: key, mailbox, recipient_id: null, status: 'pending' }]);
+    const delivery = await target(db, key, mailbox);
+    assert.equal(delivery.email, mailbox);
+    assert.equal(delivery.sourceId, request);
+  } finally { await db.close(); }
+});
 
 test('new review events get exactly one shared copy and each category resolves to its allowed alias', async () => {
   const db = await fixture();
