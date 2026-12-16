@@ -12,6 +12,7 @@ Thumbs.db
 # Generated scratch artifacts; keep untracked-file scans small.
 /tmp/
 /.qa/
+/.codex-attachments/
 /.codex-remote-attachments/
 /.chart-data-*/
 .platform-tv-import-*.json
