@@ -79,6 +79,43 @@ test('club address entry and pasted addresses work locally without a lookup serv
   assert.equal(existsSync(new URL('../app/api/venue/address-suggestions/route.ts', import.meta.url)), false);
 });
 
+function stepTrack(label, size) {
+  return {
+    children: Array.from({ length: size }, () => {
+      const classes = new Set();
+      return { classes, classList: { toggle(name, on) { if (on) classes.add(name); else classes.delete(name); } } };
+    }),
+    getAttribute(name) { assert.equal(name, 'aria-labelledby'); return label; },
+    setAttribute(name, value) { this[name] = value; },
+  };
+}
+const stepStates = progress => progress.children.map(segment => [...segment.classes].join(' '));
+
+test('club access progress follows verification and resets when the code changes', () => {
+  const mode = read('src/live-shell/app/14-set-venue-auth-mode.js').split('    async function verifyVenueAccessCode')[0];
+  const progress = stepTrack('venueAccessStepLabel', 2);
+  const ids = { venueAccessStepLabel: {}, venueAccessProgress: progress, venueAccountFields: {} };
+  const ctx = { document: { getElementById: id => ids[id] }, venueAuthMode: 'signup',
+    verifiedVenueSignupCode: '', verifiedVenueSignupPreview: null,
+    updatePasswordRequirements() {}, setVenueAuthStatus() {}, setVenueCodeStatus() {} };
+  vm.runInNewContext(signup + mode, ctx);
+  ctx.setVenueAuthMode('signup', { focus: false });
+  assert.deepEqual(stepStates(progress), ['is-current', '']);
+  assert.equal(ids.venueAccountFields.hidden, true);
+  ctx.verifiedVenueSignupCode = 'verified';
+  ctx.verifiedVenueSignupPreview = { id: 'club' };
+  ctx.setVenueAuthMode('signup', { focus: false });
+  assert.deepEqual(stepStates(progress), ['is-complete', 'is-current']);
+  assert.equal(ids.venueAccountFields.hidden, false);
+  assert.equal(progress['aria-valuenow'], '2');
+  assert.equal(ids.venueAccessStepLabel.textContent, 'Step 2 of 2 · Manager login');
+  ctx.invalidateVenueAccessPreview();
+  assert.equal(ids.venueAccountFields.hidden, true);
+  assert.deepEqual(stepStates(progress), ['is-current', '']);
+  assert.equal(progress['aria-valuenow'], '1');
+  assert.equal(ids.venueAccessStepLabel.textContent, 'Step 1 of 2 · Connect your club');
+});
+
 test('Continue validates each step, preserves previous fields and only submits on step three', () => {
   const fields = [1,2,3].map(n => ({ dataset:{clubStep:String(n)}, validity:{valid:false},
     closest(){return this;}, reportValidity(){this.reported=true;} }));
@@ -87,11 +124,7 @@ test('Continue validates each step, preserves previous fields and only submits o
   const values = {venueName:'<b>Club</b>', streetAddress:'12 Main St', city:'Miami', state:'FL', postalCode:'33101',
     publicPhone:'555 555 0123', website:'', contactName:'Jane', contactTitle:'Owner', contactPhone:'555 555 0111', password:'secret'};
   form.elements.namedItem = name => ({value:values[name]});
-  const segments = [false, false, false];
-  const progress = {
-    children: segments.map((_, i) => ({classList: {toggle(name, on) { assert.equal(name, 'active'); segments[i] = on; }}})),
-    setAttribute(name, value) { this[name] = value; },
-  };
+  const progress = stepTrack('clubStepLabel', 3);
   const ids = {venueRequestForm:form,clubReviewListing:{},clubReviewContact:{},clubStepLabel:{},clubStepProgress:progress,clubStepBack:{},venueRequestSubmit:{},
     clubStepHeader:{focus(){},scrollIntoView(){}}};
   const ctx={document:{getElementById:id=>ids[id]},setVenueRequestStatus(){}};
@@ -99,7 +132,9 @@ test('Continue validates each step, preserves previous fields and only submits o
   ctx.showClubStep(1, false);
   for (let i=0;i<3;i++) {
     assert.equal(progress['aria-valuenow'], String(i+1));
-    assert.deepEqual(segments, [true, i >= 1, i === 2]);
+    assert.deepEqual(stepStates(progress), [
+      ['is-current', '', ''], ['is-complete', 'is-current', ''], ['is-complete', 'is-complete', 'is-current'],
+    ][i]);
     assert.equal(ids.clubStepLabel.textContent, ['Step 1 of 3 · Club details', 'Step 2 of 3 · Authorized contact', 'Step 3 of 3 · Manager login'][i]);
     assert.equal(ctx.advanceClubSignup(form),false);
     assert.equal(fields[i].reported,true);
@@ -118,7 +153,7 @@ test('Continue validates each step, preserves previous fields and only submits o
   assert.equal(ctx.advanceClubSignup(form),false);
   assert.equal(form.dataset.step,'1');
   assert.equal(ids.clubStepBack.hidden,true);
-  assert.deepEqual(segments, [true, false, false]);
+  assert.deepEqual(stepStates(progress), ['is-current', '', '']);
   assert.equal(progress['aria-valuenow'], '1');
   assert.equal(form.elements.city.value,'Miami');
 });

@@ -1,15 +1,20 @@
+    function updateClubProgress(progress, step, title) {
+      const label = document.getElementById(progress.getAttribute("aria-labelledby"));
+      label.textContent = `Step ${step} of ${progress.children.length} · ${title}`;
+      progress.setAttribute("aria-valuenow", String(step));
+      for (const [index, segment] of Array.from(progress.children).entries()) {
+        segment.classList.toggle("is-complete", index + 1 < step);
+        segment.classList.toggle("is-current", index + 1 === step);
+      }
+    }
+
     function showClubStep(step, focus = true) {
       const form = document.getElementById("venueRequestForm");
       form.dataset.step = String(step);
       for (const section of form.querySelectorAll("[data-club-step]")) {
         section.hidden = Number(section.dataset.clubStep) !== step;
       }
-      document.getElementById("clubStepLabel").textContent = "Step " + step + " of 3 · " + ["Club details", "Authorized contact", "Manager login"][step - 1];
-      const progress = document.getElementById("clubStepProgress");
-      progress.setAttribute("aria-valuenow", String(step));
-      for (const [index, segment] of Array.from(progress.children).entries()) {
-        segment.classList.toggle("active", index < step);
-      }
+      updateClubProgress(document.getElementById("clubStepProgress"), step, ["Club details", "Authorized contact", "Manager login"][step - 1]);
       if (step === 3) {
         const value = name => form.elements.namedItem(name).value.trim();
         const address = [value("streetAddress"), value("city"), value("state") + " " + value("postalCode")].join(", ");

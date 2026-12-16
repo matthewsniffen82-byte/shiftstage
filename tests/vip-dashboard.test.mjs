@@ -450,7 +450,7 @@ test('profile links, selection checkboxes, and following buttons are independent
   assert.ok(nodes(link).some(node => node.props?.children === 'Open profile'));
   assert.equal(nodes(link).some(node => node.type === 'button' || node.type === 'input'), false);
   assert.equal(card.props.onClick, undefined); assert.equal(typeof link.props.onClick, 'function');
-  await following.props.onClick(); assert.deepEqual(follows, ['dancer-1']); assert.equal(draft.selected.length, 0);
+  await following.props.onClick({ currentTarget: following }); assert.deepEqual(follows, ['dancer-1']); assert.equal(draft.selected.length, 0);
   checkbox.props.onChange({ target: { checked: true } }); assert.deepEqual(Array.from(draft.selected), ['dancer-1']);
   assert.equal(follows.length, 1);
 });

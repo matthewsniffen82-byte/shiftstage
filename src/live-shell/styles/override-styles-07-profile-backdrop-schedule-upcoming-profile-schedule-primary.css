@@ -969,23 +969,6 @@
           gap: 10px;
         }
 
-        .dancer-signup-progress-track {
-          display: grid;
-          grid-template-columns: repeat(3, minmax(0, 1fr));
-          gap: 6px;
-        }
-
-        .dancer-signup-progress-track i {
-          height: 4px;
-          border-radius: 999px;
-          background: rgba(149, 143, 168, .2);
-        }
-
-        .dancer-signup-progress-track i.active {
-          background: linear-gradient(90deg, #6d28d9, #a855f7);
-          box-shadow: 0 0 12px rgba(139, 92, 246, .42);
-        }
-
         #dancerSignupPage .dancer-signup-card {
           width: min(100%, 640px);
           margin-inline: auto;

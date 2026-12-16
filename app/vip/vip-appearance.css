@@ -16,9 +16,15 @@
   .vip-dashboard-shell :is(.vip-link-action, .vip-actions a, .vip-date-grid label) {
     color: var(--dash-copy) !important;
   }
-  .vip-dashboard-shell :is(.vip-step-heading > span, .vip-summary-card > span[aria-hidden]) {
+  .vip-dashboard-shell .vip-summary-card > span[aria-hidden] {
     color: var(--dash-secondary) !important;
   }
+  .vip-dashboard-shell .vip-step-heading > div {
+    width: 100%;
+    display: grid;
+    gap: 6px;
+  }
+  .vip-dashboard-shell .vip-step-heading small { margin: 0 !important; }
   .vip-dashboard-shell :is(.vip-memberships, .vip-plan-heading) .vip-badge { color: var(--vip-champagne) !important; }
   .vip-dashboard-footer > span {
     color: var(--vip-champagne) !important;

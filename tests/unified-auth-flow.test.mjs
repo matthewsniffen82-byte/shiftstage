@@ -100,7 +100,9 @@ test("confirmation cooldowns begin only after a successful email send", () => {
 
 test("dancer and venue signups explain their real approval requirements", () => {
   for (const source of [liveApp, account]) {
-    const step = source.match(/<div class(?:Name)?="dancer-signup-progress"[\s\S]*?<\/strong>\s*<div class(?:Name)?="[^"]*track"/)?.[0] || "";
+    const step = source.match(/<div class(?:Name)?="dancer-signup-progress"[\s\S]*?<\/strong>\s*<div class(?:Name)?="flow-progress-track"[^>]*>[\s\S]*?<\/div>/)?.[0] || "";
+    assert.match(step, /<i class(?:Name)?="is-current"/);
+    assert.equal(step.match(/<i\b/g)?.length, 3);
     assert.match(step, /role="progressbar" aria-label="Dancer signup"/);
     assert.match(step, /aria-valuetext="Step 1 of 3 · Email &amp; password"/);
     assert.match(step, />Step 1 of 3 · Email &amp; password<\/strong>/);

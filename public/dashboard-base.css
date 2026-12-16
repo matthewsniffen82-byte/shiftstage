@@ -1032,9 +1032,6 @@ body.dancr-button-system .customer-favorite-club-card .customer-favorite-club-ac
 .dancer-onboarding-command-head h2 { color: #f8f7fb; font-size: clamp(25px,4vw,34px); letter-spacing: -.025em; }
 .dancer-onboarding-command-head p { margin: 0; color: #c4bfce; font-size: 14px; line-height: 1.45; }
 .dancer-onboarding-progress { display: flex; align-items: center; gap: 12px; }
-.dancer-onboarding-progress-track { flex: 1; display: flex; gap: 5px; }
-.dancer-onboarding-progress-track > span { flex: 1; height: 4px; border-radius: 999px; background: var(--dancr-color-surface-card); }
-.dancer-onboarding-progress-track > .is-complete { background: var(--dancr-color-success); }
 .dancer-onboarding-progress > b { color: #d7d0e2; font-size: 11px; font-weight: 600; white-space: nowrap; }
 .dancer-onboarding-steps { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
 .dancer-onboarding-steps > li { min-width: 0; overflow: clip; border: 1px solid rgba(255,255,255,.09); border-radius: 15px; background: #0d0d12; scroll-margin-top: 18px; }

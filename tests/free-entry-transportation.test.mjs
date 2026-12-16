@@ -543,10 +543,31 @@ test("blocked local storage does not lose a successfully issued admission pass",
   assert.equal(f.requests.length, 1);
 });
 
+test("Free Entry progress follows the visible option and only reaches Pass when one is issued", async () => {
+  const ui = client();
+  const check = (label, states) => {
+    const page = nodes(ui.render());
+    assert.equal(page.find(node => node.props?.["aria-current"] === "step").props.children, label);
+    const track = page.find(node => node.props?.className === "flow-progress-track");
+    assert.deepEqual(Array.from(track.props.children, node => node.props.className), states);
+  };
+  check("Choose", ["is-current", undefined, undefined]);
+  ui.toggle("arrival");
+  check("Details", ["is-complete", "is-current", undefined]);
+  ui.toggle("arrival");
+  check("Choose", ["is-current", undefined, undefined]);
+  ui.select("self_drive");
+  await ui.submit();
+  check("Pass", ["is-complete", "is-complete", "is-current"]);
+  assert.doesNotMatch(client({deal:null}).html(), /flow-progress-track/);
+});
+
 test("retrying pass generation never sends the accepted pickup request again", async () => {
   const options = {passFailure:true}, f=client({initialTransportation:"club_shuttle"},options);
   await f.submit(); assert.match(f.html(),/Your pickup request will not be sent again/);
+  assert.match(f.html(), /aria-current="step">Details/);
   options.passFailure=false; await f.clickAsync("Get admission pass");
+  assert.match(f.html(), /aria-current="step">Pass/);
   assert.equal(f.requests.filter(r=>r.url.endsWith("/shuttle")).length,1);
   assert.equal(f.requests.filter(r=>r.url==="/api/deals/redemptions").length,2);
   assert.match(f.html(),/Show admission pass/);

@@ -4,14 +4,14 @@
       venueAuthMode = "signup";
       const signupStep = document.getElementById("venueSignupCodeStep");
       const accountFields = document.getElementById("venueAccountFields");
-      const accountStepHeading = document.getElementById("venueAccountStepHeading");
       const signupSubmit = document.getElementById("venueJoinNowBtn");
       const passwordInput = document.getElementById("venueLoginPassword");
       const signupReady = Boolean(verifiedVenueSignupCode && verifiedVenueSignupPreview);
 
       if (signupStep) signupStep.hidden = false;
       if (accountFields) accountFields.hidden = !signupReady;
-      if (accountStepHeading) accountStepHeading.hidden = !signupReady;
+      updateClubProgress(document.getElementById("venueAccessProgress"), signupReady ? 2 : 1,
+        signupReady ? "Manager login" : "Connect your club");
       if (signupSubmit) signupSubmit.hidden = !signupReady;
       if (passwordInput) {
         passwordInput.autocomplete = "new-password";

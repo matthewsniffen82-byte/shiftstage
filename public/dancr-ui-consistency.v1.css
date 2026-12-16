@@ -4250,7 +4250,7 @@ body.dancr-button-system :is(
     padding: var(--dancr-card-padding) !important;
     gap: var(--dancr-content-gap) !important;
   }
-  :is(.venue-request-section-head, .venue-signup-step-head) {
+  .venue-request-section-head {
     row-gap: var(--dancr-heading-gap) !important;
   }
   #authPage #authPageTitle {

@@ -148,7 +148,7 @@ test('club signup uses individual cards, three progress segments and a standalon
   const form = shell.match(/<form[^>]*id="venueRequestForm"[\s\S]*?<\/form>/)[0];
   assert.equal(authRule('#authPage[data-registration="club"] .auth-choice-card').display.value, 'contents');
   assert.equal(authRule('#venueRequestForm #venueRequestBackBtn')['text-decoration'].value, 'underline');
-  assert.match(form, /class="dancer-signup-progress-track" id="clubStepProgress" role="progressbar"[^>]*aria-valuemax="3"[^>]*>\s*<i class="active"><\/i><i><\/i><i><\/i>/);
+  assert.match(form, /class="flow-progress-track" id="clubStepProgress" role="progressbar"[^>]*aria-valuemax="3"[^>]*>\s*<i class="is-current"><\/i><i><\/i><i><\/i>/);
   assert.deepEqual([...form.matchAll(/<section class="venue-request-section" data-club-step="(\d)"/g)].map(match => match[1]), ['1', '1', '2', '3', '3']);
   assert.match(form, /You approve your page before it goes live\./);
   assert.match(form, /disabled selected>Select city</);

@@ -83,7 +83,7 @@
   /* Dashboard metadata is neutral; reservation and working states keep their
      semantic colors. Only the visible overflow-menu face receives a fill. */
   html body.dancr-button-system :where(
-    .admin-panel-icon, .vip-dashboard-shell .vip-step-heading > span,
+    .admin-panel-icon,
     .vip-dashboard-shell .vip-badge:not([class*="vip-status-"]),
     .ir-staff .ir-dancer
   ) {
@@ -99,7 +99,6 @@
     color: var(--dancr-color-text-muted) !important;
   }
   html body.dancr-button-system :where(
-    .vip-dashboard-shell .vip-step-heading > span,
     .vip-dashboard-shell .vip-badge:not([class*="vip-status-"])
   ) {
     color: var(--dancr-color-text-primary) !important;
@@ -998,14 +997,10 @@
     border-color: var(--dancr-color-success-medium) !important;
   }
   html body.dancr-button-system :where(
-    .dancer-onboarding-progress-track > .is-current,
     .dancer-onboarding-steps > .is-current .dancer-onboarding-step-marker
   ) {
     background: var(--dancr-color-brand-primary) !important;
     color: var(--dancr-color-text-primary) !important;
-  }
-  html body.dancr-button-system :where(.dancer-onboarding-progress-track > .is-complete) {
-    background: var(--dancr-color-success) !important;
   }
   html body.dancr-button-system
     :where(.home-dancer-grid-status.is-now, .home-tv-feed-schedule.is-now, .home-discovery-feed-status.is-now, .profile-live-state.is-working, .profile-tonight-card.is-now .profile-tonight-status, .profile-titlebar-status.is-live, .dancer-visibility-badge.is-public, #dancer-schedule > header h2, .vip-status-confirmed, [data-action-state="success"]) {

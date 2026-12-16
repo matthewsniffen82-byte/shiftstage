@@ -76,6 +76,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             <filter id="auth-brand-violet" colorInterpolationFilters="sRGB">
               <feColorMatrix type="matrix" values="0 0 0 0 .427451  0 0 0 0 .156863  0 0 0 0 1  0 0 0 1 0" />
             </filter>
+            <filter id="progress-complete-green" colorInterpolationFilters="sRGB">
+              <feColorMatrix type="matrix" values="0 0 0 0 .196078  0 0 0 0 .835294  0 0 0 0 .513725  0 0 0 1 0" />
+            </filter>
             <filter id="profile-label-violet" colorInterpolationFilters="sRGB">
               <feColorMatrix type="matrix" values="0 0 0 0 .650980  0 0 0 0 .533333  0 0 0 0 1  0 0 0 1 0" />
             </filter>

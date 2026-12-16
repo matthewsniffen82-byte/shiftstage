@@ -92,8 +92,7 @@ test("dimmed dancer setup corrects guidance and empty slots without filtering up
     assert.equal(important(find(text), "color"), "var(--dash-copy)");
   }
   assert.equal(important(find(".dancer-media-empty-slot"), "background-image"), "var(--android-card)");
-  assert.equal(important(find("span:not(.is-current, .is-complete)"), "background-image"), "var(--android-count)");
-  setup.walkDecls("filter", decl => assert.match(decl.parent.selector, /progress-track > \.is-complete$/));
+  setup.walkDecls("filter", decl => assert.fail("Unexpected setup filter on " + decl.parent.selector));
 });
 
 test("dimmed dancer setup keeps Account settings on one surface with distinct actions", () => {
@@ -226,9 +225,8 @@ test("Free Entry and ride forms restore dimmed cards, violet controls and distin
   const radio = rules.get("& .club-transport-options input[type=radio]");
   assert.equal(important(radio, "background"), "transparent var(--android-base)");
   assert.equal(rules.get("&:checked::before").parent, radio);
-  const step = rules.get("& .club-entry-steps [aria-current=step] > span");
-  assert.match(step.selector, /club-transport-submit:not\(:disabled, \[aria-disabled=true\], \[aria-busy=true\]\)/);
-  for (const face of [rules.get("&:checked::before"), step.nodes.find(node => node.selector === "&::before")]) {
+  const submit = rules.get("& .club-transport-submit:not(:disabled, [aria-disabled=true], [aria-busy=true])");
+  for (const face of [rules.get("&:checked::before"), submit.nodes.find(node => node.selector === "&::before")]) {
     assert.ok(face.nodes.some(node => node.prop === "filter" && node.value === 'url("#auth-brand-violet")'));
   }
 });
@@ -512,8 +510,6 @@ test("signup restores account choices, form fields and current steps without col
   assert.equal(rules.get('& :is(.vip-credentials, .vip-entry-card[data-invitation]) input:is([type="email"], [type="text"], [type="password"])'), dancerFields);
   const signupCards = rules.get("& :is(.dancer-signup-card, .signup-benefits, .vip-setup-card, .vip-entry-card[data-invitation])");
   assert.equal(important(signupCards, "background-image"), "var(--android-dialog)");
-  assert.equal(important(rules.get("& .dancer-signup-progress-track > i.active"), "filter"), 'url("#auth-brand-violet")');
-  assert.equal(important(rules.get("& .dancer-signup-progress-track > i:not(.active)"), "background"), "var(--android-control)");
   const clubSelects = rules.get("& #venueRequestForm :is(#venueRequestCity, #venueRequestStateButton)");
   assert.equal(important(clubSelects, "background"), "transparent var(--android-glass)");
   for (const arrow of [".field:has(> #venueRequestCity)", "#venueRequestStateButton"]) {
@@ -785,7 +781,7 @@ test("dancer and VIP badges retain amber numbers on brown alongside VIP controls
     assert.equal(pixel.map(value => value / 2).toString("hex"), hex);
   }
   const edges = root.nodes.find(node => node.selector?.includes(".dashboard-settings-link"));
-  for (const selector of [".vip-mobile-continue", ".dashboard-account-controls", ".vip-step-heading > span"]) {
+  for (const selector of [".vip-mobile-continue", ".dashboard-account-controls", ".dashboard-settings-link"]) {
     assert.ok(edges.selector.includes(selector));
   }
   assert.equal(important(edges, "background-image"), "var(--android-card), var(--android-vip-edge)");

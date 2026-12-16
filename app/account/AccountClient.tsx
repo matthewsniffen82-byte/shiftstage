@@ -643,7 +643,7 @@ export default function AccountClient() {
               <div className="dancer-signup-progress" role="progressbar" aria-label="Dancer signup"
                 aria-valuemin={1} aria-valuemax={3} aria-valuenow={1} aria-valuetext="Step 1 of 3 · Email &amp; password">
                 <strong className="dancer-signup-progress-copy">Step 1 of 3 · Email &amp; password</strong>
-                <div className="signup-track" aria-hidden="true"><i /><i /><i /></div>
+                <div className="flow-progress-track" aria-hidden="true"><i className="is-current" /><i /><i /></div>
               </div>
               <div className="dancer-signup-card">
                 {credentials}
@@ -823,9 +823,6 @@ function AccountStyles() {
       .customer-benefit-tile { display: grid; gap: 5px; min-width: 0; padding: 12px; border: 1px solid rgba(255,255,255,.1); border-radius: 8px; background: rgba(255,255,255,.045); box-shadow: inset 0 0 16px rgba(255,255,255,.025); }
       .customer-benefit-tile strong { color: #fff; font-size: 13px; line-height: 1.2; }
       .customer-benefit-tile span { color: #d8cfeb; font-size: 12px; font-weight: 700; line-height: 1.35; }
-      .signup-track { display: flex; gap: 6px; }
-      .signup-track i { flex: 1; height: 6px; border-radius: 999px; background: #958fa833; }
-      .signup-track i:first-child { background: var(--dancr-color-brand-primary); }
       .nfc-account-shell { padding-top: max(18px, env(safe-area-inset-top)); padding-bottom: max(112px, calc(96px + env(safe-area-inset-bottom))); background: radial-gradient(circle at 50% -8%, rgba(109,40,255,.3), transparent 26rem), radial-gradient(circle at 82% 30%, rgba(34,211,238,.08), transparent 22rem), #050507; }
       .nfc-account-header { width: min(100%, 920px); min-height: 60px; margin: 0 auto clamp(24px,5vw,52px); display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 0 2px 14px; border-bottom: 1px solid rgba(248,250,252,.1); }
       .nfc-brand { position: relative; color: #f8fafc; font-size: 25px; letter-spacing: -.055em; text-transform: lowercase; text-shadow: 0 0 20px rgba(109,40,255,.4); }

@@ -44,14 +44,10 @@
       & .vip-dancer-follow[aria-pressed="false"] svg { filter: contrast(0) brightness(2) !important; }
       & .vip-dancer-follow[aria-pressed="true"] svg { filter: url("#vip-following-ink") !important; }
       /* Paint the 1px edge behind the card, including closed details. */
-      & :is(.vip-mobile-continue, .dashboard-account-controls, .dashboard-settings-link, .vip-step-heading > span) {
+      & :is(.vip-mobile-continue, .dashboard-account-controls, .dashboard-settings-link) {
         border-color: transparent !important;
         background-image: var(--android-card), var(--android-vip-edge) !important;
         background-clip: padding-box, border-box !important;
-      }
-      & .vip-step-heading > span {
-        color: rgb(255 255 255 / 76%) !important;
-        -webkit-text-fill-color: currentColor !important;
       }
       & .dashboard-account-controls > summary::after {
         filter: contrast(0) brightness(2);
@@ -468,16 +464,8 @@
     html[data-android-dimmed] #dancer-dashboard .dancer-results-trend svg :is(polyline, circle) {
       filter: brightness(1.42);
     }
-    /* Keep setup guidance readable without brightening photo previews or the
-       active step, which has its own SamsungBrandFill. */
+    /* Keep setup guidance readable without brightening photo previews. */
     html[data-android-dimmed] #dancer-dashboard [data-guided-signup] {
-      & .dancer-onboarding-progress-track > span:not(.is-current, .is-complete) {
-        background-image: var(--android-count) !important;
-      }
-      & .dancer-onboarding-progress-track > .is-complete {
-        background-image: linear-gradient(var(--dash-live), var(--dash-live)) !important;
-        filter: brightness(2);
-      }
       & :is(.dancer-setup-identity-hint, .dancer-media-required-summary > span,
         .dancer-workspace-media > h4 small:not([data-complete]), .dancer-setup-photo-hint,
         .dancer-media-submit-bar > p[role="status"], .dancer-profile-agreement-check > span) {

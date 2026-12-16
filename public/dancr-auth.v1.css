@@ -123,19 +123,27 @@ body.dancr-button-system #authPage :is(.venue-request-section-head strong, .venu
 body.dancr-button-system #authPage :is(.venue-request-section-head > span, .venue-request-intro > span, .venue-auth-mode-copy > span) { color: #b8bac6 !important; font-size: 13px !important; font-weight: 400 !important; line-height: 1.5 !important; margin-block: 0; }
 body.dancr-button-system #authPage .venue-request-consent { align-items: start; }
 body.dancr-button-system #authPage .venue-request-consent input { accent-color: #8b5cf6; }
-body.dancr-button-system :is(.dancer-signup-progress, #clubStepHeader) { display: grid; gap: 10px; margin: 0; }
-body.dancr-button-system :is(.dancer-signup-progress-copy, #clubStepLabel) { font-size: 14px; line-height: 1.4; font-weight: 600; color: var(--dancr-color-text-primary); }
-body.dancr-button-system :is(#dancerSignupPage, #venueRequestForm) .dancer-signup-progress-track i { background: var(--dancr-color-control-secondary); }
-body.dancr-button-system :is(#dancerSignupPage, #venueRequestForm) .dancer-signup-progress-track i.active { background: var(--dancr-color-brand-primary); box-shadow: none; }
+body.dancr-button-system :is(.dancer-signup-progress, #clubStepHeader, .signup-progress) { display: grid; gap: 6px; margin: 0; }
+body.dancr-button-system :is(.dancer-signup-progress-copy, #clubStepLabel, #venueAccessStepLabel) { font-size: 14px; line-height: 1.4; font-weight: 600; color: var(--dancr-color-text-primary); }
+
+/* Shared by signup, VIP planning and Free Entry in the homepage and app. */
 @layer dancr-palette {
-  /* Android dark mode can recolor small CSS fills. Tile one opaque pixel of
-     --dancr-color-brand-primary over the current step, as on discovery. */
-  html:is(.is-android, .is-samsung-browser) body.dancr-button-system #dancerSignupPage .dancer-signup-progress-track > i.active,
-  html:is(.is-android, .is-samsung-browser) body.dancr-button-system #venueRequestForm .dancer-signup-progress-track > i.active,
-  html:is(.is-android, .is-samsung-browser) body.dancr-button-system .account-shell .signup-track > i:first-child,
-  html:is(.is-android, .is-samsung-browser) body.dancr-button-system #dancer-dashboard .dancer-onboarding-progress-track > .is-current {
-    background-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADElEQVQImWPI1fgPAAKaAZX87Fw3AAAAAElFTkSuQmCC") !important;
+  .flow-progress-track {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    width: 100%;
+    gap: 6px !important;
   }
+  .flow-progress-track > * {
+    position: relative;
+    isolation: isolate;
+    height: 4px !important;
+    border-radius: 999px !important;
+    background: var(--dancr-color-control-secondary) !important;
+  }
+  .flow-progress-track > .is-current { background: var(--dancr-color-brand-primary) !important; }
+  .flow-progress-track > .is-complete { background: var(--dash-live, #32d583) !important; }
 }
 body.dancr-button-system .account-shell .account-panel .segmented button { min-height: 44px !important; border-radius: 12px !important; font-size: 14px !important; font-weight: 600 !important; }
 body.dancr-button-system .account-shell .account-panel .segmented button.active { border: 1px solid rgba(196,181,253,.4) !important; background: linear-gradient(135deg,#51278b,#35204f) !important; box-shadow: none !important; }
@@ -198,7 +206,7 @@ body.dancr-button-system #authPage :is(.auth-back-to-types, .venue-request-back)
   min-height: 44px; margin: 0; padding: 4px 2px !important; color: #b8bac6 !important; font-size: 12px !important; font-weight: 500 !important;
 }
 body.dancr-button-system #authPage :is(.venue-request-intro, .venue-request-section, .venue-signup-step, .venue-account-fields) { gap: 12px; }
-body.dancr-button-system #authPage :is(.venue-request-section-head, .venue-signup-step-head) { gap: 4px; }
+body.dancr-button-system #authPage .venue-request-section-head { gap: 4px; }
 body.dancr-button-system #authPage .venue-signup-step { padding: 12px; border-color: var(--dancr-form-border); background: #08080c; box-shadow: none; }
 body.dancr-button-system #authPage .venue-code-verify { width: 100%; min-height: 45px !important; padding: 10px 16px !important; border-radius: 12px !important; border-color: #745696 !important; background: linear-gradient(110deg, #6d28ff, #6d28d9) !important; box-shadow: none !important; }
 
@@ -721,7 +729,6 @@ html body.dancr-button-system :is(
       line-height: 1.25 !important;
     }
     & #dancerSignupPage .page-inner { display: grid; align-content: start; }
-    & :is(#dancerSignupPage, #venueRequestForm) .dancer-signup-progress-track i { height: 6px !important; }
     & .dancer-signup-card { display: grid; grid-template-columns: minmax(0, 1fr); }
     & :is(.signup-resume, #venueRequestForm #venueRequestBackBtn) {
       width: 100%;
@@ -921,9 +928,18 @@ html body.dancr-button-system :is(
   }
 }
 
-/* Account selection, guest and dancer signup, and the three club steps
-   use the same surfaces on dimmed Android as on the other devices. */
+/* Keep Android color corrections on the segments so adjacent text stays unchanged. */
 @media screen and (forced-colors: none) {
+  @layer dancr-palette {
+    html:is(.is-android, .is-samsung-browser) .flow-progress-track > .is-current {
+      background-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADElEQVQImWPI1fgPAAKaAZX87Fw3AAAAAElFTkSuQmCC") !important;
+    }
+    html[data-android-dimmed] .flow-progress-track > .is-current { filter: url("#auth-brand-violet") !important; }
+    html[data-android-dimmed] .flow-progress-track > .is-complete { filter: url("#progress-complete-green") !important; }
+    html[data-android-dimmed] .flow-progress-track > :not(.is-current, .is-complete) {
+      background-image: var(--android-control) !important;
+    }
+  }
   @layer dancr-nightlife {
     html[data-android-dimmed] body.dancr-button-system :is(
       #authPage:has(#authCreateTab.active), #dancerSignupPage, .account-shell, .vip-auth-shell
@@ -955,16 +971,6 @@ html body.dancr-button-system :is(
         -webkit-text-fill-color: currentColor !important;
       }
       & .password-toggle svg { filter: brightness(1.42) !important; }
-
-      /* Only the filled segments get the violet filter. */
-      & .dancer-signup-progress-track > i.active,
-      & .signup-track > i:first-child {
-        filter: url("#auth-brand-violet") !important;
-      }
-      & .dancer-signup-progress-track > i:not(.active),
-      & .signup-track > i:not(:first-child) {
-        background: var(--android-control) !important;
-      }
     }
 
     /* Preserve readable feedback on the shared sign-in and account forms. */

@@ -71,7 +71,6 @@ body.dancr-button-system .vip-shell.vip-auth-shell {
 .vip-plan-heading .vip-badge { flex: none; margin-top: 4px; color: var(--vip-gold); border-color: #705a42; }
 .vip-plan-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 18px; align-items: start; }
 .vip-step-heading { display: flex; align-items: center; gap: 12px; margin-bottom: 19px; }
-.vip-step-heading > span { display: grid; place-items: center; width: 32px; height: 32px; border: 1px solid var(--dancr-color-border); border-radius: 10px; background: var(--dancr-color-surface-card); color: var(--dancr-color-text-secondary); font-size: 12px; flex: none; }
 .vip-step-heading small { margin-top: 3px; font-size: 11px; }
 .vip-dashboard-shell .vip-search input { min-height: 44px; }
 .vip-roster-filters { display: flex; flex-wrap: wrap; gap: 7px; margin: 13px 0 18px; }

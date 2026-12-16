@@ -140,6 +140,24 @@ test('selected visit cards size their rows from the club roster portrait ratio',
   assert.equal(declarations(selected)['aspect-ratio'], standard['aspect-ratio']);
 });
 
+test('VIP progress follows the visible visit step, including when editing a request', () => {
+  function check(ui, step) {
+    const visible = ui.nodes().find(node => ['vip-choose-dancers', 'vip-visit-details'].includes(node.props?.id) && !node.props.hidden);
+    const track = ui.nodes(visible).find(node => node.props.role === 'progressbar');
+    assert.equal(track.props['aria-valuenow'], step);
+    assert.deepEqual(Array.from(track.props.children, node => node.props.className),
+      step === 1 ? ['is-current', undefined] : ['is-complete', 'is-current']);
+  }
+  const draft = { ...helpers.emptyVipDraft(), selected: [dancers[0].id] };
+  const ui = plannerHarness({ draft });
+  check(ui, 1);
+  ui.details();
+  check(ui, 2);
+  ui.back();
+  check(ui, 1);
+  check(plannerHarness({ draft, editing: true }), 2);
+});
+
 test('Plan a visit shows its count and opens the details step with keyboard focus', () => {
   const ui=plannerHarness({draft:{...helpers.emptyVipDraft(),selected:[dancers[0].id]}});
   const dock=()=>ui.nodes().find(node=>node.props?.className==='vip-mobile-continue');

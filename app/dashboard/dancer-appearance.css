@@ -148,7 +148,4 @@
     background: var(--dash-violet) !important;
     transition: width var(--dash-speed) ease-out !important;
   }
-  .dancer-onboarding-progress-track { gap: 6px !important; }
-  .dancer-onboarding-progress-track > .is-complete { background: var(--dash-live) !important; }
-  .dancer-onboarding-progress-track > .is-current { background: var(--dash-violet) !important; }
 }

@@ -47,6 +47,16 @@ function render(effectiveStatus, verification, profileOverrides = {}, submitted 
   return draw();
 }
 
+test('dancer progress marks each completed step through verification', () => {
+  const states = html => {
+    const track = html.match(/<div class="flow-progress-track"[^>]*>(.*?)<\/div>/)[1];
+    return Array.from(track.matchAll(/<span class="([^"]*)"/g), match => match[1]);
+  };
+  assert.deepEqual(states(render('draft', null)), ['is-complete', 'is-current', '']);
+  assert.deepEqual(states(render('pending_review', { status: 'not_started' })), ['is-complete', 'is-complete', 'is-current']);
+  assert.deepEqual(states(render('pending_review', { status: 'verified' })), Array(3).fill('is-complete'));
+});
+
 test('a draft opens the combined profile with no age or club controls', () => {
   const html = render('draft', { status: 'verified' });
   assert.match(html, /Build your profile/);

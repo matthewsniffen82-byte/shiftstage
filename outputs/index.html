@@ -4001,26 +4001,6 @@
       display: none !important;
     }
 
-    .venue-signup-step-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-    }
-
-    .venue-signup-step-head span {
-      color: #7eeaff;
-      font-size: 10px;
-      font-weight: 700;
-      letter-spacing: .13em;
-      text-transform: uppercase;
-    }
-
-    .venue-signup-step-head strong {
-      color: #fff;
-      font-size: 13px;
-    }
-
     .venue-code-input {
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       font-size: clamp(12px, 3.4vw, 15px);
@@ -40831,23 +40811,6 @@
           gap: 10px;
         }
 
-        .dancer-signup-progress-track {
-          display: grid;
-          grid-template-columns: repeat(3, minmax(0, 1fr));
-          gap: 6px;
-        }
-
-        .dancer-signup-progress-track i {
-          height: 4px;
-          border-radius: 999px;
-          background: rgba(149, 143, 168, .2);
-        }
-
-        .dancer-signup-progress-track i.active {
-          background: linear-gradient(90deg, #6d28d9, #a855f7);
-          box-shadow: 0 0 12px rgba(139, 92, 246, .42);
-        }
-
         #dancerSignupPage .dancer-signup-card {
           width: min(100%, 640px);
           margin-inline: auto;
@@ -42239,11 +42202,13 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
               <strong id="venueAuthModeTitle">Create a verified club account</strong>
               <span id="venueAuthModeDescription">Confirm the private code assigned to your club, then create its manager login.</span>
             </div>
-            <section class="venue-signup-step" id="venueSignupCodeStep" aria-labelledby="venueSignupCodeHeading">
-              <div class="venue-signup-step-head">
-                <span>Step 1 of 2</span>
-                <strong id="venueSignupCodeHeading">Connect your club</strong>
+            <div class="signup-progress">
+              <strong id="venueAccessStepLabel" aria-live="polite">Step 1 of 2 · Connect your club</strong>
+              <div class="flow-progress-track" id="venueAccessProgress" role="progressbar" aria-labelledby="venueAccessStepLabel" aria-valuemin="1" aria-valuemax="2" aria-valuenow="1">
+                <i class="is-current"></i><i></i>
               </div>
+            </div>
+            <section class="venue-signup-step" id="venueSignupCodeStep" aria-label="Connect your club">
               <div class="field">
                 <label for="venueSignupCode">Private club access code</label>
                 <input class="venue-code-input" id="venueSignupCode" type="text" inputmode="text" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" minlength="30" maxlength="30" placeholder="DANCR-XXXX-XXXX-XXXX-XXXX-XXXX" required>
@@ -42265,10 +42230,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
               <button id="venueRequestOpenBtn" type="button">Request to list your club</button>
             </div>
             <div class="venue-account-fields" id="venueAccountFields">
-              <div class="venue-signup-step-head" id="venueAccountStepHeading" hidden>
-                <span>Step 2 of 2</span>
-                <strong>Create the manager login</strong>
-              </div>
+              <strong>Create the manager login</strong>
               <div class="field">
                 <label for="venueLoginEmail">Email</label>
                 <input id="venueLoginEmail" type="email" autocomplete="email" required>
@@ -42306,8 +42268,8 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
             <button id="venueRequestBackBtn" type="button" data-club-step="1">Have an access code?</button>
             <div class="club-steps" tabindex="-1" id="clubStepHeader">
               <strong id="clubStepLabel" aria-live="polite">Step 1 of 3 · Club details</strong>
-              <div class="dancer-signup-progress-track" id="clubStepProgress" role="progressbar" aria-labelledby="clubStepLabel" aria-valuemin="1" aria-valuemax="3" aria-valuenow="1">
-                <i class="active"></i><i></i><i></i>
+              <div class="flow-progress-track" id="clubStepProgress" role="progressbar" aria-labelledby="clubStepLabel" aria-valuemin="1" aria-valuemax="3" aria-valuenow="1">
+                <i class="is-current"></i><i></i><i></i>
               </div>
             </div>
             <section class="venue-request-section" data-club-step="1" aria-labelledby="venueRequestVenueHeading">
@@ -42580,7 +42542,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         </div>
         <div class="dancer-signup-progress" role="progressbar" aria-label="Dancer signup" aria-valuetext="Step 1 of 3 · Email &amp; password" aria-valuemin="1" aria-valuemax="3" aria-valuenow="1">
           <strong class="dancer-signup-progress-copy">Step 1 of 3 · Email &amp; password</strong>
-          <div class="dancer-signup-progress-track" aria-hidden="true"><i class="active"></i><i></i><i></i></div>
+          <div class="flow-progress-track" aria-hidden="true"><i class="is-current"></i><i></i><i></i></div>
         </div>
         <form class="auth-form" id="dancerSignupForm">
           <div class="auth-card dancer-signup-card">
@@ -43590,6 +43552,9 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         </filter>
         <filter id="auth-brand-violet" color-interpolation-filters="sRGB">
           <feColorMatrix type="matrix" values="0 0 0 0 .427451  0 0 0 0 .156863  0 0 0 0 1  0 0 0 1 0" />
+        </filter>
+        <filter id="progress-complete-green" color-interpolation-filters="sRGB">
+          <feColorMatrix type="matrix" values="0 0 0 0 .196078  0 0 0 0 .835294  0 0 0 0 .513725  0 0 0 1 0" />
         </filter>
         <filter id="auth-vip-gold" color-interpolation-filters="sRGB">
           <feColorMatrix type="matrix" values="0 0 0 0 .866667  0 0 0 0 .764706  0 0 0 0 .588235  0 0 0 1 0" />
@@ -59247,14 +59212,14 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       venueAuthMode = "signup";
       const signupStep = document.getElementById("venueSignupCodeStep");
       const accountFields = document.getElementById("venueAccountFields");
-      const accountStepHeading = document.getElementById("venueAccountStepHeading");
       const signupSubmit = document.getElementById("venueJoinNowBtn");
       const passwordInput = document.getElementById("venueLoginPassword");
       const signupReady = Boolean(verifiedVenueSignupCode && verifiedVenueSignupPreview);
 
       if (signupStep) signupStep.hidden = false;
       if (accountFields) accountFields.hidden = !signupReady;
-      if (accountStepHeading) accountStepHeading.hidden = !signupReady;
+      updateClubProgress(document.getElementById("venueAccessProgress"), signupReady ? 2 : 1,
+        signupReady ? "Manager login" : "Connect your club");
       if (signupSubmit) signupSubmit.hidden = !signupReady;
       if (passwordInput) {
         passwordInput.autocomplete = "new-password";
@@ -69924,18 +69889,23 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       sync();
     }
     initVenueStatePicker();
+    function updateClubProgress(progress, step, title) {
+      const label = document.getElementById(progress.getAttribute("aria-labelledby"));
+      label.textContent = `Step ${step} of ${progress.children.length} · ${title}`;
+      progress.setAttribute("aria-valuenow", String(step));
+      for (const [index, segment] of Array.from(progress.children).entries()) {
+        segment.classList.toggle("is-complete", index + 1 < step);
+        segment.classList.toggle("is-current", index + 1 === step);
+      }
+    }
+
     function showClubStep(step, focus = true) {
       const form = document.getElementById("venueRequestForm");
       form.dataset.step = String(step);
       for (const section of form.querySelectorAll("[data-club-step]")) {
         section.hidden = Number(section.dataset.clubStep) !== step;
       }
-      document.getElementById("clubStepLabel").textContent = "Step " + step + " of 3 · " + ["Club details", "Authorized contact", "Manager login"][step - 1];
-      const progress = document.getElementById("clubStepProgress");
-      progress.setAttribute("aria-valuenow", String(step));
-      for (const [index, segment] of Array.from(progress.children).entries()) {
-        segment.classList.toggle("active", index < step);
-      }
+      updateClubProgress(document.getElementById("clubStepProgress"), step, ["Club details", "Authorized contact", "Manager login"][step - 1]);
       if (step === 3) {
         const value = name => form.elements.namedItem(name).value.trim();
         const address = [value("streetAddress"), value("city"), value("state") + " " + value("postalCode")].join(", ");

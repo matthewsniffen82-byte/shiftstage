@@ -268,6 +268,8 @@ export default function TransportationClient({ deal, venue, shuttleAvailable, in
     } finally { pending.current = false; setBusy(false); }
   }
 
+  const entrySteps = ["Choose", "Details", "Pass"];
+  const entryStep = complete && passUrl ? 2 : expandedSection || complete ? 1 : 0;
   return <main className={`club-transport-page${deal ? " is-free-entry" : ""}`}>
     <section className="club-transport-card" aria-labelledby="club-transport-heading">
       <Link className="dancr-home-back" href={preview?.returnHref || `/venues/${encodeURIComponent(venue.slug)}`} data-step-back="">
@@ -285,12 +287,14 @@ export default function TransportationClient({ deal, venue, shuttleAvailable, in
         <span>One guest per admission pass</span>
         {offerHours ? <span>Offer hours: {offerHours} · club local time</span> : null}
       </div> : null}
-      {deal ? <ol className="club-entry-steps" aria-label="Free entry progress">
-        {["Choose", "Details", "Pass"].map((label, index) => {
-          const step = complete && passUrl ? 2 : expandedSection || complete ? 1 : 0;
-          return <li key={label} aria-current={index === step ? "step" : undefined} data-complete={index < step}><span>{index + 1}</span>{label}</li>;
-        })}
-      </ol> : null}
+      {deal ? <div className="club-entry-steps">
+        <ol aria-label="Free entry progress">
+          {entrySteps.map((label, index) => <li key={label} aria-current={index === entryStep ? "step" : undefined}>{label}</li>)}
+        </ol>
+        <div className="flow-progress-track" aria-hidden="true">
+          {entrySteps.map((label, index) => <i key={label} className={index < entryStep ? "is-complete" : index === entryStep ? "is-current" : undefined} />)}
+        </div>
+      </div> : null}
       {!deal ? <p className="club-transport-terms">Free entry is currently unavailable. You can still request a free ride.</p> : null}
       {complete ? <div className="club-entry-complete" aria-live="polite">
         {acceptanceReference ? <p>Request acceptance reference: <code>{acceptanceReference}</code>. Save this reference for support.</p> : null}

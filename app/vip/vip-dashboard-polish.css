@@ -67,7 +67,6 @@ body.dancr-button-system #vip-dashboard label { gap: 6px; }
 body.dancr-button-system #vip-dashboard :is(input:not([type=checkbox]), select, textarea) { min-height: 44px; border-radius: 10px; font-size: 16px; font-weight: 400; }
 /* Keep the sticky chooser compact so the dancer photos have more room. */
 body.dancr-button-system #vip-dashboard .vip-roster-header .vip-step-heading { gap: 8px; margin-bottom: 6px; }
-body.dancr-button-system #vip-dashboard .vip-roster-header .vip-step-heading > span { width: 28px; height: 28px; border-radius: 8px; }
 body.dancr-button-system #vip-dashboard .vip-roster-header .vip-library-toolbar { grid-template-columns: minmax(0, 1fr); margin: 6px 0; }
 body.dancr-button-system #vip-dashboard .vip-roster-header input[type=search] { box-sizing: border-box; min-height: 44px; padding: 8px 10px; }
 body.dancr-button-system #vip-dashboard .vip-roster-filters { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; margin: 6px 0; }
@@ -215,7 +214,6 @@ body.dancr-button-system #vip-dashboard .vip-panel.vip-visit-panel {
 }
 body.dancr-button-system #vip-dashboard .vip-back-to-dancers { margin-bottom: 8px; }
 body.dancr-button-system #vip-dashboard .vip-visit-panel .vip-step-heading { gap: 8px; margin-bottom: var(--dancr-content-gap); }
-body.dancr-button-system #vip-dashboard .vip-visit-panel .vip-step-heading > span { width: 28px; height: 28px; border-radius: 8px; }
 body.dancr-button-system #vip-dashboard .vip-visit-panel .vip-date-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 135px), 1fr)); gap: var(--dancr-form-gap) var(--dancr-action-gap); }
 body.dancr-button-system #vip-dashboard .vip-visit-panel .vip-date-grid label { gap: 4px; }
 body.dancr-button-system #vip-dashboard .vip-visit-panel .vip-date-grid input { min-height: 44px; padding: 8px; }

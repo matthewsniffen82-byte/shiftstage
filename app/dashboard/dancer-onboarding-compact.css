@@ -25,20 +25,6 @@
     color: var(--dancr-color-text-muted) !important; font-size: 11px !important;
     font-weight: 500 !important; line-height: 1.4 !important;
   }
-  html body.dancr-button-system #dancer-dashboard .dancer-onboarding-progress-track {
-    height: 4px !important; gap: 6px !important;
-  }
-  html body.dancr-button-system #dancer-dashboard .dancer-onboarding-progress-track > span {
-    position: relative; isolation: isolate;
-    height: 4px !important; border: 0 !important; border-radius: 999px !important;
-    background: var(--dancr-color-control-secondary) !important; font-size: 0 !important;
-  }
-  html body.dancr-button-system #dancer-dashboard .dancer-onboarding-progress-track > .is-current {
-    background: var(--dancr-color-brand-primary) !important;
-  }
-  html body.dancr-button-system #dancer-dashboard .dancer-onboarding-progress-track > .is-complete {
-    background: var(--dancr-color-success) !important;
-  }
   html body.dancr-button-system #dancer-dashboard .dancer-onboarding-command .dancer-onboarding-steps > li {
     background: var(--dancr-color-surface-card) !important;
     border-color: var(--dancr-color-border) !important;
@@ -254,9 +240,6 @@
   }
   html body.dancr-button-system #dancer-dashboard .dancer-onboarding-progress {
     gap: 4px !important;
-  }
-  html body.dancr-button-system #dancer-dashboard :is(.dancer-onboarding-progress-track, .dancer-onboarding-progress-track > span) {
-    height: 4px !important;
   }
   html body.dancr-button-system #dancer-dashboard .dancer-onboarding-steps {
     gap: 8px !important; margin: 0 !important;

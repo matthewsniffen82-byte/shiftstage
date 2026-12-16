@@ -48,25 +48,43 @@ test('Safari, Chrome and unavailable canvas keep the existing badge appearance',
   }
 });
 
-test('Android signup protects only the current step with an opaque brand violet pixel', async () => {
+test('signup and booking progress share the same three colors, segment height and gaps', () => {
+  const styles = postcss.parse(readFileSync('public/dancr-auth.v1.css', 'utf8'));
+  const rules = new Map();
+  styles.walkRules(rule => rules.set(rule.selector, rule));
+  const property = (selector, prop) => rules.get(selector).nodes.find(node => node.prop === prop).value;
+  const track = '.flow-progress-track';
+  assert.equal(property(track, 'grid-auto-columns'), 'minmax(0, 1fr)');
+  assert.equal(property(track, 'gap'), '6px');
+  assert.equal(property(track + ' > *', 'height'), '4px');
+  assert.equal(property(track + ' > *', 'background'), 'var(--dancr-color-control-secondary)');
+  assert.equal(property(track + ' > .is-current', 'background'), 'var(--dancr-color-brand-primary)');
+  assert.equal(property(track + ' > .is-complete', 'background'), 'var(--dash-live, #32d583)');
+  const dimmed = 'html[data-android-dimmed] ' + track + ' > ';
+  assert.equal(property(dimmed + '.is-current', 'filter'), 'url("#auth-brand-violet")');
+  assert.equal(property(dimmed + '.is-complete', 'filter'), 'url("#progress-complete-green")');
+  assert.equal(property(dimmed + ':not(.is-current, .is-complete)', 'background-image'), 'var(--android-control)');
+  for (const file of ['src/live-shell/shell.html', 'app/layout.tsx']) {
+    const filter = readFileSync(file, 'utf8').match(/<filter id="progress-complete-green"[^>]*="sRGB">\s*<feColorMatrix type="matrix" values="([^"]+)"/);
+    const matrix = filter[1].split(/\s+/).map(Number);
+    assert.deepEqual([4, 9, 14].map(i => Math.round(matrix[i] * 255)), [50, 213, 131], file);
+    assert.deepEqual(matrix.slice(15), [0, 0, 0, 1, 0]);
+  }
+});
+
+test('Android signup and booking protect the current step with an opaque brand violet pixel', async () => {
   const styles = postcss.parse(readFileSync('public/dancr-auth.v1.css', 'utf8'));
   const tokens = readFileSync('public/dancr-brand-tokens.v1.css', 'utf8');
   const violet = tokens.match(/--dancr-color-brand-primary:\s*#([\da-f]{6});/i)[1];
-  const prefix = 'html:is(.is-android, .is-samsung-browser) body.dancr-button-system ';
   const fills = [];
   styles.walkDecls('background-image', decl => {
-    if (decl.parent.selector.includes('.dancer-signup-progress-track')) fills.push(decl);
+    if (decl.parent.selector === 'html:is(.is-android, .is-samsung-browser) .flow-progress-track > .is-current') fills.push(decl);
   });
   assert.equal(fills.length, 1);
   const [fill] = fills;
   assert.equal(fill.parent.parent.params, 'dancr-palette');
+  assert.equal(fill.parent.parent.parent.params, 'screen and (forced-colors: none)');
   assert.ok(fill.important, 'override the dashboard progress background');
-  assert.deepEqual(fill.parent.selectors, [
-    prefix + '#dancerSignupPage .dancer-signup-progress-track > i.active',
-    prefix + '#venueRequestForm .dancer-signup-progress-track > i.active',
-    prefix + '.account-shell .signup-track > i:first-child',
-    prefix + '#dancer-dashboard .dancer-onboarding-progress-track > .is-current',
-  ]);
   const png = fill.value.match(/^url\("data:image\/png;base64,([^"]+)"\)$/);
   assert.ok(png);
   const { data, info } = await sharp(Buffer.from(png[1], 'base64')).ensureAlpha().raw().toBuffer({ resolveWithObject: true });

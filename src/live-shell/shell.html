@@ -470,11 +470,13 @@
               <strong id="venueAuthModeTitle">Create a verified club account</strong>
               <span id="venueAuthModeDescription">Confirm the private code assigned to your club, then create its manager login.</span>
             </div>
-            <section class="venue-signup-step" id="venueSignupCodeStep" aria-labelledby="venueSignupCodeHeading">
-              <div class="venue-signup-step-head">
-                <span>Step 1 of 2</span>
-                <strong id="venueSignupCodeHeading">Connect your club</strong>
+            <div class="signup-progress">
+              <strong id="venueAccessStepLabel" aria-live="polite">Step 1 of 2 · Connect your club</strong>
+              <div class="flow-progress-track" id="venueAccessProgress" role="progressbar" aria-labelledby="venueAccessStepLabel" aria-valuemin="1" aria-valuemax="2" aria-valuenow="1">
+                <i class="is-current"></i><i></i>
               </div>
+            </div>
+            <section class="venue-signup-step" id="venueSignupCodeStep" aria-label="Connect your club">
               <div class="field">
                 <label for="venueSignupCode">Private club access code</label>
                 <input class="venue-code-input" id="venueSignupCode" type="text" inputmode="text" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" minlength="30" maxlength="30" placeholder="DANCR-XXXX-XXXX-XXXX-XXXX-XXXX" required>
@@ -496,10 +498,7 @@
               <button id="venueRequestOpenBtn" type="button">Request to list your club</button>
             </div>
             <div class="venue-account-fields" id="venueAccountFields">
-              <div class="venue-signup-step-head" id="venueAccountStepHeading" hidden>
-                <span>Step 2 of 2</span>
-                <strong>Create the manager login</strong>
-              </div>
+              <strong>Create the manager login</strong>
               <div class="field">
                 <label for="venueLoginEmail">Email</label>
                 <input id="venueLoginEmail" type="email" autocomplete="email" required>
@@ -537,8 +536,8 @@
             <button id="venueRequestBackBtn" type="button" data-club-step="1">Have an access code?</button>
             <div class="club-steps" tabindex="-1" id="clubStepHeader">
               <strong id="clubStepLabel" aria-live="polite">Step 1 of 3 · Club details</strong>
-              <div class="dancer-signup-progress-track" id="clubStepProgress" role="progressbar" aria-labelledby="clubStepLabel" aria-valuemin="1" aria-valuemax="3" aria-valuenow="1">
-                <i class="active"></i><i></i><i></i>
+              <div class="flow-progress-track" id="clubStepProgress" role="progressbar" aria-labelledby="clubStepLabel" aria-valuemin="1" aria-valuemax="3" aria-valuenow="1">
+                <i class="is-current"></i><i></i><i></i>
               </div>
             </div>
             <section class="venue-request-section" data-club-step="1" aria-labelledby="venueRequestVenueHeading">
@@ -811,7 +810,7 @@
         </div>
         <div class="dancer-signup-progress" role="progressbar" aria-label="Dancer signup" aria-valuetext="Step 1 of 3 · Email &amp; password" aria-valuemin="1" aria-valuemax="3" aria-valuenow="1">
           <strong class="dancer-signup-progress-copy">Step 1 of 3 · Email &amp; password</strong>
-          <div class="dancer-signup-progress-track" aria-hidden="true"><i class="active"></i><i></i><i></i></div>
+          <div class="flow-progress-track" aria-hidden="true"><i class="is-current"></i><i></i><i></i></div>
         </div>
         <form class="auth-form" id="dancerSignupForm">
           <div class="auth-card dancer-signup-card">
@@ -1821,6 +1820,9 @@
         </filter>
         <filter id="auth-brand-violet" color-interpolation-filters="sRGB">
           <feColorMatrix type="matrix" values="0 0 0 0 .427451  0 0 0 0 .156863  0 0 0 0 1  0 0 0 1 0" />
+        </filter>
+        <filter id="progress-complete-green" color-interpolation-filters="sRGB">
+          <feColorMatrix type="matrix" values="0 0 0 0 .196078  0 0 0 0 .835294  0 0 0 0 .513725  0 0 0 1 0" />
         </filter>
         <filter id="auth-vip-gold" color-interpolation-filters="sRGB">
           <feColorMatrix type="matrix" values="0 0 0 0 .866667  0 0 0 0 .764706  0 0 0 0 .588235  0 0 0 1 0" />

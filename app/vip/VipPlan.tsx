@@ -12,6 +12,21 @@ const dancerFilters: Array<{ id: VipDancerFilter; label: string }> = [
   { id: "selected", label: "Selected" },
 ];
 
+function visitStepHeading(step: 1 | 2, hint: string) {
+  const title = step === 1 ? "Choose your dancers" : "Your visit details";
+  return <div className="vip-step-heading">
+    <div>
+      <span className="eyebrow">Step {step} of 2</span>
+      <h3>{title}</h3>
+      <div className="flow-progress-track" role="progressbar" aria-label="Plan a visit"
+        aria-valuemin={1} aria-valuemax={2} aria-valuenow={step} aria-valuetext={`Step ${step} of 2 · ${title}`}>
+        <i className={step === 1 ? "is-current" : "is-complete"} /><i className={step === 2 ? "is-current" : undefined} />
+      </div>
+      <small>{hint}</small>
+    </div>
+  </div>;
+}
+
 // 84px PNG artwork keeps the face and mark together when Samsung dark mode recolors SVGs.
 const selectionIcons = {
   "add": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFQAAABUCAYAAAAcaxDBAAAACXBIWXMAAAsTAAALEwEAmpwYAAADhElEQVR4nO2cS0sbURiG3ehf+MDML5hFEruw7bpo97XrtjR0ZSK6KrgqpITALLz9BVsZ0OylpeDSrfofvN9Wrau3fGEK0syZJM6ZzCXvAx+IA+M5D+funG9ighBCCCGEjAoAUwBeAngLYAnA55xEA8ACgBcAJrMg8jWAHQB3yD+3AL4DmE9D5DMAv1BcfgKYGZXMjwAeUHwetK5Jy/yK8aOZlMwPGF8+JTFmRnbzq6sr7O7uYn19Hc1mMxehZd3b2+uWvQ9/AFRtCjVOQKenp6jX65ienoaI5DK07I1GA2dnZ1FSf9hcGoVydHSEcrmcuhCxFJVKBcfHx1FS52wI3TG1zCLJlCCq1SrOz89NQr/FlTkZLHh7WFxcTL3yklAsLelmLxTdwEzFEapbsh4uLy9zPWZKn9C6XV9fm6TOxhGqe/MedDZPu9KScHQ6HZPQhThCQ9v+2tpa6hWWhGNjY8MktBFH6GrYG1ut1kgq5boufN/H/f19N/Rn/d0o/rbW0cBqLoU6jhO6hNHf6TMKleGE1mo1UwvpPqNQGU5ou902CtVnFCrDCfU8zyhUn1GoUGiqk5LHFkqhmV42eWyhFMoWKmO0U/LY5SmULVTY5btwpyQcQzkptTI2yzuO0z1me+pHCAcHB6YKdZ899b1apkHOUzMl1HXdfv/fThUtW7+T/0wJ9X0fWUfLmBuhd3fZ//5Wy0ih4yrUZ5e3K9TlpJTcssnzPGxtbQ0dh4eHxu6qz57yTi1LLpdNwtMmChW2UEm0h7DLC4UiSgJP7Dkp9YezfChcNgknJeEYyjF0ADiGhsIxVDiGCsdQ22Nom5+E2xXKSwuWhTq8VmP/xKeIF780r1EPem1vFJWSFGNzc9MktG798qymlUi7wpLe5dk31q93a46OIl/vLpVKuLm5SeR6tyYgCH2z5uhIu+KSUKysrJhk3sZO6RakL+tBE55ojo60Ky+jTZGxHUtmIHQ+6qOrIkmtVqs4OTlBBK9iCw2kai44mFqq5ujI85haKpWwvLyMi4uLKJn7VmQGQmeCZFBGNEdHp9PpLqnSTnA1aGhZtcwRE9A/fgMoWxMaSH2H8aVmVeYjqU2MH18SkflfUsHI7l8QtI7vE5X5SGpFc8GhuOxbHzMHFDun6ctM2cdyhs5M29aWRjHF6o7que5zgwOVPCW11jLPZiKpNSGEEELIxNjwF+mfkwNEvKzBAAAAAElFTkSuQmCC",
@@ -66,7 +81,7 @@ export default function VipPlan({ venue, dancers, draft, onChange, onSubmit, sub
     <div className="vip-plan-grid">
       <section className="vip-panel vip-roster-panel" ref={roster} id="vip-choose-dancers" tabIndex={-1} hidden={detailsOpen} aria-label="Choose your dancers">
         <div ref={rosterHeader} className="vip-roster-header">
-          <div className="vip-step-heading"><span>1</span><div><h3>Choose your dancers</h3><small>{selected.length === 10 ? "Limit reached. Remove a dancer to add another." : `${working} working now at this club`}</small></div></div>
+          {visitStepHeading(1, selected.length === 10 ? "Limit reached. Remove a dancer to add another." : `${working} working now at this club`)}
           <div className="vip-library-toolbar"><label className="vip-search"><span className="vip-sr-only">Search dancers by stage name</span><input type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="Search working dancers" disabled={busy} /></label>
           </div>
           <div className="vip-roster-filters" role="group" aria-label="Dancer filters">{filterResults.map(({ id, label, dancers: matches }) => <button key={id} type="button" aria-label={`${label}, ${matches.length} ${matches.length === 1 ? "dancer" : "dancers"}`} aria-pressed={filter === id} onClick={() => setFilter(id)} disabled={busy}><span className="vip-filter-label">{label}</span><span className="vip-filter-count" aria-hidden="true">{matches.length}</span></button>)}</div>
@@ -114,7 +129,9 @@ export default function VipPlan({ venue, dancers, draft, onChange, onSubmit, sub
         </div>}
         <small className="vip-roster-note">Club confirmation required.</small>
       </section>
-      <section className="vip-panel vip-visit-panel" ref={details} id="vip-visit-details" tabIndex={-1} hidden={!detailsOpen} aria-label="Your visit details"><div className="vip-actions vip-back-to-dancers"><button type="button" data-step-back="" disabled={busy} aria-controls="vip-choose-dancers" onClick={() => setDetailsOpen(false)}>Back to dancers</button></div><div className="vip-step-heading"><span>2</span><div><h3>Your visit details</h3><small>{venue.timezone.replaceAll("_", " ")} time</small></div></div>
+      <section className="vip-panel vip-visit-panel" ref={details} id="vip-visit-details" tabIndex={-1} hidden={!detailsOpen} aria-label="Your visit details">
+        <div className="vip-actions vip-back-to-dancers"><button type="button" data-step-back="" disabled={busy} aria-controls="vip-choose-dancers" onClick={() => setDetailsOpen(false)}>Back to dancers</button></div>
+        {visitStepHeading(2, `${venue.timezone.replaceAll("_", " ")} time`)}
         <form onSubmit={event => { event.preventDefault(); void onSubmit(); }}>
           <div className="vip-date-grid"><label>Date<input type="date" required min={vipLocalDate(venue.timezone)} value={draft.date} onChange={event => onChange({ ...draft, date: event.target.value })} disabled={busy} /></label><label>Time<input type="time" required value={draft.time} onChange={event => onChange({ ...draft, time: event.target.value })} disabled={busy} /></label></div>
           <div className="vip-selected-summary"><div className="vip-row"><strong>Selected dancers</strong><small aria-live="polite">{selected.length} / 10</small></div>{selected.length ? <div className="vip-roster-scroll vip-selected-roster"><ul className="vip-dancers vip-selected-cards" aria-label="Selected dancers">{selected.map((dancer, index) => <li className="vip-dancer" key={dancer.id}>
