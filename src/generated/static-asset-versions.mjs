@@ -53,7 +53,7 @@ export const staticAssetVersions = {
   "/profile-media-owner-controls.css": "368219e3780504b9",
   "/profile-actions-compact.css": "c67e15ca496b0a63",
   "/dancer-profile-layout.css": "6a6055e244a47734",
-  "/dancer-profile-details.css": "fe05e9d32073278c",
+  "/dancer-profile-details.css": "24b61fe99899287e",
   "/profile-media-card-feed.css": "e343ba7744424b30",
   "/profile-media-fullscreen.js": "bb8ddb2e68f06bb9",
   "/profile-action-feedback.js": "bcb5ae32b1bf7e42",
