@@ -39,10 +39,14 @@ const header = compile('export function Header({state, isLoading, role = "dancer
 });
 const renderHeader = (state, isLoading, role = "dancer", dancerWorkingNow = false) => renderToStaticMarkup(React.createElement(header.Header, { state, isLoading, role, dancerWorkingNow }));
 
+const shared = readFileSync(new URL("../app/dashboard/DashboardShared.tsx", import.meta.url), "utf8");
+const { DashboardSection } = compile(shared.slice(shared.indexOf("export function DashboardSection("), shared.indexOf("function alignOpenedDashboardSection(")), {
+  useState: React.useState,
+  DashboardHelpArea: ({ children }) => children,
+});
 const account = compile('export function Account({state}) { const role = "dancer", isLoading = false; ' + source.slice(start, loadingStart) + ' return dancerAccountContent; }', {
   useMemo: fn => fn(), dashboardName: profile => profile?.stage_name || "", homeDiscoveryHref: () => "/", effectiveDancerProfileStatus, dancerAvatarPreview,
-  updateAccountDetails() {}, setDancerUnread() {}, DancerDashboardIcon: () => null, loadAttempt: { revision: 0 },
-  DashboardSection: ({ title, description, defaultOpen, children }) => React.createElement('details', { open: defaultOpen }, React.createElement('summary', null, title), React.createElement('p', null, description), children),
+  updateAccountDetails() {}, setDancerUnread() {}, DashboardSection, loadAttempt: { revision: 0 },
   CustomerAccountPanel: () => React.createElement('p', null, 'Sign-in details'),
   AccountControlsPanel: () => React.createElement('p', null, 'Sign out · Account controls'),
   NotificationPanel: () => React.createElement('p', null, 'Notification inbox'),
@@ -95,7 +99,9 @@ test('onboarding account tools contain essentials without notifications or a sec
     ['approved', undefined, 'disabled'],
   ]) {
     const html = renderToStaticMarkup(React.createElement(account.Account, { state: { profile: { status }, agreement, account: { accountState: accountState || 'active' } } }));
-    assert.match(html, /<summary>Account settings<\/summary>/);
+    assert.match(html, /<details class="dashboard-account-controls" id="dancer-account"[^>]*><summary>Account settings<\/summary>/);
+    assert.equal((html.match(/<summary>/g) || []).length, 1);
+    assert.doesNotMatch(html, /dancer-dashboard-section-icon|venue-dashboard-section-toggle/);
     assert.match(html, /Sign-in details and account controls/);
     assert.match(html, /Sign out · Account controls/);
     assert.doesNotMatch(html, /Notification inbox|Notification preferences|Phone notifications|Open support|Open guides|Read agreement/);
@@ -109,7 +115,7 @@ test('completed dancers retain their account notification settings and support t
     assert.match(html, /<section id="dancer-account"[^>]+aria-label="Account">/);
     assert.match(html, /<details[^>]+id="dancer-notification-settings"[^>]*><summary>Notification preferences<\/summary>/);
     assert.match(html, /<summary>Help &amp; resources<\/summary>[\s\S]*?Open support[\s\S]*?Onboarding guides[\s\S]*?Dancer Agreement/);
-    assert.match(html, /<summary>Account controls<\/summary>/);
+    assert.match(html, /<details class="dashboard-account-controls"><summary>Account controls<\/summary>/);
     assert.match(html, /Notification inbox/); assert.match(html, /Notification preferences · Phone notifications/);
     assert.match(html, /Open support/); assert.match(html, /Dancer Agreement/); assert.match(html, /Sign-in details/);
     assert.doesNotMatch(html, /open=""/);

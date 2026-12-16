@@ -142,17 +142,10 @@ test('the signup strip scrolls sideways without reserving space for a menu', () 
   assert.equal(rule(css, '.dancer-setup-media-actions > button')['min-height'], '44px');
 });
 
-test('setup fills three columns until there are extras and collapses settings into a single row', () => {
+test('setup fills three columns until there are extras', () => {
   const css = source('dancer-onboarding-compact.css');
   const initial = rule(css, '[data-setup-strip]:not(:has(> li:nth-child(4)))');
   assert.equal(initial['grid-template-columns'], 'repeat(3, minmax(0, 1fr))');
-  const account = postcss.parse(css).nodes.flatMap(node => node.nodes ?? [])
-    .find(node => node.selector === '#dancer-dashboard details#dancer-account');
-  assert.ok(account);
-  const summary = rule(account.toString(), '& > summary');
-  assert.equal(summary['min-height'], '52px');
-  assert.equal(summary.background, 'transparent');
-  assert.equal(rule(account.toString(), '&:not([open]) > summary .venue-dashboard-section-copy > span').display, 'none');
 });
 
 test('signup upload progress sits on the bottom edge and retry controls keep their own space', () => {

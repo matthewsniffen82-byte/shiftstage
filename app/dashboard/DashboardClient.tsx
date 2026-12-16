@@ -15,7 +15,7 @@ import DancerAgreementLink from "@/app/components/DancerAgreementLink";
 import { homeDiscoveryHref } from "@/src/lib/dancr/navigation";
 import { captureBrowserAuthSessionGuard } from "@/src/lib/dancr/browser-session";
 import { effectiveDancerProfileStatus } from "@/src/lib/dancr/profile-approval";
-import { DancerDashboardAvatar, DancerDashboardIcon } from "./DancerDashboardIdentity";
+import { DancerDashboardAvatar } from "./DancerDashboardIdentity";
 import { dancerAvatarPreview } from "./dancer-avatar-preview";
 import { CustomerDashboardAvatar } from "./CustomerDashboardIdentity";
 import { VenueDashboardIcon } from "./VenueDashboardIdentity";
@@ -555,7 +555,7 @@ export default function DashboardClient({
   );
   const dancerAccountContent = dancerOnboarding ? (
     <DashboardSection id="dancer-account" title="Account settings" description="Sign-in details and account controls."
-      emphasis="utility" icon={<DancerDashboardIcon section="account" />} helpContext="setup-account" toggleAffordance="chevron">
+      emphasis="account" helpContext="setup-account">
       {dancerSettings}
     </DashboardSection>
   ) : <section id="dancer-account" className="dashboard-account-stack" tabIndex={-1} aria-label="Account">{dancerSettings}</section>;

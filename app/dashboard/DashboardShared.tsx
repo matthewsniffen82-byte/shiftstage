@@ -814,7 +814,7 @@ export function DashboardSection({
   children: ReactNode;
   count?: number;
   description: string;
-  emphasis?: "standard" | "summary" | "primary" | "secondary" | "utility";
+  emphasis?: "standard" | "summary" | "primary" | "secondary" | "utility" | "account";
   eyebrow?: string;
   hidden?: boolean;
   id: string;
@@ -825,15 +825,16 @@ export function DashboardSection({
 }) {
   const [helpOpened, setHelpOpened] = useState(false);
   const displayedBadge = count === undefined ? badge : count > 0 ? String(count) : undefined;
+  const accountRow = emphasis === "account";
   return (
-    <details name={accordionGroup} className={`dashboard-section venue-dashboard-section dashboard-section-${emphasis}`} data-section-icon={icon ? true : undefined} hidden={hidden} id={id} tabIndex={-1}
+    <details name={accordionGroup} className={accountRow ? "dashboard-account-controls" : `dashboard-section venue-dashboard-section dashboard-section-${emphasis}`} data-section-icon={icon ? true : undefined} hidden={hidden} id={id} tabIndex={-1}
       onToggle={event => {
         if (event.target !== event.currentTarget) return;
         setHelpOpened(event.currentTarget.open);
         onOpenChange?.(event.currentTarget.open);
         alignOpenedDashboardSection(event);
       }}>
-      <summary>
+      {accountRow ? <summary>{title}</summary> : <summary>
         {icon ? <span className="dancer-dashboard-section-icon" aria-hidden="true">{icon}</span> : null}
         <span className="venue-dashboard-section-copy">
           {eyebrow ? <span className="eyebrow">{eyebrow}</span> : null}
@@ -848,8 +849,11 @@ export function DashboardSection({
             </svg>
           ) : "+"}
         </span>
-      </summary>
-      <div className="venue-dashboard-section-body"><DashboardHelpArea context={helpContext || helpContextForSection(id)} active={helpOpened && !hidden}>{children}</DashboardHelpArea></div>
+      </summary>}
+      <div className="venue-dashboard-section-body">
+        {accountRow ? <span>{description}</span> : null}
+        <DashboardHelpArea context={helpContext || helpContextForSection(id)} active={helpOpened && !hidden}>{children}</DashboardHelpArea>
+      </div>
     </details>
   );
 }

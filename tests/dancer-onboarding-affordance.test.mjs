@@ -31,11 +31,11 @@ test("mobile checklist columns cannot leak into nested profile editor buttons", 
   assert.match(dashboard, /\.dancer-onboarding-steps > li > button \{ min-height: 82px;/);
 });
 
-test("Account settings is a separate utility accordion with a stateful chevron", () => {
-  const accountSection = dashboard.match(/<DashboardSection[\s\S]*?id="dancer-account"[\s\S]*?<\/DashboardSection>/)?.[0] || "";
-  assert.match(accountSection, /emphasis="utility"/);
-  assert.match(accountSection, /dancerOnboarding \? "Account settings" : "Account & support"/);
-  assert.match(accountSection, /toggleAffordance="chevron"/);
-  assert.match(dashboard, /toggleAffordance === "chevron"[\s\S]*?<path d="m7 9 5 5 5-5"/);
-  assert.match(dashboard, /\.venue-dashboard-section\[open\] \.venue-dashboard-section-toggle\.is-chevron \{ transform: rotate\(180deg\)/);
+test("Account settings uses the shared account chevron and retains setup help", async () => {
+  const shared = await readFile(new URL("../app/components/dashboard-surfaces.css", import.meta.url), "utf8");
+  const setup = await readFile(new URL("../app/dashboard/dancer-onboarding-compact.css", import.meta.url), "utf8");
+  assert.match(dashboard, /<DashboardSection id="dancer-account"[^>]*emphasis="account"[^>]*helpContext="setup-account"/);
+  assert.match(shared, /\.dashboard-account-controls > summary::after\s*\{[^}]*rotate\(45deg\)/);
+  assert.match(shared, /\.dashboard-account-controls\[open\] > summary::after\s*\{[^}]*rotate\(225deg\)/);
+  assert.doesNotMatch(setup, /details#dancer-account\s*(?:\{|> summary)/);
 });
