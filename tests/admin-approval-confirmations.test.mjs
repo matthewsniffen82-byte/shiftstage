@@ -4,8 +4,8 @@ import test from "node:test";
 
 const adminSource = await readFile(new URL("../app/admin/AdminClient.tsx", import.meta.url), "utf8");
 
-test("successful review decisions produce an accessible persistent confirmation", () => {
-  assert.match(adminSource, /className="admin-action-toast" role="status" aria-live="polite" aria-atomic="true"/);
+test("successful review decisions produce a shared confirmation", () => {
+  assert.match(adminSource, /function confirmAdminAction[\s\S]*?profileActionFeedback\.toast/);
   assert.match(adminSource, /Dancer profile rejected successfully\./);
   assert.match(adminSource, /Picture approved and published successfully\./);
   assert.match(adminSource, /Picture rejected successfully and removed from private review storage\./);

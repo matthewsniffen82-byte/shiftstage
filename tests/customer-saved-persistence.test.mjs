@@ -32,6 +32,7 @@ function homeFixture() {
   };
   const context = createDiscoveryContext({
     window: { dispatchEvent() {}, MyDancrActionFeedback: { dismiss() {}, show() {}, selectionTap(target) { animated.push(target); } } },
+    authSession: { account: { id: "guest" } },
     customerSavedStateVersion: 0,
     followedVenuesByCity: { "Test City": [] },
     markets: { "Test City": { venues: [{ id: "club-id", name: "Test Club" }] } },

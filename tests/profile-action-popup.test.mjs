@@ -29,7 +29,7 @@ function surface() {
   return { button, doc, notices, timers, listeners };
 }
 
-test('Going confirmation appears beside the tapped button and expires after 1.8 seconds', () => {
+test('Going confirmation appears beside the tapped button and expires after 2 seconds', () => {
   const f = surface();
   assert.equal(f.notices.length, 0);
   feedback.show(f.button, 'I’m Going');
@@ -39,7 +39,7 @@ test('Going confirmation appears beside the tapped button and expires after 1.8 
   assert.equal(f.notices[0].style.left, '216px');
   assert.equal(f.notices[0].style.top, '308px');
   const timer = [...f.timers.values()][0];
-  assert.equal(timer.delay, 1800);
+  assert.equal(timer.delay, 2000);
   timer.fn();
   assert.equal(f.notices.length, 0);
   assert.equal(f.timers.size, 0);
@@ -83,10 +83,10 @@ test('a confirmed follow stays visible when the saved card has been removed', ()
   f.button.isConnected = false;
   feedback.show(f.button, 'Unfollowed', true);
   assert.equal(f.notices.length, 1);
-  assert.match(f.notices[0].className, /profile-action-feedback-viewport/);
+  assert.equal(f.notices[0].className, 'dancr-notice');
   assert.equal(f.notices[0].attributes.role, 'status');
   assert.equal(f.notices[0].textContent, 'Unfollowed');
-  assert.equal(f.listeners.has('scroll'), false);
+  assert.equal(f.listeners.has('scroll'), true, 'Viewport fallback stays clear of controls on scroll');
   [...f.timers.values()][0].fn();
   assert.equal(f.notices.length, 0);
 });

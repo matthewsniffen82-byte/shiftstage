@@ -289,7 +289,7 @@
       if (!venueName) return;
       const venue = resolveVenueByName(venueName);
       if (!venue) {
-        showToast("Club profile not found");
+        showToast("Club profile not found", { tone: "error" });
         return;
       }
       // The directory and the full club reuse #results, so measure before rendering.
@@ -448,7 +448,6 @@
           selectedVenueName = null;
           populateVenueSelect();
           render();
-          showToast("Club filters cleared");
           return;
         }
       }
@@ -611,77 +610,89 @@
         const city = venueRecord?.city || citySelect.value;
         const venueName = venueRecord?.name || venueReference;
         if (!venueRecord?.id) {
-          showToast("This club follow is unavailable.");
+          showToast("This club follow is unavailable.", { tone: "error" });
           return;
         }
-        const willFollow = !(followedVenuesByCity[city] || []).includes(venueName);
-        window.MyDancrActionFeedback?.dismiss();
-        const showFollowFeedback = (following) => {
-          const icon = following ? "clubCheck" : "clubPlus";
-          const label = following ? "Following" : "Follow";
-          const profileControl = followVenueButton.classList.contains("profile-action-icon-control");
-          const detailControl = profileControl || followVenueButton.classList.contains("follow-venue-btn");
-          followVenueButton.classList.toggle(detailControl ? "is-following" : "is-active", following);
-          followVenueButton.setAttribute("aria-pressed", String(following));
-          followVenueButton.setAttribute("aria-label", `${following ? "Unfollow" : "Follow"} ${venueName}`);
-          followVenueButton.title = label;
-          if (followVenueButton.classList.contains("club-secondary-action")) {
-            renderStableMediaMarkup(followVenueButton, actionButtonLabel(icon, label));
-          } else {
-            followVenueButton.innerHTML = profileControl ? `<span class="profile-action-main">${actionButtonLabel(icon, label)}</span>`
-              : followVenueButton.classList.contains("venue-card-follow") ? actionIconMarkup(icon) : actionButtonLabel(icon, label);
+        const owner = authSession?.account?.id;
+        const previousAlerts = venueRecord.followAlertsEnabled === true;
+        const setFollow = async (willFollow, restoring = false) => {
+          window.MyDancrActionFeedback?.dismiss("club-" + venueRecord.id);
+          const showFollowFeedback = (following) => {
+            const icon = following ? "clubCheck" : "clubPlus";
+            const label = following ? "Following" : "Follow";
+            const profileControl = followVenueButton.classList.contains("profile-action-icon-control");
+            const detailControl = profileControl || followVenueButton.classList.contains("follow-venue-btn");
+            followVenueButton.classList.toggle(detailControl ? "is-following" : "is-active", following);
+            followVenueButton.setAttribute("aria-pressed", String(following));
+            followVenueButton.setAttribute("aria-label", `${following ? "Unfollow" : "Follow"} ${venueName}`);
+            followVenueButton.title = label;
+            if (followVenueButton.classList.contains("club-secondary-action")) {
+              renderStableMediaMarkup(followVenueButton, actionButtonLabel(icon, label));
+            } else {
+              followVenueButton.innerHTML = profileControl ? `<span class="profile-action-main">${actionButtonLabel(icon, label)}</span>`
+                : followVenueButton.classList.contains("venue-card-follow") ? actionIconMarkup(icon) : actionButtonLabel(icon, label);
+            }
+          };
+          followVenueButton.disabled = true;
+          followVenueButton.setAttribute("aria-busy", "true");
+          showFollowFeedback(willFollow);
+          const controls = followVenueButton.parentElement;
+          const confirmSelection = window.MyDancrActionFeedback?.selectionTap?.(followVenueButton, willFollow);
+          customerSavedStateVersion += 1;
+          try {
+            // Refresh an expired access token before committing the follow.
+            await getAuthenticatedJson("/api/account", {
+              timeoutMs: 15000,
+              timeoutMessage: "Your sign-in could not be checked. Please try saving this club again."
+            });
+            const result = await postAuthenticatedJson("/api/customer/venue-follows", {
+              venueId: venueRecord.id,
+              following: willFollow,
+              notificationsEnabled: willFollow && (!restoring || previousAlerts)
+            }, { timeoutMs: 15000, timeoutMessage: "Saving this club took too long. Please try again." });
+            if (!result?.ok) throw new Error("Sign in required.");
+            if (typeof result.following !== "boolean") throw new Error("Could not confirm club follow status.");
+            // A saved-items refresh may have replaced the array during the request.
+            const savedVenues = followedVenuesByCity[city] || (followedVenuesByCity[city] = []);
+            const following = result.following === true;
+            venueRecord.followAlertsEnabled = following && result.notificationsEnabled === true;
+            followedVenuesByCity[city] = savedVenues.filter((name) => name !== venueName);
+            if (following) followedVenuesByCity[city].push(venueName);
+            customerSavedStateVersion += 1;
+            render();
+            if (customerDashboard.classList.contains("show")) renderDashboard();
+            // Reconciliation can replace the button. Keep feedback on this club only.
+            const savedButton = followVenueButton.isConnected === false && controls?.isConnected
+              ? [...controls.querySelectorAll("[data-venue-follow]")].find(button => button.dataset.venueFollow === venueReference)
+              : followVenueButton;
+            if (willFollow && following && savedButton) {
+              if (savedButton === followVenueButton) confirmSelection?.();
+              else window.MyDancrActionFeedback?.selectionTap?.(savedButton, true)?.();
+            }
+            window.MyDancrActionFeedback?.show(savedButton, following ? "Following" : "Unfollowed", true, {
+              key: "club-" + venueRecord.id,
+              undo: !willFollow && !following ? () => {
+                if (!owner || owner !== authSession?.account?.id || followVenueButton.disabled ||
+                    resolveVenueByName(venueReference)?.id !== venueRecord.id) throw new Error();
+                return setFollow(true, true);
+              } : undefined
+            });
+          } catch (error) {
+            showFollowFeedback(!willFollow);
+            followVenueButton.disabled = false;
+            if (/sign in required|sign-in expired/i.test(error.message || "")) {
+              openAuthRole("customer");
+              setCustomerAuthStatus("Your sign-in expired. Sign in again to save this club.");
+              return;
+            }
+            showToast(error.message || "Could not save club follow", { tone: "error" });
+          } finally {
+            customerSavedStateVersion += 1;
+            followVenueButton.disabled = false;
+            followVenueButton.removeAttribute("aria-busy");
           }
         };
-        followVenueButton.disabled = true;
-        followVenueButton.setAttribute("aria-busy", "true");
-        showFollowFeedback(willFollow);
-        const controls = followVenueButton.parentElement;
-        const confirmSelection = window.MyDancrActionFeedback?.selectionTap?.(followVenueButton, willFollow);
-        customerSavedStateVersion += 1;
-        try {
-          // Refresh an expired access token before committing the follow.
-          await getAuthenticatedJson("/api/account", {
-            timeoutMs: 15000,
-            timeoutMessage: "Your sign-in could not be checked. Please try saving this club again."
-          });
-          const result = await postAuthenticatedJson("/api/customer/venue-follows", {
-            venueId: venueRecord.id,
-            following: willFollow,
-            notificationsEnabled: willFollow
-          }, { timeoutMs: 15000, timeoutMessage: "Saving this club took too long. Please try again." });
-          if (!result?.ok) throw new Error("Sign in required.");
-          if (typeof result.following !== "boolean") throw new Error("Could not confirm club follow status.");
-          // A saved-items refresh may have replaced the array during the request.
-          const savedVenues = followedVenuesByCity[city] || (followedVenuesByCity[city] = []);
-          const following = result.following === true;
-          followedVenuesByCity[city] = savedVenues.filter((name) => name !== venueName);
-          if (following) followedVenuesByCity[city].push(venueName);
-          customerSavedStateVersion += 1;
-          render();
-          if (customerDashboard.classList.contains("show")) renderDashboard();
-          // Reconciliation can replace the button. Keep feedback on this club only.
-          const savedButton = followVenueButton.isConnected === false && controls?.isConnected
-            ? [...controls.querySelectorAll("[data-venue-follow]")].find(button => button.dataset.venueFollow === venueReference)
-            : followVenueButton;
-          if (willFollow && following && savedButton) {
-            if (savedButton === followVenueButton) confirmSelection?.();
-            else window.MyDancrActionFeedback?.selectionTap?.(savedButton, true)?.();
-          }
-          window.MyDancrActionFeedback?.show(savedButton, following ? "Following" : "Unfollowed", true);
-        } catch (error) {
-          showFollowFeedback(!willFollow);
-          followVenueButton.disabled = false;
-          if (/sign in required|sign-in expired/i.test(error.message || "")) {
-            openAuthRole("customer");
-            setCustomerAuthStatus("Your sign-in expired. Sign in again to save this club.");
-            return;
-          }
-          showToast(error.message || "Could not save club follow");
-        } finally {
-          customerSavedStateVersion += 1;
-          followVenueButton.disabled = false;
-          followVenueButton.removeAttribute("aria-busy");
-        }
+        await setFollow(!(followedVenuesByCity[city] || []).includes(venueName));
         return;
       }
       const venueJump = event.target.closest("[data-venue-jump]");
@@ -718,7 +729,7 @@
           return;
         } catch (error) {
           setShareButtonState(trigger, "idle");
-          if (error?.name !== "AbortError") showToast("Sharing unavailable");
+          if (error?.name !== "AbortError") showToast("Sharing unavailable", { tone: "error" });
           return;
         }
       }
@@ -824,7 +835,7 @@
           const copyButton = overlay.querySelector("[data-copy-profile-choice]");
           if (copyButton.disabled) return;
           const venue = venueReference ? resolveVenueByName(venueReference, city) : null;
-          if (venueReference && !venue) { showToast("Club profile unavailable"); return; }
+          if (venueReference && !venue) { showToast("Club profile unavailable", { tone: "error" }); return; }
           const analyticsContext = venue ? venueInteractionContext(shareTrigger) : null;
           const label = venue ? "Copy link" : "Copy profile link";
           copyButton.disabled = true;
@@ -888,7 +899,7 @@
 
     function openVenueShareChoice(venueName, city, triggerButton) {
       const venue = resolveVenueByName(venueName, city);
-      if (!venue) { showToast("Club profile unavailable"); return; }
+      if (!venue) { showToast("Club profile unavailable", { tone: "error" }); return; }
       openProfileShareChoice(venue.name, city, triggerButton, "", venue.id || venue.name);
     }
 
@@ -1033,7 +1044,7 @@
         const data = await getAuthenticatedJson("/api/dancer/profile");
         const target = shareableDancerProfile(data?.profile);
         if (!target) {
-          showToast("Publish your dancer profile before sharing it");
+          showToast("Publish your dancer profile before sharing it", { tone: "warning" });
           return;
         }
         triggerButton.dataset.shareCity = target.city;
@@ -1043,7 +1054,7 @@
           source: "profile_share_nav_opened"
         });
       } catch (error) {
-        showToast(error?.message || "Profile sharing unavailable");
+        showToast(error?.message || "Profile sharing unavailable", { tone: "error" });
       } finally {
         triggerButton.disabled = false;
         triggerButton.setAttribute("aria-busy", "false");
@@ -1053,7 +1064,7 @@
     function openVenueQrOverlay(venueName, city, triggerButton) {
       const venue = resolveVenueByName(venueName, city);
       if (!venue) {
-        showToast("Club QR unavailable");
+        showToast("Club QR unavailable", { tone: "error" });
         return;
       }
       openShareQrOverlay({
@@ -1143,7 +1154,6 @@
           socialShare.dataset.profile,
           socialShare.dataset.shareCity || selectedCity()
         );
-        showToast(`${socialShare.dataset.socialShare} share opened`);
         return false;
       }
       return false;

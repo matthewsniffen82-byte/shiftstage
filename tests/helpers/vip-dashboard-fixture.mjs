@@ -75,7 +75,14 @@ export function dashboardHarness({ hash = '', search = '', initialVenueId = '', 
   const Planner = compileVip('app/vip/VipPlan.tsx', { '@/src/lib/dancr/vip-types': types, '@/src/lib/dancr/vip-dashboard': dashboard,
     '@/app/components/NotificationIcon': { __esModule: true, default: 'svg' } }).default;
   const { VipWorkingFollowing } = compileVip('app/vip/VipMyDancers.tsx', { '@/src/lib/dancr/vip-dashboard': dashboard });
+  const notices = [];
+  const feedback = {
+    dismiss() {}, clearNotices() { notices.length = 0; },
+    toast(message, options) { notices.push({ message, options }); },
+    show(anchor, message, fallback, options) { notices.push({ anchor, message, fallback, options }); },
+  };
   const Component = compileVip('app/vip/VipDashboard.tsx', {
+    '@/public/profile-action-feedback': { __esModule: true, default: feedback },
     '../components/DashboardCloseButton': { DashboardCloseButton: 'dashboard-close-button' },
     '../components/DashboardHelp': { __esModule: true, default: 'dashboard-help' },
     react, 'next/link': { __esModule: true, default: 'a' }, 'next/dynamic': { __esModule: true, default: () => Planner },
@@ -107,7 +114,7 @@ export function dashboardHarness({ hash = '', search = '', initialVenueId = '', 
   async function settle() { for (let i = 0; i < 6; i++) { await Promise.resolve(); render(); } return tree; }
   function navigate(view) { nodes().find(node => node.props?.['aria-controls'] === `vip-panel-${view}`).props.onClick(); render(); }
   render();
-  return { calls, writes, vipNavigation, feedbackEvents, nodes, render, settle, navigate, storage, intervals, tree: () => tree,
+  return { notices, calls, writes, vipNavigation, feedbackEvents, nodes, render, settle, navigate, storage, intervals, tree: () => tree,
     planner: () => nodes().find(node => node.type === Planner),
     profileViewer: () => nodes().find(node => node.type === 'profile-viewer'),
     workingFollowing: () => nodes().find(node => node.type === VipWorkingFollowing),

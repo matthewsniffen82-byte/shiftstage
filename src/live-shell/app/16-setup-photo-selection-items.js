@@ -91,12 +91,12 @@
         : Array.from(document.getElementById("setupProfilePhotos")?.files || []);
       const photoFiles = [...inputFiles];
       if (!photoFiles.length) {
-        showToast("Choose at least one photo");
+        showToast("Choose at least one photo", { tone: "warning" });
         return;
       }
       if (inputFiles.length > MAX_DANCER_PROFILE_PHOTOS) {
         const message = `Choose up to ${MAX_DANCER_PROFILE_PHOTOS} photos for review.`;
-        showToast(message);
+        showToast(message, { tone: "warning" });
         if (result) result.textContent = message;
         return;
       }
@@ -104,7 +104,7 @@
         assertDancerProfilePhotoLimit(activeDancerProfile(), { adding: inputFiles.length });
       } catch (error) {
         const message = error.message || `Choose up to ${MAX_DANCER_PROFILE_PHOTOS} photos`;
-        showToast(message);
+        showToast(message, { tone: "error" });
         if (result) result.textContent = message;
         return;
       }
@@ -192,7 +192,7 @@
           ? (reviewUploads.length || rejectedUploads.length || failedAttempts.length || unresolvedUploads.length ? "review" : "success")
           : "error";
         setSetupPhotoStatus(message, messageState);
-        showToast(message);
+        showToast(message, { tone: messageState === "review" ? "warning" : messageState });
         renderDancerSetup();
         const refreshedResult = document.getElementById("photoUploadResult");
         if (refreshedResult) {
@@ -203,7 +203,7 @@
       } catch (error) {
         const message = normalizeRequestError(error, "Could not upload photos");
         setSetupPhotoStatus(message, "error");
-        showToast(message);
+        showToast(message, { tone: "error" });
       } finally {
         window.clearInterval(setupProgressTimer);
         submit.disabled = false;
@@ -222,7 +222,7 @@
         profileSubmitNotice = "Complete your details, approved face photo, and at least three approved profile photos before submitting. Other media can finish review separately. Videos are optional.";
         profileSubmitNoticeTone = "error";
         renderDancerSetup();
-        showToast("Complete the required profile items first");
+        showToast("Complete the required profile items first", { tone: "warning" });
         return;
       }
       const profile = ensureActiveDancerProfile("Pending");
@@ -270,7 +270,7 @@
         profileSubmitNotice = message;
         profileSubmitNoticeTone = "error";
         renderDancerSetup();
-        showToast(message);
+        showToast(message, { tone: "error" });
       } finally {
         if (button?.isConnected) {
           button.disabled = false;
@@ -283,7 +283,7 @@
     async function submitApprovedProfileChangesForReview(button) {
       const changeState = approvedProfileChangeState();
       if (!changeState.needsApproval) {
-        showToast(changeState.hasDeletesOnly ? "Deleted items only need Save profile" : "Change or upload something before submitting");
+        showToast(changeState.hasDeletesOnly ? "Deleted items only need Save profile" : "Change or upload something before submitting", { tone: "warning" });
         syncApprovedProfileSubmitState();
         return;
       }
@@ -339,7 +339,7 @@
         visualStatus.classList.remove("is-moderating", "is-success", "is-review", "is-error");
         visualStatus.setAttribute("aria-busy", "false");
       }
-      showToast(message);
+      showToast(message, { tone: "warning" });
       if (!input) {
         const missingMessage = "Photo uploader is still loading. Close Edit Profile, open it again, and try once more.";
         if (result) result.textContent = missingMessage;
@@ -347,7 +347,7 @@
           visualStatus.textContent = missingMessage;
           visualStatus.classList.add("is-error");
         }
-        showToast(missingMessage);
+        showToast(missingMessage, { tone: "warning" });
         return;
       }
       input.value = "";
@@ -367,7 +367,7 @@
       if (pendingAvatarSetupStep === "profile") captureDancerSetupProfileDraft();
       keepAvatarOriginSetupStepOpen();
       setApprovedAvatarUploadStatus(message);
-      showToast(message);
+      showToast(message, { tone: "warning" });
       if (!input) {
         setApprovedAvatarUploadStatus("Avatar uploader is still loading. Close Edit Profile, open it again, and try once more.", "error");
         return;

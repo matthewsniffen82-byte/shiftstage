@@ -121,6 +121,7 @@ export function ClubDealCard({
     window.addEventListener(DEVICE_SAVED_DEALS_CHANGED_EVENT, refresh);
     return () => {
       controller.abort();
+      profileActionFeedback.dismiss(`deal-${activeDeal.id}`);
       window.removeEventListener("storage", refresh);
       window.removeEventListener("focus", refresh);
       window.removeEventListener(DEVICE_SAVED_DEALS_CHANGED_EVENT, refresh);
@@ -222,8 +223,10 @@ export function ClubDealCard({
     setSelectedDealId(offer.id);
   }
 
-  async function saveForLater() {
+  async function saveForLater(restore?: { deviceOnly: boolean }) {
     if (saveInFlight.current) return;
+    const key = `deal-${activeDeal.id}`;
+    profileActionFeedback.dismiss(key);
     saveInFlight.current = true;
     saveStateVersion.current += 1;
     setSavePending(true);
@@ -232,7 +235,7 @@ export function ClubDealCard({
     setOptimisticSaved({ dealId: activeDeal.id, storageKey, saved: true });
     try {
       let savedToAccount = false;
-      if (hasCustomerAccount) {
+      if (hasCustomerAccount && !restore?.deviceOnly) {
         try {
           savedToAccount = await setCustomerDealSavedInAccount({
             dealId: activeDeal.id,
@@ -281,6 +284,13 @@ export function ClubDealCard({
       }
       setSavedOnDevice(true);
       profileActionFeedback.savedPass(dialogRef.current);
+      if (restore) {
+        setStatus("");
+        profileActionFeedback.toast(savedToAccount ? "Deal restored" : "Restored on this device", {
+          key, tone: !savedToAccount && !restore.deviceOnly ? "warning" : "success",
+        });
+        return;
+      }
       setStatus(savedToAccount
         ? "Saved to your account. Find it in Saved Club Deals beside the bell on Home."
         : hasCustomerAccount
@@ -323,22 +333,30 @@ export function ClubDealCard({
       try {
         if (!storageKey) throw new Error("Account storage unavailable");
         const id = savedDealId(venueId, activeDeal.id);
-        const next = readSavedDeals().filter((item) => item.id !== id);
-        window.localStorage.setItem(storageKey, JSON.stringify(next));
-        removedFromDevice = true;
+        const previous = readSavedDeals();
+        const next = previous.filter((item) => item.id !== id);
+        if (next.length !== previous.length) {
+          window.localStorage.setItem(storageKey, JSON.stringify(next));
+          removedFromDevice = true;
+        }
       } catch {
         // The private account remains the source of truth when device storage is blocked.
       }
       if (activeDealIdRef.current !== activeDeal.id) return;
       if (!removedFromAccount && !removedFromDevice) {
         setSavedOnDevice(true);
-        setStatus("Browser storage blocked removing this deal. Allow site storage and try again.");
+        setStatus("Couldn’t remove this deal. Try again.");
         return;
       }
       setSavedOnDevice(false);
-      setStatus(removedFromAccount
-        ? "Removed from your private saved deals. You can still use it at the cashier."
-        : "Removed from saved deals. You can still use it at the cashier.");
+      setStatus("");
+      profileActionFeedback.toast("Deal removed", {
+        key: `deal-${activeDeal.id}`,
+        undo: storageKey ? () => {
+          if (storageKey !== currentSavedDealsStorageKey() || activeDealIdRef.current !== activeDeal.id || saveInFlight.current) throw new Error();
+          return saveForLater({ deviceOnly: !removedFromAccount });
+        } : undefined,
+      });
     } catch (error) {
       setStatus(error instanceof Error ? error.message : "Unable to remove this saved Club Deal.");
     } finally {

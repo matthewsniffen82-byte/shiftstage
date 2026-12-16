@@ -26,12 +26,19 @@ function fixture() {
     dealSaves: [{ dealId: 'deal' }, { dealId: 'device-deal', deviceOnly: true }],
   };
   const context = vm.createContext({
-    AbortController,
+    AbortController, readSession: () => ({ account: { id: 'guest' } }),
     mountedRef: { current: true }, actionSequenceRef: { current: 0 },
     actionAbortRef: { current: null }, actionInFlightRef: { current: false },
     setPendingAction: value => { context.pending = value; },
     setActionStatus: value => { context.status = value; },
-    profileActionFeedback: { dismiss() {}, show: (anchor, message, fallback) => confirmations.push({ anchor, message, fallback }) },
+    profileActionFeedback: {
+      dismiss() {},
+      toast(message, options) { context.latest = { message, options }; },
+      show(anchor, message, fallback, options) {
+        confirmations.push({ anchor, message, fallback });
+        context.latest = { message, options };
+      },
+    },
     setOptimisticSavedChange: value => { optimisticChange = typeof value === 'function' ? value() : value; },
     onSavedChange: update => { saved = update(saved); },
     requestDashboardJson: (path, options) => new Promise((resolve, reject) => { requests.push({ path, options, resolve, reject }); }),
@@ -62,6 +69,32 @@ test('dashboard unfollow removes that dancer immediately and leaves other saved 
   assert.equal(context.pending, '');
   assert.deepEqual(confirmations, [{ anchor: undefined, message: 'Dancer unfollowed.', fallback: true }]);
   assert.equal(context.status, '');
+});
+
+test('unfollow Undo restores the same dancer with the original alert preference', async () => {
+  for (const enabled of [false, true]) {
+    const { context, requests, saved } = fixture();
+    saved().follows[0].notificationsEnabled = enabled;
+    const remove = context.unfollowDancer('bella');
+    requests[0].resolve({ ok: true, following: false });
+    await remove;
+    const restore = context.latest.options.undo();
+    assert.deepEqual(JSON.parse(requests[1].options.body), { dancerId: 'bella', following: true, notificationsEnabled: enabled });
+    requests[1].resolve({ ok: true, following: true });
+    await restore;
+    assert.equal(saved().follows.length, 2);
+    assert.equal(saved().follows[0].notificationsEnabled, enabled);
+  }
+});
+
+test('Undo will not write a club follow to a different guest account', async () => {
+  const { context, requests } = fixture();
+  const remove = context.updateVenueFollow('club', false);
+  requests[0].resolve({ ok: true, following: false });
+  await remove;
+  context.readSession = () => ({ account: { id: 'different-guest' } });
+  await assert.rejects(context.latest.options.undo);
+  assert.equal(requests.length, 1);
 });
 
 test('a mismatched club follow response restores the saved card without a success message', async () => {

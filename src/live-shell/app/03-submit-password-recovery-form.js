@@ -475,7 +475,7 @@
         const data = await getAuthenticatedJson("/api/account");
         if (data?.account) applyLiveAccountState(data.account);
       } catch (error) {
-        showToast(error.message || "Could not load account state");
+        showToast(error.message || "Could not load account state", { tone: "error" });
       }
     }
 
@@ -488,7 +488,7 @@
         showToast(accountState === "disabled" ? `${role === "dancer" ? "Dancer account" : "Guest account"} paused` : `${role === "dancer" ? "Dancer account" : "Guest account"} reactivated`);
       } catch (error) {
         rollback?.();
-        showToast(error.message || "Could not update account");
+        showToast(error.message || "Could not update account", { tone: "error" });
       } finally {
         syncApprovedProfileSubmitState();
       }
@@ -509,7 +509,7 @@
         finalizeDeletedAccount(role);
         return true;
       } catch (error) {
-        showToast(`${error.message || "Could not delete account"} You have been signed out; sign in again to retry.`);
+        showToast(`${error.message || "Could not delete account"} You have been signed out; sign in again to retry.`, { tone: "error" });
         return false;
       }
     }

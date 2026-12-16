@@ -11,11 +11,15 @@
       setCustomerAuthStatus(authMode === "signup" ? "Creating your private guest account…" : "Signing in securely…");
       try {
         if (authMode === "signup") {
-          if (!document.getElementById("customerTermsAccepted").checked) throw new Error("Please read and accept the User Terms.");
+          if (!document.getElementById("customerTermsAccepted").checked) {
+            setCustomerAuthStatus("");
+            return showFieldError("customerTermsAccepted", "Please accept the User Terms.");
+          }
           const password = document.getElementById("customerPassword").value;
           const confirmPassword = document.getElementById("customerConfirmPassword").value;
           if (password !== confirmPassword) {
-            throw new Error("Passwords do not match.");
+            setCustomerAuthStatus("");
+            return showFieldError("customerConfirmPassword", "Passwords do not match.");
           }
         }
         const payload = {
@@ -81,7 +85,6 @@
         } else {
           const message = friendlyAuthErrorMessage(error.message, authMode === "signup" ? "Guest signup failed" : "Sign in failed");
           setCustomerAuthStatus(message);
-          showToast(message);
         }
       } finally {
         submit.removeAttribute("aria-busy");
@@ -155,8 +158,8 @@
       }
       if (!emailInput.reportValidity() || !passwordInput.reportValidity() || !confirmationInput.reportValidity()) return false;
       if (passwordInput.value !== confirmationInput.value) {
-        setVenueAuthStatus("Passwords do not match.");
-        confirmationInput.focus();
+        setVenueAuthStatus("");
+        showFieldError("venueConfirmPassword", "Passwords do not match.");
         return false;
       }
       button.disabled = true;
@@ -182,7 +185,6 @@
         return true;
       } catch (error) {
         setVenueAuthStatus(error.message || "Club signup failed");
-        showToast(error.message || "Club signup failed");
         return false;
       } finally {
         button.disabled = false;
@@ -320,7 +322,6 @@
         submit.textContent = defaultLabel;
         const message = error?.message || "Unable to submit the club request.";
         setVenueRequestStatus(message);
-        showToast(message);
       } finally {
         submit.removeAttribute("aria-busy");
       }
@@ -341,7 +342,7 @@
       setDancerSignupStatus("");
       try {
         if (document.getElementById("dancerPassword").value !== document.getElementById("dancerConfirmPassword").value) {
-          throw new Error("Passwords do not match.");
+          return showFieldError("dancerConfirmPassword", "Passwords do not match.");
         }
         const email = document.getElementById("dancerEmail").value.trim();
         const password = document.getElementById("dancerPassword").value;
@@ -383,7 +384,6 @@
       } catch (error) {
         const message = error.message || "Dancer signup failed";
         setDancerSignupStatus(message);
-        showToast(message);
       } finally {
         submit.removeAttribute("aria-busy");
         if (confirmationSent) {
@@ -414,7 +414,6 @@
     document.getElementById("billingPortalBtn").addEventListener("click", async (event) => {
       const button = event.currentTarget;
       if (!isDancerSession()) {
-        showToast("Opening Stripe billing portal");
         window.open("https://billing.stripe.com/", "_blank", "noreferrer");
         return;
       }
@@ -427,7 +426,7 @@
         if (!url) throw new Error("Stripe URL missing.");
         window.location.href = url;
       } catch (error) {
-        showToast(error.message || "Could not open Stripe billing");
+        showToast(error.message || "Could not open Stripe billing", { tone: "error" });
       } finally {
         button.disabled = false;
       }
@@ -504,7 +503,6 @@
       const result = document.getElementById("dancerControlResult");
       const setResult = (message) => {
         if (result) result.textContent = message;
-        showToast(message);
       };
 
       if (action === "collapse-approved-tool") {
@@ -589,7 +587,7 @@
           showToast(nextPublic ? "Profile is back on" : "Profile hidden · Incognito on");
         } catch (error) {
           setResult(error.message || "Could not update profile visibility.");
-          showToast(error.message || "Could not update profile visibility.");
+          showToast(error.message || "Could not update profile visibility.", { tone: "error" });
         } finally {
           if (trigger) {
             trigger.disabled = false;
@@ -624,6 +622,7 @@
         setResult(saved.needsApproval
           ? "Profile saved. Changed social links were sent to admin for approval."
           : "Profile saved.");
+        showToast(saved.needsApproval ? "Profile saved. Links sent for review." : "Profile saved");
         updateAccountHeader();
         return;
       }
@@ -668,7 +667,7 @@
           input.value = "";
           const result = document.getElementById("photoUploadResult");
           if (result) result.textContent = message;
-          showToast(message);
+          showToast(message, { tone: "error" });
           return;
         }
         rememberSetupPhotoFiles(files);
@@ -681,7 +680,6 @@
           result.textContent = message;
           result.classList.add("is-review");
         }
-        showToast(`${files.length} picture${files.length === 1 ? "" : "s"} ready to upload`);
         return;
       }
       if (event.target?.id === "approvedProfileVideoInput") {
@@ -715,7 +713,6 @@
         if (!file) return;
         keepAvatarOriginSetupStepOpen();
         const progressTimer = startApprovedAvatarModerationProgress(file.name || "avatar");
-        showToast("Checking your avatar...");
         input.disabled = true;
         try {
           const uploadResult = await uploadApprovedDancerAvatar(file);
@@ -745,10 +742,10 @@
             showToast("Avatar is live");
           } else if (["review", "moderation_retry", "moderation_error"].includes(decision)) {
             setApprovedAvatarUploadStatus(uploadResult?.message || "Avatar awaiting review. Your current live avatar stays visible.", "pending");
-            showToast("Avatar awaiting review");
+            showToast("Avatar awaiting review", { tone: "info" });
           } else if (decision === "rejected") {
             setApprovedAvatarUploadStatus(uploadResult?.message || "This avatar was not approved. Choose a different image.", "error");
-            showToast(uploadResult?.message || "Avatar not approved");
+            showToast(uploadResult?.message || "Avatar not approved", { tone: "error" });
           } else {
             throw new Error("Dancr could not confirm the avatar upload status. Please try again.");
           }
@@ -757,7 +754,7 @@
           renderDancerSetup();
           const message = normalizeRequestError(error, "Could not upload avatar");
           setApprovedAvatarUploadStatus(message, "error");
-          showToast(message);
+          showToast(message, { tone: "error" });
         } finally {
           window.clearInterval(progressTimer);
           input.value = "";
@@ -790,22 +787,22 @@
         if (["review", "moderation_retry", "moderation_error"].includes(decision)) {
           const message = uploadResult.message || "Your photo was uploaded and is awaiting a quick review. It will not appear publicly until approved.";
           setApprovedPhotoUploadStatus(message, "review");
-          showToast("Photo awaiting review");
+          showToast("Photo awaiting review", { tone: "info" });
         } else if (decision === "approved") {
           const message = uploadResult?.message || "Photo uploaded successfully.";
           setApprovedPhotoUploadStatus(message, "success");
-          showToast("Photo uploaded successfully");
+          showToast("Photo uploaded");
         } else if (decision === "rejected") {
           const message = uploadResult?.message || "This photo was not approved. Please choose a different photo.";
           setApprovedPhotoUploadStatus(message, "error");
-          showToast(message);
+          showToast(message, { tone: "error" });
         } else {
           throw new Error("Dancr could not confirm the photo upload status. Please try again.");
         }
       } catch (error) {
         const message = normalizeRequestError(error, "Could not upload photo");
         setApprovedPhotoUploadStatus(message, "error");
-        showToast(message);
+        showToast(message, { tone: "error" });
       } finally {
         window.clearInterval(progressTimer);
         pendingApprovedPhotoAutoSubmit = false;

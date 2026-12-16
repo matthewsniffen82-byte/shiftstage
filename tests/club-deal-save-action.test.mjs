@@ -32,7 +32,7 @@ test("preview, cashier-tap selection, and saving are separate intentional action
   assert.match(liveSource, /function selectDealPassForNfc[\s\S]*?window\.location\.assign\(`\/deals\/transportation/);
   assert.match(liveSource, /button\.textContent = persisted \? "Saved ✓" : "Try saving again"/);
   assert.match(liveSource, /button\.classList\.toggle\("is-saved", persisted\)/);
-  assert.match(liveSource, /if \(\(persisted \|\| savedToAccount\) && !wasAlreadySaved\) recordRevenueDealLifecycle\(pass, "saved"\)/);
+  assert.match(liveSource, /if \(!restore && \(persisted \|\| savedToAccount\) && !wasAlreadySaved\) recordRevenueDealLifecycle\(pass, "saved"\)/);
 });
 
 test("opening or sharing a Club Deal never silently selects or saves it", () => {

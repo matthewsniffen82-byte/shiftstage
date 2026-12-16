@@ -178,14 +178,12 @@ test('Overview opens the confirmed visit’s dancers even when the requests list
 test('VIP grid selections announce adding and removing without submitting a request', async () => {
   const ui = harness(); await ui.settle();
   const planner = plannerHarness({ dancers, onFeedback: ui.planner().props.onFeedback });
-  const toast = () => ui.nodes().find(node => node.props?.className === 'vip-action-toast');
+  const toast = () => ui.notices.at(-1);
   planner.select(dancers[0].id); ui.render();
-  assert.equal(toast().props.children, 'Aria added to your visit');
-  assert.equal(toast().props.role, 'status');
+  assert.equal(toast().message, 'Aria added to your visit');
   planner.select(dancers[0].id, false); ui.render();
-  assert.equal(toast().props.children, 'Aria removed from your visit');
-  ui.advance(3500);
-  assert.equal(toast().props.children, '');
+  assert.equal(toast().message, 'Aria removed from your visit');
+  assert.equal(ui.notices.length, 2);
   assert.equal(ui.calls.some(call => call.options.method === 'POST'), false);
   ui.unmount();
 });

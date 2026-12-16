@@ -1,12 +1,12 @@
 
 
-    async function saveCustomerDealPass(pass) {
+    async function saveCustomerDealPass(pass, restore = null) {
       if (!pass?.id) return false;
       syncDeviceSavedDealPasses();
       const storageKey = savedDealsStorageKey();
       const existingSavedPass = savedDealPasses.find((item) => item.id === pass.id);
       const wasAlreadySaved = Boolean(existingSavedPass);
-      const savedToAccount = await persistCustomerDealSave(pass, true);
+      const savedToAccount = restore?.deviceOnly ? false : await persistCustomerDealSave(pass, true);
       if (storageKey !== savedDealsStorageKey()) {
         syncDeviceSavedDealPasses();
         renderCustomerQuickActions();
@@ -22,18 +22,16 @@
       savedDealPasses = [savedPass, ...savedDealPasses.filter((item) => item.id !== pass.id)].slice(0, 20);
       const persisted = saveSavedDealPasses();
       if (!persisted && !savedToAccount) savedDealPasses = previousPasses;
-      if ((persisted || savedToAccount) && !wasAlreadySaved) recordRevenueDealLifecycle(pass, "saved");
+      if (!restore && (persisted || savedToAccount) && !wasAlreadySaved) recordRevenueDealLifecycle(pass, "saved");
       if (customerDashboard.classList.contains("show")) renderDashboard();
       renderCustomerQuickActions();
       showToast(savedToAccount
-        ? "Saved privately to your account. Find it in Saved Club Deals beside the bell on Home."
+        ? "Saved privately to your account."
         : persisted
-          ? wasAlreadySaved
-            ? "Deal is already saved on this device."
-            : isCustomerSession()
-              ? "Saved on this device. Find it in Saved Club Deals beside the bell on Home."
-              : "Saved in this browser. Sign in before saving deals to your account."
-          : "Browser storage blocked saving this deal. Allow site storage and try again.");
+          ? wasAlreadySaved ? "Already saved on this device."
+          : isCustomerSession() ? "Saved on this device." : "Saved in this browser. Sign in before saving deals to your account."
+          : "Browser storage blocked saving this deal. Allow site storage and try again.",
+        { key: "deal-" + pass.id, tone: !persisted && !savedToAccount ? "error" : restore && !restore.deviceOnly && !savedToAccount ? "warning" : "success" });
       return persisted || savedToAccount;
     }
 
@@ -52,7 +50,7 @@
       return saveCustomerDealPass(pass);
     }
 
-    async function removeSavedDealPass(pass) {
+    async function removeSavedDealPass(pass, onRestored) {
       if (!pass?.id) return false;
       syncDeviceSavedDealPasses();
       const storageKey = savedDealsStorageKey();
@@ -68,12 +66,20 @@
       if (!persisted && !removedFromAccount) savedDealPasses = previousPasses;
       if (customerDashboard.classList.contains("show")) renderDashboard();
       renderCustomerQuickActions();
-      showToast(removedFromAccount
-        ? "Removed from your private saved deals."
-        : persisted
-        ? "Removed from saved deals."
-        : "Browser storage blocked removing this deal. Allow site storage and try again.");
-      return persisted || removedFromAccount;
+      const removed = persisted || removedFromAccount;
+      showToast(removed ? "Deal removed" : "Couldn’t remove deal. Check browser storage.", {
+        key: "deal-" + pass.id,
+        tone: removed ? "success" : "error",
+        undo: removed && storageKey ? async () => {
+          if (storageKey !== savedDealsStorageKey()) return;
+          syncDeviceSavedDealPasses();
+          if (savedDealPasses.some(item => item.id === pass.id)) return;
+          const previous = previousPasses.find(item => item.id === pass.id) || pass;
+          const saved = await saveCustomerDealPass(previous, { deviceOnly: !removedFromAccount });
+          if (saved) onRestored?.();
+        } : undefined
+      });
+      return removed;
     }
 
     const pendingNfcDealIntentTtlMs = 12 * 60 * 60 * 1000;
@@ -97,7 +103,7 @@
 
     function selectDealPassForNfc(pass, openGuestList = false) {
       if (typeof pass.dealId !== "string" || !pass.dealId.trim() || /^(undefined|null|\.{1,2})$/i.test(pass.dealId.trim())) {
-        showToast("This offer is unavailable. Check My Night for your passes.");
+        showToast("This offer is unavailable. Check My Night for your passes.", { tone: "error" });
         return { ok: false, intent: null };
       }
       const ready = pass.preview ? null : pendingNfcDealIntentForPass(pass);
@@ -130,7 +136,6 @@
         }
       } catch (error) {
         if (error?.name === "AbortError") {
-          showToast("Share cancelled");
           return;
         }
         const copied = await copyText(pass.url, "Sharing was unavailable, so the deal link was copied");
@@ -251,7 +256,7 @@
       bindDealPassAction(selectButton, (button) => {
         const pass = currentPass();
         if (!pass) {
-          showToast("Club Deal unavailable");
+          showToast("Club Deal unavailable", { tone: "error" });
           return;
         }
         button.disabled = true;
@@ -271,7 +276,7 @@
         if (button.disabled) return;
         const pass = currentPass();
         if (!pass) {
-          showToast("Club Deal unavailable");
+          showToast("Club Deal unavailable", { tone: "error" });
           return;
         }
         button.disabled = true;
@@ -284,7 +289,13 @@
         button.textContent = isSaved ? "Save" : "Saved ✓";
         try {
           if (isSaved) {
-            const removed = await removeSavedDealPass(pass);
+            const removed = await removeSavedDealPass(pass, () => {
+              if (currentPass()?.id !== pass.id) return;
+              button.textContent = "Saved ✓";
+              button.setAttribute("aria-pressed", "true");
+              button.classList.add("is-saved");
+              button.title = "Remove saved deal";
+            });
             if (currentPass()?.id !== pass.id) return;
             button.textContent = removed ? "Save" : "Try removing again";
             button.setAttribute("aria-pressed", removed ? "false" : "true");
@@ -312,7 +323,7 @@
           button.textContent = isSaved ? "Try removing again" : "Try saving again";
           button.setAttribute("aria-pressed", String(isSaved));
           button.classList.toggle("is-saved", isSaved);
-          showToast(error?.message || "Could not update this saved deal.");
+          showToast(error?.message || "Could not update this saved deal.", { tone: "error" });
         } finally {
           if (currentPass()?.id === pass.id) {
             button.disabled = false;
@@ -486,7 +497,7 @@
       // An issued pass (including an expired one) has its own receipt, not a new arrival flow.
       if (pass.serverGenerated && !pass.preview) {
         if (!/^[A-Za-z0-9_-]{32,160}$/.test(pass.redemptionToken || "")) {
-          showToast("This pass is unavailable. Check My Night for your passes.");
+          showToast("This pass is unavailable. Check My Night for your passes.", { tone: "error" });
           return;
         }
         window.location.assign(`/deals/pass/${encodeURIComponent(pass.redemptionToken)}`);
@@ -625,7 +636,7 @@
         } catch (error) {
           status.textContent = error.message || "Unable to prepare this Club Deal. Please try again.";
           status.hidden = false;
-          showToast(error.message || "Unable to prepare this Club Deal");
+          showToast(error.message || "Unable to prepare this Club Deal", { tone: "error" });
         } finally {
           overlay.removeAttribute("aria-busy");
           offerButtons.forEach((button) => {
@@ -642,7 +653,7 @@
     function openClubDealHub(config, triggerButton = null) {
       const offers = clubDealOffers(config);
       if (!offers.length) {
-        showToast("Club Deals unavailable");
+        showToast("Club Deals unavailable", { tone: "error" });
         return;
       }
       captureClubDealOverlayReturnContext(triggerButton);
@@ -673,7 +684,7 @@
         event.stopPropagation();
         const config = decodeDealPass(revenueTrigger.dataset.clubDealCta || "");
         if (!config) {
-          showToast("Club Deal unavailable");
+          showToast("Club Deal unavailable", { tone: "error" });
           return true;
         }
         const offers = clubDealOffers(config);
@@ -716,7 +727,7 @@
       event.stopPropagation();
       const pass = decodeDealPass(trigger.dataset.dealPass || "");
       if (!pass) {
-        showToast("Club Deal unavailable");
+        showToast("Club Deal unavailable", { tone: "error" });
         return true;
       }
       openDealPassOverlay(pass, trigger);
@@ -889,7 +900,7 @@
     async function runVenueShareAction(venueName, city = selectedCity(), trigger = null) {
       const venue = resolveVenueByName(venueName, city);
       if (!venue) {
-        showToast("Club profile unavailable");
+        showToast("Club profile unavailable", { tone: "error" });
         return;
       }
       const analyticsContext = venueInteractionContext(trigger);
@@ -909,7 +920,7 @@
           return;
         } catch (error) {
           setShareButtonState(trigger, "idle");
-          if (error?.name !== "AbortError") showToast("Sharing unavailable");
+          if (error?.name !== "AbortError") showToast("Sharing unavailable", { tone: "error" });
           return;
         }
       }
@@ -949,7 +960,7 @@
         showToast(successMessage);
         return true;
       } catch {
-        showToast("Copy link unavailable");
+        showToast("Copy link unavailable", { tone: "error" });
         return false;
       }
     }

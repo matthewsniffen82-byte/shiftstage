@@ -585,7 +585,7 @@
         showToast(status === "approved" ? "Profile content review saved" : "Live rejection saved");
         loadLiveAdminApprovals();
         refreshPublicDiscoveryAfterAdminReview(profile, status);
-      }).catch((error) => showToast(error.message || "Could not save live review"));
+      }).catch((error) => showToast(error.message || "Could not save live review", { tone: "error" }));
     }
 
     function findAdminReviewReason(host, key) {
@@ -642,7 +642,7 @@
       const notes = reasonInput?.value.trim() || "";
 
       if (status === "rejected" && !notes) {
-        showToast("Add a reason before disapproving this item");
+        showToast("Add a reason before disapproving this item", { tone: "warning" });
         if (reasonInput) reasonInput.focus();
         return;
       }
@@ -679,7 +679,7 @@
         button.closest(".admin-review-actions")?.querySelectorAll("button").forEach((item) => {
           item.disabled = false;
         });
-        showToast(error.message || "Could not save content review");
+        showToast(error.message || "Could not save content review", { tone: "error" });
       } finally {
         if (button.textContent === "Saving...") button.disabled = false;
       }
@@ -713,7 +713,7 @@
       } catch (error) {
         button.disabled = false;
         button.textContent = decision === "approved" ? "Approve picture" : "Reject picture";
-        showToast(error.message || "Could not update photo review");
+        showToast(error.message || "Could not update photo review", { tone: "error" });
       }
     }
 
@@ -725,7 +725,7 @@
       }).then(() => {
         showToast("Live club removed");
         loadLiveAdminApprovals();
-      }).catch((error) => showToast(error.message || "Could not remove live club"));
+      }).catch((error) => showToast(error.message || "Could not remove live club", { tone: "error" }));
     }
 
     function saveLiveAdminReportAction(reportId, action) {
@@ -733,7 +733,7 @@
       const host = document.querySelector(`[data-report="${CSS.escape(reportId)}"]`);
       if (!host || host.dataset.saving === "true") return;
       const notes = String(host.querySelector("[data-case-notes]")?.value || "").trim();
-      if (notes.length < 10) { showToast("Record the decision and follow-up before closing."); return; }
+      if (notes.length < 10) { showToast("Record the decision and follow-up before closing.", { tone: "warning" }); return; }
       if (action === "removed" && !window.confirm("Restrict this item and linked stored-file copies? Profile and club reports restrict the entire profile or club.")) return;
       host.dataset.saving = "true";
       host.querySelectorAll("button").forEach(button => { button.disabled = true; });
@@ -741,7 +741,7 @@
         liveAdminReports = liveAdminReports.filter((report) => report.id !== reportId);
         renderAdminDashboard();
         showToast(action === "removed" ? "Content restricted; case closed" : "Case resolved");
-      }).catch((error) => showToast(error.message || "Could not update report")).finally(() => {
+      }).catch((error) => showToast(error.message || "Could not update report", { tone: "error" })).finally(() => {
         host.dataset.saving = "false";
         host.querySelectorAll("button").forEach(button => { button.disabled = false; });
       });
@@ -751,7 +751,7 @@
       const status = document.getElementById("adminRankingStatus");
       const city = citySelect.value;
       if (!isAdminSession()) {
-        showToast("Admin login required");
+        showToast("Admin login required", { tone: "warning" });
         return;
       }
       if (button) button.disabled = true;
@@ -766,7 +766,7 @@
         showToast("Rankings recalculated");
       } catch (error) {
         if (status) status.textContent = error.message || "Could not recalculate rankings";
-        showToast(error.message || "Could not recalculate rankings");
+        showToast(error.message || "Could not recalculate rankings", { tone: "error" });
       } finally {
         if (button) button.disabled = false;
       }
@@ -796,7 +796,7 @@
       if (action === "approve-dancer" && profileMatch) {
         const pendingItems = pendingAdminSubmissionItems(profileMatch.profile);
         if (pendingItems.length) {
-          showToast(`Review pending items first: ${pendingItems.join(", ")}`);
+          showToast(`Review pending items first: ${pendingItems.join(", ")}`, { tone: "warning" });
           return;
         }
         markAdminReviewButton(button, "approved");

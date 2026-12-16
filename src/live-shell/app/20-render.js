@@ -579,15 +579,8 @@
     }
 
     function showHomeTvFeedFeedback(slide, message, tone = "default") {
-      const feedback = slide?.querySelector(".home-tv-feed-feedback");
-      if (!feedback) return;
-      window.clearTimeout(slide.homeTvFeedbackTimer);
-      feedback.textContent = message;
-      feedback.classList.toggle("is-neutral", tone === "neutral");
-      feedback.classList.add("show");
-      slide.homeTvFeedbackTimer = window.setTimeout(() => {
-        feedback.classList.remove("show", "is-neutral");
-      }, 1100);
+      if (!slide) return;
+      showToast(message, { tone: /unavailable|unable/i.test(message) ? "error" : tone === "neutral" ? "info" : "success" });
     }
 
     async function applaudHomeTvFeedVideo(item, slide) {
@@ -620,7 +613,6 @@
         } else {
           const copied = await copyText(url, "Video link copied");
           if (!copied) return;
-          showHomeTvFeedFeedback(slide, "Link copied");
         }
         void recordPublicEngagementShare("video", videoId);
         void trackHomeTvFeedEvent(videoId, "share");

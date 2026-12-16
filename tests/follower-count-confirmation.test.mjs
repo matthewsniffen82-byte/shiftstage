@@ -30,6 +30,7 @@ function fixture({ following = false, count = 2, grid = false } = {}) {
   const label = { textContent: "Followers" };
   const notices = [], requests = [], invitations = [], confirmations = [];
   const context = vm.createContext({
+    authSession: { account: { id: "guest" } },
     window: { dispatchEvent: event => invitations.push(event.detail.moment),
       MyDancrActionFeedback: { dismiss() {}, show: (anchor, text) => confirmations.push({ anchor, text }) } },
     CustomEvent: class { constructor(type, { detail }) { this.type = type; this.detail = detail; } },

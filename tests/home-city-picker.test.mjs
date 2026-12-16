@@ -103,8 +103,9 @@ test("a remote visitor gets an honest near-me state instead of a distant support
   );
   assert.match(
     liveShell,
-    /userLocationOutsideMarkets = false;[\s\S]*?citySelect\.value = nearestMarket\.city;[\s\S]*?closeCityPicker\(true\);[\s\S]*?\$\{nearestMarket\.city\} selected from your location\./,
+    /userLocationOutsideMarkets = false;[\s\S]*?citySelect\.value = nearestMarket\.city;[\s\S]*?closeCityPicker\(true\);[\s\S]*?tonightExpanded = false;/,
   );
+  assert.doesNotMatch(liveShell, /selected from your location\./);
   assert.match(liveShell, /function discoveryLocationPhrase\(city = selectedCity\(\)\)[\s\S]*?userLocationOutsideMarkets \? "near you" : `in \$\{city\}`/);
   assert.match(liveShell, /const label = userLocationOutsideMarkets \? "Near me" : citySelect\.value/);
   assert.match(liveShell, /citySelectButtonText\.textContent !== label\) citySelectButtonText\.textContent = label/);

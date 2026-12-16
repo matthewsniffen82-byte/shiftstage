@@ -55,6 +55,7 @@ for(const wasFollowing of [false,true])for(const succeeds of [true,false])test(`
  const calls=[],notices=[],confirmations=[],saved=wasFollowing?['Test Club']:[];const button={dataset:{venueFollow:'Test Club'},disabled:false,setAttribute(){},removeAttribute(){},classList:{contains:name=>['venue-card-follow','club-secondary-action'].includes(name),toggle(){}}};
  const context=createDiscoveryContext({
   event:{target:{closest:()=>button},preventDefault(){},stopPropagation(){}},
+  authSession:{account:{id:"guest"}},
   requireCustomerAccountForProfileAction:()=>true,citySelect:{value:'Test City'},markets:{'Test City':{venues:[{name:'Test Club',id:'club-id'}]}},followedVenuesByCity:{'Test City':saved},
   getAuthenticatedJson:async()=>{calls.push('refresh');if(!succeeds)throw new Error('Sign in required.');},
   postAuthenticatedJson:async(_url,body)=>{calls.push('follow');assert.equal(confirmations.length,0);assert.equal(body.following,!wasFollowing);return {ok:true,following:!wasFollowing};},

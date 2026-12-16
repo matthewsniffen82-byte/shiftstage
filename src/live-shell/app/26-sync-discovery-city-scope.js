@@ -138,7 +138,6 @@
       selectedVenueName = null;
       populateVenueSelect();
       render();
-      showToast("Filters reset");
     });
 
     homeAdvancedFilters?.addEventListener("keydown", (event) => {
@@ -174,7 +173,6 @@
       if (customerDashboard.classList.contains("show")) renderDashboard();
       if (adminDashboard.classList.contains("show")) renderAdminDashboard();
       if (citySelect.value !== ALL_CITIES) saveLiveCustomerProfile({ city: citySelect.value });
-      showToast(`${citySelect.value} loaded`);
     });
 
     viewAllBtn.addEventListener("click", () => {
@@ -312,7 +310,6 @@
       selectedVenueName = null;
       populateVenueSelect();
       render();
-      showToast(`Distance set to ${distanceSelect.value}`);
     });
 
     venueSelect?.addEventListener("change", () => {
@@ -323,8 +320,6 @@
       dancersExpanded = false;
       selectedVenueName = null;
       render();
-      const venueName = selectedVenueFilter();
-      showToast(venueName === "all" ? "Showing all clubs" : `Showing ${resolveVenueByName(venueName)?.name || venueName}`);
     });
 
     if (venuePickerField && venueSelectButton && venueSelectDialog && typeof venueSelectDialog.showModal === "function") {
@@ -391,7 +386,7 @@
           selectedVenueName = null;
           if (venueSelect) venueSelect.value = "all";
           render();
-          showToast(`No MyDancr city within ${MAX_LOCATION_MARKET_DISTANCE_MILES} mi of you.`);
+          showToast(`No MyDancr city within ${MAX_LOCATION_MARKET_DISTANCE_MILES} mi of you.`, { tone: "warning" });
           return;
         }
         userLocation = requestedLocation;
@@ -408,7 +403,6 @@
         render();
         loadLiveDiscovery(citySelect.value);
         if (customerDashboard.classList.contains("show")) renderDashboard();
-        showToast(`${nearestMarket.city} selected from your location.`);
       } catch (error) {
         visitorLocationError = error.message || "Could not read location.";
       } finally {
@@ -482,7 +476,7 @@
       const photoIndex = params.has("photoId")
         ? items.findIndex(item => item.id === params.get("photoId"))
         : Number.isInteger(requestedIndex) ? Math.min(Math.max(requestedIndex, 0), items.length - 1) : 0;
-      if (!items.length || photoIndex < 0) { showToast("This photo is no longer available."); return; }
+      if (!items.length || photoIndex < 0) { showToast("This photo is no longer available.", { tone: "error" }); return; }
       const photoThumbs = [...modalGallery.querySelectorAll(".thumb:not([data-profile-tv-index])")];
       if (photoThumbs[photoIndex]) selectModalMediaThumb(photoThumbs[photoIndex], { syncViewer: true });
       openPhotoViewerFromElement(modalImage, photoIndex);
@@ -506,7 +500,7 @@
           scrollToSharedVenueSection();
         } catch (error) {
           render();
-          showToast(error.message || "Club preview could not be loaded");
+          showToast(error.message || "Club preview could not be loaded", { tone: "error" });
         } finally {
           finishVenuePreviewBootstrap();
         }
@@ -523,7 +517,7 @@
           scrollToSharedVenueSection();
         } else {
           render();
-          if (liveMarketState[city] !== "error") showToast("Club profile not found");
+          if (liveMarketState[city] !== "error") showToast("Club profile not found", { tone: "error" });
         }
         return;
       }
@@ -555,7 +549,7 @@
       } else {
         storePendingDancerDashboardLink(linkState);
         openAuthRole("dancer");
-        showToast("Sign in to open your dancer dashboard and review changes.");
+        showToast("Sign in to open your dancer dashboard and review changes.", { tone: "warning" });
         focusAuthFieldWhenKeyboardSafe("customerEmail", 120);
       }
       return true;
@@ -662,11 +656,11 @@
       if (venueRequestRequested) {
         openAuthPage();
         openVenueRequest();
-        showToast("Submit the club and authorized business-contact details for review.");
+        showToast("Submit the club and authorized business-contact details for review.", { tone: "info" });
       } else if (mode === "signup") {
         openAuthPage();
         openVenueSignup();
-        showToast("Enter the private access code from MyDancr to create your club account.");
+        showToast("Enter the private access code from MyDancr to create your club account.", { tone: "warning" });
         focusAuthFieldWhenKeyboardSafe("venueSignupCode", 120);
       } else {
         openAuthRole("venue");
@@ -683,7 +677,7 @@
       window.history.replaceState({}, document.title, `${url.pathname}${url.search}${url.hash}`);
       if (!/^[A-Za-z0-9_-]{43}$/.test(token)) {
         savePendingVenueDancerVerificationToken("");
-        showToast("This dancer verification link is invalid or expired.");
+        showToast("This dancer verification link is invalid or expired.", { tone: "error" });
         return true;
       }
       savePendingVenueDancerVerificationToken(token);
@@ -694,7 +688,7 @@
       } else {
         openAuthRole("venue");
         setCustomerAuthStatus("Sign in as this club's verified manager to confirm the dancer.");
-        showToast("Club manager sign-in required to verify this dancer.");
+        showToast("Club manager sign-in required to verify this dancer.", { tone: "warning" });
       }
       return true;
     }
@@ -800,7 +794,7 @@
       const city = citySelect.value;
       const venue = selectedVenueName;
       if (liveDiscoveryIsLoading(city) || liveMarketRefreshes.has(city)) {
-        showToast("Clubs are already loading. Please wait a moment.");
+        showToast("Loading clubs…", { tone: "info" });
         return;
       }
       discoveryRefreshPending = true;
@@ -815,7 +809,7 @@
         syncDiscoveryRefreshButtons();
       }
       if (citySelect.value === city && activeTab === "venues" && selectedVenueName === venue) {
-        showToast(refreshed ? "Club information refreshed" : "Could not refresh clubs. Please try again.");
+        showToast(refreshed ? "Clubs refreshed" : "Couldn’t refresh clubs. Try again.", { tone: refreshed ? "success" : "error" });
       }
     }
 
@@ -928,7 +922,7 @@
         try {
           redirecting = await openSharedProfileFromUrl();
         } catch (error) {
-          showToast(error.message || "Profile could not be loaded");
+          showToast(error.message || "Profile could not be loaded", { tone: "error" });
         } finally {
           document.documentElement.classList.remove("venue-profile-bootstrap");
           if (!redirecting) document.documentElement.classList.remove("dancer-profile-bootstrap");

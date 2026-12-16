@@ -244,6 +244,7 @@ export function CustomerPanel({
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
+      profileActionFeedback.clearNotices();
       actionSequenceRef.current += 1;
       actionAbortRef.current?.abort();
       actionAbortRef.current = null;
@@ -283,11 +284,13 @@ export function CustomerPanel({
     body: Record<string, unknown>,
     apply: (current: CustomerSavedState) => CustomerSavedState,
     successMessage: string,
+    restore?: () => Promise<void>,
   ) {
     const action = beginCustomerAction(actionKey);
     if (!action) return;
     const isFollow = typeof body.following === "boolean";
-    if (isFollow) profileActionFeedback.dismiss();
+    const accountId = readSession()?.account?.id;
+    profileActionFeedback.dismiss(actionKey);
     const { requestId, controller } = action;
     setOptimisticSavedChange(() => apply);
     try {
@@ -300,19 +303,32 @@ export function CustomerPanel({
         signal: controller.signal,
       });
       if (!isCurrentCustomerAction(requestId, controller)) return;
+      if (body.saved === true && (result.persisted !== true || result.saved !== true)) throw new Error("Couldn’t restore this deal.");
       if (isFollow && result.following !== body.following) throw new Error("Could not confirm follow status.");
       onSavedChange(apply);
-      if (isFollow) profileActionFeedback.show(undefined, successMessage, true);
+      if (isFollow) profileActionFeedback.show(undefined, successMessage, true, {
+        key: actionKey,
+        undo: restore && accountId ? async () => {
+          if (!mountedRef.current || accountId !== readSession()?.account?.id || actionInFlightRef.current) throw new Error();
+          await restore();
+        } : undefined,
+      });
+      else if (body.saved) profileActionFeedback.toast(successMessage);
       else setActionStatus(successMessage);
       if (path === "/api/customer/venue-follows") window.dispatchEvent(new Event(CLUB_PRIVACY_CHANGED_EVENT));
     } catch (error) {
-      if (isCurrentCustomerAction(requestId, controller)) setActionStatus(error instanceof Error ? error.message : "Unable to update your dashboard.");
+      if (isCurrentCustomerAction(requestId, controller)) {
+        const message = error instanceof Error ? error.message : "Unable to update your dashboard.";
+        if (body.saved || body.following === true) profileActionFeedback.toast(message, { tone: "error" });
+        else setActionStatus(message);
+      }
     } finally {
       finishCustomerAction(requestId);
     }
   }
 
   function updateVenueFollow(venueId: string, following: boolean) {
+    const previous = saved?.venueFollows?.find(item => (item.venueId || item.venue?.id) === venueId);
     return runCustomerAction(
       `venue-${venueId}`,
       "/api/customer/venue-follows",
@@ -324,10 +340,17 @@ export function CustomerPanel({
           : (current.venueFollows || []).filter((item) => item.venueId !== venueId),
       }),
       following ? "Following club." : "Club unfollowed.",
+      !following && previous ? () => runCustomerAction(
+        `venue-${venueId}`, "/api/customer/venue-follows",
+        { venueId, following: true, notificationsEnabled: previous.notificationsEnabled === true },
+        current => ({ ...current, venueFollows: [previous, ...(current.venueFollows || []).filter(item => (item.venueId || item.venue?.id) !== venueId)] }),
+        "Following club.",
+      ) : undefined,
     );
   }
 
   function unfollowDancer(dancerId: string) {
+    const previous = saved?.follows?.find(item => (item.dancerId || item.dancer?.id) === dancerId);
     return runCustomerAction(
       `dancer-${dancerId}`,
       "/api/customer/follows",
@@ -337,6 +360,12 @@ export function CustomerPanel({
         follows: (current.follows || []).filter((item) => String(item.dancerId || item.dancer?.id || "") !== dancerId),
       }),
       "Dancer unfollowed.",
+      previous ? () => runCustomerAction(
+        `dancer-${dancerId}`, "/api/customer/follows",
+        { dancerId, following: true, notificationsEnabled: previous.notificationsEnabled === true },
+        current => ({ ...current, follows: [previous, ...(current.follows || []).filter(item => (item.dancerId || item.dancer?.id) !== dancerId)] }),
+        "Following dancer.",
+      ) : undefined,
     );
   }
 
@@ -356,6 +385,7 @@ export function CustomerPanel({
   async function removeSavedDeal(dealId: string) {
     const bookmark = saved?.dealSaves?.find((item) => item.dealId === dealId);
     if (!bookmark) return;
+    const accountId = readSession()?.account?.id;
     const action = beginCustomerAction(`deal-${dealId}`);
     if (!action) return;
     const { requestId, controller } = action;
@@ -382,8 +412,9 @@ export function CustomerPanel({
           dealSaves: (current.dealSaves || []).filter((item) => item.dealId !== dealId),
         }));
       }
+      let restoreDevice: (() => void) | undefined;
       try {
-        removeDeviceSavedClubDeal(window.localStorage, dealId);
+        restoreDevice = removeDeviceSavedClubDeal(window.localStorage, dealId);
       } catch {
         throw new Error(bookmark.deviceOnly
           ? "Browser storage blocked removing this deal. Allow site storage and try again."
@@ -394,7 +425,27 @@ export function CustomerPanel({
         dealSaves: (current.dealSaves || []).filter((item) => item.dealId !== dealId),
       }));
       window.dispatchEvent(new Event(DEVICE_SAVED_DEALS_CHANGED_EVENT));
-      setActionStatus("Club Deal removed from your saved list.");
+      const restore = (current: CustomerSavedState) => ({
+        ...current,
+        dealSaves: [bookmark, ...(current.dealSaves || []).filter(item => item.dealId !== dealId)],
+      });
+      profileActionFeedback.toast("Deal removed", {
+        key: `deal-${dealId}`,
+        undo: async () => {
+          if (!mountedRef.current || !accountId || readSession()?.account?.id !== accountId || actionInFlightRef.current) throw new Error();
+          if (bookmark.deviceOnly) {
+            if (!restoreDevice) throw new Error();
+            restoreDevice();
+            onSavedChange(restore);
+            window.dispatchEvent(new Event(DEVICE_SAVED_DEALS_CHANGED_EVENT));
+            profileActionFeedback.toast("Deal restored");
+            return;
+          }
+          await runCustomerAction(`deal-${dealId}`, "/api/customer/deal-saves", {
+            dealId, saved: true, sourceType: bookmark.sourceType, dancerId: bookmark.dancerId,
+          }, restore, "Deal restored");
+        },
+      });
     } catch (error) {
       if (isCurrentCustomerAction(requestId, controller)) setActionStatus(error instanceof Error ? error.message : "Unable to remove this saved Club Deal.");
     } finally {

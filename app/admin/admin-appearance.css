@@ -156,13 +156,6 @@
   .admin-shell .pilot-kpi strong { font: 700 24px/1.2 var(--font-ui) !important; font-variant-numeric: tabular-nums; }
   .admin-shell .pilot-kpi > span { font: 500 12px/1.35 var(--font-ui) !important; color: var(--dash-secondary) !important; }
   .pilot-nightly-row { padding-block: 12px !important; font-variant-numeric: tabular-nums; border-color: var(--dash-divider) !important; }
-  .admin-shell .admin-action-toast {
-    border-radius: 14px !important;
-    border-color: rgb(50 213 131 / 30%) !important;
-    background: #12231c !important;
-    color: var(--dash-main) !important;
-  }
-  .admin-action-toast > span { color: var(--dash-live) !important; }
   @media (min-width: 820px) {
     .admin-shell .admin-dashboard-head {
       grid-template-columns: minmax(0, 1fr) auto !important;

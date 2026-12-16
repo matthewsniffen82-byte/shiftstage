@@ -380,14 +380,8 @@ test("card controls expose accessible labels, keyboard alternatives, and feedbac
     homeSource,
     /Tap to play or pause, double tap to like[\s\S]*?scroll up or down for another video[\s\S]*?event\.key === "ArrowUp" \|\| event\.key === "ArrowDown"[\s\S]*?event\.key === "a" \|\| event\.key === "A"[\s\S]*?toggleHomeTvFeedPlayback\(video\)/,
   );
-  assert.match(
-    homeSource,
-    /feedback\.setAttribute\("role", "status"\)[\s\S]*?feedback\.setAttribute\("aria-live", "polite"\)/,
-  );
-  assert.match(
-    homeSource,
-    /function showHomeTvFeedFeedback\(slide, message, tone = "default"\)[\s\S]*?feedback\.classList\.toggle\("is-neutral", tone === "neutral"\)[\s\S]*?feedback\.classList\.remove\("show", "is-neutral"\)/,
-  );
+  assert.match(homeSource, /function showHomeTvFeedFeedback[^}]+showToast\(message, \{ tone:/);
+  assert.doesNotMatch(homeSource, /feedback\.className = "home-tv-feed-feedback"/);
   assert.match(homeSource, /id="contentReportQuickOptions" role="menu"[\s\S]*?class="content-report-quick-option"[\s\S]*?role="menuitem"/);
   assert.match(
     homeSource,

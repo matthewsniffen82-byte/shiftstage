@@ -55,7 +55,7 @@ test("legacy deal snapshots remain readable and pass pages render the current ad
   assert.match(deals, /readIssuedDealSnapshot/);
   assert.match(deals, /dealSnapshot \? dealSnapshot\.dealTitle/);
   assert.match(deals, /dealSnapshot \? dealSnapshot\.dealTerms/);
-  assert.match(passPage, /<AdmissionPassClient token=\{token\} initialRedemption=\{redemption\} qrImage=\{qrImage\}/);
+  assert.match(passPage, /<AdmissionPassClient key=\{token\} token=\{token\} initialRedemption=\{redemption\} qrImage=\{qrImage\}/);
 });
 
 test("venue pages, venue cards, dancer profiles, and TV expose real active Club Deals", () => {
@@ -77,7 +77,7 @@ test("venue and dancer cards consistently label Club Deal states while TV render
   assert.match(liveApp, /function homeTvFeedDealState\(item\)[\s\S]*?key: "no-active-offer"[\s\S]*?key: "available-when-working"[\s\S]*?key: "not-available-now"/);
   assert.match(liveApp, /let deal = null;[\s\S]*?if \(dealState\.key === "available"\)/);
   assert.doesNotMatch(liveApp, /deal\.dataset\.cardQrLabel|deal\.dataset\.cardQrMessage/);
-  assert.match(liveApp, /home-tv-feed-deal-count">Free Entry/);
+  assert.match(liveApp, /home-tv-feed-deal-action is-available",\s*dealState\.label,\s*freeEntryButtonLabel\(\)/);
   assert.doesNotMatch(tvClient, /TvClubDealUnavailable|tv-club-deal-unavailable/);
   assert.match(dealCard, /<strong>Free Entry<\/strong>/);
   assert.doesNotMatch(liveApp, /actionButtonLabel\("qr", "NFC(?: Deal)?"\)|home-tv-feed-deal-count">NFC/);
@@ -88,7 +88,7 @@ test("customers explicitly select an exact offer and dancer token before choosin
   assert.match(dealCard, /dealId: activeDeal\.id/);
   assert.match(dealCard, /sourceType/);
   assert.match(dealCard, /dancerId: sourceType === "dancer_profile"/);
-  assert.match(dealCard, /attributionTokens\?\.\[activeDeal\.id\]/);
+  assert.match(dealCard, /function selectForNfcTap\(openGuestList = false, offer = activeDeal\)[\s\S]*?attributionTokens\?\.\[offer\.id\]/);
   assert.doesNotMatch(dealCard, /Preview only—select this deal before tapping the cashier NFC sticker/);
   assert.match(dealCard, /window\.location\.assign\(/);
   assert.doesNotMatch(dealCard, /QRCode\.toDataURL|import QRCode/);
@@ -165,7 +165,7 @@ test("the canonical live shell directs guests to the issued admission pass for s
 test("signed-in customer dashboards retain saved Club Deal state without owning redemption", () => {
   assert.match(customerDashboard, /CustomerDealPassPanel/);
   assert.match(customerDashboard, /dealRedemptions/);
-  assert.match(deals, /venues\(id, name, slug\)/);
+  assert.match(deals, /venues\(id, name, slug, city, state, address, latitude, longitude\)/);
   assert.match(liveApp, /Saved Club Deals/);
   assert.match(liveApp, /No saved Club Deals yet/);
   assert.match(liveApp, /Save a Club Deal to find it here later/);
@@ -186,5 +186,5 @@ test("guest issuance creates admission passes while the legacy venue QR endpoint
   assert.match(admissionPassRoute, /return await createAdmissionPass\(request, body\)/);
   assert.match(admissionPassRoute, /readBoundedJsonObject/);
   assert.match(retiredVenueQrRoute, /status: 410/);
-  assert.match(retiredVenueQrRoute, /tap stickers/);
+  assert.match(retiredVenueQrRoute, /Manage admission passes in the club dashboard/);
 });

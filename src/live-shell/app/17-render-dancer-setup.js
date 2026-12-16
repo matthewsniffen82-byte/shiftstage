@@ -773,7 +773,7 @@
 
     async function openAdminFullProfile(profile, button, reportContext = null) {
       if (!profile?.id || !isAdminSession()) {
-        showToast("Admin login required");
+        showToast("Admin login required", { tone: "warning" });
         return;
       }
       const originalText = button?.textContent || "View full profile";
@@ -791,7 +791,7 @@
         adminPreviewBody.innerHTML = `${adminReportedProfileContextMarkup(reportContext)}${adminFullProfileMarkup(detail)}`;
       } catch (error) {
         closeAdminPreview();
-        showToast(error.message || "Could not load dancer profile");
+        showToast(error.message || "Could not load dancer profile", { tone: "error" });
       } finally {
         if (button) {
           button.disabled = false;
@@ -802,7 +802,7 @@
 
     async function deleteLiveAdminDancerProfile(profile, button) {
       if (!profile?.id || !isAdminSession()) {
-        showToast("Admin login required");
+        showToast("Admin login required", { tone: "warning" });
         return;
       }
       const stageName = profile.stageName || profile.stage_name || profile.name || "this dancer";
@@ -827,9 +827,9 @@
         const warningCount = Array.isArray(data.deleted?.warnings) ? data.deleted.warnings.length : 0;
         showToast(warningCount
           ? `Profile deleted; ${warningCount} cleanup warning${warningCount === 1 ? "" : "s"} logged`
-          : "Profile and stored content deleted");
+          : "Profile and stored content deleted", { tone: warningCount ? "warning" : "success" });
       } catch (error) {
-        showToast(error.message || "Could not delete dancer profile");
+        showToast(error.message || "Could not delete dancer profile", { tone: "error" });
         if (button) {
           button.disabled = false;
           button.textContent = originalText;
@@ -839,7 +839,7 @@
 
     async function deleteLiveAdminDancerContent(profile, contentType, targetId, label, button) {
       if (!profile?.id || !targetId || !isAdminSession()) {
-        showToast("Admin login required");
+        showToast("Admin login required", { tone: "warning" });
         return;
       }
       const stageName = profile.stageName || profile.stage_name || profile.name || "this dancer";
@@ -863,9 +863,9 @@
         const warningCount = Array.isArray(data.deleted?.warnings) ? data.deleted.warnings.length : 0;
         showToast(warningCount
           ? `${label} deleted with ${warningCount} cleanup warning${warningCount === 1 ? "" : "s"} logged`
-          : `${label} deleted`);
+          : `${label} deleted`, { tone: warningCount ? "warning" : "success" });
       } catch (error) {
-        showToast(error.message || `Could not delete ${label}`);
+        showToast(error.message || `Could not delete ${label}`, { tone: "error" });
         if (button) {
           button.disabled = false;
           button.textContent = originalText;

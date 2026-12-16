@@ -139,11 +139,19 @@ function reactCardFixture() {
     setCustomerDealSavedInAccount: async () => false,
     saveInFlight: { current: false }, saveStateVersion: { current: 0 }, activeDealIdRef: { current: 'react-offer' },
     setSavePending() {}, setSavedOnDevice() {}, setOptimisticSaved() {}, setStatus: text => notices.push(text),
+    dialogRef: { current: null },
+    profileActionFeedback: {
+      dismiss() {}, savedPass() {},
+      toast(message, options) {
+        notices.push(message);
+        context.lastUndo = options.undo;
+      },
+    },
     activeDeal: { id: 'react-offer', dealTitle: 'React offer' }, venueId: 'club', venueName: 'Club',
     displayDescription: '', displayTerms: '', sourceType: 'club_page',
   });
   const functions = [
-    part('  async function saveForLater()', '  async function removeSavedDeal()'),
+    part('  async function saveForLater(', '  async function removeSavedDeal()'),
     part('  async function removeSavedDeal()', '  async function shareDeal()'),
     part('function savedDealId(', 'async function copyDealLink('),
   ].join('\n');
@@ -165,6 +173,18 @@ test('the profile deal card saves and removes device fallbacks only for the curr
   f.switchAccount('customer-a');
   assert.equal(f.cardContext.isDealSavedOnDevice('club', 'react-offer'), true);
   assert.ok(f.values.get('dancrSavedDealPassesV2').includes('legacy'));
+});
+
+test('Undo of a device save on the profile deal card never creates an account save', async () => {
+  const f = reactCardFixture();
+  f.switchAccount('customer-a');
+  await f.cardContext.saveForLater();
+  await f.cardContext.removeSavedDeal();
+  let accountSaves = 0;
+  f.cardContext.setCustomerDealSavedInAccount = async () => { accountSaves++; return true; };
+  await f.cardContext.lastUndo();
+  assert.equal(f.cardContext.isDealSavedOnDevice('club', 'react-offer'), true);
+  assert.equal(accountSaves, 0);
 });
 
 test('a delayed profile deal save cannot update the next account or show saved confirmation there', async () => {

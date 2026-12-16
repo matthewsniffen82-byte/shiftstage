@@ -1,9 +1,201 @@
 /* Small, transient confirmations shared by public profiles and the discovery shell. */
 (() => {
   "use strict";
-  let dismissCurrent = () => {};
+  // One visible notice per document. Only actionable messages and problems
+  // wait their turn. A new result for the same item supersedes its old one.
+  let current;
+  const waiting = [];
+  function dismiss(key) {
+    const matches = item => key ? item.key === key : item.profile;
+    for (let i = waiting.length - 1; i >= 0; i--) {
+      if (matches(waiting[i])) waiting.splice(i, 1);
+    }
+    if (current && matches(current)) current.close(true);
+  }
 
-  function dismiss() { dismissCurrent(); }
+  function clearNotices() {
+    waiting.length = 0;
+    current?.close(true);
+  }
+
+  function toast(message, options = {}) {
+    const { anchor, tone = "success", undo, key = message, profile, fallback = true } = options;
+    const doc = anchor?.ownerDocument || (typeof document !== "undefined" ? document : null);
+    if (!doc?.body || !message) return;
+    const item = { doc, message, anchor, tone, undo, key, profile, fallback, disclosure: options.disclosure, dismissible: options.dismissible, important: Boolean(undo) || tone === "error" || tone === "warning" };
+    // Repeated taps must not replay the entrance or interrupt an announcement.
+    if (current && current.key === key && current.message === message && current.tone === tone
+        && current.anchor === anchor && !undo && !current.undo && current.refresh()) return;
+    const duplicate = waiting.findIndex(other => other.key === key);
+    if (duplicate >= 0) {
+      waiting[duplicate] = item;
+    } else if (current && (current.key === key || !current.important)) {
+      waiting.unshift(item);
+      current.close(true);
+    } else {
+      if (!item.important && waiting.length && !waiting.at(-1).important) waiting.pop();
+      waiting.push(item);
+      if (!current) nextNotice();
+    }
+  }
+
+  function nextNotice() {
+    const item = waiting.shift();
+    if (!item) return;
+    const { doc, anchor, message, tone, undo } = item;
+    const win = doc.defaultView;
+    const viewport = win.visualViewport;
+    const bounds = () => {
+      const x = viewport?.offsetLeft || 0, y = viewport?.offsetTop || 0;
+      return { x, y, width: viewport?.width || win.innerWidth, bottom: y + (viewport?.height || win.innerHeight) };
+    };
+    const visibleAnchor = () => {
+      if (!anchor?.isConnected || !anchor.getClientRects().length) return null;
+      const r = anchor.getBoundingClientRect(), view = bounds();
+      return r.bottom > view.y && r.top < view.bottom ? r : null;
+    };
+    let beside = Boolean(visibleAnchor());
+    if (!beside && !item.fallback) return nextNotice();
+    const notice = doc.createElement("div");
+    notice.className = "dancr-notice" + (beside ? " is-contextual" : "");
+    notice.setAttribute("data-tone", tone);
+    notice.setAttribute("role", "status");
+    notice.setAttribute("aria-live", "polite");
+    notice.setAttribute("aria-atomic", "true");
+    const parent = doc.fullscreenElement || anchor?.closest?.("dialog[open]") || doc.querySelector?.("dialog[open]") || doc.body;
+    if (beside && item.disclosure) anchor.setAttribute("aria-expanded", "true");
+    parent.appendChild(notice);
+    notice.textContent = message;
+    const duration = undo || tone === "error" ? 5000 : tone === "success" ? 2000 : 3000;
+    let timer, frame, exiting = false, pointer;
+    const cleanups = [];
+    function listen(target, name, fn, capture = false) {
+      if (!target?.addEventListener) return;
+      target.addEventListener(name, fn, capture);
+      cleanups.push(() => target.removeEventListener(name, fn, capture));
+    }
+    function finish() {
+      if (current !== item) return;
+      win.clearTimeout(timer);
+      if (frame) win.cancelAnimationFrame(frame);
+      cleanups.forEach(fn => fn());
+      if (item.disclosure) anchor?.setAttribute("aria-expanded", "false");
+      notice.remove();
+      current = null;
+      nextNotice();
+    }
+    function close(immediate = false) {
+      if (immediate) return finish();
+      if (exiting) return;
+      exiting = true;
+      win.clearTimeout(timer);
+      if (!motionAllowed(notice)) return finish();
+      notice.setAttribute("data-leaving", "");
+      timer = win.setTimeout(finish, 150);
+    }
+    current = Object.assign(item, {
+      close,
+      refresh() {
+        if (exiting) return false;
+        resume();
+        return true;
+      },
+    });
+
+    function place() {
+      frame = 0;
+      const view = bounds(), r = visibleAnchor();
+      if (beside && !r) {
+        if (!undo || !item.fallback) return finish();
+        beside = false;
+        notice.className = "dancr-notice";
+      }
+      notice.style.maxWidth = Math.min(420, view.width - 16) + "px";
+      const { width, height } = notice.getBoundingClientRect();
+      const clampX = x => Math.max(view.x + 8, Math.min(x, view.x + view.width - width - 8));
+      let left = view.x + (view.width - width) / 2;
+      let top;
+      if (beside) {
+        const roomLeft = r.left - view.x >= width + 16;
+        left = clampX(roomLeft ? r.left - width - 8 : r.right + 8);
+        top = !roomLeft && left < r.right ? r.top - height - 8 : r.top + (r.height - height) / 2;
+      } else {
+        const safe = parseFloat(win.getComputedStyle?.(notice).getPropertyValue("--notice-safe")) || 0;
+        const nav = doc.getElementById?.("discoveryTabs");
+        const dock = nav?.getClientRects().length && win.getComputedStyle(nav).position === "fixed" && nav.getBoundingClientRect();
+        const edge = dock && dock.bottom > view.y && dock.top < view.bottom ? dock.top : view.bottom - safe;
+        top = edge - height - 12;
+        // Check the actual controls under the notice, including fixed media bars.
+        notice.style.pointerEvents = "none";
+        for (let i = 0; i < 4 && top > view.y + 8; i++) {
+          let next = top;
+          for (const x of [left + 8, left + width / 2, left + width - 8]) {
+            for (const y of [top + 4, top + height - 4]) {
+              const control = doc.elementFromPoint?.(x, y)?.closest?.("button, a[href], input, textarea, select, [role=button], video[controls]");
+              if (!control || notice.contains(control)) continue;
+              const box = control.getBoundingClientRect();
+              if (box.height < 150) next = Math.min(next, box.top - height - 10);
+            }
+          }
+          if (next === top || next < view.y + 8) break;
+          top = next;
+        }
+        notice.style.pointerEvents = "";
+      }
+      notice.style.left = left + "px";
+      notice.style.top = Math.max(view.y + 8, Math.min(top, view.bottom - height - 8)) + "px";
+    }
+    function schedule() {
+      if (!frame) frame = win.requestAnimationFrame(place);
+    }
+    function resume() {
+      if (current !== item || exiting) return;
+      win.clearTimeout(timer);
+      if (!pointer && !notice.contains?.(doc.activeElement)) timer = win.setTimeout(() => close(), duration);
+    }
+    if (undo || item.dismissible) {
+      const action = doc.createElement("button");
+      action.type = "button";
+      action.textContent = undo ? "Undo" : "×";
+      if (!undo) action.setAttribute("aria-label", "Dismiss");
+      action.addEventListener("click", async () => {
+        if (current !== item || exiting) return;
+        if (!undo) return close();
+        finish();
+        try { await undo(); }
+        catch { toast("Couldn’t undo. Try again.", { tone: "error" }); }
+      });
+      notice.appendChild(action);
+    }
+    listen(notice, "focusin", () => { if (!exiting) win.clearTimeout(timer); });
+    listen(notice, "focusout", () => win.queueMicrotask(resume));
+    listen(notice, "pointerdown", event => {
+      if (exiting || event.isPrimary === false || event.target.closest?.("button")) return;
+      pointer = { x: event.clientX, y: event.clientY, id: event.pointerId };
+      notice.setPointerCapture?.(event.pointerId);
+      win.clearTimeout(timer);
+    });
+    listen(notice, "pointerup", event => {
+      if (!pointer || event.pointerId !== pointer.id) return;
+      const distance = Math.hypot(event.clientX - pointer.x, event.clientY - pointer.y);
+      pointer = null;
+      if (distance >= 32) close(); else resume();
+    });
+    listen(notice, "pointercancel", () => { pointer = null; resume(); });
+    listen(notice, "keydown", event => { if (event.key === "Escape") close(); });
+    listen(win, "pagehide", clearNotices);
+    listen(win, "resize", schedule);
+    listen(viewport, "resize", schedule);
+    listen(viewport, "scroll", schedule);
+    listen(doc, "scroll", beside && !undo ? finish : schedule, true);
+    listen(doc, "fullscreenchange", clearNotices);
+    place();
+    resume();
+  }
+
+  function show(anchor, message, fallbackToViewport = false, options = {}) {
+    toast(message, { ...options, anchor, fallback: fallbackToViewport, profile: true });
+  }
 
   const likes = new WeakMap();
   const mediaTaps = new WeakMap();
@@ -353,41 +545,6 @@
     });
   }
 
-  function show(anchor, message, fallbackToViewport = false) {
-    dismiss();
-    const doc = anchor?.ownerDocument || (typeof document !== "undefined" ? document : null);
-    if (!doc) return;
-    const win = doc.defaultView;
-    const rect = anchor?.isConnected && anchor.getClientRects().length ? anchor.getBoundingClientRect() : null;
-    const besideButton = rect && rect.bottom > 0 && rect.top < win.innerHeight;
-    if (!besideButton && !fallbackToViewport) return;
-    const notice = doc.createElement("span");
-    notice.className = besideButton ? "profile-action-feedback" : "profile-action-feedback profile-action-feedback-viewport";
-    notice.setAttribute("role", "status");
-    notice.setAttribute("aria-atomic", "true");
-    (doc.fullscreenElement || doc.body).appendChild(notice);
-    notice.textContent = message;
-    if (besideButton) {
-      const size = notice.getBoundingClientRect();
-      const left = rect.left >= size.width + 16 ? rect.left - size.width - 8 : rect.right + 8;
-      notice.style.left = `${Math.max(8, Math.min(left, win.innerWidth - size.width - 8))}px`;
-      notice.style.top = `${Math.max(8, Math.min(rect.top + (rect.height - size.height) / 2, win.innerHeight - size.height - 8))}px`;
-    }
-    const remove = () => {
-      win.clearTimeout(timer);
-      doc.removeEventListener("scroll", remove, true);
-      win.removeEventListener("resize", remove);
-      win.removeEventListener("pagehide", remove);
-      notice.remove();
-      if (dismissCurrent === remove) dismissCurrent = () => {};
-    };
-    const timer = win.setTimeout(remove, 1800);
-    if (besideButton) doc.addEventListener("scroll", remove, true);
-    win.addEventListener("resize", remove);
-    win.addEventListener("pagehide", remove);
-    dismissCurrent = remove;
-  }
-
   // Several photos can be visible at once. Anchor to the card that owns the
   // action, including its partial offset, rather than the feed's active index.
   function captureMediaPosition(target) {
@@ -409,7 +566,7 @@
     };
   }
 
-  const api = { show, dismiss, switchDancer, openDeal, savedPass, profileTransition, continueProfileEntrance, openMediaTransition, closeMediaTransition, cancelMediaTransition,
+  const api = { show, dismiss, toast, clearNotices, switchDancer, openDeal, savedPass, profileTransition, continueProfileEntrance, openMediaTransition, closeMediaTransition, cancelMediaTransition,
     selectionTap, mediaLike, videoHeart, videoTap: mediaTap, profileMediaTap, captureMediaPosition };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (typeof window !== "undefined") window.MyDancrActionFeedback = api;

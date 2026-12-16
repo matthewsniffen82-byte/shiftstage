@@ -325,7 +325,7 @@
           return;
         }
         const profile = mapLiveDancer(source, isWorkingTonight(source, city), 0, {});
-        if (!isApprovedPublicProfile(profile)) return showToast("Profile unavailable");
+        if (!isApprovedPublicProfile(profile)) return showToast("Profile unavailable", { tone: "error" });
         profileModal.tvDancer = profile;
         openProfileModal(id, { sourceCard: card });
       } catch {
@@ -833,10 +833,6 @@
       heart.className = "tv-like-heart";
       heart.innerHTML = actionIconMarkup("heart");
       heart.setAttribute("aria-hidden", "true");
-      const feedback = document.createElement("span");
-      feedback.className = "home-tv-feed-feedback";
-      feedback.setAttribute("role", "status");
-      feedback.setAttribute("aria-live", "polite");
       const children = [
         fallback,
         video,
@@ -847,8 +843,7 @@
         createHomeTvFeedTools(item),
         createHomeTvFeedCopy(item, scheduleContext),
         createHomeTvFeedProgress(slide, video),
-        heart,
-        feedback
+        heart
       ];
       slide.replaceChildren(...children);
       syncHomeTvFeedSoundButtons();

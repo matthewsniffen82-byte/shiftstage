@@ -830,7 +830,7 @@
             if (citySelect.value === city && activeTab === "dancers") {
               dancerDirectoryFilter = previous.filter;
               syncHomeDestinationLocation("dancers");
-              showToast("Could not switch lists. Please try again.");
+              showToast("Could not switch lists. Please try again.", { tone: "error" });
               render();
             }
           }

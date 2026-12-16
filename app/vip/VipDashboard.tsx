@@ -1,4 +1,5 @@
 "use client";
+import profileActionFeedback from "@/public/profile-action-feedback";
 import { dashboardBadge, dashboardIconPaths, switchDashboardTab } from "../components/dashboard-ui";
 import { confirmDashboardAction } from "../components/dashboard-dialog";
 import { useNotificationEmailArrival } from "../dashboard/useNotificationEmailArrival";
@@ -75,7 +76,6 @@ export default function VipDashboard({ account, onSignOut, signingOut, accountEr
   const [profileSelection, setProfileSelection] = useState<(ProfileSelection & { slug?: string; requestId?: string; accountId: string; venueId: string; actions?: PublicProfileActions }) | null>(null);
   const [profileRequestError, setProfileRequestError] = useState("");
   const [profileIntent, setProfileIntent] = useState<VipProfileIntent | null>(null);
-  const [actionFeedback, setActionFeedback] = useState<{ message: string } | null>(null);
   const followRequests = useRef(new Map<string, AbortController>());
   const confirmedFollows = useRef({ revision: 0, values: new Map<string, { revision: number; following: boolean }>() });
   const dashboardSurface = useRef<HTMLElement | null>(null);
@@ -128,12 +128,7 @@ export default function VipDashboard({ account, onSignOut, signingOut, accountEr
   }, [status]);
   useEffect(() => { setEditing(previous => view !== "plan" || previous?.request.venue_id !== venue?.id || previous?.accountId !== account.id ? null : previous); }, [view, venue?.id, account.id]);
   useEffect(() => { setSubmitError(""); }, [requestScope, activeEdit?.request.id]);
-  useEffect(() => { setProfileSelection(null); setProfileIntent(null); setProfileRequestError(""); setActionFeedback(null); }, [account.id, venue?.id, view]);
-  useEffect(() => {
-    if (!actionFeedback) return;
-    const timer = window.setTimeout(() => setActionFeedback(null), 3500);
-    return () => window.clearTimeout(timer);
-  }, [actionFeedback]);
+  useEffect(() => { setProfileSelection(null); setProfileIntent(null); setProfileRequestError(""); return () => profileActionFeedback.clearNotices(); }, [account.id, venue?.id, view]);
 
   useEffect(() => {
     try {
@@ -400,27 +395,35 @@ export default function VipDashboard({ account, onSignOut, signingOut, accountEr
       return false;
     } finally { locked.current = false; submitAbort.current = null; if (mounted.current) setBusy(false); }
   }
-  async function toggleFollow(dancer: VipDancer) {
+  async function toggleFollow(dancer: VipDancer, anchor?: HTMLButtonElement, restore = false) {
     if (disabled || followRequests.current.has(dancer.id) || readSession()?.account?.id !== account.id) return;
     const controller = new AbortController(), expectedAccount = account.id;
-    const followKey = `${expectedAccount}:${dancer.id}`, saving = !isVipFollowing(dancer);
+    const followKey = `${expectedAccount}:${dancer.id}`, saving = restore || !isVipFollowing(dancer);
     followRequests.current.set(dancer.id, controller);
     setFollowPending(previous => [...previous, dancer.id]); setError("");
-    setActionFeedback(null);
+    profileActionFeedback.dismiss(followKey);
     setOptimisticFollows(previous => ({ ...previous, [followKey]: saving }));
     try {
       const result = await requestDashboardJson("/api/customer/follows", {
           expectedRole: "customer", method: "POST", headers: { "content-type": "application/json" },
-          body: JSON.stringify({ dancerId: dancer.id, following: saving }), timeoutMs: 20000, signal: controller.signal });
+          body: JSON.stringify({ dancerId: dancer.id, following: saving, ...(restore ? { notificationsEnabled: dancer.workingAlertsEnabled === true } : {}) }), timeoutMs: 20000, signal: controller.signal });
       if (!mounted.current || controller.signal.aborted || readSession()?.account?.id !== expectedAccount) return;
+      if (result.following !== saving) throw new Error("Could not confirm follow status.");
       confirmedFollows.current.values.set(followKey, { revision: ++confirmedFollows.current.revision, following: result.following === true });
-      setActionFeedback({ message: `${result.following === true ? "Following" : "Unfollowed"} ${dancer.stage_name}` });
+      const revision = confirmedFollows.current.revision;
+      profileActionFeedback.show(anchor, `${result.following === true ? "Following" : "Unfollowed"} ${dancer.stage_name}`, true, {
+        key: followKey,
+        undo: !saving && result.following === false && dancer.profileHref ? () => {
+          if (confirmedFollows.current.values.get(followKey)?.revision !== revision || !mounted.current) return;
+          return toggleFollow(dancer, anchor, true);
+        } : undefined,
+      });
       setResponse(previous => previous ? { ...previous, data: { ...previous.data,
         dancers: previous.data.dancers.map(item => item.id === dancer.id ? { ...item, following: result.following === true } : item) } } : previous);
     } catch (failure) {
       if (mounted.current && !controller.signal.aborted && readSession()?.account?.id === expectedAccount) {
         setError(message(failure));
-        setActionFeedback({ message: `Couldn’t ${saving ? "follow" : "unfollow"} ${dancer.stage_name}. Try again.` });
+        profileActionFeedback.toast(`Couldn’t ${saving ? "follow" : "unfollow"} ${dancer.stage_name}. Try again.`, { tone: "error", key: followKey });
       }
     } finally {
       followRequests.current.delete(dancer.id);
@@ -583,7 +586,7 @@ export default function VipDashboard({ account, onSignOut, signingOut, accountEr
         unavailableSelections={activeEdit?.request.dancers.some(selected => !data.dancers.some(dancer => dancer.id === selected.id && isVipRequestable(dancer)))}
         onCancelEdit={cancelEditing} venue={venue} dancers={data.dancers} draft={draft} onChange={updateDraft} onSubmit={submit} submitError={submitError}
         onFollow={toggleFollow} onOpenProfile={openProfile} onPrepareProfile={prepareProfile}
-        onFeedback={message => setActionFeedback({ message })} followPending={followPending}
+        onFeedback={message => profileActionFeedback.toast(message)} followPending={followPending}
         onRequests={() => { setFilter("all"); setPage(0); navigate("requests"); }}
         busy={disabled || loading} submitting={busy}
       />
@@ -602,7 +605,6 @@ export default function VipDashboard({ account, onSignOut, signingOut, accountEr
       </>)}
     </section>)}
     <footer className="vip-dashboard-footer"><span>MyDancr VIP</span><small>Private access. Plans confirmed by your club.</small></footer>
-    <div className="vip-action-toast" role="status" aria-live="polite" aria-atomic="true">{actionFeedback?.message || ""}</div>
     <ClubProfileDialog key={`${account.id}:${venue?.id || ""}`} prewarm prefetchProfile={profileIntent || undefined} profile={null} profileId={selectedProfile?.id || ""} publicSlug={selectedProfile?.slug} vipVenueId={selectedProfile?.venueId}
       publicActions={selectedProfile?.actions} loadingIdentity={selectedProfile && {
         ...selectedProfile, city: profilePreview?.city, venueName: venue?.name, workingNow: profilePreview?.working_now,

@@ -366,7 +366,7 @@
         else if (approvedProfileSaveConfirmed) button.innerHTML = actionButtonLabel("check", "Saved Profile");
         else button.innerHTML = button.dataset.saveProfileIdleHtml || button.dataset.saveProfileIdleText || "Save Profile";
       });
-      if (options.toast !== false) showToast(message);
+      if (options.toast !== false) showToast(message, { tone: options.saved ? "success" : "error" });
     }
 
     function clearApprovedProfileSaveConfirmation() {
@@ -393,7 +393,6 @@
       closeApprovedVisualEditPopover();
       activeApprovedToolDropdown = "";
       renderApprovedToolDropdowns();
-      showToast("Edit profile closed");
     }
 
     function openApprovedVisualEditPopover(kind, data = {}) {
@@ -455,9 +454,9 @@
         try {
           const deleted = await deleteApprovedDancerPhoto(payload);
           closeApprovedVisualEditPopover();
-          showToast(deleted ? "Photo deleted. Press Save profile when ready." : "Photo could not be deleted.");
+          showToast(deleted ? "Photo deleted. Press Save profile when ready." : "Photo could not be deleted.", { tone: deleted ? "success" : "error" });
         } catch (error) {
-          showToast(error.message || "Could not delete photo");
+          showToast(error.message || "Could not delete photo", { tone: "error" });
         } finally {
           deleteButton.disabled = false;
         }
@@ -600,9 +599,7 @@
       const editValues = readApprovedProfileEditValues();
       const stageNameValidation = validateDancerStageName(approvedProfileFieldValue("profileStageName", "approvedControlStageName"));
       if (!stageNameValidation.valid) {
-        showToast(stageNameValidation.error);
-        const stageNameInput = document.getElementById("approvedVisualStageName");
-        stageNameInput?.focus();
+        showFieldError("approvedVisualStageName", stageNameValidation.error);
         return false;
       }
       const stageName = stageNameValidation.value;
@@ -733,7 +730,6 @@
         if (repeatField) repeatField.value = selectedShift.repeat || "No repeat";
         setFieldValueIfIdle("shiftNotes", selectedShift.notes || "");
         document.getElementById("shiftPostForm")?.scrollIntoView({ behavior: "smooth", block: "center" });
-        showToast("Upcoming date loaded for editing");
         return;
       }
       if (action === "remove") {
@@ -784,7 +780,7 @@
               trigger.setAttribute("aria-busy", "false");
               trigger.textContent = originalLabel;
             }
-            showToast(error.message || "Could not cancel live shift");
+            showToast(error.message || "Could not cancel live shift", { tone: "error" });
           }
         })();
       }

@@ -245,7 +245,7 @@
         }
         if (action === "nfc-ready") {
           setCheckInStatus(dancerCheckInTapHelp, "success");
-          if (!options.silent) showToast("Ready for dancer check-in tap");
+          if (!options.silent) showToast("Ready for dancer check-in tap", { tone: "info" });
           return;
         }
         if (action === "end") {
@@ -263,7 +263,7 @@
       } catch (error) {
         const message = error.message || "Could not update shift";
         setCheckInStatus(message, "error", typeof error?.code === "string" ? error.code : "request_failed");
-        if (!options.silent) showToast(message);
+        if (!options.silent) showToast(message, { tone: "error" });
       } finally {
         if (trigger) {
           trigger.disabled = false;

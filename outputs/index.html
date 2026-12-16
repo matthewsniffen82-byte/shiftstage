@@ -45097,7 +45097,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
           return;
         }
         if (event.origin === window.location.origin && event.source === window.parent && event.data?.type === "mydancr:internal-profile-auth-error") {
-          showToast(event.data.message);
+          showToast(event.data.message, { tone: "error" });
           return;
         }
         if (event.data?.type === "mydancr:vip-profile-state") {
@@ -46003,17 +46003,66 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       );
     }
 
-    function showToast(message) {
+    function showToast(message, options = {}) {
+      if (window.MyDancrActionFeedback?.toast) {
+        window.MyDancrActionFeedback.toast(message, options);
+        return;
+      }
+      // Keep an accessible text fallback if the shared script didn't load.
       toast.textContent = message;
       toast.classList.add("show");
       window.clearTimeout(showToast.timer);
-      showToast.timer = window.setTimeout(() => toast.classList.remove("show"), 1900);
+      const delay = options.tone === "error" ? 5000 : options.tone === "success" || !options.tone ? 2000 : 3000;
+      showToast.timer = window.setTimeout(() => toast.classList.remove("show"), delay);
+    }
+
+    function showFieldError(id, message) {
+      const field = document.getElementById(id);
+      if (!field || !field.getClientRects().length) {
+        showToast(message, { tone: "error" });
+        return;
+      }
+      if (field.form?.showFieldFeedback) {
+        field.form.showFieldFeedback(field, message);
+        field.focus();
+        return;
+      }
+      field.clearInlineError?.();
+      const error = document.createElement("small");
+      error.className = "dancr-field-error";
+      error.id = id + "-feedback";
+      error.setAttribute("role", "alert");
+      error.textContent = message;
+      const describedBy = field.getAttribute("aria-describedby");
+      const invalid = field.getAttribute("aria-invalid");
+      field.setAttribute("aria-describedby", [describedBy, error.id].filter(Boolean).join(" "));
+      field.setAttribute("aria-invalid", "true");
+      (field.closest(".field, label") || field).after(error);
+      const clear = () => {
+        error.remove();
+        if (describedBy) field.setAttribute("aria-describedby", describedBy);
+        else field.removeAttribute("aria-describedby");
+        if (invalid) field.setAttribute("aria-invalid", invalid);
+        else field.removeAttribute("aria-invalid");
+        field.removeEventListener("input", clear);
+        field.form?.removeEventListener("reset", clear);
+        delete field.clearInlineError;
+      };
+      field.clearInlineError = clear;
+      field.addEventListener("input", clear);
+      field.form?.addEventListener("reset", clear);
+      field.focus();
     }
 
     function showCardQrNotice(trigger, label, message) {
+      if (window.MyDancrActionFeedback?.show) {
+        window.MyDancrActionFeedback.show(trigger, message || label || "No Club Deal is available right now.", true,
+          { tone: "info", key: "club-deal-availability", disclosure: true });
+        return;
+      }
       const card = trigger?.closest(".home-dancer-grid-card, .home-venue-discovery-slide, .home-tv-feed-slide");
       if (!card) {
-        showToast(message || label || "No Club Deal is available right now.");
+        showToast(message || label || "No Club Deal is available right now.", { tone: "warning" });
         return;
       }
 
@@ -46056,7 +46105,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         notice.classList.remove("is-visible");
         trigger.setAttribute("aria-expanded", "false");
         showCardQrNotice.removeTimer = window.setTimeout(() => notice.remove(), 180);
-      }, 4200);
+      }, 3000);
     }
 
     function adminPreviewIsImage(url) {
@@ -46066,12 +46115,12 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
     function openAdminPreview({ kind = "file", title = "Preview", url = "" } = {}) {
       if (!adminPreviewPopover || !adminPreviewBody || !adminPreviewTitle) return;
       if (!url || url === "#") {
-        showToast("No preview available");
+        showToast("No preview available", { tone: "error" });
         return;
       }
       const previewUrl = safeExternalHref(url);
       if (!previewUrl) {
-        showToast("No preview available");
+        showToast("No preview available", { tone: "error" });
         return;
       }
       const safeUrl = displayText(previewUrl);
@@ -46227,7 +46276,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
     function openContentReportDialog({ status, targetType, targetId, targetLabel }) {
       if (!targetType || !isReportableContentId(targetId)) {
         if (status) status.textContent = "This content cannot be reported right now.";
-        else showToast("This content cannot be reported right now");
+        else showToast("This content cannot be reported right now", { tone: "error" });
         return;
       }
       const params = new URLSearchParams({ targetType: String(targetType), targetId: String(targetId), targetLabel: String(targetLabel || "Reported content").slice(0,160) });
@@ -46554,7 +46603,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       event.stopPropagation();
       showToast(unavailableTravelButton.dataset.travelUnavailable === "shuttle"
         ? "Free ride requests are unavailable for this club."
-        : "Directions are unavailable because this club has not published a usable address.");
+        : "Directions are unavailable because this club has not published a usable address.", { tone: "error" });
     });
 
     function loadAuthSession() {
@@ -47039,7 +47088,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       closeDashboard();
       closeVenueDashboard();
       openDancerDashboard();
-      showToast(linkState.status === "approved" ? "Dancer dashboard opened." : "Open the highlighted section, fix the issue, then resubmit.");
+      if (linkState.status !== "approved") showToast("Fix the highlighted section and resubmit.", { tone: "warning" });
       window.setTimeout(() => scrollDancerDashboardLinkTarget(linkState), 260);
     }
 
@@ -47101,7 +47150,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
           if (isPasswordReset) {
             closeAuthPage();
             openUnifiedDashboard("customer", "customer-settings");
-            showToast("Enter a new password to finish reset.");
+            showToast("Enter a new password to finish reset.", { tone: "warning" });
             return;
           }
           closeDashboard();
@@ -47116,7 +47165,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
             closeDashboard();
             closeVenueDashboard();
             openUnifiedDashboard("dancer", "dancer-account");
-            showToast("Enter a new password to finish reset.");
+            showToast("Enter a new password to finish reset.", { tone: "warning" });
             return;
           }
           closeAuthPage();
@@ -47435,7 +47484,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
           status.textContent = message;
           status.hidden = false;
         }
-        showToast(message);
+        showToast(message, { tone: "warning" });
         return;
       }
 
@@ -47473,7 +47522,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
           status.textContent = message;
           status.hidden = false;
         }
-        if (!isRecoveryDialog) showToast(message);
+        if (!isRecoveryDialog) showToast(message, { tone: "error" });
       } finally {
         if (button && !isRecoveryDialog) {
           button.disabled = false;
@@ -48182,7 +48231,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         const data = await getAuthenticatedJson("/api/account");
         if (data?.account) applyLiveAccountState(data.account);
       } catch (error) {
-        showToast(error.message || "Could not load account state");
+        showToast(error.message || "Could not load account state", { tone: "error" });
       }
     }
 
@@ -48195,7 +48244,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         showToast(accountState === "disabled" ? `${role === "dancer" ? "Dancer account" : "Guest account"} paused` : `${role === "dancer" ? "Dancer account" : "Guest account"} reactivated`);
       } catch (error) {
         rollback?.();
-        showToast(error.message || "Could not update account");
+        showToast(error.message || "Could not update account", { tone: "error" });
       } finally {
         syncApprovedProfileSubmitState();
       }
@@ -48216,7 +48265,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         finalizeDeletedAccount(role);
         return true;
       } catch (error) {
-        showToast(`${error.message || "Could not delete account"} You have been signed out; sign in again to retry.`);
+        showToast(`${error.message || "Could not delete account"} You have been signed out; sign in again to retry.`, { tone: "error" });
         return false;
       }
     }
@@ -48865,6 +48914,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       (saved?.venueFollows || []).forEach((item) => {
         const match = findVenueBySavedVenue(item);
         if (!match) return;
+        match.venue.followAlertsEnabled = item.notificationsEnabled === true;
         const followedVenues = followedVenuesByCity[match.city] || (followedVenuesByCity[match.city] = []);
         if (!followedVenues.includes(match.venue.name)) followedVenues.push(match.venue.name);
       });
@@ -48879,7 +48929,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         applyLiveProfileActions(data.saved || {});
         render();
       } catch (error) {
-        showToast(error.message || "Could not load profile actions");
+        showToast(error.message || "Could not load profile actions", { tone: "error" });
       }
     }
 
@@ -48924,7 +48974,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         await loadLiveCustomerProfile();
       } catch (error) {
         loaded = false;
-        showToast(error.message || "Could not load guest profile");
+        showToast(error.message || "Could not load guest profile", { tone: "error" });
       }
       if (!(await loadLiveCustomerSaved())) loaded = false;
       liveCustomerDashboardState = loaded ? "ready" : "error";
@@ -48935,7 +48985,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       if (!isCustomerSession()) return;
       patchAuthenticatedJson("/api/customer/profile", update).then((data) => {
         if (data?.profile) liveCustomerProfile = data.profile;
-      }).catch((error) => showToast(error.message || "Could not save guest profile"));
+      }).catch((error) => showToast(error.message || "Could not save guest profile", { tone: "error" }));
     }
 
     function notificationClearStorageKey() {
@@ -49154,7 +49204,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       setupChecklistExpanded = true;
       activeSetupStep = setupStepForNotificationPayload(payload);
       renderDancerSetup();
-      showToast(payload.notes ? `Fix requested: ${payload.notes}` : "Open the highlighted item and resubmit it.");
+      showToast(payload.notes ? `Fix requested: ${payload.notes}` : "Open the highlighted item and resubmit it.", { tone: "warning" });
       window.requestAnimationFrame(() => {
         const selector = inputSelectorForReviewPayload(payload);
         const input = selector ? document.querySelector(selector) : null;
@@ -49376,7 +49426,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       } catch (error) {
         if (requestVersion !== liveNotificationsRequestVersion || accountKey !== notificationClearStorageKey()) return;
         liveNotifications = previousNotifications;
-        showToast(error.message || "Could not update notifications");
+        showToast(error.message || "Could not update notifications", { tone: "error" });
       } finally {
         if (liveNotificationClearPending?.requestVersion === requestVersion) liveNotificationClearPending = null;
         if (requestVersion === liveNotificationsRequestVersion && accountKey === notificationClearStorageKey()) renderNotificationCenters();
@@ -49409,7 +49459,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       } catch (error) {
         if (requestVersion !== liveNotificationsRequestVersion || accountKey !== notificationClearStorageKey()) return;
         liveNotifications = previousNotifications;
-        showToast(error.message || "Could not clear notifications");
+        showToast(error.message || "Could not clear notifications", { tone: "error" });
       } finally {
         if (liveNotificationClearPending?.requestVersion === requestVersion) liveNotificationClearPending = null;
         if (requestVersion === liveNotificationsRequestVersion && accountKey === notificationClearStorageKey()) renderNotificationCenters();
@@ -49632,11 +49682,11 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
     let pendingAdminSupportAttempt = null;
     async function sendAdminSupportReply(threadId, body) {
       if (!body.trim()) {
-        showToast("Enter a reply first");
+        showToast("Enter a reply first", { tone: "warning" });
         return;
       }
       if (!isAdminSession()) {
-        showToast("Admin sign in required");
+        showToast("Admin sign in required", { tone: "warning" });
         return;
       }
       try {
@@ -49648,7 +49698,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         renderAdminSupportInbox();
         showToast("Reply sent");
       } catch (error) {
-        showToast(error.message || "Could not send reply");
+        showToast(error.message || "Could not send reply", { tone: "error" });
       }
     }
 
@@ -49689,12 +49739,12 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         if (status) status.textContent = `Loaded ${adminDancers.length} real dancer${adminDancers.length === 1 ? "" : "s"}, ${liveAdminOperations?.attention?.total || queue.length} item${(liveAdminOperations?.attention?.total || queue.length) === 1 ? "" : "s"} needing attention, ${venues.length} club${venues.length === 1 ? "" : "s"}, ${liveAdminSubscriptions.length} subscription${liveAdminSubscriptions.length === 1 ? "" : "s"}, and ${liveAdminReports.length} report${liveAdminReports.length === 1 ? "" : "s"}.`;
       } catch (error) {
         if (status) status.textContent = error.message || "Could not load live admin data";
-        showToast(error.message || "Could not load live admin data");
+        showToast(error.message || "Could not load live admin data", { tone: "error" });
       }
     }
 
     function reportOptionalDancerLoadError(error, fallbackMessage, options = {}) {
-      if (options.notify === true) showToast(error.message || fallbackMessage);
+      if (options.notify === true) showToast(error.message || fallbackMessage, { tone: "error" });
       else console.warn(fallbackMessage, error);
     }
 
@@ -50614,7 +50664,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
             if (citySelect.value === city && activeTab === "dancers") {
               dancerDirectoryFilter = previous.filter;
               syncHomeDestinationLocation("dancers");
-              showToast("Could not switch lists. Please try again.");
+              showToast("Could not switch lists. Please try again.", { tone: "error" });
               render();
             }
           }
@@ -53053,13 +53103,13 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
     }
 
 
-    async function saveCustomerDealPass(pass) {
+    async function saveCustomerDealPass(pass, restore = null) {
       if (!pass?.id) return false;
       syncDeviceSavedDealPasses();
       const storageKey = savedDealsStorageKey();
       const existingSavedPass = savedDealPasses.find((item) => item.id === pass.id);
       const wasAlreadySaved = Boolean(existingSavedPass);
-      const savedToAccount = await persistCustomerDealSave(pass, true);
+      const savedToAccount = restore?.deviceOnly ? false : await persistCustomerDealSave(pass, true);
       if (storageKey !== savedDealsStorageKey()) {
         syncDeviceSavedDealPasses();
         renderCustomerQuickActions();
@@ -53075,18 +53125,16 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       savedDealPasses = [savedPass, ...savedDealPasses.filter((item) => item.id !== pass.id)].slice(0, 20);
       const persisted = saveSavedDealPasses();
       if (!persisted && !savedToAccount) savedDealPasses = previousPasses;
-      if ((persisted || savedToAccount) && !wasAlreadySaved) recordRevenueDealLifecycle(pass, "saved");
+      if (!restore && (persisted || savedToAccount) && !wasAlreadySaved) recordRevenueDealLifecycle(pass, "saved");
       if (customerDashboard.classList.contains("show")) renderDashboard();
       renderCustomerQuickActions();
       showToast(savedToAccount
-        ? "Saved privately to your account. Find it in Saved Club Deals beside the bell on Home."
+        ? "Saved privately to your account."
         : persisted
-          ? wasAlreadySaved
-            ? "Deal is already saved on this device."
-            : isCustomerSession()
-              ? "Saved on this device. Find it in Saved Club Deals beside the bell on Home."
-              : "Saved in this browser. Sign in before saving deals to your account."
-          : "Browser storage blocked saving this deal. Allow site storage and try again.");
+          ? wasAlreadySaved ? "Already saved on this device."
+          : isCustomerSession() ? "Saved on this device." : "Saved in this browser. Sign in before saving deals to your account."
+          : "Browser storage blocked saving this deal. Allow site storage and try again.",
+        { key: "deal-" + pass.id, tone: !persisted && !savedToAccount ? "error" : restore && !restore.deviceOnly && !savedToAccount ? "warning" : "success" });
       return persisted || savedToAccount;
     }
 
@@ -53105,7 +53153,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       return saveCustomerDealPass(pass);
     }
 
-    async function removeSavedDealPass(pass) {
+    async function removeSavedDealPass(pass, onRestored) {
       if (!pass?.id) return false;
       syncDeviceSavedDealPasses();
       const storageKey = savedDealsStorageKey();
@@ -53121,12 +53169,20 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       if (!persisted && !removedFromAccount) savedDealPasses = previousPasses;
       if (customerDashboard.classList.contains("show")) renderDashboard();
       renderCustomerQuickActions();
-      showToast(removedFromAccount
-        ? "Removed from your private saved deals."
-        : persisted
-        ? "Removed from saved deals."
-        : "Browser storage blocked removing this deal. Allow site storage and try again.");
-      return persisted || removedFromAccount;
+      const removed = persisted || removedFromAccount;
+      showToast(removed ? "Deal removed" : "Couldn’t remove deal. Check browser storage.", {
+        key: "deal-" + pass.id,
+        tone: removed ? "success" : "error",
+        undo: removed && storageKey ? async () => {
+          if (storageKey !== savedDealsStorageKey()) return;
+          syncDeviceSavedDealPasses();
+          if (savedDealPasses.some(item => item.id === pass.id)) return;
+          const previous = previousPasses.find(item => item.id === pass.id) || pass;
+          const saved = await saveCustomerDealPass(previous, { deviceOnly: !removedFromAccount });
+          if (saved) onRestored?.();
+        } : undefined
+      });
+      return removed;
     }
 
     const pendingNfcDealIntentTtlMs = 12 * 60 * 60 * 1000;
@@ -53150,7 +53206,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
 
     function selectDealPassForNfc(pass, openGuestList = false) {
       if (typeof pass.dealId !== "string" || !pass.dealId.trim() || /^(undefined|null|\.{1,2})$/i.test(pass.dealId.trim())) {
-        showToast("This offer is unavailable. Check My Night for your passes.");
+        showToast("This offer is unavailable. Check My Night for your passes.", { tone: "error" });
         return { ok: false, intent: null };
       }
       const ready = pass.preview ? null : pendingNfcDealIntentForPass(pass);
@@ -53183,7 +53239,6 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         }
       } catch (error) {
         if (error?.name === "AbortError") {
-          showToast("Share cancelled");
           return;
         }
         const copied = await copyText(pass.url, "Sharing was unavailable, so the deal link was copied");
@@ -53304,7 +53359,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       bindDealPassAction(selectButton, (button) => {
         const pass = currentPass();
         if (!pass) {
-          showToast("Club Deal unavailable");
+          showToast("Club Deal unavailable", { tone: "error" });
           return;
         }
         button.disabled = true;
@@ -53324,7 +53379,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         if (button.disabled) return;
         const pass = currentPass();
         if (!pass) {
-          showToast("Club Deal unavailable");
+          showToast("Club Deal unavailable", { tone: "error" });
           return;
         }
         button.disabled = true;
@@ -53337,7 +53392,13 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         button.textContent = isSaved ? "Save" : "Saved ✓";
         try {
           if (isSaved) {
-            const removed = await removeSavedDealPass(pass);
+            const removed = await removeSavedDealPass(pass, () => {
+              if (currentPass()?.id !== pass.id) return;
+              button.textContent = "Saved ✓";
+              button.setAttribute("aria-pressed", "true");
+              button.classList.add("is-saved");
+              button.title = "Remove saved deal";
+            });
             if (currentPass()?.id !== pass.id) return;
             button.textContent = removed ? "Save" : "Try removing again";
             button.setAttribute("aria-pressed", removed ? "false" : "true");
@@ -53365,7 +53426,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
           button.textContent = isSaved ? "Try removing again" : "Try saving again";
           button.setAttribute("aria-pressed", String(isSaved));
           button.classList.toggle("is-saved", isSaved);
-          showToast(error?.message || "Could not update this saved deal.");
+          showToast(error?.message || "Could not update this saved deal.", { tone: "error" });
         } finally {
           if (currentPass()?.id === pass.id) {
             button.disabled = false;
@@ -53539,7 +53600,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       // An issued pass (including an expired one) has its own receipt, not a new arrival flow.
       if (pass.serverGenerated && !pass.preview) {
         if (!/^[A-Za-z0-9_-]{32,160}$/.test(pass.redemptionToken || "")) {
-          showToast("This pass is unavailable. Check My Night for your passes.");
+          showToast("This pass is unavailable. Check My Night for your passes.", { tone: "error" });
           return;
         }
         window.location.assign(`/deals/pass/${encodeURIComponent(pass.redemptionToken)}`);
@@ -53678,7 +53739,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         } catch (error) {
           status.textContent = error.message || "Unable to prepare this Club Deal. Please try again.";
           status.hidden = false;
-          showToast(error.message || "Unable to prepare this Club Deal");
+          showToast(error.message || "Unable to prepare this Club Deal", { tone: "error" });
         } finally {
           overlay.removeAttribute("aria-busy");
           offerButtons.forEach((button) => {
@@ -53695,7 +53756,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
     function openClubDealHub(config, triggerButton = null) {
       const offers = clubDealOffers(config);
       if (!offers.length) {
-        showToast("Club Deals unavailable");
+        showToast("Club Deals unavailable", { tone: "error" });
         return;
       }
       captureClubDealOverlayReturnContext(triggerButton);
@@ -53726,7 +53787,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         event.stopPropagation();
         const config = decodeDealPass(revenueTrigger.dataset.clubDealCta || "");
         if (!config) {
-          showToast("Club Deal unavailable");
+          showToast("Club Deal unavailable", { tone: "error" });
           return true;
         }
         const offers = clubDealOffers(config);
@@ -53769,7 +53830,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       event.stopPropagation();
       const pass = decodeDealPass(trigger.dataset.dealPass || "");
       if (!pass) {
-        showToast("Club Deal unavailable");
+        showToast("Club Deal unavailable", { tone: "error" });
         return true;
       }
       openDealPassOverlay(pass, trigger);
@@ -53942,7 +54003,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
     async function runVenueShareAction(venueName, city = selectedCity(), trigger = null) {
       const venue = resolveVenueByName(venueName, city);
       if (!venue) {
-        showToast("Club profile unavailable");
+        showToast("Club profile unavailable", { tone: "error" });
         return;
       }
       const analyticsContext = venueInteractionContext(trigger);
@@ -53962,7 +54023,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
           return;
         } catch (error) {
           setShareButtonState(trigger, "idle");
-          if (error?.name !== "AbortError") showToast("Sharing unavailable");
+          if (error?.name !== "AbortError") showToast("Sharing unavailable", { tone: "error" });
           return;
         }
       }
@@ -54002,7 +54063,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         showToast(successMessage);
         return true;
       } catch {
-        showToast("Copy link unavailable");
+        showToast("Copy link unavailable", { tone: "error" });
         return false;
       }
     }
@@ -54328,7 +54389,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         }
         if (action === "nfc-ready") {
           setCheckInStatus(dancerCheckInTapHelp, "success");
-          if (!options.silent) showToast("Ready for dancer check-in tap");
+          if (!options.silent) showToast("Ready for dancer check-in tap", { tone: "info" });
           return;
         }
         if (action === "end") {
@@ -54346,7 +54407,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       } catch (error) {
         const message = error.message || "Could not update shift";
         setCheckInStatus(message, "error", typeof error?.code === "string" ? error.code : "request_failed");
-        if (!options.silent) showToast(message);
+        if (!options.silent) showToast(message, { tone: "error" });
       } finally {
         if (trigger) {
           trigger.disabled = false;
@@ -55364,7 +55425,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         else if (approvedProfileSaveConfirmed) button.innerHTML = actionButtonLabel("check", "Saved Profile");
         else button.innerHTML = button.dataset.saveProfileIdleHtml || button.dataset.saveProfileIdleText || "Save Profile";
       });
-      if (options.toast !== false) showToast(message);
+      if (options.toast !== false) showToast(message, { tone: options.saved ? "success" : "error" });
     }
 
     function clearApprovedProfileSaveConfirmation() {
@@ -55391,7 +55452,6 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       closeApprovedVisualEditPopover();
       activeApprovedToolDropdown = "";
       renderApprovedToolDropdowns();
-      showToast("Edit profile closed");
     }
 
     function openApprovedVisualEditPopover(kind, data = {}) {
@@ -55453,9 +55513,9 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         try {
           const deleted = await deleteApprovedDancerPhoto(payload);
           closeApprovedVisualEditPopover();
-          showToast(deleted ? "Photo deleted. Press Save profile when ready." : "Photo could not be deleted.");
+          showToast(deleted ? "Photo deleted. Press Save profile when ready." : "Photo could not be deleted.", { tone: deleted ? "success" : "error" });
         } catch (error) {
-          showToast(error.message || "Could not delete photo");
+          showToast(error.message || "Could not delete photo", { tone: "error" });
         } finally {
           deleteButton.disabled = false;
         }
@@ -55598,9 +55658,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       const editValues = readApprovedProfileEditValues();
       const stageNameValidation = validateDancerStageName(approvedProfileFieldValue("profileStageName", "approvedControlStageName"));
       if (!stageNameValidation.valid) {
-        showToast(stageNameValidation.error);
-        const stageNameInput = document.getElementById("approvedVisualStageName");
-        stageNameInput?.focus();
+        showFieldError("approvedVisualStageName", stageNameValidation.error);
         return false;
       }
       const stageName = stageNameValidation.value;
@@ -55731,7 +55789,6 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         if (repeatField) repeatField.value = selectedShift.repeat || "No repeat";
         setFieldValueIfIdle("shiftNotes", selectedShift.notes || "");
         document.getElementById("shiftPostForm")?.scrollIntoView({ behavior: "smooth", block: "center" });
-        showToast("Upcoming date loaded for editing");
         return;
       }
       if (action === "remove") {
@@ -55782,7 +55839,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
               trigger.setAttribute("aria-busy", "false");
               trigger.textContent = originalLabel;
             }
-            showToast(error.message || "Could not cancel live shift");
+            showToast(error.message || "Could not cancel live shift", { tone: "error" });
           }
         })();
       }
@@ -57972,7 +58029,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       profileModal.dataset.analyticsDancerId = isPrivatePreview || internal ? "" : String(profile.id || "");
       profileModal.dataset.publicDancerId = isPrivatePreview || internal ? "" : String(profile.id || "");
       profileModal.removeAttribute("data-public-visibility-hidden");
-      void Promise.all([loadPanelStyles(), loadShellStyles("profile")]).catch(error => showToast(error.message));
+      void Promise.all([loadPanelStyles(), loadShellStyles("profile")]).catch(error => showToast(error.message, { tone: "error" }));
       city = profileDiscoveryCity(profile, city);
       if (!options.fillCard) {
         profileModalReturnContext = captureProfileReturnContext(options.returnTo || "");
@@ -59561,6 +59618,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
     }
 
     function logoutAccount({ message = "Logged out" } = {}) {
+      window.MyDancrActionFeedback?.clearNotices?.();
       void endAuthSession();
       isCustomerLoggedIn = false;
       isDancerLoggedIn = false;
@@ -60138,7 +60196,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         savePendingVenueDancerVerificationToken("");
         renderVenueDancerVerificationPreview(null);
         status.textContent = error.message || "This dancer verification link is invalid or expired.";
-        showToast(status.textContent);
+        showToast(status.textContent, { tone: "error" });
         return false;
       }
     }
@@ -60390,7 +60448,6 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       activeDashboardType = "dancer";
       updateAccountHeader();
       ensureActiveDancerProfile("Verified");
-      showToast("Dancer setup opened");
       openDancerDashboard();
     }
 
@@ -60419,7 +60476,6 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       activeDashboardType = "dancer";
       updateAccountHeader();
       ensureActiveDancerProfile("Pending");
-      showToast("Dancer review opened");
       openDancerDashboard();
     }
 
@@ -60435,7 +60491,6 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       dashboardFollowedExpanded = false;
       dashboardVenuesExpanded = false;
       updateAccountHeader();
-      showToast("Guest dashboard");
       openDashboard();
     }
 
@@ -60456,7 +60511,6 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       updateAccountHeader();
       document.querySelectorAll(".tab").forEach((item) => item.classList.toggle("active", item.dataset.tab === "tonight"));
       render();
-      showToast("Browsing as a guest");
     }
 
     function openCustomerSignupDemo() {
@@ -60469,7 +60523,6 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       updateAccountHeader();
       openAuthPage();
       openCustomerSignup();
-      showToast("Guest sign up");
     }
 
     function startCustomerDashboardSession(message = "Guest dashboard") {
@@ -60529,7 +60582,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
     function completeSetupStep(step, options = {}) {
       if (!canOpenStep(step)) return;
       if (step === "approval" && isDancerSession()) {
-        showToast("Complete this step by tapping the club's official dancer check-in tag.");
+        showToast("Complete this step by tapping the club's official dancer check-in tag.", { tone: "warning" });
         return;
       }
       setupChecklistExpanded = true;
@@ -60726,7 +60779,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
           const message = normalizeRequestError(error, "Unable to save the crop. Try Crop photo again.");
           const status = document.getElementById("dancerDashboardMainPhotoStatus");
           if (status) status.textContent = message;
-          showToast(message);
+          showToast(message, { tone: "error" });
         }
       } finally { input.disabled = false; }
     }
@@ -61396,12 +61449,12 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         : Array.from(document.getElementById("setupProfilePhotos")?.files || []);
       const photoFiles = [...inputFiles];
       if (!photoFiles.length) {
-        showToast("Choose at least one photo");
+        showToast("Choose at least one photo", { tone: "warning" });
         return;
       }
       if (inputFiles.length > MAX_DANCER_PROFILE_PHOTOS) {
         const message = `Choose up to ${MAX_DANCER_PROFILE_PHOTOS} photos for review.`;
-        showToast(message);
+        showToast(message, { tone: "warning" });
         if (result) result.textContent = message;
         return;
       }
@@ -61409,7 +61462,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         assertDancerProfilePhotoLimit(activeDancerProfile(), { adding: inputFiles.length });
       } catch (error) {
         const message = error.message || `Choose up to ${MAX_DANCER_PROFILE_PHOTOS} photos`;
-        showToast(message);
+        showToast(message, { tone: "error" });
         if (result) result.textContent = message;
         return;
       }
@@ -61497,7 +61550,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
           ? (reviewUploads.length || rejectedUploads.length || failedAttempts.length || unresolvedUploads.length ? "review" : "success")
           : "error";
         setSetupPhotoStatus(message, messageState);
-        showToast(message);
+        showToast(message, { tone: messageState === "review" ? "warning" : messageState });
         renderDancerSetup();
         const refreshedResult = document.getElementById("photoUploadResult");
         if (refreshedResult) {
@@ -61508,7 +61561,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       } catch (error) {
         const message = normalizeRequestError(error, "Could not upload photos");
         setSetupPhotoStatus(message, "error");
-        showToast(message);
+        showToast(message, { tone: "error" });
       } finally {
         window.clearInterval(setupProgressTimer);
         submit.disabled = false;
@@ -61527,7 +61580,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         profileSubmitNotice = "Complete your details, approved face photo, and at least three approved profile photos before submitting. Other media can finish review separately. Videos are optional.";
         profileSubmitNoticeTone = "error";
         renderDancerSetup();
-        showToast("Complete the required profile items first");
+        showToast("Complete the required profile items first", { tone: "warning" });
         return;
       }
       const profile = ensureActiveDancerProfile("Pending");
@@ -61575,7 +61628,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         profileSubmitNotice = message;
         profileSubmitNoticeTone = "error";
         renderDancerSetup();
-        showToast(message);
+        showToast(message, { tone: "error" });
       } finally {
         if (button?.isConnected) {
           button.disabled = false;
@@ -61588,7 +61641,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
     async function submitApprovedProfileChangesForReview(button) {
       const changeState = approvedProfileChangeState();
       if (!changeState.needsApproval) {
-        showToast(changeState.hasDeletesOnly ? "Deleted items only need Save profile" : "Change or upload something before submitting");
+        showToast(changeState.hasDeletesOnly ? "Deleted items only need Save profile" : "Change or upload something before submitting", { tone: "warning" });
         syncApprovedProfileSubmitState();
         return;
       }
@@ -61644,7 +61697,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         visualStatus.classList.remove("is-moderating", "is-success", "is-review", "is-error");
         visualStatus.setAttribute("aria-busy", "false");
       }
-      showToast(message);
+      showToast(message, { tone: "warning" });
       if (!input) {
         const missingMessage = "Photo uploader is still loading. Close Edit Profile, open it again, and try once more.";
         if (result) result.textContent = missingMessage;
@@ -61652,7 +61705,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
           visualStatus.textContent = missingMessage;
           visualStatus.classList.add("is-error");
         }
-        showToast(missingMessage);
+        showToast(missingMessage, { tone: "warning" });
         return;
       }
       input.value = "";
@@ -61672,7 +61725,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       if (pendingAvatarSetupStep === "profile") captureDancerSetupProfileDraft();
       keepAvatarOriginSetupStepOpen();
       setApprovedAvatarUploadStatus(message);
-      showToast(message);
+      showToast(message, { tone: "warning" });
       if (!input) {
         setApprovedAvatarUploadStatus("Avatar uploader is still loading. Close Edit Profile, open it again, and try once more.", "error");
         return;
@@ -62851,7 +62904,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
 
     async function openAdminFullProfile(profile, button, reportContext = null) {
       if (!profile?.id || !isAdminSession()) {
-        showToast("Admin login required");
+        showToast("Admin login required", { tone: "warning" });
         return;
       }
       const originalText = button?.textContent || "View full profile";
@@ -62869,7 +62922,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         adminPreviewBody.innerHTML = `${adminReportedProfileContextMarkup(reportContext)}${adminFullProfileMarkup(detail)}`;
       } catch (error) {
         closeAdminPreview();
-        showToast(error.message || "Could not load dancer profile");
+        showToast(error.message || "Could not load dancer profile", { tone: "error" });
       } finally {
         if (button) {
           button.disabled = false;
@@ -62880,7 +62933,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
 
     async function deleteLiveAdminDancerProfile(profile, button) {
       if (!profile?.id || !isAdminSession()) {
-        showToast("Admin login required");
+        showToast("Admin login required", { tone: "warning" });
         return;
       }
       const stageName = profile.stageName || profile.stage_name || profile.name || "this dancer";
@@ -62905,9 +62958,9 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         const warningCount = Array.isArray(data.deleted?.warnings) ? data.deleted.warnings.length : 0;
         showToast(warningCount
           ? `Profile deleted; ${warningCount} cleanup warning${warningCount === 1 ? "" : "s"} logged`
-          : "Profile and stored content deleted");
+          : "Profile and stored content deleted", { tone: warningCount ? "warning" : "success" });
       } catch (error) {
-        showToast(error.message || "Could not delete dancer profile");
+        showToast(error.message || "Could not delete dancer profile", { tone: "error" });
         if (button) {
           button.disabled = false;
           button.textContent = originalText;
@@ -62917,7 +62970,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
 
     async function deleteLiveAdminDancerContent(profile, contentType, targetId, label, button) {
       if (!profile?.id || !targetId || !isAdminSession()) {
-        showToast("Admin login required");
+        showToast("Admin login required", { tone: "warning" });
         return;
       }
       const stageName = profile.stageName || profile.stage_name || profile.name || "this dancer";
@@ -62941,9 +62994,9 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         const warningCount = Array.isArray(data.deleted?.warnings) ? data.deleted.warnings.length : 0;
         showToast(warningCount
           ? `${label} deleted with ${warningCount} cleanup warning${warningCount === 1 ? "" : "s"} logged`
-          : `${label} deleted`);
+          : `${label} deleted`, { tone: warningCount ? "warning" : "success" });
       } catch (error) {
-        showToast(error.message || `Could not delete ${label}`);
+        showToast(error.message || `Could not delete ${label}`, { tone: "error" });
         if (button) {
           button.disabled = false;
           button.textContent = originalText;
@@ -63584,7 +63637,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         showToast(status === "approved" ? "Profile content review saved" : "Live rejection saved");
         loadLiveAdminApprovals();
         refreshPublicDiscoveryAfterAdminReview(profile, status);
-      }).catch((error) => showToast(error.message || "Could not save live review"));
+      }).catch((error) => showToast(error.message || "Could not save live review", { tone: "error" }));
     }
 
     function findAdminReviewReason(host, key) {
@@ -63641,7 +63694,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       const notes = reasonInput?.value.trim() || "";
 
       if (status === "rejected" && !notes) {
-        showToast("Add a reason before disapproving this item");
+        showToast("Add a reason before disapproving this item", { tone: "warning" });
         if (reasonInput) reasonInput.focus();
         return;
       }
@@ -63678,7 +63731,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         button.closest(".admin-review-actions")?.querySelectorAll("button").forEach((item) => {
           item.disabled = false;
         });
-        showToast(error.message || "Could not save content review");
+        showToast(error.message || "Could not save content review", { tone: "error" });
       } finally {
         if (button.textContent === "Saving...") button.disabled = false;
       }
@@ -63712,7 +63765,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       } catch (error) {
         button.disabled = false;
         button.textContent = decision === "approved" ? "Approve picture" : "Reject picture";
-        showToast(error.message || "Could not update photo review");
+        showToast(error.message || "Could not update photo review", { tone: "error" });
       }
     }
 
@@ -63724,7 +63777,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       }).then(() => {
         showToast("Live club removed");
         loadLiveAdminApprovals();
-      }).catch((error) => showToast(error.message || "Could not remove live club"));
+      }).catch((error) => showToast(error.message || "Could not remove live club", { tone: "error" }));
     }
 
     function saveLiveAdminReportAction(reportId, action) {
@@ -63732,7 +63785,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       const host = document.querySelector(`[data-report="${CSS.escape(reportId)}"]`);
       if (!host || host.dataset.saving === "true") return;
       const notes = String(host.querySelector("[data-case-notes]")?.value || "").trim();
-      if (notes.length < 10) { showToast("Record the decision and follow-up before closing."); return; }
+      if (notes.length < 10) { showToast("Record the decision and follow-up before closing.", { tone: "warning" }); return; }
       if (action === "removed" && !window.confirm("Restrict this item and linked stored-file copies? Profile and club reports restrict the entire profile or club.")) return;
       host.dataset.saving = "true";
       host.querySelectorAll("button").forEach(button => { button.disabled = true; });
@@ -63740,7 +63793,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         liveAdminReports = liveAdminReports.filter((report) => report.id !== reportId);
         renderAdminDashboard();
         showToast(action === "removed" ? "Content restricted; case closed" : "Case resolved");
-      }).catch((error) => showToast(error.message || "Could not update report")).finally(() => {
+      }).catch((error) => showToast(error.message || "Could not update report", { tone: "error" })).finally(() => {
         host.dataset.saving = "false";
         host.querySelectorAll("button").forEach(button => { button.disabled = false; });
       });
@@ -63750,7 +63803,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       const status = document.getElementById("adminRankingStatus");
       const city = citySelect.value;
       if (!isAdminSession()) {
-        showToast("Admin login required");
+        showToast("Admin login required", { tone: "warning" });
         return;
       }
       if (button) button.disabled = true;
@@ -63765,7 +63818,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         showToast("Rankings recalculated");
       } catch (error) {
         if (status) status.textContent = error.message || "Could not recalculate rankings";
-        showToast(error.message || "Could not recalculate rankings");
+        showToast(error.message || "Could not recalculate rankings", { tone: "error" });
       } finally {
         if (button) button.disabled = false;
       }
@@ -63795,7 +63848,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       if (action === "approve-dancer" && profileMatch) {
         const pendingItems = pendingAdminSubmissionItems(profileMatch.profile);
         if (pendingItems.length) {
-          showToast(`Review pending items first: ${pendingItems.join(", ")}`);
+          showToast(`Review pending items first: ${pendingItems.join(", ")}`, { tone: "warning" });
           return;
         }
         markAdminReviewButton(button, "approved");
@@ -65538,15 +65591,8 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
     }
 
     function showHomeTvFeedFeedback(slide, message, tone = "default") {
-      const feedback = slide?.querySelector(".home-tv-feed-feedback");
-      if (!feedback) return;
-      window.clearTimeout(slide.homeTvFeedbackTimer);
-      feedback.textContent = message;
-      feedback.classList.toggle("is-neutral", tone === "neutral");
-      feedback.classList.add("show");
-      slide.homeTvFeedbackTimer = window.setTimeout(() => {
-        feedback.classList.remove("show", "is-neutral");
-      }, 1100);
+      if (!slide) return;
+      showToast(message, { tone: /unavailable|unable/i.test(message) ? "error" : tone === "neutral" ? "info" : "success" });
     }
 
     async function applaudHomeTvFeedVideo(item, slide) {
@@ -65579,7 +65625,6 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         } else {
           const copied = await copyText(url, "Video link copied");
           if (!copied) return;
-          showHomeTvFeedFeedback(slide, "Link copied");
         }
         void recordPublicEngagementShare("video", videoId);
         void trackHomeTvFeedEvent(videoId, "share");
@@ -66438,7 +66483,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
           return;
         }
         const profile = mapLiveDancer(source, isWorkingTonight(source, city), 0, {});
-        if (!isApprovedPublicProfile(profile)) return showToast("Profile unavailable");
+        if (!isApprovedPublicProfile(profile)) return showToast("Profile unavailable", { tone: "error" });
         profileModal.tvDancer = profile;
         openProfileModal(id, { sourceCard: card });
       } catch {
@@ -66946,10 +66991,6 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       heart.className = "tv-like-heart";
       heart.innerHTML = actionIconMarkup("heart");
       heart.setAttribute("aria-hidden", "true");
-      const feedback = document.createElement("span");
-      feedback.className = "home-tv-feed-feedback";
-      feedback.setAttribute("role", "status");
-      feedback.setAttribute("aria-live", "polite");
       const children = [
         fallback,
         video,
@@ -66960,8 +67001,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         createHomeTvFeedTools(item),
         createHomeTvFeedCopy(item, scheduleContext),
         createHomeTvFeedProgress(slide, video),
-        heart,
-        feedback
+        heart
       ];
       slide.replaceChildren(...children);
       syncHomeTvFeedSoundButtons();
@@ -67682,7 +67722,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       if (!venueName) return;
       const venue = resolveVenueByName(venueName);
       if (!venue) {
-        showToast("Club profile not found");
+        showToast("Club profile not found", { tone: "error" });
         return;
       }
       // The directory and the full club reuse #results, so measure before rendering.
@@ -67841,7 +67881,6 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
           selectedVenueName = null;
           populateVenueSelect();
           render();
-          showToast("Club filters cleared");
           return;
         }
       }
@@ -68004,77 +68043,89 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         const city = venueRecord?.city || citySelect.value;
         const venueName = venueRecord?.name || venueReference;
         if (!venueRecord?.id) {
-          showToast("This club follow is unavailable.");
+          showToast("This club follow is unavailable.", { tone: "error" });
           return;
         }
-        const willFollow = !(followedVenuesByCity[city] || []).includes(venueName);
-        window.MyDancrActionFeedback?.dismiss();
-        const showFollowFeedback = (following) => {
-          const icon = following ? "clubCheck" : "clubPlus";
-          const label = following ? "Following" : "Follow";
-          const profileControl = followVenueButton.classList.contains("profile-action-icon-control");
-          const detailControl = profileControl || followVenueButton.classList.contains("follow-venue-btn");
-          followVenueButton.classList.toggle(detailControl ? "is-following" : "is-active", following);
-          followVenueButton.setAttribute("aria-pressed", String(following));
-          followVenueButton.setAttribute("aria-label", `${following ? "Unfollow" : "Follow"} ${venueName}`);
-          followVenueButton.title = label;
-          if (followVenueButton.classList.contains("club-secondary-action")) {
-            renderStableMediaMarkup(followVenueButton, actionButtonLabel(icon, label));
-          } else {
-            followVenueButton.innerHTML = profileControl ? `<span class="profile-action-main">${actionButtonLabel(icon, label)}</span>`
-              : followVenueButton.classList.contains("venue-card-follow") ? actionIconMarkup(icon) : actionButtonLabel(icon, label);
+        const owner = authSession?.account?.id;
+        const previousAlerts = venueRecord.followAlertsEnabled === true;
+        const setFollow = async (willFollow, restoring = false) => {
+          window.MyDancrActionFeedback?.dismiss("club-" + venueRecord.id);
+          const showFollowFeedback = (following) => {
+            const icon = following ? "clubCheck" : "clubPlus";
+            const label = following ? "Following" : "Follow";
+            const profileControl = followVenueButton.classList.contains("profile-action-icon-control");
+            const detailControl = profileControl || followVenueButton.classList.contains("follow-venue-btn");
+            followVenueButton.classList.toggle(detailControl ? "is-following" : "is-active", following);
+            followVenueButton.setAttribute("aria-pressed", String(following));
+            followVenueButton.setAttribute("aria-label", `${following ? "Unfollow" : "Follow"} ${venueName}`);
+            followVenueButton.title = label;
+            if (followVenueButton.classList.contains("club-secondary-action")) {
+              renderStableMediaMarkup(followVenueButton, actionButtonLabel(icon, label));
+            } else {
+              followVenueButton.innerHTML = profileControl ? `<span class="profile-action-main">${actionButtonLabel(icon, label)}</span>`
+                : followVenueButton.classList.contains("venue-card-follow") ? actionIconMarkup(icon) : actionButtonLabel(icon, label);
+            }
+          };
+          followVenueButton.disabled = true;
+          followVenueButton.setAttribute("aria-busy", "true");
+          showFollowFeedback(willFollow);
+          const controls = followVenueButton.parentElement;
+          const confirmSelection = window.MyDancrActionFeedback?.selectionTap?.(followVenueButton, willFollow);
+          customerSavedStateVersion += 1;
+          try {
+            // Refresh an expired access token before committing the follow.
+            await getAuthenticatedJson("/api/account", {
+              timeoutMs: 15000,
+              timeoutMessage: "Your sign-in could not be checked. Please try saving this club again."
+            });
+            const result = await postAuthenticatedJson("/api/customer/venue-follows", {
+              venueId: venueRecord.id,
+              following: willFollow,
+              notificationsEnabled: willFollow && (!restoring || previousAlerts)
+            }, { timeoutMs: 15000, timeoutMessage: "Saving this club took too long. Please try again." });
+            if (!result?.ok) throw new Error("Sign in required.");
+            if (typeof result.following !== "boolean") throw new Error("Could not confirm club follow status.");
+            // A saved-items refresh may have replaced the array during the request.
+            const savedVenues = followedVenuesByCity[city] || (followedVenuesByCity[city] = []);
+            const following = result.following === true;
+            venueRecord.followAlertsEnabled = following && result.notificationsEnabled === true;
+            followedVenuesByCity[city] = savedVenues.filter((name) => name !== venueName);
+            if (following) followedVenuesByCity[city].push(venueName);
+            customerSavedStateVersion += 1;
+            render();
+            if (customerDashboard.classList.contains("show")) renderDashboard();
+            // Reconciliation can replace the button. Keep feedback on this club only.
+            const savedButton = followVenueButton.isConnected === false && controls?.isConnected
+              ? [...controls.querySelectorAll("[data-venue-follow]")].find(button => button.dataset.venueFollow === venueReference)
+              : followVenueButton;
+            if (willFollow && following && savedButton) {
+              if (savedButton === followVenueButton) confirmSelection?.();
+              else window.MyDancrActionFeedback?.selectionTap?.(savedButton, true)?.();
+            }
+            window.MyDancrActionFeedback?.show(savedButton, following ? "Following" : "Unfollowed", true, {
+              key: "club-" + venueRecord.id,
+              undo: !willFollow && !following ? () => {
+                if (!owner || owner !== authSession?.account?.id || followVenueButton.disabled ||
+                    resolveVenueByName(venueReference)?.id !== venueRecord.id) throw new Error();
+                return setFollow(true, true);
+              } : undefined
+            });
+          } catch (error) {
+            showFollowFeedback(!willFollow);
+            followVenueButton.disabled = false;
+            if (/sign in required|sign-in expired/i.test(error.message || "")) {
+              openAuthRole("customer");
+              setCustomerAuthStatus("Your sign-in expired. Sign in again to save this club.");
+              return;
+            }
+            showToast(error.message || "Could not save club follow", { tone: "error" });
+          } finally {
+            customerSavedStateVersion += 1;
+            followVenueButton.disabled = false;
+            followVenueButton.removeAttribute("aria-busy");
           }
         };
-        followVenueButton.disabled = true;
-        followVenueButton.setAttribute("aria-busy", "true");
-        showFollowFeedback(willFollow);
-        const controls = followVenueButton.parentElement;
-        const confirmSelection = window.MyDancrActionFeedback?.selectionTap?.(followVenueButton, willFollow);
-        customerSavedStateVersion += 1;
-        try {
-          // Refresh an expired access token before committing the follow.
-          await getAuthenticatedJson("/api/account", {
-            timeoutMs: 15000,
-            timeoutMessage: "Your sign-in could not be checked. Please try saving this club again."
-          });
-          const result = await postAuthenticatedJson("/api/customer/venue-follows", {
-            venueId: venueRecord.id,
-            following: willFollow,
-            notificationsEnabled: willFollow
-          }, { timeoutMs: 15000, timeoutMessage: "Saving this club took too long. Please try again." });
-          if (!result?.ok) throw new Error("Sign in required.");
-          if (typeof result.following !== "boolean") throw new Error("Could not confirm club follow status.");
-          // A saved-items refresh may have replaced the array during the request.
-          const savedVenues = followedVenuesByCity[city] || (followedVenuesByCity[city] = []);
-          const following = result.following === true;
-          followedVenuesByCity[city] = savedVenues.filter((name) => name !== venueName);
-          if (following) followedVenuesByCity[city].push(venueName);
-          customerSavedStateVersion += 1;
-          render();
-          if (customerDashboard.classList.contains("show")) renderDashboard();
-          // Reconciliation can replace the button. Keep feedback on this club only.
-          const savedButton = followVenueButton.isConnected === false && controls?.isConnected
-            ? [...controls.querySelectorAll("[data-venue-follow]")].find(button => button.dataset.venueFollow === venueReference)
-            : followVenueButton;
-          if (willFollow && following && savedButton) {
-            if (savedButton === followVenueButton) confirmSelection?.();
-            else window.MyDancrActionFeedback?.selectionTap?.(savedButton, true)?.();
-          }
-          window.MyDancrActionFeedback?.show(savedButton, following ? "Following" : "Unfollowed", true);
-        } catch (error) {
-          showFollowFeedback(!willFollow);
-          followVenueButton.disabled = false;
-          if (/sign in required|sign-in expired/i.test(error.message || "")) {
-            openAuthRole("customer");
-            setCustomerAuthStatus("Your sign-in expired. Sign in again to save this club.");
-            return;
-          }
-          showToast(error.message || "Could not save club follow");
-        } finally {
-          customerSavedStateVersion += 1;
-          followVenueButton.disabled = false;
-          followVenueButton.removeAttribute("aria-busy");
-        }
+        await setFollow(!(followedVenuesByCity[city] || []).includes(venueName));
         return;
       }
       const venueJump = event.target.closest("[data-venue-jump]");
@@ -68111,7 +68162,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
           return;
         } catch (error) {
           setShareButtonState(trigger, "idle");
-          if (error?.name !== "AbortError") showToast("Sharing unavailable");
+          if (error?.name !== "AbortError") showToast("Sharing unavailable", { tone: "error" });
           return;
         }
       }
@@ -68217,7 +68268,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
           const copyButton = overlay.querySelector("[data-copy-profile-choice]");
           if (copyButton.disabled) return;
           const venue = venueReference ? resolveVenueByName(venueReference, city) : null;
-          if (venueReference && !venue) { showToast("Club profile unavailable"); return; }
+          if (venueReference && !venue) { showToast("Club profile unavailable", { tone: "error" }); return; }
           const analyticsContext = venue ? venueInteractionContext(shareTrigger) : null;
           const label = venue ? "Copy link" : "Copy profile link";
           copyButton.disabled = true;
@@ -68281,7 +68332,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
 
     function openVenueShareChoice(venueName, city, triggerButton) {
       const venue = resolveVenueByName(venueName, city);
-      if (!venue) { showToast("Club profile unavailable"); return; }
+      if (!venue) { showToast("Club profile unavailable", { tone: "error" }); return; }
       openProfileShareChoice(venue.name, city, triggerButton, "", venue.id || venue.name);
     }
 
@@ -68426,7 +68477,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         const data = await getAuthenticatedJson("/api/dancer/profile");
         const target = shareableDancerProfile(data?.profile);
         if (!target) {
-          showToast("Publish your dancer profile before sharing it");
+          showToast("Publish your dancer profile before sharing it", { tone: "warning" });
           return;
         }
         triggerButton.dataset.shareCity = target.city;
@@ -68436,7 +68487,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
           source: "profile_share_nav_opened"
         });
       } catch (error) {
-        showToast(error?.message || "Profile sharing unavailable");
+        showToast(error?.message || "Profile sharing unavailable", { tone: "error" });
       } finally {
         triggerButton.disabled = false;
         triggerButton.setAttribute("aria-busy", "false");
@@ -68446,7 +68497,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
     function openVenueQrOverlay(venueName, city, triggerButton) {
       const venue = resolveVenueByName(venueName, city);
       if (!venue) {
-        showToast("Club QR unavailable");
+        showToast("Club QR unavailable", { tone: "error" });
         return;
       }
       openShareQrOverlay({
@@ -68536,7 +68587,6 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
           socialShare.dataset.profile,
           socialShare.dataset.shareCity || selectedCity()
         );
-        showToast(`${socialShare.dataset.socialShare} share opened`);
         return false;
       }
       return false;
@@ -68796,7 +68846,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
 
     const pendingProfileFollows = new Set();
 
-    async function saveProfileFollow(actionButton) {
+    async function saveProfileFollow(actionButton, restoreAlerts) {
       if (actionButton.disabled) return;
       const profileName = actionButton.dataset.profile;
       let city = citySelect.value;
@@ -68804,7 +68854,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         item.id === actionButton.dataset.homeTvVideoId && item.dancer?.id === profileName)?.dancer;
       const profile = findProfile(profileName) || (tvDancer && { id: tvDancer.id, name: tvDancer.stageName, city: tvDancer.city });
       if (!profile?.id) {
-        showToast("This dancer profile is not available to follow.");
+        showToast("This dancer profile is not available to follow.", { tone: "error" });
         return;
       }
 
@@ -68816,13 +68866,14 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         snapshot.following = actionButton.getAttribute("aria-pressed") === "true";
         if (snapshot.following) followedDancerIds.add(profile.id);
       }
-      const requestedFollowing = !snapshot.following;
-      window.MyDancrActionFeedback?.dismiss();
+      const requestedFollowing = restoreAlerts !== undefined || !snapshot.following;
+      const owner = authSession?.account?.id;
+      window.MyDancrActionFeedback?.dismiss("dancer-" + profile.id);
       actionButton.disabled = true;
       actionButton.setAttribute("aria-busy", "true");
       customerSavedStateVersion += 1;
       syncOpenProfileFollowButton({ profile, following: requestedFollowing });
-      syncHomeFeedActionButtons(profile, city, { following: requestedFollowing, notificationsEnabled: requestedFollowing });
+      syncHomeFeedActionButtons(profile, city, { following: requestedFollowing, notificationsEnabled: requestedFollowing && (restoreAlerts ?? true) });
       const confirmSelection = window.MyDancrActionFeedback?.selectionTap?.(actionButton, requestedFollowing);
       // Saved follows may still be loading, so this may already be followed.
       // Only the successful write can confirm a change to the public count.
@@ -68830,7 +68881,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         const data = await postAuthenticatedJson("/api/customer/follows", {
           dancerId: profile.id,
           following: requestedFollowing,
-          notificationsEnabled: requestedFollowing
+          notificationsEnabled: requestedFollowing && (restoreAlerts ?? true)
         });
         if (!data) throw new Error("Sign in required.");
         const { following } = applyConfirmedProfileFollow(profile, city, data);
@@ -68847,10 +68898,17 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
           city,
           source: following ? "follow_added" : "follow_removed"
         });
-        window.MyDancrActionFeedback?.show(actionButton, following ? "Following" : "Unfollowed", true);
+        window.MyDancrActionFeedback?.show(actionButton, following ? "Following" : "Unfollowed", true, {
+          key: "dancer-" + profile.id,
+          undo: snapshot.following && !following ? () => {
+            if (!owner || owner !== authSession?.account?.id || actionButton.dataset.profile !== profileName ||
+                (findProfile(profileName)?.id || tvDancer?.id) !== profile.id) throw new Error();
+            return saveProfileFollow(actionButton, snapshot.notificationsEnabled);
+          } : undefined
+        });
         if (customerDashboard.classList.contains("show")) renderDashboard();
       } catch (error) {
-        showToast(error.message || "Could not save follow");
+        showToast(error.message || "Could not save follow", { tone: "error" });
       } finally {
         pendingProfileFollows.delete(profile.id);
         customerSavedStateVersion += 1;
@@ -68867,7 +68925,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       const profileName = actionButton.dataset.profile;
       const profile = findProfile(profileName);
       if (!profile?.id) {
-        showToast("This dancer profile is not available for notifications.");
+        showToast("This dancer profile is not available for notifications.", { tone: "error" });
         return;
       }
 
@@ -68897,7 +68955,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         showToast(notificationsEnabled ? "Notifications on" : "Notifications off");
         if (customerDashboard.classList.contains("show")) renderDashboard();
       } catch (error) {
-        showToast(error.message || "Could not save notifications");
+        showToast(error.message || "Could not save notifications", { tone: "error" });
       } finally {
         pendingProfileFollows.delete(profile.id);
         customerSavedStateVersion += 1;
@@ -68914,14 +68972,14 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       const profileName = actionButton.dataset.profile;
       const profile = findProfile(profileName);
       if (!profile?.shiftId) {
-        showToast("This dancer has no posted shift yet.");
+        showToast("This dancer has no posted shift yet.", { tone: "warning" });
         return;
       }
       const countEl = document.getElementById("tonightInterestCount");
       const wasGoing = goingTonightSavedByProfile[profileName] === true;
       const previousCount = tonightInterestCount(profile);
       const requestedGoing = !wasGoing;
-      window.MyDancrActionFeedback?.dismiss();
+      window.MyDancrActionFeedback?.dismiss("going-" + profile.shiftId);
       const optimisticCount = Math.max(0, previousCount + (requestedGoing ? 1 : -1));
       const idleLabel = "I'm Going";
       const activeLabel = "Going";
@@ -68971,7 +69029,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         syncHomeFeedActionButtons(profile, citySelect.value);
         if (savedGoing) confirmSelection?.(realCount > previousCount ? "going" : undefined);
         recordLiveEvent("schedule_action", { dancerName: profileName, source: savedGoing ? "going_tonight_added" : "going_removed" });
-        window.MyDancrActionFeedback?.show(actionButton, savedGoing ? "I’m Going" : "Removed");
+        window.MyDancrActionFeedback?.show(actionButton, savedGoing ? "I’m Going" : "Removed", false, { key: "going-" + profile.shiftId });
       } catch (error) {
         goingTonightByProfile[profileName] = previousCount;
         profile.goingCount = previousCount;
@@ -68985,7 +69043,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         actionButton.setAttribute("aria-pressed", String(wasGoing));
         actionButton.innerHTML = profileActionButtonMarkup(wasGoing ? "check" : "clock", wasGoing ? activeLabel : idleLabel);
         syncHomeFeedActionButtons(profile, citySelect.value);
-        showToast(error.message || "Could not save going status");
+        showToast(error.message || "Could not save going status", { tone: "error" });
       } finally {
         actionButton.disabled = false;
         actionButton.setAttribute("aria-busy", "false");
@@ -69299,7 +69357,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
     document.getElementById("venuePreviewPageBtn").addEventListener("click", () => {
       const profile = liveVenueDashboard?.profile;
       if (!profile?.slug) {
-        showToast("Club page is still loading");
+        showToast("Club page is still loading", { tone: "info" });
         return;
       }
       const profileCity = String(profile.city || citySelect.value).trim();
@@ -69390,7 +69448,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       const setupStageName = document.getElementById("setupStageName")?.value || "";
       const stageName = getDancerDashboardStageName(setupStageName);
       if (!stageName) {
-        showToast("Add a stage name first");
+        showToast("Add a stage name first", { tone: "warning" });
         return;
       }
       document.getElementById("dancerStageName").value = stageName;
@@ -69401,7 +69459,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       const city = activeDancerCity();
       const profile = ensureActiveDancerProfile(dancerSetup.approval ? "Verified" : "Pending");
       if (!profile) {
-        showToast("Create a profile first");
+        showToast("Create a profile first", { tone: "warning" });
         return;
       }
       citySelect.value = city;
@@ -69429,8 +69487,8 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         if (adminAuthMode === "signup") {
           const confirmation = document.getElementById("adminConfirmPassword");
           if (document.getElementById("adminPassword").value !== confirmation.value) {
-            confirmation.focus();
-            throw new Error("Passwords do not match.");
+            if (status) status.textContent = "";
+            return showFieldError("adminConfirmPassword", "Passwords do not match.");
           }
         }
         const result = await requestAuth({
@@ -69443,11 +69501,10 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         const name = result.account?.displayName || "platform admin";
         if (status) status.textContent = `Logged in as ${name}.`;
         button.textContent = adminAuthMode === "signup" ? "Admin created" : "Admin session active";
-        showToast("Admin session active");
         await loadLiveAdminApprovals();
       } catch (error) {
         if (status) status.textContent = error.message || "Admin login failed";
-        showToast(error.message || "Admin login failed");
+        showToast(error.message || "Admin login failed", { tone: "error" });
       } finally {
         button.disabled = false;
         if (adminAuthMode === "signup") button.textContent = "Create admin account";
@@ -69663,6 +69720,8 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         else field.removeAttribute("aria-invalid");
       }
 
+      // Submit-time errors reuse the same note as live validation.
+      form.showFieldFeedback = feedback;
       const password = form.querySelector('input[autocomplete$="-password"]');
       const confirm = form.querySelector('input[id$="ConfirmPassword"]');
       function compare() {
@@ -69994,11 +70053,15 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       setCustomerAuthStatus(authMode === "signup" ? "Creating your private guest account…" : "Signing in securely…");
       try {
         if (authMode === "signup") {
-          if (!document.getElementById("customerTermsAccepted").checked) throw new Error("Please read and accept the User Terms.");
+          if (!document.getElementById("customerTermsAccepted").checked) {
+            setCustomerAuthStatus("");
+            return showFieldError("customerTermsAccepted", "Please accept the User Terms.");
+          }
           const password = document.getElementById("customerPassword").value;
           const confirmPassword = document.getElementById("customerConfirmPassword").value;
           if (password !== confirmPassword) {
-            throw new Error("Passwords do not match.");
+            setCustomerAuthStatus("");
+            return showFieldError("customerConfirmPassword", "Passwords do not match.");
           }
         }
         const payload = {
@@ -70064,7 +70127,6 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         } else {
           const message = friendlyAuthErrorMessage(error.message, authMode === "signup" ? "Guest signup failed" : "Sign in failed");
           setCustomerAuthStatus(message);
-          showToast(message);
         }
       } finally {
         submit.removeAttribute("aria-busy");
@@ -70138,8 +70200,8 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       }
       if (!emailInput.reportValidity() || !passwordInput.reportValidity() || !confirmationInput.reportValidity()) return false;
       if (passwordInput.value !== confirmationInput.value) {
-        setVenueAuthStatus("Passwords do not match.");
-        confirmationInput.focus();
+        setVenueAuthStatus("");
+        showFieldError("venueConfirmPassword", "Passwords do not match.");
         return false;
       }
       button.disabled = true;
@@ -70165,7 +70227,6 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         return true;
       } catch (error) {
         setVenueAuthStatus(error.message || "Club signup failed");
-        showToast(error.message || "Club signup failed");
         return false;
       } finally {
         button.disabled = false;
@@ -70303,7 +70364,6 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         submit.textContent = defaultLabel;
         const message = error?.message || "Unable to submit the club request.";
         setVenueRequestStatus(message);
-        showToast(message);
       } finally {
         submit.removeAttribute("aria-busy");
       }
@@ -70324,7 +70384,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       setDancerSignupStatus("");
       try {
         if (document.getElementById("dancerPassword").value !== document.getElementById("dancerConfirmPassword").value) {
-          throw new Error("Passwords do not match.");
+          return showFieldError("dancerConfirmPassword", "Passwords do not match.");
         }
         const email = document.getElementById("dancerEmail").value.trim();
         const password = document.getElementById("dancerPassword").value;
@@ -70366,7 +70426,6 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       } catch (error) {
         const message = error.message || "Dancer signup failed";
         setDancerSignupStatus(message);
-        showToast(message);
       } finally {
         submit.removeAttribute("aria-busy");
         if (confirmationSent) {
@@ -70397,7 +70456,6 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
     document.getElementById("billingPortalBtn").addEventListener("click", async (event) => {
       const button = event.currentTarget;
       if (!isDancerSession()) {
-        showToast("Opening Stripe billing portal");
         window.open("https://billing.stripe.com/", "_blank", "noreferrer");
         return;
       }
@@ -70410,7 +70468,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         if (!url) throw new Error("Stripe URL missing.");
         window.location.href = url;
       } catch (error) {
-        showToast(error.message || "Could not open Stripe billing");
+        showToast(error.message || "Could not open Stripe billing", { tone: "error" });
       } finally {
         button.disabled = false;
       }
@@ -70487,7 +70545,6 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       const result = document.getElementById("dancerControlResult");
       const setResult = (message) => {
         if (result) result.textContent = message;
-        showToast(message);
       };
 
       if (action === "collapse-approved-tool") {
@@ -70572,7 +70629,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
           showToast(nextPublic ? "Profile is back on" : "Profile hidden · Incognito on");
         } catch (error) {
           setResult(error.message || "Could not update profile visibility.");
-          showToast(error.message || "Could not update profile visibility.");
+          showToast(error.message || "Could not update profile visibility.", { tone: "error" });
         } finally {
           if (trigger) {
             trigger.disabled = false;
@@ -70607,6 +70664,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         setResult(saved.needsApproval
           ? "Profile saved. Changed social links were sent to admin for approval."
           : "Profile saved.");
+        showToast(saved.needsApproval ? "Profile saved. Links sent for review." : "Profile saved");
         updateAccountHeader();
         return;
       }
@@ -70651,7 +70709,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
           input.value = "";
           const result = document.getElementById("photoUploadResult");
           if (result) result.textContent = message;
-          showToast(message);
+          showToast(message, { tone: "error" });
           return;
         }
         rememberSetupPhotoFiles(files);
@@ -70664,7 +70722,6 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
           result.textContent = message;
           result.classList.add("is-review");
         }
-        showToast(`${files.length} picture${files.length === 1 ? "" : "s"} ready to upload`);
         return;
       }
       if (event.target?.id === "approvedProfileVideoInput") {
@@ -70698,7 +70755,6 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         if (!file) return;
         keepAvatarOriginSetupStepOpen();
         const progressTimer = startApprovedAvatarModerationProgress(file.name || "avatar");
-        showToast("Checking your avatar...");
         input.disabled = true;
         try {
           const uploadResult = await uploadApprovedDancerAvatar(file);
@@ -70728,10 +70784,10 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
             showToast("Avatar is live");
           } else if (["review", "moderation_retry", "moderation_error"].includes(decision)) {
             setApprovedAvatarUploadStatus(uploadResult?.message || "Avatar awaiting review. Your current live avatar stays visible.", "pending");
-            showToast("Avatar awaiting review");
+            showToast("Avatar awaiting review", { tone: "info" });
           } else if (decision === "rejected") {
             setApprovedAvatarUploadStatus(uploadResult?.message || "This avatar was not approved. Choose a different image.", "error");
-            showToast(uploadResult?.message || "Avatar not approved");
+            showToast(uploadResult?.message || "Avatar not approved", { tone: "error" });
           } else {
             throw new Error("Dancr could not confirm the avatar upload status. Please try again.");
           }
@@ -70740,7 +70796,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
           renderDancerSetup();
           const message = normalizeRequestError(error, "Could not upload avatar");
           setApprovedAvatarUploadStatus(message, "error");
-          showToast(message);
+          showToast(message, { tone: "error" });
         } finally {
           window.clearInterval(progressTimer);
           input.value = "";
@@ -70773,22 +70829,22 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         if (["review", "moderation_retry", "moderation_error"].includes(decision)) {
           const message = uploadResult.message || "Your photo was uploaded and is awaiting a quick review. It will not appear publicly until approved.";
           setApprovedPhotoUploadStatus(message, "review");
-          showToast("Photo awaiting review");
+          showToast("Photo awaiting review", { tone: "info" });
         } else if (decision === "approved") {
           const message = uploadResult?.message || "Photo uploaded successfully.";
           setApprovedPhotoUploadStatus(message, "success");
-          showToast("Photo uploaded successfully");
+          showToast("Photo uploaded");
         } else if (decision === "rejected") {
           const message = uploadResult?.message || "This photo was not approved. Please choose a different photo.";
           setApprovedPhotoUploadStatus(message, "error");
-          showToast(message);
+          showToast(message, { tone: "error" });
         } else {
           throw new Error("Dancr could not confirm the photo upload status. Please try again.");
         }
       } catch (error) {
         const message = normalizeRequestError(error, "Could not upload photo");
         setApprovedPhotoUploadStatus(message, "error");
-        showToast(message);
+        showToast(message, { tone: "error" });
       } finally {
         window.clearInterval(progressTimer);
         pendingApprovedPhotoAutoSubmit = false;
@@ -70825,7 +70881,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         } catch (error) {
           const message = normalizeRequestError(error, "Could not remove avatar");
           setApprovedAvatarUploadStatus(message, "error");
-          showToast(message);
+          showToast(message, { tone: "error" });
         } finally {
           if (avatarRemove.isConnected) {
             avatarRemove.disabled = false;
@@ -70862,7 +70918,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         } catch (error) {
           approvedProfileVideoStatus = error?.message || "Unable to remove the video.";
           approvedProfileVideoStatusTone = "error";
-          showToast(approvedProfileVideoStatus);
+          showToast(approvedProfileVideoStatus, { tone: "error" });
         } finally {
           approvedProfileVideoRemovingId = "";
           renderApprovedProfileVideoManager();
@@ -70888,7 +70944,6 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         approvedPhotoEditMode = !approvedPhotoEditMode;
         closeApprovedVisualEditPopover();
         renderApprovedVisualProfileEditor();
-        showToast(approvedPhotoEditMode ? "Tap a profile picture to edit it." : "Photo edit mode closed.");
         return;
       }
       const visualPhotoSelect = event.target.closest("[data-approved-visual-photo-select]");
@@ -70967,9 +71022,9 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         try {
           const deleted = await deleteApprovedDancerPhoto(payload);
           closeApprovedVisualEditPopover();
-          showToast(deleted ? "Photo deleted. Press Save profile when ready." : "Photo could not be deleted.");
+          showToast(deleted ? "Photo deleted. Press Save profile when ready." : "Photo could not be deleted.", { tone: deleted ? "success" : "error" });
         } catch (error) {
-          showToast(error.message || "Could not delete photo");
+          showToast(error.message || "Could not delete photo", { tone: "error" });
         } finally {
           visualPhotoDelete.disabled = false;
         }
@@ -71046,7 +71101,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
             setupChecklistExpanded = true;
             activeSetupStep = missingStep;
             renderDancerSetup();
-            showToast(`Complete and save Step ${setupOrder().indexOf(missingStep) + 1} ${setupStepDisplayName(missingStep)} first.`);
+            showToast(`Complete and save Step ${setupOrder().indexOf(missingStep) + 1} ${setupStepDisplayName(missingStep)} first.`, { tone: "warning" });
             scrollToSetupStep(missingStep);
           }
         }
@@ -71148,7 +71203,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         } catch (error) {
           approvedProfileVideoStatus = error?.message || "Unable to upload the profile video.";
           approvedProfileVideoStatusTone = "error";
-          showToast(approvedProfileVideoStatus);
+          showToast(approvedProfileVideoStatus, { tone: "error" });
         } finally {
           approvedProfileVideoSubmitting = false;
           renderApprovedProfileVideoManager();
@@ -71184,12 +71239,11 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       const stageName = stageNameValidation.value;
       const city = document.getElementById("setupCity").value.trim();
       if (!stageNameValidation.valid) {
-        showToast(stageNameValidation.error);
-        document.getElementById("setupStageName").focus();
+        showFieldError("setupStageName", stageNameValidation.error);
         return;
       }
       if (!city) {
-        showToast("City required");
+        showFieldError("setupCity", "Choose a city.");
         return;
       }
       document.getElementById("dancerStageName").value = stageName;
@@ -71253,7 +71307,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
           currentStatus.classList.add("is-error");
           currentStatus.textContent = `Profile was not saved. ${message}`;
         }
-        showToast(message);
+        showToast(message, { tone: "error" });
       } finally {
         if (submit?.isConnected) {
           submit.disabled = false;
@@ -72079,7 +72133,6 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       selectedVenueName = null;
       populateVenueSelect();
       render();
-      showToast("Filters reset");
     });
 
     homeAdvancedFilters?.addEventListener("keydown", (event) => {
@@ -72115,7 +72168,6 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       if (customerDashboard.classList.contains("show")) renderDashboard();
       if (adminDashboard.classList.contains("show")) renderAdminDashboard();
       if (citySelect.value !== ALL_CITIES) saveLiveCustomerProfile({ city: citySelect.value });
-      showToast(`${citySelect.value} loaded`);
     });
 
     viewAllBtn.addEventListener("click", () => {
@@ -72253,7 +72305,6 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       selectedVenueName = null;
       populateVenueSelect();
       render();
-      showToast(`Distance set to ${distanceSelect.value}`);
     });
 
     venueSelect?.addEventListener("change", () => {
@@ -72264,8 +72315,6 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       dancersExpanded = false;
       selectedVenueName = null;
       render();
-      const venueName = selectedVenueFilter();
-      showToast(venueName === "all" ? "Showing all clubs" : `Showing ${resolveVenueByName(venueName)?.name || venueName}`);
     });
 
     if (venuePickerField && venueSelectButton && venueSelectDialog && typeof venueSelectDialog.showModal === "function") {
@@ -72332,7 +72381,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
           selectedVenueName = null;
           if (venueSelect) venueSelect.value = "all";
           render();
-          showToast(`No MyDancr city within ${MAX_LOCATION_MARKET_DISTANCE_MILES} mi of you.`);
+          showToast(`No MyDancr city within ${MAX_LOCATION_MARKET_DISTANCE_MILES} mi of you.`, { tone: "warning" });
           return;
         }
         userLocation = requestedLocation;
@@ -72349,7 +72398,6 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         render();
         loadLiveDiscovery(citySelect.value);
         if (customerDashboard.classList.contains("show")) renderDashboard();
-        showToast(`${nearestMarket.city} selected from your location.`);
       } catch (error) {
         visitorLocationError = error.message || "Could not read location.";
       } finally {
@@ -72423,7 +72471,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       const photoIndex = params.has("photoId")
         ? items.findIndex(item => item.id === params.get("photoId"))
         : Number.isInteger(requestedIndex) ? Math.min(Math.max(requestedIndex, 0), items.length - 1) : 0;
-      if (!items.length || photoIndex < 0) { showToast("This photo is no longer available."); return; }
+      if (!items.length || photoIndex < 0) { showToast("This photo is no longer available.", { tone: "error" }); return; }
       const photoThumbs = [...modalGallery.querySelectorAll(".thumb:not([data-profile-tv-index])")];
       if (photoThumbs[photoIndex]) selectModalMediaThumb(photoThumbs[photoIndex], { syncViewer: true });
       openPhotoViewerFromElement(modalImage, photoIndex);
@@ -72447,7 +72495,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
           scrollToSharedVenueSection();
         } catch (error) {
           render();
-          showToast(error.message || "Club preview could not be loaded");
+          showToast(error.message || "Club preview could not be loaded", { tone: "error" });
         } finally {
           finishVenuePreviewBootstrap();
         }
@@ -72464,7 +72512,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
           scrollToSharedVenueSection();
         } else {
           render();
-          if (liveMarketState[city] !== "error") showToast("Club profile not found");
+          if (liveMarketState[city] !== "error") showToast("Club profile not found", { tone: "error" });
         }
         return;
       }
@@ -72496,7 +72544,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       } else {
         storePendingDancerDashboardLink(linkState);
         openAuthRole("dancer");
-        showToast("Sign in to open your dancer dashboard and review changes.");
+        showToast("Sign in to open your dancer dashboard and review changes.", { tone: "warning" });
         focusAuthFieldWhenKeyboardSafe("customerEmail", 120);
       }
       return true;
@@ -72603,11 +72651,11 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       if (venueRequestRequested) {
         openAuthPage();
         openVenueRequest();
-        showToast("Submit the club and authorized business-contact details for review.");
+        showToast("Submit the club and authorized business-contact details for review.", { tone: "info" });
       } else if (mode === "signup") {
         openAuthPage();
         openVenueSignup();
-        showToast("Enter the private access code from MyDancr to create your club account.");
+        showToast("Enter the private access code from MyDancr to create your club account.", { tone: "warning" });
         focusAuthFieldWhenKeyboardSafe("venueSignupCode", 120);
       } else {
         openAuthRole("venue");
@@ -72624,7 +72672,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       window.history.replaceState({}, document.title, `${url.pathname}${url.search}${url.hash}`);
       if (!/^[A-Za-z0-9_-]{43}$/.test(token)) {
         savePendingVenueDancerVerificationToken("");
-        showToast("This dancer verification link is invalid or expired.");
+        showToast("This dancer verification link is invalid or expired.", { tone: "error" });
         return true;
       }
       savePendingVenueDancerVerificationToken(token);
@@ -72635,7 +72683,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       } else {
         openAuthRole("venue");
         setCustomerAuthStatus("Sign in as this club's verified manager to confirm the dancer.");
-        showToast("Club manager sign-in required to verify this dancer.");
+        showToast("Club manager sign-in required to verify this dancer.", { tone: "warning" });
       }
       return true;
     }
@@ -72741,7 +72789,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       const city = citySelect.value;
       const venue = selectedVenueName;
       if (liveDiscoveryIsLoading(city) || liveMarketRefreshes.has(city)) {
-        showToast("Clubs are already loading. Please wait a moment.");
+        showToast("Loading clubs…", { tone: "info" });
         return;
       }
       discoveryRefreshPending = true;
@@ -72756,7 +72804,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         syncDiscoveryRefreshButtons();
       }
       if (citySelect.value === city && activeTab === "venues" && selectedVenueName === venue) {
-        showToast(refreshed ? "Club information refreshed" : "Could not refresh clubs. Please try again.");
+        showToast(refreshed ? "Clubs refreshed" : "Couldn’t refresh clubs. Try again.", { tone: refreshed ? "success" : "error" });
       }
     }
 
@@ -72869,7 +72917,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         try {
           redirecting = await openSharedProfileFromUrl();
         } catch (error) {
-          showToast(error.message || "Profile could not be loaded");
+          showToast(error.message || "Profile could not be loaded", { tone: "error" });
         } finally {
           document.documentElement.classList.remove("venue-profile-bootstrap");
           if (!redirecting) document.documentElement.classList.remove("dancer-profile-bootstrap");

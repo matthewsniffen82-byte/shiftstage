@@ -131,7 +131,7 @@
       event.stopPropagation();
       showToast(unavailableTravelButton.dataset.travelUnavailable === "shuttle"
         ? "Free ride requests are unavailable for this club."
-        : "Directions are unavailable because this club has not published a usable address.");
+        : "Directions are unavailable because this club has not published a usable address.", { tone: "error" });
     });
 
     function loadAuthSession() {
@@ -616,7 +616,7 @@
       closeDashboard();
       closeVenueDashboard();
       openDancerDashboard();
-      showToast(linkState.status === "approved" ? "Dancer dashboard opened." : "Open the highlighted section, fix the issue, then resubmit.");
+      if (linkState.status !== "approved") showToast("Fix the highlighted section and resubmit.", { tone: "warning" });
       window.setTimeout(() => scrollDancerDashboardLinkTarget(linkState), 260);
     }
 
@@ -678,7 +678,7 @@
           if (isPasswordReset) {
             closeAuthPage();
             openUnifiedDashboard("customer", "customer-settings");
-            showToast("Enter a new password to finish reset.");
+            showToast("Enter a new password to finish reset.", { tone: "warning" });
             return;
           }
           closeDashboard();
@@ -693,7 +693,7 @@
             closeDashboard();
             closeVenueDashboard();
             openUnifiedDashboard("dancer", "dancer-account");
-            showToast("Enter a new password to finish reset.");
+            showToast("Enter a new password to finish reset.", { tone: "warning" });
             return;
           }
           closeAuthPage();
@@ -1012,7 +1012,7 @@
           status.textContent = message;
           status.hidden = false;
         }
-        showToast(message);
+        showToast(message, { tone: "warning" });
         return;
       }
 
@@ -1050,7 +1050,7 @@
           status.textContent = message;
           status.hidden = false;
         }
-        if (!isRecoveryDialog) showToast(message);
+        if (!isRecoveryDialog) showToast(message, { tone: "error" });
       } finally {
         if (button && !isRecoveryDialog) {
           button.disabled = false;

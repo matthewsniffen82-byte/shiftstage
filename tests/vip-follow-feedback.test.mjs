@@ -16,7 +16,7 @@ test('VIP follow icons update immediately but show only one popup after saving',
     assert.ok(before.includes(following ? 'm16 19 2 2 4-4' : 'M19 16v6m-3-3h6'));
     assert.ok(before.includes(following ? 'aria-label="Unfollow Aria"' : 'aria-label="Follow Aria"'));
     const pending = ui.planner().props.onFollow(ui.planner().props.dancers[0]); ui.render();
-    const toast = () => ui.nodes().find(node => node.props?.className === 'vip-action-toast').props.children;
+    const toast = () => (ui.notices.at(-1)?.message || '');
     assert.equal(toast(), '', 'the pending save must not show a duplicate confirmation');
     assert.equal(ui.planner().props.dancers[0].following, !following);
     const follow = renderToStaticMarkup(ui.tree()).match(/<button[^>]*class="vip-dancer-follow"[^>]*>/)[0];
@@ -26,8 +26,18 @@ test('VIP follow icons update immediately but show only one popup after saving',
     assert.equal(ui.calls.filter(call => call.options.method === 'POST').length, 1);
     finishSave({ following: !following }); await pending; await ui.settle();
     assert.equal(toast(), `${following ? 'Unfollowed' : 'Following'} Aria`);
-    ui.advance(3500); assert.equal(toast(), '');
+    assert.equal(typeof ui.notices.at(-1).options.undo, following ? 'function' : 'undefined');
     assert.equal(ui.planner().props.dancers[0].following, !following);
+    if (following) {
+      const restore = ui.notices.at(-1).options.undo();
+      const body = JSON.parse(ui.calls.filter(call => call.options.method === 'POST').at(-1).options.body);
+      assert.deepEqual(body, { dancerId: dancers[0].id, following: true, notificationsEnabled: false });
+      finishSave({ following: true });
+      await restore;
+      await ui.settle();
+      assert.equal(toast(), 'Following Aria');
+      assert.equal(ui.planner().props.dancers[0].following, true);
+    }
     assert.equal(ui.planner().props.followPending.length, 0);
     ui.unmount();
   }
@@ -45,7 +55,7 @@ test('a failed follow save rolls back only that dancer while another save stays 
   const second = ui.planner().props.onFollow(dancers[1]); ui.render();
   assert.ok(ui.planner().props.dancers.slice(0, 2).every(dancer => dancer.following));
   saves.get(dancers[0].id).reject(new Error('Could not save following')); await first; await ui.settle();
-  assert.equal(ui.nodes().find(node => node.props?.className === 'vip-action-toast').props.children, 'Couldn’t follow Aria. Try again.');
+  assert.equal((ui.notices.at(-1)?.message || ''), 'Couldn’t follow Aria. Try again.');
   assert.notEqual(ui.planner().props.dancers[0].following, true);
   assert.equal(ui.planner().props.dancers[1].following, true);
   assert.deepEqual(Array.from(ui.planner().props.followPending), [dancers[1].id]);

@@ -1251,7 +1251,7 @@
           return;
         }
         if (event.origin === window.location.origin && event.source === window.parent && event.data?.type === "mydancr:internal-profile-auth-error") {
-          showToast(event.data.message);
+          showToast(event.data.message, { tone: "error" });
           return;
         }
         if (event.data?.type === "mydancr:vip-profile-state") {

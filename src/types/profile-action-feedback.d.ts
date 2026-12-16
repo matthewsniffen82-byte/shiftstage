@@ -1,7 +1,10 @@
 declare module "@/public/profile-action-feedback" {
+  type NoticeOptions = { tone?: "success" | "info" | "warning" | "error"; key?: string; dismissible?: boolean; undo?: () => unknown };
   const profileActionFeedback: {
-    show(anchor: HTMLElement | undefined, message: string, fallbackToViewport?: boolean): void;
-    dismiss(): void;
+    show(anchor: HTMLElement | undefined, message: string, fallbackToViewport?: boolean, options?: NoticeOptions): void;
+    toast(message: string, options?: NoticeOptions): void;
+    clearNotices(): void;
+    dismiss(key?: string): void;
     switchDancer(panel: HTMLElement | null): Animation | undefined;
     openDeal(sheet: HTMLElement | null, trigger?: HTMLElement | null): Animation | undefined;
     savedPass(card: Element | null): Animation | undefined;

@@ -92,5 +92,15 @@ export function removeDeviceSavedClubDeal(storage: DeviceStorage, dealId: string
   const items: unknown = JSON.parse(storage.getItem(key) || "[]");
   if (!Array.isArray(items)) throw new Error("Your saved deals could not be read. Please try again.");
   const remaining = items.filter((item) => deviceBookmark(item)?.dealId !== dealId);
-  if (remaining.length !== items.length) storage.setItem(key, JSON.stringify(remaining));
+  if (remaining.length === items.length) return;
+  const removed = items.filter(item => deviceBookmark(item)?.dealId === dealId);
+  storage.setItem(key, JSON.stringify(remaining));
+  return () => {
+    if (deviceSavedDealsStorageKey(storage) !== key) throw new Error("Account changed.");
+    const latest: unknown = JSON.parse(storage.getItem(key) || "[]");
+    if (!Array.isArray(latest)) throw new Error("Could not read saved deals.");
+    if (!latest.some(item => deviceBookmark(item)?.dealId === dealId)) {
+      storage.setItem(key, JSON.stringify([...removed, ...latest]));
+    }
+  };
 }

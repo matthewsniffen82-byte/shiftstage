@@ -102,10 +102,11 @@ for (const action of ['markRead', 'markAllRead', 'clearNotifications']) for (con
       rows: [{ id: 'one' }, { id: 'two', readAt: 'already-read' }],
       setOptimisticNotifications: value => { overlay = typeof value === 'function' ? value() : value; },
       setNotifications: update => { context.rows = typeof update === 'function' ? update(context.rows) : update; },
+      loadedPages: ref(1), setTotalUnread() {}, setNextCursor() {},
       setStatus() {}, loadNotifications() {},
       requestDashboardJson: (...args) => { calls.push(args); return response.promise; },
     });
-    handlers('app/dashboard/DashboardShared.tsx', '  function beginNotificationAction()', '  const unreadCount =', context);
+    handlers('app/dashboard/DashboardShared.tsx', '  function beginNotificationAction()', '  const focusedVipAlert =', context);
     const visible = () => overlay ? overlay(context.rows) : context.rows;
     const oldRead = context.loadAbortRef.current;
     const pending = context[action]('one');
@@ -126,6 +127,7 @@ for (const selected of [false, true]) for (const succeeds of [false, true]) {
     const response = deferred(), calls = [];
     let overlay = null, confirmed = selected;
     const context = vm.createContext({
+      dialogRef: ref(null), profileActionFeedback: { dismiss() {}, savedPass() {}, toast() {} },
       Error, saveInFlight: ref(false), saveStateVersion: ref(0),
       activeDeal: { id: 'deal', dealTitle: 'Entry' }, activeDealIdRef: ref('deal'), venueId: 'club', venueName: 'Club', sourceType: 'venue', dancerId: null,
       displayDescription: '', displayTerms: '',
@@ -136,7 +138,7 @@ for (const selected of [false, true]) for (const succeeds of [false, true]) {
       readSavedDeals: () => [], savedDealId: () => 'club:deal',
       window: { location: { href: 'https://example.invalid' }, localStorage: { setItem() { if (!succeeds) throw new Error('Storage blocked'); } } },
     });
-    handlers('app/components/ClubDealCard.tsx', '  async function saveForLater()', '  async function shareDeal()', context);
+    handlers('app/components/ClubDealCard.tsx', '  async function saveForLater(', '  async function shareDeal()', context);
     const run = () => selected ? context.removeSavedDeal() : context.saveForLater();
     const pending = run(); assert.equal(overlay.saved, !selected);
     await run(); assert.equal(calls.length, 1);
@@ -188,6 +190,7 @@ for (const selected of [false, true]) test(`Home club ${selected ? 'unfollow' : 
   };
   const context = vm.createContext({
     event: { target: { closest: () => button }, preventDefault() {}, stopPropagation() {} },
+    authSession: { account: { id: 'guest' } },
     requireCustomerAccountForProfileAction: () => true, resolveVenueByName: () => ({ id: 'club', name: 'Club', city: 'City' }),
     citySelect: { value: 'City' }, followedVenuesByCity: { City: selected ? ['Club'] : [] }, customerSavedStateVersion: 0,
     actionButtonLabel: (_icon, label) => label,

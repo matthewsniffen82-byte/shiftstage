@@ -862,17 +862,66 @@
       );
     }
 
-    function showToast(message) {
+    function showToast(message, options = {}) {
+      if (window.MyDancrActionFeedback?.toast) {
+        window.MyDancrActionFeedback.toast(message, options);
+        return;
+      }
+      // Keep an accessible text fallback if the shared script didn't load.
       toast.textContent = message;
       toast.classList.add("show");
       window.clearTimeout(showToast.timer);
-      showToast.timer = window.setTimeout(() => toast.classList.remove("show"), 1900);
+      const delay = options.tone === "error" ? 5000 : options.tone === "success" || !options.tone ? 2000 : 3000;
+      showToast.timer = window.setTimeout(() => toast.classList.remove("show"), delay);
+    }
+
+    function showFieldError(id, message) {
+      const field = document.getElementById(id);
+      if (!field || !field.getClientRects().length) {
+        showToast(message, { tone: "error" });
+        return;
+      }
+      if (field.form?.showFieldFeedback) {
+        field.form.showFieldFeedback(field, message);
+        field.focus();
+        return;
+      }
+      field.clearInlineError?.();
+      const error = document.createElement("small");
+      error.className = "dancr-field-error";
+      error.id = id + "-feedback";
+      error.setAttribute("role", "alert");
+      error.textContent = message;
+      const describedBy = field.getAttribute("aria-describedby");
+      const invalid = field.getAttribute("aria-invalid");
+      field.setAttribute("aria-describedby", [describedBy, error.id].filter(Boolean).join(" "));
+      field.setAttribute("aria-invalid", "true");
+      (field.closest(".field, label") || field).after(error);
+      const clear = () => {
+        error.remove();
+        if (describedBy) field.setAttribute("aria-describedby", describedBy);
+        else field.removeAttribute("aria-describedby");
+        if (invalid) field.setAttribute("aria-invalid", invalid);
+        else field.removeAttribute("aria-invalid");
+        field.removeEventListener("input", clear);
+        field.form?.removeEventListener("reset", clear);
+        delete field.clearInlineError;
+      };
+      field.clearInlineError = clear;
+      field.addEventListener("input", clear);
+      field.form?.addEventListener("reset", clear);
+      field.focus();
     }
 
     function showCardQrNotice(trigger, label, message) {
+      if (window.MyDancrActionFeedback?.show) {
+        window.MyDancrActionFeedback.show(trigger, message || label || "No Club Deal is available right now.", true,
+          { tone: "info", key: "club-deal-availability", disclosure: true });
+        return;
+      }
       const card = trigger?.closest(".home-dancer-grid-card, .home-venue-discovery-slide, .home-tv-feed-slide");
       if (!card) {
-        showToast(message || label || "No Club Deal is available right now.");
+        showToast(message || label || "No Club Deal is available right now.", { tone: "warning" });
         return;
       }
 
@@ -915,7 +964,7 @@
         notice.classList.remove("is-visible");
         trigger.setAttribute("aria-expanded", "false");
         showCardQrNotice.removeTimer = window.setTimeout(() => notice.remove(), 180);
-      }, 4200);
+      }, 3000);
     }
 
     function adminPreviewIsImage(url) {
@@ -925,12 +974,12 @@
     function openAdminPreview({ kind = "file", title = "Preview", url = "" } = {}) {
       if (!adminPreviewPopover || !adminPreviewBody || !adminPreviewTitle) return;
       if (!url || url === "#") {
-        showToast("No preview available");
+        showToast("No preview available", { tone: "error" });
         return;
       }
       const previewUrl = safeExternalHref(url);
       if (!previewUrl) {
-        showToast("No preview available");
+        showToast("No preview available", { tone: "error" });
         return;
       }
       const safeUrl = displayText(previewUrl);
@@ -1086,7 +1135,7 @@
     function openContentReportDialog({ status, targetType, targetId, targetLabel }) {
       if (!targetType || !isReportableContentId(targetId)) {
         if (status) status.textContent = "This content cannot be reported right now.";
-        else showToast("This content cannot be reported right now");
+        else showToast("This content cannot be reported right now", { tone: "error" });
         return;
       }
       const params = new URLSearchParams({ targetType: String(targetType), targetId: String(targetId), targetLabel: String(targetLabel || "Reported content").slice(0,160) });

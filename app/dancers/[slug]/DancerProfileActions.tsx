@@ -569,7 +569,7 @@ export function DancerProfileActions({
     return false;
   }
 
-  async function updateFollow(actionButton?: HTMLButtonElement) {
+  async function updateFollow(actionButton?: HTMLButtonElement, restoreAlerts?: boolean) {
     if (!mountedRef.current || !savedLoaded || followInFlightRef.current) return;
     const controller = new AbortController();
     followAbortRef.current?.abort();
@@ -578,17 +578,17 @@ export function DancerProfileActions({
     const previousFollowing = saved.following;
     const previousNotificationsEnabled = saved.notificationsEnabled;
     const followedAccountId = String(readBrowserAuthSession()?.account?.id || "");
-    const requestedFollowing = !previousFollowing;
-    profileActionFeedback.dismiss();
+    const requestedFollowing = restoreAlerts !== undefined || !previousFollowing;
+    profileActionFeedback.dismiss(`dancer-${dancerId}`);
     setFollowSaving(true);
-    setSaved(current => ({ ...current, following: requestedFollowing, notificationsEnabled: requestedFollowing }));
+    setSaved(current => ({ ...current, following: requestedFollowing, notificationsEnabled: requestedFollowing && (restoreAlerts ?? true) }));
     const confirmSelection = profileActionFeedback.selectionTap(actionButton, requestedFollowing);
 
     try {
       const data = await postAction("/api/customer/follows", {
         dancerId,
         following: requestedFollowing,
-        notificationsEnabled: requestedFollowing,
+        notificationsEnabled: requestedFollowing && (restoreAlerts ?? true),
       }, "follow", controller.signal, actionButton);
       if (!mountedRef.current || controller.signal.aborted) return;
       if (typeof data.following !== "boolean") throw new Error("Could not confirm follow status.");
@@ -607,7 +607,13 @@ export function DancerProfileActions({
       if (readBrowserAuthSession()?.account?.id !== followedAccountId) return;
       setFollowedBy(following ? followedAccountId : "");
       if (following) confirmSelection?.(followerCount !== null && confirmedFollowerCount > followerCount ? "followers" : undefined);
-      profileActionFeedback.show(actionButton, following ? "Following" : "Unfollowed", true);
+      profileActionFeedback.show(actionButton, following ? "Following" : "Unfollowed", true, {
+        key: `dancer-${dancerId}`,
+        undo: previousFollowing && !following ? () => {
+          if (!mountedRef.current || !followedAccountId || readBrowserAuthSession()?.account?.id !== followedAccountId) throw new Error();
+          return updateFollow(actionButton, previousNotificationsEnabled);
+        } : undefined,
+      });
     } catch (error) {
       if (mountedRef.current && !controller.signal.aborted) {
         setSaved(current => ({ ...current, following: previousFollowing, notificationsEnabled: previousNotificationsEnabled }));
@@ -629,7 +635,7 @@ export function DancerProfileActions({
     goingAbortRef.current = controller;
     goingInFlightRef.current = true;
     const going = !saved.goingShiftIds.includes(shiftId);
-    profileActionFeedback.dismiss();
+    profileActionFeedback.dismiss(`going-${dancerId}`);
     setGoingSaving(true);
     setSaved(current => ({ ...current, goingShiftIds: going
       ? Array.from(new Set([...current.goingShiftIds, shiftId]))
@@ -648,7 +654,7 @@ export function DancerProfileActions({
       const confirmedCount = readConfirmedGoingCount(data);
       setGoingCount(confirmedCount);
       if (data.going) confirmSelection?.(goingCount !== null && confirmedCount > goingCount ? "going" : undefined);
-      profileActionFeedback.show(actionButton, data.going === true ? "I’m Going" : "Removed");
+      profileActionFeedback.show(actionButton, data.going === true ? "I’m Going" : "Removed", false, { key: `going-${dancerId}` });
     } catch (error) {
       if (mountedRef.current && !controller.signal.aborted) {
         setSaved(current => ({ ...current, goingShiftIds: going

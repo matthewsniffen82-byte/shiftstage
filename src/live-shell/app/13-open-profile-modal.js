@@ -124,7 +124,7 @@
       profileModal.dataset.analyticsDancerId = isPrivatePreview || internal ? "" : String(profile.id || "");
       profileModal.dataset.publicDancerId = isPrivatePreview || internal ? "" : String(profile.id || "");
       profileModal.removeAttribute("data-public-visibility-hidden");
-      void Promise.all([loadPanelStyles(), loadShellStyles("profile")]).catch(error => showToast(error.message));
+      void Promise.all([loadPanelStyles(), loadShellStyles("profile")]).catch(error => showToast(error.message, { tone: "error" }));
       city = profileDiscoveryCity(profile, city);
       if (!options.fillCard) {
         profileModalReturnContext = captureProfileReturnContext(options.returnTo || "");

@@ -35,6 +35,7 @@ function fixture(role, confirmation = 'Pass1!', mode = 'signup') {
     isCustomerLoggedIn: false, pendingAccountAuthReturnTo: '', customerSignupVenue: null,
     verifiedVenueSignupCode: 'VALID', verifiedVenueSignupPreview: { name: 'Club' }, formatVenueAccessCode: value => value,
     setVenueAuthStatus: value => statuses.push(value), setDancerSignupStatus: value => statuses.push(value),
+    showFieldError: (id, message) => { node(id).fieldError = message; },
     setCustomerAuthStatus: value => statuses.push(value), showToast() {}, friendlyAuthErrorMessage: value => value,
     showSignupEmailConfirmation() {}, startConfirmationResendCooldown() {}, updateAccountHeader() {},
     saveAuthResume: () => '/auth/callback', loadLiveAdminApprovals: async () => {},
@@ -54,8 +55,7 @@ for (const role of ['customer', 'dancer', 'venue', 'admin']) {
     await f.submit();
     assert.equal(f.calls.length, 0);
     assert.equal(f.button.disabled, false);
-    const message = role === 'admin' ? f.node('adminLiveStatus').textContent : f.statuses.at(-1);
-    assert.equal(message, 'Passwords do not match.');
+    assert.equal(f.confirmation.fieldError, 'Passwords do not match.');
     f.confirmation.value = f.password.value;
     await f.submit();
     assert.equal(f.calls.length, 1);

@@ -102,11 +102,6 @@ type AdminState = {
   error?: string;
 };
 
-type AdminActionNotice = {
-  id: number;
-  message: string;
-};
-
 type AdminWorkspace = "home" | "approvals" | "people" | "clubs" | "money" | "more";
 type AdminClientRequest = { controller: AbortController; requestId: number };
 type AdminWorkspaceRequest = AdminClientRequest & { generation: number; workspace: AdminWorkspace };
@@ -209,7 +204,6 @@ function AdminClientContent() {
   const [isSigningOut, setIsSigningOut] = useState(false);
   const [isResettingPassword, setIsResettingPassword] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-  const [actionNotice, setActionNotice] = useState<AdminActionNotice | null>(null);
   const [workspace, setWorkspace] = useState<AdminWorkspace>("home");
   const [requestedPanel, setRequestedPanel] = useState("");
   const [mediaQueue, setMediaQueue] = useState({ revision: 0, hours: "0", kind: "all", stalled: false });
@@ -284,16 +278,10 @@ function AdminClientContent() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  useEffect(() => {
-    if (!actionNotice) return;
-    const timeout = window.setTimeout(() => {
-      setActionNotice((current) => (current?.id === actionNotice.id ? null : current));
-    }, 6000);
-    return () => window.clearTimeout(timeout);
-  }, [actionNotice]);
+  useEffect(() => () => profileActionFeedback.clearNotices(), []);
 
   function confirmAdminAction(message: string) {
-    setActionNotice({ id: Date.now(), message });
+    profileActionFeedback.toast(message.replace(/ successfully(?=[. ]|$)/i, ""), { dismissible: true });
   }
 
   useEffect(() => {
@@ -641,7 +629,7 @@ function AdminClientContent() {
     completedWorkspaces.current = {};
     setAccess(null);
     setLoadingWorkspace(null);
-    setActionNotice(null);
+    profileActionFeedback.clearNotices();
     setCountRefreshError("");
     setRefreshingCounts(false);
     setStalledFiles(null);
@@ -944,13 +932,6 @@ function AdminClientContent() {
   return (
     <main className="admin-shell dashboard-shell-admin">
       <AdminStyles />
-      {actionNotice ? (
-        <div className="admin-action-toast" role="status" aria-live="polite" aria-atomic="true">
-          <span aria-hidden="true">✓</span>
-          <strong>{actionNotice.message}</strong>
-          <button type="button" data-close-control="" aria-label="Dismiss confirmation" onClick={() => setActionNotice(null)}><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 6 12 12M18 6 6 18" /></svg></button>
-        </div>
-      ) : null}
       <section className="dashboard-head admin-dashboard-head dashboard-identity-header" data-account-kind="admin" data-ready={Boolean(access && !isLoading && !needsSignIn)} aria-busy={isLoading || undefined}>
         <div className="dashboard-identity-back-row">
           <DashboardCloseButton
@@ -5387,10 +5368,6 @@ function AdminStyles() {
       .admin-warning ul { gap: 4px; }
       .admin-warning li { color: #f4ddb1; font-size: 13px; }
       .admin-warning button { flex: 0 0 auto; padding: 0 14px; color: #211506; background: #ffd98f; }
-      .admin-action-toast { position: fixed; z-index: 120; top: 16px; left: 50%; width: min(520px, calc(100vw - 24px)); min-height: 56px; transform: translateX(-50%); display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--dancr-color-success-medium); border-radius: 10px; color: var(--dancr-color-text-primary); background: var(--dancr-color-success-soft); box-shadow: 0 18px 56px rgba(0,0,0,.55); }
-      .admin-action-toast > span { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 999px; color: var(--dancr-color-background); background: var(--dancr-color-success); font-weight: 700; }
-      .admin-action-toast strong { overflow-wrap: anywhere; }
-      .admin-action-toast button { width: 34px; min-height: 34px; padding: 0; border-radius: 999px; color: var(--dancr-color-text-primary); background: rgba(255,255,255,.08); font-size: 22px; line-height: 1; }
       .sign-in { max-width: 430px; display: grid; gap: 14px; padding: 18px; box-shadow: 0 28px 80px rgba(0,0,0,.38); }
       .segmented { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 5px; border-radius: 8px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); }
       .segmented button { min-height: 42px; border: 0; border-radius: 8px; color: #fff; background: transparent; font-weight: 700; cursor: pointer; }

@@ -37,6 +37,19 @@ test('the current account’s Home device saves populate its list with usable ve
   assert.equal(merged.find(item => item.dealId === 'one').venue.slug, 'silver-circuit');
 });
 
+test('undo only restores this device bookmark and never writes it into another account', () => {
+  const storage = storageFor([deviceDeal('one')]);
+  const restore = removeDeviceSavedClubDeal(storage, 'one');
+  assert.deepEqual(readDeviceSavedClubDeals(storage), []);
+  storage.setItem(deviceSavedDealsStorageKey(storage), JSON.stringify([deviceDeal('two')]));
+  restore();
+  restore();
+  assert.deepEqual(readDeviceSavedClubDeals(storage).map(item => item.dealId), ['one', 'two']);
+  storage.setItem('dancrAuthSessionV1', JSON.stringify({ accessToken: 'test', account: { id: 'customer-b', role: 'customer' } }));
+  assert.throws(restore, /Account changed/);
+  assert.deepEqual(readDeviceSavedClubDeals(storage), []);
+});
+
 test('account saves win duplicates and retain verified availability while device saves remain separate', () => {
   const account = { dealId: 'one', savedAt: '2026-09-08T12:00:00Z', deal: { title: 'Updated offer', isActive: false } };
   const devices = readDeviceSavedClubDeals(storageFor([deviceDeal('one'), deviceDeal('one'), deviceDeal('two')]));

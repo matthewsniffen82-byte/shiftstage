@@ -372,6 +372,7 @@
     }
 
     function logoutAccount({ message = "Logged out" } = {}) {
+      window.MyDancrActionFeedback?.clearNotices?.();
       void endAuthSession();
       isCustomerLoggedIn = false;
       isDancerLoggedIn = false;
@@ -949,7 +950,7 @@
         savePendingVenueDancerVerificationToken("");
         renderVenueDancerVerificationPreview(null);
         status.textContent = error.message || "This dancer verification link is invalid or expired.";
-        showToast(status.textContent);
+        showToast(status.textContent, { tone: "error" });
         return false;
       }
     }

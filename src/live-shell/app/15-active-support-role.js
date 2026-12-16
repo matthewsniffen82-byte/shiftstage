@@ -113,7 +113,6 @@
       activeDashboardType = "dancer";
       updateAccountHeader();
       ensureActiveDancerProfile("Verified");
-      showToast("Dancer setup opened");
       openDancerDashboard();
     }
 
@@ -142,7 +141,6 @@
       activeDashboardType = "dancer";
       updateAccountHeader();
       ensureActiveDancerProfile("Pending");
-      showToast("Dancer review opened");
       openDancerDashboard();
     }
 
@@ -158,7 +156,6 @@
       dashboardFollowedExpanded = false;
       dashboardVenuesExpanded = false;
       updateAccountHeader();
-      showToast("Guest dashboard");
       openDashboard();
     }
 
@@ -179,7 +176,6 @@
       updateAccountHeader();
       document.querySelectorAll(".tab").forEach((item) => item.classList.toggle("active", item.dataset.tab === "tonight"));
       render();
-      showToast("Browsing as a guest");
     }
 
     function openCustomerSignupDemo() {
@@ -192,7 +188,6 @@
       updateAccountHeader();
       openAuthPage();
       openCustomerSignup();
-      showToast("Guest sign up");
     }
 
     function startCustomerDashboardSession(message = "Guest dashboard") {
@@ -252,7 +247,7 @@
     function completeSetupStep(step, options = {}) {
       if (!canOpenStep(step)) return;
       if (step === "approval" && isDancerSession()) {
-        showToast("Complete this step by tapping the club's official dancer check-in tag.");
+        showToast("Complete this step by tapping the club's official dancer check-in tag.", { tone: "warning" });
         return;
       }
       setupChecklistExpanded = true;
@@ -449,7 +444,7 @@
           const message = normalizeRequestError(error, "Unable to save the crop. Try Crop photo again.");
           const status = document.getElementById("dancerDashboardMainPhotoStatus");
           if (status) status.textContent = message;
-          showToast(message);
+          showToast(message, { tone: "error" });
         }
       } finally { input.disabled = false; }
     }

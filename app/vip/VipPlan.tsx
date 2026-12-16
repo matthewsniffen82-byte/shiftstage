@@ -20,7 +20,7 @@ const selectionIcons = {
 
 export default function VipPlan({ venue, dancers, draft, onChange, onSubmit, submitError, onFollow, onOpenProfile, onPrepareProfile, onFeedback, followPending, busy, submitting = false, editing = false, unavailableSelections = false, onCancelEdit, onRequests }: {
   venue: VipVenue; dancers: VipDancer[]; draft: VipDraft; onChange: (draft: VipDraft) => void; onSubmit: () => Promise<void>; submitError?: string; busy: boolean;
-  onFollow: (dancer: VipDancer) => Promise<void>; followPending: string[];
+  onFollow: (dancer: VipDancer, anchor?: HTMLButtonElement) => Promise<void>; followPending: string[];
   onOpenProfile?: (dancer: VipDancer, photoUrl?: string, sourceCard?: HTMLElement) => boolean;
   onPrepareProfile?: (dancer: VipDancer) => void;
   onFeedback?: (message: string) => void;
@@ -89,7 +89,7 @@ export default function VipPlan({ venue, dancers, draft, onChange, onSubmit, sub
             }} /><img className="vip-selection-icon" src={checked ? selectionIcons.selected : selectionIcons.add} width={21} height={21} alt="" aria-hidden="true" draggable={false} /></label>
             <button type="button" className="vip-dancer-follow" aria-pressed={following} aria-busy={followPending.includes(dancer.id)}
               aria-label={`${following ? "Unfollow" : "Follow"} ${dancer.stage_name}`} title={following ? "Following · Unfollow" : "Follow"}
-              disabled={busy || followPending.includes(dancer.id) || (!dancer.profileHref && !following)} onClick={() => void onFollow(dancer)}>
+              disabled={busy || followPending.includes(dancer.id) || (!dancer.profileHref && !following)} onClick={event => void onFollow(dancer, event.currentTarget)}>
               <span className="vip-follow-icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24">
                   <circle cx="10" cy="8" r="5" />

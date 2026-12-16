@@ -93,14 +93,14 @@ test('Refresh bypasses cached data, disables the roster control, and prevents du
   finish(true);
   await pending;
   assert.ok(buttons.every(button => !button.disabled && button.innerHTML === '<svg></svg>'));
-  assert.deepEqual(notices, ['Club information refreshed']);
+  assert.deepEqual(notices, ['Clubs refreshed']);
 });
 
 test('failed refreshes offer a retry and never announce success', async () => {
   for (const load of [async () => false, async () => undefined, async () => { throw new Error('offline'); }]) {
     const { context, notices, buttons } = fixture(load);
     await context.refreshDiscoveryManually();
-    assert.deepEqual(notices, ['Could not refresh clubs. Please try again.']);
+    assert.deepEqual(notices, ['Couldn’t refresh clubs. Try again.']);
     assert.ok(buttons.every(button => !button.disabled));
     assert.equal(context.discoveryRefreshPending, false);
   }
@@ -129,7 +129,7 @@ test('a click during the initial club load does not start a competing request', 
   context.liveMarketRefreshes.add('Las Vegas');
   await context.refreshDiscoveryManually();
   assert.equal(requests.length, 0);
-  assert.deepEqual(notices, ['Clubs are already loading. Please wait a moment.']);
+  assert.deepEqual(notices, ['Loading clubs…']);
 });
 
 test('club pages render the Refresh control beside the working roster', () => {

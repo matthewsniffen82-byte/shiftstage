@@ -111,6 +111,7 @@
       (saved?.venueFollows || []).forEach((item) => {
         const match = findVenueBySavedVenue(item);
         if (!match) return;
+        match.venue.followAlertsEnabled = item.notificationsEnabled === true;
         const followedVenues = followedVenuesByCity[match.city] || (followedVenuesByCity[match.city] = []);
         if (!followedVenues.includes(match.venue.name)) followedVenues.push(match.venue.name);
       });
@@ -125,7 +126,7 @@
         applyLiveProfileActions(data.saved || {});
         render();
       } catch (error) {
-        showToast(error.message || "Could not load profile actions");
+        showToast(error.message || "Could not load profile actions", { tone: "error" });
       }
     }
 
@@ -170,7 +171,7 @@
         await loadLiveCustomerProfile();
       } catch (error) {
         loaded = false;
-        showToast(error.message || "Could not load guest profile");
+        showToast(error.message || "Could not load guest profile", { tone: "error" });
       }
       if (!(await loadLiveCustomerSaved())) loaded = false;
       liveCustomerDashboardState = loaded ? "ready" : "error";
@@ -181,7 +182,7 @@
       if (!isCustomerSession()) return;
       patchAuthenticatedJson("/api/customer/profile", update).then((data) => {
         if (data?.profile) liveCustomerProfile = data.profile;
-      }).catch((error) => showToast(error.message || "Could not save guest profile"));
+      }).catch((error) => showToast(error.message || "Could not save guest profile", { tone: "error" }));
     }
 
     function notificationClearStorageKey() {
@@ -400,7 +401,7 @@
       setupChecklistExpanded = true;
       activeSetupStep = setupStepForNotificationPayload(payload);
       renderDancerSetup();
-      showToast(payload.notes ? `Fix requested: ${payload.notes}` : "Open the highlighted item and resubmit it.");
+      showToast(payload.notes ? `Fix requested: ${payload.notes}` : "Open the highlighted item and resubmit it.", { tone: "warning" });
       window.requestAnimationFrame(() => {
         const selector = inputSelectorForReviewPayload(payload);
         const input = selector ? document.querySelector(selector) : null;
@@ -622,7 +623,7 @@
       } catch (error) {
         if (requestVersion !== liveNotificationsRequestVersion || accountKey !== notificationClearStorageKey()) return;
         liveNotifications = previousNotifications;
-        showToast(error.message || "Could not update notifications");
+        showToast(error.message || "Could not update notifications", { tone: "error" });
       } finally {
         if (liveNotificationClearPending?.requestVersion === requestVersion) liveNotificationClearPending = null;
         if (requestVersion === liveNotificationsRequestVersion && accountKey === notificationClearStorageKey()) renderNotificationCenters();
@@ -655,7 +656,7 @@
       } catch (error) {
         if (requestVersion !== liveNotificationsRequestVersion || accountKey !== notificationClearStorageKey()) return;
         liveNotifications = previousNotifications;
-        showToast(error.message || "Could not clear notifications");
+        showToast(error.message || "Could not clear notifications", { tone: "error" });
       } finally {
         if (liveNotificationClearPending?.requestVersion === requestVersion) liveNotificationClearPending = null;
         if (requestVersion === liveNotificationsRequestVersion && accountKey === notificationClearStorageKey()) renderNotificationCenters();
@@ -878,11 +879,11 @@
     let pendingAdminSupportAttempt = null;
     async function sendAdminSupportReply(threadId, body) {
       if (!body.trim()) {
-        showToast("Enter a reply first");
+        showToast("Enter a reply first", { tone: "warning" });
         return;
       }
       if (!isAdminSession()) {
-        showToast("Admin sign in required");
+        showToast("Admin sign in required", { tone: "warning" });
         return;
       }
       try {
@@ -894,7 +895,7 @@
         renderAdminSupportInbox();
         showToast("Reply sent");
       } catch (error) {
-        showToast(error.message || "Could not send reply");
+        showToast(error.message || "Could not send reply", { tone: "error" });
       }
     }
 
@@ -935,12 +936,12 @@
         if (status) status.textContent = `Loaded ${adminDancers.length} real dancer${adminDancers.length === 1 ? "" : "s"}, ${liveAdminOperations?.attention?.total || queue.length} item${(liveAdminOperations?.attention?.total || queue.length) === 1 ? "" : "s"} needing attention, ${venues.length} club${venues.length === 1 ? "" : "s"}, ${liveAdminSubscriptions.length} subscription${liveAdminSubscriptions.length === 1 ? "" : "s"}, and ${liveAdminReports.length} report${liveAdminReports.length === 1 ? "" : "s"}.`;
       } catch (error) {
         if (status) status.textContent = error.message || "Could not load live admin data";
-        showToast(error.message || "Could not load live admin data");
+        showToast(error.message || "Could not load live admin data", { tone: "error" });
       }
     }
 
     function reportOptionalDancerLoadError(error, fallbackMessage, options = {}) {
-      if (options.notify === true) showToast(error.message || fallbackMessage);
+      if (options.notify === true) showToast(error.message || fallbackMessage, { tone: "error" });
       else console.warn(fallbackMessage, error);
     }
 

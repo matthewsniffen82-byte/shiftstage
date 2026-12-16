@@ -27,7 +27,7 @@
         } catch (error) {
           const message = normalizeRequestError(error, "Could not remove avatar");
           setApprovedAvatarUploadStatus(message, "error");
-          showToast(message);
+          showToast(message, { tone: "error" });
         } finally {
           if (avatarRemove.isConnected) {
             avatarRemove.disabled = false;
@@ -64,7 +64,7 @@
         } catch (error) {
           approvedProfileVideoStatus = error?.message || "Unable to remove the video.";
           approvedProfileVideoStatusTone = "error";
-          showToast(approvedProfileVideoStatus);
+          showToast(approvedProfileVideoStatus, { tone: "error" });
         } finally {
           approvedProfileVideoRemovingId = "";
           renderApprovedProfileVideoManager();
@@ -90,7 +90,6 @@
         approvedPhotoEditMode = !approvedPhotoEditMode;
         closeApprovedVisualEditPopover();
         renderApprovedVisualProfileEditor();
-        showToast(approvedPhotoEditMode ? "Tap a profile picture to edit it." : "Photo edit mode closed.");
         return;
       }
       const visualPhotoSelect = event.target.closest("[data-approved-visual-photo-select]");
@@ -169,9 +168,9 @@
         try {
           const deleted = await deleteApprovedDancerPhoto(payload);
           closeApprovedVisualEditPopover();
-          showToast(deleted ? "Photo deleted. Press Save profile when ready." : "Photo could not be deleted.");
+          showToast(deleted ? "Photo deleted. Press Save profile when ready." : "Photo could not be deleted.", { tone: deleted ? "success" : "error" });
         } catch (error) {
-          showToast(error.message || "Could not delete photo");
+          showToast(error.message || "Could not delete photo", { tone: "error" });
         } finally {
           visualPhotoDelete.disabled = false;
         }
@@ -248,7 +247,7 @@
             setupChecklistExpanded = true;
             activeSetupStep = missingStep;
             renderDancerSetup();
-            showToast(`Complete and save Step ${setupOrder().indexOf(missingStep) + 1} ${setupStepDisplayName(missingStep)} first.`);
+            showToast(`Complete and save Step ${setupOrder().indexOf(missingStep) + 1} ${setupStepDisplayName(missingStep)} first.`, { tone: "warning" });
             scrollToSetupStep(missingStep);
           }
         }
@@ -350,7 +349,7 @@
         } catch (error) {
           approvedProfileVideoStatus = error?.message || "Unable to upload the profile video.";
           approvedProfileVideoStatusTone = "error";
-          showToast(approvedProfileVideoStatus);
+          showToast(approvedProfileVideoStatus, { tone: "error" });
         } finally {
           approvedProfileVideoSubmitting = false;
           renderApprovedProfileVideoManager();
@@ -386,12 +385,11 @@
       const stageName = stageNameValidation.value;
       const city = document.getElementById("setupCity").value.trim();
       if (!stageNameValidation.valid) {
-        showToast(stageNameValidation.error);
-        document.getElementById("setupStageName").focus();
+        showFieldError("setupStageName", stageNameValidation.error);
         return;
       }
       if (!city) {
-        showToast("City required");
+        showFieldError("setupCity", "Choose a city.");
         return;
       }
       document.getElementById("dancerStageName").value = stageName;
@@ -455,7 +453,7 @@
           currentStatus.classList.add("is-error");
           currentStatus.textContent = `Profile was not saved. ${message}`;
         }
-        showToast(message);
+        showToast(message, { tone: "error" });
       } finally {
         if (submit?.isConnected) {
           submit.disabled = false;

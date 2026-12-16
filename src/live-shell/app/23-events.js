@@ -213,7 +213,7 @@
 
     const pendingProfileFollows = new Set();
 
-    async function saveProfileFollow(actionButton) {
+    async function saveProfileFollow(actionButton, restoreAlerts) {
       if (actionButton.disabled) return;
       const profileName = actionButton.dataset.profile;
       let city = citySelect.value;
@@ -221,7 +221,7 @@
         item.id === actionButton.dataset.homeTvVideoId && item.dancer?.id === profileName)?.dancer;
       const profile = findProfile(profileName) || (tvDancer && { id: tvDancer.id, name: tvDancer.stageName, city: tvDancer.city });
       if (!profile?.id) {
-        showToast("This dancer profile is not available to follow.");
+        showToast("This dancer profile is not available to follow.", { tone: "error" });
         return;
       }
 
@@ -233,13 +233,14 @@
         snapshot.following = actionButton.getAttribute("aria-pressed") === "true";
         if (snapshot.following) followedDancerIds.add(profile.id);
       }
-      const requestedFollowing = !snapshot.following;
-      window.MyDancrActionFeedback?.dismiss();
+      const requestedFollowing = restoreAlerts !== undefined || !snapshot.following;
+      const owner = authSession?.account?.id;
+      window.MyDancrActionFeedback?.dismiss("dancer-" + profile.id);
       actionButton.disabled = true;
       actionButton.setAttribute("aria-busy", "true");
       customerSavedStateVersion += 1;
       syncOpenProfileFollowButton({ profile, following: requestedFollowing });
-      syncHomeFeedActionButtons(profile, city, { following: requestedFollowing, notificationsEnabled: requestedFollowing });
+      syncHomeFeedActionButtons(profile, city, { following: requestedFollowing, notificationsEnabled: requestedFollowing && (restoreAlerts ?? true) });
       const confirmSelection = window.MyDancrActionFeedback?.selectionTap?.(actionButton, requestedFollowing);
       // Saved follows may still be loading, so this may already be followed.
       // Only the successful write can confirm a change to the public count.
@@ -247,7 +248,7 @@
         const data = await postAuthenticatedJson("/api/customer/follows", {
           dancerId: profile.id,
           following: requestedFollowing,
-          notificationsEnabled: requestedFollowing
+          notificationsEnabled: requestedFollowing && (restoreAlerts ?? true)
         });
         if (!data) throw new Error("Sign in required.");
         const { following } = applyConfirmedProfileFollow(profile, city, data);
@@ -264,10 +265,17 @@
           city,
           source: following ? "follow_added" : "follow_removed"
         });
-        window.MyDancrActionFeedback?.show(actionButton, following ? "Following" : "Unfollowed", true);
+        window.MyDancrActionFeedback?.show(actionButton, following ? "Following" : "Unfollowed", true, {
+          key: "dancer-" + profile.id,
+          undo: snapshot.following && !following ? () => {
+            if (!owner || owner !== authSession?.account?.id || actionButton.dataset.profile !== profileName ||
+                (findProfile(profileName)?.id || tvDancer?.id) !== profile.id) throw new Error();
+            return saveProfileFollow(actionButton, snapshot.notificationsEnabled);
+          } : undefined
+        });
         if (customerDashboard.classList.contains("show")) renderDashboard();
       } catch (error) {
-        showToast(error.message || "Could not save follow");
+        showToast(error.message || "Could not save follow", { tone: "error" });
       } finally {
         pendingProfileFollows.delete(profile.id);
         customerSavedStateVersion += 1;
@@ -284,7 +292,7 @@
       const profileName = actionButton.dataset.profile;
       const profile = findProfile(profileName);
       if (!profile?.id) {
-        showToast("This dancer profile is not available for notifications.");
+        showToast("This dancer profile is not available for notifications.", { tone: "error" });
         return;
       }
 
@@ -314,7 +322,7 @@
         showToast(notificationsEnabled ? "Notifications on" : "Notifications off");
         if (customerDashboard.classList.contains("show")) renderDashboard();
       } catch (error) {
-        showToast(error.message || "Could not save notifications");
+        showToast(error.message || "Could not save notifications", { tone: "error" });
       } finally {
         pendingProfileFollows.delete(profile.id);
         customerSavedStateVersion += 1;
@@ -331,14 +339,14 @@
       const profileName = actionButton.dataset.profile;
       const profile = findProfile(profileName);
       if (!profile?.shiftId) {
-        showToast("This dancer has no posted shift yet.");
+        showToast("This dancer has no posted shift yet.", { tone: "warning" });
         return;
       }
       const countEl = document.getElementById("tonightInterestCount");
       const wasGoing = goingTonightSavedByProfile[profileName] === true;
       const previousCount = tonightInterestCount(profile);
       const requestedGoing = !wasGoing;
-      window.MyDancrActionFeedback?.dismiss();
+      window.MyDancrActionFeedback?.dismiss("going-" + profile.shiftId);
       const optimisticCount = Math.max(0, previousCount + (requestedGoing ? 1 : -1));
       const idleLabel = "I'm Going";
       const activeLabel = "Going";
@@ -388,7 +396,7 @@
         syncHomeFeedActionButtons(profile, citySelect.value);
         if (savedGoing) confirmSelection?.(realCount > previousCount ? "going" : undefined);
         recordLiveEvent("schedule_action", { dancerName: profileName, source: savedGoing ? "going_tonight_added" : "going_removed" });
-        window.MyDancrActionFeedback?.show(actionButton, savedGoing ? "I’m Going" : "Removed");
+        window.MyDancrActionFeedback?.show(actionButton, savedGoing ? "I’m Going" : "Removed", false, { key: "going-" + profile.shiftId });
       } catch (error) {
         goingTonightByProfile[profileName] = previousCount;
         profile.goingCount = previousCount;
@@ -402,7 +410,7 @@
         actionButton.setAttribute("aria-pressed", String(wasGoing));
         actionButton.innerHTML = profileActionButtonMarkup(wasGoing ? "check" : "clock", wasGoing ? activeLabel : idleLabel);
         syncHomeFeedActionButtons(profile, citySelect.value);
-        showToast(error.message || "Could not save going status");
+        showToast(error.message || "Could not save going status", { tone: "error" });
       } finally {
         actionButton.disabled = false;
         actionButton.setAttribute("aria-busy", "false");
@@ -716,7 +724,7 @@
     document.getElementById("venuePreviewPageBtn").addEventListener("click", () => {
       const profile = liveVenueDashboard?.profile;
       if (!profile?.slug) {
-        showToast("Club page is still loading");
+        showToast("Club page is still loading", { tone: "info" });
         return;
       }
       const profileCity = String(profile.city || citySelect.value).trim();
@@ -807,7 +815,7 @@
       const setupStageName = document.getElementById("setupStageName")?.value || "";
       const stageName = getDancerDashboardStageName(setupStageName);
       if (!stageName) {
-        showToast("Add a stage name first");
+        showToast("Add a stage name first", { tone: "warning" });
         return;
       }
       document.getElementById("dancerStageName").value = stageName;
@@ -818,7 +826,7 @@
       const city = activeDancerCity();
       const profile = ensureActiveDancerProfile(dancerSetup.approval ? "Verified" : "Pending");
       if (!profile) {
-        showToast("Create a profile first");
+        showToast("Create a profile first", { tone: "warning" });
         return;
       }
       citySelect.value = city;
@@ -846,8 +854,8 @@
         if (adminAuthMode === "signup") {
           const confirmation = document.getElementById("adminConfirmPassword");
           if (document.getElementById("adminPassword").value !== confirmation.value) {
-            confirmation.focus();
-            throw new Error("Passwords do not match.");
+            if (status) status.textContent = "";
+            return showFieldError("adminConfirmPassword", "Passwords do not match.");
           }
         }
         const result = await requestAuth({
@@ -860,11 +868,10 @@
         const name = result.account?.displayName || "platform admin";
         if (status) status.textContent = `Logged in as ${name}.`;
         button.textContent = adminAuthMode === "signup" ? "Admin created" : "Admin session active";
-        showToast("Admin session active");
         await loadLiveAdminApprovals();
       } catch (error) {
         if (status) status.textContent = error.message || "Admin login failed";
-        showToast(error.message || "Admin login failed");
+        showToast(error.message || "Admin login failed", { tone: "error" });
       } finally {
         button.disabled = false;
         if (adminAuthMode === "signup") button.textContent = "Create admin account";
@@ -1080,6 +1087,8 @@
         else field.removeAttribute("aria-invalid");
       }
 
+      // Submit-time errors reuse the same note as live validation.
+      form.showFieldFeedback = feedback;
       const password = form.querySelector('input[autocomplete$="-password"]');
       const confirm = form.querySelector('input[id$="ConfirmPassword"]');
       function compare() {
