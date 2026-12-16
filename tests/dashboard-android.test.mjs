@@ -104,14 +104,24 @@ test("dimmed dancer setup keeps Account settings on one surface with distinct ac
   const part = name => panel.nodes.find(node => node.selector === name);
   assert.equal(important(panel, "background-image"), "var(--android-card)");
   assert.equal(important(part("& > summary"), "background"), "transparent");
-  assert.equal(important(part("& .account-status-pill"), "background-image"), "var(--android-button)");
+  const body = part("& > .venue-dashboard-section-body");
+  assert.equal(important(body, "background-image"), important(panel, "background-image"));
+  assert.equal(important(body.nodes.find(node => node.selector === "& > .account-form-surface"), "background"), "transparent");
+  assert.equal(important(part("& .account-status-pill"), "background-image"), "var(--android-raised)");
+  assert.equal(important(part("& .account-status-pill"), "color"), "var(--dash-muted)");
+  assert.equal(important(part("& .account-action-icon.is-delete > svg"), "filter"), 'url("#auth-brand-violet")');
+  assert.equal(important(panel.nodes.find(node => node.selector?.includes(".account-action-row")), "border-top-color"), "var(--dash-divider)");
   const buttons = rules.find(rule => rule.parent.params === "dancr-actions");
   assert.ok(buttons.selector.replace(/\s+/g, " ").includes(selector + " :is(.account-action-button, .customer-credential-option"));
-  const neutral = buttons.nodes.find(node => node.selector?.includes(":not(.danger-button"));
-  assert.equal(important(neutral, "background-image"), "var(--android-control)");
-  assert.ok(neutral.selector.includes(".is-complete"));
-  const danger = buttons.nodes.find(node => node.selector === "&.danger-button:enabled");
-  assert.equal(important(danger, "border-color"), "rgb(255 115 125 / 65%)");
+  assert.match(buttons.selector, /:enabled:not\(\s*\.is-complete, \[aria-expanded="true"\], \[aria-disabled="true"\], \[aria-busy="true"\]\)/);
+  assert.equal(important(buttons, "background-image"), "var(--android-field)");
+  assert.equal(important(buttons, "border-color"), "var(--dancr-action-outline)");
+  const credential = buttons.nodes.find(node => node.selector === "&.customer-credential-option");
+  assert.equal(important(credential, "background-image"), "var(--android-button)");
+  const danger = buttons.nodes.find(node => node.selector === "&.danger-button");
+  assert.equal(important(danger, "background"), "transparent");
+  assert.equal(important(danger, "color"), "var(--dash-error)");
+  assert.equal(important(danger, "border-color"), "rgb(255 115 125 / 28%)");
 });
 
 test("dimmed Guest Account and Alerts share a single card per disclosure and legible controls", () => {
@@ -384,7 +394,7 @@ test("account controls and dancer resources override the shared action gradient 
   assert.equal(important(actions, "-webkit-text-fill-color"), "currentColor");
 });
 
-test("dimmed account controls keep the trash icon red and the other icons violet", () => {
+test("the shared dimmed account controls default to a red trash icon and other violet icons", () => {
   const icons = [];
   sheet.walkRules(/\.account-security-icon/, rule => icons.push(rule));
   assert.equal(icons.length, 1);
@@ -394,7 +404,7 @@ test("dimmed account controls keep the trash icon red and the other icons violet
   assert.equal(important(svg, "filter"), 'url("#auth-brand-violet")');
   const trash = [];
   sheet.walkRules(/\.account-action-icon\.is-delete > svg/, rule => trash.push(rule));
-  assert.equal(important(trash[0], "filter"), 'url("#dashboard-delete-ink")');
+  assert.equal(important(trash.find(rule => rule.selector.includes(".dashboard-shell .account-controls-panel")), "filter"), 'url("#dashboard-delete-ink")');
   const matrix = read("app/layout.tsx").split('id="dashboard-delete-ink"')[1].match(/values="([^"]+)"/)[1].split(/\s+/).map(Number);
   const red = Buffer.from([4, 9, 14].map(i => Math.round(matrix[i] * 255))).toString("hex");
   assert.ok(read("app/components/dashboard-tokens.css").includes("--dash-error: #" + red));

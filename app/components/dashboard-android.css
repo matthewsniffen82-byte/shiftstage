@@ -299,23 +299,38 @@
     /* During setup the summary and both account sections share one surface. */
     html[data-android-dimmed] #dancer-dashboard details#dancer-account {
       background-image: var(--android-card) !important;
-      border-color: var(--dash-edge) !important;
+      border-color: var(--dash-divider) !important;
       & > summary {
         background: transparent !important;
         color: var(--dash-main) !important;
         -webkit-text-fill-color: currentColor !important;
       }
-      & .account-status-pill {
-        background-image: var(--android-button) !important;
-        color: var(--dash-main) !important;
+      /* The disclosure body has its own fill over the outer card. */
+      & > .venue-dashboard-section-body {
+        background-image: var(--android-card) !important;
+        & > .account-form-surface { background: transparent !important; }
       }
-      & :is(.venue-dashboard-section-body > span, .account-controls-heading p, .account-action-details small) {
+      & .account-status-pill {
+        background-image: var(--android-raised) !important;
+        border-color: rgb(255 255 255 / 13%) !important;
+        color: var(--dash-muted) !important;
+        -webkit-text-fill-color: currentColor !important;
+      }
+      & :is(.venue-dashboard-section-body > span, .account-controls-heading p) {
         color: var(--dash-secondary) !important;
+        -webkit-text-fill-color: currentColor !important;
+      }
+      & :is(.customer-account-email > span, .account-action-details small) {
+        color: var(--dash-muted) !important;
         -webkit-text-fill-color: currentColor !important;
       }
       & .customer-credential-icon { filter: brightness(1.42); }
       & .customer-credential-chevron { filter: contrast(0) brightness(2); }
-      & .account-action-row { border-top-color: var(--dash-edge) !important; }
+      & :is(.customer-account-email, .account-controls-panel, .account-action-row) {
+        border-top-color: var(--dash-divider) !important;
+      }
+      /* Setup uses violet glyphs throughout, with red reserved for the Delete button. */
+      & .account-action-icon.is-delete > svg { filter: url("#auth-brand-violet") !important; }
     }
     /* These disclosures paint their summaries and expanded content separately.
        Restore each surface without filtering status colors or controls inside. */
@@ -676,14 +691,31 @@
       color: var(--dash-main) !important;
       &::before { content: none !important; }
     }
-    /* Guest and dancer setup share the account actions. Keep primary form
-       submissions on the violet treatment above. */
+    /* Keep the usual distinction between credential, secondary and destructive
+       actions in setup. Leave expanded, completed and busy states alone. */
+    html[data-android-dimmed] #dancer-dashboard details#dancer-account
+      :is(.account-action-button, .customer-credential-option, .customer-credential-form-actions > button:not(.account-form-primary)):enabled:not(
+        .is-complete, [aria-expanded="true"], [aria-disabled="true"], [aria-busy="true"]) {
+      background-image: var(--android-field) !important;
+      border-color: var(--dancr-action-outline) !important;
+      color: var(--dash-main) !important;
+      -webkit-text-fill-color: currentColor !important;
+      &::before { content: none !important; }
+      &.customer-credential-option {
+        background-image: var(--android-button) !important;
+        border-color: var(--dash-divider) !important;
+      }
+      &.danger-button {
+        background: transparent !important;
+        border-color: rgb(255 115 125 / 28%) !important;
+        color: var(--dash-error) !important;
+      }
+    }
+    /* The older Guest button overlay obscures the compensated face. */
     html[data-android-dimmed] #customer-dashboard :is(#customer-view-account, #customer-view-alerts)
       :is(.account-action-button, #customer-support > button, .customer-credential-option,
         .customer-credential-form-actions > button:not(.account-form-primary), .customer-push-device-button,
-        .customer-privacy-content > button),
-    html[data-android-dimmed] #dancer-dashboard details#dancer-account
-      :is(.account-action-button, .customer-credential-option, .customer-credential-form-actions > button:not(.account-form-primary)) {
+        .customer-privacy-content > button) {
       &::before { content: none !important; }
       &:is(:enabled, a[href]):not(.danger-button, .is-complete, [aria-expanded="true"], [aria-disabled="true"], [aria-busy="true"]) {
         background-image: var(--android-control) !important;
