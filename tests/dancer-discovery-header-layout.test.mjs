@@ -482,8 +482,9 @@ test("The mobile TV header aligns with the feed tabs while the player stays full
 test("Dancers, TV and Clubs share one centered participation note between the hero and city filters", () => {
   const notes = [...liveShell.matchAll(/<p class="roster-participation-note( discovery-roster-note)?">([^<]*)<\/p>/g)];
   assert.equal(notes.length, 2, "one shared directory note and one separate club profile note");
-  assert.equal(notes.find(note => note[1])[2], "Additional dancers may be working at each club.");
-  assert.equal(notes.find(note => !note[1])[2], "Only participating MyDancr dancers are shown.");
+  const homeNote = notes.find(note => note[1])[2];
+  assert.equal(homeNote, "Additional dancers may be working at each club.");
+  assert.equal(notes.find(note => !note[1])[2], homeNote, "club profiles use the Home disclaimer");
   const hero = liveShell.slice(liveShell.indexOf('<section class="hero reference-hero'), liveShell.indexOf('<section class="controls home-discovery-controls"'));
   assert.match(hero, /<\/section>\s*<p class="roster-participation-note discovery-roster-note">[^<]+<\/p>\s*$/);
   assert.match(aesthetic, /\.venue-activity-section > \.roster-participation-note \{[^}]*margin: 1px 0;[^}]*text-align: center;/);

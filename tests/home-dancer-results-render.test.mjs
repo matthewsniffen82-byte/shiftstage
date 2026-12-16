@@ -214,7 +214,7 @@ test("status tabs count their cards while the heading keeps the whole discovery 
     fixture.state.dancerDirectoryFilter = filter;
     fixture.state.render();
     assert.equal(fixture.state.headerCount, "14 dancers");
-    assert.doesNotMatch(fixture.markup, /Only participating MyDancr dancers are shown\.|Additional dancers may be working at each club\./,
+    assert.doesNotMatch(fixture.markup, /roster-participation-note|Additional dancers may be working at each club\./,
       "switching status tabs must not duplicate the shared notice below the filters");
     assert.match(fixture.markup, /^\s*<div class="dancer-directory-filters"/);
     assert.equal((fixture.markup.match(/<article /g) || []).length, count);

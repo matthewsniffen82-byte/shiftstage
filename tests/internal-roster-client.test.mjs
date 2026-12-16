@@ -267,15 +267,19 @@ test("the table header shows the original artwork if the fitting script cannot l
   assert.equal(app.render().props.style.visibility, "visible");
 });
 
-test("the guest roster uses the directory disclaimer and keeps it off staff screens", async t => {
-  for (const staff of [false, true]) {
-    const app = harness(async () => response(roster), staff ? {
+test("guest rosters and customer previews use the Home disclaimer and keep it off staff screens", async t => {
+  const home = readFileSync(new URL("../src/live-shell/shell.html", import.meta.url), "utf8");
+  const disclaimer = home.match(/<p class="roster-participation-note discovery-roster-note">([^<]+)<\/p>/)?.[1];
+  assert.ok(disclaimer);
+  for (const view of ["guest", "preview", "staff"]) {
+    const staff = view === "staff";
+    const app = harness(async () => response({ ...roster, preview: view === "preview" }), staff ? {
       session: { accessToken: "owner-token", account: { role: "venue" } }, props: { token: undefined },
     } : {});
     t.after(() => app.unmount());
     await app.mount();
     const note = find(app.render(), node => node.props?.className === "ir-roster-scope-note" && !node.props.role);
-    assert.equal(note?.props.children, staff ? undefined : "Only participating MyDancr dancers are shown.");
+    assert.equal(note?.props.children, staff ? undefined : disclaimer, view);
   }
 });
 
