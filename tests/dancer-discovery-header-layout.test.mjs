@@ -89,10 +89,11 @@ test("the home wordmark follows the hero headline within the existing header hei
   assert.equal(logo.height, "auto");
   assert.equal(logo["pointer-events"], "none");
   const mobileLogo = values("#brandHome .home-wordmark", mobile);
-  assert.equal(mobileLogo.height, "34px");
+  assert.equal(mobileLogo.width, "97.2px");
+  assert.equal(mobileLogo.height, "30.6px");
   assert.equal(mobileLogo["object-fit"], "contain");
   assert.equal(mobileLogo["background-color"], "var(--dancr-color-brand-primary)");
-  assert.equal(mobileLogo["border-radius"], "4px");
+  assert.equal(mobileLogo["border-radius"], "3.6px");
   assert.equal(values("#brandHome .home-wordmark", desktop).width, "141px");
 
   const menu = values("#guestMenuBtn", mobile);
@@ -178,7 +179,7 @@ test("only the dimmed Android home logo restores violet, white and blended lette
 test("the Marquee wordmark keeps four evenly rounded corners and balanced padding at header sizes", async () => {
   const svg = await readFile(new URL("../public/mydancr-wordmark.svg", import.meta.url), "utf8");
   assert.doesNotMatch(svg, /<(?:text|image|script)\b/);
-  for (const [width, padding] of [[96, 8], [108, 10], [141, 12]]) {
+  for (const [width, padding] of [[96, 8], [97, 8], [108, 10], [141, 12]]) {
     const { data, info } = await sharp(Buffer.from(svg)).resize(width).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
     assert.ok(info.height < 44);
     const alpha = (x, y) => data[4 * (y * width + x) + 3];
@@ -190,7 +191,7 @@ test("the Marquee wordmark keeps four evenly rounded corners and balanced paddin
     assert.ok(corners(2).every(a => a === 255));
     const edge = corners(1);
     assert.ok(Math.max(...edge) - Math.min(...edge) < 10, `Symmetric corners at ${width}px`);
-    if (width === 108) assert.ok(edge.every(a => a > 0 && a < 128), "4px mobile corner radius");
+    if (width === 108) assert.ok(edge.every(a => a > 0 && a < 128), "4px corner radius at 108px");
     let violet = 0, white = 0;
     let left = width, right = width;
     for (let i = 0; i < data.length; i += 4) {
@@ -211,7 +212,7 @@ test("the Marquee wordmark keeps four evenly rounded corners and balanced paddin
 
 test("the mobile wordmark balances the visible space beside the straight M and curved R", async () => {
   const svg = await readFile(new URL("../public/mydancr-wordmark.svg", import.meta.url));
-  const width = 177; // 108 CSS pixels on the 591px-wide phone capture.
+  const width = Math.round(97.2 * 591 / 360); // 360 CSS pixels on the 591px-wide phone capture.
   const pixels = await sharp(svg).resize(width).extractChannel("green").raw().toBuffer();
   const isLetter = value => value > 150;
   let difference = 0, rows = 0;

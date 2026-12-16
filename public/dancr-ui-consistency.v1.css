@@ -2060,12 +2060,13 @@ html body.dancr-button-system > .app > header #brandHome .home-wordmark {
   html body.dancr-button-system > .app > header .topbar {
     padding-inline: 0 !important;
   }
-  /* Extend the violet above and below the lettering without stretching the SVG. */
+  /* Scale the 108 × 34 wordmark to 90% while keeping the full home button. */
   html body.dancr-button-system > .app > header #brandHome .home-wordmark {
-    height: 34px;
+    width: 97.2px;
+    height: 30.6px;
     object-fit: contain;
     background-color: var(--dancr-color-brand-primary);
-    border-radius: 4px;
+    border-radius: 3.6px;
   }
 }
 /* Keep Login / Join in place on Android. Inset the whole 44px menu by
