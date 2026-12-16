@@ -22,7 +22,7 @@ function harness({ working = 7, off = 7, venue = "all", loading = false, error =
     dancerDirectoryFilter: "now", selectedVenueName: null, userLocationOutsideMarkets: false,
     homeTvLaunchScope: "Las Vegas:", homeDiscoveryFeedOpen: false,
     liveMarketState: { "Las Vegas": error ? "error" : "ready" },
-    homeTvLandingPreload: { sync: noop }, results: node(), tabTitle: node(), viewAllBtn: node(),
+    homeTvLandingPreload: { sync: noop }, homeClubFilters: node(), results: node(), tabTitle: node(), viewAllBtn: node(),
     document: { body: node(), getElementById: () => null, querySelectorAll: selector => selector === ".tab[data-tab]" ? [dancerTab] : [], createElement: node, createTextNode: value => value },
     queueHomeTvPageScrollIndicatorSync: noop, syncDiscoveryRefreshButtons: noop,
     syncDiscoveryCityScope: noop, syncCityPickerSelection: (_city, total) => { pickerCount = total; }, populateVenueSelect: noop,

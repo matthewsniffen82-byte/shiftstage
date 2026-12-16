@@ -3201,8 +3201,8 @@ html body.dancr-button-system > .app main.stack > section.stack > .content-head.
   .discovery-section-head > #homeTvNewVideos { grid-column: 3; grid-row: 1; }
 }
 
-/* Let the title take the remaining space. A count that cannot fit moves
-   intact to the left of the next line. Keep TV updates in their own column. */
+/* Keep totals on the same right edge even when a long title wraps.
+   TV updates use their own column. */
 @media (max-width: 720px) {
   html body.dancr-button-system > .app main.stack > section.stack
     > .content-head.discovery-section-head:not(:has(> #homeTvNewVideos:not([hidden]))) {
@@ -3220,6 +3220,10 @@ html body.dancr-button-system > .app main.stack > section.stack > .content-head.
       flex: 0 0 auto;
       max-width: 100%;
       white-space: normal !important;
+    }
+    & > #tabCount:not(.is-tv-venue-filter) {
+      margin-inline-start: auto !important;
+      padding-inline-end: 4px !important;
     }
   }
 }

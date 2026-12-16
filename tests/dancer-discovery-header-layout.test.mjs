@@ -391,6 +391,9 @@ test("mobile discovery keeps the count at the right when it fits and wraps it wh
   const count = child(head, "tabCount");
   assert.equal(count.flex, "0 0 auto");
   assert.equal(count["max-width"], "100%");
+  const total = child(head, "tabCount:not(.is-tv-venue-filter)");
+  assert.equal(total["margin-inline-start"], "auto", "wrapped totals keep the same right edge");
+  assert.equal(total["padding-inline-end"], "4px", "inset the club, video and dancer totals equally");
   const dancerTitle = values(rules.find(rule => rule.selector.includes("dancer-directory-active") && rule.selector.endsWith(" > #tabTitle")));
   assert.equal(dancerTitle["font-size"], "22px");
   assert.equal(dancerTitle.overflow, "visible");
@@ -404,6 +407,7 @@ test("mobile discovery keeps the count at the right when it fits and wraps it wh
   assert.equal(update["grid-column"], "2");
   assert.equal(update["grid-row"], "1 / span 2");
   const caption = consistency.nodes.find(rule => rule.selector?.endsWith(".discovery-section-head > #tabCount:not(.is-tv-venue-filter)"));
+  assert.equal(values(caption)["align-self"], "center");
   assert.equal(values(caption)["font-size"], "11px");
   assert.equal(values(caption).border, "0");
   assert.equal(values(caption).background, "none");
