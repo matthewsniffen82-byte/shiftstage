@@ -2074,6 +2074,10 @@ html body.dancr-button-system > .app > header #brandHome .home-wordmark {
   html.is-android body.dancr-button-system > .app > header:has(#guestMenuBtn:not([hidden])) {
     padding-inline-end: 0 !important;
   }
+  /* Shift the label 8px within the unboxed target, keeping its 24px total padding. */
+  html.is-android body.dancr-button-system > .app > header #accountBtn:not(.account-icon-btn) {
+    padding-inline: 20px 4px !important;
+  }
   html.is-android body.dancr-button-system > .app > header #guestMenuBtn > svg {
     translate: var(--guest-menu-icon-shift) 0;
   }
@@ -2180,7 +2184,12 @@ html body.dancr-button-system > .app > header
     color: #fff !important;
     -webkit-text-fill-color: currentColor !important;
   }
-  /* Move the iPhone target into the gutter without moving Login / Join. */
+  /* The menu moves into the gutter on iPhone, leaving room to shift the whole login button. */
+  html:not(.is-android) body.dancr-button-system > .app > header #accountBtn:not(.account-icon-btn) {
+    @media screen and (max-width: 720px) and (pointer: coarse) and (forced-colors: none) {
+      translate: 8px 0;
+    }
+  }
   html:not(.is-android) body.dancr-button-system > .app > header #guestMenuBtn:not([hidden]) {
     @media screen and (max-width: 720px) and (pointer: coarse) and (forced-colors: none) {
       translate: var(--discovery-edge) 0;

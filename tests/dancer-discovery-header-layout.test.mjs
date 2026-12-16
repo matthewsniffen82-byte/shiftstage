@@ -113,7 +113,7 @@ test("mobile hamburger strokes end 2px inside the filter edge within the 44px ta
   assert.ok(Math.abs(strokeInset - Number(inset)) < 0.01);
 });
 
-test("Android offsets the hamburger strokes without shifting Login / Join", () => {
+test("Android shifts Login / Join 8px right inside its target and keeps the hamburger fixed", () => {
   const header = "html.is-android body.dancr-button-system > .app > header";
   const media = "screen and (max-width: 720px) and (forced-colors: none)";
   const mobileRule = selector => {
@@ -123,18 +123,29 @@ test("Android offsets the hamburger strokes without shifting Login / Join", () =
     return match;
   };
   const value = (rule, prop) => rule.nodes.find(d => d.prop === prop)?.value;
+  const login = mobileRule(header + " #accountBtn:not(.account-icon-btn)");
+  const [start, end] = value(login, "padding-inline").split(" ").map(parseFloat);
+  assert.equal(start + end, 24);
+  assert.equal((start - end) / 2, 8);
+  assert.equal(value(login, "translate"), undefined);
   assert.equal(value(mobileRule(header + ":has(#guestMenuBtn:not([hidden]))"), "padding-inline-end"), "0");
   assert.equal(value(mobileRule(header + " #guestMenuBtn > svg"), "translate"), "var(--guest-menu-icon-shift) 0");
   consistency.walkRules(header + " #guestMenuBtn", rule => assert.equal(value(rule, "translate"), undefined));
 });
 
-test("iPhone keeps the target at the viewport edge and applies the shared icon offset", () => {
+test("iPhone moves Login / Join 8px right while keeping the menu target at the viewport edge", () => {
   const selector = "html:not(.is-android) body.dancr-button-system > .app > header #guestMenuBtn:not([hidden])";
   let rule;
   consistency.walkRules(selector, node => { rule = node; });
   const mobile = rule.nodes.find(node => node.name === "media");
   assert.equal(mobile.params, "screen and (max-width: 720px) and (pointer: coarse) and (forced-colors: none)");
   const values = node => Object.fromEntries(node.nodes.filter(d => d.type === "decl").map(d => [d.prop, d.value]));
+  let login;
+  consistency.walkRules("html:not(.is-android) body.dancr-button-system > .app > header #accountBtn:not(.account-icon-btn)", node => {
+    login = node.nodes.find(child => child.name === "media");
+  });
+  assert.equal(login.params, mobile.params);
+  assert.equal(values(login).translate, "8px 0");
   assert.equal(values(mobile).translate, "var(--discovery-edge) 0");
   assert.equal(values(mobile.nodes.find(node => node.selector === "& > svg")).translate, "var(--guest-menu-icon-shift) 0");
   assert.equal(values(mobile).background, "transparent");
