@@ -140,7 +140,7 @@ export default function DancerAgeVerificationGate({ children, profileSubmitted =
   </section>;
   const reviewing = verification?.status === "in_review";
   const pending = verification?.status === "pending";
-  const canStart = profileSubmitted && verification?.configured && !reviewing;
+  const canVerify = profileSubmitted && verification.configured;
   return <>
     <section className="dancer-age-verification" aria-labelledby={helpContext === "setup-age" ? "dancer-onboarding-heading" : "dancer-age-heading"} aria-busy={busy}>
       {helpContext !== "setup-age" && <div className="dancer-age-heading">
@@ -154,7 +154,7 @@ export default function DancerAgeVerificationGate({ children, profileSubmitted =
         : verification.status === "expired" ? "Your verification session ended. Start again when you have your photo ID ready."
         : verification.status === "declined" ? "Your verification was not approved. You must be 18 or older to use dancer features. You can retry with a valid ID or contact support."
         : "Have your photo ID ready. Ondato will ask for ID photos and a live selfie."}</p>
-      {canStart && <>
+      {canVerify && !reviewing && <>
         <p className="dancer-age-timing">Required for MyDancr · Allow a few minutes.</p>
         <details className="dancer-age-explanation">
           <summary>Why we verify</summary>
@@ -167,12 +167,15 @@ export default function DancerAgeVerificationGate({ children, profileSubmitted =
           <span>{BIOMETRIC_CONSENT}</span>
         </label>
       </>}
-      <div className="dancer-age-actions">
-        {canStart && <button type="button" className="button primary" disabled={busy || !consent} onClick={() => void act(true)}>
-          {busy ? "Please wait…" : pending ? "Continue verification" : "Verify my age"}
-        </button>}
-        <button type="button" className="button secondary" disabled={busy} onClick={() => void act(false)}>Check verification status</button>
-      </div>
+      {canVerify && <div className="dancer-age-actions">
+        {reviewing ? (
+          <button type="button" className="button secondary" disabled={busy} onClick={() => void act(false)}>Check verification status</button>
+        ) : (
+          <button type="button" className="button primary" disabled={busy || !consent} onClick={() => void act(true)}>
+            {busy ? "Please wait…" : pending ? "Continue verification" : "Verify my age"}
+          </button>
+        )}
+      </div>}
       {error && <p role="alert">{error}</p>}
       <div className="dancer-age-footer">
         <p className="dancer-age-links">

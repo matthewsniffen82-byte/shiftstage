@@ -42,6 +42,20 @@ test('the guided identity step retains the age requirement without a duplicate h
   assert.doesNotMatch(html, /<h2/);
 });
 
+test('setup and standalone verification show only the action for the current status', () => {
+  for (const helpContext of ['setup-age', 'dancer-verification']) {
+    for (const [status, action] of [
+      ['not_started', 'Verify my age'], ['expired', 'Verify my age'], ['declined', 'Verify my age'],
+      ['pending', 'Continue verification'], ['in_review', 'Check verification status'],
+    ]) {
+      const html = render({ required: true, configured: true, status }, { helpContext });
+      assert.deepEqual([...html.matchAll(/<button\b[^>]*>([^<]*)<\/button>/g)].map(match => match[1]), [action], status);
+    }
+    const unavailable = render({ required: true, configured: false, status: 'not_started' }, { helpContext });
+    assert.doesNotMatch(unavailable, /dancer-age-actions|<button/);
+  }
+});
+
 test('only verified adults retain access', () => {
   assert.ok(render({ required:true, configured:true, status:'verified' }).includes('PRIVATE_DANCER_TOOLS'));
   assert.ok(!render({ required:false, configured:false, status:'not_started' }).includes('PRIVATE_DANCER_TOOLS'));
@@ -58,7 +72,7 @@ test('age verification starts after profile submission and before the club tap',
   const state = { required: true, configured: true, status: 'not_started' };
   const before = render(state, { profileSubmitted: false });
   assert.match(before, /Finish and submit your dancer profile first/);
-  assert.ok(!before.includes('button primary'));
+  assert.doesNotMatch(before, /dancer-age-actions|<button/);
   const after = render(state, { profileSubmitted: true });
   assert.match(after, /before your first club tap/);
   assert.ok(after.includes('button primary'));

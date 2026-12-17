@@ -137,14 +137,14 @@ test('unfinished capture offers resume and rapid double clicks start only one re
   const ui = harness({ request: (path, options) => options.method === 'POST' && !path.includes('?') ? start.promise : Promise.resolve(response('pending')) });
   await ui.settle(); assert.match(ui.html, /Continue verification/);
   assert.equal(ui.button(true).props.disabled, true);
-  assert.equal(ui.button().props.disabled, false);
+  assert.equal(ui.button(), undefined);
   ui.consent(); const button = ui.button(true);
   assert.equal(button.props.disabled, false);
   button.props.onClick(); button.props.onClick();
   await ui.settle();
   assert.equal(ui.calls.filter(call => call.options.method === 'POST' && !call.path.includes('?')).length, 1);
   assert.equal(ui.button(true).props.disabled, true);
-  assert.equal(ui.button().props.disabled, true);
+  assert.equal(ui.button(), undefined);
   start.resolve({ ok: true, url: `https://idv.ondato.com/?id=${ids.sessionId}` });
   await ui.settle(); assert.deepEqual(ui.redirects, [`https://idv.ondato.com/?id=${ids.sessionId}`]); ui.unmount();
 });
@@ -176,8 +176,11 @@ test('account changes discard old approval responses while token refresh for the
 test('a late background response or error cannot replace a newer manual approval', async () => {
   for (const failure of [false, true]) {
     const slow = deferred(); let count = 0;
-    const ui = harness({ request: async () => ++count === 1 ? response('pending') : count === 2 ? slow.promise : response('verified') });
-    await ui.settle(); ui.button().props.onClick(); await ui.settle();
+    const ui = harness({ request: async () => ++count === 1 ? response('in_review') : count === 2 ? slow.promise : response('verified') });
+    await ui.settle();
+    assert.equal(ui.button().props.children, 'Check verification status');
+    ui.button().props.onClick(); await ui.settle();
+    assert.equal(ui.calls.at(-1).path, '/api/dancer/age-verification?action=refresh');
     if (failure) slow.reject(new Error('stale provider failure')); else slow.resolve(response('in_review'));
     await ui.settle(); assert.match(ui.html, /PRIVATE_DANCER_TOOLS/);
     assert.equal(ui.changes.at(-1).status, 'verified'); assert.equal(ui.timers.size, 0); ui.unmount();
@@ -217,7 +220,7 @@ test('profile and agreement setup must finish before automatic or manual provide
     assert.equal(options.method, 'GET'); return response('pending');
   } });
   await ui.settle(); assert.equal(ui.timers.size, 0); assert.equal(ui.button(true), undefined);
-  ui.button().props.onClick(); await ui.settle(); assert.equal(ui.calls.length, 2); ui.unmount();
+  assert.equal(ui.button(), undefined); assert.equal(ui.calls.length, 1); ui.unmount();
 });
 
 test('a background tab preserves its refresh budget until the dancer returns', async () => {
