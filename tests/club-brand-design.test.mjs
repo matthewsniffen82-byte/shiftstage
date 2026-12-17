@@ -154,7 +154,7 @@ test('club detail addresses separate the street from city, state and ZIP without
 test('unavailable entry, missing logos, unknown hours, and unavailable directions preserve their states', () => {
   const f = clubBrandFixture({ activeDeal: null, logoImageUrl: '', address: '', hours: '' });
   assert.doesNotMatch(f.card() + f.hero(), /data-club-deal-cta=/);
-  assert.match(f.feed(), /data-card-qr-message="Free entry is currently unavailable/);
+  assert.match(f.feed(), /data-card-qr-message="Free Entry is currently unavailable/);
   for (const render of [f.card, f.feed, f.hero]) {
     const html = render();
     assert.match(html, /club-logo-fallback/);
@@ -176,12 +176,12 @@ test('scroll-card previews keep five thumbnails while the detail page shows one 
     assert.match(html, /aria-label="6 dancers working now"/);
   }
   assert.equal((f.hero().match(/data-grid-dancer=/g) || []).length, 6);
-  assert.equal((f.hero().match(/Working now · 6/g) || []).length, 1);
+  assert.equal((f.hero().match(/Working Now · 6/g) || []).length, 1);
   assert.doesNotMatch(f.hero(), /club-card-lineup|club-lineup-label|club-lineup-more|data-venue-dancer-profile/);
   rows[0].working = false;
   assert.match(f.feed(), /<strong>5<\/strong><span>now<\/span><\/span>/);
   assert.doesNotMatch(f.feed(), /club-lineup-more/);
-  assert.match(f.hero(), /Working now · 5/);
+  assert.match(f.hero(), /Working Now · 5/);
   assert.equal((f.hero().match(/data-grid-dancer=/g) || []).length, 5);
 });
 

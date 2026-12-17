@@ -359,7 +359,7 @@ test("administrator moderation persists decisions and venue TV is schedule-deriv
   assert.match(venuePanel, /homeTvHref\(city, \{ venueId \}\)/);
   assert.match(venuePanel, /View club TV/);
   assert.match(venuePanel, /videos\.length === 1 \? "video" : "videos"/);
-  assert.match(venuePanel, /!isLoading && !status && !videos\.length \? <p>No videos yet\.<\/p>/);
+  assert.match(venuePanel, /!isLoading && !status && !videos\.length \? <DashboardEmptyState title="No videos yet"/);
   assert.doesNotMatch(venuePanel, /<video|venue-tv-list|Engaged views|verified current shifts and posted upcoming shifts/);
 });
 
@@ -393,7 +393,7 @@ test("approved videos appear on full dancer and venue profiles", () => {
   assert.match(videoStrip, /<button[\s\S]*?className="tv-strip-card"[\s\S]*?onClick=\{\(\) => \{[\s\S]*?setActiveVideo\(video\)/);
   assert.doesNotMatch(videoStrip, /Watch all|href=\{`\/tv|from "next\/link"/);
   assert.match(videoStrip, /tvProfileShiftLabel\(video\)/);
-  assert.match(videoStrip, /"Working now"[\s\S]*?label: formatTvProfileShift[\s\S]*?"No shift posted"/);
+  assert.match(videoStrip, /"Working Now"[\s\S]*?label: formatTvProfileShift[\s\S]*?"No shift posted"/);
   assert.doesNotMatch(videoStrip, /label: `Upcoming \$\{formatTvProfileShift/);
   assert.match(videoStrip, /className=\{`tv-strip-schedule \$\{schedule\.className\}`\}/);
   assert.doesNotMatch(videoStrip, /video\.caption|tv-strip-play/);
@@ -426,7 +426,7 @@ test("approved videos appear on full dancer and venue profiles", () => {
   assert.match(liveApp, /formatProfileTvShift\(item\.shift\.startsAt, item\.shift\.timezone\)/);
   assert.match(
     liveApp,
-    /class="info-tile profile-schedule-card profile-shift-card working-now-tile schedule-live"[\s\S]*?<strong>Current shift<\/strong>[\s\S]*?profile-schedule-primary modal-schedule-text tonight">Working now<\/div>/,
+    /class="info-tile profile-schedule-card profile-shift-card working-now-tile schedule-live"[\s\S]*?<strong>Current shift<\/strong>[\s\S]*?profile-schedule-primary modal-schedule-text tonight">Working Now<\/div>/,
   );
   assert.doesNotMatch(liveApp, /Upcoming interest/);
   assert.doesNotMatch(liveApp, /caption\.textContent = item\.caption \|\| "Watch video"/);

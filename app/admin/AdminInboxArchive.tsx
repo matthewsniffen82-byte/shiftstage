@@ -71,7 +71,7 @@ export default function AdminInboxArchive({ supportOnly = false }: { supportOnly
         <p>{item.summary.detail || "No additional notes."}</p>
         {item.kind === "support" && <button type="button" onClick={() => void viewConversation(item.id)}>View conversation</button>}
         {conversationId === item.id && item.kind === "support" && <div className={styles.conversation}>
-          {conversationError ? <p role="alert">{conversationError}</p> : !conversation ? <p role="status">Loading conversation…</p> : conversation.messages.map(message => <div key={message.id}>
+          {conversationError ? <p role="alert">{conversationError}</p> : !conversation ? <p className="dashboard-loading" role="status">Loading conversation…</p> : conversation.messages.map(message => <div key={message.id}>
             <strong>{message.senderRole === "admin" ? "MyDancr support" : "Account"}</strong><p>{message.body}</p><small>{new Date(message.createdAt).toLocaleString()}</small>
           </div>)}
         </div>}

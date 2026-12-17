@@ -99,7 +99,7 @@ export default function PublicDancerProfile({ profile, tvVideos, pendingVideos, 
     </div>
   ) : actionShift ? (
     <div className="profile-tonight-deal">
-      <p className="profile-deal-availability-line">Free entry unavailable</p>
+      <p className="profile-deal-availability-line">Free Entry unavailable</p>
     </div>
   ) : null;
 
@@ -168,7 +168,7 @@ export default function PublicDancerProfile({ profile, tvVideos, pendingVideos, 
           rel={directionsHref ? "noopener noreferrer" : undefined}
           aria-label={directionsHref ? `Directions to ${activeShift.venueName}` : undefined}
         >
-          <span className="profile-live-state" id="profile-working-title">{profileAvatar}Working now</span>
+          <span className="profile-live-state" id="profile-working-title">{profileAvatar}Working Now</span>
           <span className="profile-working-copy">
             <VenuePinIcon />
             <strong>{activeShift.venueName}</strong>

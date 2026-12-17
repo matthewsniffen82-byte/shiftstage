@@ -28,7 +28,7 @@ export default function AdminAccountSettings({ accountId }: { accountId: string 
     <section className={`admin-panel ${styles.panel}`} aria-label="Admin account settings">
       <button type="button" className={styles.toggle} aria-expanded={opened} aria-controls="admin-account-settings"
         onClick={() => { if (opened) clearAdminSettingsHash(); setOpened(!opened); }}>
-        <span>Account settings</span><span aria-hidden="true">{opened ? "−" : "+"}</span>
+        <span>Account settings</span><svg width="18" height="18" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d={opened ? "m6 15 6-6 6 6" : "m6 9 6 6 6-6"} /></svg>
       </button>
       <div id="admin-account-settings" tabIndex={-1} hidden={!opened}>
         {opened && <ChangeAdminEmail key={accountId} accountId={accountId} />}
@@ -84,8 +84,8 @@ function ChangeAdminEmail({ accountId }: { accountId: string }) {
     <div className={styles.body}>
       <h2>Change email</h2>
       {!details ? <>
-        {error ? <><p role="alert">{error}</p><button type="button" onClick={() => { setError(""); setReload(value => value + 1); }}>Try again</button></>
-          : <p role="status">Loading sign-in details…</p>}
+        {error ? <><p role="alert">{error}</p><button className="dashboard-retry" type="button" onClick={() => { setError(""); setReload(value => value + 1); }}>Try again</button></>
+          : <p className="dashboard-loading" role="status">Loading sign-in details…</p>}
       </> : <form onSubmit={submit} className={styles.form}>
         <p className={styles.current}>{details.usernameOnly ? <>Current username: <strong>{details.username}</strong><br />No sign-in email has been added yet.</>
           : <>Current email: <strong>{details.email}</strong></>}</p>

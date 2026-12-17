@@ -100,7 +100,7 @@ export default function VipProfileRequest({ dancerId, stageName, returnHref, chi
     </button>
     {feedbackHost && createPortal(<>
       {loadError && <div role="alert" className="vip-profile-request-hint">{loadError}
-        <button type="button" onClick={() => setRevision(value => value + 1)}>Retry</button>
+        <button type="button" onClick={() => setRevision(value => value + 1)}>Try again</button>
       </div>}
       {venue && unavailable && <p className="vip-profile-request-hint">Only dancers working now at {venue.name} can be requested.</p>}
       {error && <p role="alert" className="vip-profile-request-hint">{error}</p>}

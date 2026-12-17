@@ -1,4 +1,5 @@
 "use client";
+import { UpdatedTime } from "../components/UpdatedTime";
 import RefreshButton from "../components/RefreshButton";
 
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -236,7 +237,7 @@ export default function AdminPilotAnalytics({
               <strong>{analytics.venue.name}</strong>
               <span>{analytics.venue.city}{analytics.venue.state ? `, ${analytics.venue.state}` : ""} · {analytics.venue.timezone}</span>
             </div>
-            <small>Updated {formatTimestamp(analytics.checkedAt)}</small>
+            <small><UpdatedTime value={analytics.checkedAt} /></small>
           </div>
 
           <div className="pilot-kpis">
@@ -412,9 +413,6 @@ function formatServiceDate(value: string) {
   return new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }).format(new Date(`${value}T12:00:00Z`));
 }
 
-function formatTimestamp(value: string) {
-  return new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }).format(new Date(value));
-}
 
 function csvCell(value: unknown) {
   const text = String(value ?? "");

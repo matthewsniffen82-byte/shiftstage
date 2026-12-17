@@ -223,14 +223,14 @@ test("MyDancr supplies tap stickers while venue owners receive read-only invento
 test("venue-facing NFC language explains the physical actions in plain language", async () => {
   const venuePanel = dashboard.match(/function VenuePanel\([\s\S]*?(?=\nfunction dealTypeLabel)/)?.[0] || "";
   const venueDealPanel = dashboard.match(/function VenueDealReadOnlyPanel\([\s\S]*?(?=\nfunction readOptionalNumber)/)?.[0] || "";
-  assert.doesNotMatch(venuePanel, /eyebrow="Floor status"|id="venue-working-now"|title="Working now"/);
+  assert.doesNotMatch(venuePanel, /eyebrow="Floor status"|id="venue-working-now"|title="Working Now"/);
   assert.match(venuePanel, /<VenueTonightOverview[^>]*working=\{liveDataReady \? workingNow.length : null\}/);
   const panelSource = await readFile(new URL("../app/dashboard/VenueDashboardPanels.tsx", import.meta.url), "utf8");
   assert.match(panelSource, /function linkedPanelId\(id: string\)[\s\S]*?return id === "venue-working-now" \? "venue-dancer-roster" : id/);
   assert.match(venuePanel, /Customers tap the NFC sticker at their table/);
   assert.match(venuePanel, /if \(sectionId === "venue-working-now"\) setRosterWorkingOnly\(true\)/);
   assert.match(nfcPanel, /All affiliated <b>\{activeAffiliations.length\}<\/b>/);
-  assert.match(nfcPanel, /Working now <b>\{workingCount\}<\/b>/);
+  assert.match(nfcPanel, /Working Now <b>\{workingCount\}<\/b>/);
   assert.match(venuePanel, /aria-label="Dancers & tables"/);
   assert.match(nfcPanel, /<summary><VenueDashboardIcon section="stickers" \/>Dancer Check-In Tags/);
   assert.match(venuePanel, /VenueValueAnalytics/);
@@ -279,7 +279,7 @@ test("venue dashboard data remains authenticated, owner-scoped, and backed by re
   assert.match(venueDashboardRoute, /requireActiveVenueAccount/);
   assert.match(venueDashboardRoute, /getVenueDashboard/);
   assert.match(dashboard, /analytics/);
-  assert.match(dashboard, /Working now/);
+  assert.match(dashboard, /Working Now/);
 });
 
 test("the compatibility live shell exposes dressing-room taps and keeps venue QR uploads retired", () => {

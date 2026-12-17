@@ -865,7 +865,7 @@ export default function DancerTvStudio({ embedded = false, uploadOnly = false, o
             {video && !item?.error && !awaitingClubApproval && !processing ? <DancerMediaRetryButton id={video.id} kind="video" status={video.status} moderationStatus={reviewStatus} disabled={videoActionBusy} onBusyChange={setRetrying}
               onRetried={() => { void loadWorkspace({ silent: true }); }} /> : null}
             {!processing ? <span className="tv-queue-actions">
-              {item?.error && !awaitingClubApproval ? <button disabled={videoActionBusy} onClick={() => void uploadVideoBatch([{ ...item, stage: "queued", progress: 0, error: undefined }])} type="button">Retry</button> : null}
+              {item?.error && !awaitingClubApproval ? <button disabled={videoActionBusy} onClick={() => void uploadVideoBatch([{ ...item, stage: "queued", progress: 0, error: undefined }])} type="button">Try again</button> : null}
               {!awaitingClubApproval ? <button type="button" disabled={videoActionBusy} onClick={() => { setReplacement({ videoId: video?.id, queueId: item?.id }); }}>Replace</button> : null}
               <button data-dancr-action="danger" disabled={videoActionBusy} onClick={() => video ? void removeVideo(video.id) : item && void removeQueuedVideo(item)} type="button">Remove</button>
             </span> : null}

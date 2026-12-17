@@ -549,7 +549,7 @@ function releasePreviewVideo(video: HTMLVideoElement) {
 
 function tvProfileShiftLabel(video: MyDancrTvVideo) {
   if (video.shift?.isActive) {
-    return { className: "is-now", label: "Working now" };
+    return { className: "is-now", label: "Working Now" };
   }
   if (video.shift) {
     return {

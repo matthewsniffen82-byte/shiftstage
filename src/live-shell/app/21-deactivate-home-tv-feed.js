@@ -460,7 +460,7 @@
         if (scheduleContext) {
           const schedule = document.createElement("span");
           schedule.className = `home-tv-feed-schedule ${scheduleContext.className}`;
-          schedule.textContent = scheduleContext.className === "is-now" ? "Working now" : scheduleContext.label;
+          schedule.textContent = scheduleContext.className === "is-now" ? "Working Now" : scheduleContext.label;
           if (liveProfile) {
             const status = profileLink("home-tv-feed-live-profile", `${dancerName} is working now. Open profile`);
             status.append(dancerPhoto, schedule);
@@ -605,7 +605,7 @@
         const dealTitle = String(item.deal.dealTitle || "Club Deal").trim() || "Club Deal";
         const venueName = String(item.venue.name || "this club").trim() || "this club";
         const offerCount = Array.isArray(item.deals) && item.deals.length ? item.deals.length : 1;
-        deal.setAttribute("aria-label", `View free entry for ${venueName}`);
+        deal.setAttribute("aria-label", `View Free Entry for ${venueName}`);
         deal.title = offerCount > 1 ? `${offerCount} Club Deals` : dealTitle;
         deal.dataset.clubDealCta = encodeDealPass({
           deal: item.deal,

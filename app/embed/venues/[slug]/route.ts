@@ -21,7 +21,7 @@ export async function GET(request: Request, context: { params: Promise<{ slug: s
   const accent = venueEmbedAccent(colors.embedAccent);
   const html = `<!doctype html><html lang="en"><head>
     <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="color-scheme" content="dark"><title>Working now · MyDancr</title>
+    <meta name="color-scheme" content="dark"><title>Working Now · MyDancr</title>
     <link href="/dancr-typography.v1.css" rel="stylesheet">
     <link href="/outputs/live-shell.css" rel="stylesheet">
     <link href="/dancr-brand-tokens.v1.css" rel="stylesheet">
@@ -57,7 +57,7 @@ export async function GET(request: Request, context: { params: Promise<{ slug: s
       </div>
       <section id="venue-directory" class="stack" aria-label="Working dancers">
       <div class="venue-embed-working">
-        <h2 aria-live="polite">Working now <span id="venue-count" hidden></span></h2>
+        <h2 aria-live="polite">Working Now <span id="venue-count" hidden></span></h2>
         <button id="venue-refresh" class="mydancr-refresh-button" type="button" aria-label="Refresh working dancers" title="Refresh working dancers"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 12a9 9 0 1 1-9-9c2.5 0 4.9 1 6.7 2.8L21 8"></path><path d="M21 3v5h-5"></path></svg></button>
       </div>
       <p id="venue-status" role="status"><svg class="venue-loading-ring" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="9" stroke="var(--dancr-color-border)"/><path d="M1 10a9 9 0 0 1 9-9" stroke="${accent}"/></svg>Loading working dancers…</p>
@@ -78,7 +78,7 @@ export async function GET(request: Request, context: { params: Promise<{ slug: s
               <div class="profile-titlebar-identity"><h1 id="venue-profile-name"></h1><span id="venue-profile-city" class="profile-titlebar-city"></span></div>
             </div>
             <div class="profile-shift-card"><div class="profile-working-destination">
-              <span class="profile-live-state"><span id="venue-profile-avatar" class="profile-titlebar-avatar has-photo" data-working-now="true" aria-hidden="true"><img id="venue-profile-avatar-photo" fetchpriority="high" loading="eager" alt=""></span>Working now</span>
+              <span class="profile-live-state"><span id="venue-profile-avatar" class="profile-titlebar-avatar has-photo" data-working-now="true" aria-hidden="true"><img id="venue-profile-avatar-photo" fetchpriority="high" loading="eager" alt=""></span>Working Now</span>
               <span class="profile-working-copy">
                 <svg class="profile-venue-pin" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s7-6.1 7-12A7 7 0 1 0 5 9c0 5.9 7 12 7 12Z"/><circle cx="12" cy="9" r="2.4"/></svg>
                 <strong id="venue-profile-club"></strong>

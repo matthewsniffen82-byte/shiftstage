@@ -60,7 +60,7 @@ export default function VenueCampaignComposer({ active, refreshKey }: { active: 
       <p>Share news, events or offers in Alerts with MyDancr customers who follow {state?.venueName || "this club"} or subscribe to its updates.</p>
       <p>Customers control push and email. MyDancr combines offers from all clubs into one daily email summary for customers who allow offer emails. Up to 3 offers per club each day.</p>
       {error && <p role="alert">{error}</p>}{notice && <p role="status">{notice}</p>}
-      {!state && loading && <p role="status">Loading subscribers…</p>}
+      {!state && loading && <p className="dashboard-loading" role="status">Loading subscribers…</p>}
       {state && !preview && <form onSubmit={event => { event.preventDefault(); void action("preview"); }}>
         <p className="venue-campaign-note"><strong>{recipients} eligible {recipients === 1 ? "customer" : "customers"}</strong>. Muted club alerts are excluded. Guest contacts need a matching verified MyDancr account to receive in-app offers.</p>
         {(!state.channels.email || !state.channels.push) && <p role="status">Alerts are available. {!state.channels.email ? "Email summaries are temporarily unavailable. " : ""}{!state.channels.push ? "Push delivery is temporarily unavailable." : ""}</p>}

@@ -48,7 +48,7 @@ export default function InternalFollowReturn() {
     {busy ? <p role="status">Saving your follow and reopening the club profile.</p> : <>
       <p role="alert">{error}</p>
       {destination ? <div className="ir-actions">
-        <button type="button" onClick={() => void resume()}>Try again</button>
+        <button className="dashboard-retry" type="button" onClick={() => void resume()}>Try again</button>
         <a className="ir-secondary" data-sign-in-action href={signIn}>Sign in</a>
         <a href={destination} data-step-back="">Back to club profile</a>
       </div> : <button type="button" data-step-back="" onClick={() => window.location.assign("/")}>Back to MyDancr</button>}

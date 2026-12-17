@@ -1,5 +1,6 @@
 "use client";
 
+import { formatEventTime } from "@/src/lib/dancr/display-time";
 import { useState } from "react";
 import { venueAutomaticRate, venueMetricChange, type VenueValueReport, type VenueAutomaticMetric, type VenueDemandBucket } from "@/src/lib/dancr/venue-analytics";
 import VenueDancerPerformance from "./VenueDancerPerformance";
@@ -33,7 +34,7 @@ const categories: { id: string; title: string; hint: string; tiles: Tile[] }[] =
 ];
 export default function VenueValueAnalytics({ report, period = "30d", periodStart, periodEnd, timezone, totalFollowers, demoComparisons = false }: { report: VenueValueReport; period?: "tonight" | "7d" | "30d" | "all"; periodStart: string; periodEnd: string; timezone: string; totalFollowers: number; conversion: number | null; demoComparisons?: boolean }) {
   const [source, setSource] = useState("all");
-  const formatDate = (value: string) => new Date(value).toLocaleString(undefined, { timeZone: timezone, month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+  const formatDate = (value: string) => formatEventTime(value, timezone);
   const dateRange = period === "all" ? "All time" : new Intl.DateTimeFormat(undefined, { timeZone: timezone, month: "short", day: "numeric", year: "numeric" }).formatRange(new Date(periodStart), new Date(periodEnd));
   const rows = report.interactions.filter(row => row.event_type !== "card_impression" && (source === "all" || source === row.source));
   const automatic = report.automatic, current = automatic?.current, previous = automatic?.previous, performance = report.performance;
@@ -102,7 +103,7 @@ export default function VenueValueAnalytics({ report, period = "30d", periodStar
         {category.tiles.length > 0 && <div className="venue-auto-metrics">{category.tiles.map(tile => metric(tile))}</div>}
         {category.id === "roster" && <>
           <p className="venue-value-note">{current ? number(current.dancerCheckoutDays) + " of " + number(current.checkoutEligibleDays) + " eligible ended days have complete dancer checkouts. " : ""}Active visits wait until they end. Older hours may be only partly recorded.</p>
-          <h4>Working now</h4><div className="venue-auto-metrics">{card("Total checked in", automatic?.liveRoster.total)}{card("Internal only", automatic?.liveRoster.internal)}{card("External only", automatic?.liveRoster.external)}{card("Internal + External", automatic?.liveRoster.both)}{automatic && automatic.liveRoster.unknown > 0 && card("Mode not recorded", automatic.liveRoster.unknown)}</div>
+          <h4>Working Now</h4><div className="venue-auto-metrics">{card("Total checked in", automatic?.liveRoster.total)}{card("Internal only", automatic?.liveRoster.internal)}{card("External only", automatic?.liveRoster.external)}{card("Internal + External", automatic?.liveRoster.both)}{automatic && automatic.liveRoster.unknown > 0 && card("Mode not recorded", automatic.liveRoster.unknown)}</div>
           {automatic && <p className="venue-value-note">{automatic.liveRosterIsSample ? "Sample roster" : "Live roster"} as of {formatDate(automatic.liveAsOf)}. Each dancer counts once, independently of the reporting period.</p>}
         </>}
         {category.id === "entries" && <p className="venue-value-note">{current ? number(current.cohortAdmissions) + " of " + number(current.claims) + " passes claimed this period were redeemed by its end. " : ""}Admissions use entry date and may include older passes. Signups, claims and entries overlap; they are not added together as customers. Door staff use the normal entry scan.</p>}

@@ -88,7 +88,7 @@ test('compact profile summary counts only the selected club and hides completed 
 
 test('club picker exposes connected clubs, counts and working state without changing check-in',()=>{
  const hook=selectionFixture();let view=hook(state);const tree=Preview({state:view,compact:true});
- assert.match(text(tree),/Club:.*Club A/);assert.match(text(tree),/Working now/);
+ assert.match(text(tree),/Club:.*Club A/);assert.match(text(tree),/Working Now/);
  const choices=nodes(tree).filter(n=>n.type==='button');assert.equal(choices.length,2);
  choices[1].props.onClick({currentTarget:{closest:()=>({removeAttribute(){}})}});
  assert.equal(hook(state).selectedClub.id,'b');assert.equal(hook(state).activeClub.id,'a');

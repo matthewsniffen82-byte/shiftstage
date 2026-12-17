@@ -89,7 +89,7 @@ function ComplianceWorkspace({ visible }: { visible: boolean }) {
     <RefreshButton label="Refresh records" busy={!data && !error} disabled={busy} onClick={() => { setEntry(null); setRefresh(v => v + 1); }} />
     {error && <p role="alert" className={styles.error}>{error}</p>}
     {message && <p role="status">{message}</p>}
-    {!data && !error && <p role="status">Loading private operations…</p>}
+    {!data && !error && <p className="dashboard-loading" role="status">Loading private operations…</p>}
     {data && <>
       <h3>Safety & privacy cases</h3>
       <p>Prioritize urgent cases and the earliest due time. Restrict supported content immediately; finish the case record before closing it. Review overdue cases daily and arrange out-of-hours coverage.</p>

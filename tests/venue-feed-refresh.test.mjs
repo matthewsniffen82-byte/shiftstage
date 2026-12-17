@@ -249,6 +249,7 @@ test("club profile feedback updates in place before and after a save", async () 
   const state = {
     document: { createElement: () => ({ set innerHTML(value) { this.content = new DomNode("FRAGMENT", {}, [text(value)]); } }) },
     event: { target: { closest: () => button }, preventDefault() {}, stopPropagation() {} },
+    authSession: { account: { id: "viewer" } },
     requireCustomerAccountForProfileAction: () => true,
     actionButtonLabel: (_icon, label) => label,
     resolveVenueByName: () => ({ id: "club-id", name: "Club", city: "Las Vegas" }),

@@ -68,7 +68,7 @@ test("standalone and embedded profiles ignore request eligibility in cached prof
   const render = props => renderToStaticMarkup(h(profileComponent, { profile: live, tvVideos: [], ...props }));
   for (const embedded of [false, true]) {
     const html = render({ embedded });
-    assert.match(html, /Working now/);
+    assert.match(html, /Working Now/);
     assert.doesNotMatch(html, /data-in-club-requests|Request in Club/);
   }
 });

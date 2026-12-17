@@ -1,3 +1,4 @@
+import { displayModules } from "./helpers/dashboard-display.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -15,18 +16,18 @@ function load(code, dependencies = {}) {
   const exports = {};
   vm.runInNewContext(ts.transpileModule(code, {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX },
-  }).outputText, { exports, require: name => dependencies[name] ?? require(name) });
+  }).outputText, { exports, require: name => dependencies[name] ?? displayModules[name] ?? require(name) });
   return exports;
 }
 
 function render({ count = 9, status = "", loading = false, hidden = false } = {}) {
-  const states = [Array.from({ length: count }, (_, id) => ({ id: String(id) })), status, loading];
+  const states = [Array.from({ length: count }, (_, id) => ({ id: String(id) })), status, 0, loading];
   const Panel = load(panelSource, {
     react: { ...React, useEffect() {}, useState: () => [states.shift(), () => {}] },
     "next/link": { default: props => React.createElement("a", props) },
     "@/src/lib/dancr/navigation": load(source("src/lib/dancr/navigation.ts")),
     "./dashboard-session": {},
-    "./VenueDashboardIdentity": load(source("app/dashboard/VenueDashboardIdentity.tsx")),
+    "./VenueDashboardIdentity": load(source("app/dashboard/VenueDashboardIdentity.tsx"), { "../components/dashboard-ui": require("../app/components/dashboard-ui.ts") }),
   }).default;
   return renderToStaticMarkup(React.createElement(Panel, { city: "Las Vegas", venueId: "test-venue", hidden }));
 }
@@ -42,13 +43,13 @@ test("the whole MyDancr TV control links to the current venue feed with its icon
 
 test("video states and workspace visibility are retained", () => {
   assert.match(render({ count: 1 }), />1 video<\/span>/);
-  assert.match(render({ count: 0 }), />0 videos<\/span>[\s\S]*?<p>No videos yet\.<\/p>/);
+  assert.match(render({ count: 0 }), />0 videos<\/span>[\s\S]*?<strong>No videos yet<\/strong>/);
   const loading = render({ count: 0, loading: true });
   assert.match(loading, /id="venue-tv-count" aria-live="polite">\u2026<\/span>/);
   assert.doesNotMatch(loading, /No videos yet/);
   const failed = render({ count: 0, status: "Unable to load venue videos." });
   assert.match(failed, />Unavailable<\/span>/);
-  assert.match(failed, /role="status">Unable to load venue videos\.<\/p>/);
+  assert.match(failed, /role="alert">Unable to load venue videos\..*Try again<\/button><\/p>/);
   assert.doesNotMatch(failed, /No videos yet/);
   assert.match(render({ hidden: true }), /<section[^>]*id="venue-tv" hidden=""/);
 });

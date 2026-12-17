@@ -41,7 +41,7 @@
   }
   /* The initial status can render before the dashboard's dynamic CSS loads.
      Only show placeholders for loading states, never for errors or stale data. */
-  :is(.dashboard-shell-dancer[aria-busy="true"],
+  :is(.dashboard-loading[role="status"], .dashboard-shell-dancer[aria-busy="true"],
       .dashboard-shell .dancer-activity-summary[aria-busy="true"] > p[role="status"],
       .dashboard-shell .dancer-analytics[aria-busy="true"]:not(:has(.dancer-analytics-metrics)) > p[role="status"],
       .dashboard-shell .customer-loading-state[role="status"], .dashboard-shell div.customer-loading-state,

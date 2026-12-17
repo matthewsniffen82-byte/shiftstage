@@ -32,7 +32,7 @@ export function AdminGlobalSearch({ onOpen, onAccount }: { onAccount?: OpenAccou
     return () => document.removeEventListener("keydown", focusSearch);
   }, []);
   return <div className="admin-global-search"><label>Search MyDancr<input id="admin-search" type="search" aria-keyshortcuts="/" placeholder={onAccount ? "Dancer, club, email or table" : "Dancer, club or email"} value={q} onChange={e => { setSelected(null); setResults([]); setError(""); setSearching(e.target.value.trim().length >= 2); setQ(e.target.value); }} /></label>
-    {error && <p role="alert">{error} <button type="button" onClick={() => { setError(""); setSearching(true); setRetry(value => value + 1); }}>Try again</button></p>}
+    {error && <p role="alert">{error} <button className="dashboard-retry" type="button" onClick={() => { setError(""); setSearching(true); setRetry(value => value + 1); }}>Try again</button></p>}
     {q.trim().length >= 2 && !error && (searching || !results.length) && <p role="status">
       {searching ? "Searching…" : "No results found. Try a different search."}
     </p>}

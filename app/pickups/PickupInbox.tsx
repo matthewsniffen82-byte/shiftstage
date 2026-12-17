@@ -1,4 +1,5 @@
 "use client";
+import { formatEventTime } from "@/src/lib/dancr/display-time";
 import { localDateInTimeZone } from "@/src/lib/dancr/schedule";
 import RefreshButton from "../components/RefreshButton";
 import { useVisibleAutoRefresh } from "../components/useVisibleAutoRefresh";
@@ -102,7 +103,7 @@ function Inbox({ role }: { role: "venue" | "admin" }) {
     <div className="pickup-list">{requests.map(request => <article className="pickup-list-item" key={request.id}>
       <div className="pickup-request-heading"><strong>{request.name}</strong><span>{request.venue_name}</span></div>
       <span>{request.party_size} {request.party_size === 1 ? "guest" : "guests"} · {request.location}</span>
-      <time dateTime={request.requested_at}>{new Date(request.requested_at).toLocaleString(undefined, { timeZone })}</time>
+      <time dateTime={request.requested_at}>{formatEventTime(request.requested_at, timeZone)}</time>
       <div className="pickup-contact-actions"><a className="pickup-button" href={"tel:" + request.phone} aria-label={`Call ${request.name} at ${request.phone}`}>Call</a>
       <a className="pickup-button" href={"mailto:" + encodeURIComponent(request.email)} aria-label={`Email ${request.name} at ${request.email}`}>Email</a></div>
     </article>)}</div>

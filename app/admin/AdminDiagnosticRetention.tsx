@@ -48,7 +48,7 @@ export default function AdminDiagnosticRetention() {
     <p>This phase covers these two sources only. Email delivery records, cases, business activity, media, vendor copies and backups require separate handling.</p>
     <RefreshButton label="Refresh cleanup preview" busy={refreshing} disabled={busy} onClick={() => setRefresh(v => v + 1)} />
     {error && <p role="alert">{error}</p>}
-    {!data && !error && <p role="status">Loading cleanup preview…</p>}
+    {!data && !error && <p className="dashboard-loading" role="status">Loading cleanup preview…</p>}
     {data && <>
       <p role="status">{data.preview.blocker ? blockers[data.preview.blocker] || "Cleanup requires review." : "Scheduled cleanup enabled"} · Preview {date(data.preview.asOf)}</p>
       <p>Recovery cutoff: {date(data.preview.cutoff)}. Previewing does not delete records.</p>

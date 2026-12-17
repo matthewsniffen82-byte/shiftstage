@@ -9,6 +9,7 @@ import "./venue-notification-settings.css";
 export default function VenueNotificationSettings({ onSaved }: { onSaved?: () => void }) {
   const [settings, setSettings] = useState<Settings | null>(null);
   const [delivery, setDelivery] = useState<CustomerNotificationDelivery>({});
+  const [savedKey, setSavedKey] = useState<VenueNotificationKey | null>(null);
   const [saving, setSaving] = useState<VenueNotificationKey | null>(null);
   const [status, setStatus] = useState("");
   const [failed, setFailed] = useState(false);
@@ -19,6 +20,12 @@ export default function VenueNotificationSettings({ onSaved }: { onSaved?: () =>
   const pending = useRef(false);
   const saveAbort = useRef<AbortController | null>(null);
   const userId = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!savedKey) return;
+    const timer = window.setTimeout(() => setSavedKey(null), 2000);
+    return () => window.clearTimeout(timer);
+  }, [savedKey]);
 
   useEffect(() => {
     const refreshPush = (event: Event) => {
@@ -57,6 +64,7 @@ export default function VenueNotificationSettings({ onSaved }: { onSaved?: () =>
     const controller = new AbortController();
     saveAbort.current = controller;
     pending.current = true;
+    setSavedKey(null);
     setSaving(key);
     setStatus("");
     setFailed(false);
@@ -81,6 +89,7 @@ export default function VenueNotificationSettings({ onSaved }: { onSaved?: () =>
         assertCurrent();
         setPushDeviceEnabled(next);
       }
+      setSavedKey(key);
       setStatus("Preferences saved.");
       onSaved?.();
     } catch (error) {
@@ -98,7 +107,7 @@ export default function VenueNotificationSettings({ onSaved }: { onSaved?: () =>
     <button className="venue-notification-switch" type="button" role="switch" aria-label={title} aria-checked={Boolean(settings?.[key])}
       aria-busy={saving === key || undefined} disabled={saving !== null || unavailable} onClick={() => void save(key)}>
       <span className="venue-switch-track" aria-hidden="true"><i /></span>
-      <span className="venue-switch-state" aria-hidden="true">{saving === key ? "…" : settings?.[key] ? "On" : "Off"}</span>
+      <span className="venue-switch-state" aria-hidden="true">{saving === key ? "Saving…" : savedKey === key ? "✓ Saved" : settings?.[key] ? "On" : "Off"}</span>
     </button>
   </div>;
 
@@ -119,7 +128,7 @@ export default function VenueNotificationSettings({ onSaved }: { onSaved?: () =>
       {settings.pushEnabled && !pushDeviceEnabled && delivery.pushAvailable && !pushSupportMessage ? <button type="button" disabled={saving !== null} onClick={() => void save("pushEnabled", true)}>Enable push on this device</button> : null}
       {settings.pushEnabled && pushDeviceEnabled ? <p className="venue-device-enabled" role="status">● Push enabled on this device</p> : null}
       <p>Essential account, security, and legal messages stay on. Muted alerts are hidden from your inbox, not deleted.</p>
-    </> : failed ? <button type="button" onClick={() => setAttempt(value => value + 1)}>Try again</button> : <p role="status">Loading preferences…</p>}
+    </> : failed ? <button className="dashboard-retry" type="button" onClick={() => setAttempt(value => value + 1)}>Try again</button> : <p className="dashboard-loading" role="status">Loading preferences…</p>}
     {status ? <p className="venue-preferences-status" role={failed ? "alert" : "status"}>{status}</p> : null}
   </article>;
 }

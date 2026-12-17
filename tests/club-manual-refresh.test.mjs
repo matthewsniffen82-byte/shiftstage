@@ -148,7 +148,7 @@ test('club pages render the Refresh control beside the working roster', () => {
   });
   vm.runInContext(extract(venueSource, 'venueDetailPage'), context);
   const markup = context.venueDetailPage({ id: 'rhino', name: 'Spearmint Rhino', slug: 'talk-of-the-town' });
-  assert.match(markup, /venue-roster-heading[\s\S]*?Working now · 0[\s\S]*?<button[^>]*data-discovery-refresh[^>]*aria-label="Refresh clubs"[^>]*><svg/);
+  assert.match(markup, /venue-roster-heading[\s\S]*?Working Now · 0[\s\S]*?<button[^>]*data-discovery-refresh[^>]*aria-label="Refresh clubs"[^>]*><svg/);
   context.discoveryRefreshPending = true;
   assert.match(context.venueDetailPage({ name: 'Club' }), /data-discovery-refresh[^>]*aria-busy="true" disabled><svg/);
 });

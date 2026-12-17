@@ -202,8 +202,8 @@ function CredentialForm({ credential, busy, onSubmit, onCancel }: {
       </div>
     </div> : null}
     <div className="customer-credential-form-actions">
-      <button className="primary-link account-form-primary" type="submit" disabled={busy} aria-busy={busy}>{busy ? credential === "email" ? "Sending confirmation…" : "Updating password…" : credential === "email" ? "Confirm email change" : "Update password"}</button>
       <button type="button" disabled={busy} onClick={onCancel}>Cancel</button>
+      <button className="primary-link account-form-primary" type="submit" disabled={busy} aria-busy={busy}>{busy ? credential === "email" ? "Sending confirmation…" : "Updating password…" : credential === "email" ? "Confirm email change" : "Update password"}</button>
     </div>
   </form>;
 }

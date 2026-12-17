@@ -255,7 +255,7 @@
           sourceType: "club_page"
         };
         const offerCount = venue.activeDeals?.length || 1;
-        return `<button class="venue-card-deal-action free-entry-cta" type="button" data-club-deal-cta="${encodeDealPass(config)}" aria-label="View free entry">${freeEntryButtonLabel()}</button>`;
+        return `<button class="venue-card-deal-action free-entry-cta" type="button" data-club-deal-cta="${encodeDealPass(config)}" aria-label="View Free Entry">${freeEntryButtonLabel()}</button>`;
       }
       return "";
     }
@@ -367,7 +367,7 @@
         `
           <section class="venue-activity-section is-working${tonight.length || roster.count > 0 ? "" : " is-empty"}" aria-labelledby="venue-working-now">
             <div class="venue-roster-heading">
-              <h3 class="section-title" id="venue-working-now"><span>Working now${roster.count === null ? "" : ` · ${roster.count}`}</span></h3>
+              <h3 class="section-title" id="venue-working-now"><span>Working Now${roster.count === null ? "" : ` · ${roster.count}`}</span></h3>
               ${discoveryRefreshButtonMarkup()}
             </div>
             <p class="roster-participation-note">Additional dancers may be working at each club.</p>
@@ -1015,14 +1015,14 @@
       const venue = workingNow && profile.venue ? `
         <div class="profile-media-club-row">
           <a class="profile-media-venue" href="${escapeHtml(venueExperienceHref({ slug: profile.venueSlug, name: profile.venue }, city))}" aria-label="Open ${escapeHtml(profile.venue)} club profile">${actionIconMarkup("pin")}<span>${escapeHtml(profile.venue)}</span></a>
-          ${config ? `<button class="profile-media-entry" type="button" data-club-deal-cta="${encodeDealPass(config)}" data-feed-live-qr="true" aria-label="View free entry for ${escapeHtml(profile.venue)}">${freeEntryButtonLabel()}</button>` : ""}
+          ${config ? `<button class="profile-media-entry" type="button" data-club-deal-cta="${encodeDealPass(config)}" data-feed-live-qr="true" aria-label="View Free Entry for ${escapeHtml(profile.venue)}">${freeEntryButtonLabel()}</button>` : ""}
         </div>` : "";
       return `
         <button class="profile-media-identity" type="button" data-profile-media-back aria-label="Back to ${escapeHtml(profileName)} profile">
           <span class="profile-media-avatar" data-dancer-avatar ${privateFace} ${workingNow ? 'data-working-now="true"' : ""} aria-hidden="true"><span data-dancer-avatar-border>${escapeHtml(profileName.charAt(0).toLocaleUpperCase())}${avatar ? `<img src="${escapeHtml(avatar)}" srcset="${escapeHtml(avatarSources)}" sizes="48px" width="48" height="48" alt="" loading="lazy" decoding="async" style="object-position:${escapeHtml(position)}">` : ""}</span></span>
           <span class="profile-media-identity-text"><strong>${escapeHtml(profileName)}</strong>${city ? `<span class="profile-media-identity-meta">${escapeHtml(city)}</span>` : ""}</span>
         </button>
-        <div class="profile-media-context"><span class="profile-media-schedule${workingNow ? " is-now" : ""}">${workingNow ? "Working now" : "Not working now"}</span>${venue}</div>`;
+        <div class="profile-media-context"><span class="profile-media-schedule${workingNow ? " is-now" : ""}">${workingNow ? "Working Now" : "Not working now"}</span>${venue}</div>`;
     }
 
     function renderProfileMediaIdentity(copy, profile, profileName, onBack) {

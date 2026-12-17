@@ -1,5 +1,6 @@
 "use client";
 
+import { DashboardEmptyState } from "../components/DashboardEmptyState";
 import { useEffect, useRef, useState } from "react";
 import { useDashboardHelpArea } from "../components/dashboard-help-scope";
 import { requestDashboardJson } from "./dashboard-session";
@@ -118,9 +119,9 @@ export default function VenueDancerApprovalPanel({ venueId, active, refreshKey, 
     {!selected && <header className="media-batch-toolbar"><h2 id="club-join-title" ref={heading} tabIndex={-1}>Approvals</h2>
       <RefreshButton label="Refresh approvals" busy={loading} type="button" disabled={loading || Boolean(busy)} onClick={() => { setError(""); setRefresh(value => value + 1); }} /></header>}
     {message && !selected ? <p role="status">{message}</p> : null}
-    {loadError ? <p role="alert">{loadError}</p> : null}
+    {loadError ? <p className="dashboard-error" role="alert">{loadError} <button className="dashboard-retry" type="button" disabled={loading || Boolean(busy)} onClick={() => setRefresh(value => value + 1)}>Try again</button></p> : null}
     {error ? <p role="alert">{error}</p> : null}
-    {loading && !requests.length ? <p role="status">Loading approvals…</p> : !selected && offset === 0 && !pending.length && !error && !loadError ? <p>No dancers awaiting review.</p> : null}
+    {loading && !requests.length ? <p className="dashboard-loading" role="status">Loading approvals…</p> : !selected && offset === 0 && !pending.length && !error && !loadError ? <DashboardEmptyState title="No dancers awaiting review">New dancer applications will appear here.</DashboardEmptyState> : null}
     {!selected && pending.length > 0 && <div className="media-batch-grid venue-dancer-grid">{pending.map(dancerCard)}</div>}
     {!selected && declined.length > 0 && <details open={declined.some(row => row.dancerId === lastCard.current) || undefined}><summary>Previously declined</summary>
       <div className="media-batch-grid venue-dancer-grid">{declined.map((card, index) => dancerCard(card, pending.length + index))}</div>

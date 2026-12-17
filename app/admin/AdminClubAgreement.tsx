@@ -23,7 +23,7 @@ export default function AdminClubAgreement({ venueId }: { venueId: string }) {
   return <section className="club-account-block">
     <h3>Sales agreement reference</h3>
     {failed ? <><p role="alert">The agreement reference could not be loaded.</p>
-      <button type="button" onClick={() => setRevision(value => value + 1)}>Retry</button></>
+      <button className="dashboard-retry" type="button" onClick={() => setRevision(value => value + 1)}>Try again</button></>
       : <p role="status">{reference === null ? "Checking agreement…" : reference || "No current sales agreement reference on file."}</p>}
     <small>Manage signed references in People → Sales agents.</small>
   </section>;

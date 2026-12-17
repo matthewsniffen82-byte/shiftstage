@@ -75,7 +75,7 @@ export default function AdminClubApprovalHistory({ onActionConfirmed }: { onActi
       <RefreshButton label="Refresh approval history" busy={loading} disabled={Boolean(sending)} onClick={() => setRevision(value => value + 1)} />
     </form>
     {notice && <p role="status" aria-live="polite">{notice}</p>}
-    {error ? <p role="alert">{error}</p> : loading ? <p role="status">Loading approval history…</p> : <>
+    {error ? <p role="alert">{error}</p> : loading ? <p className="dashboard-loading" role="status">Loading approval history…</p> : <>
       <small>{total} {total === 1 ? "decision" : "decisions"} · Page {filter.page + 1}</small>
       {rows.map(row => <details key={row.id} className={styles.record}>
         <summary><span><strong>{row.venueName}</strong><small>{[row.city, row.state].filter(Boolean).join(", ")}</small></span><span>{row.status === "approved" ? "Approved" : "Rejected"}<small>{date(row.reviewedAt)}</small></span></summary>

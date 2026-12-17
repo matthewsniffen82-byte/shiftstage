@@ -1,5 +1,6 @@
 "use client";
 
+import { formatEventTime } from "@/src/lib/dancr/display-time";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { isCurrentLocationVerification } from "@/src/lib/dancr/geofence";
 import { readSession, requestDancerShiftCheckInJson, requestDancerShiftsJson } from "./dashboard-session";
@@ -394,7 +395,7 @@ function DancerShiftPanel() {
               <>
                 <span>
                   <strong>{venueName(shift)}</strong>
-                  <small>{formatDashboardShift(shift.starts_at, shift.ends_at)}</small>
+                  <small>{formatDashboardShift(shift.starts_at, shift.ends_at, shift.timezone)}</small>
                 </span>
                 <em>{dashboardShiftStatus(shift)}</em>
                 <div className="shift-actions">
@@ -472,16 +473,9 @@ function venueName(shift: Record<string, any>) {
 }
 
 
-function formatDashboardShift(startsAt: string, endsAt: string) {
+function formatDashboardShift(startsAt: string, endsAt: string, timezone?: string) {
   if (!startsAt || !endsAt) return "Time pending";
-  const formatter = new Intl.DateTimeFormat("en-US", {
-    weekday: "short",
-    month: "short",
-    day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  });
-  return `${formatter.format(new Date(startsAt))} - ${formatter.format(new Date(endsAt))}`;
+  return formatEventTime(startsAt, timezone) + " – " + formatEventTime(endsAt, timezone);
 }
 
 

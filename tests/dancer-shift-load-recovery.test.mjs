@@ -1,3 +1,4 @@
+import { displayModules } from "./helpers/dashboard-display.mjs";
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
@@ -100,6 +101,7 @@ function managerFixture() {
      if(name==='@/src/lib/dancr/shift-presence')return presence;
      if(name==='@/src/lib/dancr/dancer-working-visibility')return{dancerWorkingVisibility};
      if(name==='@/src/lib/dancr/external-ranking-progress')return{formatExternalHours};
+     if (name in displayModules) return displayModules[name];
      return require(name);
    }});
  const nodes=node=>node&&typeof node==='object'?[node,...[node.props?.children].flat(Infinity).filter(Boolean).flatMap(nodes)]:[];

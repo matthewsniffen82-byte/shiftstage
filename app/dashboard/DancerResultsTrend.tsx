@@ -1,5 +1,6 @@
 "use client";
 
+import { formatEventTime } from "@/src/lib/dancr/display-time";
 import type { DancerActivityPoint } from "@/src/lib/dancr/dancer-analytics-types";
 
 const labels = { views: "Views", followers: "Followers", requests: "Requests" } as const;
@@ -11,7 +12,7 @@ export function DancerResultsTrend({ points, metric, onMetricChange, timezone }:
   const peak = Math.max(0, ...points.map(point => point[metric]));
   const scale = Math.max(1, peak);
   const total = points.reduce((sum, point) => sum + point[metric], 0);
-  const format = (value: string) => new Date(value).toLocaleString("en-US", { timeZone: timezone, month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+  const format = (value: string) => formatEventTime(value, timezone);
   const coordinates = points.map((point, index) => `${32 + index * 312 / Math.max(1, points.length - 1)},${140 - point[metric] / scale * 112}`).join(" ");
   return <div className="dancer-results-trend">
     <div className="dancer-analytics-period" role="group" aria-label="Trend metric">

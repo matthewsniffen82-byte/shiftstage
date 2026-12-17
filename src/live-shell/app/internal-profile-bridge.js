@@ -680,7 +680,7 @@
         socials: Object.fromEntries(source.socialLinks.map(link => [link.platform, link.url])),
         submittedSocials: [], socialLinks: source.socialLinks,
         venue: source.venueName, venueSlug: source.venueSlug || "", scheduled: working, tonight: working, liveTonight: working,
-        time: working ? "Working now" : "Not working now", locationStatus: working ? "club_confirmed" : "self_reported",
+        time: working ? "Working Now" : "Not working now", locationStatus: working ? "club_confirmed" : "self_reported",
         checkedInAt: working ? external?.checkedInAt || new Date(Date.now() - 1000).toISOString() : "",
         checkedOutAt: "", endedAt: "", workingStatus: working ? "club_confirmed" : "self_reported",
         locationVerificationExpiresAt: source.workingUntil || "",

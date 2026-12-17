@@ -86,7 +86,7 @@ export default function DancerVideoPreviews({ videos, removingId, disabled, onRe
         onClick={(event) => { if (event.target === event.currentTarget) setActiveId(""); }}
       >
         <div>
-          <button aria-label="Close video preview" onClick={() => setActiveId("")} type="button">Close</button>
+          <button data-close-control="" aria-label="Close video preview" onClick={() => setActiveId("")} type="button"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 6 12 12M18 6 6 18" /></svg></button>
           {activeVideo ? <StableVideo key={activeVideo.id} autoPlay muted controls playsInline poster={activeVideo.posterUrl || undefined} src={activeVideo.videoUrl} onError={() => setPlaybackError(true)} /> : null}
           {activeVideo && onPin ? <DancerMediaPinButton available={activeVideo.status === "approved"} key={activeVideo.id} label="this video" pinned={activeVideo.isPinned} disabled={disabled} placement="inline" onClick={() => onPin(activeVideo)} /> : null}
           {playbackError ? <p role="status">Unable to play video. Close and try again.</p> : null}

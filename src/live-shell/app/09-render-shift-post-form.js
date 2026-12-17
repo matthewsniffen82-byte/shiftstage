@@ -843,7 +843,7 @@
             : ""}
           ${!workspace ? (approvedProfileVideoLoading
               ? ""
-              : '<button class="action-btn secondary" type="button" data-approved-profile-video-retry>Retry loading videos</button>') : atLimit
+              : '<button class="action-btn secondary" type="button" data-approved-profile-video-retry>Try again</button>') : atLimit
               ? `<p class="approved-profile-video-limit">All ${MAX_DANCER_PROFILE_VIDEOS} video slots are filled. Remove a video above before uploading another.</p>`
               : `
                 <form class="approved-profile-video-form" id="approvedProfileVideoUploadForm">

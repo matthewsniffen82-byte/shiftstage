@@ -288,14 +288,14 @@ export default function TransportationClient({ deal, venue, shuttleAvailable, in
         {offerHours ? <span>Offer hours: {offerHours} · club local time</span> : null}
       </div> : null}
       {deal ? <div className="club-entry-steps">
-        <ol aria-label="Free entry progress">
+        <ol aria-label="Free Entry progress">
           {entrySteps.map((label, index) => <li key={label} aria-current={index === entryStep ? "step" : undefined}>{label}</li>)}
         </ol>
         <div className="flow-progress-track" aria-hidden="true">
           {entrySteps.map((label, index) => <i key={label} className={index < entryStep ? "is-complete" : index === entryStep ? "is-current" : undefined} />)}
         </div>
       </div> : null}
-      {!deal ? <p className="club-transport-terms">Free entry is currently unavailable. You can still request a free ride.</p> : null}
+      {!deal ? <p className="club-transport-terms">Free Entry is currently unavailable. You can still request a free ride.</p> : null}
       {complete ? <div className="club-entry-complete" aria-live="polite">
         {acceptanceReference ? <p>Request acceptance reference: <code>{acceptanceReference}</code>. Save this reference for support.</p> : null}
         {guestListJoined ? <section className="club-guest-list-confirmation" role="status" aria-labelledby="club-guest-list-heading">
@@ -347,7 +347,7 @@ export default function TransportationClient({ deal, venue, shuttleAvailable, in
           <fieldset className="club-transport-options">
             <legend>How will you arrive?</legend>
             <label className={arrivalChoice === "self_drive" ? "selected" : ""}><input required type="radio" name="transportation" value="self_drive" checked={arrivalChoice === "self_drive"} onChange={() => { setArrivalChoice("self_drive"); setError(""); }} /><span><strong>Private car</strong><small>Eligible for free entry</small></span></label>
-            {AUTONOMOUS_ADMISSION_OPTIONS.map(option => <label key={option.value} className={arrivalChoice === option.value ? "selected" : ""}><input required type="radio" name="transportation" value={option.value} checked={arrivalChoice === option.value} onChange={() => { setArrivalChoice(option.value); setError(""); }} /><span><strong>{option.label}</strong><small>Free entry. Ride fare not included.</small></span></label>)}
+            {AUTONOMOUS_ADMISSION_OPTIONS.map(option => <label key={option.value} className={arrivalChoice === option.value ? "selected" : ""}><input required type="radio" name="transportation" value={option.value} checked={arrivalChoice === option.value} onChange={() => { setArrivalChoice(option.value); setError(""); }} /><span><strong>{option.label}</strong><small>Free Entry. Ride fare not included.</small></span></label>)}
             <label className={choice === "rideshare_taxi" ? "selected" : ""}><input required type="radio" name="transportation" value="rideshare_taxi" checked={choice === "rideshare_taxi"} onChange={chooseRideshare} /><span><strong>Other rideshare or taxi</strong><small>Uber, Lyft, and other taxis don’t qualify.</small></span></label>
           </fieldset>
           {arrivalChoice === "rideshare_taxi" ? <div className="club-transport-ineligible" role="status"><strong>This arrival method does not qualify for free entry.</strong><p>Choose free club transport to qualify when you arrive in the club’s vehicle.</p><button className="club-transport-submit" type="button" onClick={() => toggleForm("club_shuttle")}>Request free club transport</button></div> : null}
@@ -358,7 +358,7 @@ export default function TransportationClient({ deal, venue, shuttleAvailable, in
             </label>
           </div> : null}
           {showingArrivalForm && error ? <p role="alert" className="club-transport-error">{error}</p> : null}
-          {showingArrivalForm && arrivalChoice !== "rideshare_taxi" ? <button className="club-transport-submit" type="submit" disabled={Boolean(preview) || !arrivalChoice || busy} aria-busy={busy}>{busy ? "Generating pass…" : "Get free entry pass"}</button> : null}
+          {showingArrivalForm && arrivalChoice !== "rideshare_taxi" ? <button className="club-transport-submit" type="submit" disabled={Boolean(preview) || !arrivalChoice || busy} aria-busy={busy}>{busy ? "Generating pass…" : "Get Free Entry pass"}</button> : null}
             </fieldset>
           </section> : null}
           <section className="club-entry-option">

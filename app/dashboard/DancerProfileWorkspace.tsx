@@ -366,7 +366,6 @@ export default function DancerProfileWorkspace({
     aria-label={onboarding ? "Name and city" : undefined} aria-labelledby={onboarding ? undefined : "dancer-details-title"}>
     {!onboarding ? <header><h3 id="dancer-details-title">Name &amp; city</h3></header> : null}
     {identityContent}
-    {onboarding && identityHint && <p className="dancer-setup-identity-hint" role="status">{identityHint}</p>}
   </section>;
 
   return <div ref={root} className="dancer-profile-workspace" data-media-layout="shared" data-onboarding={onboarding || undefined} aria-label={onboarding ? "Create your profile" : "Edit your profile"}>

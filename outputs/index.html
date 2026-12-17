@@ -43218,7 +43218,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
           </div>
         </div>
         <div class="auth-card">
-          <h3>Working now</h3>
+          <h3>Working Now</h3>
           <div class="venue-admin-list" id="venueWorkingNowList"><div class="rule-note">No verified dancer check-ins right now.</div></div>
         </div>
       </div>
@@ -43235,7 +43235,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
             <h2>Trust operations</h2>
           </div>
           <div class="admin-head-actions">
-            <button class="admin-session-logout" id="adminLogoutBtn" type="button" hidden>Log out</button>
+            <button class="admin-session-logout" id="adminLogoutBtn" type="button" hidden>Sign out</button>
           </div>
         </div>
         <form class="auth-card auth-form admin-login-form" id="adminLoginForm">
@@ -43436,7 +43436,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
           </button>
         </div>
         <div class="section-title-row" data-dashboard-section="tonight">
-          <h3 class="section-title" id="dashTonightTitle">Working now</h3>
+          <h3 class="section-title" id="dashTonightTitle">Working Now</h3>
           <span class="section-context" id="dashTonightContext">Las Vegas</span>
         </div>
         <div class="list card-grid" id="dashTonightList"></div>
@@ -44488,7 +44488,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         socials: Object.fromEntries(source.socialLinks.map(link => [link.platform, link.url])),
         submittedSocials: [], socialLinks: source.socialLinks,
         venue: source.venueName, venueSlug: source.venueSlug || "", scheduled: working, tonight: working, liveTonight: working,
-        time: working ? "Working now" : "Not working now", locationStatus: working ? "club_confirmed" : "self_reported",
+        time: working ? "Working Now" : "Not working now", locationStatus: working ? "club_confirmed" : "self_reported",
         checkedInAt: working ? external?.checkedInAt || new Date(Date.now() - 1000).toISOString() : "",
         checkedOutAt: "", endedAt: "", workingStatus: working ? "club_confirmed" : "self_reported",
         locationVerificationExpiresAt: source.workingUntil || "",
@@ -52940,7 +52940,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       const offers = clubDealOffers(config);
       if (offers.length > 1) {
         qrButton.dataset.clubDealCta = encodedConfig;
-        qrButton.setAttribute("aria-label", `View free entry at ${config.venueName || "this club"}`);
+        qrButton.setAttribute("aria-label", `View Free Entry at ${config.venueName || "this club"}`);
         qrButton.innerHTML = freeEntryButtonLabel();
         qrButton.disabled = false;
         tile.classList.add("is-ready", "has-multiple-offers");
@@ -52954,7 +52954,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         if (!tile.isConnected || tile.dataset.profileClubDealConfig !== encodedConfig) return;
         qrButton.dataset.dealPass = encodeDealPass(pass);
         qrButton.removeAttribute("data-save-deal-pass-on-open");
-        qrButton.setAttribute("aria-label", `View free entry at ${config.venueName || "this club"}`);
+        qrButton.setAttribute("aria-label", `View Free Entry at ${config.venueName || "this club"}`);
         qrButton.innerHTML = freeEntryButtonLabel();
         qrButton.disabled = false;
         tile.classList.add("is-ready");
@@ -53825,7 +53825,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
           <article class="venue-offer-card revenue-offer-card venue-deal-preview is-active-club-deal" id="club-deal">
             <div class="venue-offer-grid">
               <div class="venue-detail-club-deal-actions">
-                <button class="venue-detail-club-deal-cta free-entry-cta" type="button" data-club-deal-state="available" data-club-deal-cta="${encodeDealPass(config)}" aria-label="View free entry at ${escapeHtml(venue.name || "this club")}">
+                <button class="venue-detail-club-deal-cta free-entry-cta" type="button" data-club-deal-state="available" data-club-deal-cta="${encodeDealPass(config)}" aria-label="View Free Entry at ${escapeHtml(venue.name || "this club")}">
                   ${freeEntryButtonLabel()}
                 </button>
               </div>
@@ -53882,7 +53882,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       if (profile?.scheduled) {
         return {
           key: "available-when-working",
-          label: "Going tonight? View free entry",
+          label: "Going tonight? View Free Entry",
           detail: `Open ${profile?.venue || "the club"}'s page to view its Club Deals.`
         };
       }
@@ -54949,7 +54949,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
             : ""}
           ${!workspace ? (approvedProfileVideoLoading
               ? ""
-              : '<button class="action-btn secondary" type="button" data-approved-profile-video-retry>Retry loading videos</button>') : atLimit
+              : '<button class="action-btn secondary" type="button" data-approved-profile-video-retry>Try again</button>') : atLimit
               ? `<p class="approved-profile-video-limit">All ${MAX_DANCER_PROFILE_VIDEOS} video slots are filled. Remove a video above before uploading another.</p>`
               : `
                 <form class="approved-profile-video-form" id="approvedProfileVideoUploadForm">
@@ -56063,7 +56063,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
           sourceType: "club_page"
         };
         const offerCount = venue.activeDeals?.length || 1;
-        return `<button class="venue-card-deal-action free-entry-cta" type="button" data-club-deal-cta="${encodeDealPass(config)}" aria-label="View free entry">${freeEntryButtonLabel()}</button>`;
+        return `<button class="venue-card-deal-action free-entry-cta" type="button" data-club-deal-cta="${encodeDealPass(config)}" aria-label="View Free Entry">${freeEntryButtonLabel()}</button>`;
       }
       return "";
     }
@@ -56175,7 +56175,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         `
           <section class="venue-activity-section is-working${tonight.length || roster.count > 0 ? "" : " is-empty"}" aria-labelledby="venue-working-now">
             <div class="venue-roster-heading">
-              <h3 class="section-title" id="venue-working-now"><span>Working now${roster.count === null ? "" : ` · ${roster.count}`}</span></h3>
+              <h3 class="section-title" id="venue-working-now"><span>Working Now${roster.count === null ? "" : ` · ${roster.count}`}</span></h3>
               ${discoveryRefreshButtonMarkup()}
             </div>
             <p class="roster-participation-note">Additional dancers may be working at each club.</p>
@@ -56823,14 +56823,14 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       const venue = workingNow && profile.venue ? `
         <div class="profile-media-club-row">
           <a class="profile-media-venue" href="${escapeHtml(venueExperienceHref({ slug: profile.venueSlug, name: profile.venue }, city))}" aria-label="Open ${escapeHtml(profile.venue)} club profile">${actionIconMarkup("pin")}<span>${escapeHtml(profile.venue)}</span></a>
-          ${config ? `<button class="profile-media-entry" type="button" data-club-deal-cta="${encodeDealPass(config)}" data-feed-live-qr="true" aria-label="View free entry for ${escapeHtml(profile.venue)}">${freeEntryButtonLabel()}</button>` : ""}
+          ${config ? `<button class="profile-media-entry" type="button" data-club-deal-cta="${encodeDealPass(config)}" data-feed-live-qr="true" aria-label="View Free Entry for ${escapeHtml(profile.venue)}">${freeEntryButtonLabel()}</button>` : ""}
         </div>` : "";
       return `
         <button class="profile-media-identity" type="button" data-profile-media-back aria-label="Back to ${escapeHtml(profileName)} profile">
           <span class="profile-media-avatar" data-dancer-avatar ${privateFace} ${workingNow ? 'data-working-now="true"' : ""} aria-hidden="true"><span data-dancer-avatar-border>${escapeHtml(profileName.charAt(0).toLocaleUpperCase())}${avatar ? `<img src="${escapeHtml(avatar)}" srcset="${escapeHtml(avatarSources)}" sizes="48px" width="48" height="48" alt="" loading="lazy" decoding="async" style="object-position:${escapeHtml(position)}">` : ""}</span></span>
           <span class="profile-media-identity-text"><strong>${escapeHtml(profileName)}</strong>${city ? `<span class="profile-media-identity-meta">${escapeHtml(city)}</span>` : ""}</span>
         </button>
-        <div class="profile-media-context"><span class="profile-media-schedule${workingNow ? " is-now" : ""}">${workingNow ? "Working now" : "Not working now"}</span>${venue}</div>`;
+        <div class="profile-media-context"><span class="profile-media-schedule${workingNow ? " is-now" : ""}">${workingNow ? "Working Now" : "Not working now"}</span>${venue}</div>`;
     }
 
     function renderProfileMediaIdentity(copy, profile, profileName, onBack) {
@@ -57513,7 +57513,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         return `
           <div class="info-tile profile-schedule-card profile-shift-card working-now-tile schedule-live">
             <strong>Current shift</strong>
-            <div class="profile-schedule-primary modal-schedule-text tonight">Working now</div>
+            <div class="profile-schedule-primary modal-schedule-text tonight">Working Now</div>
             <div class="schedule-stack">
               ${profileVenueDestinationMarkup(profile, { live: true, preview: isEditorPreview })}
             </div>
@@ -57650,7 +57650,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       const openVenueAttribute = resolvedVenue
         ? ` data-open-venue-profile="${escapeOptionValue(venueName)}"`
         : "";
-      return `<a class="profile-upcoming-venue-deal" href="${venueExperienceHref(venue, city)}"${openVenueAttribute} data-upcoming-venue-deal="venue-page" aria-label="View free entry on ${escapeHtml(venueName)}'s club page"><span>Free Entry</span><span aria-hidden="true">›</span></a>`;
+      return `<a class="profile-upcoming-venue-deal" href="${venueExperienceHref(venue, city)}"${openVenueAttribute} data-upcoming-venue-deal="venue-page" aria-label="View Free Entry on ${escapeHtml(venueName)}'s club page"><span>Free Entry</span><span aria-hidden="true">›</span></a>`;
     }
 
     function dancerProfileTonightTravelActionsMarkup(profile, options = {}) {
@@ -62031,7 +62031,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
 
       if (checkedIn) {
         if (action) action.disabled = false;
-        if (kicker) kicker.textContent = "Working now";
+        if (kicker) kicker.textContent = "Working Now";
         if (title) title.textContent = profile.venue || "Current shift";
         if (detail) detail.textContent = `Dancer check-in tap verified until ${new Date(profile.locationVerificationExpiresAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}. Retaps cannot extend it.`;
         if (action) action.dataset.dashboardShiftAction = "post-schedule";
@@ -64176,7 +64176,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       if (isWorkingTonight(profile)) {
         return {
           className: "is-now",
-          label: "Working now"
+          label: "Working Now"
         };
       }
 
@@ -64187,7 +64187,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
     }
 
     function homeDancerGridScheduleLabel(profile, city = selectedCity()) {
-      return isWorkingTonight(profile, profileDiscoveryCity(profile, city)) ? "Working now" : "Not working now";
+      return isWorkingTonight(profile, profileDiscoveryCity(profile, city)) ? "Working Now" : "Not working now";
     }
 
     function homeDiscoveryFeedLiveQrData(profile) {
@@ -64213,17 +64213,17 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       if (presentation === "prompt") {
         const safeVenueName = escapeHtml(qr.venueName || "this club");
         return `
-          <button class="home-discovery-feed-qr-prompt" type="button" ${qr.triggerAttribute} data-feed-live-qr data-feed-qr-prompt aria-hidden="true" aria-label="View free entry for ${safeVenueName}">
+          <button class="home-discovery-feed-qr-prompt" type="button" ${qr.triggerAttribute} data-feed-live-qr data-feed-qr-prompt aria-hidden="true" aria-label="View Free Entry for ${safeVenueName}">
             ${actionIconMarkup("qr")}
             <span class="home-discovery-feed-qr-prompt-copy">
-              <small>Free entry available</small>
+              <small>Free Entry available</small>
               <strong>${safeVenueName}</strong>
             </span>
             <span class="home-discovery-feed-qr-prompt-action">Free Entry</span>
           </button>
         `;
       }
-      return `<button class="feed-card-action home-discovery-feed-live-qr" type="button" ${qr.triggerAttribute} data-feed-live-qr aria-label="View free entry">${actionButtonLabel("qr", "Free Entry")}</button>`;
+      return `<button class="feed-card-action home-discovery-feed-live-qr" type="button" ${qr.triggerAttribute} data-feed-live-qr aria-label="View Free Entry">${actionButtonLabel("qr", "Free Entry")}</button>`;
     }
 
     function homeDancerGridQrMarkup(profile) {
@@ -64234,7 +64234,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         return `<button class="feed-card-action home-card-qr-rail-action is-unavailable is-${state.key}" type="button" data-card-action-slot="qr" data-club-deal-state="${state.key}" data-card-qr-label="${escapeOptionValue(cardLabel)}" data-card-qr-message="${escapeOptionValue(state.detail)}" aria-disabled="true" aria-expanded="false" aria-label="Free Entry: ${escapeHtml(cardLabel)}. Tap for details.">${actionButtonLabel("qr", "Free Entry")}</button>`;
       }
       const venueName = escapeHtml(qr.venueName || "this club");
-      return `<button class="feed-card-action home-card-qr-rail-action is-available" type="button" ${qr.triggerAttribute} data-card-action-slot="qr" data-club-deal-state="available" data-feed-live-qr aria-label="View free entry for ${venueName}">${actionButtonLabel("qr", "Free Entry")}</button>`;
+      return `<button class="feed-card-action home-card-qr-rail-action is-available" type="button" ${qr.triggerAttribute} data-card-action-slot="qr" data-club-deal-state="available" data-feed-live-qr aria-label="View Free Entry for ${venueName}">${actionButtonLabel("qr", "Free Entry")}</button>`;
     }
 
     function homeVenueDiscoveryQrMarkup(venue) {
@@ -64249,9 +64249,9 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
           sourceType: "club_page"
         };
         const offerCount = venue.activeDeals?.length || 1;
-        return `<button class="feed-card-action home-card-qr-rail-action home-venue-discovery-rail-qr is-available venue-card-primary-action venue-card-deals-action free-entry-cta" type="button" data-card-action-slot="qr" data-club-deal-state="available" data-club-deal-cta="${encodeDealPass(config)}" data-feed-venue-qr aria-label="View free entry at ${venueName}">${freeEntryButtonLabel()}</button>`;
+        return `<button class="feed-card-action home-card-qr-rail-action home-venue-discovery-rail-qr is-available venue-card-primary-action venue-card-deals-action free-entry-cta" type="button" data-card-action-slot="qr" data-club-deal-state="available" data-club-deal-cta="${encodeDealPass(config)}" data-feed-venue-qr aria-label="View Free Entry at ${venueName}">${freeEntryButtonLabel()}</button>`;
       }
-      return `<button class="feed-card-action home-card-qr-rail-action home-venue-discovery-rail-qr is-unavailable venue-card-primary-action venue-card-deals-action free-entry-cta" type="button" data-card-action-slot="qr" data-club-deal-state="unavailable" data-card-qr-label="Free entry unavailable" data-card-qr-message="Free entry is currently unavailable at this club. Check back later." aria-expanded="false" aria-label="Check free entry availability at ${venueName}">${freeEntryButtonLabel()}</button>`;
+      return `<button class="feed-card-action home-card-qr-rail-action home-venue-discovery-rail-qr is-unavailable venue-card-primary-action venue-card-deals-action free-entry-cta" type="button" data-card-action-slot="qr" data-club-deal-state="unavailable" data-card-qr-label="Free Entry unavailable" data-card-qr-message="Free Entry is currently unavailable at this club. Check back later." aria-expanded="false" aria-label="Check free entry availability at ${venueName}">${freeEntryButtonLabel()}</button>`;
     }
 
     function homeVenueDiscoveryFeedSlide(venue, index, total, city) {
@@ -65138,7 +65138,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
           <section class="home-discovery-empty" aria-labelledby="homeDiscoveryErrorTitle" role="alert">
             <strong id="homeDiscoveryErrorTitle">Live ${contentLabel} could not load.</strong>
             <p>Check your connection and try again. MyDancr will request the latest live results.</p>
-            <button class="home-discovery-empty-action" type="button" data-retry-live-discovery="${escapeHtml(city)}">Retry</button>
+            <button class="home-discovery-empty-action" type="button" data-retry-live-discovery="${escapeHtml(city)}">Try again</button>
           </section>
         `;
         return;
@@ -66580,7 +66580,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         if (scheduleContext) {
           const schedule = document.createElement("span");
           schedule.className = `home-tv-feed-schedule ${scheduleContext.className}`;
-          schedule.textContent = scheduleContext.className === "is-now" ? "Working now" : scheduleContext.label;
+          schedule.textContent = scheduleContext.className === "is-now" ? "Working Now" : scheduleContext.label;
           if (liveProfile) {
             const status = profileLink("home-tv-feed-live-profile", `${dancerName} is working now. Open profile`);
             status.append(dancerPhoto, schedule);
@@ -66725,7 +66725,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         const dealTitle = String(item.deal.dealTitle || "Club Deal").trim() || "Club Deal";
         const venueName = String(item.venue.name || "this club").trim() || "this club";
         const offerCount = Array.isArray(item.deals) && item.deals.length ? item.deals.length : 1;
-        deal.setAttribute("aria-label", `View free entry for ${venueName}`);
+        deal.setAttribute("aria-label", `View Free Entry for ${venueName}`);
         deal.title = offerCount > 1 ? `${offerCount} Club Deals` : dealTitle;
         deal.dataset.clubDealCta = encodeDealPass({
           deal: item.deal,

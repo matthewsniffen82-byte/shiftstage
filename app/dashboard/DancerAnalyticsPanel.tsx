@@ -1,5 +1,7 @@
 "use client";
 
+import { UpdatedTime } from "../components/UpdatedTime";
+import { formatEventTime } from "@/src/lib/dancr/display-time";
 import { useEffect, useRef, useState } from "react";
 import type { DancerAnalyticsPeriod, DancerAnalyticsSelection, DancerAudienceAnalytics, DancerEngagementMetric, DancerRequestCounts, DancerRosterActivity } from "@/src/lib/dancr/dancer-analytics-types";
 import { DashboardDataRequestError, requestDashboardJson } from "./dashboard-session";
@@ -25,13 +27,6 @@ function dateRangeLabel(start: string, end: string, timezone: string) {
 }
 const timezoneLabel = (value: string, timezone: string) => new Intl.DateTimeFormat("en-US", { timeZone: timezone, timeZoneName: "short" })
   .formatToParts(new Date(value)).find(part => part.type === "timeZoneName")?.value || timezone.replaceAll("_", " ");
-
-function checkInLabel(start: string, timeZone: string) {
-  const date = new Date(start);
-  const day = date.toLocaleDateString("en-US", { timeZone, month: "short", day: "numeric" });
-  const time = date.toLocaleTimeString("en-US", { timeZone, hour: "numeric", minute: "2-digit", timeZoneName: "short" });
-  return `${day} at ${time}`;
-}
 
 function rosterSummary(period: DancerAnalyticsPeriod, { checkIns, recordedHours }: DancerRosterActivity) {
   if (period !== "shift") {
@@ -228,7 +223,7 @@ export function DancerAnalyticsPanel({ initialAnalytics, compact = false, presen
 
   if (compact) return <section className="dancer-daily-card dancer-activity-summary" aria-label="Recent activity" aria-busy={loading}>
     <header><div><h2>{period === "shift" ? "Your shift" : "Recent activity"}</h2>{periodKnown && <p>{period === "shift" ? shiftClub : `${periodLabel} · all clubs`}</p>}</div><a href="#dancer-results">View results</a></header>
-    {loading ? <p role="status">Loading activity…</p> : error ? <p role="alert" className="dashboard-error">{error} <button type="button" className="dashboard-retry" onClick={() => setRetry(value => value + 1)}>Try again</button></p> : current && performance ? hasRequests ? <>
+    {loading ? <p className="dashboard-loading" role="status">Loading activity…</p> : error ? <p role="alert" className="dashboard-error">{error} <button type="button" className="dashboard-retry" onClick={() => setRetry(value => value + 1)}>Try again</button></p> : current && performance ? hasRequests ? <>
       <dl className="dancer-activity-counts">
         <div><dt>Table requests</dt><dd>{number(performance.current.tableRequests)}</dd></div>
         <div><dt>VIP requests</dt><dd>{number(performance.current.vipRequests)}</dd></div>
@@ -242,7 +237,7 @@ export function DancerAnalyticsPanel({ initialAnalytics, compact = false, presen
   return <div className="dancer-analytics" aria-busy={loading}>
     <header className="dancer-results-update">
       <h2>Results</h2>
-      {current && updatedAt && <time dateTime={updatedAt.toISOString()}>Updated {updatedAt.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}</time>}
+      {current && updatedAt && <UpdatedTime value={updatedAt} />}
       <RefreshButton label="Refresh results" busy={loading || refreshing} onClick={() => refreshNow.current?.()} />
     </header>
     {current && refreshFailed && <p role="status">Couldn’t refresh. Showing your last results.</p>}
@@ -265,7 +260,7 @@ export function DancerAnalyticsPanel({ initialAnalytics, compact = false, presen
     {current && <div className="dancer-results-summary">
       <p className="dancer-results-range">
         {period === "shift" ? <span className="dancer-results-range-dates">
-          Checked in <time dateTime={current.periodStart} title={current.timezone.replaceAll("_", " ")}>{checkInLabel(current.periodStart, current.timezone)}</time>
+          Checked in <time dateTime={current.periodStart} title={current.timezone.replaceAll("_", " ")}>{formatEventTime(current.periodStart, current.timezone)}</time>
         </span> : <>
           <span className="dancer-results-range-dates">{dateRangeLabel(current.periodStart, current.periodEnd, current.timezone)}</span>
           <span title={current.timezone.replaceAll("_", " ")}>{timezoneLabel(current.periodEnd, current.timezone)}{period === "tonight" ? " · so far" : ""}</span>
@@ -273,7 +268,7 @@ export function DancerAnalyticsPanel({ initialAnalytics, compact = false, presen
       </p>
       {roster && <p className="dancer-results-note">{rosterSummary(period, roster)}</p>}
     </div>}
-    {loading && <p role="status">Loading results…</p>}
+    {loading && <p className="dashboard-loading" role="status">Loading results…</p>}
     {error && <div className="dancer-analytics-error dashboard-error" role="alert"><p>{error}</p><button type="button" className="dashboard-retry" onClick={() => setRetry(value => value + 1)}>Try again</button></div>}
     {current && performance && selected && <>
       {hasRequests && <div className="dancer-analytics-metrics" aria-label={`Your results: ${periodLabel}`}>
@@ -323,7 +318,7 @@ export function DancerAnalyticsPanel({ initialAnalytics, compact = false, presen
         <summary><h3 id="dancer-shift-results-heading">Results by shift <small>Recorded working time</small></h3></summary>
         <ResultsInfo label="shift comparisons">Table requests received during recorded working time, in each club’s timezone. Requests per hour uses that recorded time. Partial recording includes shifts clipped by this date range or still in progress. Rates appear after at least one recorded hour; shorter samples show Early data. {performance.workTrackingStartedAt && `Working-time recording began ${dateLabel(performance.workTrackingStartedAt, current.timezone)}.`}</ResultsInfo>
         {shifts.length ? <ul className="dancer-results-shifts">{shifts.slice(0, shiftLimit).map(shift => <li key={`${shift.venueId}:${shift.id}`}>
-          <div><strong>{shift.venueName}</strong><time dateTime={shift.startedAt}>{new Date(shift.startedAt).toLocaleString(undefined, { timeZone: shift.timezone || "UTC", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</time></div>
+          <div><strong>{shift.venueName}</strong><time dateTime={shift.startedAt}>{formatEventTime(shift.startedAt, shift.timezone || "UTC")}</time></div>
           {shift.partial && <span className="dancer-results-partial">Partial recording</span>}
           <dl><div><dt>Hours</dt><dd>{shift.hours < 0.1 ? "<0.1" : shift.hours.toFixed(1)}</dd></div>
             <div><dt>Requests</dt><dd>{number(shift.requests)}</dd></div>

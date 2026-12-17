@@ -3,11 +3,12 @@ import VipDancerPhoto from "./VipDancerPhoto";
 
 import { useEffect, useRef, useState } from "react";
 import { filterVipDancers, isVipFollowing, isVipRequestable, vipProfileSlug, type VipDraft, type VipDancerFilter } from "@/src/lib/dancr/vip-dashboard";
-import { formatVipDate, vipLocalDate, type VipDancer, type VipVenue } from "@/src/lib/dancr/vip-types";
+import { formatEventTime } from "@/src/lib/dancr/display-time";
+import { vipLocalDate, type VipDancer, type VipVenue } from "@/src/lib/dancr/vip-types";
 import { useVipElementHeight } from "./useVipElementHeight";
 
 const dancerFilters: Array<{ id: VipDancerFilter; label: string }> = [
-  { id: "all", label: "Working now" }, { id: "following", label: "Following" },
+  { id: "all", label: "Working Now" }, { id: "following", label: "Following" },
   { id: "previous", label: "Requested before" },
   { id: "selected", label: "Selected" },
 ];
@@ -59,11 +60,11 @@ export default function VipPlan({ venue, dancers, draft, onChange, onSubmit, sub
   // traveling guest sees the exact time they chose, even across a date boundary.
   const localStart = `${draft.date}T${draft.time}`;
   const visitTime = detailsOpen && draft.date && draft.time && Number.isFinite(Date.parse(localStart + "Z"))
-    ? formatVipDate(localStart + "Z", "UTC") : null;
+    ? formatEventTime(localStart + "Z", "UTC", false) : null;
   const remove = (id: string) => onChange({ ...draft, selected: draft.selected.filter(item => item !== id) });
   function profileLink(dancer: VipDancer, gridIndex: number) {
     const slug = vipProfileSlug(dancer);
-    const profile = <><DancerPhoto key={`${dancer.id}:${dancer.photoUrl || ""}`} dancer={dancer} gridIndex={gridIndex} /><span className="vip-dancer-copy"><strong>{dancer.stage_name}</strong><small className="vip-working">● Working now</small><span className="vip-open-profile">{slug ? "Open profile" : "Profile unavailable"}</span></span></>;
+    const profile = <><DancerPhoto key={`${dancer.id}:${dancer.photoUrl || ""}`} dancer={dancer} gridIndex={gridIndex} /><span className="vip-dancer-copy"><strong>{dancer.stage_name}</strong><small className="vip-working">● Working Now</small><span className="vip-open-profile">{slug ? "Open profile" : "Profile unavailable"}</span></span></>;
     return slug ? <a className="vip-profile-link" href={dancer.profileHref?.includes("?venue=") ? dancer.profileHref : `/?profile=${encodeURIComponent(slug)}`} aria-label={`Open ${dancer.stage_name} profile`} onPointerEnter={() => onPrepareProfile?.(dancer)} onPointerDown={() => onPrepareProfile?.(dancer)} onFocus={() => onPrepareProfile?.(dancer)} onClick={event => {
       if (!event.defaultPrevented && event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey
         && onOpenProfile?.(dancer, event.currentTarget?.querySelector("img")?.currentSrc, event.currentTarget)) event.preventDefault();

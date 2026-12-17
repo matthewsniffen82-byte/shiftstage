@@ -1,3 +1,4 @@
+import { displayModules } from "./helpers/dashboard-display.mjs";
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
@@ -197,6 +198,7 @@ function component(file, dependencies = {}, extra = '', globals = {}) {
       if (name === '../internal/InternalRoster') return profileDependencies;
       if (name === './VenueGridImage') return gridImage;
       if (name in dependencies) return dependencies[name];
+      if (name in displayModules) return displayModules[name];
       throw new Error('Unexpected import ' + name);
     } });
   return (props, name = 'default') => { cursor = 0; return exports[name](props); };
@@ -337,7 +339,7 @@ test('roster and table identities open matching real profiles, including off-shi
   const roster = tree.find(node => node.props['aria-label'] === 'Dancer roster cards');
   const rosterHtml = renderToStaticMarkup(roster);
   assert.doesNotMatch(rosterHtml, /venue-card-details|View profile ↗/, 'roster cards have no height-extending footer');
-  assert.match(rosterHtml, /venue-card-caption[\s\S]*?Working now/);
+  assert.match(rosterHtml, /venue-card-caption[\s\S]*?Working Now/);
   for (let i = 0; i < 8; i++) {
     assert.ok(rosterHtml.includes(`data-profile-id="real-${i}"`));
     assert.ok(rosterHtml.includes(`aria-label="View ${names[i]} profile"`));

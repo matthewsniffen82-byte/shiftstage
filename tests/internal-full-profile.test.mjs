@@ -790,7 +790,7 @@ test('a VIP opening photo remains visible while an unknown status is hidden', as
   delete f.data.vipCard.workingNow;
   f.data.vipCard.avatar = { url: 'https://example.invalid/crop.jpg', revision: profile.avatarRevision, focalX: 0, focalY: 22 };
   f.context.shiftStatus = () => ({});
-  f.context.shiftsMarkup = () => 'Working now';
+  f.context.shiftsMarkup = () => 'Working Now';
   const opening = f.bridge.openPublicProfileMessage(f.event({ data: f.data }));
   assert.equal(f.context.document.querySelector('#profileModal .profile-shift-card').style.visibility, 'hidden');
   assert.equal(f.context.modalProfileAvatar.style.visibility, 'visible');
@@ -996,7 +996,7 @@ test('the real homepage modal renders VIP identity, portrait and Request in one 
   assert.deepEqual(portraits, [f.data.initialPhotoUrl]);
   assert.equal(c.modalName.textContent, profile.stage_name);
   assert.equal(featured.dataset.workingNow, 'true');
-  assert.match(entrances[0], /Working now[^]*Synthetic club[^]*data-vip-profile-request[^]*>Request<\/button>/);
+  assert.match(entrances[0], /Working Now[^]*Synthetic club[^]*data-vip-profile-request[^]*>Request<\/button>/);
   f.release(); await opening;
   assert.equal(entrances.length, 1);
   assert.equal(body.innerHTML, entrances[0]);
@@ -1953,12 +1953,12 @@ test('the same profile renderer omits Club Deals only for Internal context', () 
   const renderer=script.slice(script.indexOf('    function profileModalGridMarkup('),script.indexOf('    function profileActionButtonMarkup('));
   const context={shiftStatus:()=>({}),selectedCity:()=>'',socialLinksMarkup:()=>'',dancerClubDealState:()=>({key:'available'}),
     profileDealTileMarkup:()=>'<div data-club-deal>Free Entry</div>',dancerProfileTonightTravelActionsMarkup:()=>'',isWorkingTonight:()=>true,
-    liveProfileModalActionsMarkup:()=>'<button>Follow</button><button>Share</button>',escapeHtml:v=>v,shiftsMarkup:()=>'<p>Working now</p>',
+    liveProfileModalActionsMarkup:()=>'<button>Follow</button><button>Share</button>',escapeHtml:v=>v,shiftsMarkup:()=>'<p>Working Now</p>',
     liveProfileGoingActionsMarkup:()=>'<button>I’m Going</button>',internalProfileRequestActionsMarkup:()=>'<button>Request at Table 1</button>',internalProfileTableRequestMarkup:()=>'',internalProfileRosterStatusMarkup:()=>'',internalProfilePerformanceScoreMarkup:()=>'',profileLocationStatusTile:()=>''};
   vm.runInNewContext(renderer+'\nthis.render=profileModalGridMarkup;',context);
   const external=context.render({scheduled:true}),internal=context.render({scheduled:true,internalRoster:true});
   assert.match(external,/data-club-deal/); assert.doesNotMatch(internal,/data-club-deal|Free Entry|profile-tonight-deal/);
-  for(const label of ['Follow','Share','Working now']) assert.ok(external.includes(label)&&internal.includes(label));
+  for(const label of ['Follow','Share','Working Now']) assert.ok(external.includes(label)&&internal.includes(label));
   assert.match(internal,/Request at Table 1/);assert.doesNotMatch(internal,/I’m Going/);assert.match(external,/I’m Going/);
 });
 
@@ -1973,12 +1973,12 @@ test('contribution score and period update in the staff profile without resettin
   const reads = f.fetches.length;
   const gridSource = readFileSync('src/live-shell/app/12-sync-profile-photo-viewer-window.js', 'utf8');
   vm.runInNewContext(gridSource.match(/    function profileModalGridMarkup\([^]*?\n    \}/)[0], f.context);
-  Object.assign(f.context, { shiftStatus: () => ({}), isWorkingTonight: () => true, shiftsMarkup: () => 'Working now',
+  Object.assign(f.context, { shiftStatus: () => ({}), isWorkingTonight: () => true, shiftsMarkup: () => 'Working Now',
     profileLocationStatusTile: () => '', liveProfileModalActionsMarkup: () => '' });
   const initial = f.context.profileModalGridMarkup(f.bridge.profile());
   assert.match(initial, /Overall score<\/span><strong>87<span> \/100/);
   assert.match(initial, /<small>30 days<\/small>/);
-  assert.ok(initial.indexOf('Overall score') < initial.indexOf('Working now'));
+  assert.ok(initial.indexOf('Overall score') < initial.indexOf('Working Now'));
   for (const [period, label] of [['tonight', 'Tonight'], ['7d', '7 days'], ['14d', '14 days'], ['30d', '30 days'], ['all', 'All time']]) {
     event.data.profile = { ...profile, performanceScore: { value: 0, period, early: true } };
     await f.bridge.openInternalProfileMessage(event);

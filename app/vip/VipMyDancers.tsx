@@ -13,13 +13,13 @@ export function VipWorkingFollowing({ dancers, onOpenProfile, onPrepareProfile, 
   const working = dancers.filter(dancer => isVipFollowing(dancer) && dancer.working_now && dancer.canRequest).slice(0, 4);
   return <section className="vip-working-following" aria-labelledby="vip-working-title">
     <div className="vip-library-heading">
-      <div><span className="vip-following-label">Dancers you follow</span><h2 id="vip-working-title">Working now</h2></div>
+      <div><span className="vip-following-label">Dancers you follow</span><h2 id="vip-working-title">Working Now</h2></div>
       <button type="button" disabled={busy} onClick={onBrowse}>All club dancers <span aria-hidden="true">→</span></button>
     </div>
     {working.length ? <ul className="vip-working-list">{working.map(dancer => {
       const slug = vipProfileSlug(dancer);
       const identity = <><LibraryPhoto key={`${dancer.id}:${dancer.photoUrl || ""}`} dancer={dancer} />
-        <div><h3>{dancer.stage_name}</h3><small>Working now</small></div></>;
+        <div><h3>{dancer.stage_name}</h3><small>Working Now</small></div></>;
       return <li key={dancer.id}>
         {slug && !busy ? <a className="vip-working-profile" href={dancer.profileHref?.includes("?venue=") ? dancer.profileHref : `/?profile=${encodeURIComponent(slug)}`} aria-label={`Open ${dancer.stage_name} profile`} onPointerEnter={() => onPrepareProfile?.(dancer)} onPointerDown={() => onPrepareProfile?.(dancer)} onFocus={() => onPrepareProfile?.(dancer)} onClick={event => {
           if (!event.defaultPrevented && event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey &&

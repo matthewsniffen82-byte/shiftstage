@@ -402,7 +402,7 @@ export function NotificationPanel({
             </button>
           );
         })}
-        {!notifications.length && notificationLoadState === "loading" ? <p role="status">Loading notifications…</p> : null}
+        {!notifications.length && notificationLoadState === "loading" ? <p className="dashboard-loading" role="status">Loading notifications…</p> : null}
         {!notifications.length && notificationLoadState === "ready" ? (
           <div className="customer-empty-state compact">
             {vipMode ? <p>You’re all caught up.</p> : customerMode && (saved?.follows?.length || saved?.venueFollows?.length) ? <p>You’re all caught up. Updates from the dancers and clubs you follow will appear here.</p> : (
@@ -805,7 +805,7 @@ export function DashboardSection({
   icon,
   onOpenChange,
   title,
-  toggleAffordance = "add",
+  toggleAffordance = "chevron",
 }: {
   helpContext?: HelpContext;
   accordionGroup?: string;

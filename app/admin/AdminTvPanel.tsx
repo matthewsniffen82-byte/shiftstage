@@ -1,5 +1,6 @@
 "use client";
 
+import { DashboardEmptyState } from "../components/DashboardEmptyState";
 import { confirmDashboardAction } from "../components/dashboard-dialog";
 import StableVideo from "../components/StableVideo";
 
@@ -42,6 +43,7 @@ export default function AdminTvPanel({ selectedVideo, onReviewed, onActionConfir
   const [videos, setVideos] = useState<AdminTvVideo[]>(selectedVideo ? [selectedVideo] : []);
   const [filter, setFilter] = useState("all");
   const [status, setStatus] = useState("");
+  const [loadError, setLoadError] = useState("");
   const [isLoading, setIsLoading] = useState(!selectedVideo);
   const [workingId, setWorkingId] = useState("");
   const [workingDecision, setWorkingDecision] = useState<"approved" | "rejected" | "retry" | "">("");
@@ -78,7 +80,7 @@ export default function AdminTvPanel({ selectedVideo, onReviewed, onActionConfir
     loadAbortRef.current?.abort();
     const controller = new AbortController();
     loadAbortRef.current = controller;
-    if (mountedRef.current) setIsLoading(true);
+    if (mountedRef.current) { setIsLoading(true); setLoadError(""); }
     if (mountedRef.current && clearStatus) setStatus("");
     try {
       const data = await requestAdminJson(`/api/admin/tv/videos?status=${encodeURIComponent(nextFilter)}`, {
@@ -95,7 +97,7 @@ export default function AdminTvPanel({ selectedVideo, onReviewed, onActionConfir
       }
     } catch (error) {
       if (!mountedRef.current || controller.signal.aborted || requestId !== loadSequenceRef.current) return;
-      setStatus(error instanceof Error ? error.message : "Unable to load video moderation.");
+      setLoadError(error instanceof Error ? error.message : "Unable to load video moderation.");
     } finally {
       if (loadAbortRef.current === controller) loadAbortRef.current = null;
       if (mountedRef.current && requestId === loadSequenceRef.current) setIsLoading(false);
@@ -256,7 +258,8 @@ export default function AdminTvPanel({ selectedVideo, onReviewed, onActionConfir
           </select>
         </label>
       </div>
-      {isLoading ? <p>Loading real video submissions…</p> : null}
+      {isLoading ? <p className="dashboard-loading" role="status">Loading video submissions…</p> : null}
+      {loadError && <p className="dashboard-error" role="alert">{loadError} <button className="dashboard-retry" type="button" disabled={isLoading} onClick={() => void loadVideos(filter)}>Try again</button></p>}
       {status ? <div className="admin-tv-status" role="status" aria-live="polite">{status}</div> : null}
       <div className="admin-tv-list">
         {videos.map((video) => (
@@ -337,14 +340,11 @@ export default function AdminTvPanel({ selectedVideo, onReviewed, onActionConfir
             </div>
           </article>
         ))}
-        {!isLoading && !videos.length ? (
-          <div className="admin-tv-empty">
-            {filter === "submitted"
-              ? "No MyDancr TV videos currently need review."
-              : filter === "all"
-                ? "No MyDancr TV videos have been submitted yet."
-                : "No videos match this filter."}
-          </div>
+        {!isLoading && !loadError && !videos.length ? (
+          <DashboardEmptyState title={filter === "submitted" ? "No videos awaiting review" : "No videos"}
+            action={filter !== "all" && <button type="button" disabled={Boolean(workingId)} onClick={() => setFilter("all")}>View all videos</button>}>
+            {filter === "all" ? "New MyDancr TV submissions will appear here." : "Try a different queue or view all videos."}
+          </DashboardEmptyState>
         ) : null}
       </div>
     </div></DashboardProfileViewer>

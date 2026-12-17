@@ -513,10 +513,6 @@
   },
   {
     "file": "VenueDashboardPanels.tsx",
-    "name": "formatRelativeDashboardTime"
-  },
-  {
-    "file": "VenueDashboardPanels.tsx",
     "name": "formatDashboardTime"
   },
   {

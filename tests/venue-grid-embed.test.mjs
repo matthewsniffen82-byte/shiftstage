@@ -177,7 +177,7 @@ test("only dedicated embed documents allow same-origin and HTTPS website framing
     assert.ok(html.includes(`href="/${sheet}`), `opening uses the shared profile sizing and motion in ${sheet}`);
   }
   assert.match(html, /class="public-profile-shell profile-split-layout" data-profile-layout="portrait-details"/);
-  assert.match(html, /profile-portrait-copy[\s\S]*venue-profile-name[\s\S]*Working now[\s\S]*venue-profile-club[\s\S]*profile-header-metrics/);
+  assert.match(html, /profile-portrait-copy[\s\S]*venue-profile-name[\s\S]*Working Now[\s\S]*venue-profile-club[\s\S]*profile-header-metrics/);
   assert.match(html, /venue-profile-club[\s\S]*class="profile-tonight-deal" hidden>\s*<button id="venue-profile-entry"[^>]*free-entry-cta[^>]*>\s*<span[^>]*>Free Entry<\/span>[\s\S]*profile-header-metrics/);
   for (const tag of html.matchAll(/<(script|link)\b[^>]*\b(?:src|href)="([^"]+)"[^>]*>/g)) {
     const asset = new URL(tag[2], "https://www.mydancr.com").pathname;

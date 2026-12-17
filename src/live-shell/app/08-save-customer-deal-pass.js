@@ -760,7 +760,7 @@
           <article class="venue-offer-card revenue-offer-card venue-deal-preview is-active-club-deal" id="club-deal">
             <div class="venue-offer-grid">
               <div class="venue-detail-club-deal-actions">
-                <button class="venue-detail-club-deal-cta free-entry-cta" type="button" data-club-deal-state="available" data-club-deal-cta="${encodeDealPass(config)}" aria-label="View free entry at ${escapeHtml(venue.name || "this club")}">
+                <button class="venue-detail-club-deal-cta free-entry-cta" type="button" data-club-deal-state="available" data-club-deal-cta="${encodeDealPass(config)}" aria-label="View Free Entry at ${escapeHtml(venue.name || "this club")}">
                   ${freeEntryButtonLabel()}
                 </button>
               </div>
@@ -817,7 +817,7 @@
       if (profile?.scheduled) {
         return {
           key: "available-when-working",
-          label: "Going tonight? View free entry",
+          label: "Going tonight? View Free Entry",
           detail: `Open ${profile?.venue || "the club"}'s page to view its Club Deals.`
         };
       }

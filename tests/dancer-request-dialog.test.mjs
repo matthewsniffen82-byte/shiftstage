@@ -1,3 +1,4 @@
+import { displayModules } from "./helpers/dashboard-display.mjs";
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import vm from 'node:vm';
@@ -19,7 +20,7 @@ function fixture(overrides={}) {
     useRef(){const i=cursor++;slots[i]??={value:{current:dialog}};return slots[i].value;},
     useEffect(effect,deps){const i=cursor++,prior=slots[i];if(!prior||deps.some((value,j)=>!Object.is(value,prior.deps[j])))effects.push(()=>{prior?.cleanup?.();slots[i]={deps,cleanup:effect()};});},
   };
-  const imports={react:hooks,'react/jsx-runtime':require('react/jsx-runtime'),'./dashboard-session':{requestDashboardJson:(url,options)=>new Promise((resolve,reject)=>calls.push({url,options,resolve,reject}))}};
+  const imports={...displayModules,react:hooks,'react/jsx-runtime':require('react/jsx-runtime'),'./dashboard-session':{requestDashboardJson:(url,options)=>new Promise((resolve,reject)=>calls.push({url,options,resolve,reject}))}};
   const exports={};vm.runInNewContext(ts.transpileModule(readFileSync(new URL('../app/dashboard/DancerRequestDialog.tsx',import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText,{exports,URLSearchParams,AbortController,document:{activeElement:trigger},HTMLElement:Element,require:name=>{assert.ok(name in imports,name);return imports[name];}});
   let dismissals=0;
   function render(){dirty=true;for(let i=0;dirty&&i<20;i++){cursor=0;effects=[];dirty=false;tree=exports.DancerRequestDialog({window:{...range,...overrides},onClose:()=>dismissals++});effects.forEach(run=>run());}assert.equal(dirty,false);}
@@ -51,7 +52,7 @@ test('pagination resets for a new filter, and unavailable requests show a retry 
   const ui=fixture();ui.calls[0].resolve({items:[item],nextOffset:20});await ui.settle();
   ui.button('Next').props.onClick();ui.render();assert.match(ui.calls[1].url,/offset=20/);assert.equal(ui.button('Next').props.disabled,true);
   ui.calls[1].reject(Error('service unavailable'));await ui.settle();assert.match(ui.html(),/Unable to load requests/);assert.doesNotMatch(ui.html(),/No requests/);
-  ui.button('Retry').props.onClick();ui.render();ui.calls[2].resolve({items:[{...item,id:'request-2',label:'Table 14'}],nextOffset:null});await ui.settle();
+  ui.button('Try again').props.onClick();ui.render();ui.calls[2].resolve({items:[{...item,id:'request-2',label:'Table 14'}],nextOffset:null});await ui.settle();
   assert.match(ui.html(),/Table 14/);assert.doesNotMatch(ui.html(),/Table 12/);assert.match(ui.html(),/Page 2/);
   ui.button('Pending').props.onClick();ui.render();assert.match(ui.calls[3].url,/offset=0/);assert.match(ui.html(),/Page 1/);ui.close();
 });
@@ -60,7 +61,7 @@ test('VIP requests show the visit separately from submission, and Escape and clo
   const ui=fixture({channel:'vip'});ui.calls[0].resolve({items:[{...item,label:'VIP visit',status:'confirmed',startsAt:'2026-10-18T03:00:00Z'}],nextOffset:null});await ui.settle();
   assert.match(ui.html(),/VIP visit/);assert.match(ui.html(),/Confirmed/);assert.match(ui.html(),/Requested <time/);assert.match(ui.html(),/Visit <time/);
   let prevented=false;ui.nodes()[0].props.onCancel({preventDefault(){prevented=true;}});assert.equal(prevented,true);
-  ui.button('Close').props.onClick();assert.equal(ui.stats().dismissals,2);ui.close();
+  ui.nodes().find(node => node.props?.['aria-label'] === 'Close requests').props.onClick();assert.equal(ui.stats().dismissals,2);ui.close();
 });
 
 test('a pending page emptied by staff decisions does not claim that the whole period is empty',async()=>{

@@ -145,7 +145,7 @@ test("a card opens over the preserved grid and Back restores scroll and keyboard
   assert.equal(f.node("venue-profile-name").textContent, "Kelly");
   assert.equal(f.node("venue-profile-city").textContent, "Las Vegas");
   assert.equal(f.node("venue-profile-club").textContent, "Rhino");
-  assert.match(read("app/embed/venues/[slug]/route.ts"), /id="venue-profile-name"[^]*?id="venue-profile-city"[^]*?Working now[^]*?id="venue-profile-club"/);
+  assert.match(read("app/embed/venues/[slug]/route.ts"), /id="venue-profile-name"[^]*?id="venue-profile-city"[^]*?Working Now[^]*?id="venue-profile-club"/);
   assert.equal(f.node("venue-profile-status").textContent, "");
   const frame = f.frame();
   assert.equal(frame.src, "https://www.mydancr.com/embed/venues/rhino/dancers/kelly?from=club-dashboard&overlay=1");

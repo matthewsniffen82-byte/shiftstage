@@ -1,0 +1,125 @@
+/* Keep common controls above the older role-specific button rules. */
+@layer dancr-actions.consistency {
+  [data-request-status] {
+    --request-ink: var(--dash-secondary);
+    display: inline-flex !important;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 8px !important;
+    border-radius: 8px !important;
+    font: 600 12px/1.3 var(--font-ui) !important;
+    letter-spacing: normal !important;
+    text-transform: none !important;
+    overflow-wrap: anywhere;
+    color: var(--request-ink) !important;
+    -webkit-text-fill-color: currentColor !important;
+    background: color-mix(in srgb, var(--request-ink) 10%, transparent) !important;
+    border: 1px solid color-mix(in srgb, var(--request-ink) 28%, transparent) !important;
+  }
+  [data-request-status="pending"] { --request-ink: var(--dash-waiting); }
+  [data-request-status="confirmed"], [data-request-status="accepted"] { --request-ink: var(--dash-live); }
+  [data-request-status="declined"] { --request-ink: var(--dash-error); }
+  [data-request-status] > svg { stroke: currentColor !important; }
+
+  :is(.customer-preference-row, .venue-preference-row, .dancer-preference-row) {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) auto !important;
+    align-items: center !important;
+    gap: 12px !important;
+    padding-block: 12px !important;
+  }
+  :is(.customer-notification-switch, .venue-notification-switch, .dancer-notification-switch)[role="switch"] {
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: center !important;
+    align-items: center !important;
+    gap: 4px !important;
+    width: 64px !important;
+    min-width: 64px !important;
+    min-height: 48px !important;
+    height: auto !important;
+    padding: 2px !important;
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    & > :is(.customer-switch-track, .venue-switch-track, .dancer-switch-track) {
+      position: relative !important;
+      display: block !important;
+      box-sizing: border-box !important;
+      flex: none !important;
+      width: 36px !important;
+      height: 20px !important;
+      padding: 0 !important;
+      border-width: 1px !important;
+      border-radius: 999px !important;
+      & > i {
+        position: absolute !important;
+        top: 2px !important;
+        left: 2px !important;
+        width: 14px !important;
+        height: 14px !important;
+        border-radius: 50% !important;
+        transform: translateX(0) !important;
+      }
+    }
+    &[aria-checked="true"] > :is(.customer-switch-track, .venue-switch-track, .dancer-switch-track) > i { transform: translateX(16px) !important; }
+    & > :is(.customer-switch-state, .venue-switch-state, .dancer-switch-state) {
+      font: 600 11px/1.3 var(--font-ui) !important;
+      width: 100% !important;
+      text-align: center !important;
+      white-space: nowrap !important;
+    }
+  }
+
+  .dashboard-updated {
+    display: block;
+    margin-inline-start: auto;
+    text-align: end;
+    font: 500 12px/1.4 var(--font-ui) !important;
+    color: var(--dash-secondary) !important;
+    font-variant-numeric: tabular-nums;
+  }
+  .dashboard-empty-state {
+    display: grid;
+    justify-items: center;
+    padding: 20px 12px;
+    text-align: center;
+    gap: 8px;
+    color: var(--dash-secondary);
+    & > svg { color: var(--dancr-color-section-label); }
+    & > strong { color: var(--dash-main); font: 600 15px/1.4 var(--font-ui); }
+    & > p { margin: 0; max-width: 44ch; font: 400 14px/1.45 var(--font-ui); }
+    & > button { margin-top: 4px; min-height: 44px !important; }
+  }
+
+  /* These disclosures used plus/minus glyphs. Keep plus for actual add actions. */
+  :is(.admin-table-qr, .customer-manage-alerts, .customer-account-disclosure,
+      .customer-night-disclosure, .dancer-schedule-help, .dancer-upload-picker,
+      .dancer-setup-extra, .internal-main-photo-picker, .dancer-age-explanation,
+      .profile-upload-group, .venue-dancer-activity, .ir-table-edit,
+      .ir-alert-controls, .venue-vip-management, .ir-table-tools) {
+    & > summary::after {
+      content: "" !important;
+      display: inline-block !important;
+      flex: none;
+      box-sizing: border-box;
+      width: 9px !important;
+      height: 9px !important;
+      margin: 0 4px 4px auto !important;
+      color: var(--dash-secondary) !important;
+      border: solid currentColor !important;
+      border-width: 0 2px 2px 0 !important;
+      background: none !important;
+      transform: rotate(45deg) !important;
+    }
+    &[open] > summary::after { transform: rotate(225deg) !important; margin-block: 4px 0 !important; }
+  }
+
+  @media screen and (forced-colors: none) {
+    html[data-android-dimmed] [data-request-status] {
+      background-image: var(--android-raised) !important;
+      border-color: var(--request-ink) !important;
+    }
+    html[data-android-dimmed] .dashboard-retry { background-image: var(--android-button) !important; }
+  }
+}

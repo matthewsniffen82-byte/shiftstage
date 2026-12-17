@@ -109,7 +109,7 @@ export default function AdminClubLogo({ venueId, currentUrl, active, disabled, o
     {message && <p role="status">{message}</p>}
     {readError && <p role="alert">Couldn’t check for a pending logo.</p>}
     {(readError || (!selection && (unreadable || (pending && !preview)))) &&
-      <button type="button" disabled={locked} onClick={() => { setFailed(""); setLoaded(""); setRevision(value => value + 1); }}>Refresh logo</button>}
+      <button className="dashboard-retry" type="button" disabled={locked} onClick={() => { setFailed(""); setLoaded(""); setRevision(value => value + 1); }}>Try again</button>}
     <input ref={input} aria-label="Choose official logo" accept="image/*,.heic,.heif" name="file" type="file" disabled={locked}
       onChange={event => {
         const file = event.currentTarget.files?.[0];

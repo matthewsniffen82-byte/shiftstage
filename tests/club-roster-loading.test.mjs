@@ -36,17 +36,17 @@ function fixture(city = 'Las Vegas') {
 test('initial loading and failed club rosters never claim zero dancers or show the empty roster box', () => {
   const { context, render } = fixture();
   assert.match(render(), /venue-activity-section[\s\S]*?role="status">Loading dancers/);
-  assert.doesNotMatch(render(), /Working now · 0|No dancers checked in/);
+  assert.doesNotMatch(render(), /Working Now · 0|No dancers checked in/);
   context.loading = false;
   assert.match(render(), /Dancers could not load\. Tap Refresh/);
-  assert.doesNotMatch(render(), /Working now · 0|No dancers checked in/);
+  assert.doesNotMatch(render(), /Working Now · 0|No dancers checked in/);
 });
 
 test('partial pages show the full scoped total and cannot present an empty roster', () => {
   const { context, market, render } = fixture();
   context.loading = false;
   market.pagination = { scopeKey, nextCursor: 'next', loading: true, statusCounts: { now: 137 } };
-  assert.match(render(), /Working now · 137/);
+  assert.match(render(), /Working Now · 137/);
   assert.match(render(), /Loading dancers/);
   assert.doesNotMatch(render(), /No dancers checked in right now/);
   market.pagination.loading = false;
@@ -61,9 +61,9 @@ test('only a successfully completed matching club request can confirm an empty r
   const { context, market, render } = fixture();
   context.loading = false;
   market.pagination = { scopeKey: JSON.stringify(['now', 'other-club']), nextCursor: null };
-  assert.doesNotMatch(render(), /Working now · 0|No dancers checked in right now/);
+  assert.doesNotMatch(render(), /Working Now · 0|No dancers checked in right now/);
   market.pagination.scopeKey = scopeKey;
-  assert.match(render(), /Working now · 0/);
+  assert.match(render(), /Working Now · 0/);
   assert.match(render(), /No dancers checked in right now/);
   assert.equal((render().match(/No dancers checked in right now/g) || []).length, 1);
   assert.match(render(), /venue-activity-section[\s\S]*?venue-roster-message[^>]*>No dancers checked in right now/);
@@ -79,7 +79,7 @@ test('refresh keeps confirmed cards and counts visible, including clubs opened f
     market.pagination = { scopeKey, nextCursor: null };
     market.dancers = [{ id: 'star', venueId: club.id, venue: club.name }];
     context.liveMarketRefreshes.add(city);
-    assert.match(render(), /Working now · 1/);
+    assert.match(render(), /Working Now · 1/);
     assert.match(render(), /data-roster>star/);
     assert.doesNotMatch(render(), /club-card-lineup|data-venue-dancer-profile/);
     assert.doesNotMatch(render(), /venue-activity-section is-working is-empty/);
@@ -98,7 +98,7 @@ test('All cities uses the selected club ID when locations share the same name', 
     { id: 'star', venueId: club.id, venue: club.name },
     { id: 'other-city-dancer', venueId: 'other-city-club', venue: club.name },
   ];
-  assert.match(render(), /Working now · 1/);
+  assert.match(render(), /Working Now · 1/);
   assert.match(render(), /data-roster>star/);
   assert.doesNotMatch(render(), /other-city-dancer/);
 });

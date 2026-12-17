@@ -71,14 +71,19 @@ const destinations = [
   },
 ] as const;
 
+type NavCounts = Record<typeof destinations[number]["id"], number | null>;
+function validCount(value: unknown) {
+  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0 ? value : null;
+}
+
 export function GlobalMobileBottomNav() {
   const pathname = usePathname();
   const [city, setCity] = useState(DEFAULT_CITY);
   const navigation = useRef<HTMLElement>(null);
   const swipeIndicator = useRef<HTMLDivElement>(null);
   const tvBadge = useRef<HTMLSpanElement>(null);
-  const [tvTotal, setTvTotal] = useState<{ city: string; count: number | null }>();
-  const tvCount = tvTotal?.city === city ? tvTotal.count : undefined;
+  const [totals, setTotals] = useState<{ city: string; counts: NavCounts }>();
+  const counts = totals?.city === city ? totals.counts : undefined;
 
   useEffect(() => {
     const selectedCity = new URLSearchParams(window.location.search)
@@ -95,24 +100,27 @@ export function GlobalMobileBottomNav() {
     const mobile = window.matchMedia(`(max-width: ${MOBILE_NAVIGATION_MAX_WIDTH}px)`);
     const controller = new AbortController();
     let pending = false;
-    let previous: number | undefined;
+    let previous: NavCounts | undefined;
     async function updateCount() {
       if (!mobile.matches || document.hidden || pending) return;
       pending = true;
       try {
-        const response = await fetch(`/api/public/tv/count?${new URLSearchParams({ city })}`, { signal: controller.signal });
+        const response = await fetch(`/api/public/tv/count?${new URLSearchParams({ city, nav: "1" })}`, { signal: controller.signal });
         const data = await response.json();
-        const count = data.approvedVideoCount;
-        if (!response.ok || !data.ok || !Number.isSafeInteger(count) || count < 0) throw new Error("Invalid TV count");
-        if (controller.signal.aborted || count === previous) return;
-        setTvTotal({ city, count });
-        if (previous !== undefined && count > previous && mobile.matches && !document.hidden
+        if (controller.signal.aborted) return;
+        if (!response.ok || !data.ok) throw new Error("Invalid navigation counts");
+        const next = {
+          dancers: validCount(data.workingCount), tv: validCount(data.approvedVideoCount), venues: validCount(data.clubCount),
+        };
+        if (previous && destinations.every(({ id }) => previous?.[id] === next[id])) return;
+        setTotals({ city, counts: next });
+        if (previous?.tv != null && next.tv != null && next.tv > previous.tv && mobile.matches && !document.hidden
           && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
           badge?.animate?.([{}, { textShadow: "0 0 4px #fff, 0 0 10px rgb(255 255 255 / .65)", offset: .35 }, {}], { duration: 260, easing: "ease-out" });
         }
-        previous = count;
+        previous = next;
       } catch {
-        if (!controller.signal.aborted && previous === undefined) setTvTotal({ city, count: null });
+        if (!controller.signal.aborted && previous === undefined) setTotals({ city, counts: { dancers: null, tv: null, venues: null } });
       } finally {
         pending = false;
       }
@@ -467,14 +475,14 @@ export function GlobalMobileBottomNav() {
           }
 
           .global-mobile-swipe-indicator.is-ready {
-            border-color: rgba(126, 234, 255, 0.62);
+            border-color: var(--dancr-color-brand-primary);
             box-shadow:
               0 12px 32px rgba(0, 0, 0, 0.42),
-              0 0 25px rgba(53, 216, 255, 0.24);
+              0 0 25px var(--dancr-color-beam-glow-soft);
           }
 
           .global-mobile-swipe-indicator span {
-            color: #7eeaff;
+            color: var(--dancr-color-section-label);
             font-size: 16px;
             line-height: 1;
           }
@@ -592,6 +600,7 @@ export function GlobalMobileBottomNav() {
           }
 
           .global-mobile-bottom-nav a {
+            position: relative;
             --mobile-nav-accent: rgba(244, 242, 248, 0.86);
             --mobile-nav-accent-soft: rgba(244, 242, 248, 0.78);
             --mobile-nav-active: #6d28ff;
@@ -721,6 +730,7 @@ export function GlobalMobileBottomNav() {
             color: var(--mobile-nav-accent-soft);
           }
 
+          .global-mobile-count,
           .global-mobile-tv-count {
             position: absolute;
             top: 2px;
@@ -850,10 +860,12 @@ export function GlobalMobileBottomNav() {
         {destinations.map((destination) => {
           const active = isActiveDestination(pathname, destination.id);
           const href = homeDiscoveryHref(destination.view, city);
+          const count = counts?.[destination.id];
+          const unit = destination.id === "tv" ? "video" : destination.id === "venues" ? "club" : "dancer";
           return (
             <a
               aria-current={active ? "page" : undefined}
-              aria-label={destination.id === "tv" && tvCount != null ? `TV, ${tvCount} video${tvCount === 1 ? "" : "s"} in ${city}` : undefined}
+              aria-label={count == null ? destination.label : `${destination.label}, ${count} ${unit}${count === 1 ? "" : "s"}${destination.id === "dancers" ? " working now" : ""} in ${city}`}
               className={`${active ? "active " : ""}${destination.id}-destination`}
               href={href}
               key={destination.id}
@@ -862,9 +874,10 @@ export function GlobalMobileBottomNav() {
                 <span className="mobile-nav-selection-halo" aria-hidden="true" />
                 {destination.icon}
               </span>
-              {destination.id === "tv" && <span className="global-mobile-tv-count" ref={tvBadge} aria-hidden="true">
-                {tvCount === undefined ? "..." : tvCount === null ? "—" : tvCount > 99 ? "99+" : tvCount}
-              </span>}
+              <span className={destination.id === "tv" ? "global-mobile-tv-count" : "global-mobile-count"}
+                ref={destination.id === "tv" ? tvBadge : undefined} aria-hidden="true">
+                {count === undefined ? "..." : count === null ? "—" : destination.id === "tv" && count > 99 ? "99+" : count}
+              </span>
               <span>{destination.label}</span>
             </a>
           );

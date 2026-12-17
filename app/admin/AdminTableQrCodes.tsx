@@ -208,7 +208,7 @@ export default function AdminTableQrCodes({ venueId, name }: { venueId: string; 
     <summary><strong>Table QR codes</strong>{links ? <span>{links.filter(code => code.active).length} active</span> : null}</summary>
     {opened ? <div className="admin-table-qr-body" aria-label={`${name} table QR codes`}>
       <div className="admin-table-qr-heading"><h3>{name}</h3><RefreshButton label="Refresh table QR codes" busy={loading} type="button" disabled={loading || busy} onClick={() => setRevision(value => value + 1)} /></div>
-      {loading ? <p role="status">Loading table QR codes...</p> : null}
+      {loading ? <p className="dashboard-loading" role="status">Loading table QR codes...</p> : null}
       {status ? <p ref={feedback} className="admin-table-qr-feedback" role={failed ? "alert" : "status"}>{status}</p> : null}
       {preview ? <AdminTableQrPreview name={name} images={preview} onClose={() => { setPreview(null); setStatus(""); }} /> : null}
       {links ? <>
@@ -240,8 +240,8 @@ export default function AdminTableQrCodes({ venueId, name }: { venueId: string; 
           <div className="admin-table-qr-identity"><strong>{code.label}</strong><span className={code.active ? "active" : ""}>{code.active ? "Active" : "Disabled"}</span></div>
           {editing?.id === code.id ? <form className="admin-table-qr-rename" onSubmit={event => { event.preventDefault(); void mutate("rename", editing); }}>
             <label>Table label<input value={editLabel} onChange={event => setEditLabel(event.target.value)} maxLength={60} required disabled={busy || loading} /></label>
-            <button type="submit" disabled={busy || loading || !editLabel.trim()}>Save label</button>
             <button data-dancr-action="tertiary" type="button" disabled={busy} onClick={() => setEditing(null)}>Cancel</button>
+            <button type="submit" disabled={busy || loading || !editLabel.trim()}>Save label</button>
           </form> : code.active ? <div className="admin-table-qr-actions">
             <button type="button" disabled={busy || loading} onClick={() => void previewCodes([code])}>View / download QR</button>
             <button type="button" disabled={busy || loading} onClick={() => void previewCodes([code])}>Print QR sign</button>

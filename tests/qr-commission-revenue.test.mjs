@@ -223,13 +223,13 @@ test("legacy uploaded QR images cannot masquerade as commission-bearing MyDancr 
     )?.[0] || "";
   assert.match(
     venueOfferHelper,
-    /venue\?\.activeDeal[\s\S]*?<button class="venue-detail-club-deal-cta"[\s\S]*?data-club-deal-cta="\$\{encodeDealPass\(config\)\}"[\s\S]*?Club Deal/,
+    /venue\?\.activeDeal[\s\S]*?<button class="venue-detail-club-deal-cta free-entry-cta"[\s\S]*?data-club-deal-cta="\$\{encodeDealPass\(config\)\}"[\s\S]*?freeEntryButtonLabel\(\)/,
   );
   assert.doesNotMatch(venueOfferHelper, /clubDealCtaMarkup|clubDealQrSymbolMarkup|venue-detail-club-deal-qr-state/);
   assert.doesNotMatch(venueOfferHelper, /venue-club-deal-unavailable|data-club-deal-state="unavailable"|No active Club Deal/);
   assert.match(venueOfferHelper, /return "";/);
   assert.doesNotMatch(venueOfferHelper, /data-venue-profile-qr|Show venue QR/);
-  assert.match(liveApp, /function homeVenueDiscoveryQrMarkup\(venue\)[\s\S]*?venue\.activeDeal\?\.id[\s\S]*?data-club-deal-cta[\s\S]*?data-card-qr-label="Free entry unavailable"/);
+  assert.match(liveApp, /function homeVenueDiscoveryQrMarkup\(venue\)[\s\S]*?venue\.activeDeal\?\.id[\s\S]*?data-club-deal-cta[\s\S]*?data-card-qr-label="Free Entry unavailable"/);
   const venueQrHelper =
     liveApp.match(
       /function homeVenueDiscoveryQrMarkup\(venue\) \{[\s\S]*?(?=\n    function homeVenueDiscoveryFeedSlide)/,

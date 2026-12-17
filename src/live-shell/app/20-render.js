@@ -164,7 +164,7 @@
           <section class="home-discovery-empty" aria-labelledby="homeDiscoveryErrorTitle" role="alert">
             <strong id="homeDiscoveryErrorTitle">Live ${contentLabel} could not load.</strong>
             <p>Check your connection and try again. MyDancr will request the latest live results.</p>
-            <button class="home-discovery-empty-action" type="button" data-retry-live-discovery="${escapeHtml(city)}">Retry</button>
+            <button class="home-discovery-empty-action" type="button" data-retry-live-discovery="${escapeHtml(city)}">Try again</button>
           </section>
         `;
         return;

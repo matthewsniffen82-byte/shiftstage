@@ -1,3 +1,4 @@
+import { displayModules } from "./helpers/dashboard-display.mjs";
 import { refreshButtonModule } from './helpers/refresh-button.mjs';
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -53,6 +54,7 @@ function fixture(component, props, request = async () => ({}), hash = "") {
   };
   const send = (url, options) => { calls.push({ url, options }); return request(url, options); };
   const imports = {
+    ...displayModules,
     "../components/RefreshButton": refreshButtonModule,
     react, "react/jsx-runtime": require("react/jsx-runtime"),
     "../components/dashboard-help-scope": { useDashboardHelpArea() {}, DashboardHelpArea: "HelpArea" },
@@ -72,7 +74,7 @@ function fixture(component, props, request = async () => ({}), hash = "") {
   }).outputText, { exports, window, document, AbortController, URLSearchParams, Error, require: name => {
     assert.ok(name in imports, name); return imports[name];
   } });
-  function nodes(node = tree) { if (node?.type === refreshButtonModule.default) return nodes(node.type(node.props)); return node && typeof node === "object" ? [node, ...[node.props?.children].flat(Infinity).filter(Boolean).flatMap(nodes)] : []; }
+  function nodes(node = tree) { if (node?.type === refreshButtonModule.default || node?.type === displayModules["../components/DashboardEmptyState"].DashboardEmptyState) return nodes(node.type(node.props)); return node && typeof node === "object" ? [node, ...[node.props?.children].flat(Infinity).filter(Boolean).flatMap(nodes)] : []; }
   function render(next = {}) {
     props = { ...props, ...next }; dirty = true;
     for (let i = 0; dirty && i < 20; i++) { dirty = false; cursor = 0; effects = []; tree = isHook ? exports.useVenueOperations(props.venueId) : exports.default(props); effects.forEach(run => run()); }
@@ -369,7 +371,7 @@ test('transient guest refresh failures retain details and Retry recovers without
  const ui=fixture('VenueGuestListPanel',guestProps,async()=>{if(fail)throw new DashboardDataRequestError('Try again.',503);return guestPage([guestRow(1)]);});
  await ui.settle();fail=true;ui.button('Refresh guest list').props.onClick();await ui.settle();
  assert.match(ui.html(),/Guest 1/);assert.match(ui.html(),/Showing the last loaded list/);assert.doesNotMatch(ui.html(),/No guests tonight/);
- fail=false;ui.button('Retry').props.onClick();await ui.settle();assert.doesNotMatch(ui.html(),/role="alert"/);assert.match(ui.html(),/Guest 1/);ui.close();
+ fail=false;ui.button('Try again').props.onClick();await ui.settle();assert.doesNotMatch(ui.html(),/role="alert"/);assert.match(ui.html(),/Guest 1/);ui.close();
 });
 
 test('guest search, empty states and date selection remain separate from admission controls',async()=>{

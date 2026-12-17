@@ -1,4 +1,5 @@
 "use client";
+import { formatEventTime } from "@/src/lib/dancr/display-time";
 import profileActionFeedback from "@/public/profile-action-feedback";
 import { dashboardBadge, dashboardIconPaths, switchDashboardTab } from "../components/dashboard-ui";
 import { confirmDashboardAction } from "../components/dashboard-dialog";
@@ -539,7 +540,7 @@ export default function VipDashboard({ account, onSignOut, signingOut, accountEr
         <section className="vip-panel vip-clubs">
           <h2>Your VIP clubs</h2>
           {venues.length > 1 && <p>Switch clubs to view that club’s dancers and visit requests.</p>}
-          {loading && !venues.length ? <p role="status">Loading clubs…</p> : <ul className="vip-memberships">
+          {loading && !venues.length ? <p className="dashboard-loading" role="status">Loading clubs…</p> : <ul className="vip-memberships">
             {venues.map(member => <li key={member.id}>
               <div><strong>{member.name}</strong><small>{member.timezone.replaceAll("_", " ")}</small></div>
               {member.id === venue?.id
@@ -560,7 +561,7 @@ export default function VipDashboard({ account, onSignOut, signingOut, accountEr
             <button type="button" onClick={() => { setFilter("confirmed"); setPage(0); navigate("requests"); }}>View confirmed requests →</button>
           </> : data.summary?.pendingVisit && !hasDraft ? <div className="vip-next-empty"><div>
               <h3>Waiting for club review</h3><p>{venue.name}</p>
-              <p>{new Date(data.summary.pendingVisit.starts_at).toLocaleString("en-US", { timeZone: data.summary.pendingVisit.timezone, dateStyle: "medium", timeStyle: "short" })} · {data.summary.pendingVisit.timezone.replaceAll("_", " ")} time</p>
+              <p><time dateTime={data.summary.pendingVisit.starts_at}>{formatEventTime(data.summary.pendingVisit.starts_at, data.summary.pendingVisit.timezone)}</time></p>
               <button type="button" className="vip-primary" onClick={() => { setFilter("pending"); setPage(0); navigate("requests"); }}>View pending requests</button>
               <button type="button" onClick={() => navigate("plan")}>Start another request</button>
             </div></div> : <div className="vip-next-empty">

@@ -1,3 +1,4 @@
+import { displayModules } from "./helpers/dashboard-display.mjs";
 import * as dashboardUI from '../app/components/dashboard-ui.ts';
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -34,7 +35,7 @@ function fixture(initial=data('7d'), props={}, component='DancerAnalyticsPanel')
     useState(initial){const i=cursor++;slots[i]??={value:typeof initial==='function'?initial():initial};return [slots[i].value,next=>{const value=typeof next==='function'?next(slots[i].value):next;if(!Object.is(value,slots[i].value)){slots[i].value=value;dirty=true;}}];},
     useEffect(effect,deps){const i=cursor++,prior=slots[i];if(!prior||deps.some((value,j)=>!Object.is(value,prior.deps[j])))effects.push(()=>{prior?.cleanup?.();slots[i]={deps,cleanup:effect()};});},
   };
-  const imports={react,'../components/RefreshButton':{default:({label})=>label},'react/jsx-runtime':require('react/jsx-runtime'),'./dancer-results.css':{},'./DancerDiscoveryBoosts':{DancerDiscoveryBoosts:()=>null},'./DancerRequestDialog':{DancerRequestDialog:()=>null},
+  const imports={...displayModules,react,'../components/RefreshButton':{default:({label})=>label},'react/jsx-runtime':require('react/jsx-runtime'),'./dancer-results.css':{},'./DancerDiscoveryBoosts':{DancerDiscoveryBoosts:()=>null},'./DancerRequestDialog':{DancerRequestDialog:()=>null},
     '../components/useVisibleAutoRefresh':{useVisibleAutoRefresh:options=>react.useEffect(()=>startVisibleAutoRefresh({
       ...options, page:document, host:window, refresh:signal=>options.refresh(signal,()=>!signal.aborted),
     }),[])},
@@ -42,7 +43,7 @@ function fixture(initial=data('7d'), props={}, component='DancerAnalyticsPanel')
   const trendExports = {};
   vm.runInNewContext(ts.transpileModule(readFileSync(new URL('../app/dashboard/DancerResultsTrend.tsx',import.meta.url),'utf8'),{
     compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX},
-  }).outputText,{exports:trendExports,require});
+  }).outputText,{exports:trendExports,require: name => displayModules[name] ?? require(name)});
   imports['./DancerResultsTrend'] = trendExports;
   const exports={};vm.runInNewContext(ts.transpileModule(readFileSync(new URL(`../app/dashboard/${component}.tsx`,import.meta.url),'utf8'),{
     compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX},
@@ -471,7 +472,7 @@ test('overnight shift summary pairs the local check-in with recorded time, keepi
   club.roster = {checkIns:0,dancerCheckouts:0,recordedHours:3.516,bothRosterHours:0,checkoutEligibleDays:0,dancerCheckoutDays:0,activeDays:0};
   const ui = fixture(initial);
   const summary = renderToStaticMarkup(ui.nodes().find(node => node.props?.className === 'dancer-results-summary'));
-  assert.match(summary, /Checked in .*Dec 14 at 9:57 PM PST/);
+  assert.match(summary, /Checked in .*Dec 14, 2026 · 9:57 PM PST/);
   assert.match(summary, /3\.5 hours so far/);
   assert.doesNotMatch(summary, /check-ins|Since check-in|recorded hours/);
   assert.match(ui.html(), /Check-ins<\/dt><dd>0<\/dd>/);
@@ -493,7 +494,7 @@ test('shift summary uses the start timezone across a clock change and readable u
   for (const [hours, label] of [[1, '1 hour so far'], [0.5, '30 minutes so far'], [1/60, '1 minute so far'], [0.01, 'Less than a minute so far']]) {
     initial.performance.clubs[0].roster = {checkIns:1,dancerCheckouts:0,recordedHours:hours,bothRosterHours:0,checkoutEligibleDays:0,dancerCheckoutDays:0,activeDays:1};
     const ui = fixture(initial);
-    assert.match(ui.html(), /Nov 1 at 1:59 AM PDT/);
+    assert.match(ui.html(), /Nov 1, 2026 · 1:59 AM PDT/);
     assert.ok(ui.html().includes(label), label);
     ui.close();
   }

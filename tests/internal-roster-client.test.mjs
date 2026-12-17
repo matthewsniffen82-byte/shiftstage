@@ -1,3 +1,4 @@
+import { displayModules } from "./helpers/dashboard-display.mjs";
 import { refreshButtonModule } from './helpers/refresh-button.mjs';
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -118,6 +119,7 @@ function harness(fetch, { token = "table-token", session = null, component = "In
         isCurrentBrowserSession: expected => expected?.accessToken === session?.accessToken,
         persistRefreshedBrowserAuthSession: (...args) => { persisted.push(args); if (persistRefresh && args[0]?.accessToken) session = { ...session, ...args[0] }; },
       };
+      if (name in displayModules) return displayModules[name];
       throw new Error(`Unexpected import: ${name}`);
     },
   });
@@ -782,9 +784,9 @@ test("a guest hard reload shows loading progress until the real venue and table 
   assert.equal(find(header, node => node.props?.className === "venue-embed-city").props.children, "Las Vegas");
   const location = find(header, node => node.props?.className === "venue-embed-location");
   assert.equal(textContent(find(location, node => node.props?.className === "ir-table-label")), "Table 1");
-  assert.doesNotMatch(textContent(header), /Working now|View terms/);
+  assert.doesNotMatch(textContent(header), /Working Now|View terms/);
   assert.doesNotMatch(textContent(find(loaded, node => node.props?.className === "ir-table-context")), /Table 1/);
-  assert.match(textContent(find(loaded, node => node.props?.className === "ir-section-title")), /Working now 1/);
+  assert.match(textContent(find(loaded, node => node.props?.className === "ir-section-title")), /Working Now 1/);
   const credit = find(header, node => node.props?.className === "venue-embed-credit");
   assert.equal(textContent(credit), "Powered by mydancr.com");
   assert.equal(credit.props.href, "https://www.mydancr.com");

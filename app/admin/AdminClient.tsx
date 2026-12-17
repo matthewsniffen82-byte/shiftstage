@@ -1142,7 +1142,7 @@ function AdminClientContent() {
                 </section>
                 <section id="admin-review-reports-panel" role="tabpanel" aria-labelledby="admin-review-reports-tab" hidden={reviewSection !== "reports"}>
                 <Panel id="admin-reports" title="Reports" collapsible={false} badge={reportError ? reportsLocked ? "Locked" : "Unavailable" : state.reports ? state.reports.length + " open" : "Loading"}>
-                  {reportError ? <div role="status">{reportsLocked ? <>Verify your authenticator to view reports. <a href="#admin-staff-security" onClick={() => { if (location.hash === "#admin-staff-security") window.dispatchEvent(new HashChangeEvent("hashchange")); }}>Staff security</a></> : "Reports could not be loaded."} <button type="button" onClick={() => void loadWorkspaceData("approvals", true)}>Retry reports</button></div> : !state.reports ? <p role="status">Loading reports…</p> : <>
+                  {reportError ? <div role="status">{reportsLocked ? <>Verify your authenticator to view reports. <a href="#admin-staff-security" onClick={() => { if (location.hash === "#admin-staff-security") window.dispatchEvent(new HashChangeEvent("hashchange")); }}>Staff security</a></> : "Reports could not be loaded."} <button className="dashboard-retry" type="button" onClick={() => void loadWorkspaceData("approvals", true)}>Try again</button></div> : !state.reports ? <p className="dashboard-loading" role="status">Loading reports…</p> : <>
                   <label className="admin-filter">Priority
                     <select value={reportFilter} onChange={event => setReportFilter(event.target.value)}>
                       <option value="all">All open reports</option><option value="urgent">Urgent</option><option value="normal">Other reports</option>
@@ -4842,7 +4842,7 @@ function DancerDirectory({
     <div className="dancer-management">
       <div className="admin-roster-shortcuts">
         <button type="button" aria-pressed={statusFilter === "needs_action"} onClick={() => setStatusFilter(statusFilter === "needs_action" ? "all" : "needs_action")}>Needs action</button>
-        <button type="button" aria-pressed={scheduleFilter === "working_now"} onClick={() => setScheduleFilter(scheduleFilter === "working_now" ? "all" : "working_now")}>Working now</button>
+        <button type="button" aria-pressed={scheduleFilter === "working_now"} onClick={() => setScheduleFilter(scheduleFilter === "working_now" ? "all" : "working_now")}>Working Now</button>
         <button type="button" onClick={() => { resetRoster(); onClubChange?.(""); }}>Clear filters</button>
       </div>
       <div className="dancer-roster-summary">
@@ -4853,7 +4853,7 @@ function DancerDirectory({
       <div className="dancer-roster-filters" role="search" aria-label="Search and filter dancer profiles">
         <label className="dancer-roster-search"><span>Search</span><input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Stage name, city, email, or slug" /></label>
         <RosterSelect label="Profile state" value={statusFilter} onChange={setStatusFilter} options={[["all", "All profiles"], ["needs_action", "Needs action"], ["draft", "Draft"], ["pending_review", "Pending"], ["approved", "Live"], ["rejected", "Rejected"], ["disabled", "Disabled / archived"]]} />
-        <RosterSelect label="Schedule" value={scheduleFilter} onChange={setScheduleFilter} options={[["all", "Any schedule"], ["working_now", "Working now"], ["upcoming", "Upcoming"], ["no_schedule", "No schedule"]]} />
+        <RosterSelect label="Schedule" value={scheduleFilter} onChange={setScheduleFilter} options={[["all", "Any schedule"], ["working_now", "Working Now"], ["upcoming", "Upcoming"], ["no_schedule", "No schedule"]]} />
         <details className="admin-secondary" style={{ gridColumn: "1 / -1" }}><summary>More filters &amp; sorting{moderationFilter !== "all" || sourceFilter !== "all" || cityFilter || venueFilter || sort !== "updated" ? " · Applied" : ""}</summary>
         <div className="dancer-roster-filters">
         <RosterSelect label="Moderation" value={moderationFilter} onChange={setModerationFilter} options={[["all", "Any moderation"], ["pending", "Pending review"], ["clear", "No pending review"]]} />

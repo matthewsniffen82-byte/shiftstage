@@ -1,3 +1,4 @@
+import { displayModules } from "./helpers/dashboard-display.mjs";
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {readFileSync} from 'node:fs';
@@ -19,7 +20,8 @@ function harness({request=async(_path,options)=>options.method==='POST'?{ok:true
   const slots=[],effects=[],cleanups=[],calls=[],counts=[],exports={};let cursor=0,dirty=true,tree;
   const props={active,venueId:'club',onCountChange:count=>counts.push(count),refreshKey:'initial'};
   const hooks={...React,useState(initial){const i=cursor++;if(!(i in slots))slots[i]=initial;return [slots[i],v=>{slots[i]=typeof v==='function'?v(slots[i]):v;dirty=true;}];},useRef(initial){return slots[cursor++]||=( {current:initial} );},useEffect(effect,deps){const i=cursor++,prior=slots[i];if(!prior||deps.some((v,j)=>v!==prior[j])){slots[i]=deps;effects.push(()=>{cleanups[i]?.();cleanups[i]=effect();});}}};
-vm.runInNewContext(code,{exports,Error,AbortController,window:{setInterval(){return 1;},clearInterval(){},addEventListener(){},removeEventListener(){}},document:{addEventListener(){},removeEventListener(){}},require(name){if(name.endsWith('dashboard-help-scope'))return {useDashboardHelpArea(context,active){props.helpContext=active?context:null;}};if(name.endsWith('MediaReviewDancerCard'))return cardModule;if(name==='react')return hooks;if(name==='react/jsx-runtime')return require(name);if(name==='./VenueGridImage')return {default:'img'};if(name==='./VenueMediaReviewPanel')return {default:MediaPanel};if(name==='../components/RefreshButton')return {default:()=>null};if(name.endsWith('.css'))return {};if(name==='./dashboard-session')return {requestDashboardJson(path,options){calls.push({path,options});return request(path,options).then(value=>options.method==='POST'?value:{venueId:'club',count:1,...value});}};throw Error(name);}});
+vm.runInNewContext(code,{exports,Error,AbortController,window:{setInterval(){return 1;},clearInterval(){},addEventListener(){},removeEventListener(){}},document:{addEventListener(){},removeEventListener(){}},require(name){if(name.endsWith('dashboard-help-scope'))return {useDashboardHelpArea(context,active){props.helpContext=active?context:null;}};if(name.endsWith('MediaReviewDancerCard'))return cardModule;if(name==='react')return hooks;if(name==='react/jsx-runtime')return require(name);if(name==='./VenueGridImage')return {default:'img'};if(name==='./VenueMediaReviewPanel')return {default:MediaPanel};if(name==='../components/RefreshButton')return {default:()=>null};if(name.endsWith('.css'))return {};if(name==='./dashboard-session')return {requestDashboardJson(path,options){calls.push({path,options});return request(path,options).then(value=>options.method==='POST'?value:{venueId:'club',count:1,...value});}};if (name in displayModules) return displayModules[name];
+throw Error(name);}});
   function render(){if(!dirty)return;dirty=false;cursor=0;tree=exports.default(props);effects.splice(0).forEach(f=>f());}
   render();return {calls,counts,get helpContext(){render();return props.helpContext;},update(next){Object.assign(props,next);dirty=true;render();},openReview(){render();elements(tree,'button').find(b=>renderToStaticMarkup(b).includes('profile &amp; media')).props.onClick({currentTarget:{isConnected:false}});render();},mediaReady(count=0,revisions=count===0?{batch:'version'}:undefined){render();elements(tree,MediaPanel)[0].props.onReviewStateChange(count,revisions);render();},get media(){render();return elements(tree,MediaPanel)[0];},get html(){render();return renderToStaticMarkup(tree);},button(label){render();return elements(tree,'button').find(b=>renderToStaticMarkup(b).includes(label));},async settle(){for(let i=0;i<3;i++){await new Promise(r=>setImmediate(r));render();}},unmount(){cleanups.forEach(f=>f?.());}};
 }
@@ -195,7 +197,7 @@ test('first-tap onboarding explains the phone tap, visibility and approvals befo
   assert.match(instructions, /Tap your phone against the dancer check-in tag at your club\. Choose who can see your profile, then tap <strong>Request approval<\/strong>\./);
   assert.match(instructions, /Your profile stays private until club and media approval are complete\./);
   assert.doesNotMatch(instructions, /within 6 hours/);
-  assert.match(timing, /<summary>When will I show as Working now\?<\/summary>/);
+  assert.match(timing, /<summary>When will I show as Working Now\?<\/summary>/);
   assert.match(timing, /within 6 hours of your tap.*If approval comes later, tap again/);
 });
 

@@ -37,7 +37,7 @@ test("live photo and video identity uses verified current presence and preserves
   vm.runInContext(["isWorkingTonight", "dancerProfileClubDealConfig", "freeEntryButtonLabel", "profileMediaIdentityMarkup"].map(functionSource).join("\n"), context);
   const html = context.profileMediaIdentityMarkup(profile, "Star");
   assert.match(html, /data-working-now="true"/);
-  assert.match(html, /Working now/);
+  assert.match(html, /Working Now/);
   assert.match(html, /https:\/\/example.com\/avatar.jpg/);
   assert.match(html, /profile-media-club-row[^]*?Echo House[^]*?Free Entry/);
   assert.match(html, /<a class="profile-media-venue" href="\/venues\/echo-house" aria-label="Open Echo House club profile">/);
@@ -58,7 +58,7 @@ test("live photo and video identity uses verified current presence and preserves
     assert.doesNotMatch(hidden, /data-working-now="true"|profile-media-entry|Echo House/);
   }
   const noOffer = context.profileMediaIdentityMarkup({ ...profile, activeDeal: null }, "Star");
-  assert.match(noOffer, /Working now[^]*?Echo House/);
+  assert.match(noOffer, /Working Now[^]*?Echo House/);
   assert.doesNotMatch(noOffer, /profile-media-entry/);
   assert.match(context.profileMediaIdentityMarkup(null, '<Star "test">'), /&lt;Star &quot;test&quot;/);
 });
@@ -147,7 +147,7 @@ test("standalone pictures and videos render the same live identity and eligible 
     const html = render();
     assert.match(html, /data-working-now="true"/);
     assert.match(html, /object-position:42% 36%/);
-    assert.match(html, /Working now[^]*?Echo House[^]*?Free Entry/);
+    assert.match(html, /Working Now[^]*?Echo House[^]*?Free Entry/);
     assert.match(html, /<a class="profile-media-venue" href="\/venues\/echo-house" aria-label="Open Echo House club profile">/);
     assert.match(html, /<span class="profile-media-identity-meta">Las Vegas<\/span>/);
     assert.doesNotMatch(html, /profile-media-position/);
@@ -158,7 +158,7 @@ test("standalone pictures and videos render the same live identity and eligible 
     assert.doesNotMatch(render(), /data-working-now="true"|Free Entry|Echo House/);
     context.viewerStatus = "Working Now";
     context.viewerDeal = null;
-    assert.match(render(), /Working now[^]*?Echo House/);
+    assert.match(render(), /Working Now[^]*?Echo House/);
     assert.doesNotMatch(render(), /Free Entry/);
   }
 });

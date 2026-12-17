@@ -52,6 +52,7 @@ function fixture({ hash = "", ready = true, reducedMotion = false, venueProfile,
   }
   const roster = new Details(), deals = new Details();
   const rosterSection = {
+    closest: () => null,
     querySelector: selector => selector === "details.venue-nfc-roster" ? roster : null,
     scrollIntoView(options) { this.scrolled = options; }, focus() { this.focused = true; },
   };

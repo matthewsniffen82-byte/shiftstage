@@ -159,8 +159,8 @@ export default function CustomerClubPrivacyPanel({ accountId }: { accountId: str
         </label>
         {!sharing ? <p>Updates are optional and aren’t required for entry or a ride. Stop them here anytime.{kind === "text" ? " Message frequency varies. Message and data rates may apply." : ""}</p> : null}
         <div className="customer-privacy-actions">
-          <button type="submit" disabled={busy}>{sharing ? "Share my details" : `Turn on ${kind} updates`}</button>
           <button type="button" disabled={busy} onClick={toggle}>Cancel</button>
+          <button type="submit" disabled={busy}>{sharing ? "Share my details" : `Turn on ${kind} updates`}</button>
         </div>
       </form> : null}
       {failedChoice === key ? retry : null}

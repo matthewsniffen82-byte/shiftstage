@@ -18,7 +18,7 @@ function section(source, start, end) {
 const quickFollowSource = section(home, "    function homeDancerGridQuickFollowMarkup(", "    function homeDancerGridCard(");
 const card = {
   id: "dancer-id", name: "Star", reference: "star", href: "/dancers/star", compact: true,
-  groupClass: "is-now", scheduleLabel: "Working now", photoMarkup: '<img src="original.jpg" alt="Star">',
+  groupClass: "is-now", scheduleLabel: "Working Now", photoMarkup: '<img src="original.jpg" alt="Star">',
   cityMarkup: '<span class="home-dancer-grid-city">Las Vegas</span>',
   venueMarkup: '<span class="home-dancer-grid-venue">Spearmint Rhino</span>',
   distanceMarkup: '<span class="home-dancer-grid-distance">3.2 mi away</span>',
@@ -27,7 +27,7 @@ const card = {
 test("compact public cards show working dot, name, club, then available distance", () => {
   const markup = render(card);
   assert.ok(markup.includes(card.photoMarkup));
-  assert.match(markup, /<h3 class="home-dancer-grid-name"><span class="home-dancer-grid-availability" role="img" aria-label="Working now" title="Working now"><\/span><span class="home-dancer-grid-name-text">Star<\/span><\/h3>/);
+  assert.match(markup, /<h3 class="home-dancer-grid-name"><span class="home-dancer-grid-availability" role="img" aria-label="Working Now" title="Working Now"><\/span><span class="home-dancer-grid-name-text">Star<\/span><\/h3>/);
   assert.ok(markup.includes(card.venueMarkup));
   assert.ok(markup.includes(card.venueMarkup + card.distanceMarkup));
   assert.doesNotMatch(markup, /home-dancer-grid-(?:status|city)/);

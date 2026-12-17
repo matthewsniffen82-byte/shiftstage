@@ -1,3 +1,4 @@
+import { displayModules } from "./helpers/dashboard-display.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -25,6 +26,7 @@ function component(file, name, extra = "", dependencies = {}) {
     if (module in dependencies) return dependencies[module];
     if (module === "next/link" || module.includes("VenueAdminUtilities")) return { default: () => null };
     if (module === "./pickup-session") return {};
+    if (module in displayModules) return displayModules[module];
     throw new Error("Unexpected import: " + module);
   } });
   const render = props => { index = 0; effects = []; return nodes(exports[name](props)); };
@@ -159,7 +161,7 @@ test("live roster is labelled separately, only 7/30-day totals compare, and abse
   assert.equal(nodes(live).find(node=>node.type==='strong').props.children,'6');
   assert.ok(!tree.some(node => typeof node.props.children === "string" && node.props.children.includes("vs prior period")));
   tree = render({ ...props, period: "7d" });
-  assert.ok(tree.some(node=>node.props.children==='Working now'));
+  assert.ok(tree.some(node=>node.props.children==='Working Now'));
   assert.ok(tree.some(node => node.props.children === "No change vs prior period"));
   tree = render({ ...props, period: "all", periodStart: "1970-01-01T00:00:00Z" });
   assert.equal(tree.find(node => node.type === "DancerPerformance").props.period, undefined, "activity filters must not change the weekly dancer score");

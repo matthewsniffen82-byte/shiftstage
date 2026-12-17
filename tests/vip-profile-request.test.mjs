@@ -266,7 +266,7 @@ test('membership reads can retry, and unmount cancels a pending read', async () 
   } });
   await h.settle();
   assert.equal(h.trigger().props.disabled, true);
-  h.nodes().find(node => node.type === 'button' && node.props.children === 'Retry').props.onClick();
+  h.nodes().find(node => node.type === 'button' && node.props.children === 'Try again').props.onClick();
   await h.settle(); assert.equal(h.trigger().props.disabled, false);
   let resolve;
   const pending = harness({ request: async () => new Promise(done => { resolve = done; }) });

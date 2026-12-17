@@ -1,4 +1,7 @@
 "use client";
+import { DashboardEmptyState } from "../components/DashboardEmptyState";
+import { UpdatedTime } from "../components/UpdatedTime";
+import { formatEventTime } from "@/src/lib/dancr/display-time";
 import RefreshButton from "../components/RefreshButton";
 
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -80,9 +83,7 @@ export default function VenueGuestListPanel({ shortcut, refreshKey, active = tru
     return () => controller.current?.abort();
   }, [refreshKey, active, load]);
 
-  const formatTime = (value: string) => new Date(value).toLocaleString(undefined, {
-    timeZone: clubTimezone, month: "short", day: "numeric", hour: "numeric", minute: "2-digit",
-  });
+  const formatTime = (value: string) => formatEventTime(value, clubTimezone);
   const clearFilters = () => { setInput(""); setSearch(""); setStatus("all"); };
   const expiredCount = counts ? counts.all - counts.generated - counts.redeemed : 0;
   const empty = search ? "No guests match your search." : status === "generated" ? "No guests awaiting admission."
@@ -114,15 +115,17 @@ export default function VenueGuestListPanel({ shortcut, refreshKey, active = tru
         </button>)}
       </div>
       <p className="venue-guest-meta">{clubTimezone ? `Club time · ${clubTimezone.replaceAll("_", " ")}` : "Club time"}
-        <span role="status">{busy && loaded ? "Updating…" : updatedAt ? <>Updated <time dateTime={updatedAt}>{new Date(updatedAt).toLocaleTimeString(undefined, { timeZone: clubTimezone, hour: "numeric", minute: "2-digit" })}</time></> : ""}</span>
+        <span role="status">{busy && loaded ? "Updating…" : updatedAt ? <UpdatedTime value={updatedAt} /> : ""}</span>
       </p>
       {expiredCount > 0 && <p className="venue-guest-meta">All includes {expiredCount.toLocaleString()} expired {expiredCount === 1 ? "pass" : "passes"}.</p>}
     </div>
-    {error && <div className="venue-guest-error"><p role="alert">{loaded ? `Couldn't update. Showing the last loaded list. ${error}` : error}</p><button type="button" disabled={busy} onClick={() => void load(retryMore.current)}>Retry</button></div>}
+    {error && <div className="venue-guest-error dashboard-error"><p role="alert">{loaded ? `Couldn't update. Showing the last loaded list. ${error}` : error}</p><button className="dashboard-retry" type="button" disabled={busy} onClick={() => void load(retryMore.current)}>Try again</button></div>}
     <div className="venue-guest-scroll" role="region" aria-labelledby="venue-guest-list-heading" tabIndex={0} ref={scrollBox}>
       {!loaded && !error && busy && <p role="status" className="venue-guest-empty">Loading guest list…</p>}
       {period === "date" && !date && <p className="venue-guest-empty">Choose a date to see its guest list.</p>}
-      {loaded && !entries.length && <div className="venue-guest-empty"><p>{empty}</p>{(search || status !== "all") && <button type="button" onClick={clearFilters}>Clear filters</button>}</div>}
+      {loaded && !busy && !error && !entries.length && <DashboardEmptyState title={empty} action={(search || status !== "all") && <button type="button" onClick={clearFilters}>Clear filters</button>}>
+        {search || status !== "all" ? "Try another name or view all statuses." : "New guest passes will appear here."}
+      </DashboardEmptyState>}
       {entries.map(entry => <details className="venue-guest-record" key={entry.id}>
         <summary>
           <span className="venue-guest-person"><strong>{entry.name}</strong><small>{clubArrivalLabel(entry.arrivalMethod)}</small></span>

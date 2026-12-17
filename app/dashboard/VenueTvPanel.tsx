@@ -1,5 +1,6 @@
 "use client";
 
+import { DashboardEmptyState } from "../components/DashboardEmptyState";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { homeTvHref } from "@/src/lib/dancr/navigation";
@@ -13,6 +14,7 @@ type VenueTvVideo = {
 export default function VenueTvPanel({ city, venueId, hidden = false }: { city: string; venueId: string; hidden?: boolean }) {
   const [videos, setVideos] = useState<VenueTvVideo[]>([]);
   const [status, setStatus] = useState("");
+  const [attempt, setAttempt] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
@@ -50,7 +52,7 @@ export default function VenueTvPanel({ city, venueId, hidden = false }: { city: 
       cancelled = true;
       controller.abort();
     };
-  }, [venueId]);
+  }, [venueId, attempt]);
 
   return (
     <section className="venue-tv-launcher" id="venue-tv" hidden={hidden} aria-labelledby="venue-tv-heading" tabIndex={-1}>
@@ -60,8 +62,8 @@ export default function VenueTvPanel({ city, venueId, hidden = false }: { city: 
         <span className="venue-tv-launch-label" id="venue-tv-heading">MyDancr TV</span>
         <span className="venue-tv-launch-count" id="venue-tv-count" aria-live="polite">{isLoading ? "…" : status ? "Unavailable" : `${videos.length} ${videos.length === 1 ? "video" : "videos"}`}</span>
       </Link>
-      {status ? <p className="venue-tv-status" role="status">{status}</p> : null}
-      {!isLoading && !status && !videos.length ? <p>No videos yet.</p> : null}
+      {status ? <p className="venue-tv-status dashboard-error" role="alert">{status} <button className="dashboard-retry" type="button" onClick={() => setAttempt(n => n + 1)}>Try again</button></p> : null}
+      {!isLoading && !status && !videos.length ? <DashboardEmptyState title="No videos yet">Approved videos for this club will appear here.</DashboardEmptyState> : null}
     </section>
   );
 }

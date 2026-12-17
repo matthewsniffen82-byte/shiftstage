@@ -1,4 +1,5 @@
 "use client";
+import { DashboardEmptyState } from "../components/DashboardEmptyState";
 import { confirmDashboardAction } from "../components/dashboard-dialog";
 import RefreshButton from "../components/RefreshButton";
 import { useDashboardHelpArea } from "../components/dashboard-help-scope";
@@ -141,8 +142,10 @@ export default function VenueVipPanel({ shortcut, refreshKey, active = true }: {
         {label}{counts[id] != null && <span className="venue-vip-count" aria-label={`${counts[id]} ${label.toLowerCase()}`}>{counts[id]}</span>}
       </button>)}
     </div></div>
-    {status && <p className="vip-feedback" role="status">{status}</p>}{error && <p className="vip-feedback vip-error" role="alert">{error}</p>}
-    {!state && <p role="status">{loading ? "Loading VIP access…" : "Refresh to load VIP access."}</p>}
+    {status && <p className="vip-feedback" role="status">{status}</p>}{error && <p className="vip-feedback vip-error dashboard-error" role="alert">{error}
+      {!state && <button className="dashboard-retry" type="button" disabled={loading || busy} onClick={() => { setError(""); void load(page, memberSearch, memberPage, pendingOnly); }}>Try again</button>}
+    </p>}
+    {!state && !error && <p role="status" className={loading ? "dashboard-loading" : undefined}>{loading ? "Loading VIP access…" : "Refresh to load VIP access."}</p>}
     <section className="venue-vip-tab-panel venue-vip-requests" id="venue-vip-panel-requests" aria-label="VIP requests" hidden={manage} tabIndex={0}>
     {state && <>
       <div className="venue-vip-request-filters" role="group" aria-label="Filter visit requests">
@@ -155,7 +158,7 @@ export default function VenueVipPanel({ shortcut, refreshKey, active = true }: {
     </section>
     <section className="venue-vip-tab-panel" id="venue-vip-panel-invitations" role="tabpanel" aria-labelledby="venue-vip-tab-invitations" hidden={section !== "invitations"} tabIndex={0}>
     <div className="venue-vip-invite" id="venue-vip-invite-form" hidden={!inviteOpen}>
-      <div className="vip-row"><h3>Invite a guest</h3><button type="button" aria-label="Close invitation form" disabled={busy} onClick={() => { setInviteOpen(false); inviteButton.current?.focus(); }}>Close</button></div>
+      <div className="vip-row"><h3>Invite a guest</h3><button type="button" data-close-control="" aria-label="Close invitation form" disabled={busy} onClick={() => { setInviteOpen(false); inviteButton.current?.focus(); }}><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 6 12 12M18 6 6 18" /></svg></button></div>
       <p>Invite guests to request visits and dancers.</p>
       <form className="vip-invite-form" onSubmit={invite}>
         <label>Guest email<input ref={inviteEmail} type="email" required maxLength={254} value={email} onChange={event => { setEmail(event.target.value); setInvitationSent(false); }} placeholder="guest@example.com" disabled={busy} /></label>
@@ -170,7 +173,7 @@ export default function VenueVipPanel({ shortcut, refreshKey, active = true }: {
     {state && <>
       <h3>Pending invitations</h3><ul className="vip-access-list venue-vip-invitations">{state.invitations.map(invitation => <li key={invitation.id}><span>{invitation.nickname ? <><strong>{invitation.nickname}</strong><small>{invitation.email}</small></> : invitation.email}<small>{invitation.expires_at ? `Expires ${new Date(invitation.expires_at).toLocaleDateString()}` : "Available until accepted"}</small></span><div className="vip-actions venue-vip-invitation-actions" role="group" aria-label={`Invitation actions for ${invitation.nickname || invitation.email}`}><button type="button" disabled={busy || loading} onClick={() => void action({ action: "resend_invitation", id: invitation.id }, "")}>Resend email</button>
         {link && linkId === invitation.id ? <button type="button" disabled={busy || loading} onClick={() => void shareLink()}>Share invitation</button> : <button type="button" disabled={busy || loading} onClick={() => void action({ action: "share_invitation", id: invitation.id }, "")}>New share link</button>}
-        <button data-dancr-action="danger" type="button" className="venue-vip-revoke-invitation" disabled={busy || loading} onClick={() => void action({ action: "revoke_invitation", id: invitation.id }, "Invitation revoked.")}>Revoke invitation</button></div></li>)}</ul>{!state.invitations.length && <p className="vip-empty">No pending invitations. Choose Invite guest to send one.</p>}
+        <button data-dancr-action="danger" type="button" className="venue-vip-revoke-invitation" disabled={busy || loading} onClick={() => void action({ action: "revoke_invitation", id: invitation.id }, "Invitation revoked.")}>Revoke invitation</button></div></li>)}</ul>{!state.invitations.length && <DashboardEmptyState title="No pending invitations">Choose Invite guest to send one.</DashboardEmptyState>}
     </>}
     </section>
     <section className="venue-vip-tab-panel" id="venue-vip-panel-members" role="tabpanel" aria-labelledby="venue-vip-tab-members" hidden={section !== "members"} tabIndex={0}>
@@ -190,10 +193,10 @@ export default function VenueVipPanel({ shortcut, refreshKey, active = true }: {
           {editingMember?.id === member.id && <form className="vip-nickname-form" onSubmit={saveNickname}>
             <label>Private nickname for {member.display_name}<input autoFocus type="text" maxLength={80} value={editingMember.nickname} onChange={event => setEditingMember({ id: member.id, nickname: event.target.value })} disabled={busy} /></label>
             <small>Club only. The VIP cannot see or change this nickname.</small>
-            <div className="vip-actions"><button type="submit" disabled={busy || loading}>Save nickname</button><button data-dancr-action="tertiary" type="button" disabled={busy} onClick={() => setEditingMember(null)}>Cancel</button></div>
+            <div className="vip-actions"><button data-dancr-action="tertiary" type="button" disabled={busy} onClick={() => setEditingMember(null)}>Cancel</button><button type="submit" disabled={busy || loading}>Save nickname</button></div>
           </form>}
         </li>)}</ul>
-        {!state.members.length && <p>{memberPage > 0 ? "No VIPs on this page. Return to the previous page." : memberSearch ? "No VIPs match this search." : "Your invited guests will appear here after activating their account."}</p>}
+        {!state.members.length && <DashboardEmptyState title={memberSearch ? "No matching VIPs" : "No VIPs yet"}>{memberPage > 0 ? "No VIPs on this page. Return to the previous page." : memberSearch ? "No VIPs match this search." : "Your invited guests will appear here after activating their account."}</DashboardEmptyState>}
         <div className="vip-actions">
           {memberPage > 0 && <button type="button" disabled={busy || loading} onClick={() => { setEditingMember(null); void load(page, memberSearch, memberPage - 1, pendingOnly); }}>Previous VIPs</button>}
           {state.membersHasMore && <button type="button" disabled={busy || loading} onClick={() => { setEditingMember(null); void load(page, memberSearch, memberPage + 1, pendingOnly); }}>More VIPs</button>}

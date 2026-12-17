@@ -96,7 +96,7 @@ test('working profiles place the single cropped avatar inside the live label and
     assert.equal(nodes.filter(node => node.props?.className === 'profile-titlebar-city').length, 1);
     assert.equal(avatars.length, 1);
     assert.equal(badge.props.children[0], avatars[0]);
-    assert.equal(badge.props.children[1], 'Working now');
+    assert.equal(badge.props.children[1], 'Working Now');
     assert.equal(avatars[0].props['aria-hidden'], true);
     assert.equal(avatars[0].props['data-working-now'], 'true');
     const image = walk(avatars[0]).find(node => node.type === 'img');

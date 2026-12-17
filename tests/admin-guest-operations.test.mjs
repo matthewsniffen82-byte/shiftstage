@@ -1,3 +1,4 @@
+import { displayModules } from "./helpers/dashboard-display.mjs";
 import { refreshButtonModule } from './helpers/refresh-button.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -15,7 +16,7 @@ function compile(file, dependencies = {}, globals = {}) {
   vm.runInNewContext(ts.transpileModule(readFileSync(new URL(`../${file}`, import.meta.url), 'utf8'), {
     compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true },
   }).outputText, { exports, URL, URLSearchParams, AbortController, AbortSignal, console, ...globals,
-    require: name => dependencies[name] ?? (['react', 'react/jsx-runtime'].includes(name) ? require(name) : {}) });
+    require: name => dependencies[name] ?? displayModules[name] ?? (['react', 'react/jsx-runtime'].includes(name) ? require(name) : {}) });
   return exports;
 }
 const types = compile('src/lib/dancr/admin-guest-operations-types.ts');

@@ -226,7 +226,7 @@ test('a search outside the active filter can be opened without losing the query 
   ui.search('sapp');
   ui.button('Show matching dancers').props.onClick();
   ui.render();
-  assert.equal(ui.button('Working now').props['aria-pressed'], true);
+  assert.equal(ui.button('Working Now').props['aria-pressed'], true);
   assert.equal(ui.nodes().find(node => node.props?.type === 'search').props.value, 'sapp');
   assert.deepEqual(ui.nodes().filter(node => node.type === 'article').map(node => node.key), ['dancer-3']);
   assert.deepEqual(ui.props.draft.selected, ['dancer-1']);
@@ -257,7 +257,7 @@ test('review beside Send keeps club wall time, reflects removals and recovers an
   ui.button('Choose dancers').props.onClick(); ui.render();
   assert.equal(ui.focused.at(-1), 'vip-choose-dancers');
   assert.equal(ui.props.draft.time, '00:30');
-  assert.equal(ui.button('Working now').props['aria-pressed'], true);
+  assert.equal(ui.button('Working Now').props['aria-pressed'], true);
 });
 
 test('every dancer filter counts its matching results and updates with search, eligibility, follows and selection', () => {
@@ -267,7 +267,7 @@ test('every dancer filter counts its matching results and updates with search, e
     {id:'past',stage_name:'Past dancer',canRequest:false,working_now:false,previouslyRequested:true},
     {id:'elsewhere',stage_name:'Elsewhere',canRequest:false,working_now:false,following:true},
   ];
-  const labels=['Working now','Following','Requested before','Selected'];
+  const labels=['Working Now','Following','Requested before','Selected'];
   const ui=plannerHarness({dancers:roster});
   const counts=()=>labels.map(label=>ui.nodes(ui.button(label)).find(node=>node.props?.className==='vip-filter-count').props.children);
   assert.deepEqual(counts(),[1,1,1,0]);
@@ -276,7 +276,7 @@ test('every dancer filter counts its matching results and updates with search, e
     assert.equal(ui.button(label).props['aria-label'],`${label}, ${count} ${count===1?'dancer':'dancers'}`);
     ui.filter(label);assert.equal(ui.nodes().filter(node=>node.type==='article').length,count);
   }
-  ui.filter('Working now');ui.select('aria');assert.deepEqual(counts(),[1,1,1,1]);
+  ui.filter('Working Now');ui.select('aria');assert.deepEqual(counts(),[1,1,1,1]);
   ui.search(' aria ');assert.deepEqual(counts(),[1,1,1,1]);
   ui.search('nova');assert.deepEqual(counts(),[0,0,0,0]);
   ui.search('');assert.deepEqual(counts(),[1,1,1,1]);

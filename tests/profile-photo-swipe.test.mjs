@@ -248,7 +248,7 @@ test("the standalone profile uses a vertical profile-scoped media card feed", ()
   assert.match(publicPhotoCarousel, /flushSync\(\(\) => setViewer\(\{ kind, index \}\)\);[\s\S]*?settleViewerAtIndex\(index\)/);
   assert.doesNotMatch(publicPhotoCarousel, /requestFullscreen|webkitRequestFullscreen|viewerHasFullscreen/);
   assert.match(publicPhotoCarousel, /const workingNow = viewerStatus === "Working Now"/);
-  assert.match(publicPhotoCarousel, /workingNow \? "Working now" : "Not working now"/);
+  assert.match(publicPhotoCarousel, /workingNow \? "Working Now" : "Not working now"/);
   assert.match(publicPhotoCarousel, /aria-label=\{`\$\{stageName\} \$\{item\.kind\} \$\{index \+ 1\} of \$\{viewerItems\.length\}`\}/);
   assert.doesNotMatch(publicPhotoCarousel, /className="profile-media-position"/);
   assert.doesNotMatch(publicPhotoCarousel, /Scroll up or down · Video/);

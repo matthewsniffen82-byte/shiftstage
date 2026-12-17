@@ -430,7 +430,7 @@ test("home profile overlay mirrors the public profile information hierarchy", ()
   assert.doesNotMatch(liveApp, /profile-modal-live-status|modalLiveStatus/);
   assert.doesNotMatch(liveApp, /id="modalShiftStatus"|id="modalShiftVenue"/);
   assert.match(liveApp, /modalCity\.hidden = false/);
-  assert.match(liveApp, /working-now-tile schedule-live[^]*?Working now[^]*?profileVenueDestinationMarkup\(profile, \{ live: true, preview: isEditorPreview \}\)/);
+  assert.match(liveApp, /working-now-tile schedule-live[^]*?Working Now[^]*?profileVenueDestinationMarkup\(profile, \{ live: true, preview: isEditorPreview \}\)/);
   assert.match(liveApp, /modalProfileAvatar\.style\.backgroundImage = preview && preview !== avatarImage[^]*?\$\{avatarImage\}, \$\{preview\}/);
   assert.match(liveApp, /profileAvatarPreview\(options\.sourceCard, profile\)[^]*?initializeProfileMediaLibrary\(profile, profileIndex/);
 });

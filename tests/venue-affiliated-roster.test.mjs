@@ -1,3 +1,4 @@
+import { displayModules } from "./helpers/dashboard-display.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -84,6 +85,7 @@ test("live roster cards retain photos, shift details and permission-scoped profi
       if (name === '../internal/InternalRoster') return { InternalRoster: 'InternalRoster', VenueRosterProfileButton: 'ProfileButton' };
       if (name === './VenueDashboardIdentity') return { VenueDashboardIcon: 'Icon' };
       if (name === './VenueGridImage') return { default: 'img' };
+      if (name in displayModules) return displayModules[name];
       throw new Error(`Unexpected import: ${name}`);
     },
   });
@@ -130,7 +132,7 @@ test("live roster cards retain photos, shift details and permission-scoped profi
   assert.equal(nodes(cards[0]).find(node => node.type === 'img').props.srcSet, undefined, 'avatar variants must not override the full main image');
   assert.equal(nodes(cards[1]).find(node => node.type === 'img').props.src, '/ivy.jpg', 'an unavailable main image retains the existing fallback');
   const caption = nodes(cards[0]).find(node => node.props.className === 'venue-card-caption');
-  assert.ok(nodes(caption).some(node => node.props.children === '● Working now'));
+  assert.ok(nodes(caption).some(node => node.props.children === '● Working Now'));
   const menu = nodes(cards[0]).find(node => node.type === 'details');
   assert.ok(nodes(menu).some(node => node.props.children === 'Internal + External'));
   assert.equal(nodes(cards[0]).find(node => node.props.className === 'venue-card-details'),

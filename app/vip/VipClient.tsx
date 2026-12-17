@@ -216,7 +216,7 @@ export default function VipClient({ token = "", initialVenueId = "" }: { token?:
       </div>
     </section> : !customer ? <section className="vip-entry-content"><h2>Use your invited VIP account</h2><p>You’re signed in to a different account type. Sign out, then use the email that received your VIP invitation.</p></section>
     : token && invitation && setupCheck !== "ready" ? <section className="vip-entry-content vip-auth vip-password-setup">
-      {setupCheck === "error" ? <><p role="alert">We couldn’t check your account setup. Please try again.</p><button className="vip-primary" onClick={() => setSetupAttempt(value => value + 1)}>Try again</button></> : <p role="status">{setupCheck === "opening" ? "Opening your password form…" : "Checking your account setup…"}</p>}
+      {setupCheck === "error" ? <><p role="alert">We couldn’t check your account setup. Please try again.</p><button className="dashboard-retry vip-primary" onClick={() => setSetupAttempt(value => value + 1)}>Try again</button></> : <p role="status">{setupCheck === "opening" ? "Opening your password form…" : "Checking your account setup…"}</p>}
     </section>
     : token && invitation ? <section className="vip-entry-content vip-auth"><h2>Activate your VIP access</h2><p>Signed in as {session.account?.email}.</p><form onSubmit={accept}><label>Name for the guest list<input type="text" value={name} onChange={event => setName(event.target.value)} maxLength={80} autoComplete="name" required disabled={busy} /></label>
       <div className="vip-privacy-copy" id="vip-access-notice">

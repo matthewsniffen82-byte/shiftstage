@@ -1,5 +1,7 @@
 "use client";
 
+import { formatEventTime } from "@/src/lib/dancr/display-time";
+import { DashboardEmptyState } from "../components/DashboardEmptyState";
 import { confirmDashboardAction } from "../components/dashboard-dialog";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { InternalRoster, VenueRosterProfileButton } from "../internal/InternalRoster";
@@ -67,6 +69,7 @@ export default function VenueNfcTagPanel({
   const [tags, setTags] = useState<NfcTag[]>([]);
   const [affiliations, setAffiliations] = useState<DancerAffiliation[]>(initialAffiliations as DancerAffiliation[]);
   const [status, setStatus] = useState("");
+  const [loadError, setLoadError] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [channel, setChannel] = useState<VenueRosterChannel>("all");
@@ -106,7 +109,7 @@ export default function VenueNfcTagPanel({
       loadAbortRef.current = null;
       loadInFlightRef.current = null;
       setIsLoading(false);
-      if (!silent) setStatus("Sign in required.");
+      if (!silent) setLoadError("Sign in required.");
       return Promise.resolve();
     }
     if (loadInFlightRef.current) return loadInFlightRef.current;
@@ -132,14 +135,15 @@ export default function VenueNfcTagPanel({
 
       if (tagResult.status === "fulfilled") setTags((tagResult.value.tags || []).filter((tag: NfcTag) => tag.type === "dressing_room"));
       if (rosterResult.status === "fulfilled") setAffiliations(rosterResult.value.affiliations || []);
+      if (tagResult.status === "fulfilled" && rosterResult.status === "fulfilled") setLoadError("");
       if (silent) return;
 
       if (tagResult.status === "rejected") {
-        setStatus(tagResult.reason instanceof Error ? tagResult.reason.message : "Unable to load assigned tags.");
+        setLoadError(tagResult.reason instanceof Error ? tagResult.reason.message : "Unable to load assigned tags.");
         return;
       }
       if (rosterResult.status === "rejected") {
-        setStatus(rosterResult.reason instanceof Error ? rosterResult.reason.message : "Unable to load the verified dancer roster.");
+        setLoadError(rosterResult.reason instanceof Error ? rosterResult.reason.message : "Unable to load the verified dancer roster.");
         return;
       }
       setStatus("");
@@ -337,6 +341,9 @@ export default function VenueNfcTagPanel({
   const activeAffiliations = affiliations.filter((item) => item.status === "active");
   const workingCount = workingNow.length;
   const rosterEntries = sortVenueRosterEntries(filterRosterChannel(getVenueRosterEntries(affiliations, workingNow, search, workingOnly), channel), sortOrder);
+  const loadFailure = loadError && !isLoading && <p className="dashboard-error" role="alert">
+    {loadError} <button type="button" className="dashboard-retry" disabled={isSaving} onClick={() => void load()}>Try again</button>
+  </p>;
   const isRosterLoading = isLoading && !workingOnly && !activeAffiliations.length;
 
   const roster = <>
@@ -362,7 +369,7 @@ export default function VenueNfcTagPanel({
         </div>
         <div className="venue-roster-filters" role="group" aria-label="Filter affiliated dancers">
           <button type="button" aria-pressed={!workingOnly} onClick={() => { onWorkingOnlyChange(false); setVisibleCount(50); }}>All affiliated <b>{activeAffiliations.length}</b></button>
-          <button type="button" aria-pressed={workingOnly} onClick={() => { onWorkingOnlyChange(true); setVisibleCount(50); }}>Working now <b>{workingCount}</b></button>
+          <button type="button" aria-pressed={workingOnly} onClick={() => { onWorkingOnlyChange(true); setVisibleCount(50); }}>Working Now <b>{workingCount}</b></button>
         </div>
         <div className="venue-roster-filters" role="group" aria-label="Filter by current shift visibility">
           {(["all", "internal", "external"] as const).map(value => <button key={value} type="button" aria-pressed={channel === value} onClick={() => { setChannel(value); setVisibleCount(50); }}>{value === "all" ? "All channels" : value === "internal" ? "Internal" : "External"}</button>)}
@@ -384,7 +391,7 @@ export default function VenueNfcTagPanel({
               <span className="venue-card-caption">
                 <strong>{dancer?.stageName || "Dancer"}</strong>
                 {rosterStatus ? <small>{rosterStatus}</small> : null}
-                <span className="venue-card-status" data-state={checkIn ? "working" : "inactive"}>{checkIn ? "● Working now" : "Not working now"}</span>
+                <span className="venue-card-status" data-state={checkIn ? "working" : "inactive"}>{checkIn ? "● Working Now" : "Not working now"}</span>
               </span>
             </span>;
           return (
@@ -395,9 +402,9 @@ export default function VenueNfcTagPanel({
             <details className="venue-card-menu" name="venue-card-details"><summary className="dashboard-menu-trigger" aria-label={`Details for ${dancer?.stageName || "dancer"}`} title="Dancer details"><span className="dashboard-menu-dots" aria-hidden="true">•••</span></summary>
             <div className="venue-card-popover"><div className="venue-card-details">
               <strong>{dancer?.stageName || "Dancer"}</strong>
-              <span className="venue-card-status" data-state={checkIn ? "working" : "inactive"}>{checkIn ? "● Working now" : "Not working now"}</span>
+              <span className="venue-card-status" data-state={checkIn ? "working" : "inactive"}>{checkIn ? "● Working Now" : "Not working now"}</span>
               {visibility.internal || visibility.external ? <small>{rosterStatus}</small> : null}
-              {checkedInAt ? <small>Checked in · <time dateTime={checkedInAt}>{new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", timeZoneName: "short", timeZone }).format(new Date(checkedInAt))}</time></small> : null}
+              {checkedInAt ? <small>Checked in · <time dateTime={checkedInAt}>{formatEventTime(checkedInAt, timeZone)}</time></small> : null}
               {dancer?.city ? <small>{dancer.city}</small> : null}
             </div>
             <div className="venue-card-actions">
@@ -412,7 +419,14 @@ export default function VenueNfcTagPanel({
           );
         })}
         </div>
-        {!isRosterLoading && !rosterEntries.length ? <p>{search.trim() || channel !== "all" ? "No dancers match these filters." : workingOnly ? "No dancers are working now." : "No dancers have used this club's dancer check-in tag yet."}</p> : null}
+        {loadFailure}
+        {!loadError && !isRosterLoading && !rosterEntries.length ? <DashboardEmptyState
+          title={search.trim() || channel !== "all" ? "No dancers match these filters" : workingOnly ? "No dancers are working now" : "No affiliated dancers yet"}
+          action={(search.trim() || channel !== "all" || workingOnly) && <button type="button" onClick={() => {
+            setSearch(""); setChannel("all"); onWorkingOnlyChange(false); setVisibleCount(50);
+          }}>Clear filters</button>}>
+          {search.trim() || channel !== "all" || workingOnly ? "Try viewing all affiliated dancers." : "Dancers appear here after they use this club’s check-in tag."}
+        </DashboardEmptyState> : null}
         {rosterEntries.length > visibleCount ? <button type="button" onClick={() => setVisibleCount((count) => count + 50)}>Show more dancers ({rosterEntries.length - visibleCount} remaining)</button> : null}
         </div>
       </details>
@@ -438,7 +452,7 @@ export default function VenueNfcTagPanel({
             <div>
               <span>Dancer check-in</span>
               <strong>{tag.label}</strong>
-              <small>{tag.scanCount} phone {tag.scanCount === 1 ? "read" : "reads"} · {tag.tapCount} completed {tag.tapCount === 1 ? "action" : "actions"}{tag.lastScannedAt ? ` · Last used ${formatDate(tag.lastScannedAt)}` : " · Not used yet"}</small>
+              <small>{tag.scanCount} phone {tag.scanCount === 1 ? "read" : "reads"} · {tag.tapCount} completed {tag.tapCount === 1 ? "action" : "actions"}{tag.lastScannedAt ? ` · Last used ${formatEventTime(tag.lastScannedAt, timeZone)}` : " · Not used yet"}</small>
             </div>
             <div className="nfc-tag-actions">
               <b>{tag.status}</b>
@@ -461,7 +475,7 @@ export default function VenueNfcTagPanel({
             </select>
           </label>
           <label>Details<textarea value={supportNotes} disabled={isSaving} maxLength={1000} rows={3} onChange={(event) => setSupportNotes(event.target.value)} /></label>
-          <div><button data-dancr-action="primary" type="button" disabled={isSaving} aria-busy={isSaving} onClick={() => void sendSupportRequest()}>{isSaving ? "Sending…" : "Send request"}</button><button data-dancr-action="tertiary" type="button" disabled={isSaving} onClick={() => { supportSubmissionRef.current = null; setSupportFeedback(null); setSupportTagId(""); }}>Cancel</button></div>
+          <div><button data-dancr-action="tertiary" type="button" disabled={isSaving} onClick={() => { supportSubmissionRef.current = null; setSupportFeedback(null); setSupportTagId(""); }}>Cancel</button><button data-dancr-action="primary" type="button" disabled={isSaving} aria-busy={isSaving} onClick={() => void sendSupportRequest()}>{isSaving ? "Sending…" : "Send request"}</button></div>
         </section>
       ) : null}
       {supportFeedback ? (
@@ -470,7 +484,8 @@ export default function VenueNfcTagPanel({
           <span>{supportFeedback.message}</span>
         </div>
       ) : null}
-      {!tags.length && !isLoading ? <p>No tags are assigned yet.</p> : null}
+      {view === "tools" && loadFailure}
+      {!tags.length && !isLoading && !loadError ? <DashboardEmptyState title="No tags assigned">Assigned check-in tags will appear here.</DashboardEmptyState> : null}
       {view === "tools" && status ? <p role="status">{status}</p> : null}
       </details>}
       <style>{`
@@ -516,8 +531,4 @@ export default function VenueNfcTagPanel({
       `}</style>
     </article>
   );
-}
-
-function formatDate(value: string) {
-  return new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }).format(new Date(value));
 }

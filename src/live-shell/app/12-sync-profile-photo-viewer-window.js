@@ -637,7 +637,7 @@
         return `
           <div class="info-tile profile-schedule-card profile-shift-card working-now-tile schedule-live">
             <strong>Current shift</strong>
-            <div class="profile-schedule-primary modal-schedule-text tonight">Working now</div>
+            <div class="profile-schedule-primary modal-schedule-text tonight">Working Now</div>
             <div class="schedule-stack">
               ${profileVenueDestinationMarkup(profile, { live: true, preview: isEditorPreview })}
             </div>
@@ -774,7 +774,7 @@
       const openVenueAttribute = resolvedVenue
         ? ` data-open-venue-profile="${escapeOptionValue(venueName)}"`
         : "";
-      return `<a class="profile-upcoming-venue-deal" href="${venueExperienceHref(venue, city)}"${openVenueAttribute} data-upcoming-venue-deal="venue-page" aria-label="View free entry on ${escapeHtml(venueName)}'s club page"><span>Free Entry</span><span aria-hidden="true">›</span></a>`;
+      return `<a class="profile-upcoming-venue-deal" href="${venueExperienceHref(venue, city)}"${openVenueAttribute} data-upcoming-venue-deal="venue-page" aria-label="View Free Entry on ${escapeHtml(venueName)}'s club page"><span>Free Entry</span><span aria-hidden="true">›</span></a>`;
     }
 
     function dancerProfileTonightTravelActionsMarkup(profile, options = {}) {

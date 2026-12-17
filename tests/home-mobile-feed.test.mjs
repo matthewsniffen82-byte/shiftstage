@@ -624,7 +624,7 @@ test("venue inline cards use production venue, schedule, revenue, and customer a
   );
   assert.match(
     homeSource,
-    /function homeVenueDiscoveryQrMarkup\(venue\)[\s\S]*?venue\?\.id && venue\.activeDeal\?\.id[\s\S]*?data-card-action-slot="qr"[\s\S]*?data-club-deal-state="available"[\s\S]*?data-club-deal-cta[\s\S]*?freeEntryButtonLabel\(\)[\s\S]*?data-club-deal-state="unavailable"[\s\S]*?data-card-qr-label="Free entry unavailable"[\s\S]*?freeEntryButtonLabel\(\)/,
+    /function homeVenueDiscoveryQrMarkup\(venue\)[\s\S]*?venue\?\.id && venue\.activeDeal\?\.id[\s\S]*?data-card-action-slot="qr"[\s\S]*?data-club-deal-state="available"[\s\S]*?data-club-deal-cta[\s\S]*?freeEntryButtonLabel\(\)[\s\S]*?data-club-deal-state="unavailable"[\s\S]*?data-card-qr-label="Free Entry unavailable"[\s\S]*?freeEntryButtonLabel\(\)/,
   );
   const venueQrHelper = homeSource.match(
     /function homeVenueDiscoveryQrMarkup\(venue\) \{[\s\S]*?(?=\n    function homeVenueDiscoveryFeedSlide)/,
@@ -917,7 +917,7 @@ test("Working Now dancer grid cards expose a functional admission-pass Club Deal
 test("dancer grid hierarchy stays readable without changing the production card footprint", () => {
   assert.match(
     homeSource,
-    /function homeDancerGridScheduleLabel\(profile, city = selectedCity\(\)\) \{\s*return isWorkingTonight\(profile, profileDiscoveryCity\(profile, city\)\) \? "Working now" : "Not working now";/,
+    /function homeDancerGridScheduleLabel\(profile, city = selectedCity\(\)\) \{\s*return isWorkingTonight\(profile, profileDiscoveryCity\(profile, city\)\) \? "Working Now" : "Not working now";/,
   );
   assert.match(
     homeSource,

@@ -1,6 +1,8 @@
 "use client";
+import { DashboardEmptyState } from "../components/DashboardEmptyState";
 import { useState, type ReactNode } from "react";
-import { formatVipDate, type VipRequest } from "@/src/lib/dancr/vip-types";
+import { eventTimeParts } from "@/src/lib/dancr/display-time";
+import type { VipRequest } from "@/src/lib/dancr/vip-types";
 import { vipCalendar } from "@/src/lib/dancr/vip-calendar";
 import VipDancerPhoto from "./VipDancerPhoto";
 
@@ -21,7 +23,7 @@ export default function VipRequests({ requests, emptyMessage, confirmed, ...acti
     const startIndex = nextIndex;
     nextIndex += request.dancers.length;
     return <RequestCard key={request.id} request={request} startIndex={startIndex} highlight={confirmed?.includes(request.id)} {...actions} />;
-  }) : <p className="vip-empty">{emptyMessage || (actions.onReview ? "No visit requests yet." : "No requests yet. Your requests and club responses will appear here.")}</p>}</div>;
+  }) : <DashboardEmptyState title="No requests">{emptyMessage || "Your requests and club responses will appear here."}</DashboardEmptyState>}</div>;
 }
 
 function RequestedDancers({ request, showCards, startIndex, onPrepareDancer, onOpenDancer }: { request: VipRequest; showCards: boolean; startIndex: number; onPrepareDancer?: RequestActions["onPrepareDancer"]; onOpenDancer?: RequestActions["onOpenDancer"] }) {
@@ -53,19 +55,22 @@ function RequestedDancers({ request, showCards, startIndex, onPrepareDancer, onO
 }
 
 function RequestCard({ request, startIndex, highlight, onReview, busy = false, venueName, featured, onRepeat, onEdit, onWithdraw, renderDancers, onPrepareDancer, onOpenDancer }: { request: VipRequest; startIndex: number; highlight?: boolean } & RequestActions) {
+  const { day, time } = eventTimeParts(request.starts_at, request.timezone);
   const [confirmWithdrawal, setConfirmWithdrawal] = useState(false);
   return <article className={`vip-request${featured ? " vip-request-featured" : ""}`}>
     <div className="vip-row">
       <strong>{onReview ? request.nickname || request.guest_name : featured ? "Your night is confirmed" : "Your visit"}</strong>
-      <span className={`vip-badge vip-status-${request.status}`} data-new-confirmation={highlight || undefined}>
+      <span className={`vip-badge vip-status-${request.status}`} data-request-status={request.status} data-new-confirmation={highlight || undefined}>
         {!onReview && request.status === "confirmed" && <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="m5 12 4.2 4.2L19 6.5" />
         </svg>}
-        {request.status}
+        {request.status.charAt(0).toUpperCase() + request.status.slice(1)}
       </span>
     </div>
     {onReview && request.nickname && <small>Guest: {request.guest_name}</small>}
-    <p className="vip-request-time"><time dateTime={request.starts_at}>{featured ? <><span>{new Intl.DateTimeFormat("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric", timeZone: request.timezone }).format(new Date(request.starts_at))}</span><strong>{new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", timeZone: request.timezone }).format(new Date(request.starts_at))}</strong></> : formatVipDate(request.starts_at, request.timezone)}</time><small>{request.timezone.replaceAll("_", " ")}</small></p>
+    <p className="vip-request-time"><time dateTime={request.starts_at}>
+      {featured && time ? <><span>{day}</span><strong>{time}</strong></> : time ? day + " · " + time : day}
+    </time></p>
     {renderDancers ? renderDancers(request, startIndex) : <RequestedDancers request={request} showCards={!onReview} startIndex={startIndex} onPrepareDancer={onPrepareDancer} onOpenDancer={onOpenDancer} />}
     {request.notes && <p className="vip-note">{request.notes}</p>}
     {request.response_note && <p className="vip-note"><strong>Club response</strong><br />{request.response_note}</p>}
@@ -76,7 +81,7 @@ function RequestCard({ request, startIndex, highlight, onReview, busy = false, v
       {onRepeat && request.status !== "pending" && Date.parse(request.starts_at) <= Date.now() && <button type="button" disabled={busy} onClick={() => onRepeat(request)}>Request these dancers again</button>}
       {request.status === "pending" && onWithdraw && !confirmWithdrawal && <button type="button" data-dancr-action="tertiary" disabled={busy} onClick={() => setConfirmWithdrawal(true)}>Withdraw request</button>}
     </div>}
-    {request.status === "pending" && onWithdraw && confirmWithdrawal && <div className="vip-withdraw-confirm" role="group" aria-label="Confirm withdrawal"><p>Withdraw this pending request? Your club will be notified.</p><div className="vip-actions"><button data-dancr-action="danger" type="button" disabled={busy} onClick={async () => { if (await onWithdraw(request)) setConfirmWithdrawal(false); }}>{busy ? "Withdrawing…" : "Yes, withdraw"}</button><button data-dancr-action="tertiary" type="button" disabled={busy} onClick={() => setConfirmWithdrawal(false)}>Keep request</button></div></div>}
+    {request.status === "pending" && onWithdraw && confirmWithdrawal && <div className="vip-withdraw-confirm" role="group" aria-label="Confirm withdrawal"><p>Withdraw this pending request? Your club will be notified.</p><div className="vip-actions"><button data-dancr-action="tertiary" type="button" disabled={busy} onClick={() => setConfirmWithdrawal(false)}>Keep request</button><button data-dancr-action="danger" type="button" disabled={busy} onClick={async () => { if (await onWithdraw(request)) setConfirmWithdrawal(false); }}>{busy ? "Withdrawing…" : "Yes, withdraw"}</button></div></div>}
     {onReview && ["pending", "confirmed"].includes(request.status) && <div className="vip-review">
       {request.status === "pending" && <small>Check availability and each dancer’s voluntary agreement before confirming.</small>}
       <div className="vip-actions">{request.status === "pending" ? <>

@@ -6,6 +6,7 @@ import { versionedStaticAssetUrl } from "../src/lib/dancr/static-asset-cache.mjs
 import { androidDeviceClassScript } from "../src/lib/security/android-device-script.mjs";
 import DashboardAndroidPaint from "./components/DashboardAndroidPaint";
 import "./components/dashboard-tokens.css";
+import "./components/dashboard-consistency.css";
 import "../public/dancr-typography.v1.css";
 import "../public/dancr-brand-tokens.v1.css";
 import "../public/dancr-palette.v1.css";

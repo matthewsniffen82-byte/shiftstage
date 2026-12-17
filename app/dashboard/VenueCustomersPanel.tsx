@@ -1,4 +1,5 @@
 "use client";
+import { formatEventTime } from "@/src/lib/dancr/display-time";
 import RefreshButton from "../components/RefreshButton";
 import { useEffect, useRef, useState } from "react";
 import { requestDashboardJson } from "./dashboard-session";
@@ -83,7 +84,7 @@ export default function VenueCustomersPanel({ refreshKey, active, timezone }: { 
         {(!entry.is_updates || entry.email) && <div><dt>Email marketing</dt><dd>{entry.email_updates_at ? <>Opted in · <time dateTime={entry.email_updates_at}>{new Date(entry.email_updates_at).toLocaleDateString(undefined, { timeZone: timezone })}</time></> : "No active opt-in recorded"}</dd></div>}
         {(!entry.is_updates || entry.phone) && <div><dt>Text marketing</dt><dd>{entry.text_updates_at ? <>Opted in · <time dateTime={entry.text_updates_at}>{new Date(entry.text_updates_at).toLocaleDateString(undefined, { timeZone: timezone })}</time></> : "No active opt-in recorded"}</dd></div>}
       </dl>
-      <small>Latest shared activity <time dateTime={entry.joined_at}>{new Date(entry.joined_at).toLocaleString(undefined, { timeZone: timezone, month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</time>{timezone ? ` (${timezone.replaceAll("_", " ")})` : ""}</small>
+      <small>Latest shared activity <time dateTime={entry.joined_at}>{formatEventTime(entry.joined_at, timezone)}</time></small>
       </details>
     </article>)}</div>
     {hasMore ? <button type="button" disabled={busy} onClick={() => void load(entries.length)}>Load more contacts</button> : null}

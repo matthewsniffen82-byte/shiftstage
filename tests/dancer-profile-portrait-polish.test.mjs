@@ -42,7 +42,7 @@ test("mobile profile portraits follow TV while both galleries use Home's centere
   }
 });
 
-test("dimmed Android restores the same Working now fill on profiles and TV without filtering the text or dot", async () => {
+test("dimmed Android restores the same Working Now fill on profiles and TV without filtering the text or dot", async () => {
   const badge = findRule(/\.schedule-live > \.profile-schedule-primary, \.profile-working-destination > \.profile-live-state\)$/);
   const feed = postcss.parse(read("public/profile-media-card-feed.css"));
   const tv = feed.nodes.find(node => node.selector?.endsWith(".home-tv-feed-schedule.is-now"));
@@ -219,7 +219,7 @@ test("the follow prompt and bell share the TV bell color until the dancer is fol
   }
 });
 
-test("the live avatar sits 8px outside the centered Working now pill and replaces the dot", () => {
+test("the live avatar sits 8px outside the centered Working Now pill and replaces the dot", () => {
   const pill = findRule(/^&:has\(> :is\(\.profile-modal-avatar, \.profile-titlebar-avatar\)\)$/);
   const avatar = pill.nodes.find(rule => rule.selector?.startsWith("& > :is("));
   const dot = pill.nodes.find(rule => rule.selector === "&::before");
@@ -246,7 +246,7 @@ test("the live avatar sits 8px outside the centered Working now pill and replace
   assert.equal(value(pill, "margin-block"), "calc((var(--dancr-profile-avatar-size) - var(--dancr-profile-pill-height)) / 2)");
 });
 
-test("Working now and its avatar share a green ring, including the modal photo brightness adjustment", () => {
+test("Working Now and its avatar share a green ring, including the modal photo brightness adjustment", () => {
   const pill = findRule(/^&:has\(> :is\(\.profile-modal-avatar, \.profile-titlebar-avatar\)\)$/);
   const outline = pill.nodes.find(node => node.selector === "&::after");
   const pair = pill.nodes.find(node => node.selector === "&::after, & > :is(.profile-modal-avatar, .profile-titlebar-avatar)");

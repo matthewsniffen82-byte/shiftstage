@@ -6,6 +6,7 @@ import { readSession, requestDashboardJson } from "./dashboard-session";
 
 export default function DancerNotificationSettings({ showPhoneDelivery = true }: { showPhoneDelivery?: boolean }) {
   const [settings, setSettings] = useState<DancerNotificationSettings | null>(null);
+  const [savedKey, setSavedKey] = useState<DancerNotificationKey | null>(null);
   const [saving, setSaving] = useState<DancerNotificationKey | null>(null);
   const [status, setStatus] = useState("");
   const [attempt, setAttempt] = useState(0);
@@ -13,6 +14,12 @@ export default function DancerNotificationSettings({ showPhoneDelivery = true }:
   const pending = useRef(false);
   const saveAbort = useRef<AbortController | null>(null);
   const userId = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!savedKey) return;
+    const timer = window.setTimeout(() => setSavedKey(null), 2000);
+    return () => window.clearTimeout(timer);
+  }, [savedKey]);
 
   useEffect(() => {
     mounted.current = true;
@@ -36,6 +43,7 @@ export default function DancerNotificationSettings({ showPhoneDelivery = true }:
     const controller = new AbortController();
     saveAbort.current = controller;
     pending.current = true;
+    setSavedKey(null);
     setSaving(key);
     setStatus("");
     setSettings({ ...settings, [key]: next });
@@ -47,6 +55,7 @@ export default function DancerNotificationSettings({ showPhoneDelivery = true }:
       if (!mounted.current || controller.signal.aborted) return;
       if (data.userId !== userId.current || readSession()?.account?.id !== userId.current || data.settings?.[key] !== next) throw new Error("Your preference could not be confirmed. Please try again.");
       setSettings(data.settings);
+      setSavedKey(key);
       setStatus("Preferences saved.");
     } catch (error) {
       if (mounted.current && !controller.signal.aborted) {
@@ -66,16 +75,16 @@ export default function DancerNotificationSettings({ showPhoneDelivery = true }:
     {settings ? <>
       <div className="dancer-preference-row dancer-preference-master">
         <span><strong>Activity alerts</strong><small id="dancer-notify-activityAlertsEnabled-description">Pause or resume all five activity types.</small></span>
-        <DancerNotificationSwitch label="Activity alerts" preferenceKey="activityAlertsEnabled" checked={settings.activityAlertsEnabled} disabled={saving !== null} busy={saving === "activityAlertsEnabled"} onChange={() => void save("activityAlertsEnabled")} />
+        <DancerNotificationSwitch label="Activity alerts" preferenceKey="activityAlertsEnabled" checked={settings.activityAlertsEnabled} disabled={saving !== null} busy={saving === "activityAlertsEnabled"} saved={savedKey === "activityAlertsEnabled"} onChange={() => void save("activityAlertsEnabled")} />
       </div>
       {!settings.activityAlertsEnabled ? <p className="dancer-preferences-paused">Activity alerts are paused. Your choices below are saved.</p> : null}
       <div className="dancer-notification-options" aria-label="Activity types">
         {DANCER_ACTIVITY_ALERTS.map(({ key, label, description }) => <div className="dancer-preference-row" key={key}>
           <span><strong>{label}</strong><small id={`dancer-notify-${key}-description`}>{description}</small></span>
-          <DancerNotificationSwitch label={label} preferenceKey={key} checked={settings[key]} disabled={saving !== null} busy={saving === key} onChange={() => void save(key)} />
+          <DancerNotificationSwitch label={label} preferenceKey={key} checked={settings[key]} disabled={saving !== null} busy={saving === key} saved={savedKey === key} onChange={() => void save(key)} />
         </div>)}
       </div>
-    </> : status ? <button className="dancer-preferences-action" type="button" onClick={() => setAttempt(value => value + 1)}>Try again</button> : <p role="status">Loading preferences…</p>}
+    </> : status ? <button className="dashboard-retry dancer-preferences-action" type="button" onClick={() => setAttempt(value => value + 1)}>Try again</button> : <p className="dashboard-loading" role="status">Loading preferences…</p>}
     {showPhoneDelivery ? <div className="dancer-preferences-delivery">
       <h3>Phone notifications</h3>
       <p>Manage phone notifications for table and VIP requests on this device.</p>
@@ -87,16 +96,17 @@ export default function DancerNotificationSettings({ showPhoneDelivery = true }:
   </article>;
 }
 
-function DancerNotificationSwitch({ label, preferenceKey, checked, disabled, busy, onChange }: {
+function DancerNotificationSwitch({ label, preferenceKey, checked, disabled, busy, saved, onChange }: {
   label: string;
   preferenceKey: DancerNotificationKey;
   checked: boolean;
   disabled: boolean;
   busy: boolean;
+  saved: boolean;
   onChange: () => void;
 }) {
   return <button className="dancer-notification-switch" type="button" role="switch" aria-label={label} aria-describedby={`dancer-notify-${preferenceKey}-description`} aria-checked={checked} aria-busy={busy || undefined} disabled={disabled} onClick={onChange}>
     <span className="dancer-switch-track" aria-hidden="true"><i /></span>
-    <span className="dancer-switch-state" aria-hidden="true">{busy ? "Saving…" : checked ? "On" : "Off"}</span>
+    <span className="dancer-switch-state" aria-hidden="true">{busy ? "Saving…" : saved ? "✓ Saved" : checked ? "On" : "Off"}</span>
   </button>;
 }

@@ -1,4 +1,5 @@
 "use client";
+import { UpdatedTime } from "../components/UpdatedTime";
 import { dashboardBadge, switchDashboardTab } from "../components/dashboard-ui";
 import { confirmDashboardAction } from "../components/dashboard-dialog";
 import { DashboardHelpArea, useDashboardHelpArea } from "../components/dashboard-help-scope";
@@ -399,7 +400,7 @@ export function VenuePanel({
             {!isPublished && !isAwaitingVenueReview && activeWorkspace !== "venue" && <p>{isHidden ? isPausedForDeals ? "Hidden until a Club Deal is active. Your approval and setup are saved." : "Your club is hidden. Your approval and setup are saved." : pageReviewStatus === "changes_requested" ? "MyDancr is updating your requested changes." : "MyDancr is preparing your club. We’ll let you know when it’s ready to review."}</p>}
           </div>
           <div className="venue-refresh-control">
-            <small>{refreshedAt ? `Updated ${formatRelativeDashboardTime(refreshedAt)}` : "Live data loading"}</small>
+            <small>{refreshedAt ? <UpdatedTime value={refreshedAt} /> : "Live data loading"}</small>
           </div>
         </div>
       </section>
@@ -499,7 +500,7 @@ export function VenuePanel({
             timezone={String(profile?.timezone || "America/Los_Angeles")}
             totalFollowers={Number(analytics.totalFollowers || 0)}
             conversion={readOptionalNumber(analytics.claimToAdmissionPercent)}
-          /> : !reports.status && <p role="status">Loading results…</p>}
+          /> : !reports.status && <p className="dashboard-loading" role="status">Loading results…</p>}
         </section>}
       </section>
 
@@ -738,7 +739,7 @@ export function VenuePanel({
             {permissions.includes("view_nfc") && <VenueNfcTagPanel view="tools" timeZone={String(profile?.timezone || "America/Los_Angeles")}
               workingOnly={false} onWorkingOnlyChange={() => {}} canRequestSupport={canRequestNfcSupport} />}
             {setupComplete && <VenueTvPanel city={venueCity} hidden={activeWorkspace !== "venue"} venueId={String(profile?.id || "")} />}
-            {supportThreads ? <SupportInboxPanel initialThreads={supportThreads} panelId="venue-support" /> : <p role="status">Loading support…</p>}
+            {supportThreads ? <SupportInboxPanel initialThreads={supportThreads} panelId="venue-support" /> : <p className="dashboard-loading" role="status">Loading support…</p>}
             <div className="venue-tools-links">
               {(venueRole === "owner" || venueRole === "manager") && <a className="secondary-action" href="#venue-pickups" onClick={event => { setShortcut({ id: "venue-pickups", history: true }); openVenueSection(event, "venue-pickups"); }}>Ride request history</a>}
               <section id="venue-guides"><Link className="secondary-action" href="/guides">Team guides</Link></section>
@@ -1004,25 +1005,6 @@ function readOptionalNumber(value: unknown) {
   const number = Number(value);
   return Number.isFinite(number) ? number : null;
 }
-
-
-
-
-function formatRelativeDashboardTime(value: string) {
-  const timestamp = new Date(value).getTime();
-  if (!Number.isFinite(timestamp)) return "just now";
-  const difference = Date.now() - timestamp;
-  if (difference < 45_000) return "just now";
-  const minutes = Math.max(1, Math.round(Math.abs(difference) / 60_000));
-  if (minutes < 60) return difference >= 0 ? `${minutes} min ago` : `in ${minutes} min`;
-  const hours = Math.round(minutes / 60);
-  if (hours < 24) {
-    const unit = hours === 1 ? "hr" : "hrs";
-    return difference >= 0 ? `${hours} ${unit} ago` : `in ${hours} ${unit}`;
-  }
-  return new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" }).format(new Date(timestamp));
-}
-
 
 function formatDashboardTime(value: string) {
   const date = new Date(value);

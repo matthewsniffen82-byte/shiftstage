@@ -1,5 +1,6 @@
 "use client";
 
+import { formatEventTime } from "@/src/lib/dancr/display-time";
 import StableVideo from "../components/StableVideo";
 import RefreshButton from "../components/RefreshButton";
 import { InternalDashboardHelp } from "../components/DashboardHelp";
@@ -46,7 +47,7 @@ function TableRequestOutcomeDialog({ dancerName, tableLabel, sample, busy, error
   return <dialog ref={dialog} className="ir-consent-dialog ir-cancel-dialog" aria-labelledby="table-outcome-title" aria-describedby="table-outcome-request"
     onCancel={event => { event.preventDefault(); if (!busy) onClose(); }}>
     <header className="ir-outcome-header"><h2 id="table-outcome-title">{sample ? "Sample table request" : "Table request"}</h2>
-      <button type="button" aria-label="Close table request" disabled={busy} onClick={onClose}>×</button></header>
+      <button type="button" data-close-control="" aria-label="Close table request" disabled={busy} onClick={onClose}><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 6 12 12M18 6 6 18" /></svg></button></header>
     <p id="table-outcome-request">{dancerName} · {tableLabel}</p>
     {error && <p role="alert">{error}</p>}
     <div className="ir-consent-actions">
@@ -650,7 +651,7 @@ export function InternalRoster({ token, operationsOnly = false, sampleTableReque
       {venueLogoUrl && snapshot ? <VenueBrandLogo key={venueLogoUrl} url={venueLogoUrl} name={snapshot.venueName} /> : <h1 className={staff ? undefined : "ir-venue-identity"}>{snapshot?.venueName || "Club roster"}</h1>}
       <p>Your floor. Your team. One live roster.</p>
     </div>{staff ? <div className="ir-actions"><a className="ir-secondary" href="/dashboard/venue">Club dashboard</a>{snapshot && <InternalDashboardHelp />}</div> : null}</header> : null}
-    {error ? <section className="ir-panel" role="alert"><h2>Roster unavailable</h2><p className={staff ? "dashboard-error" : undefined}>{error}</p>{staff ? <a className="ir-button" data-sign-in-action href="/account?role=venue&mode=login&return_to=%2Finternal">Sign in to MyDancr</a> : null}<button type="button" className={staff ? "dashboard-retry" : undefined} onClick={() => void refresh()}>Try again</button></section> : !snapshot && !operationsOnly ? <p role="status">Loading the live roster…</p> : null}
+    {error ? <section className="ir-panel" role="alert"><h2>Roster unavailable</h2><p className={staff ? "dashboard-error" : undefined}>{error}</p>{staff ? <a className="ir-button" data-sign-in-action href="/account?role=venue&mode=login&return_to=%2Finternal">Sign in to MyDancr</a> : null}<button type="button" className={staff ? "dashboard-retry" : undefined} onClick={() => void refresh()}>Try again</button></section> : !snapshot && !operationsOnly ? <p className="dashboard-loading" role="status">Loading the live roster…</p> : null}
     {notice ? <p className="ir-notice" role="status">{notice}</p> : null}
     {snapshot ? <>
       {!staff ? <div className="ir-table-context"><details className="ir-terms"><summary>View terms</summary><div>
@@ -662,7 +663,7 @@ export function InternalRoster({ token, operationsOnly = false, sampleTableReque
         {!operationsOnly ? <section className="ir-roster-section" aria-label={staff ? "Live internal roster" : "Available dancers"}>
         <div className="ir-section-title">
           {staff ? <><h2>On the floor</h2><div className="ir-roster-controls"><span className="ir-live">● {snapshot.dancers.length} checked in</span></div></> : <>
-            <h2>Working now <span className="ir-live" aria-label={`${snapshot.dancers.length} available`}>{snapshot.dancers.length}</span></h2>
+            <h2>Working Now <span className="ir-live" aria-label={`${snapshot.dancers.length} available`}>{snapshot.dancers.length}</span></h2>
             <RefreshButton label="Refresh dancers and requests" busy={refreshing} type="button" className="ir-roster-refresh" disabled={refreshing} onClick={() => refreshNow.current(true)} />
           </>}
         </div>
@@ -736,7 +737,7 @@ export function InternalRoster({ token, operationsOnly = false, sampleTableReque
             <div className="venue-card-popover"><div className="venue-card-details"><strong>{tableLabel} · {dancerName}</strong>
               {item.sample ? <small>Sample request</small> : null}
               <span className="venue-card-status" data-state={requestState}>{requestLabel}</span>
-              <small>Received: <time dateTime={item.created_at}>{new Date(item.created_at).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</time></small>
+              <small>Received: <time dateTime={item.created_at}>{formatEventTime(item.created_at)}</time></small>
             </div>{!item.sample ? <div className="ir-actions venue-card-actions">
           {item.status === "pending" || item.attendance === "arrived" ? <button disabled={busy} onClick={() => void mutate({ action: "request_status", id: item.id, expectedStatus: item.status, status: item.status === "pending" ? "acknowledged" : "completed" })}>{item.status === "pending" ? "Mark seen" : "Complete"}</button> : <>
             <button disabled={busy} onClick={() => void mutate({ action: "request_attendance", id: item.id, expectedStatus: item.status, attendance: "arrived" })}>Mark arrived</button>

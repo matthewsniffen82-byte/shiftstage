@@ -50,7 +50,7 @@ test("the canonical in-app venue page is dedicated to the selected club and its 
   assert.doesNotMatch(venueDetail, /<div class="info-tile"><strong>Distance<\/strong>/);
   assert.doesNotMatch(venueDetail, /details\.description|venue-confirmed shifts|nightlife venue in/);
   assert.doesNotMatch(venueDetail, /<div class="info-tile"><strong>Hours/);
-  assert.match(venueDetail, /<span>Working now\$\{roster\.count === null/);
+  assert.match(venueDetail, /<span>Working Now\$\{roster\.count === null/);
   assert.match(venueDetail, /class="club-card-information"[\s\S]*?class="club-secondary-actions" aria-label="Club actions"[\s\S]*?venue-address-directions/);
   assert.doesNotMatch(venueDetail, /rideMarkup|uberRideLinkMarkup/);
   const brand = await readFile(new URL("../public/club-brand-cards.css", import.meta.url), "utf8");
@@ -137,7 +137,7 @@ test("venue profiles reserve customer Club Deal language for active offers", () 
     /venue\?\.activeDeal[\s\S]*?venue-deal-preview is-active-club-deal[\s\S]*?<button class="venue-detail-club-deal-cta free-entry-cta"[\s\S]*?data-club-deal-cta="\$\{encodeDealPass\(config\)\}"[\s\S]*?freeEntryButtonLabel\(\)/,
   );
   assert.equal((venueOffer.match(/data-club-deal-cta=/g) || []).length, 1);
-  assert.doesNotMatch(venueOffer, /Free entry options|<h3>/);
+  assert.doesNotMatch(venueOffer, /Free Entry options|<h3>/);
   assert.doesNotMatch(venueOffer, /<p>|customerFacingDealDescription\(venue\.activeDeal\.dealDescription\)/);
   assert.match(venueOffer, /return "";/);
   assert.doesNotMatch(venueOffer, /Half-off admission|Skip the line|Tap at cashier/);
@@ -203,7 +203,7 @@ test("venue detail Free Entry retains the complete offer configuration", () => {
     ],
   });
   assert.doesNotMatch(multipleOffers, />Active tonight</);
-  assert.doesNotMatch(multipleOffers, /Free entry options|<h3>/);
+  assert.doesNotMatch(multipleOffers, /Free Entry options|<h3>/);
   assert.match(multipleOffers, />Free Entry</);
   assert.doesNotMatch(multipleOffers, /<p>/);
   assert.deepEqual(encodedConfig.deals.map((deal) => deal.dealDescription), ["First offer", "Second offer"]);

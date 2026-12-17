@@ -280,7 +280,7 @@ test('Invite guest opens the form on demand and closing or switching tabs preser
   assert.equal(ui.panel('members').props.hidden, false); assert.ok(ui.input('search'));
   ui.tab('invitations').props.onClick(); ui.render();
   assert.equal(focused, 1, 'returning through a tab does not steal focus from the tab');
-  ui.click('Close'); ui.render(); assert.equal(invitationForm().props.hidden, true);
+  ui.nodes().find(node => node.props?.['aria-label'] === 'Close invitation form').props.onClick(); ui.render(); assert.equal(invitationForm().props.hidden, true);
   ui.click('Invite guest'); ui.render();
   assert.equal(ui.input('email').props.value, 'draft@example.test'); assert.equal(ui.input('text').props.value, 'Friday regular');
   assert.equal(ui.calls.some(call => call.options.method === 'POST'), false); ui.unmount();

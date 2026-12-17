@@ -534,7 +534,7 @@ export default function DancerProfileMediaUploads({
             </button> : null}
             {isPhoto && photoStatus ? <p role="status" aria-live="polite">{photoStatus}</p> : null}
             {!isPhoto && videoStatus ? <p role="status" aria-live="polite">{videoStatus}</p> : null}
-            {!isPhoto && videoError ? <p role="status">{videoError} {!slotEditor || inlineMedia ? <button className="profile-upload-retry" onClick={() => announceDancerProfileVideosChanged()} type="button">Retry</button> : null}</p> : null}
+            {!isPhoto && videoError ? <p role="status">{videoError} {!slotEditor || inlineMedia ? <button className="dashboard-retry profile-upload-retry" onClick={() => announceDancerProfileVideosChanged()} type="button">Try again</button> : null}</p> : null}
           </Group>
         );
       })}

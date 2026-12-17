@@ -1,4 +1,6 @@
 "use client";
+import { DashboardEmptyState } from "../components/DashboardEmptyState";
+import { formatEventTime } from "@/src/lib/dancr/display-time";
 import RefreshButton from "../components/RefreshButton";
 import { useVisibleAutoRefresh } from "../components/useVisibleAutoRefresh";
 
@@ -29,6 +31,7 @@ export default function AdminGuestOperations({ venues, onActionConfirmed, active
   const [loadedData, setData] = useState<AdminGuestData | null>(null);
   const data = loadedData?.venue.id === venueId && loadedData.section === section ? loadedData : null;
   const [loading, setLoading] = useState(false), [saving, setSaving] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [error, setError] = useState(""), [status, setStatus] = useState("");
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
   const [note, setNote] = useState(""), [nickname, setNickname] = useState("");
@@ -46,7 +49,7 @@ export default function AdminGuestOperations({ venues, onActionConfirmed, active
     readVersion.current += 1;
     read.current?.abort();
     const controller = new AbortController(); read.current = controller;
-    setError("");
+    setError(""); setLoadFailed(false);
     if (!venueId) { setLoading(false); return; }
     const accountId = readAdminSession()?.account?.id;
     setLoading(true);
@@ -59,7 +62,10 @@ export default function AdminGuestOperations({ venues, onActionConfirmed, active
       if (result.venue?.id !== venueId || result.section !== section || !Array.isArray(result.rows)) throw new Error("Guest operations could not be confirmed.");
       setData(result);
     } catch (reason) {
-      if (mounted.current && !controller.signal.aborted) setError(reason instanceof Error ? reason.message : "Unable to load guest operations.");
+      if (mounted.current && !controller.signal.aborted) {
+        setLoadFailed(true);
+        setError(reason instanceof Error ? reason.message : "Unable to load guest operations.");
+      }
     } finally { if (mounted.current && !controller.signal.aborted) setLoading(false); }
   }, [venueId, section, filter, offset, period]);
   useEffect(() => { setConfirmation(null); setStatus(""); setInvitationUrl(""); void load(); return () => read.current?.abort(); }, [load]);
@@ -110,7 +116,7 @@ export default function AdminGuestOperations({ venues, onActionConfirmed, active
     const { row, action } = confirmation;
     void save(action, { id: row.id, expectedConsentedAt: row.consentedAt, nickname, expectedNickname: row.nickname || "", note });
   }
-  const formatTime = (value: string) => new Date(value).toLocaleString(undefined, { timeZone: data?.venue.timezone || "UTC", month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
+  const formatTime = (value: string) => formatEventTime(value, data?.venue.timezone || "UTC");
   const busy = loading || saving;
   return <section className="admin-guest-operations" data-saving={saving} data-unsaved={Boolean(email || invitationNickname || confirmation)} aria-labelledby="admin-guest-title">
     <header><div><span className="eyebrow">Guest operations</span><h2 id="admin-guest-title">VIP, guests & club results</h2></div>
@@ -129,15 +135,19 @@ export default function AdminGuestOperations({ venues, onActionConfirmed, active
         <label>Private nickname (optional)<input maxLength={80} value={invitationNickname} disabled={busy} onChange={event => setInvitationNickname(event.target.value)} /></label>
         <button aria-busy={saving && !confirmation} type="submit" disabled={busy || !data.venue.is_active}>Send VIP invitation for {clubName}</button>
       </form>}
-      {loading && <p role="status">Loading {labels[section].toLowerCase()}…</p>}
-      {error && <p className="admin-guest-error" role="alert">{error}</p>}
+      {loading && <p className="dashboard-loading" role="status">Loading {labels[section].toLowerCase()}…</p>}
+      {error && <p className="admin-guest-error dashboard-error" role="alert">{error}{loadFailed && <button className="dashboard-retry" type="button" disabled={busy} onClick={() => void load()}>Try again</button>}</p>}
       {status && <p role="status">{status}</p>}
       {invitationUrl && <label>Invitation link<input readOnly value={invitationUrl} onFocus={event => event.target.select()} /></label>}
       {data?.results && <VenueValueAnalytics report={data.results.report} period={period} periodStart={data.results.periodStart} periodEnd={data.results.periodEnd}
         timezone={data.venue.timezone} totalFollowers={data.results.totalFollowers} conversion={null} />}
-      {data && section !== "results" && !data.rows.length && <p>No {labels[section].toLowerCase()} match this filter.</p>}
+      {data && !loading && !error && section !== "results" && !data.rows.length &&
+        <DashboardEmptyState title={`No ${labels[section].toLowerCase()}`}
+          action={(filter !== "all" || offset > 0) && <button type="button" disabled={busy} onClick={() => { setFilter("all"); setOffset(0); }}>Clear filters</button>}>
+          {filter !== "all" || offset > 0 ? "Try a different filter or view all statuses." : "New activity for this club will appear here."}
+        </DashboardEmptyState>}
       <div className="admin-guest-records">{data?.rows.map(row => <article key={row.id}>
-        <div className="admin-guest-record-heading"><strong>{row.nickname || row.name}</strong><span>{statusLabel(row.status)}</span></div>
+        <div className="admin-guest-record-heading"><strong>{row.nickname || row.name}</strong><span data-request-status={section === "visits" || section === "invitations" ? row.status : undefined}>{statusLabel(row.status)}</span></div>
         {row.nickname && <p>{row.name}</p>}
         <dl><div><dt>{section === "updates" ? "Consented" : "Created"}</dt><dd>{formatTime(row.createdAt)}</dd></div>
           {row.startsAt && <div><dt>Visit</dt><dd>{formatTime(row.startsAt)}</dd></div>}
@@ -160,7 +170,7 @@ export default function AdminGuestOperations({ venues, onActionConfirmed, active
           <strong>{clubName} · {confirmation.action === "set_nickname" ? "Edit private nickname" : confirmation.action === "unsubscribe" ? `Unsubscribe this ${row.channel} address?` : "Revoke this VIP access?"}</strong>
           {confirmation.action === "set_nickname" ? <label>Private nickname<input maxLength={80} disabled={saving} value={nickname} onChange={event => setNickname(event.target.value)} /></label>
             : <label>Admin note (optional)<input maxLength={500} disabled={saving} value={note} onChange={event => setNote(event.target.value)} /></label>}
-          <div><button aria-busy={saving} type="submit" disabled={saving}>{saving ? "Saving…" : "Save change"}</button><button data-dancr-action="tertiary" type="button" disabled={saving} onClick={() => setConfirmation(null)}>Keep unchanged</button></div>
+          <div><button data-dancr-action="tertiary" type="button" disabled={saving} onClick={() => setConfirmation(null)}>Keep unchanged</button><button aria-busy={saving} type="submit" disabled={saving}>{saving ? "Saving…" : "Save change"}</button></div>
         </form>}
       </article>)}</div>
       {section !== "results" && <div className="admin-guest-pagination"><button type="button" disabled={busy || offset === 0} onClick={() => setOffset(value => Math.max(0, value - 50))}>Previous</button>

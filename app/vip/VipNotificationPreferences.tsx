@@ -6,7 +6,7 @@ import { readSession, requestCustomerProfileJson } from "@/app/dashboard/dashboa
 import type { LoadState } from "@/app/dashboard/dashboard-types";
 
 const Preferences = dynamic(() => import("../dashboard/CustomerDashboardPanels").then(module => module.CustomerPreferencesPanel), {
-  loading: () => <p role="status">Loading notification preferences…</p>,
+  loading: () => <p className="dashboard-loading" role="status">Loading notification preferences…</p>,
 });
 
 export default function VipNotificationPreferences({ accountId }: { accountId?: string | null }) {
@@ -45,10 +45,10 @@ export default function VipNotificationPreferences({ accountId }: { accountId?: 
     if (event.currentTarget.open && !attempt) setAttempt(1);
   }}>
     <summary>Notification preferences</summary>
-    {attempt > 0 && (profile === undefined ? <p role="status">Loading notification preferences…</p>
+    {attempt > 0 && (profile === undefined ? <p className="dashboard-loading" role="status">Loading notification preferences…</p>
       : profile === null ? <div>
         <p role="alert">Couldn’t load notification preferences.</p>
-        <button type="button" data-dancr-action="secondary" onClick={() => { setProfile(undefined); setAttempt(value => value + 1); }}>Try again</button>
+        <button className="dashboard-retry" type="button" data-dancr-action="secondary" onClick={() => { setProfile(undefined); setAttempt(value => value + 1); }}>Try again</button>
       </div>
       : <Preferences vipMode profile={profile} onProfileChange={setProfile} />)}
   </details>;

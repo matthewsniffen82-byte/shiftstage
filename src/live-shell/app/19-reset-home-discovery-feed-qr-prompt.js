@@ -128,7 +128,7 @@
       if (isWorkingTonight(profile)) {
         return {
           className: "is-now",
-          label: "Working now"
+          label: "Working Now"
         };
       }
 
@@ -139,7 +139,7 @@
     }
 
     function homeDancerGridScheduleLabel(profile, city = selectedCity()) {
-      return isWorkingTonight(profile, profileDiscoveryCity(profile, city)) ? "Working now" : "Not working now";
+      return isWorkingTonight(profile, profileDiscoveryCity(profile, city)) ? "Working Now" : "Not working now";
     }
 
     function homeDiscoveryFeedLiveQrData(profile) {
@@ -165,17 +165,17 @@
       if (presentation === "prompt") {
         const safeVenueName = escapeHtml(qr.venueName || "this club");
         return `
-          <button class="home-discovery-feed-qr-prompt" type="button" ${qr.triggerAttribute} data-feed-live-qr data-feed-qr-prompt aria-hidden="true" aria-label="View free entry for ${safeVenueName}">
+          <button class="home-discovery-feed-qr-prompt" type="button" ${qr.triggerAttribute} data-feed-live-qr data-feed-qr-prompt aria-hidden="true" aria-label="View Free Entry for ${safeVenueName}">
             ${actionIconMarkup("qr")}
             <span class="home-discovery-feed-qr-prompt-copy">
-              <small>Free entry available</small>
+              <small>Free Entry available</small>
               <strong>${safeVenueName}</strong>
             </span>
             <span class="home-discovery-feed-qr-prompt-action">Free Entry</span>
           </button>
         `;
       }
-      return `<button class="feed-card-action home-discovery-feed-live-qr" type="button" ${qr.triggerAttribute} data-feed-live-qr aria-label="View free entry">${actionButtonLabel("qr", "Free Entry")}</button>`;
+      return `<button class="feed-card-action home-discovery-feed-live-qr" type="button" ${qr.triggerAttribute} data-feed-live-qr aria-label="View Free Entry">${actionButtonLabel("qr", "Free Entry")}</button>`;
     }
 
     function homeDancerGridQrMarkup(profile) {
@@ -186,7 +186,7 @@
         return `<button class="feed-card-action home-card-qr-rail-action is-unavailable is-${state.key}" type="button" data-card-action-slot="qr" data-club-deal-state="${state.key}" data-card-qr-label="${escapeOptionValue(cardLabel)}" data-card-qr-message="${escapeOptionValue(state.detail)}" aria-disabled="true" aria-expanded="false" aria-label="Free Entry: ${escapeHtml(cardLabel)}. Tap for details.">${actionButtonLabel("qr", "Free Entry")}</button>`;
       }
       const venueName = escapeHtml(qr.venueName || "this club");
-      return `<button class="feed-card-action home-card-qr-rail-action is-available" type="button" ${qr.triggerAttribute} data-card-action-slot="qr" data-club-deal-state="available" data-feed-live-qr aria-label="View free entry for ${venueName}">${actionButtonLabel("qr", "Free Entry")}</button>`;
+      return `<button class="feed-card-action home-card-qr-rail-action is-available" type="button" ${qr.triggerAttribute} data-card-action-slot="qr" data-club-deal-state="available" data-feed-live-qr aria-label="View Free Entry for ${venueName}">${actionButtonLabel("qr", "Free Entry")}</button>`;
     }
 
     function homeVenueDiscoveryQrMarkup(venue) {
@@ -201,9 +201,9 @@
           sourceType: "club_page"
         };
         const offerCount = venue.activeDeals?.length || 1;
-        return `<button class="feed-card-action home-card-qr-rail-action home-venue-discovery-rail-qr is-available venue-card-primary-action venue-card-deals-action free-entry-cta" type="button" data-card-action-slot="qr" data-club-deal-state="available" data-club-deal-cta="${encodeDealPass(config)}" data-feed-venue-qr aria-label="View free entry at ${venueName}">${freeEntryButtonLabel()}</button>`;
+        return `<button class="feed-card-action home-card-qr-rail-action home-venue-discovery-rail-qr is-available venue-card-primary-action venue-card-deals-action free-entry-cta" type="button" data-card-action-slot="qr" data-club-deal-state="available" data-club-deal-cta="${encodeDealPass(config)}" data-feed-venue-qr aria-label="View Free Entry at ${venueName}">${freeEntryButtonLabel()}</button>`;
       }
-      return `<button class="feed-card-action home-card-qr-rail-action home-venue-discovery-rail-qr is-unavailable venue-card-primary-action venue-card-deals-action free-entry-cta" type="button" data-card-action-slot="qr" data-club-deal-state="unavailable" data-card-qr-label="Free entry unavailable" data-card-qr-message="Free entry is currently unavailable at this club. Check back later." aria-expanded="false" aria-label="Check free entry availability at ${venueName}">${freeEntryButtonLabel()}</button>`;
+      return `<button class="feed-card-action home-card-qr-rail-action home-venue-discovery-rail-qr is-unavailable venue-card-primary-action venue-card-deals-action free-entry-cta" type="button" data-card-action-slot="qr" data-club-deal-state="unavailable" data-card-qr-label="Free Entry unavailable" data-card-qr-message="Free Entry is currently unavailable at this club. Check back later." aria-expanded="false" aria-label="Check free entry availability at ${venueName}">${freeEntryButtonLabel()}</button>`;
     }
 
     function homeVenueDiscoveryFeedSlide(venue, index, total, city) {

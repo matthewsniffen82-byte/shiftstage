@@ -167,7 +167,7 @@ test("failed dancer and club loads offer Retry, including the inline phone club 
     state.homeDiscoveryFeedUsesInlineLayout = () => true;
     state.liveMarketState["Las Vegas"] = "error";
     state.render();
-    assert.match(fixture.markup, /data-retry-live-discovery="Las Vegas">Retry<\/button>/);
+    assert.match(fixture.markup, /data-retry-live-discovery="Las Vegas">Try again<\/button>/);
     state.liveMarketState["Las Vegas"] = "loading";
     state.loading = true;
     state.renderHomeDiscoveryFeed = () => { state.results.innerHTML = "Loading clubs"; };

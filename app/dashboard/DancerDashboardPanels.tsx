@@ -840,6 +840,8 @@ function DancerSetupPanel({
       || next.city.trim() !== String(profile?.city || "").trim();
   }
 
+  const needsStageName = autosave && [...stageName.trim()].length < 2;
+  const needsCity = autosave && cityOptionsStatus === "ready" && !city.trim();
   const visibleStatus = autosave || manualEdit
     ? saveStatus === "error" ? `Not saved. ${status}`
       : saveStatus === "saving" ? "Saving…"
@@ -854,16 +856,17 @@ function DancerSetupPanel({
       <form className="dancer-profile-identity-form" onSubmit={saveProfile}>
         {field !== "city" ? <label>
           Stage name
-          <input className="dancer-stage-name-input" type="text" value={stageName} minLength={2} maxLength={40} autoComplete="nickname" placeholder="Enter stage name" onChange={(event) => {
+          <input className="dancer-stage-name-input" type="text" value={stageName} minLength={2} maxLength={40} autoComplete="nickname" placeholder="Enter stage name" aria-describedby={needsStageName ? "setup-stage-name-hint" : undefined} onChange={(event) => {
             editIdentity({ stageName: event.target.value });
             setStageName(event.target.value);
             if (!actionInFlightRef.current) setSaveStatus("idle");
             setStatus("");
           }} required />
+          {needsStageName && <small className="dancer-setup-identity-hint" id="setup-stage-name-hint" role="status">Enter a stage name with at least 2 characters.</small>}
         </label> : null}
         {field !== "stageName" ? <label>
           City
-          <select value={city} disabled={cityOptionsStatus !== "ready"} onChange={(event) => {
+          <select value={city} aria-describedby={cityOptionsStatus === "error" || needsCity ? "setup-city-hint" : undefined} disabled={cityOptionsStatus !== "ready"} onChange={(event) => {
             editIdentity({ city: event.target.value });
             setCity(event.target.value);
             if (!actionInFlightRef.current) setSaveStatus("idle");
@@ -874,7 +877,9 @@ function DancerSetupPanel({
             </option>
             {cityOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
           </select>
-          {cityOptionsStatus === "error" ? <small>The live city list could not be loaded. Try again before saving.</small> : !unifiedSave ? <small>Choose from active MyDancr club markets.</small> : null}
+          {cityOptionsStatus === "error" ? <small id="setup-city-hint" role="alert">The live city list could not be loaded. Try again before saving.</small>
+            : needsCity ? <small className="dancer-setup-identity-hint" id="setup-city-hint" role="status">Choose your city.</small>
+            : !unifiedSave ? <small>Choose from active MyDancr club markets.</small> : null}
         </label> : null}
         {unifiedSave ? null : (
           <div className="dancer-profile-form-actions">

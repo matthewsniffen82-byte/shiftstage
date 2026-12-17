@@ -44,7 +44,7 @@ export default function DancerMediaEditor(props: MediaEditorProps) {
     onCancel={event => { if (event.target !== event.currentTarget) return; event.preventDefault(); if (!busy) onClose(); }}>
     <header className="dancer-media-library-heading">
       <h3 id="dancer-media-editor-title" tabIndex={-1}>My Media</h3>
-      <button type="button" className="dancer-media-editor-close" aria-label="Close My Media" disabled={busy} onClick={onClose}>×</button>
+      <button type="button" className="dancer-media-editor-close" data-close-control="" aria-label="Close My Media" disabled={busy} onClick={onClose}><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 6 12 12M18 6 6 18" /></svg></button>
     </header>
     <div className="dancer-media-editor-navigation">
       {clubContext}

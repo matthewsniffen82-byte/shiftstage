@@ -338,7 +338,7 @@ test("only Working Now activates dancer deal attribution while Upcoming links to
   assert.doesNotMatch(profilePage, /profile-titlebar-status is-live">Working Now<\/span>/);
   assert.match(profileActions, /className=\{`profile-tonight-card[^`]*\$\{hasLiveActions \? " is-now" : " is-no-schedule"\}\$\{hasClubDeal \? " has-club-deal" : ""\}`\}/);
   assert.match(profilePage, /className="profile-shift-card profile-working-card is-now"/);
-  assert.match(profilePage, /className="profile-working-destination"[\s\S]*?id="profile-working-title">\{profileAvatar\}Working now<\/span>[\s\S]*?<VenuePinIcon \/>[\s\S]*?<strong>\{activeShift\.venueName\}<\/strong>/);
+  assert.match(profilePage, /className="profile-working-destination"[\s\S]*?id="profile-working-title">\{profileAvatar\}Working Now<\/span>[\s\S]*?<VenuePinIcon \/>[\s\S]*?<strong>\{activeShift\.venueName\}<\/strong>/);
   assert.match(profilePage, /const directionsHref = embedded \? venueDirectionsHref : undefined/);
   assert.match(profilePage, /const workingVenueHref = directionsHref \|\| \(activeShift \? `\/venues\/\$\{encodeURIComponent\(activeShift\.venueSlug\)\}` : ""\)/);
   assert.match(profilePage, /href=\{workingVenueHref\}/);
@@ -347,7 +347,7 @@ test("only Working Now activates dancer deal attribution while Upcoming links to
   assert.match(profilePage, /venueId=\{activeShift\.venueId\}[\s\S]*?venueName=\{activeShift\.venueName\}/);
   assert.doesNotMatch(profilePage, /contextLabel=\{`Available tonight at \$\{activeShift\.venueName\}`\}/);
   assert.match(profilePage, /presentation="profileCompact"/);
-  assert.match(profilePage, /\) : actionShift \? \([\s\S]*?className="profile-deal-availability-line">Free entry unavailable<\/p>/);
+  assert.match(profilePage, /\) : actionShift \? \([\s\S]*?className="profile-deal-availability-line">Free Entry unavailable<\/p>/);
   assert.doesNotMatch(profilePage, /className="profile-active-deal is-inactive"|Deals activate after a verified club check-in/);
   assert.match(liveApp, /const dealMarkup = vip \? vipProfileRequestActionsMarkup\(profile\) : !internal && profile\?\.scheduled[\s\S]*?profileDealTileMarkup\(profile\)[\s\S]*?: "";/);
   assert.match(
@@ -367,7 +367,7 @@ test("only Working Now activates dancer deal attribution while Upcoming links to
   const liveScheduleBranch = shiftsFunction.split("if (profile.scheduled)")[0];
   assert.match(liveScheduleBranch, /class="info-tile profile-schedule-card profile-shift-card working-now-tile schedule-live"/);
   assert.match(liveScheduleBranch, /<strong>Current shift<\/strong>/);
-  assert.match(liveScheduleBranch, /profile-schedule-primary modal-schedule-text tonight">Working now<\/div>/);
+  assert.match(liveScheduleBranch, /profile-schedule-primary modal-schedule-text tonight">Working Now<\/div>/);
   assert.match(liveScheduleBranch, /class="schedule-stack"[\s\S]*?profileVenueDestinationMarkup\(profile, \{ live: true, preview: isEditorPreview \}\)/);
   assert.match(liveScheduleBranch, /This dancer is club-confirmed as working here now\.<\/p>/);
   assert.doesNotMatch(liveScheduleBranch, /rideMarkup|profile-uber-ride/);

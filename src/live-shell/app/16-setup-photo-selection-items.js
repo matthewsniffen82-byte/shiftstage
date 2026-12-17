@@ -711,7 +711,7 @@
 
       if (checkedIn) {
         if (action) action.disabled = false;
-        if (kicker) kicker.textContent = "Working now";
+        if (kicker) kicker.textContent = "Working Now";
         if (title) title.textContent = profile.venue || "Current shift";
         if (detail) detail.textContent = `Dancer check-in tap verified until ${new Date(profile.locationVerificationExpiresAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}. Retaps cannot extend it.`;
         if (action) action.dataset.dashboardShiftAction = "post-schedule";

@@ -5,7 +5,7 @@ import dynamic from "next/dynamic";
 import { isVenueDashboardDemo } from "@/src/lib/dancr/venue-dashboard-demo";
 import "./venue-dashboard-demo.css";
 
-const VenueDemoDashboard = dynamic(() => import("./VenueDemoDashboard"), { loading: () => <p role="status">Loading demo dashboard...</p> });
+const VenueDemoDashboard = dynamic(() => import("./VenueDemoDashboard"), { loading: () => <p className="dashboard-loading" role="status">Loading demo dashboard...</p> });
 
 export default function VenueDashboardDemoSwitch({ profile, workingNow, affiliations = [], children }: {
   profile?: Record<string, unknown> | null; workingNow: Array<Record<string, unknown>>; affiliations?: Array<Record<string, unknown>>; children: ReactNode;

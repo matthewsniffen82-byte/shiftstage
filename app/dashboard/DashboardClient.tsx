@@ -583,7 +583,7 @@ export default function DashboardClient({
       </section>
       <EmailNotificationGuidance accountId={String(state.account?.id || "")} accountRole="venue" clubApplication />
       <VenueApprovalPanel key={state.venueRequest.id} request={state.venueRequest} onApproved={retryDashboard} />
-      {state.supportThreads ? <SupportInboxPanel initialThreads={state.supportThreads} panelId="venue-support" /> : <p role="status">Loading support…</p>}
+      {state.supportThreads ? <SupportInboxPanel initialThreads={state.supportThreads} panelId="venue-support" /> : <p className="dashboard-loading" role="status">Loading support…</p>}
     </main>;
   }
 
@@ -648,7 +648,7 @@ export default function DashboardClient({
               {state.savedError ? (
                 <InfoPanel title="Saved activity">
                   <p role="alert">{state.savedError}</p>
-                  <button className="primary-link" type="button" onClick={retryDashboard}>Try again</button>
+                  <button className="dashboard-retry primary-link" type="button" onClick={retryDashboard}>Try again</button>
                 </InfoPanel>
               ) : null}
               <CustomerPanel
@@ -661,7 +661,7 @@ export default function DashboardClient({
                 initialSection={initialSection}
                 alertCount={customerAlertCount}
                 alertsContent={<div id="customer-alerts" tabIndex={-1}>
-                  {isLoading ? <p role="status">Loading your alerts…</p> : <NotificationPanel saved={state.saved} customerMode panelId="customer-alerts-panel" onCountChange={setCustomerAlertCount} refreshKey={loadAttempt.revision} />}
+                  {isLoading ? <p className="dashboard-loading" role="status">Loading your alerts…</p> : <NotificationPanel saved={state.saved} customerMode panelId="customer-alerts-panel" onCountChange={setCustomerAlertCount} refreshKey={loadAttempt.revision} />}
                   <details className="customer-manage-alerts" id="customer-notification-preferences" tabIndex={-1}>
                     <summary>Notification preferences <span>Alerts & delivery</span></summary>
                     {state.profile ? <CustomerPreferencesPanel profile={state.profile} onProfileChange={updateProfile} /> : <p role="status">{state.profile === null ? "Notification preferences are unavailable right now." : "Loading your notification preferences…"}</p>}
@@ -670,7 +670,7 @@ export default function DashboardClient({
                 </div>}
                 accountContent={<div id="customer-account" tabIndex={-1}>
                   <div className="customer-view-heading"><h2>Account</h2><p>Your account and activity stay private.</p></div>
-                  {isLoading ? <p role="status">Loading your account…</p> : <div className="customer-account-stack">
+                  {isLoading ? <p className="dashboard-loading" role="status">Loading your account…</p> : <div className="customer-account-stack">
                     <CustomerAccountPanel account={state.account || {}} onAccountChange={updateAccountDetails} />
 
                     {state.profile ? <CustomerEmailPreferencesPanel key={String(state.account?.id || "")} profile={state.profile} onProfileChange={updateProfile} /> : <p role="status">{state.profile === null ? "Email preferences are unavailable right now." : "Loading your email preferences…"}</p>}
@@ -715,7 +715,7 @@ export default function DashboardClient({
                 <DashboardSection id="venue-account" title="Account & support" description="Account status, recovery, and help from MyDancr." icon={<VenueDashboardIcon section="account" />} toggleAffordance="chevron">
                   <div className="venue-dashboard-inner-grid venue-dashboard-account-grid">
                     <AccountSummaryPanel accountState={String(state.account?.accountState)} email={String(state.account?.email || "Private")} role="venue" />
-                    {state.supportThreads ? <SupportInboxPanel initialThreads={state.supportThreads} panelId="venue-support" /> : <p role="status">Loading support…</p>}
+                    {state.supportThreads ? <SupportInboxPanel initialThreads={state.supportThreads} panelId="venue-support" /> : <p className="dashboard-loading" role="status">Loading support…</p>}
                     <AccountControlsPanel accountRole="venue" accountState={String(state.account?.accountState)} />
                   </div>
                 </DashboardSection>

@@ -1,3 +1,4 @@
+import { UpdatedTime } from "../components/UpdatedTime";
 import type { AdminOperationsCenter } from "@/src/lib/dancr/admin-operations";
 import type { Workspace } from "@/src/lib/dancr/admin-workspace-policy";
 import { adminCountLabel } from "./admin-workspace-counts";
@@ -28,11 +29,11 @@ export default function AdminHomeSummary({ operations, onOpen }: {
       <h2>Live overview</h2>
       <div className="admin-live-metrics">
         <button type="button" onClick={() => onOpen("clubs", "admin-live-clubs")}><strong>{adminCountLabel(available("Active clubs") ? operations?.live.activeVenueCount : null)}</strong>Live clubs</button>
-        <button type="button" onClick={() => onOpen("people", "admin-working-now")}><strong>{adminCountLabel(operations?.live.checkedInCount)}</strong>Working now</button>
+        <button type="button" onClick={() => onOpen("people", "admin-working-now")}><strong>{adminCountLabel(operations?.live.checkedInCount)}</strong>Working Now</button>
         <button type="button" onClick={() => onOpen("people", "admin-recent-accounts")}><strong>{adminCountLabel(follow?.newAccounts24h)}</strong>New accounts · 24h</button>
         <button type="button" onClick={() => onOpen("money", "admin-billing-roster")}><strong>{adminCountLabel(operations?.counts?.clubs)}</strong>All clubs</button>
       </div>
-      {operations?.checkedAt && <small>Activity updated {new Date(operations.checkedAt).toLocaleTimeString([], {hour:"numeric", minute:"2-digit"})}</small>}
+      {operations?.checkedAt && <small><UpdatedTime value={operations.checkedAt} /></small>}
     </div>
   </section>;
 }

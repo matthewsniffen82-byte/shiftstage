@@ -1,4 +1,5 @@
 "use client";
+import { formatEventTime } from "@/src/lib/dancr/display-time";
 import { confirmDashboardAction } from "../components/dashboard-dialog";
 import DancerCheckInHelp from "../components/DancerCheckInHelp";
 import RefreshButton from "../components/RefreshButton";
@@ -171,7 +172,8 @@ export default function DancerNfcPanel({
       {activeAffiliations.map((affiliation) => {
         const venueId = affiliation.venue?.id;
         const presence = venueId && venueId === nfcState.presence?.venue?.id ? nfcState.presence : null;
-        const nextTap = cooldowns?.find(item => item.id === venueId)?.until ||
+        const cooldown = cooldowns?.find(item => item.id === venueId);
+        const nextTap = cooldown?.until ||
           (!cooldowns && !(Date.parse(presence?.workingUntil || "") > Date.now()) ? presence?.nextTapAllowedAt : null);
         const remove = <button data-dancr-action="danger" aria-busy={pendingId === affiliation.id} type="button" disabled={Boolean(pendingId)} onClick={event => {
           const menu = compactAuthorized && event.currentTarget.closest<HTMLDetailsElement>("details.dancer-club-menu");
@@ -188,7 +190,7 @@ export default function DancerNfcPanel({
               {compactAuthorized ? <small>{affiliation.venue?.city && `${affiliation.venue.city} · `}<b>Approved</b></small>
                 : affiliation.venue?.city ? <small>{affiliation.venue.city}</small> : null}
               {compactAuthorized && nextTap && Date.parse(nextTap) > Date.now() && <small>Next check-in · <time dateTime={nextTap}>
-                {new Date(nextTap).toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}
+                {formatEventTime(nextTap, cooldown?.timezone)}
               </time></small>}
             </span>
             {compactAuthorized ? <details className="dancer-club-menu"
@@ -233,8 +235,8 @@ export default function DancerNfcPanel({
 
   const checkInDetails = showFirstTapInstructions ? (
     <details className="dancer-nfc-details">
-      <summary>When will I show as Working now?</summary>
-      <p>If you’re approved within 6 hours of your tap, you’ll show as <strong>Working now</strong> for the rest of that 6-hour window. If approval comes later, tap again to check in.</p>
+      <summary>When will I show as Working Now?</summary>
+      <p>If you’re approved within 6 hours of your tap, you’ll show as <strong>Working Now</strong> for the rest of that 6-hour window. If approval comes later, tap again to check in.</p>
     </details>
   ) : awaitingClubApproval ? (
     <DancerCheckInHelp className="dancer-nfc-details" />

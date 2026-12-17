@@ -135,7 +135,7 @@ export default function DancerAgeVerificationGate({ children, profileSubmitted =
   if (!verification) return <section className="dancer-age-verification" aria-label="Account status" aria-busy={!error || busy}>
     {error ? <>
       <p role="alert">{error}</p>
-      <button type="button" className="button secondary" disabled={busy} onClick={() => void act(false)}>Try again</button>
+      <button type="button" className="dashboard-retry button secondary" disabled={busy} onClick={() => void act(false)}>Try again</button>
     </> : <p className="dancer-age-intro" role="status">{loadingLabel}</p>}
   </section>;
   const reviewing = verification?.status === "in_review";

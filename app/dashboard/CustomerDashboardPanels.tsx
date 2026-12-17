@@ -1,4 +1,5 @@
 "use client";
+import { formatEventTime } from "@/src/lib/dancr/display-time";
 import { dashboardBadge, switchDashboardTab } from "../components/dashboard-ui";
 import { DancerIdentityBadge } from "../components/DancerIdentityBadge";
 import { useDashboardHelpArea } from "../components/dashboard-help-scope";
@@ -492,7 +493,7 @@ export function CustomerPanel({
     venueFollows: saved?.venueFollows?.filter(item => customerFollowedVenueCity(item) === selectedCity),
     dealSaves: saved?.dealSaves?.filter(item => (item.venue.city || "City not listed") === selectedCity),
   } : saved;
-  const workingFollows = (saved?.follows || []).filter(item => item.dancer?.slug && item.dancer.nextShift?.status === "posted" && customerShiftLabel(item.dancer.nextShift) === "Working now");
+  const workingFollows = (saved?.follows || []).filter(item => item.dancer?.slug && item.dancer.nextShift?.status === "posted" && customerShiftLabel(item.dancer.nextShift) === "Working Now");
   const night = customerNightSummary(saved, now);
   const nextShift = night.plans[0]?.shift;
   const wallet = saved?.dealRedemptions?.length
@@ -596,13 +597,13 @@ function CustomerNightPanel({
           return <article className="customer-night-card" key={item.shiftId} data-public-dancer-id={dancer.id}>
             <div className="customer-night-identity">
               {dancer.slug ? <Link className="customer-night-portrait" href={customerDancerHref(dancer)} prefetch={false} data-profile-id={dancer.id} data-profile-name={dancer.stageName}
-                data-profile-city={dancer.city} data-profile-working={shiftLabel === "Working now"} data-profile-venue={venue.name}
+                data-profile-city={dancer.city} data-profile-working={shiftLabel === "Working Now"} data-profile-venue={venue.name}
                 aria-label={`Open ${dancer.stageName || "dancer"} profile`}>{portrait}</Link> : <div className="customer-night-portrait">{portrait}</div>}
-              <div className="customer-night-copy"><h3>{dancer.stageName || "Dancer"}</h3><p className="customer-night-date" data-working={shiftLabel === "Working now" || undefined}>{shiftLabel}</p></div>
+              <div className="customer-night-copy"><h3>{dancer.stageName || "Dancer"}</h3><p className="customer-night-date" data-working={shiftLabel === "Working Now" || undefined}>{shiftLabel}</p></div>
             </div>
             <div className="customer-night-controls"><div className="customer-card-actions customer-night-actions">
               {dancer.slug ? <Link href={customerDancerHref(dancer)} prefetch={false} data-profile-id={dancer.id} data-profile-name={dancer.stageName}
-                data-profile-city={dancer.city} data-profile-working={shiftLabel === "Working now"} data-profile-venue={venue.name}>View profile</Link> : null}
+                data-profile-city={dancer.city} data-profile-working={shiftLabel === "Working Now"} data-profile-venue={venue.name}>View profile</Link> : null}
               <CustomerDirectionsButton dancerId={dancer.id} onDirections={onDirections} pending={Boolean(pendingAction)} venue={venue} />
             </div><details className="customer-card-menu" data-compact-menu name="customer-card-options"><summary className="dashboard-menu-trigger" aria-label={`Manage plan for ${dancer.stageName || "dancer"}`}><span className="dashboard-menu-dots" aria-hidden="true">•••</span></summary><div>
               {venue.slug ? <Link href={customerVenueHref(venue)}>Club page</Link> : null}
@@ -760,13 +761,13 @@ function FollowedDancerGridCard({
   unfollowing: boolean;
 }) {
   const shift = dancer.nextShift;
-  const isWorkingNow = shift?.status === "posted" && customerShiftLabel(shift) === "Working now";
+  const isWorkingNow = shift?.status === "posted" && customerShiftLabel(shift) === "Working Now";
   const venue = isWorkingNow ? shift.venue.name?.trim() : undefined;
   const dancerName = String(dancer.stageName || "Dancer");
 
   return (
     <article className={`customer-followed-dancer-card home-dancer-grid-card is-compact-directory ${isWorkingNow ? "is-now" : "is-open"}`}
-      data-public-dancer-id={dancer.id} aria-label={`${dancerName}, ${isWorkingNow ? "Working now" : "Not working now"}`}>
+      data-public-dancer-id={dancer.id} aria-label={`${dancerName}, ${isWorkingNow ? "Working Now" : "Not working now"}`}>
       <Link
         aria-label={`Open ${dancerName} profile`}
         className="customer-followed-dancer-tile"
@@ -782,7 +783,7 @@ function FollowedDancerGridCard({
       </Link>
       <span className="home-dancer-grid-copy">
         <strong className="home-dancer-grid-name">
-          {isWorkingNow && <span className="home-dancer-grid-availability" role="img" aria-label="Working now" title="Working now" />}
+          {isWorkingNow && <span className="home-dancer-grid-availability" role="img" aria-label="Working Now" title="Working Now" />}
           <span className="home-dancer-grid-name-text">{dancerName}</span>
           <DancerIdentityBadge verified={dancer.identityVerified} compact />
         </strong>
@@ -1142,19 +1143,8 @@ function customerShiftLabel(shift: Pick<SavedShiftSummary, "startsAt" | "endsAt"
   const now = Date.now();
   const startsAt = new Date(shift.startsAt).getTime();
   const endsAt = new Date(shift.endsAt).getTime();
-  if (shift.checkedInAt && !shift.checkedOutAt && startsAt <= now && endsAt > now) return "Working now";
-  try {
-    return new Intl.DateTimeFormat("en-US", {
-      weekday: "short",
-      month: "short",
-      day: "numeric",
-      hour: "numeric",
-      minute: "2-digit",
-      timeZone: shift.timezone || undefined,
-    }).format(new Date(shift.startsAt));
-  } catch {
-    return new Date(shift.startsAt).toLocaleString();
-  }
+  if (shift.checkedInAt && !shift.checkedOutAt && startsAt <= now && endsAt > now) return "Working Now";
+  return formatEventTime(shift.startsAt, shift.timezone);
 }
 
 export function CustomerPreferencesPanel({
@@ -1171,6 +1161,11 @@ export function CustomerPreferencesPanel({
   const [isSaving, setIsSaving] = useState(false);
   const [savingKey, setSavingKey] = useState("");
   const [savedKey, setSavedKey] = useState("");
+  useEffect(() => {
+    if (!savedKey) return;
+    const timer = window.setTimeout(() => setSavedKey(""), 2000);
+    return () => window.clearTimeout(timer);
+  }, [savedKey]);
   const [feedbackState, setFeedbackState] = useState<"idle" | "success" | "error">("idle");
   const [pushDeviceEnabled, setPushDeviceEnabled] = useState(false);
   const [pushSupportMessage, setPushSupportMessage] = useState("");

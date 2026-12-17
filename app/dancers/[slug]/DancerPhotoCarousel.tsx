@@ -904,14 +904,14 @@ export function DancerPhotoCarousel({
               <span className="profile-media-identity-text"><strong>{stageName}</strong>{viewerCity ? <span className="profile-media-identity-meta">{viewerCity}</span> : null}</span>
             </button>
             <div className="profile-media-context">
-              <span className={`profile-media-schedule${workingNow ? " is-now" : ""}`}>{workingNow ? "Working now" : "Not working now"}</span>
+              <span className={`profile-media-schedule${workingNow ? " is-now" : ""}`}>{workingNow ? "Working Now" : "Not working now"}</span>
               {workingNow && viewerVenue ? <div className="profile-media-club-row">
                 <a className="profile-media-venue"
                   onClick={preview && !viewerVenue.directions ? event => event.preventDefault() : undefined}
                   href={viewerVenue.href} target={viewerVenue.directions ? "_blank" : undefined}
                   rel={viewerVenue.directions ? "noopener noreferrer" : undefined}
                   aria-label={viewerVenue.directions ? `Directions to ${viewerVenue.name}` : `Open ${viewerVenue.name} club profile`}><VenuePinIcon /><span>{viewerVenue.name}</span></a>
-                {!preview && viewerDeal && openDeal ? <button className="profile-media-entry" type="button" onClick={(event) => openDeal(event.currentTarget)} aria-label={`View free entry for ${viewerVenue.name}`}><span className="free-entry-label">Free Entry</span><span className="free-entry-cue" aria-hidden="true">›</span></button> : null}
+                {!preview && viewerDeal && openDeal ? <button className="profile-media-entry" type="button" onClick={(event) => openDeal(event.currentTarget)} aria-label={`View Free Entry for ${viewerVenue.name}`}><span className="free-entry-label">Free Entry</span><span className="free-entry-cue" aria-hidden="true">›</span></button> : null}
               </div> : null}
             </div>
           </div>

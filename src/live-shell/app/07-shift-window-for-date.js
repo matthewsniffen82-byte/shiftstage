@@ -829,7 +829,7 @@
       const offers = clubDealOffers(config);
       if (offers.length > 1) {
         qrButton.dataset.clubDealCta = encodedConfig;
-        qrButton.setAttribute("aria-label", `View free entry at ${config.venueName || "this club"}`);
+        qrButton.setAttribute("aria-label", `View Free Entry at ${config.venueName || "this club"}`);
         qrButton.innerHTML = freeEntryButtonLabel();
         qrButton.disabled = false;
         tile.classList.add("is-ready", "has-multiple-offers");
@@ -843,7 +843,7 @@
         if (!tile.isConnected || tile.dataset.profileClubDealConfig !== encodedConfig) return;
         qrButton.dataset.dealPass = encodeDealPass(pass);
         qrButton.removeAttribute("data-save-deal-pass-on-open");
-        qrButton.setAttribute("aria-label", `View free entry at ${config.venueName || "this club"}`);
+        qrButton.setAttribute("aria-label", `View Free Entry at ${config.venueName || "this club"}`);
         qrButton.innerHTML = freeEntryButtonLabel();
         qrButton.disabled = false;
         tile.classList.add("is-ready");

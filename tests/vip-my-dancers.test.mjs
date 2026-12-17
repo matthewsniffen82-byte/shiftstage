@@ -383,13 +383,13 @@ test('combined dancer filters only show working dancers while retaining follow a
   const html=()=>renderToStaticMarkup(ui.tree());
   assert.match(html(),/Aria/);assert.doesNotMatch(html(),/Nova|Past dancer/);
   ui.filter('Following');assert.doesNotMatch(html(),/Nova/);assert.equal(ui.nodes().filter(node=>node.type==='article').length,1);
-  ui.filter('Working now');
+  ui.filter('Working Now');
   const followControl=ui.nodes().find(node=>node.props?.['aria-label']==='Unfollow Aria');
   assert.equal(followControl.props['aria-pressed'],true);assert.equal(followControl.props.disabled,false);
   const profile=ui.nodes().find(node=>node.type==='a');
   assert.equal(profile.props.href,'/?profile=aria');
   assert.equal(ui.nodes().some(node=>node.type==='article' && node.key==='past'),false);
-  ui.nodes().find(node=>node.props?.className==='vip-dancer-follow').props.onClick();assert.deepEqual(saves,['aria']);
+  ui.nodes().find(node=>node.props?.className==='vip-dancer-follow').props.onClick({ currentTarget: {} });assert.deepEqual(saves,['aria']);
   ui.nodes().find(node=>node.props?.type==='checkbox').props.onChange({target:{checked:true}});ui.render();
   assert.doesNotMatch(html(),/Past dancer/);
   ui.search('missing');assert.match(html(),/No working dancers match/);

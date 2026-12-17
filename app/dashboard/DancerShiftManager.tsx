@@ -1,5 +1,6 @@
 "use client";
 
+import { formatEventTime } from "@/src/lib/dancr/display-time";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { DancerWorkingPresence } from "./dancer-visibility-notice";
 import { formatExternalHours } from "@/src/lib/dancr/external-ranking-progress";
@@ -20,7 +21,7 @@ import {
 
 type ShiftRow = Record<string, any>;
 
-export type ClubCooldown = { id: string; club: string; until: string };
+export type ClubCooldown = { id: string; club: string; until: string; timezone?: string };
 
 export default function DancerShiftManager({ onPresenceChange, onVisibilityChange, onPresenceStateChange, onCooldownsChange, visibilityNotice, isPublic, isIncognito = false, refreshKey = 0 }: {
   refreshKey?: number;
@@ -131,7 +132,7 @@ export default function DancerShiftManager({ onPresenceChange, onVisibilityChang
       if (!(shift.nfc_last_tapped_at || shift.nfcLastTappedAt) || !isNfcTapCooldownActive(shift, presenceClock)) continue;
       const key = shift.venue_id || venueName(shift);
       const until = nfcNextTapAllowedAt(shift)!.toISOString();
-      if (until > (clubs.get(key)?.until || "")) clubs.set(key, { id: key, club: venueName(shift, "this club"), until });
+      if (until > (clubs.get(key)?.until || "")) clubs.set(key, { id: key, club: venueName(shift, "this club"), until, timezone: shift.timezone });
     }
     return [...clubs.values()].sort((a, b) => a.until.localeCompare(b.until));
   }, [shifts, presenceClock]);
@@ -246,12 +247,12 @@ export default function DancerShiftManager({ onPresenceChange, onVisibilityChang
               <strong>{venueName(activeShift)}</strong>
               {!demoManagedActiveShift && <span className="dancer-shift-time">
                 <b>{remainingLabel(nfcPresenceMinutesRemaining(activeShift, presenceClock))}</b>
-                <span>Until <time dateTime={activeUntil}>{formatTime(activeUntil)}</time></span>
+                <span>Until <time dateTime={activeUntil}>{formatTime(activeUntil, activeShift?.timezone)}</time></span>
               </span>}
               {visibilityNotice === undefined ? <small className="dancer-working-visibility">{dancerWorkingVisibility(progress?.visibility, isPublic, isIncognito)}</small> : null}
               {!demoManagedActiveShift && nextTap ? (
                 <small className={isNfcPresenceNearExpiry(activeShift, presenceClock) ? "shift-checkin-status is-error" : "shift-checkin-status"}>
-                  Next check-in here · <time dateTime={nextTap.toISOString()}>{formatTime(nextTap.toISOString(), true)}</time>. Check out before switching clubs.
+                  Next check-in here · <time dateTime={nextTap.toISOString()}>{formatEventTime(nextTap, activeShift?.timezone)}</time>. Check out before switching clubs.
                 </small>
               ) : null}
             </span>
@@ -280,7 +281,7 @@ export default function DancerShiftManager({ onPresenceChange, onVisibilityChang
                 <span>
                   <strong id="shift-end-confirmation-heading">End Working Now?</strong>
                   <small id="shift-end-confirmation-description">Guests will stop seeing you in Working Now immediately. {nextTap
-                    ? <>You can check in here again on <time dateTime={nextTap.toISOString()}>{nextTap.toLocaleString("en-US", { weekday: "short", hour: "numeric", minute: "2-digit" })}</time>.</>
+                    ? <>You can check in here again on <time dateTime={nextTap.toISOString()}>{formatEventTime(nextTap, activeShift?.timezone)}</time>.</>
                     : "This club’s cooldown still applies."} You can tap into another approved club.</small>
                 </span>
                 <div>
@@ -298,8 +299,8 @@ export default function DancerShiftManager({ onPresenceChange, onVisibilityChang
             </span>
           </>
         )}
-        {hasLoaded && !status && cooldowns.map(({ id, club, until }) => (
-          <small key={id}>Next check-in at {club} · <strong><time dateTime={until}>{formatTime(until, true)}</time></strong></small>
+        {hasLoaded && !status && cooldowns.map(({ id, club, until, timezone }) => (
+          <small key={id}>Next check-in at {club} · <strong><time dateTime={until}>{formatEventTime(until, timezone)}</time></strong></small>
         ))}
         {checkedOut && cooldowns.length > 0 && <small>Starting a shift at another approved club? Tap its dancer check-in tag when you arrive.</small>}
         {checkedOut && checkInDetails}
@@ -331,10 +332,6 @@ function remainingLabel(minutes: number) {
   return hours ? `${hours}h${rest ? ` ${rest}m` : ""} left` : `${minutes} min left`;
 }
 
-function formatTime(value: string | null | undefined, includeDate = false) {
-  if (!value) return "soon";
-  return new Intl.DateTimeFormat("en-US", {
-    ...(includeDate ? { weekday: "short", month: "short", day: "numeric" } as const : {}),
-    hour: "numeric", minute: "2-digit",
-  }).format(new Date(value));
+function formatTime(value: string | null | undefined, timezone?: string) {
+  return value ? formatEventTime(value, timezone) : "soon";
 }

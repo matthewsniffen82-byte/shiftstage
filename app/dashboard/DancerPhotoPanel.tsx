@@ -804,7 +804,7 @@ export function DancerPhotoPanel({
                   {processing ? <button type="button" disabled={cancelingIds.has(item?.id || result!.id)}
                     onClick={() => void cancelPhotoUpload(item, result)}>{cancelingIds.has(item?.id || result!.id) ? "Canceling…" : "Cancel"}</button> : null}
                   {processing ? null : result?.status === "approved" ? <span className="photo-queue-actions"><em>Approved. Updating your library.</em><RefreshButton label="Refresh photo library" busy={retrying} type="button" disabled={photoActionBusy} onClick={() => void refreshPhotoLibrary()} /></span> : <span className="photo-queue-actions">
-                    {item?.error && !result && !awaitingClubApproval ? <button className="photo-retry-button" disabled={photoActionBusy} onClick={() => void uploadPhotoBatch([{ ...item, stage: "queued", progress: 0, error: undefined }])} type="button">Retry</button> : null}
+                    {item?.error && !result && !awaitingClubApproval ? <button className="photo-retry-button" disabled={photoActionBusy} onClick={() => void uploadPhotoBatch([{ ...item, stage: "queued", progress: 0, error: undefined }])} type="button">Try again</button> : null}
                     {!awaitingClubApproval ? <label className="media-review-replace">Replace<input type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" disabled={photoActionBusy} aria-label={`Replace photo ${selectionNumber}`} onChange={event => {
                       const file = event.target.files?.[0]; event.target.value = "";
                       if (file) queuePhotos([file], "gallery", { photoId: result?.id, queueId: item?.id });

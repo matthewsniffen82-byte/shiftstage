@@ -94,7 +94,7 @@ function renderTvAvatar(dancer) {
   return renderTvCard(dancer).image;
 }
 
-test('live TV cards put one avatar next to Working now and keep both profile links', () => {
+test('live TV cards put one avatar next to Working Now and keep both profile links', () => {
   const { copy, find, image } = renderTvCard({ avatarPhotoUrl: '/avatar' }, true);
   const [identity, context] = copy.children;
   assert.deepEqual(identity.children, [find('dancer-copy')]);
@@ -102,7 +102,7 @@ test('live TV cards put one avatar next to Working now and keep both profile lin
   const status = context.children[0];
   assert.equal(status, find('live-profile'));
   assert.equal(status.children[0], find('dancer-photo'));
-  assert.equal(status.children[1].textContent, 'Working now');
+  assert.equal(status.children[1].textContent, 'Working Now');
   assert.equal(image.sizes, '48px');
   assert.equal(image.width, 48);
   assert.equal(image.height, 48);
@@ -148,7 +148,7 @@ test('cards without a linked dancer keep their existing artwork and status arran
   assert.equal(find('dancer-name-row').badge, undefined);
   assert.equal(find('live-profile'), undefined);
   assert.equal(find('dancer').children[0], find('dancer-photo'));
-  assert.equal(find('context').children[0].textContent, 'Working now');
+  assert.equal(find('context').children[0].textContent, 'Working Now');
   const unlinked = renderTvCard({ slug: '', stageName: 'MyDancr TV' });
   assert.equal(unlinked.find('context'), undefined);
   assert.equal(unlinked.find('working-alert'), undefined);

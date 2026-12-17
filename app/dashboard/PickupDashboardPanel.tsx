@@ -1,4 +1,5 @@
 "use client";
+import { formatEventTime } from "@/src/lib/dancr/display-time";
 import RefreshButton from "../components/RefreshButton";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -115,7 +116,7 @@ export default function PickupDashboardPanel({ shortcut, refreshKey, venueId, ac
         <div><dt>Passengers requested</dt><dd>{request.party_size}</dd></div>
         <div><dt>Phone</dt><dd><a href={`tel:${request.phone}`}>{request.phone}</a></dd></div>
         <div><dt>Email</dt><dd>{request.email ? <a href={`mailto:${encodeURIComponent(request.email)}`}>{request.email}</a> : "Not provided"}</dd></div>
-        <div><dt>Requested</dt><dd><time dateTime={request.requested_at}>{new Date(request.requested_at).toLocaleString(undefined, { timeZone: timezone, month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</time></dd></div>
+        <div><dt>Requested</dt><dd><time dateTime={request.requested_at}>{formatEventTime(request.requested_at, timezone)}</time></dd></div>
       </dl>
       <small>Details shared to arrange this ride.</small>
     </article>)}</div>
