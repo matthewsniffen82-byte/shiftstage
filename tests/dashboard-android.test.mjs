@@ -95,6 +95,58 @@ test("dimmed dancer setup corrects guidance and empty slots without filtering up
   setup.walkDecls("filter", decl => assert.fail("Unexpected setup filter on " + decl.parent.selector));
 });
 
+test("dimmed upload and crop actions keep violet behind enabled labels and separate from inactive controls", () => {
+  let primary, disabled;
+  sheet.walkRules(rule => {
+    if (!rule.selector.includes("#dancer-onboarding-agreement-button")) return;
+    if (rule.selector.includes(":disabled")) disabled = rule;
+    else primary = rule;
+  });
+  for (const selector of ['.dancer-photo-batch-choice button[data-dancr-action="primary"]',
+    ".dancr-photo-crop button[data-crop-confirm]", ".dancr-video-crop .video-crop-confirm"]) {
+    assert.ok(primary.selector.includes(selector), selector);
+  }
+  assert.match(primary.selector, /\.video-crop-confirm\):enabled:not\(\[aria-busy="true"\]\)/);
+  const face = primary.nodes.find(node => node.selector === "&::before");
+  assert.equal(important(face, "background"), "var(--android-brand)");
+  assert.equal(important(face, "filter"), "brightness(2)");
+  assert.equal(important(face, "z-index"), "-1");
+  assert.equal(disabled.parent.params, "dancr-actions");
+  assert.equal(important(disabled, "background-image"), "var(--android-card)");
+  assert.equal(important(dancerRule(".dancer-photo-batch-choice button:not"), "background-image"), "var(--android-glass)");
+  assert.equal(important(dancerRule('.dancer-photo-batch-choice button[data-dancr-action="tertiary"]'), "border-color"), "transparent");
+});
+
+test("dimmed crop dialogs protect instructions and trim controls without filtering the media or zoom slider", () => {
+  const rules = new Map();
+  sheet.walkRules(rule => rules.set(rule.selector, rule));
+  const dialog = rules.get("html[data-android-dimmed] dialog:is(.dancr-photo-crop, .dancr-video-crop)");
+  assert.equal(important(dialog, "background-image"), "var(--android-dialog)");
+  assert.equal(important(dialog.nodes.find(node => node.selector?.startsWith("& button:not")), "background-image"), "var(--android-control)");
+  assert.equal(important(dancerRule(".dancer-photo-batch-choice > p"), "color"), "rgb(255 255 255 / 76%)");
+  const trim = rules.get("html[data-android-dimmed] .dancr-video-crop .video-crop-trim input");
+  assert.equal(important(trim, "filter"), "brightness(2)");
+  for (const thumb of ["&::-webkit-slider-thumb", "&::-moz-range-thumb"]) {
+    assert.equal(important(trim.nodes.find(node => node.selector === thumb), "background-image"), "var(--android-brand)");
+  }
+  for (const rule of rules.values()) {
+    if (rule.selector.includes(".dancr-video-crop") || rule.selector.includes(".dancr-photo-crop")) {
+      assert.doesNotMatch(rule.selector, /\s(?:video|canvas)\b|\.video-crop-tools|\[data-crop-zoom\]/);
+    }
+  }
+});
+
+test("dimmed dancer uploads restore review labels, photo previews and progress independently", () => {
+  const review = dancerRule('.dancer-media-status-badge[data-text][data-status="draft"]');
+  assert.equal(important(review, "filter"), "brightness(1.42)");
+  assert.ok(review.selector.includes(".dancer-profile-agreement-check > input:checked:enabled"));
+  assert.equal(important(dancerRule(".dancer-photo-batch-previews"), "filter"), "brightness(1.42)");
+  const fill = dancerRule(".dancer-upload-progress > span");
+  assert.ok(fill.selector.includes(".video-crop-trim-track::after"));
+  assert.equal(important(fill, "filter"), 'url("#auth-brand-violet")');
+  assert.doesNotMatch(fill.toString(), /width:|animation:|transform:/);
+});
+
 test("dimmed dancer setup keeps Account settings on one surface with distinct actions", () => {
   const selector = "html[data-android-dimmed] #dancer-dashboard details#dancer-account";
   const rules = [];

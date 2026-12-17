@@ -472,8 +472,7 @@
         color: var(--dash-copy) !important;
         -webkit-text-fill-color: currentColor !important;
       }
-      & :is(.dancer-media-required-summary, .dancer-media-empty-slot > .dancer-media-slot-add,
-        #dancer-onboarding-agreement-button:disabled) {
+      & :is(.dancer-media-required-summary, .dancer-media-empty-slot > .dancer-media-slot-add) {
         background-image: var(--android-card) !important;
       }
       & .dancer-media-empty-slot > .dancer-media-slot-add > span {
@@ -482,6 +481,45 @@
       & .dancer-profile-agreement-check > input:not(:checked) {
         border-color: var(--dash-secondary) !important;
       }
+    }
+    /* Correct only the small foreground elements, leaving the thumbnail,
+       upload animation and disabled states independent. */
+    html[data-android-dimmed] #dancer-dashboard :is(
+      .dancer-profile-agreement-check > input:checked:enabled,
+      .dancer-media-slot-remove:enabled > svg,
+      .dancer-media-status-badge[data-text][data-status="draft"] .dancer-media-status-face
+    ) {
+      filter: brightness(1.42) !important;
+    }
+    html[data-android-dimmed] #dancer-dashboard .dancer-photo-batch-choice {
+      background-image: var(--android-card) !important;
+    }
+    /* Both crop editors append their dialogs directly to body. */
+    html[data-android-dimmed] dialog:is(.dancr-photo-crop, .dancr-video-crop) {
+      background-image: var(--android-dialog) !important;
+      & button:not([data-crop-confirm], .video-crop-confirm) {
+        background-image: var(--android-control) !important;
+      }
+    }
+    html[data-android-dimmed] #dancer-dashboard .dancer-photo-batch-choice > p,
+    html[data-android-dimmed] dialog:is(.dancr-photo-crop, .dancr-video-crop) :is(p, .video-crop-times label) {
+      color: rgb(255 255 255 / 76%) !important;
+      -webkit-text-fill-color: currentColor !important;
+    }
+    html[data-android-dimmed] #dancer-dashboard .dancer-upload-progress,
+    html[data-android-dimmed] .dancr-video-crop .video-crop-trim-track {
+      background-image: var(--android-count) !important;
+    }
+    html[data-android-dimmed] #dancer-dashboard .dancer-upload-progress > span,
+    html[data-android-dimmed] .dancr-video-crop .video-crop-trim-track::after {
+      filter: url("#auth-brand-violet") !important;
+    }
+    /* The transparent thumb border is part of its touch target. Change
+       only the fill, keeping the focus ring and native zoom slider intact. */
+    html[data-android-dimmed] .dancr-video-crop .video-crop-trim input {
+      filter: brightness(2) !important;
+      &::-webkit-slider-thumb { background-image: var(--android-brand) !important; }
+      &::-moz-range-thumb { background-image: var(--android-brand) !important; }
     }
     html[data-android-dimmed] #dancer-dashboard .dancer-account-disclosure > summary {
       color: #fff !important;
@@ -533,7 +571,7 @@
     }
     html[data-android-dimmed] #dancer-dashboard :is(
       .dancer-dashboard-avatar, .dancer-setup-avatar, .profile-upload-thumbnail, .dancer-analytics-thumbnail,
-      .dancer-main-photo-preview, .dancer-avatar-preview, .dancer-saved-photo-choice
+      .dancer-main-photo-preview, .dancer-avatar-preview, .dancer-saved-photo-choice, .dancer-photo-batch-previews
     ) img {
       filter: brightness(1.42) !important;
     }
@@ -567,6 +605,8 @@
       [data-dashboard-help-unread],
       dialog:has([data-dashboard-messages]) nav button[aria-pressed="true"],
       button[data-dashboard-ask]:enabled,
+      :where(#dancer-onboarding-agreement-button, .dancer-photo-batch-choice button[data-dancr-action="primary"],
+        .dancr-photo-crop button[data-crop-confirm], .dancr-video-crop .video-crop-confirm):enabled:not([aria-busy="true"]),
       :is(.dashboard-shell, .admin-shell, .vip-dashboard-shell, .pickup-inbox)
         :is(.dashboard-primary-action, .primary-action, .account-form-primary, .vip-primary:where(:enabled, [aria-busy="true"]), .customer-empty-state > a,
           .dancer-profile-save-action, .venue-team-invite-submit, .pickup-contact-actions a[href^="tel:"],
@@ -725,6 +765,13 @@
       color: #fff !important;
       -webkit-text-fill-color: currentColor !important;
     }
+    html[data-android-dimmed] #dancer-onboarding-agreement-button:disabled,
+    html[data-android-dimmed] #dancer-dashboard .dancer-setup-media-actions > .dancer-media-slot-add:disabled {
+      background-image: var(--android-card) !important;
+    }
+    html[data-android-dimmed] #dancer-dashboard .dancer-photo-batch-choice button:not([data-dancr-action]):enabled {
+      background-image: var(--android-glass) !important;
+    }
     html[data-android-dimmed] #dancer-dashboard :is(
       .dancer-profile-shortcuts > a,
       .dancer-setup-media-actions > .dancer-media-slot-add:enabled
@@ -732,9 +779,10 @@
       background-image: var(--android-control) !important;
       border-color: transparent !important;
     }
-    /* Samsung darkens the thin View all / Show less edge against black.
+    /* Samsung darkens thin outlined actions against black.
        Restore its white component at the original opacity, leaving the
        center transparent and the keyboard focus outline independent. */
+    html[data-android-dimmed] #dancer-dashboard .dancer-photo-batch-choice button[data-dancr-action="tertiary"]:enabled,
     html[data-android-dimmed] #dancer-dashboard .dancer-setup-media-actions
       > .dancer-setup-view-all:enabled:not([aria-disabled="true"], [aria-busy="true"]) {
       position: relative;
