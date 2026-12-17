@@ -31,6 +31,8 @@ export default function MediaBatchReview(props: Props) {
   const selectedSummary = batches.find(row => row.id === selected);
   const listHeading = useRef<HTMLHeadingElement>(null), selectionHeading = useRef<HTMLHeadingElement>(null);
   const lastOpened = useRef(""), cardButtons = useRef<Record<string, HTMLButtonElement | null>>({});
+  const loadedView = useRef("");
+  const backgroundRead = useRef<AbortController | null>(null);
   const currentView = useRef(view); currentView.current = view;
   const batch = loadedBatch?.view === view ? loadedBatch : null;
   const [saving, setBusy] = useState(false), [loading, setLoading] = useState(false), [error, setError] = useState(""), [message, setMessage] = useState("");
@@ -43,6 +45,7 @@ export default function MediaBatchReview(props: Props) {
   const previewCache = useRef(createReviewPreviewCache());
   useEffect(() => {
     lastOpened.current = "";
+    loadedView.current = "";
     previewCache.current.clear();
     reviewed.current = {};
     setQueuePage(0); setPageCount(0);
@@ -62,9 +65,12 @@ export default function MediaBatchReview(props: Props) {
   }, [selected, active]);
   const request = useCallback((path: string, options: Omit<RequestInit, "headers"> & { headers?: Record<string, string>; timeoutMs?: number } = {}) => role === "admin"
     ? requestAdminJson(path, options) : requestDashboardJson(path, { ...options, expectedRole: "venue" }), [role]);
-  const load = useCallback(async (countOnly = false) => {
+  const load = useCallback(async (countOnly = false, automatic = false) => {
+    if (automatic && (action.current || callbacks.current.locked)) return;
+    const silent = automatic && loadedView.current === view;
     read.current?.abort(); const controller = new AbortController(); read.current = controller;
-    setLoading(true); setError(""); callbacks.current.onPendingChange?.(null);
+    backgroundRead.current = silent ? controller : null;
+    if (!silent) { setLoading(true); setError(""); callbacks.current.onPendingChange?.(null); }
     // Retry a transient read once. Saved decisions and submissions are never replayed.
     const get = async (path: string) => {
       for (let attempt = 0; ; attempt++) {
@@ -84,7 +90,9 @@ export default function MediaBatchReview(props: Props) {
       else if (queuePage && !dancerId) query.set("page", String(queuePage));
       const list = await get(`/api/media-batches?${query}`);
       if (controller.signal.aborted) return;
-      if (role === "venue" && venueId && list.venueId !== venueId) throw new Error("Your club changed. Refresh the dashboard.");
+      if (role === "venue" && venueId && list.venueId !== venueId) {
+        throw Object.assign(new Error("Your club changed. Refresh the dashboard."), { status: 403 });
+      }
       const count = list.count;
       if (!Number.isSafeInteger(count) || count < 0) throw new Error("Unable to load the pending media count.");
       callbacks.current.onCountChange?.(count);
@@ -97,7 +105,6 @@ export default function MediaBatchReview(props: Props) {
         setSelected(""); setOffset(0); setBatches([]); setBatch(null); setQueuePage(Math.max(0, pages - 1));
         return;
       }
-      setBatches(list.batches);
       if (selected && list.batches.some((row: Summary) => row.id === selected)) {
         const data = await get(`/api/media-batches?batchId=${selected}&offset=${offset}`);
         if (controller.signal.aborted) return;
@@ -107,9 +114,22 @@ export default function MediaBatchReview(props: Props) {
         setBatch(null); setOffset(0);
         setSelected(role === "venue" && dancerId ? list.batches[0]?.id || "" : "");
       }
+      // Publish the list and selected media together once both are confirmed.
+      loadedView.current = view;
+      setBatches(list.batches);
       setError("");
-    } catch (e) { if (!controller.signal.aborted) setError(e instanceof Error ? e.message : "Unable to load batches."); }
-    finally { if (read.current === controller) { read.current = null; setLoading(false); } }
+    } catch (e) {
+      if (controller.signal.aborted) return;
+      if (e && typeof e === "object" && "status" in e && [401, 403].includes(Number(e.status))) {
+        loadedView.current = ""; previewCache.current.clear();
+        setBatches([]); setBatch(null); reviewed.current = {};
+      }
+      callbacks.current.onPendingChange?.(null);
+      setError(e instanceof Error ? e.message : "Unable to load batches.");
+    } finally {
+      if (backgroundRead.current === controller) backgroundRead.current = null;
+      if (read.current === controller) { read.current = null; setLoading(false); }
+    }
   }, [request, dancerId, venueId, role, selected, offset, view, profileReview, queuePage, waitingHours]);
   const backgroundCounts = !active && role === "venue" && !dancerId && Boolean(props.onCountChange);
   function goToQueuePage(page: number) {
@@ -121,7 +141,7 @@ export default function MediaBatchReview(props: Props) {
     if (!active && !backgroundCounts) return;
     const refresh = () => {
       if (backgroundCounts && (document.visibilityState === "hidden" || read.current || action.current)) return;
-      void load(backgroundCounts);
+      void load(backgroundCounts, true);
     };
     refresh();
     // Badges must stay current even if dashboard analytics fail or this tab is never opened.
@@ -159,7 +179,11 @@ export default function MediaBatchReview(props: Props) {
   }, [profileReview, active, batch, batches, loading, busy, error]);
 
   async function perform(item?: Item, decision?: Choice["decision"]) {
-    if (!batch || currentView.current !== view || action.current || busy || loading || read.current || (profileReview && !item)) return;
+    if (!batch || currentView.current !== view || action.current || busy || loading || (profileReview && !item)) return;
+    // A decision takes precedence over a scheduled read. The server verifies
+    // the displayed revision before applying it.
+    if (read.current && read.current !== backgroundRead.current) return;
+    backgroundRead.current?.abort(); backgroundRead.current = null; read.current = null;
     action.current = true; setBusy(true); setSubmitting(!item); setError(""); setMessage("");
     const controller = new AbortController(); mutation.current = controller;
     try {

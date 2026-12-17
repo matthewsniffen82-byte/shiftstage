@@ -15,14 +15,18 @@ export function DancerRequestAttention({ mediaActions, onCount, refreshKey = 0 }
   const [unavailable, setUnavailable] = useState(false);
   const [retry, setRetry] = useState(0);
   const [requestWindow, setRequestWindow] = useState<DancerRequestWindow | null>(null);
-  useVisibleAutoRefresh({ scopeKey: `${retry}:${refreshKey}`, intervalMs: 15_000, refreshOnMount: true, refresh: async (signal, isCurrent) => {
+  useVisibleAutoRefresh({ scopeKey: `${retry}:${refreshKey}`, intervalMs: 10_000, refreshOnMount: true, refresh: async (signal, isCurrent) => {
     try {
       const result = await requestDashboardJson("/api/dancer/requests?summary=pending", {
         expectedRole: "dancer", cache: "no-store", signal, timeoutMs: 12_000,
       });
       if (isCurrent()) { setSummary(result.summary); onCount?.(result.summary.table + result.summary.vip); setUnavailable(false); }
-    } catch {
-      if (isCurrent()) { setSummary(null); onCount?.(0); setUnavailable(true); }
+    } catch (failure) {
+      if (!isCurrent()) return;
+      if (failure && typeof failure === "object" && "status" in failure && [401, 403].includes(Number(failure.status))) {
+        setSummary(null); onCount?.(0); setRequestWindow(null);
+      }
+      setUnavailable(true);
     }
   } });
 

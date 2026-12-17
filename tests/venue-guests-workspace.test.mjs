@@ -175,11 +175,14 @@ test("live operation counts survive refresh and temporary failures, then update 
     return response;
   });
   await ui.settle(); assert.equal(ui.value().operations.tablePending, 4);
-  response = null; ui.refreshOperations();
+  assert.equal(ui.value().queueRefreshKey, "0");
+  response = null; ui.refreshOperations(); ui.render();
+  assert.equal(ui.value().queueRefreshKey, "1");
   assert.equal(ui.value().operations.tablePending, 4);
   finish({ venueId: "venue-a", operations: { tablePending: 2, ridesOpen: 0 } }); await ui.settle();
   assert.equal(ui.value().operations.tablePending, 2); assert.equal(ui.value().operations.ridesOpen, 0);
   response = new Error("Offline"); ui.tick(); await ui.settle();
+  assert.equal(ui.value().queueRefreshKey, "2", "list refreshes must not depend on a successful count response");
   assert.equal(ui.value().operations.tablePending, 2); assert.match(ui.value().error, /could not update/);
   response = { venueId: "venue-a", operations: { tablePending: 0 } }; ui.tick(); await ui.settle();
   assert.equal(ui.value().operations.tablePending, 0); assert.equal(ui.value().error, "");
@@ -352,6 +355,23 @@ test("shared contacts show sharing purpose separately from email and text subscr
 const guestRow = index => ({ id: `pass-${index}`, name: `Guest ${index}`, phone: ride.phone, email: 'guest@example.test',
   createdAt: ride.requested_at, expiresAt: '2026-10-12T12:00:00Z', arrivalMethod:'self_drive',status:'generated' });
 const guestPage = (entries, extra={}) => ({entries,hasMore:false,counts:{all:entries.length,generated:entries.length,redeemed:0},updatedAt:'2026-10-12T01:00:00Z',timezone:'America/Los_Angeles',...extra});
+
+test('a background update keeps the guest list steady until the replacement is ready', async () => {
+ let release;
+ const live=fixture('VenueGuestListPanel',guestProps,(() => {
+  let first=true;
+  return async () => {
+   if (first) { first=false; return guestPage([guestRow(1)]); }
+   return new Promise(resolve => { release=resolve; });
+  };
+ })());
+ await live.settle();
+ live.render({refreshKey:'next'});
+ assert.match(live.html(),/Guest 1/); assert.doesNotMatch(live.html(),/Updating|Loading/);
+ release(guestPage([guestRow(2)])); await live.settle();
+ assert.match(live.html(),/Guest 2/); assert.doesNotMatch(live.html(),/Guest 1/);
+ live.close();
+});
 
 test('guest refresh retains every loaded page and scroll position; a new filter resets the list',async()=>{
  let hold=false, release;

@@ -197,6 +197,31 @@ test('a failed initial status read can be retried and successful retries clear t
   assert.doesNotMatch(ui.html, /role="alert"/); assert.ok(ui.button(true)); ui.unmount();
 });
 
+test('simultaneous verification checks share a read only for the same account and action', async () => {
+  const api = {}, calls = [];
+  let account = 'one';
+  vm.runInNewContext(code + '\nexports.check = verificationStatus;', {
+    exports: api, AbortController, require: () => ({
+      readSession: () => ({ account: { id: account, role: 'dancer' } }),
+      requestDashboardJson(path, { signal }) {
+        const pending = deferred(); calls.push({ path, signal, ...pending }); return pending.promise;
+      },
+    }),
+  });
+  const first = new AbortController(), other = new AbortController();
+  const reads = [api.check(true, first.signal, true), api.check(true, other.signal, true)];
+  assert.equal(calls.length, 1);
+  first.abort(); assert.equal(calls[0].signal.aborted, false);
+  reads.push(api.check(false, other.signal, true));
+  account = 'two'; reads.push(api.check(true, other.signal, true));
+  assert.equal(calls.length, 3);
+  calls.forEach(call => call.resolve(response('verified')));
+  await Promise.all(reads);
+  const next = api.check(true, other.signal, true);
+  assert.equal(calls.length, 4, 'a completed check must not be cached');
+  other.abort(); assert.equal(calls[3].signal.aborted, true); calls[3].resolve(response('pending')); await next;
+});
+
 test('automatic refresh is bounded, pauses requests in hidden tabs, and cancels on unmount', async () => {
   const ui = harness({ request: async () => response('in_review') });
   await ui.settle(); assert.equal(ui.calls.length, 2);
@@ -206,7 +231,11 @@ test('automatic refresh is bounded, pauses requests in hidden tabs, and cancels 
   assert.ok(ui.calls.length <= 10); assert.equal(ui.timers.size, 0); ui.unmount();
   const cancelled = harness({ request: async () => response('pending') });
   await cancelled.settle(); assert.equal(cancelled.timers.size, 1); cancelled.unmount();
-  assert.equal(cancelled.timers.size, 0); assert.equal(cancelled.calls.at(-1).options.signal.aborted, true);
+  assert.equal(cancelled.timers.size, 0);
+  const pending = deferred();
+  const loading = harness({ request: () => pending.promise });
+  loading.unmount(); assert.equal(loading.calls[0].options.signal.aborted, true);
+  pending.resolve(response('verified')); await loading.settle(); assert.equal(loading.changes.length, 0);
 });
 
 test('untrusted redirect URLs never leave the dancer dashboard', async () => {

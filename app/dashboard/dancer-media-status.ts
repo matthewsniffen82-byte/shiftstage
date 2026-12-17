@@ -25,10 +25,12 @@ export const subscribeDancerMediaStatus = createMediaStatusCoordinator({
   listen: callback => {
     document.addEventListener("visibilitychange", callback);
     window.addEventListener("focus", callback);
+    window.addEventListener("online", callback);
     window.addEventListener("mydancr:dancer-media-changed", callback);
     return () => {
       document.removeEventListener("visibilitychange", callback);
       window.removeEventListener("focus", callback);
+      window.removeEventListener("online", callback);
       window.removeEventListener("mydancr:dancer-media-changed", callback);
     };
   },

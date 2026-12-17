@@ -16,6 +16,39 @@ function captureVerificationAccount() {
   return () => Boolean(owner && readSession()?.account?.id === owner && readSession()?.account?.role === "dancer");
 }
 
+// Several dashboard panels can need the same verification at once. Share only
+// the pending automatic read for this dancer, never a consent or start action.
+type Check = { controller: AbortController; result: ReturnType<typeof requestDashboardJson>; subscribers: number };
+const checks = new Map<string, Check>();
+function verificationStatus(refresh: boolean, signal: AbortSignal, automatic: boolean) {
+  const request = (signal: AbortSignal) => requestDashboardJson(`/api/dancer/age-verification${refresh ? "?action=refresh" : ""}`, {
+    method: refresh ? "POST" : "GET", cache: "no-store", expectedRole: "dancer", timeoutMs: 25_000, signal,
+    fallbackMessage: "We couldn't check your verification. Please try again.",
+  });
+  const owner = readSession()?.account?.id;
+  if (!automatic || !owner) return request(signal);
+  const key = `${owner}:${refresh}`;
+  let check = checks.get(key);
+  if (!check) {
+    const controller = new AbortController();
+    check = { controller, result: request(controller.signal), subscribers: 0 };
+    checks.set(key, check);
+  }
+  const shared = check;
+  shared.subscribers++;
+  const release = () => {
+    if (--shared.subscribers === 0) {
+      shared.controller.abort();
+      if (checks.get(key) === shared) checks.delete(key);
+    }
+  };
+  signal.addEventListener("abort", release, { once: true });
+  return shared.result.finally(() => {
+    signal.removeEventListener("abort", release);
+    if (checks.get(key) === shared) checks.delete(key);
+  });
+}
+
 export default function DancerAgeVerificationGate({ children, profileSubmitted = true, onVerificationChange, loadingLabel = "Checking account status…", helpContext = "dancer-verification" }: {
   children: ReactNode;
   profileSubmitted?: boolean;
@@ -33,15 +66,12 @@ export default function DancerAgeVerificationGate({ children, profileSubmitted =
   const inFlight = useRef(false);
   const requestSequence = useRef(0);
   const actionController = useRef<AbortController | null>(null);
-  const load = useCallback(async (refresh = false, signal?: AbortSignal) => {
+  const load = useCallback(async (refresh: boolean, signal: AbortSignal, automatic = false) => {
     const sequence = ++requestSequence.current;
     const isCurrentAccount = captureVerificationAccount();
     let data;
     try {
-      data = await requestDashboardJson(`/api/dancer/age-verification${refresh ? "?action=refresh" : ""}`, {
-        method: refresh ? "POST" : "GET", cache: "no-store", expectedRole: "dancer", timeoutMs: 25_000, signal,
-        fallbackMessage: "We couldn't check your verification. Please try again.",
-      });
+      data = await verificationStatus(refresh, signal, automatic);
     } catch (failure) {
       if (mounted.current && !signal?.aborted && sequence === requestSequence.current && isCurrentAccount()) throw failure;
       return;
@@ -71,7 +101,7 @@ export default function DancerAgeVerificationGate({ children, profileSubmitted =
           timer = setTimeout(() => void check(refresh, remaining), 15_000);
           return;
         }
-        const value = await load(refresh, controller.signal);
+        const value = await load(refresh, controller.signal, true);
         if (controller.signal.aborted || !isCurrentAccount() || !value) return;
         // Read saved approval first so an Ondato outage cannot hide it. A
         // returned or previously unfinished check then gets fresh evidence.

@@ -41,16 +41,16 @@ export default function DashboardHelpMessages({ role, accountId, initialThreadId
   const message = selected ? replies[selected] || "" : draft;
   const history = useRef<HTMLDivElement>(null);
 
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(async (background = false) => {
     if (!supportRole || !alive.current || locked.current) return;
     const sequence = ++loadSequence.current;
     loadAbort.current?.abort();
     const controller = new AbortController(); loadAbort.current = controller;
-    setLoading(true); setLoadError("");
+    if (!background) { setLoading(true); setLoadError(""); }
     try {
       const next = await loadHelpThreads({ role, accountId, signal: controller.signal }, dependencies);
       if (!alive.current || controller.signal.aborted || sequence !== loadSequence.current) return;
-      setThreads(next);
+      setThreads(next); setLoadError("");
       // Open a notification target only once, from this account's own conversations.
       const target = requestedThread.current;
       requestedThread.current = undefined;
@@ -65,13 +65,13 @@ export default function DashboardHelpMessages({ role, accountId, initialThreadId
   useEffect(() => {
     alive.current = true;
     void refresh();
-    const focus = () => { void refresh(); };
+    const focus = () => { if (document.visibilityState === "visible") void refresh(true); };
     window.addEventListener("focus", focus);
     return () => { alive.current = false; loadAbort.current?.abort(); sendAbort.current?.abort(); window.removeEventListener("focus", focus); };
   }, [refresh]);
   useEffect(() => {
     if (!active) return;
-    const load = () => { if (document.visibilityState === "visible") void refresh(); };
+    const load = () => { if (document.visibilityState === "visible") void refresh(true); };
     const read = (event: Event) => { if ((event as CustomEvent<{ accountId: string }>).detail?.accountId === accountId) load(); };
     const timer = window.setInterval(load, 60_000);
     document.addEventListener("visibilitychange", load);
@@ -98,7 +98,7 @@ export default function DashboardHelpMessages({ role, accountId, initialThreadId
       if (!alive.current || controller.signal.aborted) return;
       attempts.current.delete(key);
       const next = [thread, ...threads.filter(item => item.id !== thread.id)];
-      setThreads(next); setSelected(thread.id);
+      setThreads(next); setLoadError(""); setSelected(thread.id);
       if (threadId) setReplies(current => ({ ...current, [threadId]: "" })); else onDraftChange("");
       setConfirmation(threadId ? "Reply sent to the team." : "Message sent to the team. Replies will appear in this conversation.");
       window.dispatchEvent(new CustomEvent(DASHBOARD_HELP_UPDATED, { detail: { accountId, count: next.length } }));

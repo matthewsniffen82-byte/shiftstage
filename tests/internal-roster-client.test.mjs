@@ -988,8 +988,34 @@ test("manual refresh keeps requests usable and the grid visible while updating a
   assert.equal(requestButton(app, dancer.id).props.children, "Cancel request");
   assert.equal(refreshButton(app).props["aria-busy"], false);
   assert.equal(refreshMessage(app), "Roster updated.");
-  await app.advance(refreshInterval - 1);
+  await app.advance(9_999);
   assert.equal(calls, 2, "Manual refresh resets the scheduled refresh instead of adding another poll");
+  await app.advance(1);
+  assert.equal(calls, 3, "An acknowledged request is still active");
+});
+
+test("active requests poll at ten seconds and return to thirty after delivery, with previews always at thirty", async t => {
+  for (const preview of [false, true]) {
+    let calls = 0;
+    const app = harness(async () => response({ ...roster, preview, receipt: { status: ++calls === 1 ? "pending" : "completed" } }));
+    t.after(() => app.unmount()); await app.mount();
+    await app.advance((preview ? 30_000 : 10_000) - 1);
+    assert.equal(calls, 1);
+    await app.advance(1); assert.equal(calls, 2);
+    await app.advance(29_999); assert.equal(calls, 2);
+    await app.advance(1); assert.equal(calls, 3);
+  }
+});
+
+test("staff pause in hidden tabs and return with one full roster update", async t => {
+  const calls = [];
+  const app = harness(async url => { calls.push(url); return response({ ...roster, requests: [] }); },
+    { props: { token: undefined }, session: { accessToken: 'staff-token', account: { role: 'venue' } } });
+  t.after(() => app.unmount()); await app.mount();
+  app.visibility('hidden'); await app.advance(60_000); assert.equal(calls.length, 1);
+  app.visibility('visible'); app.focus(); await flush();
+  assert.equal(calls.length, 2); assert.equal(calls[1], calls[0]);
+  await app.advance(10_000); assert.equal(calls[2], '/api/internal/requests');
 });
 
 test("returning to the guest page refreshes once across visibility, focus and restored-page events", async t => {

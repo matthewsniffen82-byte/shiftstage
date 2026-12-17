@@ -344,7 +344,7 @@ export default function DashboardClient({
 
   const refreshVenueDashboard = useCallback(async (showStatus = false) => {
     if (role !== "venue") return;
-    if (!readSession()?.accessToken) return;
+    if (!readSession()?.accessToken || (!showStatus && venueRefreshAbortRef.current && !venueRefreshAbortRef.current.signal.aborted)) return;
     venueRefreshAbortRef.current?.abort();
     const controller = new AbortController();
     const requestId = venueRefreshRequestRef.current + 1;
@@ -358,8 +358,6 @@ export default function DashboardClient({
     setIsRefreshing(showStatus);
     if (showStatus) {
       setVenueRefreshStatus("Refreshing live club data…");
-    } else {
-      setVenueRefreshStatus("");
     }
     try {
       const secondary = await requestVenueDashboardJson("30d", {
@@ -373,19 +371,19 @@ export default function DashboardClient({
       setState((current) => ({
         ...current,
         profile: secondary.profile || current.profile,
-        workingNow: secondary.workingNow || [],
-        deal: secondary.deal || null,
+        workingNow: Array.isArray(secondary.workingNow) ? secondary.workingNow : current.workingNow,
+        deal: secondary.deal === undefined ? current.deal : secondary.deal,
         venueDeals: Array.isArray(secondary.deals) ? secondary.deals : current.venueDeals || [],
         dealRequests: Array.isArray(secondary.dealRequests) ? secondary.dealRequests : current.dealRequests || [],
         dealRevenue: secondary.dealRevenue || current.dealRevenue,
         finance: secondary.finance === null ? null : secondary.finance || current.finance,
-        affiliations: secondary.affiliations || [],
+        affiliations: Array.isArray(secondary.affiliations) ? secondary.affiliations : current.affiliations,
         venueAccess: secondary.venueAccess || current.venueAccess,
         referralFee: secondary.referralFee || current.referralFee,
         publication: secondary.publication || current.publication,
         refreshedAt: secondary.refreshedAt || new Date().toISOString(),
       }));
-      if (showStatus) setVenueRefreshStatus("Live club data is up to date.");
+      setVenueRefreshStatus(showStatus ? "Live club data is up to date." : "");
     } catch (error) {
       if (isCurrentRequest()) {
         setVenueRefreshStatus(error instanceof Error ? error.message : "Unable to refresh live club data.");
@@ -400,8 +398,8 @@ export default function DashboardClient({
 
   useEffect(() => {
     if (role !== "venue" || isLoading || state.error || state.venueRequest || state.account?.accountState === "disabled") return;
-    void refreshVenueDashboard(false);
     const refreshWhenVisible = () => { if (document.visibilityState === "visible") void refreshVenueDashboard(false); };
+    refreshWhenVisible();
     const timer = window.setInterval(refreshWhenVisible, 45_000);
     document.addEventListener("visibilitychange", refreshWhenVisible);
     return () => {

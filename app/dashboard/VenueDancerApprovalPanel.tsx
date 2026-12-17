@@ -31,6 +31,7 @@ export default function VenueDancerApprovalPanel({ venueId, active, refreshKey, 
   const [batchRevisions, setBatchRevisions] = useState<Record<string, string>>();
   const profileReview = selected?.status === "pending" && !selected.expired;
   const [mediaBusy, setMediaBusy] = useState(false);
+  const loadedPage = useRef<string | null>(null);
   const action = useRef<AbortController | null>(null);
   const heading = useRef<HTMLHeadingElement | null>(null);
   const lastCard = useRef<string | null>(null);
@@ -41,12 +42,15 @@ export default function VenueDancerApprovalPanel({ venueId, active, refreshKey, 
     else if (lastCard.current) (cards.current[lastCard.current] || heading.current)?.focus({ preventScroll: true });
   }, [selected?.dancerId]);
   useEffect(() => {
+    if (busy || mediaBusy) return;
     const controller = new AbortController();
-    setLoading(true);
+    const page = `${venueId}:${offset}:${refresh}`;
+    setLoading(active && loadedPage.current !== page);
     requestDashboardJson(`/api/venue/dancer-approvals?queue=all&offset=${offset}${active ? "" : "&countOnly=1"}`, { expectedRole: "venue", cache: "no-store", signal: controller.signal })
       .then(data => {
         if (controller.signal.aborted) return;
         if (data.venueId !== venueId) {
+          loadedPage.current = null; onCountChange?.(null);
           setRequests([]); setSelectedId(""); setPendingMedia(null);
           throw new Error("Your club changed. Refresh the dashboard.");
         }
@@ -54,23 +58,23 @@ export default function VenueDancerApprovalPanel({ venueId, active, refreshKey, 
         onCountChange?.(data.count);
         setLoadError("");
         if (active) {
+          loadedPage.current = page;
           setRequests(data.requests); setHasMore(data.hasMore);
           setSelectedId(previous => data.requests.some((row: ApprovalCard) => row.dancerId === previous) ? previous : "");
           if (offset && !data.requests.length) setOffset(value => Math.max(0, value - 25));
         }
       })
-      .catch(reason => { if (!controller.signal.aborted) { onCountChange?.(null); setLoadError(reason instanceof Error ? reason.message : "Unable to load approvals."); } })
+      .catch(reason => {
+        if (controller.signal.aborted) return;
+        if (reason?.status === 401 || reason?.status === 403) {
+          loadedPage.current = null; onCountChange?.(null);
+          setRequests([]); setSelectedId(""); setPendingMedia(null); setHasMore(false);
+        }
+        setLoadError(reason instanceof Error ? reason.message : "Unable to load approvals.");
+      })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, [offset, refresh, active, refreshKey, venueId, onCountChange]);
-  useEffect(() => {
-    if (active) return;
-    const update = () => { if (document.visibilityState !== "hidden") setRefresh(value => value + 1); };
-    const timer = window.setInterval(update, 30_000);
-    window.addEventListener("focus", update);
-    document.addEventListener("visibilitychange", update);
-    return () => { window.clearInterval(timer); window.removeEventListener("focus", update); document.removeEventListener("visibilitychange", update); };
-  }, [active]);
+  }, [offset, refresh, active, refreshKey, venueId, onCountChange, busy, mediaBusy]);
 
   async function review(request: ApprovalCard, decision: "approved" | "rejected" | "pending") {
     if (action.current || loading || loadError || request.expired || !request.revision || mediaBusy ||

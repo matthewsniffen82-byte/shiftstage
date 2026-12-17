@@ -33,7 +33,7 @@ export default function VenueGuestListPanel({ shortcut, refreshKey, active = tru
   const retryMore = useRef(false);
   const scrollBox = useRef<HTMLDivElement | null>(null);
 
-  const load = useCallback(async (more = false) => {
+  const load = useCallback(async (more = false, background = false) => {
     controller.current?.abort();
     const request = new AbortController(); controller.current = request;
     const query = new URLSearchParams({ search, status, period, ...(period === "date" ? { date } : {}) });
@@ -43,9 +43,10 @@ export default function VenueGuestListPanel({ shortcut, refreshKey, active = tru
       setEntries([]); setLoaded(false); setHasMore(false); setCounts(null); setUpdatedAt("");
       if (scrollBox.current) scrollBox.current.scrollTop = 0;
     }
-    setError(""); retryMore.current = more && !changed;
+    if (changed || !background) setError("");
+    retryMore.current = more && !changed;
     if (period === "date" && !date) { setBusy(false); controller.current = null; return; }
-    setBusy(true);
+    if (changed || !background) setBusy(true);
     const previous = currentEntries.current;
     try {
       // Refresh every loaded page so lower rows and expanded details stay mounted.
@@ -64,7 +65,7 @@ export default function VenueGuestListPanel({ shortcut, refreshKey, active = tru
       }
       if (!page) return;
       const next = [...new Map([...(more ? previous : []), ...results].map(entry => [entry.id, entry])).values()];
-      currentEntries.current = next; setEntries(next);
+      currentEntries.current = next; setEntries(next); setError("");
       setHasMore(page.hasMore); setCounts(page.counts); setUpdatedAt(page.updatedAt); setClubTimezone(page.timezone || timezone); setLoaded(true);
     } catch (reason) {
       if (request.signal.aborted) return;
@@ -79,7 +80,7 @@ export default function VenueGuestListPanel({ shortcut, refreshKey, active = tru
   }, [search, status, period, date, timezone]);
 
   useEffect(() => {
-    if (active) void load();
+    if (active) void load(false, true);
     return () => controller.current?.abort();
   }, [refreshKey, active, load]);
 

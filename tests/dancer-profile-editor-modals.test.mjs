@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "./helpers/dashboard-test-fs-promises.mjs";
 import test from "node:test";
 
+const videoHook = await readFile(new URL("../app/dashboard/useDancerProfileVideos.ts", import.meta.url), "utf8");
 const [dashboard, dancerStudio, mediaSync, mediaRules, mediaStatus, profileWorkspace] = await Promise.all([
   readFile(new URL("../app/dashboard/DashboardClient.tsx", import.meta.url), "utf8"),
   readFile(new URL("../app/dashboard/DancerTvStudio.tsx", import.meta.url), "utf8"),
@@ -136,13 +137,13 @@ test("approved videos refresh into the builder and video cards render a visible 
   assert.match(dancerStudio, /if \(updated && !cancelled\) announceDancerProfileVideosChanged\(\)/);
   assert.doesNotMatch(dancerStudio, /\.then\(\(\) => announceDancerProfileVideosChanged\(\)\)/);
   assert.match(dancerStudio, /async function removeVideo[\s\S]*?beginVideoAction\(\)[\s\S]*?method: "DELETE"[\s\S]*?isCurrentVideoAction\(requestId, controller\)[\s\S]*?setWorkspace/);
-  assert.match(dashboard, /addEventListener\(DANCER_PROFILE_VIDEOS_CHANGED_EVENT, refreshAfterVideoChange\)/);
-  assert.match(dashboard, /status === "uploading" \|\| status === "moderating"/);
-  assert.match(dashboard, /window\.setTimeout\(\(\) => void loadVideos\(\), hasProcessingVideo \? 1_800 : 8_000\)/);
-  assert.match(dashboard, /let requestController: AbortController \| null = null;[\s\S]*?requestController\?\.abort\(\);[\s\S]*?signal: controller\.signal/);
-  assert.match(dashboard, /controller\.signal\.aborted \|\| requestId !== requestSequence/);
-  assert.match(dashboard, /requestController\?\.abort\(\);[\s\S]*?requestController = null;[\s\S]*?removeEventListener\(DANCER_PROFILE_VIDEOS_CHANGED_EVENT, refreshAfterVideoChange\)/);
-  assert.match(dashboard, /requestId === requestSequence\) setIsMediaLoading\(false\)/);
+  assert.match(videoHook, /addEventListener\(DANCER_PROFILE_VIDEOS_CHANGED_EVENT, refreshAfterVideoChange\)/);
+  assert.match(videoHook, /status === "uploading" \|\| status === "moderating"/);
+  assert.match(videoHook, /subscribeDancerMediaStatus\("videos", \(\) => loadVideos\(\), processing\)/);
+  assert.match(videoHook, /if \(requestController\).*refreshAfterCurrent = true; return;[\s\S]*?signal: controller\.signal/);
+  assert.match(videoHook, /controller\.signal\.aborted \|\| requestId !== requestSequence/);
+  assert.match(videoHook, /requestController\?\.abort\(\);[\s\S]*?requestController = null;[\s\S]*?removeEventListener\(DANCER_PROFILE_VIDEOS_CHANGED_EVENT, refreshAfterVideoChange\)/);
+  assert.match(videoHook, /requestId === requestSequence\) setIsMediaLoading\(false\)/);
   assert.match(dancerStudio, /<DancerVideoPreview[\s\S]*?videoUrl=\{item\?\.previewUrl \|\| video\?\.videoUrl\} posterUrl=\{video\?\.posterUrl\}/);
   assert.match(dashboard, /imageUrl: video\.posterUrl, status: video\.status/);
   assert.doesNotMatch(dashboard, /primeVideoPreviewFrame/);

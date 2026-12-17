@@ -77,7 +77,9 @@ test("venue dashboard live operations refresh real data and expose honest workin
   assert.match(dashboard, /isPublished \? "Club page live" : isHidden \? "Club page hidden"/);
   assert.match(dashboard, /workingNow=\{workingNow\}[\s\S]*?workingOnly=\{rosterWorkingOnly\}/);
   assert.doesNotMatch(dashboard, /Scheduled until/);
-  assert.match(dashboard, /hours === 1 \? "hr" : "hrs"/);
+  assert.match(nfcPanel, /data-state=\{checkIn \? "working" : "inactive"\}/);
+  assert.match(nfcPanel, /checkedInAt \? <small>Checked in .*<time dateTime=\{checkedInAt\}/);
+  assert.match(dashboard, /Array\.isArray\(secondary\.workingNow\) \? secondary\.workingNow : current\.workingNow/);
   assert.match(dashboard, /VenueTeamPanel/);
   assert.match(dashboardRoute, /readVenueAnalyticsPeriod/);
   assert.doesNotMatch(dashboardRoute, /getVenueFinance/);

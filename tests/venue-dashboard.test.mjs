@@ -54,7 +54,8 @@ test("venue NFC refreshes preserve independent last-good data and user feedback"
   assert.match(nfcPanel, /tagResult\.status === "fulfilled"[\s\S]*?setTags/);
   assert.match(nfcPanel, /rosterResult\.status === "fulfilled"[\s\S]*?setAffiliations/);
   assert.match(nfcPanel, /if \(silent\) return/);
-  assert.match(nfcPanel, /load\(\{ silent: true \}\)/);
+  assert.match(nfcPanel, /if \(!active \|\| testingTagId\) return;[\s\S]*?load\(\{ silent: hasLoaded\.current \}\)/);
+  assert.match(nfcPanel, /if \(!active \|\| !testingTagId\) return;/);
   assert.match(nfcPanel, /mountedRef\.current = false;[\s\S]*?loadSequenceRef\.current \+= 1;[\s\S]*?loadAbortRef\.current\?\.abort\(\)/);
   assert.doesNotMatch(nfcPanel, /const tagData = await requestVenueNfcTagsJson[\s\S]*?const rosterData = await requestVenueDancerVerificationsJson/);
 });

@@ -35,16 +35,21 @@ export default function AdminMediaWorkbench({ venueId = "", userId, active = tru
   pageRef.current = page;
   const selectedId = selected?.id;
   const [batchCount, setBatchCount] = useState(0);
+  const [batchRefresh, setBatchRefresh] = useState(0);
   const filters = new URLSearchParams({ stage, kind, q, hours, venueId }).toString();
   const locked = Boolean(busy);
   useEffect(() => { const timer = setTimeout(() => setQ(search.trim()), 300); return () => clearTimeout(timer); }, [search]);
   useEffect(() => () => action.current?.abort(), []);
   useEffect(() => { heading.current?.focus({ preventScroll: true }); }, [selectedId]);
 
-  const load = useCallback(async (append = false, countsOnly = false) => {
+  const load = useCallback(async (append = false, background = false) => {
+    if (background && (request.current || action.current)) return;
+    // Keep an open moderator review and its playback position intact.
+    const countsOnly = background && Boolean(selectedId);
     if (append && !pageRef.current?.nextCursor) return;
     const controller = new AbortController(), version = generation.current;
-    if (!countsOnly) { request.current?.abort(); request.current = controller; setLoading(true); }
+    request.current?.abort(); request.current = controller;
+    if (!background) setLoading(true);
     try {
       const view = selectedId ? `&group=${encodeURIComponent(selectedId)}` : `&view=dancers&offset=${offset}`;
       const cursor = append ? `&cursor=${encodeURIComponent(pageRef.current?.nextCursor || "")}` : "";
@@ -64,7 +69,10 @@ export default function AdminMediaWorkbench({ venueId = "", userId, active = tru
       setError("");
     } catch (e) {
       if (!controller.signal.aborted && version === generation.current) setError(e instanceof Error ? e.message : "Unable to load reviews.");
-    } finally { if (!countsOnly && !controller.signal.aborted && version === generation.current) setLoading(false); }
+    } finally {
+      if (request.current === controller) request.current = null;
+      if (!background && !controller.signal.aborted && version === generation.current) setLoading(false);
+    }
   }, [filters, selectedId, offset]);
   useEffect(() => {
     const version = ++generation.current; setPage(null);
@@ -73,8 +81,14 @@ export default function AdminMediaWorkbench({ venueId = "", userId, active = tru
   }, [load, active]);
   useEffect(() => {
     if (!active) return;
-    const timer = setInterval(() => { if (document.visibilityState === "visible" && !action.current) void load(false, true); }, 30000);
-    return () => clearInterval(timer);
+    const refresh = () => {
+      if (document.visibilityState !== "visible" || action.current || request.current) return;
+      setBatchRefresh(value => value + 1);
+      void load(false, true);
+    };
+    const timer = setInterval(refresh, 30_000);
+    document.addEventListener("visibilitychange", refresh);
+    return () => { clearInterval(timer); document.removeEventListener("visibilitychange", refresh); };
   }, [active, load]);
 
   function choose(dancer: Pick<MediaReviewDancer, "id" | "stageName"> | null) {
@@ -85,6 +99,7 @@ export default function AdminMediaWorkbench({ venueId = "", userId, active = tru
   async function decide(item: MediaReviewItem, decision: "approved" | "rejected") {
     if (action.current || item.stage !== "staff" || (item.claimed_by && item.claimed_by !== userId)) return;
     const controller = new AbortController(), version = generation.current;
+    request.current?.abort(); request.current = null;
     action.current = controller; setBusy(item.queue_key); setWorkingDecision(decision); setError(""); setMessage("");
     try {
       // Final-decision endpoints claim this exact upload version before publishing.
@@ -120,7 +135,7 @@ export default function AdminMediaWorkbench({ venueId = "", userId, active = tru
   const onlyBatches = stage === "staff" && kind === "all" && !selected && batchCount > 0 && dancers?.total === 0;
   const readyCount = dancers && (stage === "staff" && (hours !== "0" || kind !== "all") ? dancers.total : dancers.counts.staff) + (kind === "all" ? batchCount : 0);
   return <>
-    {showBatches && <MediaBatchReview role="admin" onRefreshFiles={() => void load()} filesBusy={loading || locked} active={active} venueId={venueId} waitingHours={hours} onSubmitted={onSaved} onCountChange={setBatchCount} />}
+    {showBatches && <MediaBatchReview role="admin" refreshKey={String(batchRefresh)} onRefreshFiles={() => void load()} filesBusy={loading || locked} active={active} venueId={venueId} waitingHours={hours} onSubmitted={onSaved} onCountChange={setBatchCount} />}
     <section className="admin-media-workbench admin-media-grid-workbench" aria-label="Media approvals" aria-busy={loading || Boolean(busy)}>
     <header><h2 ref={heading} tabIndex={-1}>{selected ? `${selected.stageName} · Media approvals` : "Media approvals"}</h2>
       {!showBatches && <RefreshButton label="Refresh media reviews" busy={loading} disabled={locked} onClick={() => void load()} />}</header>

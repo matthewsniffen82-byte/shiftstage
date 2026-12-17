@@ -270,8 +270,8 @@ export function DancerPanel({
               </a>
             )) : null} />
           <section className="dancer-daily-card" id="dancer-schedule" data-working={Boolean(presence && !presenceError) || undefined}><header><h2 id="dancer-overview">{presence && !presenceError ? "Working Now" : "Check-in"}</h2><DancerDashboardIcon section="schedule" /></header><DancerShiftManager onCooldownsChange={setCooldowns} refreshKey={refreshKey} key={String(profile?.id)} isPublic={isPublic} isIncognito={isIncognito} onPresenceChange={handlePresenceChange} onPresenceStateChange={reportWorkingPresence} visibilityNotice={presence || presenceError ? <DancerVisibilityNotice {...visibilityNoticeProps} inline /> : null} onVisibilityChange={refreshDancerProfile} /></section>
+          <DancerAnalyticsPanel compact initialAnalytics={analytics} presenceKey={presenceKey} refreshKey={refreshKey} active={overviewActive} />
         </DancerAgeVerificationGate>
-        <DancerAgeVerificationGate loadingLabel="Loading results…"><DancerAnalyticsPanel compact initialAnalytics={analytics} presenceKey={presenceKey} refreshKey={refreshKey} active={overviewActive} /></DancerAgeVerificationGate>
         {!verified && <DancerOverviewAttention notices={mediaTasks} clubMedia={clubMedia} />}
         <DancerOverviewAttention notices={mediaUpdates} clubMedia={clubMedia} />
       </>}

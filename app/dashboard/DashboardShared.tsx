@@ -119,8 +119,7 @@ export function NotificationPanel({
     loadAbortRef.current?.abort();
     const controller = new AbortController();
     loadAbortRef.current = controller;
-    if (!background) setNotificationLoadState("loading");
-    setNotificationLoadError("");
+    if (!background) { setNotificationLoadState("loading"); setNotificationLoadError(""); }
     try {
       const alert = (dancerMode || customerMode)
         ? new URLSearchParams(window.location.search).get("alert") || "" : "";
@@ -149,7 +148,7 @@ export function NotificationPanel({
       } else setTotalUnread(count);
       setNextCursor(cursor);
       setNotifications(current => [...new Map([...(older ? current : []), ...rows].map(row => [row.id, row])).values()]);
-      setNotificationLoadState("ready");
+      setNotificationLoadError(""); setNotificationLoadState("ready");
     } catch (error) {
       if (!mountedRef.current || controller.signal.aborted || requestId !== loadSequenceRef.current) return;
       setNotificationLoadState("error");
@@ -172,7 +171,9 @@ export function NotificationPanel({
     };
   }, []);
 
-  useEffect(() => { void loadNotifications(); }, [loadNotifications, refreshKey]);
+  // The initial state already shows loading. Parent dashboard ticks keep the
+  // previous alerts (including the empty state) mounted until the read finishes.
+  useEffect(() => { void loadNotifications(true); }, [loadNotifications, refreshKey]);
 
   useEffect(() => {
     if (!dancerMode && !customerMode) return;

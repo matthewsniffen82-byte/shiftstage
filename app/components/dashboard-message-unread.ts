@@ -24,8 +24,10 @@ export function useSupportUnreadCount(accountId: string | null | undefined, enab
         if (disposed || request.signal.aborted || readSession()?.account?.id !== accountId) return;
         if (!Number.isSafeInteger(data.unreadCount) || data.unreadCount < 0) throw new Error("Invalid message count.");
         setResult({ accountId, count: data.unreadCount });
-      } catch {
-        if (!disposed && !request.signal.aborted) setResult(null);
+      } catch (reason) {
+        if (disposed || request.signal.aborted) return;
+        const status = Number((reason as { status?: number })?.status);
+        if (status === 401 || status === 403 || readSession()?.account?.id !== accountId) setResult(null);
       }
     };
     const updated = (event: Event) => {

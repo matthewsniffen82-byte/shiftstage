@@ -53,6 +53,13 @@ function videosFixture(request) {
   const document = { visibilityState: 'visible', ...eventHost };
   const deps = {
     videoReviewStatus, isVideoProcessingStalled,
+    useRef: current => ({ current }),
+    subscribeDancerMediaStatus(section, callback, processing) {
+      assert.equal(section, 'videos');
+      const id = ++timerId;
+      timers.set(id, { callback, delay: processing ? 2000 : 15000 });
+      return () => timers.delete(id);
+    },
     useState(initial) { const i = cursor++; state[i] = initial; return [initial, value => { state[i] = value; }]; },
     useEffect: callback => effects.push(callback), readSession: () => ({ accessToken: 'test-only' }),
     requestDancerTvVideosJson: options => { requests.push(options); return request(requests.length); },

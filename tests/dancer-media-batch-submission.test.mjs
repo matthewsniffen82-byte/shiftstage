@@ -179,7 +179,7 @@ function mount(overrides={}) {
   setTimeout:(fn,delay)=>{timeouts.set(++timerId,{fn,delay});return timerId;},clearTimeout:id=>timeouts.delete(id)};
  const result={},jsx=(type,props)=>type===uploadFeedback.DancerMediaSubmissionReceipt?type(props):({type,props});
  vm.runInNewContext(ts.transpileModule(readFileSync('app/dashboard/DancerMediaBatchSubmission.tsx','utf8'),{compilerOptions:{jsx:ts.JsxEmit.ReactJSX,module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{
-  exports:result,AbortController,Error,Event,window,document,require:name=>name==='./DancerUploadFeedback'?uploadFeedback:name==='./media-upload-feedback'?mediaFeedback:name.endsWith('.css')?{}:name==='react'?hooks:name==='react/jsx-runtime'?{jsx,jsxs:jsx}:name==='react-dom'?{createPortal:(children,target)=>({type:'portal',props:{children,target}})}:name==='./dancer-media-status'?{subscribeDancerMediaStatus:(_section,refresh,processing)=>{const timer=window.setInterval(refresh,processing?2000:8000);document.addEventListener('visibilitychange',refresh);return()=>{window.clearInterval(timer);document.removeEventListener('visibilitychange',refresh);};}}:{requestDashboardJson:(url,options)=>new Promise((resolve,reject)=>requests.push({url,options,resolve,reject}))},
+  exports:result,AbortController,Error,Event,window,document,require:name=>name==='./DancerUploadFeedback'?uploadFeedback:name==='./media-upload-feedback'?mediaFeedback:name.endsWith('.css')?{}:name==='react'?hooks:name==='react/jsx-runtime'?{jsx,jsxs:jsx}:name==='react-dom'?{createPortal:(children,target)=>({type:'portal',props:{children,target}})}:name==='./dancer-media-status'?{subscribeDancerMediaStatus:(_section,refresh,processing)=>{const timer=window.setInterval(refresh,processing?2000:15000);document.addEventListener('visibilitychange',refresh);return()=>{window.clearInterval(timer);document.removeEventListener('visibilitychange',refresh);};}}:{requestDashboardJson:(url,options)=>new Promise((resolve,reject)=>requests.push({url,options,resolve,reject}))},
  });
  function render(){cursor=0;tree=result.default(props);while(effects.length)effects.shift()();}
  render();
@@ -255,6 +255,17 @@ test('processing media enables Submit automatically without a profile change or 
  assert.equal(f.requests[1].options.signal.aborted,false);
  await f.complete(1,{draftCount:1});assert.equal(f.button().props.disabled,false);assert.equal(f.timers.size,0);
  f.close();
+});
+
+test('a processing batch preserves draft media through a failed status read and slows down for human review',async()=>{
+ const drafts=[];
+ const f=mount({dashboardLibrary:true,onDraftItemsChange:items=>drafts.push(items)});
+ await f.complete(0,{draftCount:1,draftItems:[{id:'one',kind:'photo'}],processingCount:1,batches:[{state:'admin'}]});
+ assert.equal([...f.timers.values()][0].delay,2000);
+ f.tick();await f.fail(1);
+ assert.equal(drafts.at(-1)[0].id,'one');assert.match(f.text(),/Retry status/);
+ f.tick();await f.complete(2,{draftCount:0,batches:[{state:'admin'}]});
+ assert.equal([...f.timers.values()][0].delay,15000);assert.equal(drafts.at(-1).length,0);f.close();
 });
 
 test('pending older reviews do not prevent a fresh upload becoming submittable',async()=>{

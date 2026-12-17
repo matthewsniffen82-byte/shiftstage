@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "./helpers/dashboard-test-fs-promises.mjs";
 import test from "node:test";
 
+const videoHook = await readFile(new URL("../app/dashboard/useDancerProfileVideos.ts", import.meta.url), "utf8");
 const [dashboard, dancerStudio, dancerNfcPanel, dancerRoute, avatarRoute, venueRoute, dashboardRoute, nfcTapRoute] = await Promise.all([
   readFile(new URL("../app/dashboard/DashboardClient.tsx", import.meta.url), "utf8"),
   readFile(new URL("../app/dashboard/DancerTvStudio.tsx", import.meta.url), "utf8"),
@@ -70,7 +71,7 @@ test("onboarding and active profile editors share the compact uploader with the 
   assert.match(dashboard, /<DancerProfileMediaUploads[\s\S]*?photos=\{profilePhotoItems\}[\s\S]*?videos=\{uploadedVideos\.map/);
   assert.match(dashboard, /onOpen=\{\(section\) => \{[\s\S]*?if \(!isOpen\) openPreview\(\);[\s\S]*?openEditorSection\(section\);/);
   assert.match(dashboard, /const videos = uploadedVideos\.filter\(\(video\) => video\.status === "approved" && video\.videoUrl\)/);
-  assert.match(dashboard, /status === "hidden" \|\| status === "removed" \|\| status === "expired"/);
+  assert.match(videoHook, /status === "hidden" \|\| status === "removed" \|\| status === "expired"/);
   assert.doesNotMatch(dashboard, /Five picture slots|Five video slots|DANCER_ONBOARDING_MEDIA_PREVIEW_SLOTS|dancer-profile-builder-empty-slots/);
   assert.doesNotMatch(dashboard, /isOnboardingEditor|showDashboardMedia/);
 });
@@ -143,7 +144,7 @@ test("the full profile preview renders approved media and restores the dashboard
   assert.match(dashboard, /pending_avatar_review/);
   assert.match(dashboard, /approvedPhotos\.length/);
   assert.match(dashboard, /const photos = approvedPhotos\.map/);
-  assert.match(dashboard, /requestDancerTvVideosJson\(\{[\s\S]*?cache: "no-store"/);
+  assert.match(videoHook, /requestDancerTvVideosJson\(\{[\s\S]*?cache: "no-store"/);
   assert.doesNotMatch(dashboard, /readJson\("\/api\/dancer\/tv\/videos"/);
   assert.match(dashboard, /uploadedVideos\.filter\(\(video\) => video\.status === "approved" && video\.videoUrl\)/);
   assert.match(dashboard, /videos=\{videos\}/);

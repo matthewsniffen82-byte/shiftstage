@@ -72,7 +72,8 @@ test('unauthorized roles do not fetch badges and failures never claim zero unrea
   assert.equal(f.render(api => api.useSupportUnreadCount('one', false)), null); assert.equal(f.calls.length, 0);
   const render = () => f.render(api => api.useSupportUnreadCount('one', true)); render();
   f.calls[0].resolve({ unreadCount: 3 }); await settle(); assert.equal(render(), 3);
-  f.tick(); f.calls[1].reject(new Error('offline')); await settle(); assert.equal(render(), null); f.close();
+  f.tick(); f.calls[1].reject(new Error('offline')); await settle(); assert.equal(render(), 3);
+  f.tick(); f.calls[2].reject(Object.assign(new Error('Access revoked'), { status: 403 })); await settle(); assert.equal(render(), null); f.close();
 });
 
 function tracker(active = true) {

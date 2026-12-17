@@ -7,9 +7,9 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import dynamic from "next/dynamic";
 import { DancerPhotoCarousel } from "@/app/dancers/[slug]/DancerPhotoCarousel";
 import { effectiveDancerProfileStatus } from "@/src/lib/dancr/profile-approval";
-import { DANCER_PROFILE_VIDEOS_CHANGED_EVENT } from "./dancer-profile-media-sync";
-import { readSession, requestDashboardJson, requestDancerProfileJson, requestDancerTvVideosJson } from "./dashboard-session";
-import type { DancerProfileBuilderRequirement, DancerProfileEditorSections, LoadState, DancerProfileEditorSectionId, DancerPreviewVideo, DancerStepOneItemState, DancerIdentityDraft } from "./dashboard-types";
+import { useDancerProfileVideos } from "./useDancerProfileVideos";
+import { readSession, requestDashboardJson, requestDancerProfileJson } from "./dashboard-session";
+import type { DancerProfileBuilderRequirement, DancerProfileEditorSections, LoadState, DancerProfileEditorSectionId, DancerStepOneItemState, DancerIdentityDraft } from "./dashboard-types";
 import { persistedDancerStageName, DANCER_PROFILE_EDITOR_SECTION_LABELS, DANCER_PHOTOS_KEEP_OPEN_EVENT, saveDancerProfileEditor, AvatarUploadBusyContext } from "./DashboardShared";
 import { relabelPhotoItems, dancerPhotoItemsFromProfile } from "./DancerPhotoPanel";
 import DancerAgeVerificationGate, { type DancerAgeVerification } from "./DancerAgeVerificationGate";
@@ -58,9 +58,7 @@ export function DancerProfilePreview({
   const [isSectionSaving, setIsSectionSaving] = useState(false);
   const [sectionStatus, setSectionStatus] = useState("");
   const [editorStatus, setEditorStatus] = useState("");
-  const [isMediaLoading, setIsMediaLoading] = useState(false);
-  const [mediaError, setMediaError] = useState("");
-  const [uploadedVideos, setUploadedVideos] = useState<DancerPreviewVideo[]>([]);
+  const { uploadedVideos, setUploadedVideos, isMediaLoading, mediaError } = useDancerProfileVideos(profile?.id, isOpen);
   const [isAvatarUploading, setIsAvatarUploading] = useState(false);
   const [isPhotoDeleting, setIsPhotoDeleting] = useState(false);
   const photoDeletingRef = useRef(false);
@@ -212,86 +210,6 @@ export function DancerProfilePreview({
       });
     };
   }, [closeActiveEditor, closePreview, isOpen]);
-
-  useEffect(() => {
-    if (!isOpen) return;
-    if (!readSession()?.accessToken) {
-      setIsMediaLoading(false);
-      setUploadedVideos([]);
-      setMediaError("Sign in again to load your saved profile videos.");
-      return;
-    }
-
-    let cancelled = false;
-    let refreshTimer = 0;
-    let requestSequence = 0;
-    let requestController: AbortController | null = null;
-    const loadVideos = async (showLoading = false) => {
-      const requestId = ++requestSequence;
-      requestController?.abort();
-      const controller = new AbortController();
-      requestController = controller;
-      if (showLoading) setIsMediaLoading(true);
-      setMediaError("");
-      try {
-        const data = await requestDancerTvVideosJson({
-          cache: "no-store",
-          fallbackMessage: "Unable to load your saved profile videos.",
-          signal: controller.signal,
-        });
-        if (cancelled || controller.signal.aborted || requestId !== requestSequence) return;
-        const savedVideos = Array.isArray(data?.videos) ? data.videos : [];
-        setUploadedVideos(savedVideos.flatMap((video: Record<string, unknown>) => {
-          const id = String(video?.id || "").trim();
-          const videoUrl = String(video?.videoUrl || "").trim();
-          const posterUrl = String(video?.posterUrl || "").trim();
-          const status = String(video?.status || "").toLowerCase();
-          if (!id || status === "hidden" || status === "removed" || status === "expired") return [];
-          return [{
-            id,
-            status,
-            videoUrl,
-            posterUrl: posterUrl || null,
-            isPinned: video.isPinned === true,
-            createdAt: String(video.createdAt || ""),
-            durationSeconds: Math.max(0, Number(video?.durationSeconds || 0)),
-          }];
-        }));
-        const hasProcessingVideo = savedVideos.some((video: Record<string, unknown>) => {
-          const status = String(video?.status || "").toLowerCase();
-          return status === "uploading" || status === "moderating";
-        });
-        const hasReviewVideo = savedVideos.some((video: Record<string, unknown>) => video.status === "submitted");
-        window.clearTimeout(refreshTimer);
-        if (hasProcessingVideo || hasReviewVideo) {
-          refreshTimer = window.setTimeout(() => void loadVideos(), hasProcessingVideo ? 1_800 : 8_000);
-        }
-      } catch (error) {
-        if (cancelled || controller.signal.aborted || requestId !== requestSequence) return;
-        setMediaError(error instanceof Error ? error.message : "Unable to load your saved profile videos.");
-      } finally {
-        if (requestController === controller) requestController = null;
-        if (!cancelled && !controller.signal.aborted && requestId === requestSequence) setIsMediaLoading(false);
-      }
-    };
-    const refreshAfterVideoChange = () => {
-      window.clearTimeout(refreshTimer);
-      void loadVideos();
-    };
-
-    setUploadedVideos([]);
-    void loadVideos(true);
-    window.addEventListener(DANCER_PROFILE_VIDEOS_CHANGED_EVENT, refreshAfterVideoChange);
-
-    return () => {
-      cancelled = true;
-      requestSequence += 1;
-      requestController?.abort();
-      requestController = null;
-      window.clearTimeout(refreshTimer);
-      window.removeEventListener(DANCER_PROFILE_VIDEOS_CHANGED_EVENT, refreshAfterVideoChange);
-    };
-  }, [isOpen, profile?.id]);
 
   useEffect(() => {
     if (!isOpen || !editorSections?.photos) return;

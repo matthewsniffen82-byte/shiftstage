@@ -248,6 +248,22 @@ test('sending waits for server success and keeps the confirmation visible while 
   assert.equal(ui.feedbackEvents.length, 2);
   ui.unmount();
 });
+test('a slow scheduled refresh keeps the request list visible and shows its new status without an updating banner', async () => {
+  let finish;
+  const visit = { id: 'my-visit', status: 'pending', starts_at: '2099-05-06T01:00:00Z' };
+  const ui = dashboardHarness({ hash: '#vip-requests', request: () => new Promise(resolve => { finish = resolve; }) });
+  finish(state(venues[0].id, { requests: [visit] })); await ui.settle();
+  ui.advance(60000); ui.tick(); await ui.settle();
+  assert.ok(ui.requests());
+  assert.equal(ui.nodes().some(node => node.props?.className === 'vip-updating'), false);
+  assert.equal(ui.nodes().find(node => node.props?.label === 'Refresh VIP dashboard').props.busy, false);
+  const calls = ui.calls.length;
+  ui.event('focus'); assert.equal(ui.calls.length, calls);
+  finish(state(venues[0].id, { requests: [{ ...visit, status: 'confirmed' }] })); await ui.settle();
+  assert.deepEqual([...ui.requests().props.confirmed], ['my-visit']);
+  ui.unmount();
+});
+
 test('VIP confirmation highlights a newly accepted request once across refreshes and sections', async () => {
   let status = 'pending';
   const ui = dashboardHarness({ hash: '#vip-requests', request: async () => {

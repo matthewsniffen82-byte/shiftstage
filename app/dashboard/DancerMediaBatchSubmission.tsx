@@ -50,11 +50,13 @@ export default function DancerMediaBatchSubmission({
   }, [justSubmitted, busy]);
   const submitting = useRef(false), read = useRef<AbortController | null>(null);
   const draftSignature = useRef("");
-  const load = useCallback(async () => {
+  const load = useCallback(async (background = false) => {
     read.current?.abort(); const controller = new AbortController(); read.current = controller;
     try {
       const data = await requestDashboardJson("/api/media-batches", { expectedRole: "dancer", cache: "no-store", signal: controller.signal, headers: venueId ? { "x-dancer-media-venue": venueId } : {} });
       if (controller.signal.aborted) return false;
+      if (setupOnly && !data.onboardingMedia) throw new Error("Unable to confirm your profile uploads. Refresh your dashboard.");
+      if (!Array.isArray(data.batches) || !Number.isSafeInteger(data.draftCount) || data.draftCount < 0) throw new Error("Unable to confirm your uploads.");
       const signature = JSON.stringify(data.draftItems || data.draftCount);
       if (!submitting.current && signature !== draftSignature.current) { setMessage(""); setJustSubmitted(false); }
       if (data.draftCount > 0) setJustSubmitted(false);
@@ -62,14 +64,15 @@ export default function DancerMediaBatchSubmission({
       setDrafts(data.draftItems || []); setProcessing(data.processingCount || 0);
       setCount(data.draftCount); setWaiting(data.batches.some((b: { state: string }) => b.state !== "completed")); setWaitingForClub(data.waitingForClub === true); setError("");
       const inFinalReview = data.batches.some((batch: { state: string }) => batch.state === "admin");
-      if (setupOnly && !data.onboardingMedia) throw new Error("Unable to confirm your profile uploads. Refresh your dashboard.");
       const setupStatus = data.onboardingMedia ? { ...data.onboardingMedia, waitingForClub: data.waitingForClub === true,
         ...(setupOnly && { processing: data.processingCount > 0 }) } : null;
       setSubmissionStatus({ key: refreshKey, value: setupStatus, error: "", inFinalReview });
       return true;
     } catch (e) { if (!controller.signal.aborted) {
       const message = e instanceof Error ? e.message : "Unable to load submission status.";
-      setCount(null); setError(message); setSubmissionStatus({ key: refreshKey, value: null, error: message });
+      const status = Number((e as { status?: number })?.status);
+      if (!background || status === 401 || status === 403) setCount(null);
+      setError(message); setSubmissionStatus({ key: refreshKey, value: null, error: message });
     } return false; }
     finally { if (read.current === controller) read.current = null; }
   }, [venueId, refreshKey, setupOnly]);
@@ -79,10 +82,10 @@ export default function DancerMediaBatchSubmission({
     // File preparation can finish without changing the profile's review status.
     // Recheck readiness directly, without interrupting a slow request or a submit.
     const refresh = () => {
-      if (document.visibilityState === "visible" && !read.current && !submitting.current) return load();
+      if (document.visibilityState === "visible" && !read.current && !submitting.current) return load(true);
       return false;
     };
-    return subscribeDancerMediaStatus("batch", refresh, !(waiting || waitingForClub));
+    return subscribeDancerMediaStatus("batch", refresh, Boolean(processing) || !(waiting || waitingForClub));
   }, [disabled, hasPendingMedia, count, waiting, waitingForClub, processing, load, setupOnly, dashboardLibrary]);
   async function submit() {
     if (disabled || submissionBlocked || submitting.current || justSubmitted || !count || processing) return;

@@ -10,6 +10,12 @@ export async function GET(request: Request) {
     await requireAdmin(client, user.id);
     const db = createAdminSupabaseClient();
     const stalled = new Date(Date.now() - 30 * 60000).toISOString();
+    if (new URL(request.url).searchParams.get("stalledOnly") === "1") {
+      const { count, error } = await db.from("admin_media_workspace").select("updated_at", { count: "exact", head: true })
+        .eq("stage", "processing").lt("updated_at", stalled);
+      if (error) throw error;
+      return NextResponse.json({ ok: true, session, stalled: count }, { headers: { "Cache-Control": "private, no-store" } });
+    }
     const timings: Record<string, number> = {};
     async function count<T>(stage: string, query: PromiseLike<T>): Promise<T> {
       const startedAt = Date.now();

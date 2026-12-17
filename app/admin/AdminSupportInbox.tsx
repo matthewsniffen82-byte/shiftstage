@@ -64,11 +64,11 @@ export default function AdminSupportInbox({
     };
   }, []);
 
-  const refreshMessages = useCallback(async (more = false) => {
+  const refreshMessages = useCallback(async (more = false, background = false) => {
     if (!visibleRef.current || readAbortRef.current || actionInFlightRef.current || document.visibilityState !== "visible") return;
     const controller = new AbortController(); readAbortRef.current = controller;
     const page = more ? pageRef.current + 1 : 0;
-    setIsRefreshing(true);
+    if (!background) setIsRefreshing(true);
     try {
       const data = await requestAdminJson("/api/admin/support?page=" + page + "&status=" + filter, { cache: "no-store", signal: controller.signal, fallbackMessage: "Unable to refresh messages." });
       if (!mountedRef.current || controller.signal.aborted) return;
@@ -99,8 +99,8 @@ export default function AdminSupportInbox({
 
   useEffect(() => {
     if (!visible) { setIsRefreshing(false); return; }
-    const load = () => void refreshMessages();
-    load();
+    const load = () => void refreshMessages(false, true);
+    void refreshMessages();
     const interval = window.setInterval(load, 60_000);
     document.addEventListener("visibilitychange", load);
     window.addEventListener(ADMIN_DATA_CHANGED, load);

@@ -36,30 +36,46 @@ export default function VenueVipPanel({ shortcut, refreshKey, active = true }: {
   const [memberPage, setMemberPage] = useState(0);
   const [editingMember, setEditingMember] = useState<{ id: string; nickname: string } | null>(null);
   const mounted = useRef(false); const lock = useRef(false); const sequence = useRef(0);
+  const loaded = useRef(false);
+  const reading = useRef(false);
+  const readError = useRef("");
   const view = useRef({ page: 0, search: "", memberPage: 0, pendingOnly: true });
-  const load = useCallback(async (nextPage = 0, nextSearch = "", nextMemberPage = 0, nextPendingOnly = false) => {
+  const load = useCallback(async (nextPage = 0, nextSearch = "", nextMemberPage = 0, nextPendingOnly = false, background = false) => {
+    if (background && reading.current) return;
+    reading.current = true;
     const current = ++sequence.current; const accountId = readSession()?.account?.id;
-    setLoading(true);
+    if (!background) setLoading(true);
     try {
       const params = new URLSearchParams({ page: String(nextPage), memberSearch: nextSearch, memberPage: String(nextMemberPage), status: nextPendingOnly ? "pending" : "all" });
       const data = await requestDashboardJson(`/api/venue/vip?${params}`, { expectedRole: "venue", cache: "no-store", timeoutMs: 20000 });
       if (mounted.current && sequence.current === current && readSession()?.account?.id === accountId) {
         view.current = { page: nextPage, search: nextSearch, memberPage: nextMemberPage, pendingOnly: nextPendingOnly };
+        loaded.current = true;
+        const previousError = readError.current;
+        if (previousError) setError(previous => previous === previousError ? "" : previous);
+        readError.current = "";
         setState(data); setPage(nextPage); setMemberSearch(nextSearch); setMemberPage(nextMemberPage); setPendingOnly(nextPendingOnly);
         if (!nextSearch) setMemberTotal(data.memberCount);
       }
-    } catch (failure) { if (mounted.current && sequence.current === current && readSession()?.account?.id === accountId) setError(failure instanceof Error ? failure.message : "Unable to load VIP access."); }
-    finally { if (mounted.current && sequence.current === current) setLoading(false); }
+    } catch (failure) {
+      if (!mounted.current || sequence.current !== current || readSession()?.account?.id !== accountId) return;
+      if (failure && typeof failure === "object" && "status" in failure && [401, 403].includes(Number(failure.status))) {
+        loaded.current = false; setState(null); setMemberTotal(null); setLink(""); setEditingMember(null);
+      }
+      readError.current = failure instanceof Error ? failure.message : "Unable to load VIP access.";
+      setError(readError.current);
+    }
+    finally { if (mounted.current && sequence.current === current) { reading.current = false; setLoading(false); } }
   }, []);
   const lastShortcut = useRef<typeof shortcut>(null);
-  useEffect(() => { mounted.current = true; return () => { mounted.current = false; sequence.current += 1; }; }, []);
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false; reading.current = false; sequence.current += 1; }; }, []);
   useEffect(() => {
     if (!active || lock.current) return;
     if (shortcut && lastShortcut.current !== shortcut) {
       lastShortcut.current = shortcut;
       setSection("requests"); setError("");
       void load(0, view.current.search, view.current.memberPage, true);
-    } else void load(view.current.page, view.current.search, view.current.memberPage, view.current.pendingOnly);
+    } else void load(view.current.page, view.current.search, view.current.memberPage, view.current.pendingOnly, loaded.current);
   }, [load, refreshKey, active, shortcut]);
   useEffect(() => {
     if (section === "invitations" && inviteOpen && focusInvite.current) { focusInvite.current = false; inviteEmail.current?.focus(); }
@@ -68,7 +84,7 @@ export default function VenueVipPanel({ shortcut, refreshKey, active = true }: {
   async function action(body: Record<string, unknown>, success: string) {
     if (lock.current) return false;
     const accountId = readSession()?.account?.id;
-    lock.current = true; sequence.current += 1; setBusy(true); setError(""); setStatus("");
+    lock.current = true; reading.current = false; sequence.current += 1; setBusy(true); setError(""); setStatus("");
     const invitationAction = ["invite", "resend_invitation", "share_invitation"].includes(String(body.action));
     if (invitationAction) { setLink(""); setLinkId(""); }
     try {

@@ -121,7 +121,8 @@ export default function VipDashboard({ account, onSignOut, signingOut, accountEr
   viewRef.current = view;
   const lastFetched = useRef(0);
   const refreshing = useRef(loading);
-  refreshing.current = loading;
+  const silentRefresh = useRef(false);
+  const lastReadError = useRef("");
   useEffect(() => {
     if (!status) return;
     confirmation.current?.scrollIntoView({ block: "start", behavior: "auto" });
@@ -182,6 +183,7 @@ export default function VipDashboard({ account, onSignOut, signingOut, accountEr
       if (document.visibilityState !== "visible" || refreshing.current || locked.current || signingOut
         || followRequests.current.size || readSession()?.account?.id !== account.id || (!returning && Date.now() - lastFetched.current < 15000)) return;
       refreshing.current = true;
+      silentRefresh.current = true;
       setRevision(value => value + 1);
     };
     // Returning to the app must pick up Follow/Unfollow changes from other tabs.
@@ -197,10 +199,17 @@ export default function VipDashboard({ account, onSignOut, signingOut, accountEr
     const query = new URLSearchParams({ view: view === "plan" ? "dancers" : view, venueId: venueId || lastVenue.current });
     if (view === "requests") { query.set("status", filter); query.set("page", String(page)); }
     if (view === "requests" && linkedRequest) query.set("requestId", linkedRequest);
-    setLoading(true); setError("");
+    refreshing.current = true;
+    const background = silentRefresh.current;
+    if (!background) { setLoading(true); setError(""); }
+    silentRefresh.current = false;
     requestDashboardJson(`/api/vip?${query}`, { expectedRole: "customer", cache: "no-store", timeoutMs: 20000, signal: controller.signal })
       .then((result: VipState) => {
         if (controller.signal.aborted || !mounted.current || readSession()?.account?.id !== expectedAccount) return;
+        if (background && locked.current) return;
+        const previousError = lastReadError.current;
+        if (previousError) setError(previous => previous === previousError ? "" : previous);
+        lastReadError.current = "";
         rememberVipDashboard(expectedAccount, result.venues.some(member => member.id === result.selectedVenueId) ? result.selectedVenueId : "");
         lastVenue.current = result.selectedVenueId;
         setVenues(result.venues);
@@ -242,9 +251,10 @@ export default function VipDashboard({ account, onSignOut, signingOut, accountEr
       .catch(failure => {
         if (controller.signal.aborted || !mounted.current || readSession()?.account?.id !== expectedAccount) return;
         if (failure?.status === 401 || failure?.status === 403) { rememberVipDashboard(expectedAccount, ""); setResponse(null); setVenues([]); }
-        setError(message(failure));
+        lastReadError.current = message(failure);
+        setError(lastReadError.current);
       })
-      .finally(() => { if (!controller.signal.aborted && mounted.current) setLoading(false); });
+      .finally(() => { if (!controller.signal.aborted && mounted.current) { refreshing.current = false; setLoading(false); } });
     return () => controller.abort();
   }, [account.id, requestKey, requestScope, venueId, view, filter, page, linkedRequest]);
 

@@ -65,6 +65,12 @@ function TableRequestOutcomeDialog({ dancerName, tableLabel, sample, busy, error
 }
 
 const ROSTER_REFRESH_INTERVAL_MS = 30_000;
+
+function hasActiveGuestRequest(snapshot: Snapshot | null) {
+  if (!snapshot || snapshot.preview) return false;
+  return snapshot.dancers.some(dancer => dancer.requestStatus)
+    || Boolean(snapshot.receipt && !["completed", "cancelled", "expired"].includes(snapshot.receipt.status));
+}
 // Match the public grid's pinned profile; only reorder dancers in the current roster.
 const STAR_PROFILE_ID = "70e50bad-b7be-45ad-bc7a-64f1cba6b5e2";
 const REQUEST_SENT_NOTICE = "Request sent to club staff. Staff acknowledgement does not guarantee the dancer is available.";
@@ -221,7 +227,7 @@ function paintGuestRoster(root: HTMLDivElement | null) {
   };
 }
 
-export function InternalRoster({ token, operationsOnly = false, sampleTableRequests = false, roster, fromClubDashboard = false, initialInternalAccent }: { token?: string; operationsOnly?: boolean; sampleTableRequests?: boolean; roster?: ReactNode; fromClubDashboard?: boolean; initialInternalAccent?: string | null }) {
+export function InternalRoster({ token, active = true, operationsOnly = false, sampleTableRequests = false, roster, fromClubDashboard = false, initialInternalAccent }: { token?: string; active?: boolean; operationsOnly?: boolean; sampleTableRequests?: boolean; roster?: ReactNode; fromClubDashboard?: boolean; initialInternalAccent?: string | null }) {
   const openVenueProfile = useContext(VenueProfileContext);
   const syncVenueTableRequests = openVenueProfile?.syncTableRequests;
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
@@ -236,6 +242,9 @@ export function InternalRoster({ token, operationsOnly = false, sampleTableReque
   const noticeTimers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
   const [refreshing, setRefreshing] = useState(false);
   const [refreshMessage, setRefreshMessage] = useState("");
+  const panelActive = useRef(active);
+  const fastGuestPoll = useRef(false);
+  const reschedule = useRef<() => void>(() => {});
   const refreshNow = useRef<(manual?: boolean) => void>(() => {});
   const [busy, setBusy] = useState(false);
   const [requestingDancers, setRequestingDancers] = useState<string[]>([]);
@@ -312,6 +321,11 @@ export function InternalRoster({ token, operationsOnly = false, sampleTableReque
         data.dancers = data.dancers.map((dancer: Dancer) => ({ ...dancer, ...(previewRequests.current.get(dancer.id) || { requestStatus: null, requestId: null }) }));
         data.receipt = null;
       }
+      const nextFastPoll = Boolean(token && hasActiveGuestRequest(data));
+      if (fastGuestPoll.current !== nextFastPoll) {
+        fastGuestPoll.current = nextFastPoll;
+        reschedule.current();
+      }
       setSnapshot(data); setError("");
       if (token && !restoredProfile.current) {
         restoredProfile.current = true;
@@ -363,9 +377,16 @@ export function InternalRoster({ token, operationsOnly = false, sampleTableReque
     let inFlight = false;
     let manualFeedback = false;
     let lastReturnRefresh = -Infinity;
+    const schedule = () => {
+      clearTimeout(timer);
+      if (inFlight || !panelActive.current || document.visibilityState === "hidden") return;
+      const delay = token && !fastGuestPoll.current ? ROSTER_REFRESH_INTERVAL_MS : 10_000;
+      timer = setTimeout(() => void poll(controller.signal), delay);
+    };
+    reschedule.current = schedule;
     const poll = async (signal: AbortSignal, full = false, manual = false) => {
-      if (token && document.visibilityState === "hidden") return;
-      if (full && token) setRefreshing(true);
+      if (!panelActive.current || document.visibilityState === "hidden") return;
+      if (manual && token) setRefreshing(true);
       if (manual) { manualFeedback = true; setRefreshMessage(""); }
       // Focus, visibility and repeated taps can arrive together. Share one read.
       if (inFlight) return;
@@ -380,11 +401,14 @@ export function InternalRoster({ token, operationsOnly = false, sampleTableReque
       else if (updated !== undefined) setRefreshMessage("");
       manualFeedback = false;
       if (!requestsOnly) nextFullRefresh = Date.now() + ROSTER_REFRESH_INTERVAL_MS;
-      timer = setTimeout(() => void poll(signal), token ? ROSTER_REFRESH_INTERVAL_MS : 10000);
+      schedule();
     };
     refreshNow.current = (manual = false) => { void poll(controller.signal, true, manual); };
     const returned = () => {
-      if (!token || document.visibilityState === "hidden" || Date.now() - lastReturnRefresh < 1000) return;
+      if (!panelActive.current || document.visibilityState === "hidden") {
+        clearTimeout(timer); lastReturnRefresh = -Infinity; return;
+      }
+      if (Date.now() - lastReturnRefresh < 1000) return;
       lastReturnRefresh = Date.now();
       refreshNow.current();
     };
@@ -399,13 +423,11 @@ export function InternalRoster({ token, operationsOnly = false, sampleTableReque
       void poll(controller.signal);
     };
     window.addEventListener("storage", sessionChanged);
-    if (token) {
-      document.addEventListener("visibilitychange", returned);
-      window.addEventListener("focus", returned);
-      window.addEventListener("pageshow", restored);
-    }
+    document.addEventListener("visibilitychange", returned);
+    window.addEventListener("focus", returned);
+    window.addEventListener("pageshow", restored);
     return () => {
-      alive.current = false; refreshNow.current = () => {};
+      alive.current = false; refreshNow.current = () => {}; reschedule.current = () => {};
       timers.forEach(clearTimeout); timers.clear(); controller.abort(); clearTimeout(timer);
       feedbackTimers.forEach(clearTimeout); feedbackTimers.clear();
       window.removeEventListener("storage", sessionChanged);
@@ -597,6 +619,19 @@ export function InternalRoster({ token, operationsOnly = false, sampleTableReque
   const receiptStatus = snapshot?.receipt?.status;
   const inactiveReceipt = !!receiptStatus && ["completed", "cancelled", "expired"].includes(receiptStatus);
   useEffect(() => {
+    if (panelActive.current === active) return;
+    panelActive.current = active;
+    if (active) refreshNow.current();
+    else reschedule.current();
+  }, [active]);
+  const activeGuestRequest = Boolean(token && hasActiveGuestRequest(snapshot));
+  useEffect(() => {
+    // A new receipt changes the next deadline without remounting the roster.
+    if (fastGuestPoll.current === activeGuestRequest) return;
+    fastGuestPoll.current = activeGuestRequest;
+    reschedule.current();
+  }, [activeGuestRequest]);
+  useEffect(() => {
     if (token || !snapshot?.requests) return;
     syncVenueTableRequests?.(snapshot.requests);
     selectedTableRequest.current = syncTableRequest(selectedTableRequest.current, snapshot.requests);
@@ -687,7 +722,7 @@ export function InternalRoster({ token, operationsOnly = false, sampleTableReque
         <div className="ir-section-title">
           {staff ? <><h2>On the floor</h2><div className="ir-roster-controls"><span className="ir-live">● {snapshot.dancers.length} checked in</span></div></> : <>
             <h2>Working Now <span className="ir-live" aria-label={`${snapshot.dancers.length} available`}>{snapshot.dancers.length}</span></h2>
-            {(stale || (!snapshot.preview && (tableRequests.length > 0 || (receiptStatus && !inactiveReceipt)))) &&
+            {(stale || activeGuestRequest) &&
               <RefreshButton label={stale ? "Retry roster" : "Check request status"} busy={refreshing} className="ir-roster-refresh" onClick={() => refreshNow.current(true)} />}
           </>}
         </div>
@@ -876,7 +911,11 @@ function useStaffProfile(dancerId: string, open: boolean, onClose: () => void, p
     let timer: ReturnType<typeof setTimeout>;
     let hasProfile = false;
     const clear = () => { setProfile(null); latest.current.onClose(); };
+    let reading = false;
     const poll = async (initial?: ReturnType<typeof readStaffProfile>) => {
+      if (reading || controller.signal.aborted || (!initial && document.visibilityState === "hidden")) return;
+      reading = true;
+      clearTimeout(timer);
       try {
         if (!session || !isCurrentBrowserSession(session)) throw new RosterAccessError("Your account session changed. Refresh this page.");
         const data = await (initial ?? readStaffProfile(dancerId, controller));
@@ -890,7 +929,8 @@ function useStaffProfile(dancerId: string, open: boolean, onClose: () => void, p
           controller.abort(); clear(); setError(reason instanceof Error ? reason.message : "Profile unavailable.");
         }
       } finally {
-        if (!controller.signal.aborted) timer = setTimeout(poll, ROSTER_REFRESH_INTERVAL_MS);
+        reading = false;
+        if (!controller.signal.aborted && document.visibilityState !== "hidden") timer = setTimeout(poll, ROSTER_REFRESH_INTERVAL_MS);
       }
     };
     const sessionChanged = (event: StorageEvent) => {
@@ -902,9 +942,14 @@ function useStaffProfile(dancerId: string, open: boolean, onClose: () => void, p
       if (!session || !isCurrentBrowserSession(session)) { controller.abort(); clearTimeout(timer); clear(); }
     };
     window.addEventListener("storage", sessionChanged);
+    const visibilityChanged = () => {
+      clearTimeout(timer);
+      if (document.visibilityState !== "hidden") void poll();
+    };
+    document.addEventListener("visibilitychange", visibilityChanged);
     window.addEventListener("focus", checkSession);
     void poll(match ? pending.request : undefined);
-    return () => { controller.abort(); clearTimeout(timer); window.removeEventListener("storage", sessionChanged); window.removeEventListener("focus", checkSession); };
+    return () => { controller.abort(); clearTimeout(timer); window.removeEventListener("storage", sessionChanged); window.removeEventListener("focus", checkSession); document.removeEventListener("visibilitychange", visibilityChanged); };
   }, [open, dancerId, cancelPreparation]);
   useEffect(() => cancelPreparation, [cancelPreparation]);
   // Do not expose the previous dancer for a render while an effect switches IDs.

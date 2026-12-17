@@ -25,11 +25,12 @@ export default function PickupDashboardPanel({ shortcut, venueId, active = true,
     currentRequests.current = []; olderPages.current = false;
     setRequests([]); setLoaded(false); setHasMore(false); setError("");
   }, [venueId, queue]);
-  const load = useCallback(async (offset = 0) => {
+  const load = useCallback(async (offset = 0, background = false) => {
     if (!venueId || actionController.current) return;
     controller.current?.abort();
     const request = new AbortController(); controller.current = request;
-    pending.current = true; setBusy(true); setError("");
+    pending.current = true;
+    if (!background) { setBusy(true); setError(""); }
     const previous = currentRequests.current;
     try {
       const pages = offset ? 1 : Math.max(1, Math.ceil(previous.length / 30));
@@ -45,7 +46,7 @@ export default function PickupDashboardPanel({ shortcut, venueId, active = true,
       }
       const next = [...new Map([...(offset ? previous : []), ...results].map(entry => [entry.id, entry])).values()];
       currentRequests.current = next; setRequests(next);
-      setHasMore(more); setLoaded(true); olderPages.current = offset > 0 || pages > 1;
+      setHasMore(more); setLoaded(true); setError(""); olderPages.current = offset > 0 || pages > 1;
     } catch (reason) {
       if (request.signal.aborted) return;
       if (reason && typeof reason === "object" && "status" in reason && [401, 403].includes(Number(reason.status))) {
@@ -87,7 +88,7 @@ export default function PickupDashboardPanel({ shortcut, venueId, active = true,
     if (!active || !venueId) return;
     void load();
     const refresh = () => {
-      if (document.visibilityState === "visible" && !pending.current && !actionController.current && !olderPages.current) void load();
+      if (document.visibilityState === "visible" && !pending.current && !actionController.current && !olderPages.current) void load(0, true);
     };
     // Dispatch has its own 30s timer. The dashboard's manual action also checks older pages.
     const checkQueue = () => {

@@ -101,7 +101,7 @@ test('Working Now visibility distinguishes mode, hidden profiles, Incognito and 
 
 test('sharing video state disables the editor hook request and polling',()=>{
   const effects=[],hook={};
-  const dependencies={useState:value=>[value,()=>{}],useEffect:effect=>effects.push(effect),readSession:()=>assert.fail('Shared editor must not start another request')};
+  const dependencies={useRef:current=>({current}),useState:value=>[value,()=>{}],useEffect:effect=>effects.push(effect),readSession:()=>assert.fail('Shared editor must not start another request')};
   vm.runInNewContext(ts.transpileModule(readFileSync('app/dashboard/useDancerProfileVideos.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{exports:hook,require:()=>dependencies});
   hook.useDancerProfileVideos('profile',false);assert.equal(effects[0](),undefined);
 });

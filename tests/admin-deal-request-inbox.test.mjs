@@ -45,7 +45,7 @@ test('deal inbox displays saved notes and opens the exact request without modify
 test('deal refresh preserves cards while loading and on failure, then removes resolved requests', async () => {
   const f = component(); await f.complete(0); f.tick(); f.render();
   assert.equal(f.all().filter(node => node.type === 'article').length, 1);
-  await f.fail(1); assert.equal(f.counts.at(-1), null);
+  await f.fail(1); assert.equal(f.counts.at(-1), 1);
   assert.equal(f.all().filter(node => node.type === 'article').length, 1);
   f.event('changed'); await f.complete(2, { requests: [], total: 0, hasMore: false });
   assert.equal(f.counts.at(-1), 0); assert.equal(f.all().filter(node => node.type === 'article').length, 0); f.close();
@@ -104,6 +104,18 @@ test('the review destination selects the Deals tab and focuses the exact deal wi
   exports.run('deals'); assert.equal(focused.length, 1);
   assert.equal(scrolled[0].block, 'center'); assert.equal(target.draftValue, 'Keep this draft');
   exports.run('overview'); assert.deepEqual(selected, ['deals']); assert.equal(focused.length, 1, 'a background refresh must not move focus again');
+});
+
+test('hidden deal requests only request the badge and fetch rows when reopened', async () => {
+  const f = component(); await f.complete(0);
+  f.props.visible = false; f.render(); assert.match(f.pending[1].url, /countOnly=1/);
+  await f.complete(1, { total: 3 }); assert.equal(f.counts.at(-1), 3);
+  f.props.visible = true; f.render(); assert.match(f.pending[2].url, /page=0/);
+  await f.complete(2); f.close();
+  const response = await endpoint().get('0&countOnly=1');
+  const data = await response.json();
+  assert.equal(response.status, 200); assert.equal(typeof data.total, 'number');
+  assert.equal(data.requests, undefined);
 });
 
 function endpoint({ allowed = true, failed = false, missingCount = false } = {}) {

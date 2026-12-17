@@ -17,11 +17,11 @@ export default function VenueCustomersPanel({ refreshKey, active, timezone }: { 
   const controller = useRef<AbortController | null>(null);
   const currentEntries = useRef<VenueCustomer[]>([]);
   const currentQuery = useRef("");
-  async function load(offset = 0) {
+  async function load(offset = 0, background = false) {
     controller.current?.abort();
     const request = new AbortController(); controller.current = request;
-    setBusy(true); setError("");
     const query = new URLSearchParams({ source, search });
+    if (!background || currentQuery.current !== query.toString()) { setBusy(true); setError(""); }
     if (currentQuery.current !== query.toString()) {
       currentQuery.current = query.toString(); currentEntries.current = [];
       setEntries([]); setLoaded(false); setHasMore(false);
@@ -42,7 +42,7 @@ export default function VenueCustomersPanel({ refreshKey, active, timezone }: { 
       }
       const next = [...new Map([...(offset ? previous : []), ...results].map(entry => [entry.id, entry])).values()];
       currentEntries.current = next; setEntries(next);
-      setHasMore(more); setLoaded(true);
+      setHasMore(more); setLoaded(true); setError("");
     } catch (reason) {
       if (request.signal.aborted) return;
       if (reason && typeof reason === "object" && "status" in reason && [401, 403].includes(Number(reason.status))) {
@@ -52,11 +52,11 @@ export default function VenueCustomersPanel({ refreshKey, active, timezone }: { 
     } finally { if (!request.signal.aborted) setBusy(false); }
   }
   useEffect(() => {
-    if (active) void load();
+    if (active) void load(0, true);
     return () => controller.current?.abort();
   }, [refreshKey, source, active, search]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    function refresh() { if (active && document.visibilityState === "visible") void load(); }
+    function refresh() { if (active && document.visibilityState === "visible") void load(0, true); }
     document.addEventListener("visibilitychange", refresh);
     return () => document.removeEventListener("visibilitychange", refresh);
   }, [source, active, search]); // eslint-disable-line react-hooks/exhaustive-deps

@@ -749,7 +749,7 @@ test("draft and approved profiles refresh pending photos with one visible-page r
         visible: () => visibility.visibilityState === "visible", owner: () => "fixture",
         read: async () => ({ profile: "1", videos: "1", batch: "1" }),
         listen: fn => { visibility.addEventListener("visibilitychange", fn); return () => visibility.removeEventListener("visibilitychange"); },
-        schedule(handler, delay) { assert.equal(delay, moderationStatus === 'moderating' ? 2000 : 8000); tick = handler; },
+        schedule(handler, delay) { assert.equal(delay, moderationStatus === 'moderating' ? 2000 : 15000); tick = handler; },
         cancel() { tick = undefined; },
       }),
       onProfileChange: next => ui.updateProfile(next),

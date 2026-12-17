@@ -16,7 +16,7 @@ export function createMediaStatusCoordinator(host: {
   let generation = 0, owner = "", forceNext = false;
   const schedule = () => {
     host.cancel(timer);
-    if (listeners.size) timer = host.schedule(() => void poll(), [...listeners].some(item => item.processing) ? 2000 : 8000);
+    if (listeners.size) timer = host.schedule(() => void poll(), [...listeners].some(item => item.processing) ? 2_000 : 15_000);
   };
   async function poll(force = false) {
     if (!listeners.size || !host.visible()) { host.cancel(timer); return; }

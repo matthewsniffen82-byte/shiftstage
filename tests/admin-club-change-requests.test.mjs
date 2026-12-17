@@ -9,6 +9,18 @@ const source = path => readFileSync(new URL('../' + path, import.meta.url), 'utf
 const compile = code => ts.transpileModule(code, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX } }).outputText;
 const request = { id: 'club-a', name: 'Test club', city: 'Las Vegas', state: 'NV', page_review_status: 'changes_requested', page_review_notes: 'Please correct our opening hours.', page_reviewed_at: '2026-10-26T01:57:00Z' };
 
+test('hidden club changes only request the badge and fetch rows when reopened', async () => {
+  const f = component(); await f.complete(0);
+  f.props.visible = false; f.render(); assert.match(f.pending[1].url, /countOnly=1/);
+  await f.complete(1, { total: 3 }); assert.equal(f.counts.at(-1), 3);
+  f.props.visible = true; f.render(); assert.match(f.pending[2].url, /page=0/);
+  await f.complete(2); f.close();
+  const response = await endpoint().get('0&countOnly=1');
+  const data = await response.json();
+  assert.equal(response.status, 200); assert.equal(typeof data.total, 'number');
+  assert.equal(data.requests, undefined);
+});
+
 function endpoint({ allowed = true, failed = false, missingCount = false } = {}) {
   const rows = Array.from({ length: 22 }, (_, i) => ({ ...request, id: `club-${i}` }));
   rows.push({ ...request, id: 'published-club', page_review_status: 'published' });
@@ -137,9 +149,9 @@ test('returning to the tab and completed admin actions refresh the queue and bad
   f.event('changed'); await f.complete(2); assert.equal(f.counts.at(-1), 1); f.close();
 });
 
-test('failed refresh keeps the last confirmed note and marks the badge count unavailable', async () => {
+test('failed refresh keeps the last confirmed note and retains the last confirmed count', async () => {
   const f = component(); await f.complete(0); f.event('changed'); await f.fail(1);
-  assert.equal(f.counts.at(-1), null);
+  assert.equal(f.counts.at(-1), 1);
   assert.ok(f.all().some(node => node.props?.role === 'alert'));
   assert.ok(f.all().some(node => node.type === 'p' && node.props.children === request.page_review_notes)); f.close();
 });

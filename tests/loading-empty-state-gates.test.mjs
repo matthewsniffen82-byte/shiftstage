@@ -21,7 +21,7 @@ const [
 test("secondary account panels do not claim data is empty while requests are loading", () => {
   assert.match(
     dancerTvStudio,
-    /\{!uploadOnly && \(isLoading \|\| currentVideoCount\) \? <section className="tv-video-manager">/,
+    /\{!uploadOnly && \(isLoading \|\| approvedVideos\.length\) \? <section className="tv-video-manager">/,
   );
   assert.doesNotMatch(dancerTvStudio, /No videos submitted yet\./);
   assert.match(
@@ -31,15 +31,15 @@ test("secondary account panels do not claim data is empty while requests are loa
   assert.doesNotMatch(dancerNfcPanel, /No venue has verified your profile yet\./);
   assert.match(
     venueNfcPanel,
-    /const isRosterLoading = isLoading && !workingOnly && !activeAffiliations\.length;[\s\S]*?\{!isRosterLoading && !rosterEntries\.length \? <p>[\s\S]*?No dancers have used this venue's dancer check-in sticker yet\./,
+    /const isRosterLoading = isLoading && !workingOnly && !activeAffiliations\.length;[\s\S]*?\{!loadError && !isRosterLoading && !rosterEntries\.length \? <DashboardEmptyState[\s\S]*?No affiliated dancers yet/,
   );
   assert.match(
     venueTeamPanel,
-    /const \[isLoading, setIsLoading\] = useState\(true\);[\s\S]*?\{!isLoading && !activity\.length \? <p>No venue team changes have been recorded yet\.<\/p>/,
+    /const \[isLoading, setIsLoading\] = useState\(true\);[\s\S]*?\{!activity\s+\? isLoading \? "Loading activity\u2026" : "Activity is unavailable\.[\s\S]*?No club team changes have been recorded yet\./,
   );
   assert.match(
     adminNfcPanel,
-    /const \[isLoading, setIsLoading\] = useState\(true\);[\s\S]*?\{!isLoading && !tags\.length \? <p>No tap stickers have been assigned\.<\/p>/,
+    /const \[isLoading, setIsLoading\] = useState\(true\);[\s\S]*?\{!isLoading && !tags\.length \? <p>No check-in tags have been assigned\.<\/p>/,
   );
 });
 

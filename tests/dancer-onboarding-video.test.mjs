@@ -34,6 +34,7 @@ test('the upload hook preserves processing and distribution checks for the visib
   ];
   const exports = {}, deps = {
     videoReviewStatus, isVideoProcessingStalled,
+    useRef: current => ({ current }), subscribeDancerMediaStatus: () => () => {},
     useState(initial) { const index = cursor++; state[index] = initial; return [initial, value => { state[index] = value; }]; },
     useEffect: work => effects.push(work), readSession: () => ({ accessToken: 'fixture' }),
     requestDancerTvVideosJson: async () => ({ videos: rows }), DANCER_PROFILE_VIDEOS_CHANGED_EVENT: 'fixture:videos',

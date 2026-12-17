@@ -60,23 +60,28 @@ export function AdminStaffPermissions({ access, onSaved }: { access: WorkspaceAc
       {access.role === "owner" && person.id !== access.userId && <AdminStaffSetupEmail id={person.id} onSaved={onSaved} />}
     </div>)}</section>;
 }
-export function AdminUrgentWork({ onOpen, onStalled }: { onStalled?: (count: number | null) => void; onOpen: (workspace: Workspace, panel?: string) => void }) {
+export function AdminUrgentWork({ onOpen, onStalled, active = true }: { active?: boolean; onStalled?: (count: number | null) => void; onOpen: (workspace: Workspace, panel?: string) => void }) {
   const [data, setData] = useState<{ oldestStalled?: string | null; ready: number; overdue: number; stalled: number; setups: number; checkedAt: string } | null>(null), [error, setError] = useState("");
   useEffect(() => {
     const controller = new AbortController(); let pending = false;
     const load = async () => {
       if (pending || document.visibilityState !== "visible") return;
       pending = true;
-      try { const result = await requestAdminJson("/api/admin/workspace/summary", { signal: controller.signal }); if (!controller.signal.aborted) { setData(result); setError(""); } }
+      try {
+        const result = await requestAdminJson(active ? "/api/admin/workspace/summary" : "/api/admin/workspace/summary?stalledOnly=1", { signal: controller.signal });
+        if (controller.signal.aborted) return;
+        if (active) { setData(result); setError(""); }
+        onStalled?.(result.stalled);
+      }
       catch { if (!controller.signal.aborted) setError("Media delay counts unavailable. Retrying automatically."); } finally { pending = false; }
     };
     void load(); const timer = setInterval(() => void load(), 60000);
     window.addEventListener(ADMIN_DATA_CHANGED, load);
-    return () => { controller.abort(); clearInterval(timer); window.removeEventListener(ADMIN_DATA_CHANGED, load); };
-  }, []);
-  useEffect(() => { onStalled?.(error ? null : data?.stalled ?? null); }, [data, error, onStalled]);
+    document.addEventListener("visibilitychange", load);
+    return () => { controller.abort(); clearInterval(timer); window.removeEventListener(ADMIN_DATA_CHANGED, load); document.removeEventListener("visibilitychange", load); };
+  }, [active, onStalled]);
   const delays = ([['overdue', 'Media waiting over 24 hours'], ['stalled', 'File preparation stalled']] as const)
-    .filter(([key]) => !error && data && data[key] > 0);
+    .filter(([key]) => data && data[key] > 0);
   if (data && !delays.length && !error) return null;
   return <>
     {!data && !error && <p role="status">Checking media delays…</p>}

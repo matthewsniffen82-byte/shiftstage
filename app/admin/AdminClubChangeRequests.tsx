@@ -33,21 +33,27 @@ export default function AdminClubChangeRequests({ visible, onOpen, onCountChange
   useEffect(() => {
     const controller = new AbortController();
     let pending = false;
+    let initial = true;
     const load = async () => {
       if (pending || document.visibilityState !== "visible") return;
-      pending = true; setLoading(true);
+      pending = true;
+      if (initial) setLoading(visible);
+      initial = false;
       try {
-        const data = await requestAdminJson(`/api/admin/venue-change-requests?page=${page}`, {
+        const data = await requestAdminJson(`/api/admin/venue-change-requests?${visible ? "page=" + page : "countOnly=1"}`, {
           cache: "no-store", signal: controller.signal, fallbackMessage: "Unable to load club page change requests.",
         });
         if (controller.signal.aborted) return;
+        if (!visible && typeof data.total === "number") { onCountChange(data.total); return; }
         if (!Array.isArray(data.requests) || typeof data.total !== "number") throw new Error("Change requests could not be confirmed.");
         setRequests(data.requests); setTotal(data.total); setHasMore(data.hasMore === true); setError(""); onCountChange(data.total);
         if (page > 0 && !data.requests.length) setPage(0);
       } catch (reason) {
         if (!controller.signal.aborted) {
           setError(reason instanceof Error ? reason.message : "Unable to refresh change requests.");
-          onCountChange(null);
+          if (reason && typeof reason === "object" && "status" in reason && [401, 403].includes(Number(reason.status))) {
+            setRequests([]); setHasMore(false); setTotal(null); onCountChange(null);
+          }
         }
       } finally {
         pending = false;
@@ -59,7 +65,7 @@ export default function AdminClubChangeRequests({ visible, onOpen, onCountChange
     document.addEventListener("visibilitychange", load);
     window.addEventListener(ADMIN_DATA_CHANGED, load);
     return () => { controller.abort(); window.clearInterval(timer); document.removeEventListener("visibilitychange", load); window.removeEventListener(ADMIN_DATA_CHANGED, load); };
-  }, [page, revision, onCountChange, refreshKey]);
+  }, [visible, page, revision, onCountChange, refreshKey]);
 
   if (!visible) return null;
   return <section id="admin-club-page-changes" tabIndex={-1} className={styles.queue} aria-label="Club page change requests" aria-busy={loading}>

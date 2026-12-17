@@ -53,8 +53,10 @@ export default function VenueNfcTagPanel({
   canManageRoster = false,
   canRequestSupport = false,
   onAccessRemoved,
+  active = true,
   view = "all",
 }: {
+  active?: boolean;
   view?: "all" | "roster" | "tools";
   initialAffiliations?: Array<Record<string, unknown>>;
   workingNow?: Array<Record<string, unknown>>;
@@ -80,6 +82,8 @@ export default function VenueNfcTagPanel({
   const [testingTagId, setTestingTagId] = useState("");
   const [testStatus, setTestStatus] = useState("");
   const testBaselineRef = useRef(0);
+  const testStartedAt = useRef(0);
+  const hasLoaded = useRef(false);
   const [supportTagId, setSupportTagId] = useState("");
   const [supportType, setSupportType] = useState<"damaged" | "lost" | "relocate" | "replacement">("damaged");
   const [supportNotes, setSupportNotes] = useState("");
@@ -135,7 +139,7 @@ export default function VenueNfcTagPanel({
 
       if (tagResult.status === "fulfilled") setTags((tagResult.value.tags || []).filter((tag: NfcTag) => tag.type === "dressing_room"));
       if (rosterResult.status === "fulfilled") setAffiliations(rosterResult.value.affiliations || []);
-      if (tagResult.status === "fulfilled" && rosterResult.status === "fulfilled") setLoadError("");
+      if (tagResult.status === "fulfilled" && rosterResult.status === "fulfilled") { hasLoaded.current = true; setLoadError(""); }
       if (silent) return;
 
       if (tagResult.status === "rejected") {
@@ -160,7 +164,6 @@ export default function VenueNfcTagPanel({
 
   useEffect(() => {
     mountedRef.current = true;
-    void load();
     return () => {
       mountedRef.current = false;
       loadSequenceRef.current += 1;
@@ -175,18 +178,23 @@ export default function VenueNfcTagPanel({
   }, [load]);
 
   useEffect(() => {
-    const refresh = () => { if (document.visibilityState === "visible") void load({ silent: true }); };
+    if (!active || testingTagId) return;
+    const refresh = () => {
+      if (document.visibilityState !== "visible") return;
+      void load({ silent: hasLoaded.current });
+    };
+    refresh();
     const timer = window.setInterval(refresh, 30_000);
     document.addEventListener("visibilitychange", refresh);
     return () => {
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", refresh);
     };
-  }, [load]);
+  }, [active, testingTagId, load]);
 
   useEffect(() => {
-    if (!testingTagId) return;
-    const startedAt = Date.now();
+    if (!active || !testingTagId) return;
+    const startedAt = testStartedAt.current;
     let checkInFlight = false;
     const controller = new AbortController();
     async function checkTap() {
@@ -228,7 +236,7 @@ export default function VenueNfcTagPanel({
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", checkTap);
     };
-  }, [testingTagId]);
+  }, [active, testingTagId]);
 
   async function removeAccess(affiliation: DancerAffiliation) {
     if (!canManageRoster || savingRef.current) return;
@@ -286,6 +294,7 @@ export default function VenueNfcTagPanel({
   }
 
   function startTapTest(tag: NfcTag) {
+    testStartedAt.current = Date.now();
     testBaselineRef.current = tag.scanCount;
     setTestStatus(`Ready to test ${tag.label}. Hold an unlocked phone near the physical tag within 60 seconds.`);
     setTestingTagId(tag.id);

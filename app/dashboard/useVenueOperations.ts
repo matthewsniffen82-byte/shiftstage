@@ -8,13 +8,18 @@ export function useVenueOperations(venueId: unknown) {
   const [snapshot, setSnapshot] = useState<{ venueId: unknown; operations: VenueOperations } | null>(null);
   const operations = snapshot && snapshot.venueId === venueId ? snapshot.operations : null;
   const [error, setError] = useState("");
+  const [queueRevision, setQueueRevision] = useState(0);
   useEffect(() => {
     setSnapshot(null); setError("");
     if (!venueId) return;
+    let initial = true;
     return startVisibleAutoRefresh({
       refreshOnMount: true,
       invalidateOn: VENUE_OPERATIONS_CHANGED,
       async refresh(signal) {
+        // The panels load on mount. After that one clock drives both counts and lists.
+        if (!initial) setQueueRevision(value => value + 1);
+        initial = false;
         try {
           const data = await requestDashboardJson("/api/venue/operations", { expectedRole: "venue", cache: "no-store", signal, timeoutMs: 15000 });
           if (signal.aborted) return;
@@ -33,5 +38,5 @@ export function useVenueOperations(venueId: unknown) {
       },
     });
   }, [venueId]);
-  return { operations, error };
+  return { operations, error, queueRefreshKey: String(queueRevision) };
 }

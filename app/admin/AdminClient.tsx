@@ -1109,7 +1109,7 @@ function AdminClientContent() {
           {loadedWorkspaces.home || workspace === "home" ? (
             <section hidden={workspace !== "home"} className="admin-retained-workspace">
               <AdminAttentionInbox operations={state.operations || null} stalledFiles={stalledFiles} onOpenWorkspace={openWorkspace}>
-                <AdminUrgentWork onStalled={setStalledFiles} onOpen={openWorkspace} />
+                <AdminUrgentWork active={workspace === "home"} onStalled={setStalledFiles} onOpen={openWorkspace} />
               </AdminAttentionInbox>
               <AdminHomeSummary operations={state.operations || undefined} onOpen={openWorkspace} />
               <details className="admin-secondary"><summary>Activity &amp; system overview</summary>

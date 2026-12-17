@@ -272,6 +272,16 @@ test('persistent read failure stops the spinner; refreshing clears the error wit
  assert.equal(f.button('Submit review').props.disabled,false);f.unmount();
 });
 
+test('a scheduled read keeps the current media and saved decision visible without the manual spinner',async()=>{
+ const f=fixture('venue',{decided:true});await f.open();
+ f.holdReads();f.update({refreshKey:'auto'});await f.settle();
+ assert.equal(f.button('Refresh media batches').props['aria-busy'],false);
+ assert.equal(f.button('Approved').props['aria-pressed'],true);
+ assert.equal(f.button('Approved').props.disabled,false);
+ assert.doesNotMatch(text(f.render()),/Loading batches/);
+ f.releaseReads();await f.settle();assert.equal(f.button('Approved').props['aria-pressed'],true);f.unmount();
+});
+
 test('authorization failures are not retried and canceled reads cannot clear a newer refresh',async()=>{
  const f=fixture();await f.open();const before=f.reads.length;
  f.failNextReads(Object.assign(new Error('Sign in required.'),{status:401}));

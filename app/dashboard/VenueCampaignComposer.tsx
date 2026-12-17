@@ -13,25 +13,34 @@ export default function VenueCampaignComposer({ active, refreshKey }: { active: 
   const [busy, setBusy] = useState(false), [loading, setLoading] = useState(false), [error, setError] = useState(""), [notice, setNotice] = useState("");
   const sending = useRef(false), draftId = useRef(""), controller = useRef<AbortController | null>(null);
   const alive = useRef(true);
+  const loaded = useRef(false);
   useEffect(() => { alive.current = true; return () => { alive.current = false; controller.current?.abort(); }; }, []);
-  const load = useCallback(async () => {
+  const load = useCallback(async (background = false) => {
+    if (background && sending.current) return;
     controller.current?.abort();
-    const request = new AbortController(); controller.current = request; setLoading(true);
+    const request = new AbortController(); controller.current = request;
+    if (!background || !loaded.current) setLoading(true);
     try {
       const data = await requestDashboardJson("/api/venue/campaigns", { expectedRole: "venue", signal: request.signal, timeoutMs: 15000, cache: "no-store" }) as CampaignState;
-      if (!request.signal.aborted && alive.current) { setState(data); setError(""); }
+      if (!request.signal.aborted && alive.current) { loaded.current = true; setState(data); setError(""); }
     } catch (reason) {
-      if (!request.signal.aborted && alive.current) { setState(null); setError(reason instanceof Error ? reason.message : "Unable to load club updates."); }
+      if (!request.signal.aborted && alive.current) {
+        if (reason && typeof reason === "object" && "status" in reason && [401, 403].includes(Number(reason.status))) {
+          loaded.current = false; setState(null); setPreview(null);
+        }
+        setError(reason instanceof Error ? reason.message : "Unable to load club updates.");
+      }
     } finally { if (!request.signal.aborted && alive.current) setLoading(false); }
   }, []);
   useEffect(() => {
-    if (active) void load();
+    if (active) void load(true);
     return () => controller.current?.abort();
   }, [active, refreshKey, load]);
 
   function edit() { draftId.current = ""; setPreview(null); setNotice(""); setError(""); }
   async function action(kind: "preview" | "send" | "cancel", id?: string) {
     if (sending.current || !active) return;
+    controller.current?.abort(); setLoading(false);
     sending.current = true; setBusy(true); setError(""); setNotice("");
     try {
       if (!draftId.current) draftId.current = crypto.randomUUID();
@@ -53,7 +62,7 @@ export default function VenueCampaignComposer({ active, refreshKey }: { active: 
   const ready = Boolean(state?.channels.in_app);
   const recipients = state?.counts.in_app || 0;
   return <section className="venue-campaigns" aria-label="Club updates">
-    <p className="venue-campaign-note">{state && !error ? <><strong>{recipients} eligible {recipients === 1 ? "customer" : "customers"}</strong> · In-app Alerts for followers and subscribers.</> : error ? "Audience unavailable. Open to retry." : "Checking eligible audience…"} Contact filters don’t select recipients.</p>
+    <p className="venue-campaign-note">{state ? <><strong>{recipients} eligible {recipients === 1 ? "customer" : "customers"}</strong> · In-app Alerts for followers and subscribers.</> : error ? "Audience unavailable. Open to retry." : "Checking eligible audience…"} Contact filters don’t select recipients.</p>
     <button type="button" className="venue-campaign-toggle" aria-expanded={open} aria-controls="venue-campaign-composer" disabled={busy} onClick={() => setOpen(value => !value)}>{open ? "Close club updates" : "Send club update"}</button>
     {open && <div id="venue-campaign-composer" className="venue-campaign-content">
       <header className="venue-section-heading"><h3>Send club update</h3>{!state && error && <RefreshButton label="Refresh updates" type="button" busy={loading} disabled={busy || loading} onClick={() => void load()} />}</header>

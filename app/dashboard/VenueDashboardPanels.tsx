@@ -132,7 +132,7 @@ export function VenuePanel({
   const connectedVenueId = profile?.id;
   const [pendingReviews, setPendingReviews] = useState<number | null>(null);
   useEffect(() => { setPendingReviews(null); }, [connectedVenueId, account?.id]);
-  const { operations, error: operationsError } = useVenueOperations(connectedVenueId);
+  const { operations, error: operationsError, queueRefreshKey } = useVenueOperations(connectedVenueId);
   const liveDataReady = Boolean(refreshedAt);
   const [activeWorkspace, setActiveWorkspace] = useState<VenueWorkspace>(() => {
     const sectionId = typeof window === "undefined" ? "" : window.location.hash.replace(/^#/, "");
@@ -149,6 +149,7 @@ export function VenuePanel({
   const [rosterWorkingOnly, setRosterWorkingOnly] = useState(() => typeof window !== "undefined" && window.location.hash === "#venue-working-now");
   const [rosterSection, setRosterSection] = useState<RosterSection>(() => typeof window === "undefined" ? "dancers" : rosterSectionForHash(window.location.hash.slice(1)) || "dancers");
   const [openedRosterSections, setOpenedRosterSections] = useState<RosterSection[]>(["dancers"]);
+  const [toolsOpen, setToolsOpen] = useState(false);
   const [toolsVisited, setToolsVisited] = useState(false);
   const [teamOpen, setTeamOpen] = useState(false);
   useEffect(() => {
@@ -447,7 +448,7 @@ export function VenuePanel({
           pendingReviews={canManageRoster ? pendingReviews : undefined}
           manager={venueRole === "owner" || venueRole === "manager"} published={isPublished} reviewReady={isAwaitingVenueReview} onOpen={(event, id) => { setShortcut({ id }); openVenueSection(event, id); }} />
         <VenueGuestsPanel shortcut={shortcut} key={`${account?.id}:${connectedVenueId}`} venueId={String(connectedVenueId || "")} role={venueRole}
-          transportEnabled={profile?.transportEnabled === true} operations={operations} refreshKey={refreshedAt} active={activeWorkspace === "tonight"} timezone={String(profile?.timezone || "America/Los_Angeles")} />
+          transportEnabled={profile?.transportEnabled === true} operations={operations} refreshKey={queueRefreshKey} active={activeWorkspace === "tonight"} timezone={String(profile?.timezone || "America/Los_Angeles")} />
         </>}
         </DashboardHelpArea>
       </section>
@@ -466,16 +467,16 @@ export function VenuePanel({
         </div>
         <section id="venue-dancer-roster" className="venue-roster-workspace" role="tabpanel" aria-labelledby="venue-roster-dancers-tab" hidden={selectedRosterSection !== "dancers"} tabIndex={-1}>
           {(activeWorkspace === "roster" || openedWorkspaces.includes("roster")) && (liveDataReady ? <VenueNfcTagPanel
-            view="roster" initialAffiliations={initialAffiliations} workingNow={workingNow}
+            view="roster" active={activeWorkspace === "roster" && selectedRosterSection === "dancers"} initialAffiliations={initialAffiliations} workingNow={workingNow}
             timeZone={String(profile?.timezone || "America/Los_Angeles")} workingOnly={rosterWorkingOnly}
             onWorkingOnlyChange={setRosterWorkingOnly} onAccessRemoved={onAccessRemoved} canManageRoster={canManageRoster}
           /> : <p role="status">{refreshStatus || "Loading dancers and tables…"}</p>)}
         </section>
         <section id="venue-table-panel" className="venue-roster-workspace" role="tabpanel" aria-labelledby="venue-roster-tables-tab" hidden={selectedRosterSection !== "tables"} tabIndex={-1}>
-          {(activeWorkspace === "roster" || openedWorkspaces.includes("roster")) && (selectedRosterSection === "tables" || openedRosterSections.includes("tables")) && <InternalRoster operationsOnly sampleTableRequests={isVenueDashboardDemo(profile)} />}
+          {(activeWorkspace === "roster" || openedWorkspaces.includes("roster")) && (selectedRosterSection === "tables" || openedRosterSections.includes("tables")) && <InternalRoster operationsOnly active={activeWorkspace === "roster" && selectedRosterSection === "tables"} sampleTableRequests={isVenueDashboardDemo(profile)} />}
         </section>
         {canManageRoster && Boolean(connectedVenueId) && <section id="venue-approval-panel" role="tabpanel" aria-labelledby="venue-roster-approvals-tab" hidden={selectedRosterSection !== "approvals"} tabIndex={-1}>
-          <VenueApprovalsPanel key={`${account?.id}:${connectedVenueId}`} venueId={String(connectedVenueId)} active={activeWorkspace === "roster" && selectedRosterSection === "approvals"} refreshKey={refreshedAt} onCountChange={setPendingReviews} />
+          <VenueApprovalsPanel key={`${account?.id}:${connectedVenueId}`} venueId={String(connectedVenueId)} active={activeWorkspace === "roster" && selectedRosterSection === "approvals"} refreshKey={queueRefreshKey} onCountChange={setPendingReviews} />
         </section>}
 
         </DashboardHelpArea>
@@ -733,10 +734,10 @@ export function VenuePanel({
           description="Find club tools, support messages and guides."
           icon={<VenueDashboardIcon section="help" />}
           toggleAffordance="chevron"
-          onOpenChange={open => { if (open) setToolsVisited(true); }}
+          onOpenChange={open => { setToolsOpen(open); if (open) setToolsVisited(true); }}
         >
           {toolsVisited && <div className="venue-tools-content">
-            {permissions.includes("view_nfc") && <VenueNfcTagPanel view="tools" timeZone={String(profile?.timezone || "America/Los_Angeles")}
+            {permissions.includes("view_nfc") && <VenueNfcTagPanel view="tools" active={toolsOpen && activeWorkspace === "venue"} timeZone={String(profile?.timezone || "America/Los_Angeles")}
               workingOnly={false} onWorkingOnlyChange={() => {}} canRequestSupport={canRequestNfcSupport} />}
             {setupComplete && <VenueTvPanel city={venueCity} hidden={activeWorkspace !== "venue"} venueId={String(profile?.id || "")} />}
             {supportThreads ? <SupportInboxPanel initialThreads={supportThreads} panelId="venue-support" /> : <p className="dashboard-loading" role="status">Loading support…</p>}
