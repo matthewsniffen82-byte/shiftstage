@@ -567,6 +567,7 @@ export default function DashboardClient({
   if (role === "dancer" && isLoading && !state.error) {
     return <main className="dashboard-shell dashboard-shell-dancer" aria-busy="true">
       <DashboardStyles />
+      <span className="venue-dashboard-loading-spinner" aria-hidden="true" />
       <span className="dashboard-sr-only" role="status">Loading dancer dashboard</span>
     </main>;
   }

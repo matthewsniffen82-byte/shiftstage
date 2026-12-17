@@ -244,7 +244,7 @@ test("guest identity uses the signed-in guest name for the heading and initials"
   assert.match(html, />Guest<\/span>/); assert.doesNotMatch(html, /Explore MyDancr|Your night, privately organized/);
 });
 
-test("the complete initial dancer page contains only an accessible loading announcement", () => {
+test("the initial dancer page has one decorative spinner and one accessible loading announcement", () => {
   const exports = {};
   vm.runInNewContext(ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022 } }).outputText, { exports, require: name => {
     if (name === "react" || name === "react/jsx-runtime") return require(name);
@@ -253,6 +253,7 @@ test("the complete initial dancer page contains only an accessible loading annou
   } });
   const html = renderToStaticMarkup(React.createElement(exports.default, { role: "dancer" })).replace(/<style>[\s\S]*?<\/style>/g, "");
   assert.match(html, /aria-busy="true"/);
+  assert.equal((html.match(/class="venue-dashboard-loading-spinner" aria-hidden="true"/g) || []).length, 1);
   assert.equal((html.match(/role="status"/g) || []).length, 1);
   assert.doesNotMatch(html, /dashboard-head|loading-row|loading-command|loading-metrics|dashboard-grid|Complete your profile|Loading your dashboard…/);
 });

@@ -122,12 +122,30 @@ test("busy refresh arrows share one speed and respect reduced motion on guest gr
   }
 });
 
-test("the VIP opening indicator is available before the lazy lounge component loads", () => {
+test("the VIP opening message is available before the lazy lounge component loads", () => {
   const entry = read("vip/VipClient.tsx");
   assert.match(entry, /dynamic\(\(\) => import\("\.\/VipDashboard"\)/);
-  assert.match(entry, /vip-container vip-loading" role="status"/);
-  assert.match(tokens.toString(), /\.vip-dashboard-shell \.vip-loading\[role="status"\]/);
+  assert.match(entry, /vip-container vip-loading" role="status">Opening your VIP lounge…/);
+  assert.match(entry, /import "\.\/vip-premium\.css"/);
+  assert.match(css("vip/vip-premium.css").toString(), /\.vip-loading\s*\{/);
   assert.doesNotMatch(shared.toString(), /\.vip-loading/);
+});
+
+test("loading messages have no placeholder bars and the dancer opening spinner is centered and delayed", () => {
+  const opening = '.dashboard-shell-dancer[aria-busy="true"] > .venue-dashboard-loading-spinner';
+  const layout = {};
+  tokens.walkRules(rule => {
+    if (rule.selector.includes("::after") && /loading|aria-busy|role="status"/.test(rule.selector)) {
+      rule.walkDecls(/^background/, decl => assert.doesNotMatch(decl.value, /linear-gradient/));
+    }
+    if (rule.selector !== opening) return;
+    for (const decl of rule.nodes.filter(node => node.type === "decl")) layout[decl.prop] = decl.value;
+    if (layout.transition) {
+      assert.equal(rule.parent.params, "(prefers-reduced-motion: no-preference)");
+      assert.match(rule.toString(), /@starting-style\s*\{\s*opacity: 0/);
+    }
+  });
+  assert.deepEqual(layout, { position: "fixed", inset: "0", margin: "auto", transition: "opacity 120ms ease 200ms" });
 });
 
 test("dashboard properties resolve and transitions respect reduced motion", () => {
