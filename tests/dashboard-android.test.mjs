@@ -95,12 +95,28 @@ test("dimmed dancer setup corrects guidance and empty slots without filtering up
   setup.walkDecls("filter", decl => assert.fail("Unexpected setup filter on " + decl.parent.selector));
 });
 
-test("dimmed upload and crop actions keep violet behind enabled labels and separate from inactive controls", () => {
-  let primary, disabled;
+test("dimmed Save & continue paints the button directly even when its mobile position is static", () => {
+  const id = "#dancer-onboarding-agreement-button";
+  let enabled, disabled;
   sheet.walkRules(rule => {
-    if (!rule.selector.includes("#dancer-onboarding-agreement-button")) return;
+    if (!rule.selector.includes(id) && !rule.selector.includes(".dancer-onboarding-primary")) return;
+    assert.doesNotMatch(rule.toString(), /::before|::after|position:\s*absolute/);
     if (rule.selector.includes(":disabled")) disabled = rule;
-    else primary = rule;
+    if (rule.selector.includes(id + ':enabled:not([aria-busy="true"])')) enabled = rule;
+  });
+  assert.equal(enabled.parent.params, "dancr-actions");
+  assert.equal(important(enabled, "background-image"), "var(--android-brand)");
+  assert.equal(important(enabled, "filter"), "brightness(2)");
+  assert.equal(important(enabled, "color"), "#fff");
+  assert.equal(disabled.parent.params, "dancr-actions");
+  assert.equal(important(disabled, "background-image"), "var(--android-card)");
+  assert.equal(important(disabled, "filter"), undefined);
+});
+
+test("dimmed upload and crop actions keep violet behind enabled labels and separate from inactive controls", () => {
+  let primary;
+  sheet.walkRules(rule => {
+    if (rule.selector.includes(".dancr-video-crop .video-crop-confirm")) primary = rule;
   });
   for (const selector of ['.dancer-photo-batch-choice button[data-dancr-action="primary"]',
     ".dancr-photo-crop button[data-crop-confirm]", ".dancr-video-crop .video-crop-confirm"]) {
@@ -111,8 +127,6 @@ test("dimmed upload and crop actions keep violet behind enabled labels and separ
   assert.equal(important(face, "background"), "var(--android-brand)");
   assert.equal(important(face, "filter"), "brightness(2)");
   assert.equal(important(face, "z-index"), "-1");
-  assert.equal(disabled.parent.params, "dancr-actions");
-  assert.equal(important(disabled, "background-image"), "var(--android-card)");
   assert.equal(important(dancerRule(".dancer-photo-batch-choice button:not"), "background-image"), "var(--android-glass)");
   assert.equal(important(dancerRule('.dancer-photo-batch-choice button[data-dancr-action="tertiary"]'), "border-color"), "transparent");
 });

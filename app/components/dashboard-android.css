@@ -618,7 +618,7 @@
       dialog:has([data-dashboard-messages]) nav button[aria-pressed="true"],
       dialog.dashboard-decision button[type="submit"]:enabled,
       button[data-dashboard-ask]:enabled,
-      :where(#dancer-onboarding-agreement-button, .dancer-photo-batch-choice button[data-dancr-action="primary"],
+      :where(.dancer-photo-batch-choice button[data-dancr-action="primary"],
         .dancr-photo-crop button[data-crop-confirm], .dancr-video-crop .video-crop-confirm):enabled:not([aria-busy="true"]),
       :is(.dashboard-shell, .admin-shell, .vip-dashboard-shell, .pickup-inbox)
         :is(.dashboard-primary-action, .primary-action, .account-form-primary, .vip-primary:where(:enabled, [aria-busy="true"]), .customer-empty-state > a,
@@ -777,6 +777,14 @@
       border-color: transparent !important;
       color: #fff !important;
       -webkit-text-fill-color: currentColor !important;
+    }
+    /* On mobile this button is position: static, so an absolute ::before
+       can cover the form. Paint the tile on the white-text button itself. */
+    html[data-android-dimmed] #dancer-onboarding-agreement-button:enabled:not([aria-busy="true"]) {
+      background-image: var(--android-brand) !important;
+      border-color: transparent !important;
+      color: #fff !important;
+      filter: brightness(2) !important;
     }
     html[data-android-dimmed] #dancer-onboarding-agreement-button:disabled,
     html[data-android-dimmed] #dancer-dashboard .dancer-setup-media-actions > .dancer-media-slot-add:disabled {
