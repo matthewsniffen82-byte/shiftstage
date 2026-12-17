@@ -76,7 +76,7 @@
     /* White stays legible in forced dark. Use alpha to retain the hierarchy
        of neutral labels without changing live, warning or error colors. */
     html[data-android-dimmed] :is(.dashboard-shell, .admin-shell, .vip-dashboard-shell, .ir-staff,
-        .pickup-inbox, dialog.dashboard-decision, dialog:has([data-dashboard-messages])) {
+        .pickup-inbox, .dancer-age-verification, dialog.dashboard-decision, dialog:has([data-dashboard-messages])) {
       --dancr-color-text-body: rgb(255 255 255 / 91%) !important;
       --dancr-color-text-secondary: rgb(255 255 255 / 76%) !important;
       --dancr-color-text-muted: rgb(255 255 255 / 66%) !important;
@@ -464,6 +464,28 @@
     html[data-android-dimmed] #dancer-dashboard .dancer-results-trend svg :is(polyline, circle) {
       filter: brightness(1.42);
     }
+    /* The embedded gate stays transparent inside setup and Account. */
+    html[data-android-dimmed] .dancer-age-verification {
+      background-image: var(--android-card) !important;
+      & :where(p:not([role="alert"]), .dancer-age-consent > span) {
+        color: var(--dancr-color-text-body) !important;
+        -webkit-text-fill-color: currentColor !important;
+      }
+      & :is(.dancer-age-timing, .dancer-age-note, .dancer-age-eyebrow) {
+        color: var(--dancr-color-text-secondary) !important;
+      }
+      & :is(a, summary) {
+        color: #fff !important;
+        -webkit-text-fill-color: currentColor !important;
+      }
+      & .dancer-age-explanation > summary::after,
+      & .dancer-age-consent > input:not(:checked) {
+        border-color: var(--dancr-color-text-secondary) !important;
+      }
+      & .dancer-age-consent > input:checked:enabled {
+        filter: brightness(1.42) !important;
+      }
+    }
     /* Keep setup guidance readable without brightening photo previews. */
     html[data-android-dimmed] #dancer-dashboard [data-guided-signup] {
       & :is(.dancer-setup-identity-hint, .dancer-media-required-summary > span,
@@ -779,9 +801,9 @@
       color: #fff !important;
       -webkit-text-fill-color: currentColor !important;
     }
-    /* On mobile this button is position: static, so an absolute ::before
-       can cover the form. Paint the tile on the white-text button itself. */
-    html[data-android-dimmed] #dancer-onboarding-agreement-button:enabled:not([aria-busy="true"]) {
+    /* Paint the tile directly so an absolute overlay cannot cover the form. */
+    html[data-android-dimmed] #dancer-onboarding-agreement-button:enabled:not([aria-busy="true"]),
+    html[data-android-dimmed] .dancer-age-actions > .primary:enabled:not([aria-busy="true"]) {
       background-image: var(--android-brand) !important;
       border-color: transparent !important;
       color: #fff !important;
@@ -791,10 +813,16 @@
     html[data-android-dimmed] #dancer-dashboard .dancer-setup-media-actions > .dancer-media-slot-add:disabled {
       background-image: var(--android-card) !important;
     }
+    html[data-android-dimmed] .dancer-age-verification .button:disabled {
+      background-image: var(--android-card) !important;
+      color: var(--dancr-color-text-muted) !important;
+    }
     html[data-android-dimmed] #dancer-dashboard .dancer-photo-batch-choice button:not([data-dancr-action]):enabled {
       background-image: var(--android-glass) !important;
     }
+    html[data-android-dimmed] .dancer-age-verification .button.secondary:enabled,
     html[data-android-dimmed] #dancer-dashboard :is(
+      .dancer-setup-edit:enabled,
       .dancer-profile-shortcuts > a,
       .dancer-setup-media-actions > .dancer-media-slot-add:enabled
     ):not([aria-disabled="true"], [aria-busy="true"]) {

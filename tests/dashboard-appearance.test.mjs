@@ -144,6 +144,20 @@ test("dashboard properties resolve and transitions respect reduced motion", () =
   assert.match(tokens.toString(), /prefers-reduced-motion: reduce[\s\S]*--dash-speed: 0s/);
 });
 
+test("embedded age verification and its privacy explanation share their parent surface", () => {
+  const gate = css("dashboard/dancer-dashboard.css");
+  const rules = [];
+  gate.walkRules(rule => rules.push(rule));
+  const flat = rules.find(rule => rule.selector.includes("#dancer-onboarding-age"));
+  assert.equal(flat.parent.params, "dancr-dashboard");
+  assert.match(flat.selector, /#dancer-verification/);
+  assert.match(flat.selector, /\.dancer-age-explanation > \.dancer-age-privacy/);
+  for (const [prop, value] of Object.entries({ background: "transparent", border: "0", padding: "0", "box-shadow": "none" })) {
+    assert.equal(flat.nodes.find(node => node.prop === prop && node.important)?.value, value, prop);
+  }
+  assert.doesNotMatch(gate.toString(), /\.dancer-age-verification \.button::before|--age-button-face/);
+});
+
 test("media pills use one review palette on the dancer dashboard and in standalone TV Studio", () => {
   const sheet = css("dashboard/dancer-appearance.css");
   const colors = new Map();

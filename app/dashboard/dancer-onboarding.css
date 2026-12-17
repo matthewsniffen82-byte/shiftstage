@@ -69,7 +69,7 @@ body.dancr-button-system main.dashboard-shell.dashboard-shell-dancer :is(.dancer
 body.dancr-button-system main.dashboard-shell.dashboard-shell-dancer :is(.dancer-setup-extra, .internal-main-photo-picker, .dancer-age-explanation)[open] > summary::after { content: '−'; }
 body.dancr-button-system main.dashboard-shell.dashboard-shell-dancer :is(.dancer-setup-extra, .internal-main-photo-picker) > summary small { color: #bcb7c9; font-size: 11px; font-weight: 400; }
 body.dancr-button-system main.dashboard-shell.dashboard-shell-dancer .dancer-setup-extra > .info-panel { padding: 8px 0; border: 0; background: transparent; box-shadow: none; }
-body.dancr-button-system main.dashboard-shell.dashboard-shell-dancer .dancer-onboarding-command :is(.dancer-age-verification, .dancer-nfc-panel) { padding: 0 !important; border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; }
+body.dancr-button-system main.dashboard-shell.dashboard-shell-dancer .dancer-onboarding-command .dancer-nfc-panel { padding: 0 !important; border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; }
 body.dancr-button-system main.dashboard-shell.dashboard-shell-dancer .dancer-onboarding-command .dancer-nfc-intro { margin-top: 0; }
 #dancer-venue-verification[data-awaiting-approval] .dancer-nfc-content {
   display: grid;
@@ -80,8 +80,8 @@ body.dancr-button-system main.dashboard-shell.dashboard-shell-dancer .dancer-onb
 }
 body.dancr-button-system main.dashboard-shell.dashboard-shell-dancer .dancer-onboarding-command :is(.dancer-profile-agreement-check, .dancer-age-consent) { display: flex; align-items: flex-start; gap: 8px; color: #d0cbd9; font-size: 13px; line-height: 1.5; }
 body.dancr-button-system main.dashboard-shell.dashboard-shell-dancer .dancer-onboarding-command :is(.dancer-profile-agreement-check, .dancer-age-consent) input { flex: 0 0 20px; width: 20px; height: 20px; margin: 2px 0 0; accent-color: #9b6ee7; }
-body.dancr-button-system main.dashboard-shell.dashboard-shell-dancer .dancer-onboarding-command :is(button.dancer-onboarding-primary, .dancer-age-actions button.primary) { width: 100%; min-height: 46px !important; padding: 10px 12px !important; border: 1px solid var(--dancr-color-brand-primary) !important; border-radius: 10px !important; background: var(--dancr-color-brand-primary) !important; color: #fff !important; box-shadow: none !important; font-size: 14px !important; }
-body.dancr-button-system main.dashboard-shell.dashboard-shell-dancer .dancer-onboarding-command :is(button.dancer-onboarding-primary, .dancer-age-actions button.primary):disabled { opacity: 1; background: var(--dancr-color-control-secondary) !important; border-color: var(--dancr-color-border) !important; color: #bfb4cf !important; }
+body.dancr-button-system main.dashboard-shell.dashboard-shell-dancer .dancer-onboarding-command button.dancer-onboarding-primary { width: 100%; min-height: 46px !important; padding: 10px 12px !important; border: 1px solid var(--dancr-color-brand-primary) !important; border-radius: 10px !important; background: var(--dancr-color-brand-primary) !important; color: #fff !important; box-shadow: none !important; font-size: 14px !important; }
+body.dancr-button-system main.dashboard-shell.dashboard-shell-dancer .dancer-onboarding-command button.dancer-onboarding-primary:disabled { opacity: 1; background: var(--dancr-color-control-secondary) !important; border-color: var(--dancr-color-border) !important; color: #bfb4cf !important; }
 body.dancr-button-system main.dashboard-shell.dashboard-shell-dancer :is(.dancer-main-photo-actions, .internal-main-photo-picker) button { min-height: 44px !important; padding: 8px 10px !important; border-radius: 10px !important; border: 1px solid var(--dancr-color-border) !important; background: linear-gradient(var(--dancr-color-control-secondary),var(--dancr-color-control-secondary)) !important; box-shadow: none !important; font-size: 13px !important; }
 body.dancr-button-system main.dashboard-shell.dashboard-shell-dancer .internal-main-photo-options button[aria-pressed="true"] { border-color: var(--dancr-color-brand-primary) !important; background: var(--dancr-color-surface-card) !important; }
 body.dancr-button-system main.dashboard-shell.dashboard-shell-dancer :is(.dancer-profile-workspace, .dancer-profile-preview-overlay) :is(.photo-source-action, .tv-video-source-action) { min-height: 62px !important; padding: 9px !important; border-color: var(--dancr-color-border) !important; border-radius: 10px !important; background: linear-gradient(var(--dancr-color-control-secondary),var(--dancr-color-control-secondary)) !important; box-shadow: none !important; }
@@ -101,7 +101,6 @@ body.dancr-button-system main.dashboard-shell.dashboard-shell-dancer .dancer-onb
 }
 
 body.dancr-button-system main.dashboard-shell.dashboard-shell-dancer .dancer-onboarding-command .dancer-age-verification :is(p, label) { color: #c1bdcc !important; }
-body.dancr-button-system main.dashboard-shell.dashboard-shell-dancer .dancer-onboarding-command .dancer-age-footer { margin-top: 12px; }
 
 dialog.dancer-profile-builder-panel.dancer-identity-editor-dialog {
   position: fixed;

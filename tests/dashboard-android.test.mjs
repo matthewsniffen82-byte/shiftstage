@@ -95,6 +95,33 @@ test("dimmed dancer setup corrects guidance and empty slots without filtering up
   setup.walkDecls("filter", decl => assert.fail("Unexpected setup filter on " + decl.parent.selector));
 });
 
+test("dimmed age verification restores the consent text and keeps primary, secondary and disabled actions distinct", () => {
+  const rules = [];
+  sheet.walkRules(rule => rules.push(rule));
+  const gate = rules.find(rule => rule.selector === "html[data-android-dimmed] .dancer-age-verification");
+  const part = selector => gate.nodes.find(node => node.selector?.includes(selector));
+  assert.equal(important(gate, "filter"), undefined);
+  assert.equal(important(part(".dancer-age-consent > span"), "color"), "var(--dancr-color-text-body)");
+  assert.equal(important(part(".dancer-age-note"), "color"), "var(--dancr-color-text-secondary)");
+  assert.equal(important(part("a, summary"), "color"), "#fff");
+  assert.equal(important(part("input:not(:checked)"), "border-color"), "var(--dancr-color-text-secondary)");
+  assert.equal(important(part("input:checked:enabled"), "filter"), "brightness(1.42)");
+
+  for (const [selector, tile] of [
+    ['.dancer-age-actions > .primary:enabled:not([aria-busy="true"])', "brand"],
+    [".dancer-age-verification .button.secondary:enabled", "control"],
+    [".dancer-setup-edit:enabled", "control"],
+    [".dancer-age-verification .button:disabled", "card"],
+  ]) {
+    const rule = rules.find(item => item.selector.includes(selector));
+    assert.equal(rule.parent.params, "dancr-actions");
+    assert.match(rule.selector, /html\[data-android-dimmed\]/);
+    assert.equal(important(rule, "background-image"), `var(--android-${tile})`);
+    assert.equal(important(rule, "filter"), tile === "brand" ? "brightness(2)" : undefined);
+    assert.doesNotMatch(rule.toString(), /::before|::after/);
+  }
+});
+
 test("dimmed Save & continue paints the button directly even when its mobile position is static", () => {
   const id = "#dancer-onboarding-agreement-button";
   let enabled, disabled;

@@ -85,7 +85,7 @@ function harness({ request = async () => response('not_started'), returned = fal
     setSession(value) { session = value; },
     get session() { return session; },
     get html() { render(); return renderToStaticMarkup(tree); },
-    button(primary = false) { render(); return elements(tree, 'button').find(button => button.props.className === `button ${primary ? 'primary' : 'secondary'}`); },
+    button(primary = false) { render(); return elements(tree, 'button').find(button => button.props.className.split(' ').includes(primary ? 'primary' : 'secondary')); },
     consent() { render(); elements(tree, 'input')[0].props.onChange({ target: { checked: true } }); render(); },
     async settle() { await new Promise(resolve => setImmediate(resolve)); render(); },
     async tick() {
@@ -136,10 +136,15 @@ test('unfinished capture offers resume and rapid double clicks start only one re
   const start = deferred();
   const ui = harness({ request: (path, options) => options.method === 'POST' && !path.includes('?') ? start.promise : Promise.resolve(response('pending')) });
   await ui.settle(); assert.match(ui.html, /Continue verification/);
-  ui.consent(); const button = ui.button(true); button.props.onClick(); button.props.onClick();
+  assert.equal(ui.button(true).props.disabled, true);
+  assert.equal(ui.button().props.disabled, false);
+  ui.consent(); const button = ui.button(true);
+  assert.equal(button.props.disabled, false);
+  button.props.onClick(); button.props.onClick();
   await ui.settle();
   assert.equal(ui.calls.filter(call => call.options.method === 'POST' && !call.path.includes('?')).length, 1);
   assert.equal(ui.button(true).props.disabled, true);
+  assert.equal(ui.button().props.disabled, true);
   start.resolve({ ok: true, url: `https://idv.ondato.com/?id=${ids.sessionId}` });
   await ui.settle(); assert.deepEqual(ui.redirects, [`https://idv.ondato.com/?id=${ids.sessionId}`]); ui.unmount();
 });

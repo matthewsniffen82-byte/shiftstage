@@ -101,7 +101,33 @@ body.dancr-button-system .dancer-age-eyebrow { color: var(--dancr-color-text-mut
 body.dancr-button-system .dancer-age-verification h2 { margin: 0; color: #f5f3f8 !important; font-size: 22px !important; font-weight: 600 !important; line-height: 1.25 !important; letter-spacing: -.025em !important; }
 body.dancr-button-system .dancer-age-verification p { margin: 0; color: #c8c4cf; font-size: 13px; font-weight: 400; line-height: 1.6; }
 body.dancr-button-system .dancer-age-verification .dancer-age-timing { margin-top: -8px; color: #b8b6c2; }
-body.dancr-button-system .dancer-age-verification .dancer-age-privacy { padding: 12px 14px; border: 1px solid #34343c; border-radius: 12px; background: #0d0d14; color: #c8c4cf; font-size: 12px; }
+/* Setup and Account already provide a container. Keep the standalone gate
+   as a card, and the expanded privacy explanation as ordinary text. */
+@layer dancr-dashboard {
+  :is(#dancer-onboarding-age, #dancer-verification) .dancer-age-verification,
+  .dancer-age-explanation > .dancer-age-privacy {
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+  .dancer-age-explanation {
+    border-block: 1px solid var(--dash-divider, var(--dancr-color-border));
+  }
+  .dancer-age-explanation[open] {
+    padding-bottom: 12px;
+  }
+  .dancer-age-explanation > p + .dancer-age-privacy {
+    margin-top: 8px !important;
+  }
+  .dancer-age-footer {
+    border-top: 1px solid var(--dash-divider, var(--dancr-color-border));
+    padding-top: 12px;
+  }
+}
 body.dancr-button-system .dancer-age-verification .dancer-age-consent {
   display: flex !important;
   align-items: flex-start;
@@ -131,75 +157,15 @@ body.dancr-button-system .dancer-age-consent input {
   accent-color: var(--dancr-color-brand-primary);
 }
 body.dancr-button-system .dancer-age-actions { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
-html body.dancr-button-system .dancer-age-verification .button {
-  --age-button-face: #050507;
-  --age-button-edge: #34343c;
-  position: relative;
-  isolation: isolate;
-  box-sizing: border-box;
-  display: flex !important;
+/* The shared action styles supply the only button fill and outline. */
+body.dancr-button-system .dancer-age-verification .button {
+  display: flex;
   align-items: center;
   justify-content: center;
-  width: 100% !important;
+  width: 100%;
   min-width: 0;
-  min-height: 50px !important;
-  height: auto !important;
-  max-height: none !important;
-  margin: 0 !important;
-  padding: 12px 16px !important;
-  border: 0 !important;
-  border-radius: 12px !important;
-  color: #f5f3f8 !important;
-  background: none !important;
-  box-shadow: none !important;
-  font: 600 14px/1.4 Inter, ui-sans-serif, system-ui, sans-serif !important;
-  text-align: center;
+  margin: 0;
   white-space: normal;
-  cursor: pointer;
-  appearance: none;
-  -webkit-appearance: none;
-}
-html body.dancr-button-system .dancer-age-verification .button::before {
-  content: "" !important;
-  display: block !important;
-  position: absolute !important;
-  inset: 0 !important;
-  border: 1px solid var(--age-button-edge) !important;
-  border-radius: inherit !important;
-  background: var(--age-button-gradient, linear-gradient(var(--age-button-face), var(--age-button-face))) !important;
-  box-shadow: none !important;
-  opacity: 1 !important;
-  transform: none !important;
-  filter: none !important;
-  z-index: -1;
-  pointer-events: none !important;
-}
-html body.dancr-button-system .dancer-age-verification .button::after { content: none !important; }
-html body.dancr-button-system .dancer-age-verification .button.primary:not(:disabled) { --age-button-gradient: linear-gradient(var(--dancr-color-brand-primary), var(--dancr-color-brand-primary)); --age-button-edge: var(--dancr-color-brand-primary); }
-html body.dancr-button-system .dancer-age-verification .button:disabled { color: #aaa6b3 !important; opacity: .65 !important; cursor: default; }
-/* Each verification action owns its face; inherited violet must not paint
-   secondary actions or controls that are waiting for consent/a response. */
-@layer dancr-palette {
-  html body.dancr-button-system .dancer-age-verification .button {
-    --age-button-face: var(--dancr-color-control-secondary) !important;
-    --age-button-edge: var(--dancr-color-border) !important;
-    --age-button-gradient: linear-gradient(var(--age-button-face), var(--age-button-face)) !important;
-    background: var(--age-button-gradient) !important;
-    border-color: var(--age-button-edge) !important;
-    color: var(--dancr-color-text-primary) !important;
-    box-shadow: none !important;
-    filter: none !important;
-  }
-  html body.dancr-button-system .dancer-age-verification .button.primary:not(:disabled) {
-    --age-button-face: var(--dancr-color-brand-primary) !important;
-    --age-button-edge: var(--dancr-color-brand-primary) !important;
-  }
-  html body.dancr-button-system .dancer-age-verification .button:disabled {
-    --age-button-face: var(--dancr-color-surface-card) !important;
-    color: var(--dancr-color-text-muted) !important;
-    opacity: 1 !important;
-    cursor: not-allowed;
-  }
 }
 body.dancr-button-system .dancer-age-verification :is(.button, input, a):focus-visible { outline: 2px solid var(--dancr-color-brand-primary) !important; outline-offset: 3px; }
 body.dancr-button-system .dancer-age-verification [role="alert"] { padding: 12px 14px; border: 1px solid #fb71854d; border-radius: 12px; background: #fb718514; color: #fecdd3; }
