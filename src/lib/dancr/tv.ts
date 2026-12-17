@@ -1585,13 +1585,6 @@ function myDancrTvExpiry() {
   return new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString();
 }
 
-function videoModerationReviewNotes(
-  decision: "review" | "rejected",
-  reasonCodes: string[],
-) {
-  return mediaReviewExplanation("video", decision, { reasonCodes });
-}
-
 function videoModerationErrorCode(error: unknown) {
   const message = error instanceof Error ? error.message.toLowerCase() : "";
   if (message.includes("openai_api_key")) return "video_moderation_not_configured";
@@ -1896,7 +1889,7 @@ async function getVideoMetrics(admin: AdminClient, videoIds: string[]) {
 }
 
 function mapManagedVideo(
-  admin: AdminClient,
+  _admin: AdminClient,
   video: any,
   videoUrl: string,
   metrics: Record<string, number>,

@@ -253,8 +253,8 @@ test("dancer discovery reuses canonical state and shared discovery-control dimen
 test("directory heading, dynamic total, and segmented filters are compact and accessible", () => {
   assert.match(liveShell, /href="\/outputs\/dancr-aesthetic\.css"/);
   assert.match(liveShell, /: `\$\{resultCount\} dancer\$\{resultCount === 1 \? "" : "s"\}\$\{hasMoreDiscovery\(city\) && dancerTotal === null \? " loaded" : ""\}`/);
-  assert.match(liveShell, /class="dancer-directory-filters[^\n]+role="tablist" aria-label="Filter dancers"/);
-  assert.match(liveShell, /role="tab"[\s\S]*?aria-controls="results"[\s\S]*?aria-selected="\$\{active\}"/);
+  assert.match(liveShell, /class="dancer-directory-filters[^\n]+role="group" aria-label="Filter dancers"/);
+  assert.match(liveShell, /type="button"[\s\S]*?aria-controls="results"[\s\S]*?aria-pressed="\$\{active\}"/);
   assert.match(liveShell, /dancer-directory-filter-count">\$\{countLabel\}<\/span>/);
   assert.match(aesthetic, /#tabTitle \{[\s\S]*?font-size: clamp\(20px, 5\.35vw, 24px\)/);
   assert.match(aesthetic, /#tabCount \{[\s\S]*?border: 0 !important;[\s\S]*?background: transparent !important/);
@@ -549,9 +549,9 @@ test("discovery removes repeated heading totals and trims the visible filter fac
   assert.match(repeated.selector, /is-club-specific/);
   assert.match(repeated.selector, /dancer-directory-filter\.is-empty/);
   assert.equal(values(repeated).display, "none");
-  const filter = find('button.dancer-directory-filter[role="tab"][aria-selected]');
+  const filter = find('button.dancer-directory-filter[data-dancer-directory-filter][aria-pressed]');
   assert.equal(values(filter)["--discovery-control-inset"], "4px");
-  assert.match(aesthetic, /button\.dancer-directory-filter\[role="tab"\]\[aria-selected\] \{[^}]*height: 44px !important;/);
+  assert.match(aesthetic, /button\.dancer-directory-filter\[data-dancer-directory-filter\]\[aria-pressed\] \{[^}]*height: 44px !important;/);
 });
 
 test("live directory cards center the club pin under the dot and align all three text lines", () => {

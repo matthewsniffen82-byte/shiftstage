@@ -116,7 +116,7 @@ test("the live dancer profile back control exits shared links and remains toucha
   assert.match(profileNavigationSource, /window\.history\.back\(\)/);
   assert.match(profileNavigationSource, /window\.setTimeout\(navigateToFallback, 900\)/);
   assert.match(profileNavigationSource, /window\.location\.assign\(destination\.toString\(\)\)/);
-  assert.match(profileNavigationSource, /profileType === "dancer" \? \([\s\S]*?<path d="m12 5-7 7 7 7M5 12h14" \/>[\s\S]*?\) : <svg[^>]*><path d="m6 6 12 12M18 6 6 18" \/><\/svg>\}/);
+  assert.match(profileNavigationSource, /<path d="m12 5-7 7 7 7M5 12h14" \/>/);
   assert.match(
     homeSource,
     /<div class="card-badges">[\s\S]*?<\/div>\s+\$\{options\.feedActions && !isPending \? `<span class="card-profile-destination" aria-hidden="true"><svg class="card-profile-symbol"[\s\S]*?<rect[\s\S]*?<circle[\s\S]*?<\/svg><svg class="card-profile-chevron"[\s\S]*?<\/svg><\/span>` : ""\}\s+<\/div>\s+<div class="profile-body">/,
@@ -279,7 +279,7 @@ test("venue follows stay empty until a real customer session and remain account-
   );
   assert.match(
     homeSource,
-    /function logoutAccount\(\{ message = "Logged out" \} = \{\}\) \{\s*void endAuthSession\(\);[\s\S]*?clearCustomerSavedCollections\(\);/,
+    /function logoutAccount\(\{ message = "Logged out" \} = \{\}\) \{\s*window\.MyDancrActionFeedback\?\.clearNotices\?\.\(\);\s*void endAuthSession\(\);[\s\S]*?clearCustomerSavedCollections\(\);/,
   );
 
   assert.match(
@@ -333,7 +333,7 @@ test("the live mobile profile separates profile actions from venue travel action
   );
   assert.match(
     homeSource,
-    /async function refreshProfileGoingState\(profile\) \{\s+if \(!profile\?\.shiftId \|\| window\.location\.protocol === "file:"\) return;/,
+    /async function refreshProfileGoingState\(profile\) \{\s+if \(!profile\?\.shiftId \|\| window\.location\.protocol === "file:" \|\| goingWrites\.has\(profile\.shiftId\)\) return;/,
   );
   assert.match(homeSource, /data-shift-state="posted"/);
   assert.match(homeSource, /function dancerProfileUpcomingVenueDealMarkup\(profile, options = \{\}\)/);

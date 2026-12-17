@@ -3,7 +3,7 @@ import RefreshButton from "../components/RefreshButton";
 import { subscribeDancerMediaStatus } from "./dancer-media-status";
 import { dancerAvatarPreview } from "./dancer-avatar-preview";
 
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type MouseEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { effectiveDancerProfileStatus } from "@/src/lib/dancr/profile-approval";
@@ -11,7 +11,7 @@ import { publishDancerVisibility } from "@/src/lib/dancr/publish-dancer-visibili
 import { safeErrorMetadata } from "@/src/lib/security/safe-error-metadata";
 import { DancerDashboardIcon } from "./DancerDashboardIdentity";
 import { readSession, requestDancerProfileJson, requestDancerProfileVisibilityJson } from "./dashboard-session";
-import type { LoadState, DancerPhotoItem, DancerIdentityDraft, DancerProfileEditorSaveRequest } from "./dashboard-types";
+import type { LoadState, DancerIdentityDraft, DancerProfileEditorSaveRequest } from "./dashboard-types";
 import { persistedDancerStageName, DashboardSection, DANCER_PROFILE_EDITOR_SAVE_EVENT } from "./DashboardShared";
 import { dancerPhotoItemsFromProfile, rejectedPhotoItemsFromProfile, DancerPhotoPanel } from "./DancerPhotoPanel";
 import { DancerAvatarPanel } from "./DancerAvatarPanel";
@@ -968,19 +968,4 @@ function DancerSharePanel({ profile }: { profile?: LoadState["profile"] }) {
       )}
     </article>
   );
-}
-
-
-function checkInErrorMessage(data: any) {
-  const message = String(data?.error || "Unable to check in.");
-  if (data?.code === "outside_geofence") {
-    const requiredRadiusFeet = Number.isFinite(Number(data?.requiredRadiusFeet))
-      ? Math.round(Number(data.requiredRadiusFeet))
-      : 300;
-    return `You can't check in yet. You're outside the club's ${requiredRadiusFeet.toLocaleString()} ft check-in area. Move closer to the club and try again.`;
-  }
-  if (Number.isFinite(Number(data?.distanceFeet)) && Number.isFinite(Number(data?.requiredRadiusFeet))) {
-    return `${message} Your location was about ${Math.round(Number(data.distanceFeet)).toLocaleString()} ft away; check-in requires ${Math.round(Number(data.requiredRadiusFeet)).toLocaleString()} ft or less.`;
-  }
-  return message;
 }

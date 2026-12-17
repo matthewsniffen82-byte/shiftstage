@@ -351,10 +351,6 @@ export default function AdminTvPanel({ selectedVideo, onReviewed, onActionConfir
   );
 }
 
-function readableReason(value: string) {
-  return value.replace(/^frame_\d+_/, "Frame: ").replace(/^text_/, "Text/audio: ").replace(/^policy_/, "Policy: ").replaceAll("_", " ");
-}
-
 function canRetryAutomatedReview(video: AdminTvVideo) {
   return video.status === "submitted" && (video.moderationReasonCodes || []).some((reason) =>
     [

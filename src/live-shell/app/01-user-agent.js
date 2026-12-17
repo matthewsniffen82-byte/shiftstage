@@ -685,6 +685,8 @@
     let savedDealPassesStorageKey = savedDealsStorageKey();
     let savedDealPasses = loadSavedDealPasses();
     let activeProfileClubDealPassCache = null;
+    const goingReads = new Map();
+    const goingWrites = new Map();
     const goingTonightByProfile = {};
     const goingTonightSavedByProfile = {};
     const trendEventStoreKey = "dancrTrendEventsV1";
@@ -793,8 +795,8 @@
         notifiedByCity[city] = [];
         followedVenuesByCity[city] = [];
       });
-      Object.keys(goingTonightSavedByProfile).forEach((profileName) => {
-        delete goingTonightSavedByProfile[profileName];
+      Object.keys(goingTonightSavedByProfile).forEach((shiftId) => {
+        if (!goingWrites.has(shiftId)) delete goingTonightSavedByProfile[shiftId];
       });
     }
 
@@ -804,8 +806,8 @@
         followedByCity[city] = [];
         notifiedByCity[city] = [];
       });
-      Object.keys(goingTonightSavedByProfile).forEach((profileName) => {
-        delete goingTonightSavedByProfile[profileName];
+      Object.keys(goingTonightSavedByProfile).forEach((shiftId) => {
+        if (!goingWrites.has(shiftId)) delete goingTonightSavedByProfile[shiftId];
       });
     }
 

@@ -1,3 +1,4 @@
+import { collectionPages } from "./collection-pages";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { ClubDeal, ClubDealOfferType } from "./types";
 import { isActiveNfcPresence } from "./shift-presence";
@@ -17,17 +18,8 @@ export async function getActiveClubDealForVenue(client: DancrClient, venueId: st
 }
 
 export async function getActiveClubDealsForVenue(client: DancrClient, venueId: string): Promise<ClubDeal[]> {
-  const { data, error } = await (client as any)
-    .from("club_deals")
-    .select(CLUB_DEAL_COLUMNS)
-    .eq("venue_id", venueId)
-    .eq("is_active", true)
-    .order("sort_order", { ascending: true })
-    .order("created_at", { ascending: false })
-    .limit(20);
-
-  if (error) throw error;
-  return (data || []).filter(isAllowedClubDealRow).map(toClubDeal);
+  const lists = await getActiveClubDealListsForVenues(client, [venueId]);
+  return lists.get(venueId) || [];
 }
 
 export async function getActiveClubDealByIdForVenue(
@@ -78,21 +70,22 @@ export async function getActiveClubDealListsForVenues(
   const uniqueVenueIds = [...new Set(venueIds.filter(Boolean))];
   if (!uniqueVenueIds.length) return new Map();
 
-  const { data, error } = await (client as any)
-    .from("club_deals")
-    .select(CLUB_DEAL_COLUMNS)
-    .in("venue_id", uniqueVenueIds)
-    .eq("is_active", true)
-    .order("sort_order", { ascending: true })
-    .order("created_at", { ascending: false });
-
-  if (error) throw error;
-
   const deals = new Map<string, ClubDeal[]>();
-  for (const row of (data || []).filter(isAllowedClubDealRow)) {
-    const venueDeals = deals.get(row.venue_id) || [];
-    venueDeals.push(toClubDeal(row));
-    deals.set(row.venue_id, venueDeals);
+  for (let offset = 0; offset < uniqueVenueIds.length; offset += 80) {
+    const batch = uniqueVenueIds.slice(offset, offset + 80);
+    const data = await collectionPages((from, to, options) => client
+      .from("club_deals")
+      .select(CLUB_DEAL_COLUMNS, options)
+      .in("venue_id", batch)
+      .eq("is_active", true)
+      .order("sort_order", { ascending: true })
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: true }).range(from, to));
+    for (const row of data.filter(isAllowedClubDealRow)) {
+      const venueDeals = deals.get(row.venue_id) || [];
+      venueDeals.push(toClubDeal(row));
+      deals.set(row.venue_id, venueDeals);
+    }
   }
   return deals;
 }
@@ -158,7 +151,7 @@ export async function getRedemptionForScanner(client: DancrClient, token: string
   return data ? normalizeScannerRedemption(data) : null;
 }
 
-export async function getDancerDealMetrics(client: DancrClient, userId: string, ownerClient: DancrClient) {
+export async function getDancerDealMetrics(_client: DancrClient, userId: string, ownerClient: DancrClient) {
   // Resolve the authenticated dancer first; return only scoped activity fields,
   // never the bearer pass token, guest identity or private audit details.
   const db = ownerClient as any;

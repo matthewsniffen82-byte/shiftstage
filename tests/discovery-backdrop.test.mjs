@@ -126,13 +126,13 @@ test('Clubs, TV and Dancers use 36px rounded faces with 44px tap targets and pre
     if (rule.selector.endsWith('> :where(.dancer-directory-filter-label, .dancer-directory-filter-count)')) text = declarations(rule);
   });
   assert.equal(statusColor, target.color, 'dancer filters and TV share the same base text color');
-  const dot = styles.nodes.find(rule => rule.selector?.includes('[data-dancer-directory-filter="now"][aria-selected="true"]:not(.is-empty)')
+  const dot = styles.nodes.find(rule => rule.selector?.includes('[data-dancer-directory-filter="now"][aria-pressed="true"]:not(.is-empty)')
     && rule.selector.endsWith('> .dancer-directory-filter-status'));
   assert.equal(declarations(dot).background, 'var(--dancr-color-live)');
   assert.equal(text.color, 'inherit');
   assert.equal(text['-webkit-text-fill-color'], 'currentColor');
   const aesthetic = postcss.parse(await read('dancr-aesthetic.v1.css'));
-  aesthetic.walkRules(/data-android-dimmed.*dancer-directory-filter.*aria-selected="false"/s, rule => {
+  aesthetic.walkRules(/data-android-dimmed.*dancer-directory-filter.*aria-pressed="false"/s, rule => {
     assert.equal(declarations(rule).color, undefined, 'Android preserves the shared inactive label and count color');
   });
   assert.equal(face.inset, 'var(--discovery-control-inset) 0');
@@ -154,7 +154,7 @@ test('Clubs, TV and Dancers use 36px rounded faces with 44px tap targets and pre
   assert.match(rules.get('#homeTvFeeds button:focus-visible').outline, /solid/);
 
   const directory = styles.nodes.find(rule => rule.selector?.endsWith('.home-dancer-grid .dancer-directory-filters'));
-  const dancer = styles.nodes.find(rule => rule.selector?.endsWith('button.dancer-directory-filter[role="tab"][aria-selected]'));
+  const dancer = styles.nodes.find(rule => rule.selector?.endsWith('button.dancer-directory-filter[data-dancer-directory-filter][aria-pressed]'));
   assert.equal(declarations(directory).gap, group.gap);
   for (const property of ['--discovery-control-inset', 'border-radius', 'margin-block']) {
     assert.equal(declarations(dancer)[property], target[property]);
@@ -163,7 +163,7 @@ test('Clubs, TV and Dancers use 36px rounded faces with 44px tap targets and pre
   styles.walkRules(rule => {
     if (rule.selectors.includes('& #homeTvFeeds button[aria-pressed="true"]::before')) activeFace = rule;
     if (rule.selectors.includes('& #homeTvFeeds button[aria-pressed="false"]::before')) inactive = rule;
-    if (rule.selector.includes('.dancer-directory-filter[role="tab"]')) {
+    if (rule.selector.includes('.dancer-directory-filter[data-dancer-directory-filter]')) {
       assert.notEqual(declarations(rule)['border-radius'], '999px', 'a later layer must not restore pill corners');
     }
   });

@@ -1,3 +1,4 @@
+import * as displayTime from '../src/lib/dancr/display-time.ts';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
@@ -59,7 +60,7 @@ function renderShift(progress,sourceType='nfc_presence',active=true) {
   const shift={id:'mine',status:'posted',checked_in_at:new Date(Date.now()-3600000).toISOString(),location_status:'club_confirmed',
     location_verification_expires_at:new Date(Date.now()+3600000).toISOString(),shift_source:sourceType,rankingProgress:progress,venues:{name:'Club A'}};
   const states=[active?[shift]:[],true,'',false,false,false,'',''];
-  const deps={react:{...React,useState:()=>[states[slot++],()=>{}],useEffect(){},useRef:v=>({current:v}),useMemo:fn=>fn(),useCallback:fn=>fn()},
+  const deps={'@/src/lib/dancr/display-time':displayTime,react:{...React,useState:()=>[states[slot++],()=>{}],useEffect(){},useRef:v=>({current:v}),useMemo:fn=>fn(),useCallback:fn=>fn()},
     'react/jsx-runtime':require('react/jsx-runtime'),'@/src/lib/dancr/shift-presence':presence,
     '@/src/lib/dancr/venue-dancer-scores':scoring,'@/src/lib/dancr/external-ranking-progress':{formatExternalHours},'./dashboard-session':{},
     '@/src/lib/dancr/dancer-working-visibility':{dancerWorkingVisibility},

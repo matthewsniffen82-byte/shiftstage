@@ -16,7 +16,7 @@ import type { InternalProfile as Profile } from "./InternalFullProfile";
 import { ClubProfileDialog, type ProfileSelection } from "./FullProfileDialog";
 import "../dashboard/venue-dancer-grid.css";
 import { dancerGridLoading, deferMediaLoad, gridPhotoSources, revealGridPhoto } from "@/src/lib/defer-media-load";
-import { BROWSER_AUTH_SESSION_KEY, isCurrentBrowserSession, persistRefreshedBrowserAuthSession, readBrowserAuthSession } from "@/src/lib/dancr/browser-session";
+import { BROWSER_AUTH_SESSION_KEY, fetchSessionMedia, isCurrentBrowserSession, persistRefreshedBrowserAuthSession, readBrowserAuthSession } from "@/src/lib/dancr/browser-session";
 import { ACCESS_TERMS_HREF, TABLE_REQUEST_NOTICE } from "@/src/lib/dancr/access-terms";
 import { DEFAULT_GUEST_ACCENT, venueGuestTheme } from "@/src/lib/dancr/venue-guest-theme";
 import { guestAccentMatrix, mountGuestDisplay } from "@/src/lib/dancr/venue-guest-display";
@@ -151,20 +151,19 @@ function ProtectedMedia({ id, kind, token, alt, className, revision, priority = 
     let objectUrl = "";
     const controller = new AbortController();
     const session = token ? null : readBrowserAuthSession();
-    const headers: Record<string, string> = {};
-    if (session?.accessToken) headers.authorization = `Bearer ${session.accessToken}`;
-    if (session?.refreshToken) headers["x-dancr-refresh-token"] = session.refreshToken;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const stopWaiting = deferMediaLoad(mediaElement.current, () => {
-      if (session && !isCurrentBrowserSession(session)) return;
+      if (!session?.accessToken) { setFailed(true); return; }
       timer = setTimeout(() => { setFailed(true); controller.abort(); }, 15000);
-      void fetch(`/api/internal/${kind}/${id}${kind === "video" ? "" : "?width=320"}`, {
-        headers, cache: "no-store", priority: initialLoad.current.priority ? "high" : "auto", signal: controller.signal,
-      })
-      .then(async response => { if (!response.ok) throw new Error(); return response.blob(); })
-      .then(blob => { if (controller.signal.aborted || (session && !isCurrentBrowserSession(session))) return; objectUrl = URL.createObjectURL(blob); setUrl(objectUrl); })
-      .catch(() => { if (!controller.signal.aborted) { setUrl(""); setFailed(true); } })
-      .finally(() => clearTimeout(timer));
+      void fetchSessionMedia(`/api/internal/${kind}/${id}${kind === "video" ? "" : "?width=320"}`, session, controller.signal, initialLoad.current.priority)
+        .then(blob => {
+          if (controller.signal.aborted) return;
+          if (!blob) { setFailed(true); return; }
+          objectUrl = URL.createObjectURL(blob);
+          setUrl(objectUrl);
+        })
+        .catch(() => { if (!controller.signal.aborted) setFailed(true); })
+        .finally(() => clearTimeout(timer));
     }, { eager: !initialLoad.current.lazy || kind === "video" });
     return () => { stopWaiting(); clearTimeout(timer); controller.abort(); if (objectUrl) URL.revokeObjectURL(objectUrl); };
   }, [id, kind, token, revision]);
@@ -257,6 +256,8 @@ export function InternalRoster({ token, operationsOnly = false, sampleTableReque
   const alive = useRef(false);
   const openedOperation = useRef("");
   const hasSnapshot = useRef(false);
+  const lastSuccess = useRef({ roster: 0, requests: 0 });
+  const [stale, setStale] = useState("");
   const sampleTime = useRef(Date.now());
   const [outcomeId, setOutcomeId] = useState("");
   const [clearedSamples, setClearedSamples] = useState<string[]>([]);
@@ -268,6 +269,7 @@ export function InternalRoster({ token, operationsOnly = false, sampleTableReque
     setPrompt(null);
     setOutcomeId(""); setClearedSamples([]);
     hasSnapshot.current = false;
+    setStale("");
     previewRequests.current.clear();
     noticeTimers.current.forEach(clearTimeout); noticeTimers.current.clear(); setDancerNotices({});
     setSnapshot(null); setProfile(null); setOpeningCard(null); selectedProfile.current = ""; selectedTableRequest.current = undefined; setError(message);
@@ -301,6 +303,9 @@ export function InternalRoster({ token, operationsOnly = false, sampleTableReque
     try {
       const data = await rosterFetch(requestsOnly ? "/api/internal/requests" : `${base}${token && requestKey.current ? `?requestKey=${requestKey.current}` : ""}`, token, undefined, signal);
       if (!current()) return;
+      lastSuccess.current.requests = Date.now();
+      if (!requestsOnly) lastSuccess.current.roster = lastSuccess.current.requests;
+      if (!token) setStale(requestsOnly && Date.now() - lastSuccess.current.roster > ROSTER_REFRESH_INTERVAL_MS * 2 ? "Roster" : "");
       if (requestsOnly) { setSnapshot(current => current ? { ...current, requests: data.requests } : current); return; }
       hasSnapshot.current = true;
       if (data.preview) {
@@ -334,6 +339,11 @@ export function InternalRoster({ token, operationsOnly = false, sampleTableReque
       // loss of access still clears protected content, as does changing accounts.
       if (reason instanceof RosterAccessError || !hasSnapshot.current) {
         clearRoster(reason instanceof Error ? reason.message : "Unable to load roster.");
+      } else if (!token) {
+        const age = Date.now();
+        const roster = age - lastSuccess.current.roster > ROSTER_REFRESH_INTERVAL_MS * 2;
+        const requests = age - lastSuccess.current.requests > 30_000;
+        setStale(roster && requests ? "Roster and requests" : roster ? "Roster" : requests ? "Requests" : "");
       }
       return false;
     }
@@ -669,6 +679,7 @@ export function InternalRoster({ token, operationsOnly = false, sampleTableReque
         <p>Other guests using this table link can see and cancel its open requests. For adults 18 and older; club admission rules still apply.</p>
         <p><a href={ACCESS_TERMS_HREF} target="_blank" rel="noreferrer">VIP &amp; Table Access Terms</a><span aria-hidden="true"> · </span><a href="/privacy" target="_blank" rel="noreferrer">Privacy Policy</a></p>
       </div></details></div> : null}
+      {staff && stale && <p className="ir-refresh-message" role="status">{stale} may be outdated. Reconnecting…</p>}
       {!operationsOnly && (staff ? Boolean(snapshot.requests?.length) : tableRequests.length > 0) && <a className="ir-request-jump" href={staff ? "#table-requests" : "#ir-table-status"}>View table requests · {staff ? snapshot.requests?.length : tableRequests.length}</a>}
         {!operationsOnly ? <section className="ir-roster-section" aria-label={staff ? "Live internal roster" : "Available dancers"}>
         <div className="ir-section-title">

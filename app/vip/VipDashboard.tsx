@@ -343,7 +343,7 @@ export default function VipDashboard({ account, onSignOut, signingOut, accountEr
     setProfileRequestError("");
     setProfileSelection({ ...origin, id: current.id, slug, stageName: current.stage_name, photoUrl: photoUrl || (current.photoUrl?.startsWith("/api/internal/") ? "" : current.photoUrl) || "",
       accountId: String(account.id), venueId: venue.id,
-      actions: { following: isVipFollowing(current), notificationsEnabled: current.workingAlertsEnabled === true, going: false } });
+      actions: { following: isVipFollowing(current), notificationsEnabled: current.workingAlertsEnabled === true, goingShiftIds: [] } });
     return true;
   }
   function openRequestedDancer(request: VipRequest, dancer: VipRequest["dancers"][number], photoUrl?: string, sourceCard?: HTMLElement) {

@@ -1,3 +1,4 @@
+import * as pages from "../src/lib/dancr/collection-pages.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
 import vm from "node:vm";
@@ -24,7 +25,7 @@ function savedFixture() {
         eq(key, value) { queryLog.filters.push([key, value]); return query; },
         is(key, value) { queryLog.filters.push([key, value]); return query; },
         in(key, value) { queryLog.ids = value; return query; },
-        gt() { return query; }, order() { return query; },
+        range() { return query; }, gt() { return query; }, order() { return query; },
         then(resolve) {
           let data = [];
           if (kind === "customer") {
@@ -51,7 +52,7 @@ function savedFixture() {
   vm.runInNewContext(ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, {
     exports, console,
     require: name => ({
-      "./public": {
+      "./collection-pages": pages, "./public": {
         isApprovedPublicDancerRow: isPublicDancerProfileEligible,
         async getVerifiedDancerUserIds(_client, ids) {
           assert.deepEqual(Array.from(ids), ["owner-one", "owner-two", "owner-three"]);
@@ -127,7 +128,7 @@ function homeFixture() {
     followedVenuesByCity: {},
   });
   vm.runInContext([
-    extract("    function findProfileBySavedDancer(", "    function applyLiveCustomerSaved("),
+    extract("    function savedIdentity(", "    function applyLiveCustomerSaved("),
     extract("    function isFollowingProfile(", "    function isFavoritedProfile("),
     extract("    function applyLiveMarket(", "    const LIVE_JSON_REQUEST_TIMEOUT_MS"),
   ].join("\n"), context);
@@ -143,7 +144,7 @@ for (const savedFirst of [true, false]) test("follow restoration works when " + 
   if (!savedFirst) context.applyLiveProfileActions(saved);
   assert.equal(context.isFollowingProfile(city, "One"), true);
   assert.equal(context.isFollowingProfile(city, "Two"), true);
-  assert.deepEqual(Array.from(context.followedByCity[city]), ["One", "Two"]);
+  assert.deepEqual(Array.from(context.followedByCity[city]), ["one", "two"]);
   context.applyLiveMarket(city, [{ id: "one", stageName: "New Name" }, dancers[1]], [], []);
   assert.equal(context.isFollowingProfile(city, "New Name"), true);
   context.setProfileFollowed(city, "Two", false);

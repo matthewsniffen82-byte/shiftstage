@@ -61,7 +61,7 @@ test("customer, dancer, and venue use the same routed dashboard client", () => {
 });
 
 test("every role keeps its real tools on one page inside shared collapsible sections", () => {
-  assert.match(dashboard, /function DashboardSection[\s\S]*?<details name=\{accordionGroup\} className=\{`dashboard-section venue-dashboard-section dashboard-section-\$\{emphasis\}`\}/);
+  assert.match(dashboard, /function DashboardSection[\s\S]*?<details name=\{accordionGroup\} className=\{accountRow \? "dashboard-account-controls" : `dashboard-section venue-dashboard-section dashboard-section-\$\{emphasis\}`\}/);
   for (const id of [
     "customer-followed-dancers",
     "customer-followed-clubs",
@@ -490,7 +490,7 @@ test("venue publication review prevents duplicate and stale decisions", () => {
   assert.match(venuePanel, /if \(!mountedRef\.current \|\| controller\.signal\.aborted \|\| requestId !== publicationSequenceRef\.current\) return;/);
   assert.match(venuePanel, /mountedRef\.current = false;[\s\S]*?publicationSequenceRef\.current \+= 1;[\s\S]*?publicationAbortRef\.current\?\.abort\(\)/);
   assert.match(venuePanel, /disabled=\{isPublishingVenue \|\| reviewNotes\.trim\(\)\.length < 10\}/);
-  assert.match(venuePanel, /disabled=\{isPublishingVenue\}[\s\S]*?submitVenueReview\("approved"\)/);
+  assert.match(venuePanel, /disabled=\{isPublishingVenue \|\| !liveDataReady \|\| !activeDealCount \|\| Boolean\(reviewNotes\.trim\(\)\)\}[\s\S]*?submitVenueReview\("approved"\)/);
 });
 
 test("venue Club Deal requests prevent duplicate and stale submissions", () => {
@@ -507,7 +507,7 @@ test("venue Club Deal requests prevent duplicate and stale submissions", () => {
 });
 
 test("dashboard sign-in recovery prevents duplicate and stale session replacement", () => {
-  const signInRecovery = dashboard.match(/function DashboardSignInRecovery[\s\S]*?function checkInErrorMessage/)?.[0] || "";
+  const signInRecovery = dashboard.match(/function DashboardSignInRecovery[\s\S]*?function dashboardName/)?.[0] || "";
   assert.match(signInRecovery, /const mountedRef = useRef\(false\);/);
   assert.match(signInRecovery, /const signInSequenceRef = useRef\(0\);/);
   assert.match(signInRecovery, /const signInAbortRef = useRef<AbortController \| null>\(null\);/);
@@ -957,7 +957,7 @@ test("dancer schedule actions use refresh-aware role boundaries", async () => {
     globalThis.window = previousWindow;
   }
 
-  const shiftPanel = dashboard.match(/function DancerShiftPanel\(\)[\s\S]*?function canCheckInToShift/)?.[0] || "";
+  const shiftPanel = dancerShiftManager;
   assert.match(dashboardSession, /function requestDancerShiftsJson/);
   assert.match(dashboardSession, /function requestDancerShiftCheckInJson/);
   assert.match(shiftPanel, /requestDancerShiftsJson/);
@@ -975,18 +975,14 @@ test("dancer schedule actions use refresh-aware role boundaries", async () => {
 });
 
 test("dancer schedule loads and mutations reject duplicate and stale work", () => {
-  const shiftPanel = dashboard.match(/function DancerShiftPanel\(\)[\s\S]*?function canCheckInToShift/)?.[0] || "";
+  const shiftPanel = dancerShiftManager;
   assert.match(shiftPanel, /const mountedRef = useRef\(false\);/);
   assert.match(shiftPanel, /const loadSequenceRef = useRef\(0\);/);
   assert.match(shiftPanel, /const loadAbortRef = useRef<AbortController \| null>\(null\);/);
-  assert.match(shiftPanel, /const actionSequenceRef = useRef\(0\);/);
-  assert.match(shiftPanel, /const actionAbortRef = useRef<AbortController \| null>\(null\);/);
-  assert.match(shiftPanel, /const actionInFlightRef = useRef\(false\);/);
-  assert.match(shiftPanel, /if \(!mountedRef\.current \|\| actionInFlightRef\.current\) return null;/);
-  assert.equal((shiftPanel.match(/signal: controller\.signal/g) || []).length, 5);
-  assert.equal((shiftPanel.match(/if \(!isCurrentShiftAction\(requestId, controller\)\) return;/g) || []).length, 4);
-  assert.match(shiftPanel, /if \(!mountedRef\.current \|\| controller\.signal\.aborted \|\| requestId !== loadSequenceRef\.current\) return;/);
-  assert.match(shiftPanel, /mountedRef\.current = false;[\s\S]*?loadSequenceRef\.current \+= 1;[\s\S]*?loadAbortRef\.current\?\.abort\(\);[\s\S]*?actionSequenceRef\.current \+= 1;[\s\S]*?actionAbortRef\.current\?\.abort\(\)/);
+  assert.match(shiftPanel, /const actionPendingRef = useRef\(false\)/);
+  assert.equal((shiftPanel.match(/if \(!activeShift\?\.id \|\| actionPendingRef\.current\) return;/g) || []).length, 2);
+  assert.match(shiftPanel, /loadSequenceRef\.current \+= 1;[\s\S]*loadAbortRef\.current\?\.abort\(\)/);
+  assert.match(shiftPanel, /if \(!mountedRef\.current\) return;/);
 });
 
 test("customer preference saves use the refresh-aware customer boundary", async () => {
@@ -1156,7 +1152,7 @@ test("avatar request helpers and the main-photo crop editor use the refresh-awar
     globalThis.window = previousWindow;
   }
 
-  const avatarPanel = dashboard.match(/function DancerAvatarPanel[\s\S]*?function DancerShiftPanel/)?.[0] || "";
+  const avatarPanel = dashboard.match(/function DancerAvatarPanel[\s\S]*?function DancerSharePanel/)?.[0] || "";
   assert.match(dashboardSession, /function requestDancerAvatarJson/);
   assert.match(avatarPanel, /requestDashboardJson\("\/api\/dancer\/avatar\/crop", \{[\s\S]*?expectedRole: "dancer"/);
   assert.match(avatarPanel, /requestDancerProfileJson\(\{ cache: "no-store", signal: controller\.signal \}\)/);

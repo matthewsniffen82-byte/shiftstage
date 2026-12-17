@@ -61,7 +61,7 @@ for (const kind of ['Dancer', 'Venue']) for (const selected of [false, true]) {
       pending: ref(false), mounted: ref(true), saveAbort: ref(null), userId: ref('user'),
       readSession: () => ({ account: { id: 'user' } }),
       setSettings: update => { context.settings = typeof update === 'function' ? update(context.settings) : update; },
-      setSaving() {}, setStatus: value => { context.status = value; }, setFailed() {},
+      setSaving() {}, setSavedKey() {}, setStatus: value => { context.status = value; }, setFailed() {},
       requestDashboardJson: (...args) => { calls.push(args); return response.promise; },
     });
     handlers(`app/dashboard/${kind}NotificationSettings.tsx`, '  async function save(', kind === 'Dancer' ? '  return <article' : '  const row =', context);
@@ -81,7 +81,7 @@ test('venue push selection rolls back if device permission fails and does not wr
     Error, AbortController, settings: { pushEnabled: false }, delivery: {}, pending: ref(false), mounted: ref(true), saveAbort: ref(null), userId: ref('user'),
     readSession: () => ({ account: { id: 'user' } }),
     setSettings: update => { context.settings = typeof update === 'function' ? update(context.settings) : update; },
-    setSaving() {}, setStatus() {}, setFailed() {},
+    setSaving() {}, setSavedKey() {}, setStatus() {}, setFailed() {},
     enableCustomerPush: () => permission.promise, disableCustomerPush: async () => {},
     requestDashboardJson: () => assert.fail('No server preference before permission'),
     setPushDeviceEnabled: () => assert.fail('Do not claim device delivery'),
@@ -192,7 +192,7 @@ for (const selected of [false, true]) test(`Home club ${selected ? 'unfollow' : 
     event: { target: { closest: () => button }, preventDefault() {}, stopPropagation() {} },
     authSession: { account: { id: 'guest' } },
     requireCustomerAccountForProfileAction: () => true, resolveVenueByName: () => ({ id: 'club', name: 'Club', city: 'City' }),
-    citySelect: { value: 'City' }, followedVenuesByCity: { City: selected ? ['Club'] : [] }, customerSavedStateVersion: 0,
+    citySelect: { value: 'City' }, followedVenuesByCity: { City: selected ? ['club'] : [] }, customerSavedStateVersion: 0,
     actionButtonLabel: (_icon, label) => label,
     getAuthenticatedJson: () => response.promise, postAuthenticatedJson: () => assert.fail('Cannot save before session check'),
     window: { MyDancrActionFeedback: { dismiss() {}, show: () => assert.fail('Cannot confirm a failed save') } },

@@ -5,7 +5,7 @@
         const city = item.city || citySelect.value;
         const market = discoveryMarket(city);
         if (!market) return;
-        const existing = market.venues.find((venue) => venue.id === item.id || venue.slug === item.slug || venue.name === item.name);
+        const existing = savedIdentity(market.venues, item);
         const venueData = mapLiveAdminVenue(item, city, existing);
         if (existing) Object.assign(existing, venueData);
         else market.venues.push(venueData);
@@ -29,6 +29,12 @@
       return Boolean(authSession?.accessToken && authSession?.account?.role === "venue");
     }
 
+    function savedIdentity(items, record) {
+      const matches = items.filter(item => record.id ? item.id === record.id
+        : record.slug ? item.slug === record.slug : record.name && item.name === record.name);
+      return matches.length === 1 ? matches[0] : null;
+    }
+
     function findProfileBySavedDancer(savedDancer) {
       const dancer = savedDancer?.dancer || savedDancer;
       const dancerId = savedDancer?.dancerId || dancer?.id;
@@ -42,11 +48,7 @@
       const city = dancer?.city;
       const market = city ? discoveryMarket(city) : null;
       if (!market) return null;
-      const profile = market.dancers.find((item) => (
-        item.id === dancer.id ||
-        item.slug === dancer.slug ||
-        item.name === dancer.stageName
-      ));
+      const profile = savedIdentity(market.dancers, { slug: dancer.slug, name: dancer.stageName });
       return profile ? { city, profile } : null;
     }
 
@@ -55,12 +57,9 @@
       const city = shift?.dancer?.city || shift?.venue?.city;
       const market = city ? discoveryMarket(city) : null;
       if (!market) return null;
-      const profile = market.dancers.find((item) => (
-        item.shiftId === savedGoing.shiftId ||
-        item.id === shift?.dancer?.id ||
-        item.slug === shift?.dancer?.slug ||
-        item.name === shift?.dancer?.stageName
-      ));
+      const shiftId = savedGoing.shiftId || shift?.id;
+      const profile = shiftId && market.dancers.find(item => item.shiftId === shiftId &&
+        (!shift?.dancer?.id || item.id === shift.dancer.id));
       return profile ? { city, profile } : null;
     }
 
@@ -69,11 +68,7 @@
       const city = venue?.city;
       const market = city ? discoveryMarket(city) : null;
       if (!market) return null;
-      const match = market.venues.find((item) => (
-        item.id === venue.id ||
-        item.slug === venue.slug ||
-        item.name === venue.name
-      ));
+      const match = savedIdentity(market.venues, { ...venue, id: savedVenue.venueId || venue.id });
       return match ? { city, venue: match } : null;
     }
 
@@ -84,15 +79,15 @@
         if (dancerId) followedDancerIds.add(dancerId);
         const match = findProfileBySavedDancer(item);
         if (!match) return;
-        setProfileFollowed(match.city, match.profile.name, true);
-        if (item.notificationsEnabled) enableProfileNotifications(match.city, match.profile.name);
-        else disableProfileNotifications(match.city, match.profile.name);
+        setProfileFollowed(match.city, match.profile.name, true, match.profile.id);
+        if (item.notificationsEnabled) enableProfileNotifications(match.city, match.profile.id || match.profile.name);
+        else disableProfileNotifications(match.city, match.profile.id || match.profile.name);
       });
       (saved?.goingSignals || []).forEach((item) => {
         const match = findProfileBySavedShift(item);
-        if (!match) return;
-        goingTonightSavedByProfile[match.profile.name] = true;
-        goingTonightByProfile[match.profile.name] = tonightInterestCount(match.profile);
+        if (!match || goingWrites.has(match.profile.shiftId)) return;
+        goingTonightSavedByProfile[match.profile.shiftId] = true;
+        goingTonightByProfile[match.profile.shiftId] = tonightInterestCount(match.profile);
       });
       syncOpenProfileFollowButton();
     }
@@ -106,14 +101,17 @@
         const match = findProfileBySavedDancer(item);
         if (!match) return;
         const favorites = favoritedByCity[match.city] || (favoritedByCity[match.city] = []);
-        if (!favorites.includes(match.profile.name)) favorites.push(match.profile.name);
+        const key = match.profile.id || match.profile.name;
+        if (!favorites.includes(key)) favorites.push(key);
       });
       (saved?.venueFollows || []).forEach((item) => {
         const match = findVenueBySavedVenue(item);
-        if (!match) return;
-        match.venue.followAlertsEnabled = item.notificationsEnabled === true;
-        const followedVenues = followedVenuesByCity[match.city] || (followedVenuesByCity[match.city] = []);
-        if (!followedVenues.includes(match.venue.name)) followedVenues.push(match.venue.name);
+        const city = match?.city || item.venue?.city;
+        const id = item.venueId || item.venue?.id || match?.venue.id || match?.venue.name;
+        if (!city || !id) return;
+        if (match) match.venue.followAlertsEnabled = item.notificationsEnabled === true;
+        const followedVenues = followedVenuesByCity[city] || (followedVenuesByCity[city] = []);
+        if (!followedVenues.includes(id)) followedVenues.push(id);
       });
     }
 
@@ -736,14 +734,14 @@
       const textarea = document.querySelector(`[data-support-reply="${CSS.escape(threadId)}"]`);
       const body = textarea?.value.trim() || "";
       if (button.dataset.supportAction === "admin-reply") {
-        sendAdminSupportReply(threadId, body).then(() => {
-          if (textarea) textarea.value = "";
+        sendAdminSupportReply(threadId, body).then((sent) => {
+          if (sent && textarea?.value.trim() === body) textarea.value = "";
         });
         return true;
       }
       const role = isDancerSession() || dancerDashboard.classList.contains("show") ? "dancer" : "customer";
       sendSupportMessage(role, "", body, threadId).then((sent) => {
-        if (sent && textarea) textarea.value = "";
+        if (sent && textarea?.value.trim() === body) textarea.value = "";
       });
       return true;
     }
@@ -890,10 +888,12 @@
         const key = JSON.stringify([authSession?.account?.id || authSession?.accessToken, threadId, body]);
         if (pendingAdminSupportAttempt?.key !== key) pendingAdminSupportAttempt = { key, id: globalThis.crypto?.randomUUID?.() };
         const data = await postAuthenticatedJson("/api/admin/support", { threadId, message: body, requestId: pendingAdminSupportAttempt.id });
+        if (!data?.ok || data.thread?.id !== threadId) throw new Error("Could not confirm reply delivery.");
         pendingAdminSupportAttempt = null;
-        if (data?.thread) liveAdminSupportThreads = [data.thread, ...liveAdminSupportThreads.filter((thread) => thread.id !== data.thread.id)];
+        liveAdminSupportThreads = [data.thread, ...liveAdminSupportThreads.filter((thread) => thread.id !== data.thread.id)];
         renderAdminSupportInbox();
         showToast("Reply sent");
+        return true;
       } catch (error) {
         showToast(error.message || "Could not send reply", { tone: "error" });
       }

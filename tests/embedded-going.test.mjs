@@ -1,3 +1,4 @@
+import { isPublicVenueRow } from "../src/lib/dancr/venue-public-visibility.ts";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -30,7 +31,7 @@ function fixture(options = {}) {
     const filters = {};
     const query = {
       select() { return query; }, eq(key, value) { filters[key] = value; return query; },
-      async maybeSingle() { return { data: table === "app_users" ? { role: "customer" } : { id: shiftId, status: "posted", ends_at: "2099-01-01T00:00:00Z", dancer_profiles: dancer } }; },
+      async maybeSingle() { return { data: table === "app_users" ? { role: "customer" } : { id: shiftId, status: "posted", checked_in_at: "2026-01-01", location_status: "club_confirmed", location_verification_expires_at: "2099-01-01", venues: {is_active:true,has_active_club_deal:true}, ends_at: "2099-01-01T00:00:00Z", dancer_profiles: dancer, ...options.storedShift } }; },
       then(resolve) { const identity = filters.customer_id || filters.visitor_token_hash; return Promise.resolve({ count: identity ? Number(signals.has(identity)) : signals.size }).then(resolve); },
     };
     return query;
@@ -42,6 +43,7 @@ function fixture(options = {}) {
     "@/src/lib/security/browser-mutation": { requireSameOriginJsonMutation },
     "@/src/lib/supabase/admin": { createAdminSupabaseClient: () => admin },
     "@/src/lib/dancr/profile-approval": { isPublicDancerProfileEligible },
+    "@/src/lib/dancr/venue-public-visibility": { isPublicVenueRow },
     "@/src/lib/dancr/shift-presence": { isActiveNfcPresence },
     "@/src/lib/dancr/public": {
       getVenueProfile: async () => options.missingVenue ? null : { id: "venue" },
@@ -52,7 +54,7 @@ function fixture(options = {}) {
       },
     },
     "@/src/lib/dancr/club-media-permissions": { restrictClubProfile: async (_client, profile) => options.noClubMedia ? null : profile },
-    "@supabase/supabase-js": { createClient: () => ({ auth: { getUser: async () => ({ data: { user: { id: "guest" } } }) } }) },
+    "@supabase/supabase-js": { createClient: () => ({ auth: { setSession: async () => ({ data: { session: { access_token: "renewed", refresh_token: "rotated" } } }), getUser: async () => ({ data: { user: { id: "guest" } } }) } }) },
     "../env.ts": { getPublicEnv: () => ({}) },
     "../api-error-policy.ts": { PublicApiError },
     "./bounded-fetch.ts": { boundedSupabaseFetch: fetch },
@@ -98,6 +100,9 @@ test("signed-in Going saves, reloads and removes a plan through the account term
     assert.equal(response.headers.get("set-cookie"), null);
     assert.deepEqual(await response.json(), { ok: true, going: true, goingCount: 1, anonymous: false });
   }
+  const renewed = await publicRoute.GET(new Request(url + "?shiftId=" + shiftId, { headers: { ...headers, "x-dancr-refresh-token": "old" } }));
+  assert.equal(renewed.headers.get("cache-control"), "no-store");
+  assert.deepEqual((await renewed.json()).session, { accessToken: "renewed", refreshToken: "rotated" });
   assert.deepEqual([...signals], ["guest"]);
   options.termsAccepted = false;
   assert.deepEqual(await (await post(false)).json(), { ok: true, going: false, goingCount: 0, anonymous: false });
@@ -153,4 +158,16 @@ test("branded Going rejects cross-origin, non-JSON and oversized mutations befor
   const f = fixture();
   assert.equal((await f.post(true, "", {}, { shiftId, going: true, padding: "x".repeat(5000) })).status, 413);
   assert.deepEqual(f.calls, []);
+});
+
+test("public Going rejects checked-out, expired and unlisted shifts without writing", async () => {
+  for (const storedShift of [{ checked_out_at: "2026-01-02" }, { location_verification_expires_at: "2000-01-01" },
+    { venues: { is_active: true, has_active_club_deal: false } }, { location_status: "self_reported" }]) {
+    const { publicRoute, signals } = fixture({ storedShift });
+    const response = await publicRoute.POST(new Request(origin + "/api/customer/going", {
+      method: "POST", headers: { origin, "content-type": "application/json" }, body: JSON.stringify({ shiftId, going: true }),
+    }));
+    assert.equal(response.ok, false);
+    assert.equal(signals.size, 0);
+  }
 });

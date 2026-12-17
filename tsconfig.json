@@ -28,6 +28,7 @@
     "node_modules",
     ".codex-remote-attachments",
     ".codex-worktrees",
-    "work"
+    "work",
+    "tmp"
   ]
 }

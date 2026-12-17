@@ -8,7 +8,6 @@ import { dancerGridLoading, gridPhotoSources, revealGridPhoto } from "@/src/lib/
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
-import dynamic from "next/dynamic";
 import profileActionFeedback from "@/public/profile-action-feedback";
 import { homeDiscoveryHref } from "@/src/lib/dancr/navigation";
 import { versionedStaticAssetUrl } from "@/src/lib/dancr/static-asset-cache.mjs";

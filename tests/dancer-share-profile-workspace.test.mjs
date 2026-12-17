@@ -28,7 +28,7 @@ test("sharing uses one compact link row with equal copy and open actions", () =>
 
 function sharing(navigator) {
   const source = readFileSync("app/dashboard/DancerDashboardPanels.tsx", "utf8");
-  const panel = source.slice(source.indexOf("function DancerSharePanel("), source.indexOf("function checkInErrorMessage("));
+  const panel = source.slice(source.indexOf("function DancerSharePanel("), source.indexOf("function dashboardName("));
   const exports = {}, slots = [];
   let cursor;
   vm.runInNewContext(ts.transpileModule("export " + panel, {

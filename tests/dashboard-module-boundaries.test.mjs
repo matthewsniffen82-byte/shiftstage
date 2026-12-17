@@ -9,7 +9,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import * as deviceDeals from '../src/lib/dancr/customer-device-deals.ts';
 
 const require = createRequire(import.meta.url);
-const files = ['DashboardClient', 'DashboardShared', 'CustomerDashboardPanels', 'CustomerProfileViewer', 'VenueDashboardPanels', 'VenueDashboardDemoSwitch', 'DancerDashboardPanels', 'DancerProfileEditor', 'DancerAvatarPanel', 'DancerPhotoPanel', 'DancerShiftsPanel', 'DashboardStyles'];
+const files = ['DashboardClient', 'DashboardShared', 'CustomerDashboardPanels', 'CustomerProfileViewer', 'VenueDashboardPanels', 'VenueDashboardDemoSwitch', 'DancerDashboardPanels', 'DancerProfileEditor', 'DancerAvatarPanel', 'DancerPhotoPanel', 'DancerShiftManager', 'DashboardStyles'];
 const source = name => readFileSync(new URL('../app/dashboard/' + name + '.tsx', import.meta.url), 'utf8');
 
 test('dashboard role boundaries stay small and shared controls cannot import role panels', () => {

@@ -154,12 +154,12 @@
       return error;
     }
 
-    async function fetchWithTimeout(url, options, timeoutMs = 0, timeoutMessage = "The check-in request timed out. Check your connection and try again.") {
-      if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) return fetch(url, options);
+    async function fetchWithTimeout(url, options, timeoutMs = 15000, timeoutMessage = "Request timed out. Check your connection and try again.", consume = response => response) {
+      if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) return consume(await fetch(url, options));
       const controller = new AbortController();
       const timeoutId = window.setTimeout(() => controller.abort(), timeoutMs);
       try {
-        return await fetch(url, { ...options, signal: controller.signal });
+        return await consume(await fetch(url, { ...options, signal: controller.signal }));
       } catch (error) {
         if (error?.name === "AbortError") {
           const timeoutError = new Error(timeoutMessage);
@@ -172,15 +172,25 @@
       }
     }
 
+    function fetchJsonWithTimeout(url, options, timeoutMs, timeoutMessage) {
+      return fetchWithTimeout(url, options, timeoutMs, timeoutMessage, async response => {
+        const data = await response.json().catch(error => {
+          if (error?.name === "AbortError") throw error;
+          return null;
+        });
+        if (!data || typeof data !== "object") throw new Error("Couldn't confirm the response. Refresh to check the result.");
+        return { response, data };
+      });
+    }
+
     async function postAuthenticatedJson(url, payload, options = {}) {
       const headers = authenticatedRequestHeaders("application/json");
       if (!headers) return null;
-      const response = await fetchWithTimeout(url, {
+      const { response, data } = await fetchJsonWithTimeout(url, {
         method: "POST",
         headers,
         body: JSON.stringify(payload)
       }, options.timeoutMs, options.timeoutMessage);
-      const data = await response.json().catch(() => ({}));
       if (!response.ok || data.ok === false) throw apiRequestError(data);
       applyResponseSession(data, headers);
       return data;
@@ -190,15 +200,15 @@
       const token = authSession?.accessToken;
       const headers = {
         "Content-Type": "application/json",
-        Accept: "application/json"
+        Accept: "application/json",
+        ...(url === "/api/customer/going" && token && authSession?.refreshToken ? { "X-Dancr-Refresh-Token": authSession.refreshToken } : {})
       };
       if (token) headers.Authorization = `Bearer ${token}`;
-      const response = await fetch(url, {
+      const { response, data } = await fetchJsonWithTimeout(url, {
         method: "POST",
         headers,
         body: JSON.stringify(payload)
       });
-      const data = await response.json().catch(() => ({}));
       if (!response.ok || data.ok === false) throw new Error(data.error || "Request failed");
       applyResponseSession(data, headers);
       return data;
@@ -207,12 +217,11 @@
     async function patchAuthenticatedJson(url, payload, options = {}) {
       const headers = authenticatedRequestHeaders("application/json");
       if (!headers) return null;
-      const response = await fetchWithTimeout(url, {
+      const { response, data } = await fetchJsonWithTimeout(url, {
         method: "PATCH",
         headers,
         body: JSON.stringify(payload)
       }, options.timeoutMs);
-      const data = await response.json().catch(() => ({}));
       if (!response.ok || data.ok === false) throw apiRequestError(data);
       applyResponseSession(data, headers);
       return data;
@@ -221,11 +230,10 @@
     async function deleteAuthenticatedJson(url, session = authSession) {
       const headers = authenticatedRequestHeaders(undefined, session);
       if (!headers) return null;
-      const response = await fetch(url, {
+      const { response, data } = await fetchJsonWithTimeout(url, {
         method: "DELETE",
         headers
       });
-      const data = await response.json().catch(() => ({}));
       if (!response.ok || data.ok === false) throw new Error(data.error || "Request failed");
       return data;
     }
@@ -257,11 +265,10 @@
     async function getAuthenticatedJson(url, options = {}) {
       const headers = authenticatedRequestHeaders();
       if (!headers) throw new Error("Sign in required");
-      const response = await fetchWithTimeout(url, {
+      const { response, data } = await fetchJsonWithTimeout(url, {
         headers,
         cache: "no-store"
       }, options.timeoutMs, options.timeoutMessage);
-      const data = await response.json().catch(() => ({}));
       if (!response.ok || data.ok === false) throw new Error(data.error || "Request failed");
       applyResponseSession(data, headers);
       return data;
@@ -270,13 +277,12 @@
     async function requestVenueAffiliationJson(url, { method = "GET", body } = {}) {
       const headers = authenticatedRequestHeaders(body === undefined ? undefined : "application/json");
       if (!headers) throw new Error("Sign in required");
-      const response = await fetchWithTimeout(url, {
+      const { response, data } = await fetchJsonWithTimeout(url, {
         method,
         headers,
         cache: "no-store",
         body: body === undefined ? undefined : JSON.stringify(body)
       }, 15000, "Club verification took too long to load. Check your connection and try again.");
-      const data = await response.json().catch(() => ({}));
       if (!response.ok || data.ok === false) throw new Error(data.error || "Request failed");
       applyResponseSession(data, headers);
       return data;
@@ -484,7 +490,9 @@
       if (button) button.disabled = true;
       try {
         const data = await patchAuthenticatedJson("/api/account", { accountState });
-        if (data?.account) applyLiveAccountState(data.account);
+        if (data?.ok !== true || !data.account?.id || data.account.id !== authSession?.account?.id || data.account.accountState !== accountState)
+          throw new Error("Account change unconfirmed. Refresh to check your account.");
+        applyLiveAccountState(data.account);
         showToast(accountState === "disabled" ? `${role === "dancer" ? "Dancer account" : "Guest account"} paused` : `${role === "dancer" ? "Dancer account" : "Guest account"} reactivated`);
       } catch (error) {
         rollback?.();
@@ -504,7 +512,9 @@
       }
       logoutAccount({ message: "Deleting account…" });
       try {
-        await deleteAuthenticatedJson("/api/account", deletionSession);
+        const data = await deleteAuthenticatedJson("/api/account", deletionSession);
+        if (data?.ok !== true || !data.account?.id || data.account.id !== deletionSession.account?.id || data.account.accountState !== "deleted")
+          throw new Error("Deletion unconfirmed. Check your account or contact support.");
         markPublicDiscoveryForRefresh();
         finalizeDeletedAccount(role);
         return true;

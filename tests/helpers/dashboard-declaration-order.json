@@ -344,10 +344,6 @@
     "name": "DancerOnboardingCommand"
   },
   {
-    "file": "DancerProfileEditor.tsx",
-    "name": "persistedStageNameAndCity"
-  },
-  {
     "file": "DashboardShared.tsx",
     "name": "persistedDancerStageName"
   },
@@ -392,38 +388,6 @@
     "name": "DancerAvatarPanel"
   },
   {
-    "file": "DancerShiftsPanel.tsx",
-    "name": "DancerShiftPanel"
-  },
-  {
-    "file": "DancerShiftsPanel.tsx",
-    "name": "canCheckInToShift"
-  },
-  {
-    "file": "DancerShiftsPanel.tsx",
-    "name": "canCheckOutOfShift"
-  },
-  {
-    "file": "DancerShiftsPanel.tsx",
-    "name": "isShiftCheckInWindowOpen"
-  },
-  {
-    "file": "DancerShiftsPanel.tsx",
-    "name": "dashboardShiftStatus"
-  },
-  {
-    "file": "DancerShiftsPanel.tsx",
-    "name": "venueName"
-  },
-  {
-    "file": "DancerShiftsPanel.tsx",
-    "name": "formatDashboardShift"
-  },
-  {
-    "file": "DancerShiftsPanel.tsx",
-    "name": "toDateTimeLocalValue"
-  },
-  {
     "file": "DancerDashboardPanels.tsx",
     "name": "DancerSharePanel"
   },
@@ -461,10 +425,6 @@
   },
   {
     "file": "DancerPhotoPanel.tsx",
-    "name": "primaryPhotoIdFromProfile"
-  },
-  {
-    "file": "DancerPhotoPanel.tsx",
     "name": "mergePhotoItems"
   },
   {
@@ -488,10 +448,6 @@
     "name": "photoStatusNote"
   },
   {
-    "file": "DancerPhotoPanel.tsx",
-    "name": "photoUploadStatusMessage"
-  },
-  {
     "file": "DashboardShared.tsx",
     "name": "InfoPanel"
   },
@@ -512,10 +468,6 @@
     "name": "readOptionalNumber"
   },
   {
-    "file": "VenueDashboardPanels.tsx",
-    "name": "formatDashboardTime"
-  },
-  {
     "file": "DashboardShared.tsx",
     "name": "formatVenueReviewHours"
   },
@@ -528,16 +480,8 @@
     "name": "DashboardSignInRecovery"
   },
   {
-    "file": "DancerDashboardPanels.tsx",
-    "name": "checkInErrorMessage"
-  },
-  {
     "file": "DashboardShared.tsx",
     "name": "dashboardName"
-  },
-  {
-    "file": "DashboardShared.tsx",
-    "name": "formatDate"
   },
   {
     "file": "DashboardStyles.tsx",

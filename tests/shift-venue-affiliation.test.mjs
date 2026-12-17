@@ -6,7 +6,7 @@ import ts from "typescript";
 
 const [shiftRoute, dashboard, liveApp, migration] = await Promise.all([
   readFile(new URL("../app/api/dancer/shifts/route.ts", import.meta.url), "utf8"),
-  readFile(new URL("../app/dashboard/DancerShiftsPanel.tsx", import.meta.url), "utf8"),
+  readFile(new URL("../app/dashboard/DancerShiftManager.tsx", import.meta.url), "utf8"),
   readFile(new URL("../outputs/index.html", import.meta.url), "utf8"),
   readFile(new URL("../supabase/migrations/202608090002_require_shift_venue_affiliation.sql", import.meta.url), "utf8"),
 ]);
@@ -39,10 +39,9 @@ test("even a signed-in dancer cannot post, move or delete a shift through retire
 });
 
 test("legacy venue selectors remain affiliation-only and the shell directs posting to the dashboard", () => {
-  assert.match(dashboard, /const approvedVenues = Array\.isArray\(data\.venues\) \? data\.venues : \[\]/);
-  assert.doesNotMatch(dashboard, /api\/public\/venues/);
-  assert.match(dashboard, /No tap-approved clubs/);
-  assert.match(dashboard, /Tap a club&apos;s official dancer check-in tag/);
+  assert.match(dashboard, /requestDancerShiftsJson/);
+  assert.doesNotMatch(dashboard, /api\/public\/venues|function postShift|function saveShiftEdit/);
+  assert.match(dashboard, /Working Now/);
   assert.match(liveApp, /function approvedDancerShiftVenues\(\)[\s\S]*?affiliation\?\.status !== "active"[\s\S]*?affiliation\?\.revokedAt/);
   assert.match(liveApp, /approvedVenues\.map\(\(venue\) => `<option value="\$\{escapeHtml\(venue\.id\)\}"/);
   assert.match(liveApp, /id="shiftPostForm" hidden inert/);

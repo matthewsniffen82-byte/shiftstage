@@ -41,12 +41,12 @@ test("shared profile-photo links open the exact photo in the full-screen collect
   assert.doesNotMatch(publicPhotoCarousel, /setActiveIndex/);
   assert.match(
     liveApp,
-    /function profilePhotoShareUrl\(profileName, city = selectedCity\(\), photoIndex = 0\)[\s\S]*?url\.searchParams\.set\("media", "photo"\)[\s\S]*?url\.searchParams\.set\("mediaIndex"/,
+    /function profilePhotoShareUrl\(profileName, city = selectedCity\(\), photoIndex = 0, assignedSlug = ""\)[\s\S]*?url\.searchParams\.set\("media", "photo"\)[\s\S]*?url\.searchParams\.set\("mediaIndex"/,
   );
   assert.match(liveApp, /id="profilePhotoViewerShare"[^>]*aria-label="Share this profile photo"/);
   assert.match(
     liveApp,
-    /async function shareProfilePhoto\(requestedIndex = null, statusTarget = profilePhotoViewerStatus\)[\s\S]*?profilePhotoShareUrl\(profileName, citySelect\.value \|\| selectedCity\(\), activePhotoIndex\)[\s\S]*?navigator\.share\([\s\S]*?copyText\(url, "Photo link copied"\)/,
+    /async function shareProfilePhoto\(requestedIndex = null, statusTarget = profilePhotoViewerStatus\)[\s\S]*?profilePhotoShareUrl\(profileName, citySelect\.value \|\| selectedCity\(\), activePhotoIndex, modalGallery\.dataset\.profileSlug\)[\s\S]*?navigator\.share\([\s\S]*?copyText\(url, "Photo link copied"\)/,
   );
   assert.match(
     liveApp,

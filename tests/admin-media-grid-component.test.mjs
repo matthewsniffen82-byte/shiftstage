@@ -192,3 +192,19 @@ test('admin filters are compact, wrap on narrow screens, and leave space before 
   const history=values('.admin-media-grid-workbench .admin-media-review-grid :is(details, summary)');
   assert.equal(history['font-size'],'12px');assert.equal(history['overflow-wrap'],'anywhere');
 });
+
+test('the active workbench keeps both photo and video cards on mismatched receipts', async () => {
+  for (const kind of ['photo','video']) {
+    const f = fixture([item('mine', kind)], async () => ({
+      record: { id: 'other', decision: 'approved' },
+      video: { id: 'other', status: 'approved', published_at: '2026-10-23' },
+    }));
+    try {
+      await f.open();
+      f.button('Approve').props.onClick();
+      await f.settle();
+      assert.equal(f.saved.length, 0);
+      assert.equal(f.cards.length, 1);
+    } finally { f.unmount(); }
+  }
+});

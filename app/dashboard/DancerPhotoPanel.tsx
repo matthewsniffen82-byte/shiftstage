@@ -949,13 +949,6 @@ function preserveConfirmedPhotoPreviews(incomingPhotos: DancerPhotoItem[], curre
 }
 
 
-function primaryPhotoIdFromProfile(profile: LoadState["profile"]) {
-  const photos = Array.isArray(profile?.dancer_photos) ? profile.dancer_photos as Array<Record<string, unknown>> : [];
-  const primary = photos.find((photo) => photo.is_primary || photo.isPrimary);
-  return primary?.id || null;
-}
-
-
 function mergePhotoItems(...groups: DancerPhotoItem[][]) {
   const byId = new Map(groups.flat().map((photo) => [photo.id, photo]));
   const byKey = new Map<string, DancerPhotoItem>();
@@ -1005,12 +998,4 @@ function photoStatusLabel(status: DancerPhotoItem["status"], moderationStatus?: 
 
 function photoStatusNote(status: DancerPhotoItem["status"]) {
   return mediaReviewExplanation("photo", status);
-}
-
-
-function photoUploadStatusMessage(status: DancerPhotoItem["status"], message?: unknown) {
-  const detail = typeof message === "string" && message.trim() ? message.trim() : photoStatusNote(status);
-  if (status === "approved") return `Approved: ${detail}`;
-  if (status === "rejected") return `Choose another photo: ${detail}`;
-  return `Checking: ${detail}`;
 }

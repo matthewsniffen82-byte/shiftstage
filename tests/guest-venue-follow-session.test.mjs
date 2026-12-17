@@ -52,7 +52,7 @@ for(const following of [true,false])test(`venue ${following?'follow':'unfollow'}
 });
 
 for(const wasFollowing of [false,true])for(const succeeds of [true,false])test(`venue ${wasFollowing?'unfollow':'follow'} ${succeeds?'confirms after saving':'does not claim success for an expired sign-in'}`,async()=>{
- const calls=[],notices=[],confirmations=[],saved=wasFollowing?['Test Club']:[];const button={dataset:{venueFollow:'Test Club'},disabled:false,setAttribute(){},removeAttribute(){},classList:{contains:name=>['venue-card-follow','club-secondary-action'].includes(name),toggle(){}}};
+ const calls=[],notices=[],confirmations=[],saved=wasFollowing?['club-id']:[];const button={dataset:{venueFollow:'Test Club'},disabled:false,setAttribute(){},removeAttribute(){},classList:{contains:name=>['venue-card-follow','club-secondary-action'].includes(name),toggle(){}}};
  const context=createDiscoveryContext({
   event:{target:{closest:()=>button},preventDefault(){},stopPropagation(){}},
   authSession:{account:{id:"guest"}},

@@ -492,6 +492,6 @@ test("past and already started pending visits cannot displace a future request",
   const db=database({extraRequests});
   const {summary}=await service.getVipState(db.client,guest.id,new URLSearchParams({view:"overview"}));
   assert.ok(Date.parse(summary.pendingVisit.starts_at)>Date.now());
-  assert.equal(summary.pending,60);
+  assert.equal(summary.pending,62, "The count includes overdue pending requests, matching the Pending list");
   assert.equal(summary.nextVisit.id,"1");
 });

@@ -722,7 +722,7 @@ test("Now grid cards keep production actions while Dancers directory cards link 
   );
   assert.match(
     homeSource,
-    /function homeDancerGridActionsMarkup\(profile, city\)[\s\S]*?const profileReference = escapeOptionValue\(profileReferenceValue\(profile\)\)[\s\S]*?data-grid-profile-action="\$\{profileReference\}"[\s\S]*?homeDancerGridQrMarkup\(profile\)[\s\S]*?data-native-share="\$\{profileValue\}"[\s\S]*?data-feed-action="follow"[\s\S]*?data-feed-action="notify"/,
+    /function homeDancerGridActionsMarkup\(profile, city\)[\s\S]*?const profileReference = escapeOptionValue\(profileReferenceValue\(profile\)\)[\s\S]*?data-grid-profile-action="\$\{profileReference\}"[\s\S]*?homeDancerGridQrMarkup\(profile\)[\s\S]*?data-native-share="\$\{escapeOptionValue\(profile\.name\)\}" data-profile-slug=[\s\S]*?data-feed-action="follow"[\s\S]*?data-feed-action="notify"/,
   );
   const dancerGridActions = homeSource.match(
     /function homeDancerGridActionsMarkup\(profile, city\) \{[\s\S]*?(?=\n    function homeDancerGridCard)/,

@@ -1,3 +1,4 @@
+import { displayModules } from "./helpers/dashboard-display.mjs";
 import * as gridLoading from '../src/lib/defer-media-load.ts';
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -20,7 +21,7 @@ function compile(file, dependencies = {}, globals = {}) {
   vm.runInNewContext(ts.transpileModule(readFileSync(new URL("../" + file, import.meta.url), "utf8"), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true },
   }).outputText, { exports, Request, Response, URL, URLSearchParams, Date, Intl, console: { warn() {} },
-    require: name => dependencies[name] ?? (["node:crypto", "react", "react/jsx-runtime"].includes(name) ? require(name) : {}), ...globals });
+    require: name => dependencies[name] ?? displayModules[name] ?? (["node:crypto", "react", "react/jsx-runtime"].includes(name) ? require(name) : {}), ...globals });
   return exports;
 }
 const service = compile("src/lib/dancr/vip.ts", { "../api-error-policy": { PublicApiError } });
@@ -277,7 +278,7 @@ test("request cards show selected dancers, venue timezone, honest pending status
   const component = compile("app/vip/VipRequests.tsx", { "@/src/lib/dancr/vip-types": vipTypes, "./VipDancerPhoto": compile("app/vip/VipDancerPhoto.tsx", { "@/src/lib/defer-media-load": gridLoading }) }).default;
   const record = { id: id(90), venue_id: id(1), guest_name: "VIP Guest", starts_at: "2026-10-07T03:30:00Z", timezone: "America/Los_Angeles", dancers: [{ id: id(37), stageName: "Dancer A" }], status: "pending", notes: "<script>alert(1)</script>", response_note: "" };
   const guest = renderToStaticMarkup(React.createElement(component, { requests: [record] }));
-  assert.match(guest, /Dancer A/); assert.match(guest, /America\/Los Angeles/); assert.match(guest, /Awaiting club review/);
+  assert.match(guest, /Dancer A/); assert.match(guest, /Oct 6, 2026 · 8:30 PM PDT/); assert.match(guest, /Awaiting club review/);
   assert.match(guest, /class="vip-request-dancers"/);
   assert.doesNotMatch(guest, /<script>/); assert.doesNotMatch(guest, /Confirm request/);
   const manager = renderToStaticMarkup(React.createElement(component, { requests: [record], onReview: async () => {} }));

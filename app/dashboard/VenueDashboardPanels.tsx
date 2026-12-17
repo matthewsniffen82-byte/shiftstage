@@ -1005,9 +1005,3 @@ function readOptionalNumber(value: unknown) {
   const number = Number(value);
   return Number.isFinite(number) ? number : null;
 }
-
-function formatDashboardTime(value: string) {
-  const date = new Date(value);
-  if (!Number.isFinite(date.getTime())) return "shift end";
-  return new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit" }).format(date);
-}

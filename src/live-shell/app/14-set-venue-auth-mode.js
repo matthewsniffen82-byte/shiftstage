@@ -393,6 +393,8 @@
       pendingSetupPhotoFiles = [];
       pendingSetupPhotoPreviewUrls = [];
       clearPendingApprovedProfileVideoSelection();
+      goingReads.clear();
+      goingWrites.clear();
       clearCustomerSavedCollections();
       savedDealPasses = loadSavedDealPasses();
       renderCustomerQuickActions();

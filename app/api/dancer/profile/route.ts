@@ -846,15 +846,6 @@ async function submitPendingApprovedContentForReview(db: any, dancerId: string, 
   return enqueueDancerContentReviews(db, dancerId, actorUserId, "photo", (photos || []).map((photo: any) => photo.id));
 }
 
-async function markApprovedProfileContentPending(db: any, dancerId: string) {
-  const { error } = await db
-    .from("dancer_profiles")
-    .update({ photo_review_status: "pending" })
-    .eq("id", dancerId);
-
-  if (error) throw error;
-}
-
 async function submitProfileForReview(
   db: any,
   userId: string,

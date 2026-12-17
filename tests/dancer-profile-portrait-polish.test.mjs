@@ -280,7 +280,7 @@ test("Going keeps both the calendar and saved check icon-only between confirmati
   });
   const shift = { name: "Demo", shiftId: "1", scheduled: true };
   assert.match(render(shift), /aria-pressed="false".*data-action-icon="calendar".*<span>I'm Going<\/span>/);
-  saved.Demo = true;
+  saved["1"] = true;
   assert.match(render(shift), /aria-pressed="true".*data-action-icon="check".*<span>Going<\/span>/);
   assert.doesNotMatch(render({ name: "Demo" }), /aria-pressed/);
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { readBrowserAuthSession, isCurrentBrowserSession } from "@/src/lib/dancr/browser-session";
+import { readBrowserAuthSession, fetchSessionMedia } from "@/src/lib/dancr/browser-session";
 import { dancerGridLoading, deferMediaLoad, gridPhotoSources, revealGridPhoto } from "@/src/lib/defer-media-load";
 import type { VipDancer } from "@/src/lib/dancr/vip-types";
 
@@ -23,18 +23,18 @@ export default function VipDancerPhoto({ dancer, width, height, eager = false, g
     if (!session?.accessToken) return;
     const controller = new AbortController();
     let objectUrl = "";
-    const headers: Record<string, string> = { authorization: `Bearer ${session.accessToken}` };
-    if (session.refreshToken) headers["x-dancr-refresh-token"] = session.refreshToken;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const stopWaiting = deferMediaLoad(placeholder.current, () => {
-      if (!isCurrentBrowserSession(session)) return;
       timer = setTimeout(() => { setFailed(true); controller.abort(); }, 15000);
-      void fetch(photoUrl, { headers, cache: "no-store", priority: load.current.priority ? "high" : "auto", signal: controller.signal })
-      .then(response => { if (!response.ok) throw new Error("Photo unavailable."); return response.blob(); })
-      .then(blob => {
-        if (controller.signal.aborted || !isCurrentBrowserSession(session)) return;
-        objectUrl = URL.createObjectURL(blob); setPhoto({ source: photoUrl, blobUrl: objectUrl });
-      }).catch(() => { if (!controller.signal.aborted) setFailed(true); }).finally(() => clearTimeout(timer));
+      void fetchSessionMedia(photoUrl, session, controller.signal, load.current.priority)
+        .then(blob => {
+          if (controller.signal.aborted) return;
+          if (!blob) { setFailed(true); return; }
+          objectUrl = URL.createObjectURL(blob);
+          setPhoto({ source: photoUrl, blobUrl: objectUrl });
+        })
+        .catch(() => { if (!controller.signal.aborted) setFailed(true); })
+        .finally(() => clearTimeout(timer));
     }, { eager: !load.current.lazy });
     return () => { stopWaiting(); controller.abort(); clearTimeout(timer); if (objectUrl) URL.revokeObjectURL(objectUrl); };
   }, [dancer.photoUrl, protectedPhoto]);

@@ -9,6 +9,16 @@ export const CLUB_MARKET_STATES = {
   "Las Vegas": "NV", Miami: "FL", Atlanta: "GA", "New York": "NY",
 } as const satisfies Record<typeof MYDANCR_AVAILABLE_CITIES[number], string>;
 
+const profileTimeZones = {
+  "Las Vegas": "America/Los_Angeles", Miami: "America/New_York",
+  Atlanta: "America/New_York", "New York": "America/New_York",
+} as const satisfies Record<typeof MYDANCR_AVAILABLE_CITIES[number], string>;
+
+// Profile counters follow the dancer's market across all viewers and venues.
+export function profileTimeZone(city?: string | null) {
+  return profileTimeZones[findAvailableMyDancrCity(city) ?? "Las Vegas"];
+}
+
 export function findAvailableMyDancrCity(value: unknown) {
   if (typeof value !== "string") return null;
   const requestedCity = value.trim().toLocaleLowerCase("en-US");

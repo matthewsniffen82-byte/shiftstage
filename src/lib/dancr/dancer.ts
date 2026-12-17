@@ -1,3 +1,5 @@
+import { profileTimeZone } from "./markets";
+import { profileViewsSince } from "./schedule";
 import { dancerPhotoDeliveryUrl } from './media-delivery-url';
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { ACTIVE_IMAGE_MODERATION_STATUSES } from "./image-moderation-status";
@@ -263,18 +265,18 @@ async function refreshOwnPhotoReviewStatus(client: DancrClient, userId: string, 
   if (profileError) throw profileError;
 }
 
-export function getDancerPhotoUrl(client: DancrClient, storagePath: string) {
+export function getDancerPhotoUrl(_client: DancrClient, storagePath: string) {
   return dancerPhotoDeliveryUrl(storagePath, undefined, true);
 }
 
 export async function getDancerDashboardAnalytics(
   client: DancrClient,
   dancerId: string,
+  city?: string | null,
 ): Promise<DancerDashboardAnalytics> {
   const since = new Date();
   since.setDate(since.getDate() - 30);
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
+  const today = new Date(profileViewsSince(profileTimeZone(city)));
 
   const [
     profileViews,
@@ -335,7 +337,7 @@ async function countDancerMediaLikes(client: DancrClient, dancerId: string) {
 
 export async function getOwnDancerDashboardAnalytics(client: DancrClient, userId: string, ownerClient: DancrClient) {
   const profile = await getOwnDancerProfile(ownerClient, userId);
-  return getDancerDashboardAnalytics(client, profile.id);
+  return getDancerDashboardAnalytics(client, profile.id, profile.city);
 }
 
 export async function getDancerWeeklyReport(client: DancrClient, dancerId: string): Promise<DancerWeeklyReport> {
@@ -425,7 +427,7 @@ export async function getOwnDancerApprovalReviews(client: DancrClient, userId: s
 async function getOwnDancerProfile(client: DancrClient, userId: string) {
   const { data, error } = await client
     .from("dancer_profiles")
-    .select("id")
+    .select("id, city")
     .eq("user_id", userId)
     .maybeSingle();
 

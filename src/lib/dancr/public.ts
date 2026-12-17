@@ -1,7 +1,8 @@
 import { restrictClubCards, withApprovedClubAffiliations } from "./club-media-permissions";
 import { isPublicVenueRow } from "./venue-public-visibility";
 import { resolveDancerProfileAlias } from "./profile-link-alias";
-import { isAllMyDancrCities } from "./markets";
+import { profileViewsSince } from "./schedule";
+import { isAllMyDancrCities, profileTimeZone } from "./markets";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { DancerCard, DancerProfile, ShiftSummary, SocialPlatform, VenueSummary } from "./types";
 import { isPublicDancerProfileEligible } from "./profile-approval";
@@ -271,7 +272,7 @@ export async function getDancerProfile(client: DancrClient, slug: string, resolv
     getApprovedDancerPhotos(client, row.id),
     countDancerFollowers(client, row.id).catch(unavailableMetric),
     countDancerNotificationSubscribers(client, row.id).catch(unavailableMetric),
-    countDancerProfileViewsToday(client, row.id).catch(unavailableMetric),
+    countDancerProfileViewsToday(client, row.id, row.city).catch(unavailableMetric),
     countDancerGoingSignals(client, row.id).catch(unavailableMetric),
   ]);
   const [card] = await withApprovedClubAffiliations(client, [{
@@ -392,9 +393,8 @@ async function countDancerNotificationSubscribers(client: DancrClient, dancerId:
   return count || 0;
 }
 
-async function countDancerProfileViewsToday(client: DancrClient, dancerId: string): Promise<number> {
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
+async function countDancerProfileViewsToday(client: DancrClient, dancerId: string, city: string | null): Promise<number> {
+  const today = new Date(profileViewsSince(profileTimeZone(city)));
 
   const { count, error } = await client
     .from("profile_views")
@@ -409,9 +409,13 @@ async function countDancerProfileViewsToday(client: DancrClient, dancerId: strin
 async function countDancerGoingSignals(client: DancrClient, dancerId: string): Promise<number> {
   const { count, error } = await client
     .from("going_signals")
-    .select("shift_id, shifts!inner(dancer_id, status, ends_at)", { count: "exact", head: true })
+    .select("shift_id, shifts!inner(dancer_id, status, ends_at, venues!inner(is_active,has_active_club_deal))", { count: "exact", head: true })
     .eq("shifts.dancer_id", dancerId)
     .eq("shifts.status", "posted")
+    .eq("shifts.venues.is_active", true).eq("shifts.venues.has_active_club_deal", true)
+    .not("shifts.checked_in_at", "is", null).is("shifts.checked_out_at", null)
+    .eq("shifts.location_status", "club_confirmed")
+    .gt("shifts.location_verification_expires_at", new Date().toISOString())
     .gt("shifts.ends_at", new Date().toISOString());
 
   if (error) throw error;
@@ -549,15 +553,29 @@ async function toDancerCards(
 async function hydrateDancerCardMetrics(client: DancrClient, cards: DancerCard[]): Promise<DancerCard[]> {
   if (!cards.length) return [];
 
+  const byZone = new Map<string, number[]>();
+  cards.forEach((card, index) => {
+    const zone = profileTimeZone(card.city);
+    const indices = byZone.get(zone) ?? [];
+    indices.push(index);
+    byZone.set(zone, indices);
+  });
+  const now = new Date();
+  const result = cards.slice();
+  await Promise.all([...byZone].map(async ([zone, indices]) => {
+    const group = await hydrateMarketMetrics(client, indices.map(index => cards[index]), profileViewsSince(zone, now));
+    indices.forEach((index, position) => { result[index] = group[position]; });
+  }));
+  return result;
+}
+
+async function hydrateMarketMetrics(client: DancrClient, cards: DancerCard[], since: string): Promise<DancerCard[]> {
   const dancerIds = [...new Set(cards.map((card) => card.id))];
   const shiftIds = [...new Set(cards.map((card) => card.shiftId).filter((shiftId): shiftId is string => Boolean(shiftId)))];
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-
-  const { data, error } = await (client as any).rpc("get_public_dancer_metric_counts", {
+  const { data, error } = await client.rpc("get_public_dancer_metric_counts", {
     p_dancer_ids: dancerIds,
     p_shift_ids: shiftIds,
-    p_profile_views_since: today.toISOString(),
+    p_profile_views_since: since,
   });
   if (error) {
     console.warn("PUBLIC_DISCOVERY_METRICS_UNAVAILABLE");
@@ -672,12 +690,6 @@ function safePublicSocialLink(link: any) {
   }];
 }
 
-function toDancerPhotoUrl(client: DancrClient, storagePath: string) {
-  return (
-    responsivePublicImage(client, "dancer-photos", storagePath)?.imageUrl || ""
-  );
-}
-
 function toShiftSummary(row: any): ShiftSummary {
   const venue = Array.isArray(row.venues) ? row.venues[0] : row.venues;
 
@@ -727,20 +739,6 @@ function publicLocationStatus(shift: any): "self_reported" | "location_confirmed
   if (!shift) return "self_reported";
   if (isActiveNfcPresence(shift)) return "club_confirmed";
   return "self_reported";
-}
-
-async function getCityTimeZone(client: DancrClient, city: string) {
-  const { data, error } = await client
-    .from("venues")
-    .select("timezone")
-    .ilike("city", city.trim())
-    .eq("is_active", true)
-    .order("name", { ascending: true })
-    .limit(1)
-    .maybeSingle();
-
-  if (error) throw error;
-  return data?.timezone || "America/Los_Angeles";
 }
 
 function formatShiftLabel(shift: any): string {

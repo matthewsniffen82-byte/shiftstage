@@ -348,14 +348,14 @@
     function followedProfiles(city) {
       const names = followedByCity[city] || [];
       return discoveryMarket(city).dancers
-        .filter((profile) => names.includes(profile.name) && isApprovedPublicProfile(profile))
+        .filter((profile) => names.includes(profile.id || profile.name) && isApprovedPublicProfile(profile))
         .map((profile) => withTrendingRank(profile, city));
     }
 
     function followedVenues(city) {
       if (!isCustomerSession()) return [];
       return discoveryMarket(city).venues.filter((venue) =>
-        (followedVenuesByCity[venue.city || city] || []).includes(venue.name) && !venue.hidden
+        (followedVenuesByCity[venue.city || city] || []).includes(venue.id || venue.name) && !venue.hidden
       );
     }
 
@@ -522,8 +522,8 @@
       return url.toString();
     }
 
-    function profilePhotoShareUrl(profileName, city = selectedCity(), photoIndex = 0) {
-      const url = new URL(profileShareUrl(profileName, city));
+    function profilePhotoShareUrl(profileName, city = selectedCity(), photoIndex = 0, assignedSlug = "") {
+      const url = new URL(profileShareUrl(profileName, city, assignedSlug));
       url.searchParams.set("media", "photo");
       url.searchParams.set("mediaIndex", String(Math.max(0, Number(photoIndex) || 0)));
       return url.toString();

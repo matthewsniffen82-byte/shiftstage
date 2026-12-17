@@ -51,7 +51,7 @@ function homeFixture() {
     render() {}, renderDashboard() {}, console,
     customerDashboard: { classList: { contains: () => false } },
     applyLiveCustomerSaved(saved) {
-      context.followedVenuesByCity["Test City"] = (saved.venueFollows || []).map((item) => item.venue.name);
+      context.followedVenuesByCity["Test City"] = (saved.venueFollows || []).map((item) => item.venue.id);
       context.followedDancers = (saved.follows || []).map((item) => item.dancerId);
     },
   });
@@ -73,7 +73,7 @@ test("a venue save survives a saved-items refresh replacing the list during the 
   context.followedVenuesByCity["Test City"] = ["Another Club"];
   pending.resolve({ ok: true });
   await save;
-  assert.deepEqual(Array.from(context.followedVenuesByCity["Test City"]), ["Another Club", "Test Club"]);
+  assert.deepEqual(Array.from(context.followedVenuesByCity["Test City"]), ["Another Club", "club-id"]);
   assert.deepEqual(notices, []);
   assert.equal(button.disabled, false);
   assert.equal(button.attributes["aria-busy"], undefined);
@@ -99,18 +99,18 @@ test("an old saved-items response cannot erase a venue favorite confirmed after 
   await context.saveVenue();
   pending.resolve({ ok: true, saved: { venueFollows: [] } });
   assert.equal(await loading, false);
-  assert.deepEqual(Array.from(context.followedVenuesByCity["Test City"]), ["Test Club"]);
+  assert.deepEqual(Array.from(context.followedVenuesByCity["Test City"]), ["club-id"]);
 });
 
 test("a fresh page restores multiple dancers and favorite venues from the saved response", async () => {
   const { context } = homeFixture();
   context.getAuthenticatedJson = async () => ({ ok: true, saved: {
     follows: ["dancer-1", "dancer-2", "dancer-3"].map((dancerId) => ({ dancerId })),
-    venueFollows: [{ venue: { name: "Test Club" } }],
+    venueFollows: [{ venue: { id: "club-id", name: "Test Club" } }],
   } });
   assert.equal(await context.loadLiveCustomerSaved(), true);
   assert.deepEqual(Array.from(context.followedDancers), ["dancer-1", "dancer-2", "dancer-3"]);
-  assert.deepEqual(Array.from(context.followedVenuesByCity["Test City"]), ["Test Club"]);
+  assert.deepEqual(Array.from(context.followedVenuesByCity["Test City"]), ["club-id"]);
 });
 
 for (const following of [true, false]) {

@@ -13910,7 +13910,7 @@ html body.dancr-button-system > .app main.stack > .home-discovery-controls
 html body.dancr-button-system > .app main.stack > .home-discovery-controls
   :is(#citySelectButton, #homeFilterToggle),
 html body.dancer-directory-active.dancr-button-system > .app main.stack > section.stack
-  > #results.home-dancer-grid .dancer-directory-filters > button.dancer-directory-filter[role="tab"][aria-selected] {
+  > #results.home-dancer-grid .dancer-directory-filters > button.dancer-directory-filter[data-dancer-directory-filter][aria-pressed] {
   --discovery-control-face: #050507;
   --discovery-control-edge: #34343c;
   --discovery-control-inset: 0px;
@@ -13934,7 +13934,7 @@ html body.dancr-button-system > .app main.stack > .home-discovery-controls
 html body.dancr-button-system > .app main.stack > .home-discovery-controls
   :is(#citySelectButton, #homeFilterToggle)::before,
 html body.dancer-directory-active.dancr-button-system > .app main.stack > section.stack
-  > #results.home-dancer-grid .dancer-directory-filters > button.dancer-directory-filter[role="tab"][aria-selected]::before {
+  > #results.home-dancer-grid .dancer-directory-filters > button.dancer-directory-filter[data-dancer-directory-filter][aria-pressed]::before {
   content: "" !important;
   display: block !important;
   position: absolute !important;
@@ -13960,25 +13960,25 @@ html body.dancr-button-system > .app main.stack > .home-discovery-controls
 }
 
 html body.dancer-directory-active.dancr-button-system > .app main.stack > section.stack
-  > #results.home-dancer-grid .dancer-directory-filters > button.dancer-directory-filter[role="tab"][aria-selected] {
+  > #results.home-dancer-grid .dancer-directory-filters > button.dancer-directory-filter[data-dancer-directory-filter][aria-pressed] {
   --discovery-control-inset: 3px;
   font-size: clamp(10px, 2.8vw, 12px) !important;
 }
 
 html body.dancer-directory-active.dancr-button-system > .app main.stack > section.stack
-  > #results.home-dancer-grid .dancer-directory-filters > button.dancer-directory-filter[role="tab"][aria-selected="true"] {
+  > #results.home-dancer-grid .dancer-directory-filters > button.dancer-directory-filter[data-dancer-directory-filter][aria-pressed="true"] {
   --discovery-control-face: #15151b;
   --discovery-control-edge: #74717d;
 }
 
 html body.dancer-directory-active.dancr-button-system > .app main.stack > section.stack
-  > #results.home-dancer-grid .dancer-directory-filters > button.dancer-directory-filter[data-dancer-directory-filter="not_now"][aria-selected="true"] {
+  > #results.home-dancer-grid .dancer-directory-filters > button.dancer-directory-filter[data-dancer-directory-filter="not_now"][aria-pressed="true"] {
   --discovery-control-face: #160e24;
   --discovery-control-edge: var(--dancr-color-control-border);
 }
 
 html body.dancer-directory-active.dancr-button-system > .app main.stack > section.stack
-  > #results.home-dancer-grid .dancer-directory-filters > button.dancer-directory-filter[data-dancer-directory-filter="now"][aria-selected="true"]:not(.is-empty) {
+  > #results.home-dancer-grid .dancer-directory-filters > button.dancer-directory-filter[data-dancer-directory-filter="now"][aria-pressed="true"]:not(.is-empty) {
   --discovery-control-face: #0a1711;
   --discovery-control-edge: #32634a;
 }
@@ -13989,7 +13989,7 @@ html body.dancer-directory-active.dancr-button-system > .app main.stack > sectio
 }
 
 html body.dancer-directory-active.dancr-button-system > .app main.stack > section.stack
-  > #results.home-dancer-grid .dancer-directory-filter[data-dancer-directory-filter="not_now"][aria-selected="true"]
+  > #results.home-dancer-grid .dancer-directory-filter[data-dancer-directory-filter="not_now"][aria-pressed="true"]
   > .dancer-directory-filter-status {
   display: block;
   width: 6px;

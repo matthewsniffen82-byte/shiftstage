@@ -7,7 +7,7 @@ const [adminDashboard, rankingsRoute] = await Promise.all([
   readFile(new URL("../app/api/admin/rankings/recalculate/route.ts", import.meta.url), "utf8"),
 ]);
 
-const rankingManager = adminDashboard.match(/function RankingManager\(\)[\s\S]*?function ImageModerationQueue/)?.[0] || "";
+const rankingManager = adminDashboard.match(/function RankingManager\(\)[\s\S]*?function ReportManager/)?.[0] || "";
 
 test("ranking recalculation uses the refresh-aware role-isolated admin boundary", () => {
   assert.match(rankingsRoute, /const \{ client, session, user \} = await createRequestSupabaseContext\(request\)/);

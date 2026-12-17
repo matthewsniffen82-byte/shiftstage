@@ -1,3 +1,4 @@
+import { collectionPages } from "./collection-pages";
 import { isPublicVenueRow } from "./venue-public-visibility";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { formatVenueHours, getVerifiedDancerUserIds, isApprovedPublicDancerRow, isShiftPubliclyVisible } from "./public";
@@ -300,16 +301,12 @@ export async function recordDirectionRequest(
 }
 
 async function getFollowedDancers(client: DancrClient, customerId: string) {
-  const current = await client
+  const data = await collectionPages((from, to, options) => client
     .from("follows")
-    .select("dancer_id, notifications_enabled, created_at, dancer_profiles(id, slug, stage_name, city, status, verification_status, venue_approved_at, disabled_at, is_public, avatar_storage_path, dancer_photos(storage_path, is_primary, review_status, sort_order))")
+    .select("dancer_id, notifications_enabled, created_at, dancer_profiles(id, slug, stage_name, city, status, verification_status, venue_approved_at, disabled_at, is_public, avatar_storage_path, dancer_photos(storage_path, is_primary, review_status, sort_order))", options)
     .eq("customer_id", customerId)
-    .order("created_at", { ascending: false });
-
-  const data: any[] | null = current.data as any[] | null;
-  const error: any = current.error;
-
-  if (error) throw error;
+    .order("created_at", { ascending: false })
+    .order("dancer_id", { ascending: true }).range(from, to));
 
   return (data || []).map((row: any) => ({
     dancerId: row.dancer_id,
@@ -320,16 +317,12 @@ async function getFollowedDancers(client: DancrClient, customerId: string) {
 }
 
 async function getFavoriteDancers(client: DancrClient, customerId: string) {
-  const current = await client
+  const data = await collectionPages((from, to, options) => client
     .from("favorites")
-    .select("dancer_id, created_at, dancer_profiles(id, slug, stage_name, city, status, verification_status, venue_approved_at, disabled_at, is_public, avatar_storage_path, dancer_photos(storage_path, is_primary, review_status, sort_order))")
+    .select("dancer_id, created_at, dancer_profiles(id, slug, stage_name, city, status, verification_status, venue_approved_at, disabled_at, is_public, avatar_storage_path, dancer_photos(storage_path, is_primary, review_status, sort_order))", options)
     .eq("customer_id", customerId)
-    .order("created_at", { ascending: false });
-
-  const data: any[] | null = current.data as any[] | null;
-  const error: any = current.error;
-
-  if (error) throw error;
+    .order("created_at", { ascending: false })
+    .order("dancer_id", { ascending: true }).range(from, to));
 
   return (data || []).map((row: any) => ({
     dancerId: row.dancer_id,
@@ -339,13 +332,12 @@ async function getFavoriteDancers(client: DancrClient, customerId: string) {
 }
 
 async function getFollowedVenues(client: DancrClient, customerId: string, publicClient: DancrClient = client) {
-  const { data, error } = await client
+  const data = await collectionPages((from, to, options) => client
     .from("venue_follows")
-    .select("venue_id, notifications_enabled, created_at, venues(id, slug, name, city, state, address, latitude, longitude, opens_at, closes_at, open_days, weekly_hours, timezone, is_active, cover_image_storage_path, logo_storage_path)")
+    .select("venue_id, notifications_enabled, created_at, venues(id, slug, name, city, state, address, latitude, longitude, opens_at, closes_at, open_days, weekly_hours, timezone, is_active, cover_image_storage_path, logo_storage_path)", options)
     .eq("customer_id", customerId)
-    .order("created_at", { ascending: false });
-
-  if (error) throw error;
+    .order("created_at", { ascending: false })
+    .order("venue_id", { ascending: true }).range(from, to));
 
   const listedVenueIds = await getListedSavedVenueIds(publicClient, (data || []).map((row: any) => single(row.venues)?.id));
   return (data || []).map((row: any) => ({
@@ -357,18 +349,13 @@ async function getFollowedVenues(client: DancrClient, customerId: string, public
 }
 
 async function getGoingShifts(client: DancrClient, customerId: string, publicClient: DancrClient = client) {
-  const current = await client
+  const data = await collectionPages((from, to, options) => client
     .from("going_signals")
     .select(
-      "shift_id, created_at, shifts(id, starts_at, ends_at, timezone, status, dancer_profiles(id, slug, stage_name, city, status, verification_status, venue_approved_at, disabled_at, is_public, avatar_storage_path, dancer_photos(storage_path, is_primary, review_status, sort_order)), venues(id, slug, name, city, state, address, latitude, longitude, is_active, cover_image_storage_path))",
-    )
+      "shift_id, created_at, shifts(id, starts_at, ends_at, timezone, status, dancer_profiles(id, slug, stage_name, city, status, verification_status, venue_approved_at, disabled_at, is_public, avatar_storage_path, dancer_photos(storage_path, is_primary, review_status, sort_order)), venues(id, slug, name, city, state, address, latitude, longitude, is_active, cover_image_storage_path))", options)
     .eq("customer_id", customerId)
-    .order("created_at", { ascending: false });
-
-  const data: any[] | null = current.data as any[] | null;
-  const error: any = current.error;
-
-  if (error) throw error;
+    .order("created_at", { ascending: false })
+    .order("shift_id", { ascending: true }).range(from, to));
 
   const listedVenueIds = await getListedSavedVenueIds(publicClient, (data || []).map((row: any) => single(single(row.shifts)?.venues)?.id));
   return (data || []).map((row: any) => {
@@ -410,6 +397,13 @@ async function getListedSavedVenueIds(publicClient: DancrClient, venueIds: unkno
 async function getSavedDancerImages(client: DancrClient, dancerIds: string[]) {
   const images = new Map<string, NonNullable<ReturnType<typeof toDancerSummary>>>();
   if (!dancerIds.length) return images;
+  if (dancerIds.length > 100) {
+    for (let offset = 0; offset < dancerIds.length; offset += 100) {
+      const page = await getSavedDancerImages(client, dancerIds.slice(offset, offset + 100));
+      for (const [id, value] of page) images.set(id, value);
+    }
+    return images;
+  }
 
   const current = await client
     .from("dancer_profiles")
@@ -438,16 +432,23 @@ async function getSavedDancerImages(client: DancrClient, dancerIds: string[]) {
 async function getSavedDancerSchedules(client: DancrClient, dancerIds: string[]) {
   const schedules = new Map<string, any>();
   if (!dancerIds.length) return schedules;
+  if (dancerIds.length > 100) {
+    for (let offset = 0; offset < dancerIds.length; offset += 100) {
+      const page = await getSavedDancerSchedules(client, dancerIds.slice(offset, offset + 100));
+      for (const [id, value] of page) schedules.set(id, value);
+    }
+    return schedules;
+  }
 
-  const { data, error } = await client
+  const now = new Date().toISOString();
+  const data = await collectionPages((from, to, options) => client
     .from("shifts")
-    .select("id, dancer_id, shift_date, shift_source, starts_at, ends_at, timezone, status, location_status, checked_in_at, checked_out_at, location_verification_expires_at, venues(id, slug, name, city, state, address, latitude, longitude, is_active, has_active_club_deal, cover_image_storage_path)")
+    .select("id, dancer_id, shift_date, shift_source, starts_at, ends_at, timezone, status, location_status, checked_in_at, checked_out_at, location_verification_expires_at, venues(id, slug, name, city, state, address, latitude, longitude, is_active, has_active_club_deal, cover_image_storage_path)", options)
     .in("dancer_id", dancerIds)
     .eq("status", "posted")
-    .gt("ends_at", new Date().toISOString())
-    .order("starts_at", { ascending: true });
-
-  if (error) throw error;
+    .gt("ends_at", now)
+    .order("starts_at", { ascending: true })
+    .order("id", { ascending: true }).range(from, to));
 
   for (const shift of data || []) {
     if (!isShiftPubliclyVisible(shift)) continue;

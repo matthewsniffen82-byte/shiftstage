@@ -1,4 +1,7 @@
 import "server-only";
+import { profileTimeZone } from "./markets";
+import { profileViewsSince } from "./schedule";
+
 import { internalMainPhotos } from "./internal-main-photo";
 import { parseResponsiveImageManifest } from "./responsive-image";
 import { createHash, randomBytes } from "node:crypto";
@@ -101,16 +104,17 @@ export async function getVipState(client: SupabaseClient, userId: string, search
   if (view === "dancers") return { ...base, dancers: await vipMyDancers(client, userId, selected.id) };
   if (view === "overview") {
     const now = new Date().toISOString();
-    const [pending, upcoming, nextVisit, follows] = await Promise.all([
-      client.from("venue_vip_requests").select("starts_at,timezone", { count: "exact" }).eq("user_id", userId).eq("venue_id", selected.id).eq("status", "pending").gt("starts_at", now).order("starts_at").order("id").limit(1),
+    const [pending, pendingVisit, upcoming, nextVisit, follows] = await Promise.all([
+      client.from("venue_vip_requests").select("id", { count: "exact", head: true }).eq("user_id", userId).eq("venue_id", selected.id).eq("status", "pending"),
+      client.from("venue_vip_requests").select("starts_at,timezone").eq("user_id", userId).eq("venue_id", selected.id).eq("status", "pending").gt("starts_at", now).order("starts_at").order("id").limit(1),
       client.from("venue_vip_requests").select("id", { count: "exact", head: true }).eq("user_id", userId).eq("venue_id", selected.id).eq("status", "confirmed").gt("starts_at", now),
       client.from("venue_vip_requests").select(requestColumns).eq("user_id", userId).eq("venue_id", selected.id).eq("status", "confirmed").gt("starts_at", now)
         .order("starts_at").order("id").limit(1),
       followedDancerIds(client, userId),
     ]);
-    for (const result of [pending, upcoming, nextVisit]) if (result.error) throw result.error;
+    for (const result of [pending, pendingVisit, upcoming, nextVisit]) if (result.error) throw result.error;
     const { dancers, requests } = await vipVisitCards(client, selected.id, nextVisit.data || [], follows);
-    return { ...base, dancers, summary: { pending: pending.count || 0, pendingVisit: pending.data?.[0] || null, upcoming: upcoming.count || 0,
+    return { ...base, dancers, summary: { pending: pending.count || 0, pendingVisit: pendingVisit.data?.[0] || null, upcoming: upcoming.count || 0,
       nextVisit: requests[0] ?? null } };
   }
   if (view === "plan") {
@@ -171,14 +175,12 @@ export async function getVenueVipState(client: SupabaseClient, userId: string, s
 
 // Use the discovery metric aggregation once for the eligible public cards.
 // A metrics outage must not block the roster or invent zero counts.
-async function vipPublicCounts(client: SupabaseClient, ids: string[]) {
+async function vipPublicCounts(client: SupabaseClient, ids: string[], since: string) {
   const counts = new Map<string, { followerCount: number; profileViewsToday: number }>();
   if (!ids.length) return counts;
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
   try {
     const { data, error } = await client.rpc("get_public_dancer_metric_counts", {
-      p_dancer_ids: ids, p_shift_ids: [], p_profile_views_since: today.toISOString(),
+      p_dancer_ids: ids, p_shift_ids: [], p_profile_views_since: since,
     });
     if (error || !Array.isArray(data)) return counts;
     for (const id of ids) counts.set(id, { followerCount: 0, profileViewsToday: 0 });
@@ -194,10 +196,23 @@ async function vipPublicCounts(client: SupabaseClient, ids: string[]) {
   return counts;
 }
 
-async function vipCardPhotos(client: SupabaseClient, ids: string[], venueId: string, publicIds: string[] | PromiseLike<string[]>) {
+async function vipCardPhotos(client: SupabaseClient, ids: string[], venueId: string, profileRead: Promise<Map<string, VipProfileRow>>) {
   const [mainPhotos, counts] = await Promise.all([
     internalMainPhotos(client, ids, venueId, undefined, true),
-    Promise.resolve(publicIds).then(ids => vipPublicCounts(client, ids)),
+    profileRead.then(async profiles => {
+      const zones = new Map<string, string[]>();
+      for (const id of ids) {
+        const profile = profiles.get(id);
+        if (!profile?.is_public) continue;
+        const zone = profileTimeZone(profile.city);
+        if (!zones.has(zone)) zones.set(zone, []);
+        zones.get(zone)!.push(id);
+      }
+      const now = new Date();
+      const counts = await Promise.all([...zones].map(([zone, group]) =>
+        vipPublicCounts(client, group, profileViewsSince(zone, now))));
+      return new Map(counts.flatMap(group => [...group]));
+    }),
   ]);
   // Keep storage paths server-side. Every preview still requires a scoped read.
   function summary(id: string) {
@@ -285,7 +300,7 @@ async function vipRosterPortraits(client: SupabaseClient, ids: string[], venueId
   const profileRead = vipRosterProfiles(client, ids);
   const [profiles, { mainPhotos, summary }] = await Promise.all([
     profileRead,
-    vipCardPhotos(client, ids, venueId, profileRead.then(rows => ids.filter(id => rows.get(id)?.is_public))),
+    vipCardPhotos(client, ids, venueId, profileRead),
   ]);
   return { profiles, mainPhotos, summary };
 }

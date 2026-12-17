@@ -129,28 +129,28 @@
         </div>
       `;
       if (options.feedActions && !isPending) {
-        const isFollowed = isFollowingProfile(citySelect.value, profile.name);
-        const isNotified = isNotificationOn(citySelect.value, profile.name);
-        const isGoing = !!goingTonightSavedByProfile[profile.name];
+        const isFollowed = isFollowingProfile(citySelect.value, profile.id || profile.name);
+        const isNotified = isNotificationOn(citySelect.value, profile.id || profile.name);
+        const isGoing = !!goingTonightSavedByProfile[profile.shiftId || profile.id || profile.name];
         const canMarkGoing = Boolean(workingTonight && profile.shiftId);
         const goingActionMarkup = canMarkGoing
-          ? `<button class="feed-card-action ${isGoing ? "is-active" : ""}" type="button" data-feed-action="going" data-profile="${escapeHtml(profile.name)}" data-shift-state="tonight" aria-pressed="${isGoing}">${homeFeedGoingActionMarkup(profile, isGoing)}</button>`
+          ? `<button class="feed-card-action ${isGoing ? "is-active" : ""}" type="button" data-feed-action="going" data-shift-id="${escapeHtml(profile.shiftId || "")}" data-profile="${escapeHtml(profile.id || profile.name)}" data-shift-state="tonight" aria-pressed="${isGoing}">${homeFeedGoingActionMarkup(profile, isGoing)}</button>`
           : "";
         return `
-          <article data-public-dancer-id="${escapeOptionValue(profile.id || "")}" class="card dancer-card home-feed-card" data-profile="${escapeHtml(profile.name)}">
+          <article data-public-dancer-id="${escapeOptionValue(profile.id || "")}" class="card dancer-card home-feed-card" data-profile="${escapeHtml(profile.id || profile.name)}">
             <a class="dancer-card-link" href="${escapeHtml(profileHref)}" aria-label="Open ${escapeHtml(profile.name)} profile">
               ${profileCardBody}
             </a>
             <div class="feed-card-actions${canMarkGoing ? "" : " without-going"}" aria-label="${escapeHtml(profile.name)} actions">
-              <button class="feed-card-action ${isFollowed ? "is-active" : ""}" type="button" data-feed-action="follow" data-profile="${escapeHtml(profile.name)}" aria-pressed="${isFollowed}">${actionButtonLabel(isFollowed ? "check" : "personPlus", isFollowed ? "Following" : "Follow")}</button>
-              <button class="feed-card-action ${isNotified ? "is-active" : ""}" type="button" data-feed-action="notify" data-profile="${escapeHtml(profile.name)}" aria-pressed="${isNotified}">${actionButtonLabel(isNotified ? "check" : "bell", isNotified ? "Notifications On" : "Notify")}</button>
+              <button class="feed-card-action ${isFollowed ? "is-active" : ""}" type="button" data-feed-action="follow" data-profile="${escapeHtml(profile.id || profile.name)}" aria-pressed="${isFollowed}">${actionButtonLabel(isFollowed ? "check" : "personPlus", isFollowed ? "Following" : "Follow")}</button>
+              <button class="feed-card-action ${isNotified ? "is-active" : ""}" type="button" data-feed-action="notify" data-profile="${escapeHtml(profile.id || profile.name)}" aria-pressed="${isNotified}">${actionButtonLabel(isNotified ? "check" : "bell", isNotified ? "Notifications On" : "Notify")}</button>
               ${goingActionMarkup}
             </div>
           </article>
         `;
       }
       return `
-        <a data-public-dancer-id="${escapeOptionValue(isPending ? "" : profile.id || "")}" class="card dancer-card ${isPending ? "pending" : ""}" href="${escapeHtml(profileHref)}" data-profile="${escapeHtml(profile.name)}" aria-label="${escapeHtml(profile.name)} profile">
+        <a data-public-dancer-id="${escapeOptionValue(isPending ? "" : profile.id || "")}" class="card dancer-card ${isPending ? "pending" : ""}" href="${escapeHtml(profileHref)}" data-profile="${escapeHtml(profile.id || profile.name)}" aria-label="${escapeHtml(profile.name)} profile">
           ${profileCardBody}
         </a>
       `;
@@ -271,7 +271,7 @@
       const logoMarkup = venueLogoMarkup(venue, "venue-card-logo");
       const workingNow = venueDancers(city, venue.name, venue.id)
         .filter((profile) => isWorkingTonight(profile, city));
-      const followsVenue = isFollowingVenue(city, venue.name);
+      const followsVenue = isFollowingVenue(city, venue.id || venue.name);
       const directionsMarkup = venueDirectionsMarkup({
         venue,
         className: "venue-card-directions venue-directions-btn club-secondary-action",
@@ -361,7 +361,7 @@
         .filter((profile) => isWorkingTonight(profile))
         .sort((a, b) => dancerGridPosition(a) - dancerGridPosition(b));
       const roster = venueRosterState(venue, rosterCity, tonight);
-      const followsVenue = isFollowingVenue(city, venue.name);
+      const followsVenue = isFollowingVenue(city, venue.id || venue.name);
       const venueValue = escapeOptionValue(venue.id || venue.name);
       const activitySections = [
         `
@@ -426,8 +426,12 @@
     function findDirectoryProfile(profiles, reference, includePending = false) {
       // Check visibility only on matches. IDs and slugs still win over stage names.
       const allowed = item => includePending || isApprovedPublicProfile(item);
-      return profiles.find(item => item && (String(item.id || "") === reference || String(item.slug || "") === reference) && allowed(item))
-        || profiles.find(item => item?.name === reference && allowed(item)) || null;
+      const byId = profiles.find(item => item?.id && String(item.id) === reference);
+      if (byId) return allowed(byId) ? byId : null;
+      const slugMatches = profiles.filter(item => item?.slug && item.slug === reference && allowed(item));
+      if (slugMatches.length) return slugMatches.length === 1 ? slugMatches[0] : null;
+      const matches = profiles.filter(item => item?.name === reference && allowed(item));
+      return matches.length === 1 ? matches[0] : null;
     }
 
     function findProfile(reference, options = {}) {

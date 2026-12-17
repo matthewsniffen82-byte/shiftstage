@@ -166,12 +166,15 @@ test("unavailable customer profiles close the viewer and show a retry message", 
 });
 
 test("confirmed follows and Going appear immediately, and closing reconciles actions without overwriting edits", async () => {
-  const saved = { follows: [{ dancerId: id, notificationsEnabled: true }], goingSignals: [{ shift: { status: "posted", dancer: { id } } }], dealSaves: [{ dealId: "device", deviceOnly: true }] };
+  const saved = { follows: [{ dancerId: id, notificationsEnabled: true }], goingSignals: [
+    { shiftId: "past", shift: { status: "posted", endsAt: "2020-01-01T00:00:00Z", dancer: { id } } },
+    { shiftId: "active", shift: { status: "posted", endsAt: "2099-01-01T00:00:00Z", dancer: { id } } },
+  ], dealSaves: [{ dealId: "device", deviceOnly: true }] };
   const updates = [];
   const f = fixture({ saved, onSavedChange: update => updates.push(update) }, async () => ({ saved: { follows: [], goingSignals: [] } }));
   f.render().props.children[0].props.onClickCapture(f.event());
   const viewer = f.render().props.children[2].props;
-  assert.deepEqual(JSON.parse(JSON.stringify(viewer.publicActions)), { following: true, notificationsEnabled: true, going: true });
+  assert.deepEqual(JSON.parse(JSON.stringify(viewer.publicActions)), { following: true, notificationsEnabled: true, goingShiftIds: ["active"] });
   viewer.onClose();
   await new Promise(resolve => setImmediate(resolve));
   assert.deepEqual(updates[0](saved).follows, []);

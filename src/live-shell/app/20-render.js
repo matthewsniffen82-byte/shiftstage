@@ -406,13 +406,12 @@
       syncPublicMediaLikeButtons(mediaType, mediaId);
       if (statusTarget) statusTarget.textContent = "";
       try {
-        const response = await fetch("/api/public/media-likes", {
+        const { response, data: payload } = await fetchJsonWithTimeout("/api/public/media-likes", {
           method: "POST",
           headers: { "Content-Type": "application/json", Accept: "application/json" },
           credentials: "same-origin",
           body: JSON.stringify({ mediaType, mediaId, liked: state.liked })
         });
-        const payload = await response.json();
         if (!response.ok || !payload.ok) throw new Error(payload.error || "Unable to update like.");
         state.liked = payload.liked === true;
         state.likeCount = safePublicMediaLikeCount(payload.likeCount);

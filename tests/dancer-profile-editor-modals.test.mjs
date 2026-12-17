@@ -12,7 +12,7 @@ const [dashboard, dancerStudio, mediaSync, mediaRules, mediaStatus, profileWorks
 ]);
 
 const identityEditor = dashboard.match(/function DancerSetupPanel\([\s\S]*?(?=\nfunction DancerAvatarPanel)/)?.[0] || "";
-const avatarEditor = dashboard.match(/function DancerAvatarPanel\([\s\S]*?(?=\nfunction DancerShiftPanel)/)?.[0] || "";
+const avatarEditor = dashboard.match(/function DancerAvatarPanel\([\s\S]*?(?=\nfunction DancerSharePanel)/)?.[0] || "";
 const photoEditor = dashboard.match(/function DancerPhotoPanel\([\s\S]*?(?=\nfunction normalizePhotoStatus)/)?.[0] || "";
 const videoUpload = dancerStudio.match(/async function uploadVideoBatch\([\s\S]*?(?=\n  async function removeVideo)/)?.[0] || "";
 
@@ -20,7 +20,7 @@ test("stage name and city use the compact editor without changing persistence or
   assert.match(dashboard, /identity: "Stage name & city"/);
   assert.match(identityEditor, /placeholder="Enter stage name"/);
   assert.match(identityEditor, /<label>\s*Stage name[\s\S]*?<label>\s*City/);
-  assert.match(identityEditor, /<select value=\{city\} disabled=\{cityOptionsStatus !== "ready"\}[\s\S]*?cityOptions\.map/);
+  assert.match(identityEditor, /<select value=\{city\} aria-describedby=\{[^}]+\} disabled=\{cityOptionsStatus !== "ready"\}[\s\S]*?cityOptions\.map/);
   assert.match(identityEditor, /className="dancer-profile-save-action primary-action"[^>]*aria-busy=\{saveStatus === "saving"\}/);
   assert.match(identityEditor, /\{unifiedSave \? null : <h2>Setup<\/h2>\}/);
   assert.doesNotMatch(identityEditor, /Add and save your stage name and city/);

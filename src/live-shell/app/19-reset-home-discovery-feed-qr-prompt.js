@@ -218,7 +218,7 @@
       const localProfiles = venueDancers(city, venue.name, venue.id);
       const workingNow = localProfiles
         .filter((profile) => isWorkingTonight(profile, city));
-      const followsVenue = isFollowingVenue(city, venue.name);
+      const followsVenue = isFollowingVenue(city, venue.id || venue.name);
       const locationLabel = `${details.city}${details.state ? `, ${details.state}` : ""}`;
       const hoursMarkup = operatingStatus.cardHoursLabel
         ? `<span class="home-venue-discovery-hours" aria-label="Opening hours"><span aria-hidden="true">·</span><span>${escapeHtml(operatingStatus.cardHoursLabel)}</span></span>`
@@ -260,12 +260,12 @@
 
     function homeDancerGridActionsMarkup(profile, city) {
       const safeName = escapeHtml(profile.name);
-      const profileValue = escapeOptionValue(profile.name);
+      const profileValue = escapeOptionValue(profile.id || profile.name);
       const profileReference = escapeOptionValue(profileReferenceValue(profile));
       const cityValue = escapeOptionValue(city);
-      const isFollowed = isFollowingProfile(city, profile.name);
-      const isNotified = isNotificationOn(city, profile.name);
-      const isGoing = !!goingTonightSavedByProfile[profile.name];
+      const isFollowed = isFollowingProfile(city, profile.id || profile.name);
+      const isNotified = isNotificationOn(city, profile.id || profile.name);
+      const isGoing = !!goingTonightSavedByProfile[profile.shiftId || profile.id || profile.name];
       const isLive = isWorkingTonight(profile, city);
       const canMarkGoing = Boolean(isLive && profile.shiftId);
       const venueName = String(profile.venue || "").trim();
@@ -283,7 +283,7 @@
           })
         : "";
       const goingMarkup = canMarkGoing
-        ? `<button class="feed-card-action ${isGoing ? "is-active" : ""}" type="button" data-feed-action="going" data-profile="${profileValue}" data-shift-state="tonight" aria-pressed="${isGoing}">${homeFeedGoingActionMarkup(profile, isGoing)}</button>`
+        ? `<button class="feed-card-action ${isGoing ? "is-active" : ""}" type="button" data-feed-action="going" data-shift-id="${escapeHtml(profile.shiftId || "")}" data-profile="${profileValue}" data-shift-state="tonight" aria-pressed="${isGoing}">${homeFeedGoingActionMarkup(profile, isGoing)}</button>`
         : "";
       const contextActions = `${venueActionMarkup}${directionsMarkup}${goingMarkup}`;
       return `
@@ -291,7 +291,7 @@
           <div class="home-dancer-grid-action-rail">
             <button class="home-dancer-grid-profile-button" type="button" data-grid-profile-action="${profileReference}" aria-label="Open ${safeName}'s full profile">${profileActionVisual}<span>Profile</span></button>
             ${homeDancerGridQrMarkup(profile)}
-            <button class="feed-card-action home-dancer-grid-share" type="button" data-native-share="${profileValue}" data-share-city="${cityValue}" aria-label="Share ${safeName}'s profile">${actionButtonLabel("share", "Share")}</button>
+            <button class="feed-card-action home-dancer-grid-share" type="button" data-native-share="${escapeOptionValue(profile.name)}" data-profile-slug="${escapeOptionValue(profile.slug || "")}" data-share-city="${cityValue}" aria-label="Share ${safeName}'s profile">${actionButtonLabel("share", "Share")}</button>
             <button class="feed-card-action ${isFollowed ? "is-active" : ""}" type="button" data-feed-action="follow" data-profile="${profileValue}" aria-pressed="${isFollowed}">${actionButtonLabel(isFollowed ? "check" : "personPlus", isFollowed ? "Following" : "Follow")}</button>
             <button class="feed-card-action ${isNotified ? "is-active" : ""}" type="button" data-feed-action="notify" data-profile="${profileValue}" aria-pressed="${isNotified}">${actionButtonLabel(isNotified ? "check" : "bell", isNotified ? "On" : "Notify")}</button>
           </div>
@@ -391,7 +391,7 @@
         { id: "not_now", label: "Not Working Now" }
       ];
       return `
-        <div class="dancer-directory-filters${clubSelected ? " is-club-specific" : ""}" role="tablist" aria-label="Filter dancers">
+        <div class="dancer-directory-filters${clubSelected ? " is-club-specific" : ""}" role="group" aria-label="Filter dancers">
           ${filters.map((filter) => {
             const active = dancerDirectoryFilter === filter.id;
             const loadedFilter = page?.filter;
@@ -405,7 +405,7 @@
               : countKnown ? `${count}${partial && !totalKnown ? "+" : ""}` : "…";
             const empty = filter.id === "now" ? workingNow.count === 0 : countKnown && count === 0;
             const statusDot = '<span class="dancer-directory-filter-status" aria-hidden="true"></span>';
-            return `<button class="dancer-directory-filter ${active ? "is-active" : ""}${empty ? " is-empty" : ""}" type="button" role="tab" data-dancer-directory-filter="${filter.id}" aria-controls="results" aria-selected="${active}" aria-pressed="${active}">${statusDot}<span class="dancer-directory-filter-label">${filter.label}</span><span class="dancer-directory-filter-count">${countLabel}</span></button>`;
+            return `<button class="dancer-directory-filter ${active ? "is-active" : ""}${empty ? " is-empty" : ""}" type="button" data-dancer-directory-filter="${filter.id}" aria-controls="results" aria-pressed="${active}">${statusDot}<span class="dancer-directory-filter-label">${filter.label}</span><span class="dancer-directory-filter-count">${countLabel}</span></button>`;
           }).join("")}
         </div>
       `;
@@ -545,7 +545,7 @@
     function homeDiscoveryFeedSlide(profile, index, total, tab) {
       const city = citySelect.value;
       const safeName = escapeHtml(profile.name);
-      const profileValue = escapeOptionValue(profile.name);
+      const profileValue = escapeOptionValue(profile.id || profile.name);
       const profileReference = escapeOptionValue(profileReferenceValue(profile));
       const venueName = String(profile.venue || "").trim();
       const safeVenueName = escapeHtml(venueName);
@@ -563,9 +563,9 @@
       const locationBadge = profileLocationStatusBadge(profile);
       const distanceLabel = profileCardDistanceLabel(profile);
       const isLive = isWorkingTonight(profile);
-      const isFollowed = isFollowingProfile(city, profile.name);
-      const isNotified = isNotificationOn(city, profile.name);
-      const isGoing = !!goingTonightSavedByProfile[profile.name];
+      const isFollowed = isFollowingProfile(city, profile.id || profile.name);
+      const isNotified = isNotificationOn(city, profile.id || profile.name);
+      const isGoing = !!goingTonightSavedByProfile[profile.shiftId || profile.id || profile.name];
       const canMarkGoing = Boolean(isLive && profile.shiftId);
       const venue = resolveVenueByName(venueName, city);
       const directionsMarkup = tab === "tonight" && venue
@@ -576,7 +576,7 @@
           })
         : "";
       const goingMarkup = canMarkGoing
-        ? `<button class="feed-card-action ${isGoing ? "is-active" : ""}" type="button" data-feed-action="going" data-profile="${profileValue}" data-shift-state="tonight" aria-pressed="${isGoing}">${actionButtonLabel(isGoing ? "check" : "clock", isGoing ? "Going" : "I'm Going")}</button>`
+        ? `<button class="feed-card-action ${isGoing ? "is-active" : ""}" type="button" data-feed-action="going" data-shift-id="${escapeHtml(profile.shiftId || "")}" data-profile="${profileValue}" data-shift-state="tonight" aria-pressed="${isGoing}">${actionButtonLabel(isGoing ? "check" : "clock", isGoing ? "Going" : "I'm Going")}</button>`
         : "";
       const liveQrMarkup = homeDiscoveryFeedLiveQrMarkup(profile);
       const liveQrPromptMarkup = homeDiscoveryFeedLiveQrMarkup(profile, "prompt");

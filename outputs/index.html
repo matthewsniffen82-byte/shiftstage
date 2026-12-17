@@ -44219,10 +44219,13 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         // Start with the confirmed saved state already loaded by the dashboard.
         // These flags only paint controls; every action still uses its normal API.
         const actions = event.data.actions || {};
-        setProfileFollowed(city, internalRosterProfile.name, actions.following === true);
-        if (actions.following === true && actions.notificationsEnabled === true) enableProfileNotifications(city, internalRosterProfile.name);
-        else disableProfileNotifications(city, internalRosterProfile.name);
-        goingTonightSavedByProfile[internalRosterProfile.name] = actions.going === true;
+        setProfileFollowed(city, internalRosterProfile.name, actions.following === true, internalRosterProfile.id);
+        if (actions.following === true && actions.notificationsEnabled === true) enableProfileNotifications(city, internalRosterProfile.id || internalRosterProfile.name);
+        else disableProfileNotifications(city, internalRosterProfile.id || internalRosterProfile.name);
+        if (internalRosterProfile.shiftId) {
+          goingTonightSavedByProfile[internalRosterProfile.shiftId] = Array.isArray(actions.goingShiftIds)
+            && actions.goingShiftIds.includes(internalRosterProfile.shiftId);
+        }
         document.body.dataset.internalProfileAudience = "public";
         delete document.body.dataset.internalVenueBrand;
         delete document.body.dataset.venueGuestColor;
@@ -45788,6 +45791,8 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
     let savedDealPassesStorageKey = savedDealsStorageKey();
     let savedDealPasses = loadSavedDealPasses();
     let activeProfileClubDealPassCache = null;
+    const goingReads = new Map();
+    const goingWrites = new Map();
     const goingTonightByProfile = {};
     const goingTonightSavedByProfile = {};
     const trendEventStoreKey = "dancrTrendEventsV1";
@@ -45896,8 +45901,8 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         notifiedByCity[city] = [];
         followedVenuesByCity[city] = [];
       });
-      Object.keys(goingTonightSavedByProfile).forEach((profileName) => {
-        delete goingTonightSavedByProfile[profileName];
+      Object.keys(goingTonightSavedByProfile).forEach((shiftId) => {
+        if (!goingWrites.has(shiftId)) delete goingTonightSavedByProfile[shiftId];
       });
     }
 
@@ -45907,8 +45912,8 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         followedByCity[city] = [];
         notifiedByCity[city] = [];
       });
-      Object.keys(goingTonightSavedByProfile).forEach((profileName) => {
-        delete goingTonightSavedByProfile[profileName];
+      Object.keys(goingTonightSavedByProfile).forEach((shiftId) => {
+        if (!goingWrites.has(shiftId)) delete goingTonightSavedByProfile[shiftId];
       });
     }
 
@@ -47872,12 +47877,12 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       return error;
     }
 
-    async function fetchWithTimeout(url, options, timeoutMs = 0, timeoutMessage = "The check-in request timed out. Check your connection and try again.") {
-      if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) return fetch(url, options);
+    async function fetchWithTimeout(url, options, timeoutMs = 15000, timeoutMessage = "Request timed out. Check your connection and try again.", consume = response => response) {
+      if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) return consume(await fetch(url, options));
       const controller = new AbortController();
       const timeoutId = window.setTimeout(() => controller.abort(), timeoutMs);
       try {
-        return await fetch(url, { ...options, signal: controller.signal });
+        return await consume(await fetch(url, { ...options, signal: controller.signal }));
       } catch (error) {
         if (error?.name === "AbortError") {
           const timeoutError = new Error(timeoutMessage);
@@ -47890,15 +47895,25 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       }
     }
 
+    function fetchJsonWithTimeout(url, options, timeoutMs, timeoutMessage) {
+      return fetchWithTimeout(url, options, timeoutMs, timeoutMessage, async response => {
+        const data = await response.json().catch(error => {
+          if (error?.name === "AbortError") throw error;
+          return null;
+        });
+        if (!data || typeof data !== "object") throw new Error("Couldn't confirm the response. Refresh to check the result.");
+        return { response, data };
+      });
+    }
+
     async function postAuthenticatedJson(url, payload, options = {}) {
       const headers = authenticatedRequestHeaders("application/json");
       if (!headers) return null;
-      const response = await fetchWithTimeout(url, {
+      const { response, data } = await fetchJsonWithTimeout(url, {
         method: "POST",
         headers,
         body: JSON.stringify(payload)
       }, options.timeoutMs, options.timeoutMessage);
-      const data = await response.json().catch(() => ({}));
       if (!response.ok || data.ok === false) throw apiRequestError(data);
       applyResponseSession(data, headers);
       return data;
@@ -47908,15 +47923,15 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       const token = authSession?.accessToken;
       const headers = {
         "Content-Type": "application/json",
-        Accept: "application/json"
+        Accept: "application/json",
+        ...(url === "/api/customer/going" && token && authSession?.refreshToken ? { "X-Dancr-Refresh-Token": authSession.refreshToken } : {})
       };
       if (token) headers.Authorization = `Bearer ${token}`;
-      const response = await fetch(url, {
+      const { response, data } = await fetchJsonWithTimeout(url, {
         method: "POST",
         headers,
         body: JSON.stringify(payload)
       });
-      const data = await response.json().catch(() => ({}));
       if (!response.ok || data.ok === false) throw new Error(data.error || "Request failed");
       applyResponseSession(data, headers);
       return data;
@@ -47925,12 +47940,11 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
     async function patchAuthenticatedJson(url, payload, options = {}) {
       const headers = authenticatedRequestHeaders("application/json");
       if (!headers) return null;
-      const response = await fetchWithTimeout(url, {
+      const { response, data } = await fetchJsonWithTimeout(url, {
         method: "PATCH",
         headers,
         body: JSON.stringify(payload)
       }, options.timeoutMs);
-      const data = await response.json().catch(() => ({}));
       if (!response.ok || data.ok === false) throw apiRequestError(data);
       applyResponseSession(data, headers);
       return data;
@@ -47939,11 +47953,10 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
     async function deleteAuthenticatedJson(url, session = authSession) {
       const headers = authenticatedRequestHeaders(undefined, session);
       if (!headers) return null;
-      const response = await fetch(url, {
+      const { response, data } = await fetchJsonWithTimeout(url, {
         method: "DELETE",
         headers
       });
-      const data = await response.json().catch(() => ({}));
       if (!response.ok || data.ok === false) throw new Error(data.error || "Request failed");
       return data;
     }
@@ -47975,11 +47988,10 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
     async function getAuthenticatedJson(url, options = {}) {
       const headers = authenticatedRequestHeaders();
       if (!headers) throw new Error("Sign in required");
-      const response = await fetchWithTimeout(url, {
+      const { response, data } = await fetchJsonWithTimeout(url, {
         headers,
         cache: "no-store"
       }, options.timeoutMs, options.timeoutMessage);
-      const data = await response.json().catch(() => ({}));
       if (!response.ok || data.ok === false) throw new Error(data.error || "Request failed");
       applyResponseSession(data, headers);
       return data;
@@ -47988,13 +48000,12 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
     async function requestVenueAffiliationJson(url, { method = "GET", body } = {}) {
       const headers = authenticatedRequestHeaders(body === undefined ? undefined : "application/json");
       if (!headers) throw new Error("Sign in required");
-      const response = await fetchWithTimeout(url, {
+      const { response, data } = await fetchJsonWithTimeout(url, {
         method,
         headers,
         cache: "no-store",
         body: body === undefined ? undefined : JSON.stringify(body)
       }, 15000, "Club verification took too long to load. Check your connection and try again.");
-      const data = await response.json().catch(() => ({}));
       if (!response.ok || data.ok === false) throw new Error(data.error || "Request failed");
       applyResponseSession(data, headers);
       return data;
@@ -48202,7 +48213,9 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       if (button) button.disabled = true;
       try {
         const data = await patchAuthenticatedJson("/api/account", { accountState });
-        if (data?.account) applyLiveAccountState(data.account);
+        if (data?.ok !== true || !data.account?.id || data.account.id !== authSession?.account?.id || data.account.accountState !== accountState)
+          throw new Error("Account change unconfirmed. Refresh to check your account.");
+        applyLiveAccountState(data.account);
         showToast(accountState === "disabled" ? `${role === "dancer" ? "Dancer account" : "Guest account"} paused` : `${role === "dancer" ? "Dancer account" : "Guest account"} reactivated`);
       } catch (error) {
         rollback?.();
@@ -48222,7 +48235,9 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       }
       logoutAccount({ message: "Deleting account…" });
       try {
-        await deleteAuthenticatedJson("/api/account", deletionSession);
+        const data = await deleteAuthenticatedJson("/api/account", deletionSession);
+        if (data?.ok !== true || !data.account?.id || data.account.id !== deletionSession.account?.id || data.account.accountState !== "deleted")
+          throw new Error("Deletion unconfirmed. Check your account or contact support.");
         markPublicDiscoveryForRefresh();
         finalizeDeletedAccount(role);
         return true;
@@ -48770,7 +48785,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         const city = item.city || citySelect.value;
         const market = discoveryMarket(city);
         if (!market) return;
-        const existing = market.venues.find((venue) => venue.id === item.id || venue.slug === item.slug || venue.name === item.name);
+        const existing = savedIdentity(market.venues, item);
         const venueData = mapLiveAdminVenue(item, city, existing);
         if (existing) Object.assign(existing, venueData);
         else market.venues.push(venueData);
@@ -48794,6 +48809,12 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       return Boolean(authSession?.accessToken && authSession?.account?.role === "venue");
     }
 
+    function savedIdentity(items, record) {
+      const matches = items.filter(item => record.id ? item.id === record.id
+        : record.slug ? item.slug === record.slug : record.name && item.name === record.name);
+      return matches.length === 1 ? matches[0] : null;
+    }
+
     function findProfileBySavedDancer(savedDancer) {
       const dancer = savedDancer?.dancer || savedDancer;
       const dancerId = savedDancer?.dancerId || dancer?.id;
@@ -48807,11 +48828,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       const city = dancer?.city;
       const market = city ? discoveryMarket(city) : null;
       if (!market) return null;
-      const profile = market.dancers.find((item) => (
-        item.id === dancer.id ||
-        item.slug === dancer.slug ||
-        item.name === dancer.stageName
-      ));
+      const profile = savedIdentity(market.dancers, { slug: dancer.slug, name: dancer.stageName });
       return profile ? { city, profile } : null;
     }
 
@@ -48820,12 +48837,9 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       const city = shift?.dancer?.city || shift?.venue?.city;
       const market = city ? discoveryMarket(city) : null;
       if (!market) return null;
-      const profile = market.dancers.find((item) => (
-        item.shiftId === savedGoing.shiftId ||
-        item.id === shift?.dancer?.id ||
-        item.slug === shift?.dancer?.slug ||
-        item.name === shift?.dancer?.stageName
-      ));
+      const shiftId = savedGoing.shiftId || shift?.id;
+      const profile = shiftId && market.dancers.find(item => item.shiftId === shiftId &&
+        (!shift?.dancer?.id || item.id === shift.dancer.id));
       return profile ? { city, profile } : null;
     }
 
@@ -48834,11 +48848,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       const city = venue?.city;
       const market = city ? discoveryMarket(city) : null;
       if (!market) return null;
-      const match = market.venues.find((item) => (
-        item.id === venue.id ||
-        item.slug === venue.slug ||
-        item.name === venue.name
-      ));
+      const match = savedIdentity(market.venues, { ...venue, id: savedVenue.venueId || venue.id });
       return match ? { city, venue: match } : null;
     }
 
@@ -48849,15 +48859,15 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         if (dancerId) followedDancerIds.add(dancerId);
         const match = findProfileBySavedDancer(item);
         if (!match) return;
-        setProfileFollowed(match.city, match.profile.name, true);
-        if (item.notificationsEnabled) enableProfileNotifications(match.city, match.profile.name);
-        else disableProfileNotifications(match.city, match.profile.name);
+        setProfileFollowed(match.city, match.profile.name, true, match.profile.id);
+        if (item.notificationsEnabled) enableProfileNotifications(match.city, match.profile.id || match.profile.name);
+        else disableProfileNotifications(match.city, match.profile.id || match.profile.name);
       });
       (saved?.goingSignals || []).forEach((item) => {
         const match = findProfileBySavedShift(item);
-        if (!match) return;
-        goingTonightSavedByProfile[match.profile.name] = true;
-        goingTonightByProfile[match.profile.name] = tonightInterestCount(match.profile);
+        if (!match || goingWrites.has(match.profile.shiftId)) return;
+        goingTonightSavedByProfile[match.profile.shiftId] = true;
+        goingTonightByProfile[match.profile.shiftId] = tonightInterestCount(match.profile);
       });
       syncOpenProfileFollowButton();
     }
@@ -48871,14 +48881,17 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         const match = findProfileBySavedDancer(item);
         if (!match) return;
         const favorites = favoritedByCity[match.city] || (favoritedByCity[match.city] = []);
-        if (!favorites.includes(match.profile.name)) favorites.push(match.profile.name);
+        const key = match.profile.id || match.profile.name;
+        if (!favorites.includes(key)) favorites.push(key);
       });
       (saved?.venueFollows || []).forEach((item) => {
         const match = findVenueBySavedVenue(item);
-        if (!match) return;
-        match.venue.followAlertsEnabled = item.notificationsEnabled === true;
-        const followedVenues = followedVenuesByCity[match.city] || (followedVenuesByCity[match.city] = []);
-        if (!followedVenues.includes(match.venue.name)) followedVenues.push(match.venue.name);
+        const city = match?.city || item.venue?.city;
+        const id = item.venueId || item.venue?.id || match?.venue.id || match?.venue.name;
+        if (!city || !id) return;
+        if (match) match.venue.followAlertsEnabled = item.notificationsEnabled === true;
+        const followedVenues = followedVenuesByCity[city] || (followedVenuesByCity[city] = []);
+        if (!followedVenues.includes(id)) followedVenues.push(id);
       });
     }
 
@@ -49501,14 +49514,14 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       const textarea = document.querySelector(`[data-support-reply="${CSS.escape(threadId)}"]`);
       const body = textarea?.value.trim() || "";
       if (button.dataset.supportAction === "admin-reply") {
-        sendAdminSupportReply(threadId, body).then(() => {
-          if (textarea) textarea.value = "";
+        sendAdminSupportReply(threadId, body).then((sent) => {
+          if (sent && textarea?.value.trim() === body) textarea.value = "";
         });
         return true;
       }
       const role = isDancerSession() || dancerDashboard.classList.contains("show") ? "dancer" : "customer";
       sendSupportMessage(role, "", body, threadId).then((sent) => {
-        if (sent && textarea) textarea.value = "";
+        if (sent && textarea?.value.trim() === body) textarea.value = "";
       });
       return true;
     }
@@ -49655,10 +49668,12 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         const key = JSON.stringify([authSession?.account?.id || authSession?.accessToken, threadId, body]);
         if (pendingAdminSupportAttempt?.key !== key) pendingAdminSupportAttempt = { key, id: globalThis.crypto?.randomUUID?.() };
         const data = await postAuthenticatedJson("/api/admin/support", { threadId, message: body, requestId: pendingAdminSupportAttempt.id });
+        if (!data?.ok || data.thread?.id !== threadId) throw new Error("Could not confirm reply delivery.");
         pendingAdminSupportAttempt = null;
-        if (data?.thread) liveAdminSupportThreads = [data.thread, ...liveAdminSupportThreads.filter((thread) => thread.id !== data.thread.id)];
+        liveAdminSupportThreads = [data.thread, ...liveAdminSupportThreads.filter((thread) => thread.id !== data.thread.id)];
         renderAdminSupportInbox();
         showToast("Reply sent");
+        return true;
       } catch (error) {
         showToast(error.message || "Could not send reply", { tone: "error" });
       }
@@ -50259,7 +50274,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         shifts: market.dancers.filter((profile) => profile.scheduled).length,
         venues: market.venues.filter((venue) => !venue.hidden).length
       };
-      followedByCity[city] = market.dancers.filter((profile) => followedDancerIds.has(profile.id)).map((profile) => profile.name);
+      followedByCity[city] = market.dancers.filter((profile) => followedDancerIds.has(profile.id)).map((profile) => profile.id);
       followedVenuesByCity[city] = followedVenuesByCity[city] || [];
       return liveDancers.length || liveVenues.length;
     }
@@ -50917,19 +50932,21 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
     }
 
     function isFollowingProfile(city, profileName) {
-      const profile = discoveryMarket(city)?.dancers.find((item) => item.name === profileName || item.id === profileName);
+      if (followedDancerIds.has(profileName)) return true;
+      const profiles = discoveryMarket(city)?.dancers || [];
+      const profile = profiles.find(item => item.id === profileName) || savedIdentity(profiles, { name: profileName });
       return profile?.id ? followedDancerIds.has(profile.id) : (followedByCity[city] || []).includes(profileName);
     }
 
     function setProfileFollowed(city, profileName, following, dancerId) {
-      const id = dancerId || discoveryMarket(city)?.dancers.find((item) => item.name === profileName || item.id === profileName)?.id;
+      const id = dancerId || savedIdentity(discoveryMarket(city)?.dancers || [], { name: profileName })?.id;
       if (id) {
         if (following) followedDancerIds.add(id);
         else followedDancerIds.delete(id);
       }
       const followed = followedByCity[city] || (followedByCity[city] = []);
-      const index = followed.indexOf(profileName);
-      if (following && index < 0) followed.push(profileName);
+      const index = followed.indexOf(id || profileName);
+      if (following && index < 0) followed.push(id || profileName);
       if (!following && index >= 0) followed.splice(index, 1);
     }
 
@@ -51752,7 +51769,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
     }
 
     function tonightInterestCount(profile) {
-      if (goingTonightByProfile[profile.name] !== undefined) return goingTonightByProfile[profile.name];
+      if (goingTonightByProfile[profile.shiftId || profile.id || profile.name] !== undefined) return goingTonightByProfile[profile.shiftId || profile.id || profile.name];
       return firstRealMetric(profile, ["goingCount", "going_count"]);
     }
 
@@ -52459,14 +52476,14 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
     function followedProfiles(city) {
       const names = followedByCity[city] || [];
       return discoveryMarket(city).dancers
-        .filter((profile) => names.includes(profile.name) && isApprovedPublicProfile(profile))
+        .filter((profile) => names.includes(profile.id || profile.name) && isApprovedPublicProfile(profile))
         .map((profile) => withTrendingRank(profile, city));
     }
 
     function followedVenues(city) {
       if (!isCustomerSession()) return [];
       return discoveryMarket(city).venues.filter((venue) =>
-        (followedVenuesByCity[venue.city || city] || []).includes(venue.name) && !venue.hidden
+        (followedVenuesByCity[venue.city || city] || []).includes(venue.id || venue.name) && !venue.hidden
       );
     }
 
@@ -52633,8 +52650,8 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       return url.toString();
     }
 
-    function profilePhotoShareUrl(profileName, city = selectedCity(), photoIndex = 0) {
-      const url = new URL(profileShareUrl(profileName, city));
+    function profilePhotoShareUrl(profileName, city = selectedCity(), photoIndex = 0, assignedSlug = "") {
+      const url = new URL(profileShareUrl(profileName, city, assignedSlug));
       url.searchParams.set("media", "photo");
       url.searchParams.set("mediaIndex", String(Math.max(0, Number(photoIndex) || 0)));
       return url.toString();
@@ -55937,28 +55954,28 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         </div>
       `;
       if (options.feedActions && !isPending) {
-        const isFollowed = isFollowingProfile(citySelect.value, profile.name);
-        const isNotified = isNotificationOn(citySelect.value, profile.name);
-        const isGoing = !!goingTonightSavedByProfile[profile.name];
+        const isFollowed = isFollowingProfile(citySelect.value, profile.id || profile.name);
+        const isNotified = isNotificationOn(citySelect.value, profile.id || profile.name);
+        const isGoing = !!goingTonightSavedByProfile[profile.shiftId || profile.id || profile.name];
         const canMarkGoing = Boolean(workingTonight && profile.shiftId);
         const goingActionMarkup = canMarkGoing
-          ? `<button class="feed-card-action ${isGoing ? "is-active" : ""}" type="button" data-feed-action="going" data-profile="${escapeHtml(profile.name)}" data-shift-state="tonight" aria-pressed="${isGoing}">${homeFeedGoingActionMarkup(profile, isGoing)}</button>`
+          ? `<button class="feed-card-action ${isGoing ? "is-active" : ""}" type="button" data-feed-action="going" data-shift-id="${escapeHtml(profile.shiftId || "")}" data-profile="${escapeHtml(profile.id || profile.name)}" data-shift-state="tonight" aria-pressed="${isGoing}">${homeFeedGoingActionMarkup(profile, isGoing)}</button>`
           : "";
         return `
-          <article data-public-dancer-id="${escapeOptionValue(profile.id || "")}" class="card dancer-card home-feed-card" data-profile="${escapeHtml(profile.name)}">
+          <article data-public-dancer-id="${escapeOptionValue(profile.id || "")}" class="card dancer-card home-feed-card" data-profile="${escapeHtml(profile.id || profile.name)}">
             <a class="dancer-card-link" href="${escapeHtml(profileHref)}" aria-label="Open ${escapeHtml(profile.name)} profile">
               ${profileCardBody}
             </a>
             <div class="feed-card-actions${canMarkGoing ? "" : " without-going"}" aria-label="${escapeHtml(profile.name)} actions">
-              <button class="feed-card-action ${isFollowed ? "is-active" : ""}" type="button" data-feed-action="follow" data-profile="${escapeHtml(profile.name)}" aria-pressed="${isFollowed}">${actionButtonLabel(isFollowed ? "check" : "personPlus", isFollowed ? "Following" : "Follow")}</button>
-              <button class="feed-card-action ${isNotified ? "is-active" : ""}" type="button" data-feed-action="notify" data-profile="${escapeHtml(profile.name)}" aria-pressed="${isNotified}">${actionButtonLabel(isNotified ? "check" : "bell", isNotified ? "Notifications On" : "Notify")}</button>
+              <button class="feed-card-action ${isFollowed ? "is-active" : ""}" type="button" data-feed-action="follow" data-profile="${escapeHtml(profile.id || profile.name)}" aria-pressed="${isFollowed}">${actionButtonLabel(isFollowed ? "check" : "personPlus", isFollowed ? "Following" : "Follow")}</button>
+              <button class="feed-card-action ${isNotified ? "is-active" : ""}" type="button" data-feed-action="notify" data-profile="${escapeHtml(profile.id || profile.name)}" aria-pressed="${isNotified}">${actionButtonLabel(isNotified ? "check" : "bell", isNotified ? "Notifications On" : "Notify")}</button>
               ${goingActionMarkup}
             </div>
           </article>
         `;
       }
       return `
-        <a data-public-dancer-id="${escapeOptionValue(isPending ? "" : profile.id || "")}" class="card dancer-card ${isPending ? "pending" : ""}" href="${escapeHtml(profileHref)}" data-profile="${escapeHtml(profile.name)}" aria-label="${escapeHtml(profile.name)} profile">
+        <a data-public-dancer-id="${escapeOptionValue(isPending ? "" : profile.id || "")}" class="card dancer-card ${isPending ? "pending" : ""}" href="${escapeHtml(profileHref)}" data-profile="${escapeHtml(profile.id || profile.name)}" aria-label="${escapeHtml(profile.name)} profile">
           ${profileCardBody}
         </a>
       `;
@@ -56079,7 +56096,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       const logoMarkup = venueLogoMarkup(venue, "venue-card-logo");
       const workingNow = venueDancers(city, venue.name, venue.id)
         .filter((profile) => isWorkingTonight(profile, city));
-      const followsVenue = isFollowingVenue(city, venue.name);
+      const followsVenue = isFollowingVenue(city, venue.id || venue.name);
       const directionsMarkup = venueDirectionsMarkup({
         venue,
         className: "venue-card-directions venue-directions-btn club-secondary-action",
@@ -56169,7 +56186,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         .filter((profile) => isWorkingTonight(profile))
         .sort((a, b) => dancerGridPosition(a) - dancerGridPosition(b));
       const roster = venueRosterState(venue, rosterCity, tonight);
-      const followsVenue = isFollowingVenue(city, venue.name);
+      const followsVenue = isFollowingVenue(city, venue.id || venue.name);
       const venueValue = escapeOptionValue(venue.id || venue.name);
       const activitySections = [
         `
@@ -56234,8 +56251,12 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
     function findDirectoryProfile(profiles, reference, includePending = false) {
       // Check visibility only on matches. IDs and slugs still win over stage names.
       const allowed = item => includePending || isApprovedPublicProfile(item);
-      return profiles.find(item => item && (String(item.id || "") === reference || String(item.slug || "") === reference) && allowed(item))
-        || profiles.find(item => item?.name === reference && allowed(item)) || null;
+      const byId = profiles.find(item => item?.id && String(item.id) === reference);
+      if (byId) return allowed(byId) ? byId : null;
+      const slugMatches = profiles.filter(item => item?.slug && item.slug === reference && allowed(item));
+      if (slugMatches.length) return slugMatches.length === 1 ? slugMatches[0] : null;
+      const matches = profiles.filter(item => item?.name === reference && allowed(item));
+      return matches.length === 1 ? matches[0] : null;
     }
 
     function findProfile(reference, options = {}) {
@@ -57033,7 +57054,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         : Math.max(0, Number(activePhoto?.dataset.profilePhotoIndex || 0));
       const profileName = modalName.textContent.trim() || "Dancer";
       const activeItem = modalGallery.profilePhotoItems?.[activePhotoIndex];
-      const share = new URL(profilePhotoShareUrl(profileName, citySelect.value || selectedCity(), activePhotoIndex));
+      const share = new URL(profilePhotoShareUrl(profileName, citySelect.value || selectedCity(), activePhotoIndex, modalGallery.dataset.profileSlug));
       if (activeItem?.id) share.searchParams.set("photoId", activeItem.id);
       const venue = modalGallery.shareVenueId;
       if (venue && share.pathname.startsWith("/dancers/")) share.searchParams.set("venue", venue);
@@ -57542,7 +57563,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       if (!hint) return;
       const profile = findProfile(hint.dataset.profileWorkingAlert);
       if (!profile || profile.vipCardPending) return;
-      return updateWorkingAlert(hint, profile.name, isFollowingProfile(profile.city || selectedCity(), profile.name));
+      return updateWorkingAlert(hint, profile.name, isFollowingProfile(profile.city || selectedCity(), profile.id || profile.name));
     }
 
     function isFollowingTvDancer(id, city, name) {
@@ -57720,51 +57741,56 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
     }
 
     function liveProfileGoingActionsMarkup(profile) {
-      const isGoingTonight = !!goingTonightSavedByProfile[profile.name];
+      const isGoingTonight = !!goingTonightSavedByProfile[profile.shiftId || profile.id || profile.name];
       const canMarkGoing = Boolean(profile?.scheduled && profile.shiftId);
       const goingCopy = { idle: "I'm Going", active: "Going" };
       const goingButton = canMarkGoing
-        ? `<button class="action-btn going-btn profile-action-icon-control is-available-action ${isGoingTonight ? "is-going" : ""}" id="goingBtn" type="button" data-profile="${escapeHtml(profile.name)}" data-shift-state="posted" aria-label="${isGoingTonight ? "Remove this shift from your plans" : "Add this shift to your plans"}" aria-pressed="${isGoingTonight}">${profileActionButtonMarkup(isGoingTonight ? "check" : "clock", isGoingTonight ? goingCopy.active : goingCopy.idle)}</button>`
-        : `<button class="action-btn going-btn profile-action-icon-control secondary is-unavailable" id="goingBtn" type="button" data-profile="${escapeHtml(profile.name)}" data-shift-state="unavailable" aria-disabled="true" disabled>${profileActionButtonMarkup("clock", goingCopy.idle)}</button>`;
+        ? `<button class="action-btn going-btn profile-action-icon-control is-available-action ${isGoingTonight ? "is-going" : ""}" id="goingBtn" type="button" data-profile="${escapeHtml(profile.id || profile.name)}" data-shift-id="${escapeHtml(profile.shiftId || "")}" data-shift-state="posted" aria-label="${isGoingTonight ? "Remove this shift from your plans" : "Add this shift to your plans"}" aria-pressed="${isGoingTonight}">${profileActionButtonMarkup(isGoingTonight ? "check" : "clock", isGoingTonight ? goingCopy.active : goingCopy.idle)}</button>`
+        : `<button class="action-btn going-btn profile-action-icon-control secondary is-unavailable" id="goingBtn" type="button" data-profile="${escapeHtml(profile.id || profile.name)}" data-shift-id="${escapeHtml(profile.shiftId || "")}" data-shift-state="unavailable" aria-disabled="true" disabled>${profileActionButtonMarkup("clock", goingCopy.idle)}</button>`;
       return `<div class="modal-actions profile-actions-compact profile-venue-actions" aria-label="Plan your visit">${goingButton}</div>`;
     }
 
     function liveProfileModalActionsMarkup(profile, status) {
       if (profile?.internalRoster === true) return "";
       const city = selectedCity();
-      const isFollowed = isFollowingProfile(city, profile.name);
+      const isFollowed = isFollowingProfile(city, profile.id || profile.name);
       const isWorkingNow = isWorkingTonight(profile, city);
       return `
         <div class="modal-actions profile-actions-compact ${isWorkingNow ? "is-working-now" : profile?.scheduled ? "is-upcoming-shift" : "is-no-live-shift"}" aria-label="Guest actions">
           <button class="action-btn follow-primary profile-action-icon-control ${isFollowed ? "is-following" : ""}" id="followBtn" data-profile="${escapeOptionValue(profile.id || profile.name)}" aria-pressed="${isFollowed}">${profileActionButtonMarkup(isFollowed ? "check" : "personPlus", isFollowed ? "Following" : "Follow")}</button>
-          <button class="action-btn secondary profile-share-action profile-action-icon-control" type="button" data-profile-share-menu="${escapeHtml(profile.name)}" data-share-city="${escapeHtml(city)}" aria-haspopup="dialog" aria-label="Share ${escapeHtml(profile.name)} profile">${profileActionButtonMarkup("share", "Share")}</button>
+          <button class="action-btn secondary profile-share-action profile-action-icon-control" type="button" data-profile-share-menu="${escapeHtml(profile.name)}" data-profile-slug="${escapeOptionValue(profile.slug || "")}" data-share-city="${escapeHtml(city)}" aria-haspopup="dialog" aria-label="Share ${escapeHtml(profile.name)} profile">${profileActionButtonMarkup("share", "Share")}</button>
         </div>
       `;
     }
 
     async function refreshProfileGoingState(profile) {
-      if (!profile?.shiftId || window.location.protocol === "file:") return;
+      if (!profile?.shiftId || window.location.protocol === "file:" || goingWrites.has(profile.shiftId)) return;
+      const shiftId = profile.shiftId;
+      const owner = authSession?.account?.id;
+      const read = Symbol();
+      goingReads.set(shiftId, read);
       try {
         const headers = { Accept: "application/json" };
         if (authSession?.accessToken) headers.Authorization = `Bearer ${authSession.accessToken}`;
         if (authSession?.refreshToken) headers["X-Dancr-Refresh-Token"] = authSession.refreshToken;
-        const response = await fetch(`/api/customer/going?shiftId=${encodeURIComponent(profile.shiftId)}`, {
+        const { response, data } = await fetchJsonWithTimeout(`/api/customer/going?shiftId=${encodeURIComponent(profile.shiftId)}`, {
           method: "GET",
           headers,
           cache: "no-store"
         });
-        const data = await response.json().catch(() => ({}));
         if (!response.ok || data.ok === false) throw new Error(apiErrorMessage(data));
+        if (data.session) applyResponseSession(data, headers);
+        if (goingReads.get(shiftId) !== read || owner !== authSession?.account?.id || profile.shiftId !== shiftId || typeof data.going !== "boolean") return;
         const realCount = Number(data.goingCount);
         if (!Number.isSafeInteger(realCount) || realCount < 0) return;
 
         const savedGoing = data.going === true;
-        goingTonightByProfile[profile.name] = realCount;
-        goingTonightSavedByProfile[profile.name] = savedGoing;
+        goingTonightByProfile[profile.shiftId || profile.id || profile.name] = realCount;
+        goingTonightSavedByProfile[profile.shiftId || profile.id || profile.name] = savedGoing;
         profile.goingCount = realCount;
 
         const actionButton = document.getElementById("goingBtn");
-        if (!actionButton || actionButton.dataset.profile !== profile.name) return;
+        if (!actionButton || actionButton.dataset.shiftId !== shiftId) return;
         const idleLabel = "I'm Going";
         const activeLabel = "Going";
         const countEl = document.getElementById("tonightInterestCount");
@@ -57778,6 +57804,8 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         actionButton.innerHTML = profileActionButtonMarkup(savedGoing ? "check" : "clock", savedGoing ? activeLabel : idleLabel);
       } catch {
         // Keep the server-rendered count visible if the latest status cannot be loaded.
+      } finally {
+        if (goingReads.get(shiftId) === read) goingReads.delete(shiftId);
       }
     }
 
@@ -58023,6 +58051,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       document.getElementById("modalIdentityBadge").innerHTML = window.MydancrIdentityBadge?.markup(profile.identityVerified, true) || "";
       profileModal.querySelector(".profile-options")?.removeAttribute("open");
       modalGallery.dataset.profileMediaProfile = String(profile.id || "");
+      modalGallery.dataset.profileSlug = String(profile.slug || "");
       const profileReportButton = document.getElementById("reportBtn");
       if (profileReportButton) {
         profileReportButton.dataset.profile = profile.name;
@@ -59601,6 +59630,8 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       pendingSetupPhotoFiles = [];
       pendingSetupPhotoPreviewUrls = [];
       clearPendingApprovedProfileVideoSelection();
+      goingReads.clear();
+      goingWrites.clear();
       clearCustomerSavedCollections();
       savedDealPasses = loadSavedDealPasses();
       renderCustomerQuickActions();
@@ -63433,7 +63464,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       const workingTonight = followed
         .filter((profile) => isWorkingTonight(profile, city))
         .sort((a, b) => shiftStartMinutes(a.time) - shiftStartMinutes(b.time));
-      const notificationsOn = followed.filter((profile) => isNotificationOn(city, profile.name)).length;
+      const notificationsOn = followed.filter((profile) => isNotificationOn(city, profile.id || profile.name)).length;
       document.getElementById("dashboardCity").textContent = city;
       document.getElementById("customerSummaryTitle").textContent = `Your private ${city} dashboard`;
       document.getElementById("customerSummaryCopy").textContent = dashboardLoading
@@ -64266,7 +64297,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       const localProfiles = venueDancers(city, venue.name, venue.id);
       const workingNow = localProfiles
         .filter((profile) => isWorkingTonight(profile, city));
-      const followsVenue = isFollowingVenue(city, venue.name);
+      const followsVenue = isFollowingVenue(city, venue.id || venue.name);
       const locationLabel = `${details.city}${details.state ? `, ${details.state}` : ""}`;
       const hoursMarkup = operatingStatus.cardHoursLabel
         ? `<span class="home-venue-discovery-hours" aria-label="Opening hours"><span aria-hidden="true">·</span><span>${escapeHtml(operatingStatus.cardHoursLabel)}</span></span>`
@@ -64308,12 +64339,12 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
 
     function homeDancerGridActionsMarkup(profile, city) {
       const safeName = escapeHtml(profile.name);
-      const profileValue = escapeOptionValue(profile.name);
+      const profileValue = escapeOptionValue(profile.id || profile.name);
       const profileReference = escapeOptionValue(profileReferenceValue(profile));
       const cityValue = escapeOptionValue(city);
-      const isFollowed = isFollowingProfile(city, profile.name);
-      const isNotified = isNotificationOn(city, profile.name);
-      const isGoing = !!goingTonightSavedByProfile[profile.name];
+      const isFollowed = isFollowingProfile(city, profile.id || profile.name);
+      const isNotified = isNotificationOn(city, profile.id || profile.name);
+      const isGoing = !!goingTonightSavedByProfile[profile.shiftId || profile.id || profile.name];
       const isLive = isWorkingTonight(profile, city);
       const canMarkGoing = Boolean(isLive && profile.shiftId);
       const venueName = String(profile.venue || "").trim();
@@ -64331,7 +64362,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
           })
         : "";
       const goingMarkup = canMarkGoing
-        ? `<button class="feed-card-action ${isGoing ? "is-active" : ""}" type="button" data-feed-action="going" data-profile="${profileValue}" data-shift-state="tonight" aria-pressed="${isGoing}">${homeFeedGoingActionMarkup(profile, isGoing)}</button>`
+        ? `<button class="feed-card-action ${isGoing ? "is-active" : ""}" type="button" data-feed-action="going" data-shift-id="${escapeHtml(profile.shiftId || "")}" data-profile="${profileValue}" data-shift-state="tonight" aria-pressed="${isGoing}">${homeFeedGoingActionMarkup(profile, isGoing)}</button>`
         : "";
       const contextActions = `${venueActionMarkup}${directionsMarkup}${goingMarkup}`;
       return `
@@ -64339,7 +64370,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
           <div class="home-dancer-grid-action-rail">
             <button class="home-dancer-grid-profile-button" type="button" data-grid-profile-action="${profileReference}" aria-label="Open ${safeName}'s full profile">${profileActionVisual}<span>Profile</span></button>
             ${homeDancerGridQrMarkup(profile)}
-            <button class="feed-card-action home-dancer-grid-share" type="button" data-native-share="${profileValue}" data-share-city="${cityValue}" aria-label="Share ${safeName}'s profile">${actionButtonLabel("share", "Share")}</button>
+            <button class="feed-card-action home-dancer-grid-share" type="button" data-native-share="${escapeOptionValue(profile.name)}" data-profile-slug="${escapeOptionValue(profile.slug || "")}" data-share-city="${cityValue}" aria-label="Share ${safeName}'s profile">${actionButtonLabel("share", "Share")}</button>
             <button class="feed-card-action ${isFollowed ? "is-active" : ""}" type="button" data-feed-action="follow" data-profile="${profileValue}" aria-pressed="${isFollowed}">${actionButtonLabel(isFollowed ? "check" : "personPlus", isFollowed ? "Following" : "Follow")}</button>
             <button class="feed-card-action ${isNotified ? "is-active" : ""}" type="button" data-feed-action="notify" data-profile="${profileValue}" aria-pressed="${isNotified}">${actionButtonLabel(isNotified ? "check" : "bell", isNotified ? "On" : "Notify")}</button>
           </div>
@@ -64439,7 +64470,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         { id: "not_now", label: "Not Working Now" }
       ];
       return `
-        <div class="dancer-directory-filters${clubSelected ? " is-club-specific" : ""}" role="tablist" aria-label="Filter dancers">
+        <div class="dancer-directory-filters${clubSelected ? " is-club-specific" : ""}" role="group" aria-label="Filter dancers">
           ${filters.map((filter) => {
             const active = dancerDirectoryFilter === filter.id;
             const loadedFilter = page?.filter;
@@ -64453,7 +64484,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
               : countKnown ? `${count}${partial && !totalKnown ? "+" : ""}` : "…";
             const empty = filter.id === "now" ? workingNow.count === 0 : countKnown && count === 0;
             const statusDot = '<span class="dancer-directory-filter-status" aria-hidden="true"></span>';
-            return `<button class="dancer-directory-filter ${active ? "is-active" : ""}${empty ? " is-empty" : ""}" type="button" role="tab" data-dancer-directory-filter="${filter.id}" aria-controls="results" aria-selected="${active}" aria-pressed="${active}">${statusDot}<span class="dancer-directory-filter-label">${filter.label}</span><span class="dancer-directory-filter-count">${countLabel}</span></button>`;
+            return `<button class="dancer-directory-filter ${active ? "is-active" : ""}${empty ? " is-empty" : ""}" type="button" data-dancer-directory-filter="${filter.id}" aria-controls="results" aria-pressed="${active}">${statusDot}<span class="dancer-directory-filter-label">${filter.label}</span><span class="dancer-directory-filter-count">${countLabel}</span></button>`;
           }).join("")}
         </div>
       `;
@@ -64593,7 +64624,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
     function homeDiscoveryFeedSlide(profile, index, total, tab) {
       const city = citySelect.value;
       const safeName = escapeHtml(profile.name);
-      const profileValue = escapeOptionValue(profile.name);
+      const profileValue = escapeOptionValue(profile.id || profile.name);
       const profileReference = escapeOptionValue(profileReferenceValue(profile));
       const venueName = String(profile.venue || "").trim();
       const safeVenueName = escapeHtml(venueName);
@@ -64611,9 +64642,9 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       const locationBadge = profileLocationStatusBadge(profile);
       const distanceLabel = profileCardDistanceLabel(profile);
       const isLive = isWorkingTonight(profile);
-      const isFollowed = isFollowingProfile(city, profile.name);
-      const isNotified = isNotificationOn(city, profile.name);
-      const isGoing = !!goingTonightSavedByProfile[profile.name];
+      const isFollowed = isFollowingProfile(city, profile.id || profile.name);
+      const isNotified = isNotificationOn(city, profile.id || profile.name);
+      const isGoing = !!goingTonightSavedByProfile[profile.shiftId || profile.id || profile.name];
       const canMarkGoing = Boolean(isLive && profile.shiftId);
       const venue = resolveVenueByName(venueName, city);
       const directionsMarkup = tab === "tonight" && venue
@@ -64624,7 +64655,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
           })
         : "";
       const goingMarkup = canMarkGoing
-        ? `<button class="feed-card-action ${isGoing ? "is-active" : ""}" type="button" data-feed-action="going" data-profile="${profileValue}" data-shift-state="tonight" aria-pressed="${isGoing}">${actionButtonLabel(isGoing ? "check" : "clock", isGoing ? "Going" : "I'm Going")}</button>`
+        ? `<button class="feed-card-action ${isGoing ? "is-active" : ""}" type="button" data-feed-action="going" data-shift-id="${escapeHtml(profile.shiftId || "")}" data-profile="${profileValue}" data-shift-state="tonight" aria-pressed="${isGoing}">${actionButtonLabel(isGoing ? "check" : "clock", isGoing ? "Going" : "I'm Going")}</button>`
         : "";
       const liveQrMarkup = homeDiscoveryFeedLiveQrMarkup(profile);
       const liveQrPromptMarkup = homeDiscoveryFeedLiveQrMarkup(profile, "prompt");
@@ -65380,13 +65411,12 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       syncPublicMediaLikeButtons(mediaType, mediaId);
       if (statusTarget) statusTarget.textContent = "";
       try {
-        const response = await fetch("/api/public/media-likes", {
+        const { response, data: payload } = await fetchJsonWithTimeout("/api/public/media-likes", {
           method: "POST",
           headers: { "Content-Type": "application/json", Accept: "application/json" },
           credentials: "same-origin",
           body: JSON.stringify({ mediaType, mediaId, liked: state.liked })
         });
-        const payload = await response.json();
         if (!response.ok || !payload.ok) throw new Error(payload.error || "Unable to update like.");
         state.liked = payload.liked === true;
         state.likeCount = safePublicMediaLikeCount(payload.likeCount);
@@ -67677,17 +67707,17 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
     function resolveVenueByName(venueName, city = citySelect.value) {
       if (!venueName || !discoveryMarket(city)) return null;
       const venues = discoveryMarket(city).venues;
-      const exactVenue = venues.find((venue) => venue.id === venueName || venue.slug === venueName);
+      const exactVenue = venues.find(venue => venue.id && venue.id === venueName);
       if (exactVenue) return exactVenue;
+      const bySlug = venues.filter(venue => venue.slug && venue.slug === venueName);
+      if (bySlug.length) return bySlug.length === 1 ? bySlug[0] : null;
       const normalizedName = String(venueName).trim().toLowerCase();
       // A renamed club can retain a slug that matches another club's current name.
-      const namedVenue = venues.find((venue) => venue.name.toLowerCase() === normalizedName);
-      if (namedVenue) return namedVenue;
+      const matches = venues.filter(venue => venue.name.toLowerCase() === normalizedName);
+      if (matches.length) return matches.length === 1 ? matches[0] : null;
       const normalizedSlug = slugify(venueName);
-      return venues.find((venue) => (
-        venue.slug === normalizedSlug ||
-        slugify(venue.name) === normalizedSlug
-      )) || null;
+      const byNormalizedSlug = venues.filter(venue => venue.slug === normalizedSlug || slugify(venue.name) === normalizedSlug);
+      return byNormalizedSlug.length === 1 ? byNormalizedSlug[0] : null;
     }
 
     function openVenueFromName(venueName, options = {}) {
@@ -67802,7 +67832,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
 
     const handleProfileNavigationIntent = (event) => {
       const target = event.target instanceof Element ? event.target : null;
-      if (target?.closest('[data-dancer-directory-filter][aria-selected="false"]')) {
+      if (target?.closest('[data-dancer-directory-filter][aria-pressed="false"]')) {
         if (!navigator.connection?.saveData && !/2g|3g/.test(navigator.connection?.effectiveType || "")) {
           prefetchDancerDirectory(selectedCity());
         }
@@ -68057,12 +68087,13 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
             }, { timeoutMs: 15000, timeoutMessage: "Saving this club took too long. Please try again." });
             if (!result?.ok) throw new Error("Sign in required.");
             if (typeof result.following !== "boolean") throw new Error("Could not confirm club follow status.");
+            if (owner !== authSession?.account?.id) return;
             // A saved-items refresh may have replaced the array during the request.
             const savedVenues = followedVenuesByCity[city] || (followedVenuesByCity[city] = []);
             const following = result.following === true;
             venueRecord.followAlertsEnabled = following && result.notificationsEnabled === true;
-            followedVenuesByCity[city] = savedVenues.filter((name) => name !== venueName);
-            if (following) followedVenuesByCity[city].push(venueName);
+            followedVenuesByCity[city] = savedVenues.filter(id => id !== venueRecord.id);
+            if (following) followedVenuesByCity[city].push(venueRecord.id);
             customerSavedStateVersion += 1;
             render();
             if (customerDashboard.classList.contains("show")) renderDashboard();
@@ -68097,7 +68128,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
             followVenueButton.removeAttribute("aria-busy");
           }
         };
-        await setFollow(!(followedVenuesByCity[city] || []).includes(venueName));
+        await setFollow(!(followedVenuesByCity[city] || []).includes(venueRecord.id));
         return;
       }
       const venueJump = event.target.closest("[data-venue-jump]");
@@ -68130,7 +68161,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
           await navigator.share({ title: "Dancr profile", text, url });
           setShareButtonState(trigger, "confirmed");
           recordUniqueTrendEvent("socialClicks", city, profileName);
-          void recordProfileEngagementShare(profileName, city);
+          void recordProfileEngagementShare(assignedSlug || profileName, city);
           return;
         } catch (error) {
           setShareButtonState(trigger, "idle");
@@ -68141,7 +68172,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       const copied = await copyText(url, "Profile link copied");
       setShareButtonState(trigger, copied ? "copied" : "idle");
       if (!copied) return;
-      void recordProfileEngagementShare(profileName, city);
+      void recordProfileEngagementShare(assignedSlug || profileName, city);
     }
 
     function closeSharePopovers(exceptPanel = null) {
@@ -68250,7 +68281,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
           overlay.copyOperation = operation;
           void operation.then((copied) => {
             if (copied && venue) recordVenueInteraction({ ...analyticsContext, venueId: venue.id, eventType: "share_completed" });
-            if (copied && !venue) void recordProfileEngagementShare(profileName, city);
+            if (copied && !venue) void recordProfileEngagementShare(assignedSlug || profileName, city);
             if (shareTrigger?.dataset.shareState === "copying") setShareButtonState(shareTrigger, copied ? "copied" : "idle");
             if (overlay.copyOperation !== operation) return;
             copyButton.disabled = false;
@@ -68527,7 +68558,8 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         openProfileShareChoice(
           profileShareMenuButton.dataset.profileShareMenu,
           profileShareMenuButton.dataset.shareCity || selectedCity(),
-          profileShareMenuButton
+          profileShareMenuButton,
+          profileShareMenuButton.dataset.profileSlug || ""
         );
         return true;
       }
@@ -68548,7 +68580,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       const nativeButton = event.target.closest("[data-native-share]");
       if (nativeButton) {
         recordLiveEvent("profile_action", { dancerName: nativeButton.dataset.nativeShare, source: "share_opened" });
-        runShareAction(nativeButton.dataset.nativeShare, nativeButton.dataset.shareCity || selectedCity());
+        runShareAction(nativeButton.dataset.nativeShare, nativeButton.dataset.shareCity || selectedCity(), nativeButton.dataset.profileSlug || "");
         return true;
       }
       const socialShare = event.target.closest("[data-social-share]");
@@ -68716,8 +68748,8 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
 
     function profileFollowSnapshot(profile, city) {
       return {
-        following: isFollowingProfile(city, profile.name),
-        notificationsEnabled: isNotificationOn(city, profile.name),
+        following: isFollowingProfile(city, profile.id || profile.name),
+        notificationsEnabled: isNotificationOn(city, profile.id || profile.name),
         followerCount: followerNumber(profile, city),
         notificationCount: notificationNumber(profile, city)
       };
@@ -68729,7 +68761,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         const action = button.dataset.feedAction;
         if (action === "follow") {
           const active = feedback ? feedback.following : button.dataset.homeTvVideoId
-            ? followedDancerIds.has(profile.id) : isFollowingProfile(city, profile.name);
+            ? followedDancerIds.has(profile.id) : isFollowingProfile(city, profile.id || profile.name);
           // Keep a drawing check mounted while the server syncs the same state.
           const keepCheck = active && button.querySelector?.('[data-action-icon="check"]');
           button.classList.toggle("is-active", active);
@@ -68745,14 +68777,14 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
           return;
         }
         if (action === "notify") {
-          const active = feedback ? feedback.notificationsEnabled : isNotificationOn(city, profile.name);
+          const active = feedback ? feedback.notificationsEnabled : isNotificationOn(city, profile.id || profile.name);
           button.classList.toggle("is-active", active);
           button.setAttribute("aria-pressed", String(active));
           button.innerHTML = actionButtonLabel(active ? "check" : "bell", active ? "Notifications On" : "Notify");
           return;
         }
         if (action === "going") {
-          const active = !!goingTonightSavedByProfile[profile.name];
+          const active = !!goingTonightSavedByProfile[profile.shiftId || profile.id || profile.name];
           button.classList.toggle("is-active", active);
           button.setAttribute("aria-pressed", String(active));
           const markup = homeFeedGoingActionMarkup(profile, active);
@@ -68782,11 +68814,16 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       // A TV dancer can be outside the city or the loaded directory page.
       // Key those changes by ID, including when two stage names match.
       setProfileFollowed(city, profile.name, following, profile.id);
-      if (notificationsEnabled) enableProfileNotifications(city, profile.name);
-      else disableProfileNotifications(city, profile.name);
+      if (notificationsEnabled) enableProfileNotifications(city, profile.id || profile.name);
+      else disableProfileNotifications(city, profile.id || profile.name);
 
       syncOpenProfileFollowButton();
 
+      const openReference = document.getElementById("followBtn")?.dataset.profile;
+      if (openReference && openReference !== profile.id && openReference !== profile.name) {
+        syncHomeFeedActionButtons(profile, city);
+        return { following, notificationsEnabled };
+      }
       const followerCountEl = document.getElementById("modalFollowerCount");
       const followerCount = followerNumber(profile, city);
       if (followerCountEl) followerCountEl.textContent = followerCount.toLocaleString();
@@ -68855,6 +68892,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
           following: requestedFollowing,
           notificationsEnabled: requestedFollowing && (restoreAlerts ?? true)
         });
+        if (owner !== authSession?.account?.id) return;
         if (!data) throw new Error("Sign in required.");
         const { following } = applyConfirmedProfileFollow(profile, city, data);
         if (following) confirmSelection?.(profile.followerCount > snapshot.followerCount ? "followers" : undefined);
@@ -68905,6 +68943,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       if (pendingProfileFollows.has(profile.id)) return;
       pendingProfileFollows.add(profile.id);
       const snapshot = profileFollowSnapshot(profile, city);
+      const owner = authSession?.account?.id;
       const requestedNotifications = !snapshot.notificationsEnabled;
       actionButton.disabled = true;
       actionButton.setAttribute("aria-busy", "true");
@@ -68918,10 +68957,11 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
           following: true,
           notificationsEnabled: requestedNotifications
         });
+        if (owner !== authSession?.account?.id) return;
         if (!data) throw new Error("Sign in required.");
         const { notificationsEnabled } = applyConfirmedProfileFollow(profile, city, data);
         recordLiveEvent("profile_action", {
-          dancerName: profileName,
+          dancerName: profile.name,
           source: notificationsEnabled ? "notify_added" : "notify_removed"
         });
         showToast(notificationsEnabled ? "Notifications on" : "Notifications off");
@@ -68941,14 +68981,23 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
 
     async function saveProfileGoing(actionButton) {
       if (actionButton.disabled) return;
-      const profileName = actionButton.dataset.profile;
-      const profile = findProfile(profileName);
-      if (!profile?.shiftId) {
+      const profile = findProfile(actionButton.dataset.profile);
+      const shiftId = profile?.shiftId;
+      const profileName = profile?.name;
+      if (!shiftId || shiftId !== actionButton.dataset.shiftId || !profile.scheduled) {
         showToast("This dancer has no posted shift yet.", { tone: "warning" });
         return;
       }
-      const countEl = document.getElementById("tonightInterestCount");
-      const wasGoing = goingTonightSavedByProfile[profileName] === true;
+      if (goingWrites.has(shiftId)) return;
+      const owner = authSession?.account?.id;
+      const write = Symbol();
+      customerSavedStateVersion += 1;
+      goingReads.delete(shiftId);
+      goingWrites.set(shiftId, write);
+      const current = () => goingWrites.get(shiftId) === write && owner === authSession?.account?.id && profile.shiftId === shiftId;
+      const openGoing = document.getElementById("goingBtn");
+      const countEl = openGoing?.dataset.shiftId === shiftId ? document.getElementById("tonightInterestCount") : null;
+      const wasGoing = goingTonightSavedByProfile[shiftId] === true;
       const previousCount = tonightInterestCount(profile);
       const requestedGoing = !wasGoing;
       window.MyDancrActionFeedback?.dismiss("going-" + profile.shiftId);
@@ -68957,9 +69006,9 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       const activeLabel = "Going";
       actionButton.disabled = true;
       actionButton.setAttribute("aria-busy", "true");
-      goingTonightByProfile[profileName] = optimisticCount;
+      goingTonightByProfile[shiftId] = optimisticCount;
       profile.goingCount = optimisticCount;
-      goingTonightSavedByProfile[profileName] = requestedGoing;
+      goingTonightSavedByProfile[shiftId] = requestedGoing;
       if (countEl) {
         countEl.classList.remove("muted");
         countEl.textContent = optimisticCount.toLocaleString();
@@ -68978,15 +69027,16 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
           shiftId: profile.shiftId,
           going: requestedGoing
         });
+        if (!current()) return;
         if (typeof data?.going !== "boolean") throw new Error("Could not confirm going status.");
         const savedGoing = data.going === true;
         const realCount = Number(data.goingCount);
         if (!Number.isSafeInteger(realCount) || realCount < 0) {
           throw new Error("The status was saved, but the going count could not be confirmed.");
         }
-        goingTonightByProfile[profileName] = realCount;
+        goingTonightByProfile[shiftId] = realCount;
         profile.goingCount = realCount;
-        goingTonightSavedByProfile[profileName] = savedGoing;
+        goingTonightSavedByProfile[shiftId] = savedGoing;
         if (countEl) {
           countEl.classList.remove("muted");
           countEl.textContent = realCount.toLocaleString();
@@ -69003,9 +69053,10 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         recordLiveEvent("schedule_action", { dancerName: profileName, source: savedGoing ? "going_tonight_added" : "going_removed" });
         window.MyDancrActionFeedback?.show(actionButton, savedGoing ? "I’m Going" : "Removed", false, { key: "going-" + profile.shiftId });
       } catch (error) {
-        goingTonightByProfile[profileName] = previousCount;
+        if (!current()) return;
+        goingTonightByProfile[shiftId] = previousCount;
         profile.goingCount = previousCount;
-        goingTonightSavedByProfile[profileName] = wasGoing;
+        goingTonightSavedByProfile[shiftId] = wasGoing;
         if (countEl) {
           countEl.classList.remove("muted");
           countEl.textContent = previousCount.toLocaleString();
@@ -69017,6 +69068,8 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         syncHomeFeedActionButtons(profile, citySelect.value);
         showToast(error.message || "Could not save going status", { tone: "error" });
       } finally {
+        customerSavedStateVersion += 1;
+        if (goingWrites.get(shiftId) === write) goingWrites.delete(shiftId);
         actionButton.disabled = false;
         actionButton.setAttribute("aria-busy", "false");
       }

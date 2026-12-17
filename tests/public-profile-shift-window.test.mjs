@@ -19,6 +19,8 @@ function compile(path, dependencies = {}) {
   return exports;
 }
 const service = compile("src/lib/dancr/public.ts", {
+  "./markets": compile("src/lib/dancr/markets.ts"),
+  "./schedule": compile("src/lib/dancr/schedule.ts"),
   "./venue-public-visibility": compile("src/lib/dancr/venue-public-visibility.ts"),
   "./profile-approval": compile("src/lib/dancr/profile-approval.ts"),
   "./shift-presence": compile("src/lib/dancr/shift-presence.ts"),

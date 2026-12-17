@@ -246,7 +246,7 @@ test("both filter counts appear from the first scoped response and remain visibl
     fixture.state.render();
     assert.equal(fixture.state.headerCount, "529 dancers");
     assert.deepEqual([...fixture.markup.matchAll(/dancer-directory-filter-count">([^<]+)/g)].map(match => match[1]), ["498", "31"]);
-    assert.match(fixture.markup, /aria-selected="false"[^]*?dancer-directory-filter-count">\d+/);
+    assert.match(fixture.markup, /aria-pressed="false"[^]*?dancer-directory-filter-count">\d+/);
   }
 });
 
@@ -352,7 +352,7 @@ test("a pending status switch preserves cards, tabs and counts until the replace
   assert.match(fixture.markup, /data-profile="Off-shift dancer"/);
   assert.doesNotMatch(fixture.markup, /data-profile="Working dancer"/);
   assert.equal(fixture.state.results.attributes["aria-busy"], "false");
-  assert.match(fixture.markup, /data-dancer-directory-filter="not_now"[^>]*aria-selected="true"/);
+  assert.match(fixture.markup, /data-dancer-directory-filter="not_now"[^>]*aria-pressed="true"/);
 });
 
 test("pins Star first within the selected status while preserving all other dancer ordering", () => {
@@ -418,7 +418,7 @@ test("choosing a specific club resets Not Working Now and shows only the Working
   assert.equal(fixture.state.headerCount, "2 dancers");
   assert.match(fixture.markup, /dancer-directory-filters is-club-specific/);
   assert.deepEqual([...fixture.markup.matchAll(/dancer-directory-filter-label">([^<]+)/g)].map(match => match[1]), ["Working Now"]);
-  assert.match(fixture.markup, /data-dancer-directory-filter="now"[^>]+aria-selected="true"/);
+  assert.match(fixture.markup, /data-dancer-directory-filter="now"[^>]+aria-pressed="true"/);
   assert.match(fixture.markup, /<article data-profile="Working dancer"/);
   assert.doesNotMatch(fixture.markup, /<article data-profile="Off-shift dancer"/);
   fixture.state.profiles = [];
@@ -427,6 +427,6 @@ test("choosing a specific club resets Not Working Now and shows only the Working
   assert.match(fixture.markup, /No dancers working now at Test Club/);
   fixture.state.venueFilter = "all";
   fixture.state.render();
-  assert.equal((fixture.markup.match(/role="tab"/g) || []).length, 2);
+  assert.equal((fixture.markup.match(/data-dancer-directory-filter=/g) || []).length, 2);
   assert.doesNotMatch(fixture.markup, /is-club-specific/);
 });

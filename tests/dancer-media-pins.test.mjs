@@ -98,7 +98,7 @@ test("public video pin ordering is applied only to a dancer gallery before its l
 
 test("public photo pins precede legacy slot ordering without bypassing moderation", () => {
   const source = readFileSync(new URL("../src/lib/dancr/public.ts", import.meta.url), "utf8");
-  const part = source.slice(source.indexOf("function approvedDancerPhotoSources"), source.indexOf("function toDancerPhotoUrl"));
+  const part = source.slice(source.indexOf("function approvedDancerPhotoSources"), source.indexOf("function approvedSocialLinks"));
   const compiled = ts.transpileModule(part, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
   const context = vm.createContext({ responsivePublicImage: (_db, _bucket, path) => ({ imageUrl: path }), safeMetricCount: Number });
   vm.runInContext(compiled, context);

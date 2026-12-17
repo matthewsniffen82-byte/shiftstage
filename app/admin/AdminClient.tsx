@@ -43,7 +43,7 @@ import {
   defaultClubDealOfferPreset,
 } from "@/src/lib/dancr/club-deal-presets";
 import type { AdminOperationsCenter } from "@/src/lib/dancr/admin-operations";
-import type { AdminDancerRosterItem, AdminDancerRosterResult } from "@/src/lib/dancr/admin-dancers";
+import type { AdminDancerRosterResult } from "@/src/lib/dancr/admin-dancers";
 const AdminDmcaPanel = dynamic(() => import("./AdminDmcaPanel"));
 const AdminNfcInventoryPanel = dynamic(() => import("./AdminNfcInventoryPanel"));
 const AdminPilotAnalytics = dynamic(() => import("./AdminPilotAnalytics"));
@@ -2359,175 +2359,6 @@ function RankingManager() {
   );
 }
 
-function ImageModerationQueue({
-  records,
-  onRecordsChange,
-  onActionConfirmed,
-  focused = false, onBusyChange, onReviewed,
-}: {
-  records: Array<Record<string, unknown>>;
-  onRecordsChange: (records: Array<Record<string, unknown>>) => void;
-  onActionConfirmed: (message: string) => void;
-  focused?: boolean; onBusyChange?: (busy: boolean) => void;
-  onReviewed?: (id: string, decision: "approved" | "rejected") => void;
-}) {
-  const [filter, setFilter] = useState("review");
-  const [message, setMessage] = useState("");
-  const [isLoading, setIsLoading] = useState(false);
-  const [isMutating, setIsMutating] = useState(false);
-  const mountedRef = useRef(false);
-  const loadSequenceRef = useRef(0);
-  const loadAbortRef = useRef<AbortController | null>(null);
-  const actionSequenceRef = useRef(0);
-  const actionAbortRef = useRef<AbortController | null>(null);
-  const actionInFlightRef = useRef(false);
-  const controlsBusy = isLoading || isMutating;
-  useEffect(() => { onBusyChange?.(controlsBusy); return () => onBusyChange?.(false); }, [controlsBusy, onBusyChange]);
-
-  useEffect(() => {
-    mountedRef.current = true;
-    return () => {
-      mountedRef.current = false;
-      loadSequenceRef.current += 1;
-      actionSequenceRef.current += 1;
-      loadAbortRef.current?.abort();
-      actionAbortRef.current?.abort();
-      actionInFlightRef.current = false;
-    };
-  }, []);
-
-  function beginImageModerationAction() {
-    if (!mountedRef.current || actionInFlightRef.current) return null;
-    actionInFlightRef.current = true;
-    const requestId = actionSequenceRef.current + 1;
-    actionSequenceRef.current = requestId;
-    actionAbortRef.current?.abort();
-    const controller = new AbortController();
-    actionAbortRef.current = controller;
-    return { controller, requestId };
-  }
-
-  function isCurrentImageModerationAction(request: { controller: AbortController; requestId: number }) {
-    return mountedRef.current && !request.controller.signal.aborted && request.requestId === actionSequenceRef.current;
-  }
-
-  function finishImageModerationAction(request: { controller: AbortController; requestId: number }) {
-    if (actionAbortRef.current === request.controller) actionAbortRef.current = null;
-    if (request.requestId === actionSequenceRef.current) actionInFlightRef.current = false;
-    if (mountedRef.current && request.requestId === actionSequenceRef.current) setIsMutating(false);
-  }
-
-  async function loadQueue(nextFilter = filter) {
-    if (!mountedRef.current) return;
-    const requestId = loadSequenceRef.current + 1;
-    loadSequenceRef.current = requestId;
-    loadAbortRef.current?.abort();
-    const controller = new AbortController();
-    loadAbortRef.current = controller;
-    setIsLoading(true);
-    setMessage("");
-    try {
-      const data = await requestAdminJson(`/api/admin/image-moderation?decision=${encodeURIComponent(nextFilter)}`, {
-        cache: "no-store",
-        signal: controller.signal,
-        fallbackMessage: "Unable to load image moderation queue.",
-      });
-      if (!mountedRef.current || controller.signal.aborted || requestId !== loadSequenceRef.current) return;
-      const nextRecords = Array.isArray(data.records) ? data.records : [];
-      onRecordsChange(nextRecords);
-      setMessage(`${nextRecords.length} image moderation records loaded.`);
-    } catch (error) {
-      if (!mountedRef.current || controller.signal.aborted || requestId !== loadSequenceRef.current) return;
-      setMessage(error instanceof Error ? error.message : "Unable to load image moderation queue. Check your connection and try again.");
-    } finally {
-      if (loadAbortRef.current === controller) loadAbortRef.current = null;
-      if (mountedRef.current && requestId === loadSequenceRef.current) setIsLoading(false);
-    }
-  }
-
-  async function decide(recordId: string, decision: "approved" | "rejected") {
-    if (decision === "approved" && !await confirmDashboardAction("Approve this photo and publish it?", "Approve and publish")) return;
-    const request = beginImageModerationAction();
-    if (!request) return;
-
-    setIsMutating(true);
-    setMessage(decision === "approved" ? "Publishing approved photo..." : "Rejecting photo...");
-    try {
-      const data = await requestAdminJson("/api/admin/image-moderation", {
-        method: "POST",
-        signal: request.controller.signal,
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ recordId, decision, version: records.find(record => String(record.id) === recordId)?.updated_at, notes: "" }),
-        fallbackMessage: "Unable to update moderation record.",
-      });
-      if (!isCurrentImageModerationAction(request)) return;
-      if (data.record?.id !== recordId || data.record.decision !== decision) throw new Error("The photo decision could not be confirmed. Refresh the queue before trying again.");
-      onRecordsChange(records.filter((record) => String(record.id) !== recordId));
-      const confirmation =
-        decision === "approved"
-          ? "Picture approved and published successfully."
-          : "Picture rejected successfully and removed from private review storage.";
-      setMessage(confirmation);
-      onActionConfirmed(confirmation);
-      onReviewed?.(recordId, decision);
-    } catch (error) {
-      if (!isCurrentImageModerationAction(request)) return;
-      setMessage(error instanceof Error ? error.message : "Unable to update moderation record. Check your connection and try again.");
-    } finally {
-      finishImageModerationAction(request);
-    }
-  }
-
-  return (
-    <div className="image-moderation-manager">
-      <div className="image-moderation-filters" hidden={focused}>
-        <select
-          value={filter}
-          disabled={controlsBusy}
-          onChange={(event) => {
-            setFilter(event.target.value);
-            loadQueue(event.target.value);
-          }}
-        >
-          <option value="review">Pending review</option>
-          <option value="approved">Approved</option>
-        </select>
-        <RefreshButton label="Refresh photo queue" busy={isLoading} type="button" onClick={() => loadQueue()} disabled={controlsBusy} />
-      </div>
-      {message ? <p>{message}</p> : null}
-      <div className="image-moderation-list">
-        {records.slice(0, 12).map((record) => {
-          const recordId = String(record.id || "");
-          const reasonCodes = Array.isArray(record.reasonCodes) ? record.reasonCodes : Array.isArray(record.reason_codes) ? record.reason_codes : [];
-          return (
-            <article className="image-moderation-row" key={recordId}>
-              {record.thumbnailUrl ? <a href={String(record.thumbnailUrl)} target="_blank" rel="noopener noreferrer" aria-label="Open full image for review"><img src={String(record.thumbnailUrl)} alt="Image awaiting review" style={{ objectFit: "contain" }} /></a> : <div className="moderation-thumb-empty">Private</div>}
-              <div className="image-moderation-copy">
-                <strong>{String(record.upload_context || "photo upload")}</strong>
-                <span>{String(record.decision || "review")} / {String(record.status || "pending")}</span>
-                <small>{String(record.created_at || "")}</small>
-                <small>{record.club_reviewed_at ? "Club approved · MyDancr final review" : "MyDancr review"}</small>
-                <small>Reasons: {reasonCodes.length ? reasonCodes.join(", ") : "None"}</small>
-
-                {String(record.decision) === "review" ? (
-                  <>
-                    <p>Final review: inspect the full image against MyDancr guidelines. Dancer media must show only that dancer, with no prohibited nudity, sexual activity, branding, contact details, or unsafe content.</p>
-                    <div className="image-moderation-actions">
-                      <button type="button" data-dancr-action="primary" disabled={controlsBusy || !record.thumbnailUrl} onClick={() => decide(recordId, "approved")}>Approve and publish</button>
-                      <button type="button" data-dancr-action="danger" disabled={controlsBusy} onClick={() => decide(recordId, "rejected")}>Reject</button>
-                    </div>
-                  </>
-                ) : null}
-              </div>
-            </article>
-          );
-        })}
-        {!records.length ? <p className="empty">No image moderation records for this filter.</p> : null}
-      </div>
-    </div>
-  );
-}
-
 // The profile can refresh or finish loading while it is open. Run motion
 // only when its overlay mounts and when the user dismisses it.
 function useAdminProfileMotion() {
@@ -4258,7 +4089,7 @@ function SubmissionDetails({
         <h3>Photos submitted</h3>
         {photos.length ? (
           <div className="submission-media-grid">
-            {photos.map((photo, index) => {
+            {photos.map((photo) => {
               const imageUrl = asText(photo.imageUrl || photo.image_url);
               const storagePath = asText(photo.storagePath || photo.storage_path);
               const photoId = asText(photo.id);
@@ -4917,7 +4748,7 @@ function DancerDirectory({
               </nav>
               {detailTab === "review" ? <ApprovalQueue items={[profile]} openById={{ [selectedId]: true }} onToggleOpen={() => {}} onKeepOpen={() => {}}
                 onBusyChange={setReviewBusy} onManageDancer={() => setDetailTab("overview")}
-                onSocialReviewed={(id, targetId, status, notes) => setProfile(current => current ? withReviewedSocial(current, targetId, status, notes) : current)}
+                onSocialReviewed={(_id, targetId, status, notes) => setProfile(current => current ? withReviewedSocial(current, targetId, status, notes) : current)}
                 onContentReviewed={(id, kind, targetId, status, notes, version) => {
                   if (asText(profile.id) !== id) return;
                   const field = kind === "photo" ? "photos" : "socialLinks";
@@ -5209,11 +5040,6 @@ function formatDate(value: unknown) {
   const date = new Date(text);
   if (Number.isNaN(date.getTime())) return text;
   return date.toLocaleString();
-}
-
-function formatMoneyFromCents(value: unknown) {
-  const amount = Number(value || 0);
-  return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(amount / 100);
 }
 
 function Panel({

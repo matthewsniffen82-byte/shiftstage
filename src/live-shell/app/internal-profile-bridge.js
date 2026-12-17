@@ -411,10 +411,13 @@
         // Start with the confirmed saved state already loaded by the dashboard.
         // These flags only paint controls; every action still uses its normal API.
         const actions = event.data.actions || {};
-        setProfileFollowed(city, internalRosterProfile.name, actions.following === true);
-        if (actions.following === true && actions.notificationsEnabled === true) enableProfileNotifications(city, internalRosterProfile.name);
-        else disableProfileNotifications(city, internalRosterProfile.name);
-        goingTonightSavedByProfile[internalRosterProfile.name] = actions.going === true;
+        setProfileFollowed(city, internalRosterProfile.name, actions.following === true, internalRosterProfile.id);
+        if (actions.following === true && actions.notificationsEnabled === true) enableProfileNotifications(city, internalRosterProfile.id || internalRosterProfile.name);
+        else disableProfileNotifications(city, internalRosterProfile.id || internalRosterProfile.name);
+        if (internalRosterProfile.shiftId) {
+          goingTonightSavedByProfile[internalRosterProfile.shiftId] = Array.isArray(actions.goingShiftIds)
+            && actions.goingShiftIds.includes(internalRosterProfile.shiftId);
+        }
         document.body.dataset.internalProfileAudience = "public";
         delete document.body.dataset.internalVenueBrand;
         delete document.body.dataset.venueGuestColor;

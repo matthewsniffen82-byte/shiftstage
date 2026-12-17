@@ -161,3 +161,14 @@ for (const following of [false, true]) {
     });
   }
 }
+
+test("a late follow confirmation cannot change the next profile's displayed count", async () => {
+  const f = fixture({ grid: true });
+  const pending = f.context.saveProfileFollow(f.button);
+  f.modalButton.dataset.profile = "another-id";
+  f.metric.textContent = "45";
+  f.resolve({ following: true, notificationsEnabled: true, followerCount: 3, notificationCount: 2 });
+  await pending;
+  assert.equal(f.metric.textContent, "45");
+  assert.equal(f.profile.followerCount, 3);
+});

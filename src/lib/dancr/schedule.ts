@@ -122,6 +122,10 @@ function addDays(year: number, month: number, day: number, days: number) {
   };
 }
 
+export function profileViewsSince(zone: string, now = new Date()) {
+  return localDayBoundary(localDateInTimeZone(zone, now), zone);
+}
+
 export function localDayBoundary(day: string, timeZone: string, next = false) {
   const [year, month, date] = day.split("-").map(Number);
   const target = addDays(year, month, date, next ? 1 : 0);

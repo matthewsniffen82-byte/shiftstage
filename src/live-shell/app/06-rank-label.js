@@ -692,7 +692,7 @@
     }
 
     function tonightInterestCount(profile) {
-      if (goingTonightByProfile[profile.name] !== undefined) return goingTonightByProfile[profile.name];
+      if (goingTonightByProfile[profile.shiftId || profile.id || profile.name] !== undefined) return goingTonightByProfile[profile.shiftId || profile.id || profile.name];
       return firstRealMetric(profile, ["goingCount", "going_count"]);
     }
 

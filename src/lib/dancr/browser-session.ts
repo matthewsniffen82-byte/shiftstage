@@ -119,6 +119,35 @@ export function persistBrowserAuthSession(session: unknown) {
 
 export type BrowserSessionRequest = { accessToken?: string; refreshToken?: string };
 
+// Re-authorize a deferred read only for the same active principal and club.
+// This guard supplements the API's authorization of each individual request.
+function sameMediaPrincipal(before: BrowserAuthSession, after: BrowserAuthSession | null) {
+  const venue = (session: BrowserAuthSession) => (session.vipNavigation as { venueId?: string } | undefined)?.venueId;
+  return Boolean(after?.accessToken && before.account?.id === after.account?.id
+    && before.account?.role === after.account?.role && before.account?.accountState === after.account?.accountState
+    && venue(before) === venue(after)
+    && (before.account?.id || (before.accessToken === after.accessToken && before.refreshToken === after.refreshToken)));
+}
+
+export async function fetchSessionMedia(
+  url: string, original: BrowserAuthSession, signal: AbortSignal, priority: boolean,
+  read = readBrowserAuthSession, request = fetch,
+) {
+  if (!/^\/api\/internal\/(?:avatar|photo|video)\//.test(url)) throw new Error("Invalid media path.");
+  for (let attempt = 0; attempt < 2 && !signal.aborted; attempt++) {
+    const current = read();
+    if (!current?.accessToken || !sameMediaPrincipal(original, current)) return null;
+    const headers: Record<string, string> = { authorization: `Bearer ${current.accessToken}` };
+    if (current.refreshToken) headers["x-dancr-refresh-token"] = current.refreshToken;
+    const response = await request(url, { headers, cache: "no-store", priority: priority ? "high" : "auto", signal });
+    const blob = response.ok ? await response.blob() : null;
+    const latest = read();
+    if (signal.aborted || !latest || !sameMediaPrincipal(original, latest)) return null;
+    if (latest.accessToken === current.accessToken && latest.refreshToken === current.refreshToken) return blob;
+  }
+  return null;
+}
+
 export function isCurrentBrowserSession(expected?: BrowserSessionRequest | null) {
   const current = readBrowserAuthSession();
   return Boolean(expected?.accessToken && current?.accessToken === expected.accessToken

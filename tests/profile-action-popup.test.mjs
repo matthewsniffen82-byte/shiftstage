@@ -263,7 +263,7 @@ for (const selected of [false, true]) for (const succeeds of [false, true]) {
     const response = new Promise((yes, no) => { resolve = yes; reject = no; });
     const notices = [], errors = [], motion = [];
     const button = {
-      dataset: { profile: 'Ty' }, classList: { toggle() {} },
+      dataset: { profile: 'Ty', shiftId: 'shift' }, classList: { toggle() {} },
       setAttribute(key, value) { this[key] = value; }, getAttribute(key) { return this[key]; },
     };
     const context = vm.createContext({
@@ -271,8 +271,9 @@ for (const selected of [false, true]) for (const succeeds of [false, true]) {
         dismiss() {}, show: (anchor, text) => notices.push({ anchor, text }),
         selectionTap: recordSelection(motion),
       } },
-      document: { getElementById: () => null }, findProfile: () => ({ shiftId: 'shift' }),
-      goingTonightSavedByProfile: { Ty: selected }, goingTonightByProfile: {}, tonightInterestCount: () => 2,
+      document: { getElementById: () => null }, findProfile: () => ({ shiftId: 'shift', name: 'Ty', scheduled: true }),
+      authSession: null, goingWrites: new Map(), goingReads: new Map(), customerSavedStateVersion: 0,
+      goingTonightSavedByProfile: { shift: selected }, goingTonightByProfile: {}, tonightInterestCount: () => 2,
       profileActionButtonMarkup: () => '', syncHomeFeedActionButtons() {}, citySelect: { value: 'Las Vegas' },
       recordLiveEvent() {}, postOptionalAuthJson: () => response, showToast: text => errors.push(text),
     });

@@ -419,7 +419,7 @@
       const workingTonight = followed
         .filter((profile) => isWorkingTonight(profile, city))
         .sort((a, b) => shiftStartMinutes(a.time) - shiftStartMinutes(b.time));
-      const notificationsOn = followed.filter((profile) => isNotificationOn(city, profile.name)).length;
+      const notificationsOn = followed.filter((profile) => isNotificationOn(city, profile.id || profile.name)).length;
       document.getElementById("dashboardCity").textContent = city;
       document.getElementById("customerSummaryTitle").textContent = `Your private ${city} dashboard`;
       document.getElementById("customerSummaryCopy").textContent = dashboardLoading

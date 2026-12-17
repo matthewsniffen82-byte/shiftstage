@@ -76,7 +76,7 @@ type ModeratedPhotoResult = {
 
 const rateLimitMemory = new Map<string, { count: number; resetAt: number }>();
 
-export async function moderateAndStoreDancerPhoto(client: DancrClient, admin: DancrClient, input: ModeratedPhotoInput): Promise<ModeratedPhotoResult> {
+export async function moderateAndStoreDancerPhoto(_client: DancrClient, admin: DancrClient, input: ModeratedPhotoInput): Promise<ModeratedPhotoResult> {
   return runWithServerJob(async () => {
   enforceUploadRateLimit(input.userId, input.ipAddress);
   const preparationStartedAt = Date.now();
@@ -686,21 +686,6 @@ function moderationErrorCode(error: unknown) {
   return "provider_error";
 }
 
-function moderationDiagnosticCode(errorCode: string | null, error?: unknown) {
-  if (errorCode === "missing_openai_api_key") return "OPENAI_API_KEY_MISSING";
-  if (errorCode === "invalid_openai_api_key") return "OPENAI_AUTH_FAILED";
-  if (errorCode === "provider_invalid_request") return "OPENAI_INVALID_REQUEST";
-  if (errorCode === "provider_signed_url_error") return "IMAGE_URL_SIGNING_FAILED";
-  if (errorCode === "provider_image_inaccessible") return imageInaccessibleDiagnosticCode(error);
-  if (errorCode === "provider_invalid_content_type") return "IMAGE_URL_INVALID_CONTENT_TYPE";
-  if (errorCode === "provider_storage_object_missing") return "STORAGE_IMAGE_MISSING";
-  if (errorCode === "provider_rate_limited") return "OPENAI_RATE_LIMITED";
-  if (errorCode === "provider_timeout") return "OPENAI_TIMEOUT";
-  if (errorCode === "provider_response_incomplete") return "OPENAI_RESPONSE_INCOMPLETE";
-  if (errorCode === "database_after_storage_error") return "DATABASE_UPDATE_FAILED";
-  return "MODERATION_UNKNOWN_ERROR";
-}
-
 function moderationUploadErrorMessage(errorCode: string | null) {
   if (errorCode === "avatar_changed") {
     return "Your avatar changed while this upload was being checked. Refresh your profile before trying again.";
@@ -714,45 +699,9 @@ function moderationUploadErrorMessage(errorCode: string | null) {
   return "The photo could not be prepared. Retry or choose a JPG, PNG, or WebP image.";
 }
 
-function moderationDiagnosticMessage(diagnosticCode: string) {
-  return `Photo uploaded, but moderation stopped before approval. Diagnostic code: ${diagnosticCode}.`;
-}
-
 function logModeration(event: string, details: Record<string, unknown>) {
   console.info(JSON.stringify({ event: `image_moderation.${event}`, ...details }));
 }
-
-function sanitizeProviderError(error: unknown) {
-  return safeErrorMetadata(error);
-}
-
-
-function didReachOpenAI(errorCode: string | null) {
-  return [
-    "provider_invalid_request",
-    "provider_forbidden",
-    "provider_rate_limited",
-    "provider_timeout",
-    "provider_response_incomplete",
-    "provider_error",
-    "invalid_openai_api_key",
-  ].includes(String(errorCode || ""));
-}
-
-function didOpenAIReturnResponse(error: unknown) {
-  const anyError = error as any;
-  return Boolean(anyError?.response || anyError?.status || anyError?.request_id || anyError?.headers);
-}
-
-function imageInaccessibleDiagnosticCode(error: unknown) {
-  const message = error instanceof Error ? error.message : String(error || "");
-  const status = message.match(/MODERATION_IMAGE_INACCESSIBLE_(\d+)/)?.[1];
-  const loadStatus = message.match(/IMAGE_LOAD_FAILED_HTTP_(\d+)/)?.[1];
-  if (loadStatus) return `IMAGE_URL_INACCESSIBLE_${loadStatus}`;
-  return status ? `IMAGE_URL_INACCESSIBLE_${status}` : "IMAGE_URL_INACCESSIBLE";
-}
-
-
 
 function retryableModerationError(errorCode: string | null) {
   return [

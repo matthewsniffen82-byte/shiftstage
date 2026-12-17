@@ -463,7 +463,7 @@
         shifts: market.dancers.filter((profile) => profile.scheduled).length,
         venues: market.venues.filter((venue) => !venue.hidden).length
       };
-      followedByCity[city] = market.dancers.filter((profile) => followedDancerIds.has(profile.id)).map((profile) => profile.name);
+      followedByCity[city] = market.dancers.filter((profile) => followedDancerIds.has(profile.id)).map((profile) => profile.id);
       followedVenuesByCity[city] = followedVenuesByCity[city] || [];
       return liveDancers.length || liveVenues.length;
     }
@@ -1121,19 +1121,21 @@
     }
 
     function isFollowingProfile(city, profileName) {
-      const profile = discoveryMarket(city)?.dancers.find((item) => item.name === profileName || item.id === profileName);
+      if (followedDancerIds.has(profileName)) return true;
+      const profiles = discoveryMarket(city)?.dancers || [];
+      const profile = profiles.find(item => item.id === profileName) || savedIdentity(profiles, { name: profileName });
       return profile?.id ? followedDancerIds.has(profile.id) : (followedByCity[city] || []).includes(profileName);
     }
 
     function setProfileFollowed(city, profileName, following, dancerId) {
-      const id = dancerId || discoveryMarket(city)?.dancers.find((item) => item.name === profileName || item.id === profileName)?.id;
+      const id = dancerId || savedIdentity(discoveryMarket(city)?.dancers || [], { name: profileName })?.id;
       if (id) {
         if (following) followedDancerIds.add(id);
         else followedDancerIds.delete(id);
       }
       const followed = followedByCity[city] || (followedByCity[city] = []);
-      const index = followed.indexOf(profileName);
-      if (following && index < 0) followed.push(profileName);
+      const index = followed.indexOf(id || profileName);
+      if (following && index < 0) followed.push(id || profileName);
       if (!following && index >= 0) followed.splice(index, 1);
     }
 

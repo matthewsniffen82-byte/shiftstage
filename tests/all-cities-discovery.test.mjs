@@ -247,7 +247,7 @@ test('saved venues from different cities remain visible in the combined dashboar
   const miami = { id: 'miami', name: 'The Club', city: 'Miami' };
   const vegas = { id: 'vegas', name: 'The Club', city: 'Las Vegas' };
   const ctx = context({ allCitiesMarket: { venues: [vegas, miami] },
-    followedVenuesByCity: { Miami: ['The Club'] }, isCustomerSession: () => true,
+    followedVenuesByCity: { Miami: ['miami'] }, isCustomerSession: () => true,
   });
   vm.runInContext(fn('discoveryMarket') + fn('followedVenues'), ctx);
   assert.deepEqual(Array.from(ctx.followedVenues('All cities'), v => v.id), ['miami']);

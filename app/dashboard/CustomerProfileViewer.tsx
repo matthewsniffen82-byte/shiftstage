@@ -65,7 +65,9 @@ export function DashboardProfileViewer({ children, owner, saved, onSavedChange }
       city: preview?.city || link.dataset.profileCity || dancer?.city, venueName: link.dataset.profileVenue,
       workingNow: link.dataset.profileWorking === undefined ? undefined : link.dataset.profileWorking === "true",
       actions: { following: !!follow, notificationsEnabled: follow?.notificationsEnabled === true,
-        going: !!saved?.goingSignals?.some(item => item.shift?.dancer?.id === id && item.shift?.status === "posted") } });
+        goingShiftIds: (saved?.goingSignals || [])
+          .filter(item => item.shift?.dancer?.id === id && item.shift.status === "posted" && Date.parse(item.shift.endsAt) > Date.now())
+          .map(item => item.shiftId) } });
   };
   return <>
     <div style={{ display: "contents" }} onPointerDownCapture={prepare} onPointerCancelCapture={() => setIntent(undefined)} onClickCapture={openProfile}>{children}</div>

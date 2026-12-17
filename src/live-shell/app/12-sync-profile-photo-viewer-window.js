@@ -157,7 +157,7 @@
         : Math.max(0, Number(activePhoto?.dataset.profilePhotoIndex || 0));
       const profileName = modalName.textContent.trim() || "Dancer";
       const activeItem = modalGallery.profilePhotoItems?.[activePhotoIndex];
-      const share = new URL(profilePhotoShareUrl(profileName, citySelect.value || selectedCity(), activePhotoIndex));
+      const share = new URL(profilePhotoShareUrl(profileName, citySelect.value || selectedCity(), activePhotoIndex, modalGallery.dataset.profileSlug));
       if (activeItem?.id) share.searchParams.set("photoId", activeItem.id);
       const venue = modalGallery.shareVenueId;
       if (venue && share.pathname.startsWith("/dancers/")) share.searchParams.set("venue", venue);
@@ -666,7 +666,7 @@
       if (!hint) return;
       const profile = findProfile(hint.dataset.profileWorkingAlert);
       if (!profile || profile.vipCardPending) return;
-      return updateWorkingAlert(hint, profile.name, isFollowingProfile(profile.city || selectedCity(), profile.name));
+      return updateWorkingAlert(hint, profile.name, isFollowingProfile(profile.city || selectedCity(), profile.id || profile.name));
     }
 
     function isFollowingTvDancer(id, city, name) {
@@ -844,51 +844,56 @@
     }
 
     function liveProfileGoingActionsMarkup(profile) {
-      const isGoingTonight = !!goingTonightSavedByProfile[profile.name];
+      const isGoingTonight = !!goingTonightSavedByProfile[profile.shiftId || profile.id || profile.name];
       const canMarkGoing = Boolean(profile?.scheduled && profile.shiftId);
       const goingCopy = { idle: "I'm Going", active: "Going" };
       const goingButton = canMarkGoing
-        ? `<button class="action-btn going-btn profile-action-icon-control is-available-action ${isGoingTonight ? "is-going" : ""}" id="goingBtn" type="button" data-profile="${escapeHtml(profile.name)}" data-shift-state="posted" aria-label="${isGoingTonight ? "Remove this shift from your plans" : "Add this shift to your plans"}" aria-pressed="${isGoingTonight}">${profileActionButtonMarkup(isGoingTonight ? "check" : "clock", isGoingTonight ? goingCopy.active : goingCopy.idle)}</button>`
-        : `<button class="action-btn going-btn profile-action-icon-control secondary is-unavailable" id="goingBtn" type="button" data-profile="${escapeHtml(profile.name)}" data-shift-state="unavailable" aria-disabled="true" disabled>${profileActionButtonMarkup("clock", goingCopy.idle)}</button>`;
+        ? `<button class="action-btn going-btn profile-action-icon-control is-available-action ${isGoingTonight ? "is-going" : ""}" id="goingBtn" type="button" data-profile="${escapeHtml(profile.id || profile.name)}" data-shift-id="${escapeHtml(profile.shiftId || "")}" data-shift-state="posted" aria-label="${isGoingTonight ? "Remove this shift from your plans" : "Add this shift to your plans"}" aria-pressed="${isGoingTonight}">${profileActionButtonMarkup(isGoingTonight ? "check" : "clock", isGoingTonight ? goingCopy.active : goingCopy.idle)}</button>`
+        : `<button class="action-btn going-btn profile-action-icon-control secondary is-unavailable" id="goingBtn" type="button" data-profile="${escapeHtml(profile.id || profile.name)}" data-shift-id="${escapeHtml(profile.shiftId || "")}" data-shift-state="unavailable" aria-disabled="true" disabled>${profileActionButtonMarkup("clock", goingCopy.idle)}</button>`;
       return `<div class="modal-actions profile-actions-compact profile-venue-actions" aria-label="Plan your visit">${goingButton}</div>`;
     }
 
     function liveProfileModalActionsMarkup(profile, status) {
       if (profile?.internalRoster === true) return "";
       const city = selectedCity();
-      const isFollowed = isFollowingProfile(city, profile.name);
+      const isFollowed = isFollowingProfile(city, profile.id || profile.name);
       const isWorkingNow = isWorkingTonight(profile, city);
       return `
         <div class="modal-actions profile-actions-compact ${isWorkingNow ? "is-working-now" : profile?.scheduled ? "is-upcoming-shift" : "is-no-live-shift"}" aria-label="Guest actions">
           <button class="action-btn follow-primary profile-action-icon-control ${isFollowed ? "is-following" : ""}" id="followBtn" data-profile="${escapeOptionValue(profile.id || profile.name)}" aria-pressed="${isFollowed}">${profileActionButtonMarkup(isFollowed ? "check" : "personPlus", isFollowed ? "Following" : "Follow")}</button>
-          <button class="action-btn secondary profile-share-action profile-action-icon-control" type="button" data-profile-share-menu="${escapeHtml(profile.name)}" data-share-city="${escapeHtml(city)}" aria-haspopup="dialog" aria-label="Share ${escapeHtml(profile.name)} profile">${profileActionButtonMarkup("share", "Share")}</button>
+          <button class="action-btn secondary profile-share-action profile-action-icon-control" type="button" data-profile-share-menu="${escapeHtml(profile.name)}" data-profile-slug="${escapeOptionValue(profile.slug || "")}" data-share-city="${escapeHtml(city)}" aria-haspopup="dialog" aria-label="Share ${escapeHtml(profile.name)} profile">${profileActionButtonMarkup("share", "Share")}</button>
         </div>
       `;
     }
 
     async function refreshProfileGoingState(profile) {
-      if (!profile?.shiftId || window.location.protocol === "file:") return;
+      if (!profile?.shiftId || window.location.protocol === "file:" || goingWrites.has(profile.shiftId)) return;
+      const shiftId = profile.shiftId;
+      const owner = authSession?.account?.id;
+      const read = Symbol();
+      goingReads.set(shiftId, read);
       try {
         const headers = { Accept: "application/json" };
         if (authSession?.accessToken) headers.Authorization = `Bearer ${authSession.accessToken}`;
         if (authSession?.refreshToken) headers["X-Dancr-Refresh-Token"] = authSession.refreshToken;
-        const response = await fetch(`/api/customer/going?shiftId=${encodeURIComponent(profile.shiftId)}`, {
+        const { response, data } = await fetchJsonWithTimeout(`/api/customer/going?shiftId=${encodeURIComponent(profile.shiftId)}`, {
           method: "GET",
           headers,
           cache: "no-store"
         });
-        const data = await response.json().catch(() => ({}));
         if (!response.ok || data.ok === false) throw new Error(apiErrorMessage(data));
+        if (data.session) applyResponseSession(data, headers);
+        if (goingReads.get(shiftId) !== read || owner !== authSession?.account?.id || profile.shiftId !== shiftId || typeof data.going !== "boolean") return;
         const realCount = Number(data.goingCount);
         if (!Number.isSafeInteger(realCount) || realCount < 0) return;
 
         const savedGoing = data.going === true;
-        goingTonightByProfile[profile.name] = realCount;
-        goingTonightSavedByProfile[profile.name] = savedGoing;
+        goingTonightByProfile[profile.shiftId || profile.id || profile.name] = realCount;
+        goingTonightSavedByProfile[profile.shiftId || profile.id || profile.name] = savedGoing;
         profile.goingCount = realCount;
 
         const actionButton = document.getElementById("goingBtn");
-        if (!actionButton || actionButton.dataset.profile !== profile.name) return;
+        if (!actionButton || actionButton.dataset.shiftId !== shiftId) return;
         const idleLabel = "I'm Going";
         const activeLabel = "Going";
         const countEl = document.getElementById("tonightInterestCount");
@@ -902,6 +907,8 @@
         actionButton.innerHTML = profileActionButtonMarkup(savedGoing ? "check" : "clock", savedGoing ? activeLabel : idleLabel);
       } catch {
         // Keep the server-rendered count visible if the latest status cannot be loaded.
+      } finally {
+        if (goingReads.get(shiftId) === read) goingReads.delete(shiftId);
       }
     }
 

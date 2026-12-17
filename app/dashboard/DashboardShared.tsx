@@ -16,7 +16,7 @@ import { fictionalVenueTravelAddress } from "@/src/lib/dancr/venue-branding";
 import { disableCustomerPush } from "@/src/lib/dancr/customer-push";
 import { openDashboardHelp } from "../components/dashboard-help-events";
 import { clearDashboardSession, readSession, requestAccountJson, requestDashboardJson, revokeDashboardSession } from "./dashboard-session";
-import type { LoadState, DashboardRole, SavedDancerSummary, SavedVenueSummary, CustomerSavedState, CustomerGoingSignal, SavedShiftSummary, DancerProfileEditorSectionId, DancerProfileEditorSaveRequest } from "./dashboard-types";
+import type { LoadState, DashboardRole, SavedDancerSummary, SavedVenueSummary, DancerProfileEditorSectionId, DancerProfileEditorSaveRequest } from "./dashboard-types";
 export const PUBLIC_DISCOVERY_REFRESH_KEY = "mydancrPublicDiscoveryRefreshV1";
 
 
@@ -1013,12 +1013,4 @@ export function dashboardName(profile: Record<string, unknown> | null | undefine
   if (!profile) return "";
   if (role === "dancer") return persistedDancerStageName(profile);
   return "";
-}
-
-
-function formatDate(value: unknown) {
-  if (typeof value !== "string" || !value) return "recently";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleString();
 }

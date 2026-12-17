@@ -2005,7 +2005,7 @@ html body.dancer-directory-active.dancr-button-system > .app main.stack > sectio
   content: none;
 }
 html body.dancer-directory-active.dancr-button-system > .app main.stack > section.stack
-  > #results.home-dancer-grid .dancer-directory-filters > button.dancer-directory-filter[role="tab"][aria-selected] {
+  > #results.home-dancer-grid .dancer-directory-filters > button.dancer-directory-filter[data-dancer-directory-filter][aria-pressed] {
   --discovery-control-inset: 4px;
   /* Match TV's visible spacing while keeping the 44px tap area. */
   margin-block: calc(-1 * var(--discovery-control-inset));
@@ -2017,18 +2017,18 @@ html body.dancer-directory-active.dancr-button-system > .app main.stack > sectio
   font-weight: 600 !important;
 }
 html body.dancer-directory-active.dancr-button-system > .app main.stack > section.stack
-  > #results.home-dancer-grid .dancer-directory-filters > button.dancer-directory-filter[role="tab"][aria-selected]
+  > #results.home-dancer-grid .dancer-directory-filters > button.dancer-directory-filter[data-dancer-directory-filter][aria-pressed]
   > :is(.dancer-directory-filter-label, .dancer-directory-filter-count) {
   color: inherit !important;
 }
 html body.dancer-directory-active.dancr-button-system > .app main.stack > section.stack
-  > #results.home-dancer-grid .dancer-directory-filters > button.dancer-directory-filter[role="tab"][aria-selected]
+  > #results.home-dancer-grid .dancer-directory-filters > button.dancer-directory-filter[data-dancer-directory-filter][aria-pressed]
   > .dancer-directory-filter-status {
   display: none !important;
   box-shadow: none !important;
 }
 html body.dancer-directory-active.dancr-button-system > .app main.stack > section.stack
-  > #results.home-dancer-grid .dancer-directory-filters > button.dancer-directory-filter[role="tab"][data-dancer-directory-filter="now"][aria-selected="true"]:not(.is-empty)
+  > #results.home-dancer-grid .dancer-directory-filters > button.dancer-directory-filter[type="button"][data-dancer-directory-filter="now"][aria-pressed="true"]:not(.is-empty)
   > .dancer-directory-filter-status {
   display: block !important;
   width: 5px;

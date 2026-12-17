@@ -111,8 +111,8 @@
 
     function profileFollowSnapshot(profile, city) {
       return {
-        following: isFollowingProfile(city, profile.name),
-        notificationsEnabled: isNotificationOn(city, profile.name),
+        following: isFollowingProfile(city, profile.id || profile.name),
+        notificationsEnabled: isNotificationOn(city, profile.id || profile.name),
         followerCount: followerNumber(profile, city),
         notificationCount: notificationNumber(profile, city)
       };
@@ -124,7 +124,7 @@
         const action = button.dataset.feedAction;
         if (action === "follow") {
           const active = feedback ? feedback.following : button.dataset.homeTvVideoId
-            ? followedDancerIds.has(profile.id) : isFollowingProfile(city, profile.name);
+            ? followedDancerIds.has(profile.id) : isFollowingProfile(city, profile.id || profile.name);
           // Keep a drawing check mounted while the server syncs the same state.
           const keepCheck = active && button.querySelector?.('[data-action-icon="check"]');
           button.classList.toggle("is-active", active);
@@ -140,14 +140,14 @@
           return;
         }
         if (action === "notify") {
-          const active = feedback ? feedback.notificationsEnabled : isNotificationOn(city, profile.name);
+          const active = feedback ? feedback.notificationsEnabled : isNotificationOn(city, profile.id || profile.name);
           button.classList.toggle("is-active", active);
           button.setAttribute("aria-pressed", String(active));
           button.innerHTML = actionButtonLabel(active ? "check" : "bell", active ? "Notifications On" : "Notify");
           return;
         }
         if (action === "going") {
-          const active = !!goingTonightSavedByProfile[profile.name];
+          const active = !!goingTonightSavedByProfile[profile.shiftId || profile.id || profile.name];
           button.classList.toggle("is-active", active);
           button.setAttribute("aria-pressed", String(active));
           const markup = homeFeedGoingActionMarkup(profile, active);
@@ -177,11 +177,16 @@
       // A TV dancer can be outside the city or the loaded directory page.
       // Key those changes by ID, including when two stage names match.
       setProfileFollowed(city, profile.name, following, profile.id);
-      if (notificationsEnabled) enableProfileNotifications(city, profile.name);
-      else disableProfileNotifications(city, profile.name);
+      if (notificationsEnabled) enableProfileNotifications(city, profile.id || profile.name);
+      else disableProfileNotifications(city, profile.id || profile.name);
 
       syncOpenProfileFollowButton();
 
+      const openReference = document.getElementById("followBtn")?.dataset.profile;
+      if (openReference && openReference !== profile.id && openReference !== profile.name) {
+        syncHomeFeedActionButtons(profile, city);
+        return { following, notificationsEnabled };
+      }
       const followerCountEl = document.getElementById("modalFollowerCount");
       const followerCount = followerNumber(profile, city);
       if (followerCountEl) followerCountEl.textContent = followerCount.toLocaleString();
@@ -250,6 +255,7 @@
           following: requestedFollowing,
           notificationsEnabled: requestedFollowing && (restoreAlerts ?? true)
         });
+        if (owner !== authSession?.account?.id) return;
         if (!data) throw new Error("Sign in required.");
         const { following } = applyConfirmedProfileFollow(profile, city, data);
         if (following) confirmSelection?.(profile.followerCount > snapshot.followerCount ? "followers" : undefined);
@@ -300,6 +306,7 @@
       if (pendingProfileFollows.has(profile.id)) return;
       pendingProfileFollows.add(profile.id);
       const snapshot = profileFollowSnapshot(profile, city);
+      const owner = authSession?.account?.id;
       const requestedNotifications = !snapshot.notificationsEnabled;
       actionButton.disabled = true;
       actionButton.setAttribute("aria-busy", "true");
@@ -313,10 +320,11 @@
           following: true,
           notificationsEnabled: requestedNotifications
         });
+        if (owner !== authSession?.account?.id) return;
         if (!data) throw new Error("Sign in required.");
         const { notificationsEnabled } = applyConfirmedProfileFollow(profile, city, data);
         recordLiveEvent("profile_action", {
-          dancerName: profileName,
+          dancerName: profile.name,
           source: notificationsEnabled ? "notify_added" : "notify_removed"
         });
         showToast(notificationsEnabled ? "Notifications on" : "Notifications off");
@@ -336,14 +344,23 @@
 
     async function saveProfileGoing(actionButton) {
       if (actionButton.disabled) return;
-      const profileName = actionButton.dataset.profile;
-      const profile = findProfile(profileName);
-      if (!profile?.shiftId) {
+      const profile = findProfile(actionButton.dataset.profile);
+      const shiftId = profile?.shiftId;
+      const profileName = profile?.name;
+      if (!shiftId || shiftId !== actionButton.dataset.shiftId || !profile.scheduled) {
         showToast("This dancer has no posted shift yet.", { tone: "warning" });
         return;
       }
-      const countEl = document.getElementById("tonightInterestCount");
-      const wasGoing = goingTonightSavedByProfile[profileName] === true;
+      if (goingWrites.has(shiftId)) return;
+      const owner = authSession?.account?.id;
+      const write = Symbol();
+      customerSavedStateVersion += 1;
+      goingReads.delete(shiftId);
+      goingWrites.set(shiftId, write);
+      const current = () => goingWrites.get(shiftId) === write && owner === authSession?.account?.id && profile.shiftId === shiftId;
+      const openGoing = document.getElementById("goingBtn");
+      const countEl = openGoing?.dataset.shiftId === shiftId ? document.getElementById("tonightInterestCount") : null;
+      const wasGoing = goingTonightSavedByProfile[shiftId] === true;
       const previousCount = tonightInterestCount(profile);
       const requestedGoing = !wasGoing;
       window.MyDancrActionFeedback?.dismiss("going-" + profile.shiftId);
@@ -352,9 +369,9 @@
       const activeLabel = "Going";
       actionButton.disabled = true;
       actionButton.setAttribute("aria-busy", "true");
-      goingTonightByProfile[profileName] = optimisticCount;
+      goingTonightByProfile[shiftId] = optimisticCount;
       profile.goingCount = optimisticCount;
-      goingTonightSavedByProfile[profileName] = requestedGoing;
+      goingTonightSavedByProfile[shiftId] = requestedGoing;
       if (countEl) {
         countEl.classList.remove("muted");
         countEl.textContent = optimisticCount.toLocaleString();
@@ -373,15 +390,16 @@
           shiftId: profile.shiftId,
           going: requestedGoing
         });
+        if (!current()) return;
         if (typeof data?.going !== "boolean") throw new Error("Could not confirm going status.");
         const savedGoing = data.going === true;
         const realCount = Number(data.goingCount);
         if (!Number.isSafeInteger(realCount) || realCount < 0) {
           throw new Error("The status was saved, but the going count could not be confirmed.");
         }
-        goingTonightByProfile[profileName] = realCount;
+        goingTonightByProfile[shiftId] = realCount;
         profile.goingCount = realCount;
-        goingTonightSavedByProfile[profileName] = savedGoing;
+        goingTonightSavedByProfile[shiftId] = savedGoing;
         if (countEl) {
           countEl.classList.remove("muted");
           countEl.textContent = realCount.toLocaleString();
@@ -398,9 +416,10 @@
         recordLiveEvent("schedule_action", { dancerName: profileName, source: savedGoing ? "going_tonight_added" : "going_removed" });
         window.MyDancrActionFeedback?.show(actionButton, savedGoing ? "I’m Going" : "Removed", false, { key: "going-" + profile.shiftId });
       } catch (error) {
-        goingTonightByProfile[profileName] = previousCount;
+        if (!current()) return;
+        goingTonightByProfile[shiftId] = previousCount;
         profile.goingCount = previousCount;
-        goingTonightSavedByProfile[profileName] = wasGoing;
+        goingTonightSavedByProfile[shiftId] = wasGoing;
         if (countEl) {
           countEl.classList.remove("muted");
           countEl.textContent = previousCount.toLocaleString();
@@ -412,6 +431,8 @@
         syncHomeFeedActionButtons(profile, citySelect.value);
         showToast(error.message || "Could not save going status", { tone: "error" });
       } finally {
+        customerSavedStateVersion += 1;
+        if (goingWrites.get(shiftId) === write) goingWrites.delete(shiftId);
         actionButton.disabled = false;
         actionButton.setAttribute("aria-busy", "false");
       }

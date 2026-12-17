@@ -1,3 +1,5 @@
+import { isActiveNfcPresence } from "@/src/lib/dancr/shift-presence";
+import { isPublicVenueRow } from "@/src/lib/dancr/venue-public-visibility";
 import { createHash, randomBytes } from "node:crypto";
 import { NextResponse } from "next/server";
 import { apiError } from "@/src/lib/api";
@@ -16,6 +18,7 @@ import {
 } from "@/src/lib/dancr/public-request-rate-limit";
 import { createAdminSupabaseClient } from "@/src/lib/supabase/admin";
 import {
+  type RequestSupabaseContext,
   createRequestSupabaseContext,
   getBearerToken,
   isRequestAuthenticationRequired,
@@ -32,6 +35,7 @@ const VISITOR_TOKEN_PATTERN = /^[A-Za-z0-9_-]{32,128}$/;
 const MAX_GOING_BODY_BYTES = 4_096;
 
 type GoingIdentity = {
+  session?: RequestSupabaseContext["session"];
   customerId: string | null;
   visitorTokenHash: string | null;
   newVisitorToken: string | null;
@@ -55,7 +59,7 @@ export async function GET(request: Request) {
     ]);
 
     return NextResponse.json(
-      { ok: true, going, goingCount, anonymous: !identity.customerId },
+      { ok: true, going, goingCount, anonymous: !identity.customerId, session: identity.session },
       { headers: { "Cache-Control": "no-store" } },
     );
   } catch (error) {
@@ -103,7 +107,7 @@ export async function POST(request: Request) {
 
     const goingCount = await countShiftGoingSignals(admin, shiftId);
     const response = NextResponse.json(
-      { ok: true, going, goingCount, anonymous: !identity.customerId },
+      { ok: true, going, goingCount, anonymous: !identity.customerId, session: identity.session },
       { headers: { "Cache-Control": "no-store" } },
     );
     if (identity.newVisitorToken) {
@@ -128,10 +132,12 @@ export async function POST(request: Request) {
 }
 
 async function resolveGoingIdentity(request: Request, createAnonymous: boolean): Promise<GoingIdentity> {
-  if (getBearerToken(request)) {
+  const accessToken = getBearerToken(request);
+  if (accessToken) {
     try {
-      const { user } = await createRequestSupabaseContext(request);
-      return { customerId: user.id, visitorTokenHash: null, newVisitorToken: null };
+      const { user, session } = await createRequestSupabaseContext(request);
+      const renewed = session?.accessToken && session.accessToken !== accessToken ? session : undefined;
+      return { customerId: user.id, visitorTokenHash: null, newVisitorToken: null, session: renewed };
     } catch (error) {
       if (!isRequestAuthenticationRequired(error)) throw error;
       // An expired session can still use the public action as an anonymous visitor.
@@ -154,7 +160,7 @@ async function requirePublicShift(
   const { data, error } = await admin
     .from("shifts")
     .select(
-      "id, status, ends_at, dancer_profiles(status, approved_at, venue_approved_at, disabled_at, verification_status, photo_review_status, is_public)",
+      "id, status, ends_at, checked_in_at, checked_out_at, location_status, location_verification_expires_at, venues(is_active,has_active_club_deal), dancer_profiles(status, approved_at, venue_approved_at, disabled_at, verification_status, photo_review_status, is_public)",
     )
     .eq("id", shiftId)
     .maybeSingle();
@@ -167,6 +173,7 @@ async function requirePublicShift(
   if (
     !data ||
     data.status !== "posted" ||
+    !isActiveNfcPresence(data) || !isPublicVenueRow(data.venues) ||
     !isPublicDancerProfileEligible(dancer) ||
     !Number.isFinite(endsAt) ||
     endsAt <= Date.now()

@@ -1,3 +1,4 @@
+import { fetchSessionMedia } from '../src/lib/dancr/browser-session.ts';
 import { displayModules } from "./helpers/dashboard-display.mjs";
 import { refreshButtonModule } from './helpers/refresh-button.mjs';
 import assert from "node:assert/strict";
@@ -115,6 +116,7 @@ function harness(fetch, { token = "table-token", session = null, component = "In
       if (name === "@/src/lib/dancr/venue-operations") return { notifyVenueOperationsChanged() {} };
       if (name === "@/src/lib/dancr/browser-session") return {
         BROWSER_AUTH_SESSION_KEY: sessionKey,
+        fetchSessionMedia: (...args) => fetchSessionMedia(...args, () => session, fetch),
         readBrowserAuthSession: () => session,
         isCurrentBrowserSession: expected => expected?.accessToken === session?.accessToken,
         persistRefreshedBrowserAuthSession: (...args) => { persisted.push(args); if (persistRefresh && args[0]?.accessToken) session = { ...session, ...args[0] }; },
@@ -1950,4 +1952,23 @@ test("one venue viewer opens immediately, cancels a switched dancer and keeps re
   app.setSession({ accessToken: "different-account", account: { role: "venue" } }); app.focus();
   assert.equal(dialog().profileId, "");
   assert.equal(dialog().profile, null);
+});
+
+test("staff can distinguish stale roster and request data until a full recovery", async t => {
+  let offline = false;
+  const app = harness(async () => {
+    if (offline) throw new TypeError("Offline");
+    return response(roster);
+  }, { session: { accessToken: "staff", account: { role: "venue" } }, props: { token: undefined } });
+  t.after(() => app.unmount());
+  await app.mount();
+  offline = true;
+  await app.advance(20_000);
+  assert.equal(refreshMessage(app), undefined);
+  await app.advance(50_000);
+  assert.match(JSON.stringify(refreshMessage(app)), /Roster and requests/);
+  assert.ok(grid(app));
+  offline = false;
+  await app.advance(30_000);
+  assert.equal(refreshMessage(app), undefined);
 });

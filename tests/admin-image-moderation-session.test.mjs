@@ -3,35 +3,30 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 
 const [adminDashboard, moderationRoute] = await Promise.all([
-  readFile(new URL("../app/admin/AdminClient.tsx", import.meta.url), "utf8"),
+  readFile(new URL("../app/admin/AdminMediaWorkbench.tsx", import.meta.url), "utf8"),
   readFile(new URL("../app/api/admin/image-moderation/route.ts", import.meta.url), "utf8"),
 ]);
 
-const moderationQueue = adminDashboard.match(/function ImageModerationQueue\([\s\S]*?function ReportManager/)?.[0] || "";
+const moderationQueue = adminDashboard;
 
 test("image moderation uses the refresh-aware role-isolated admin boundary", () => {
   assert.equal((moderationRoute.match(/const \{ client, session, user \} = await createRequestSupabaseContext\(request\)/g) || []).length, 2);
   assert.equal((moderationRoute.match(/session: session \|\| null/g) || []).length, 3);
-  assert.equal((moderationQueue.match(/requestAdminJson\(/g) || []).length, 2);
+  assert.equal((moderationQueue.match(/requestAdminJson\(/g) || []).length, 3);
   assert.doesNotMatch(moderationQueue, /readToken\(\)|fetch\([^\n]*\/api\/admin\/image-moderation/);
 });
 
-test("image moderation refreshes reject stale results and preserve server messages", () => {
-  assert.match(moderationQueue, /const loadSequenceRef = useRef\(0\);/);
-  assert.match(moderationQueue, /const loadAbortRef = useRef<AbortController \| null>\(null\);/);
+test("the active review workbench aborts requests and ignores old generations", () => {
+  assert.match(moderationQueue, /request\.current\?\.abort\(\)/);
   assert.match(moderationQueue, /signal: controller\.signal/);
-  assert.match(moderationQueue, /requestId !== loadSequenceRef\.current/);
-  assert.match(moderationQueue, /Array\.isArray\(data\.records\) \? data\.records : \[\]/);
-  assert.match(moderationQueue, /catch \(error\)[\s\S]*?error instanceof Error \? error\.message/);
-  assert.match(moderationQueue, /finally \{[\s\S]*?setIsLoading\(false\)/);
-  assert.match(moderationQueue, /fallbackMessage: "Unable to update moderation record\."/);
+  assert.match(moderationQueue, /controller\.signal\.aborted \|\| version !== generation\.current/);
+  assert.match(moderationQueue, /setError\(e instanceof Error \? e\.message/);
+  assert.match(moderationQueue, /finally .*setLoading\(false\)/);
 });
 
 test("image moderation decisions are abortable and serialized", () => {
-  assert.match(moderationQueue, /function beginImageModerationAction\(\)/);
-  assert.match(moderationQueue, /if \(!mountedRef\.current \|\| actionInFlightRef\.current\) return null;/);
-  assert.match(moderationQueue, /signal: request\.controller\.signal/);
-  assert.match(moderationQueue, /function isCurrentImageModerationAction/);
-  assert.match(moderationQueue, /function finishImageModerationAction/);
-  assert.match(moderationQueue, /disabled=\{controlsBusy\}/);
+  assert.match(moderationQueue, /if \(action\.current \|\| item\.stage !== "staff"/);
+  assert.match(moderationQueue, /action\.current = controller/);
+  assert.match(moderationQueue, /action\.current\?\.abort\(\)/);
+  assert.match(moderationQueue, /receipt\?\.id !== item\.id/);
 });

@@ -11,6 +11,8 @@ import ts from 'typescript';
 import * as dashboard from '../../src/lib/dancr/vip-dashboard.ts';
 import * as types from '../../src/lib/dancr/vip-types.ts';
 import * as draftStorage from '../../src/lib/dancr/vip-draft-storage.ts';
+import * as markets from '../../src/lib/dancr/markets.ts';
+import * as schedule from '../../src/lib/dancr/schedule.ts';
 import * as calendar from '../../src/lib/dancr/vip-calendar.ts';
 
 const require = createRequire(import.meta.url);
@@ -19,7 +21,8 @@ export function compileVip(file, dependencies = {}, globals = {}) {
   vm.runInNewContext(ts.transpileModule(fs.readFileSync(file, 'utf8'), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true },
   }).outputText, { exports, Date, Intl, Error, URLSearchParams, AbortController, crypto: { randomUUID }, console,
-    require: name => dependencies[name] ?? displayModules[name] ?? (name === '@/src/lib/defer-media-load' ? gridLoading
+    require: name => dependencies[name] ?? displayModules[name] ?? (name === './markets' ? markets : name === './schedule' ? schedule
+      : name === '@/src/lib/defer-media-load' ? gridLoading
       : name === "../components/dashboard-ui" ? dashboardUI
       : name === "../components/dashboard-dialog" ? { confirmDashboardAction: globals.window?.confirm }
       : name === './VipDancerPhoto' ? { __esModule: true, default: 'span' } : name === '../components/RefreshButton' ? refreshButtonModule : name === '@/app/components/EmailNotificationGuidance'

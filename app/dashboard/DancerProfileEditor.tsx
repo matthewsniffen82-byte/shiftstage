@@ -3,7 +3,7 @@ import { DashboardHelpArea, useDashboardHelpArea } from "../components/dashboard
 import SamsungBrandFill from "../components/SamsungBrandFill";
 import { dancerSetupHelpContext } from "../../src/lib/dancr/dashboard-help-context";
 
-import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import { DancerPhotoCarousel } from "@/app/dancers/[slug]/DancerPhotoCarousel";
 import { effectiveDancerProfileStatus } from "@/src/lib/dancr/profile-approval";
@@ -760,11 +760,6 @@ export function DancerOnboardingCommand({
       </DashboardHelpArea>
     </section>
   );
-}
-
-
-function persistedStageNameAndCity(profile?: LoadState["profile"]) {
-  return Boolean(persistedDancerStageName(profile) && String(profile?.city || "").trim());
 }
 
 

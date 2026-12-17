@@ -35,7 +35,7 @@ type DashboardCard = Omit<VipCard, "summary" | "avatar"> & Pick<InternalProfile,
 };
 export type VipProfileIntent = { id: string; venueId: string; previewPhotoIds?: string[] };
 export type ProfileIntent = VipProfileIntent | { id: string; slug: string };
-export type PublicProfileActions = { following: boolean; notificationsEnabled: boolean; going: boolean };
+export type PublicProfileActions = { following: boolean; notificationsEnabled: boolean; goingShiftIds: string[] };
 export type VipProfileRequestAction = { added: boolean; disabled: boolean; message: string };
 
 /** Host the actual discovery profile viewer; the parent retains roster authorization/polling. */

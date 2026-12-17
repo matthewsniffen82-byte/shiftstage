@@ -156,6 +156,7 @@
       document.getElementById("modalIdentityBadge").innerHTML = window.MydancrIdentityBadge?.markup(profile.identityVerified, true) || "";
       profileModal.querySelector(".profile-options")?.removeAttribute("open");
       modalGallery.dataset.profileMediaProfile = String(profile.id || "");
+      modalGallery.dataset.profileSlug = String(profile.slug || "");
       const profileReportButton = document.getElementById("reportBtn");
       if (profileReportButton) {
         profileReportButton.dataset.profile = profile.name;

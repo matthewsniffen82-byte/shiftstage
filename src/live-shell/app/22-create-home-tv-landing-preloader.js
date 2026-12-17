@@ -282,17 +282,17 @@
     function resolveVenueByName(venueName, city = citySelect.value) {
       if (!venueName || !discoveryMarket(city)) return null;
       const venues = discoveryMarket(city).venues;
-      const exactVenue = venues.find((venue) => venue.id === venueName || venue.slug === venueName);
+      const exactVenue = venues.find(venue => venue.id && venue.id === venueName);
       if (exactVenue) return exactVenue;
+      const bySlug = venues.filter(venue => venue.slug && venue.slug === venueName);
+      if (bySlug.length) return bySlug.length === 1 ? bySlug[0] : null;
       const normalizedName = String(venueName).trim().toLowerCase();
       // A renamed club can retain a slug that matches another club's current name.
-      const namedVenue = venues.find((venue) => venue.name.toLowerCase() === normalizedName);
-      if (namedVenue) return namedVenue;
+      const matches = venues.filter(venue => venue.name.toLowerCase() === normalizedName);
+      if (matches.length) return matches.length === 1 ? matches[0] : null;
       const normalizedSlug = slugify(venueName);
-      return venues.find((venue) => (
-        venue.slug === normalizedSlug ||
-        slugify(venue.name) === normalizedSlug
-      )) || null;
+      const byNormalizedSlug = venues.filter(venue => venue.slug === normalizedSlug || slugify(venue.name) === normalizedSlug);
+      return byNormalizedSlug.length === 1 ? byNormalizedSlug[0] : null;
     }
 
     function openVenueFromName(venueName, options = {}) {
@@ -407,7 +407,7 @@
 
     const handleProfileNavigationIntent = (event) => {
       const target = event.target instanceof Element ? event.target : null;
-      if (target?.closest('[data-dancer-directory-filter][aria-selected="false"]')) {
+      if (target?.closest('[data-dancer-directory-filter][aria-pressed="false"]')) {
         if (!navigator.connection?.saveData && !/2g|3g/.test(navigator.connection?.effectiveType || "")) {
           prefetchDancerDirectory(selectedCity());
         }
@@ -662,12 +662,13 @@
             }, { timeoutMs: 15000, timeoutMessage: "Saving this club took too long. Please try again." });
             if (!result?.ok) throw new Error("Sign in required.");
             if (typeof result.following !== "boolean") throw new Error("Could not confirm club follow status.");
+            if (owner !== authSession?.account?.id) return;
             // A saved-items refresh may have replaced the array during the request.
             const savedVenues = followedVenuesByCity[city] || (followedVenuesByCity[city] = []);
             const following = result.following === true;
             venueRecord.followAlertsEnabled = following && result.notificationsEnabled === true;
-            followedVenuesByCity[city] = savedVenues.filter((name) => name !== venueName);
-            if (following) followedVenuesByCity[city].push(venueName);
+            followedVenuesByCity[city] = savedVenues.filter(id => id !== venueRecord.id);
+            if (following) followedVenuesByCity[city].push(venueRecord.id);
             customerSavedStateVersion += 1;
             render();
             if (customerDashboard.classList.contains("show")) renderDashboard();
@@ -702,7 +703,7 @@
             followVenueButton.removeAttribute("aria-busy");
           }
         };
-        await setFollow(!(followedVenuesByCity[city] || []).includes(venueName));
+        await setFollow(!(followedVenuesByCity[city] || []).includes(venueRecord.id));
         return;
       }
       const venueJump = event.target.closest("[data-venue-jump]");
@@ -735,7 +736,7 @@
           await navigator.share({ title: "Dancr profile", text, url });
           setShareButtonState(trigger, "confirmed");
           recordUniqueTrendEvent("socialClicks", city, profileName);
-          void recordProfileEngagementShare(profileName, city);
+          void recordProfileEngagementShare(assignedSlug || profileName, city);
           return;
         } catch (error) {
           setShareButtonState(trigger, "idle");
@@ -746,7 +747,7 @@
       const copied = await copyText(url, "Profile link copied");
       setShareButtonState(trigger, copied ? "copied" : "idle");
       if (!copied) return;
-      void recordProfileEngagementShare(profileName, city);
+      void recordProfileEngagementShare(assignedSlug || profileName, city);
     }
 
     function closeSharePopovers(exceptPanel = null) {
@@ -855,7 +856,7 @@
           overlay.copyOperation = operation;
           void operation.then((copied) => {
             if (copied && venue) recordVenueInteraction({ ...analyticsContext, venueId: venue.id, eventType: "share_completed" });
-            if (copied && !venue) void recordProfileEngagementShare(profileName, city);
+            if (copied && !venue) void recordProfileEngagementShare(assignedSlug || profileName, city);
             if (shareTrigger?.dataset.shareState === "copying") setShareButtonState(shareTrigger, copied ? "copied" : "idle");
             if (overlay.copyOperation !== operation) return;
             copyButton.disabled = false;
@@ -1132,7 +1133,8 @@
         openProfileShareChoice(
           profileShareMenuButton.dataset.profileShareMenu,
           profileShareMenuButton.dataset.shareCity || selectedCity(),
-          profileShareMenuButton
+          profileShareMenuButton,
+          profileShareMenuButton.dataset.profileSlug || ""
         );
         return true;
       }
@@ -1153,7 +1155,7 @@
       const nativeButton = event.target.closest("[data-native-share]");
       if (nativeButton) {
         recordLiveEvent("profile_action", { dancerName: nativeButton.dataset.nativeShare, source: "share_opened" });
-        runShareAction(nativeButton.dataset.nativeShare, nativeButton.dataset.shareCity || selectedCity());
+        runShareAction(nativeButton.dataset.nativeShare, nativeButton.dataset.shareCity || selectedCity(), nativeButton.dataset.profileSlug || "");
         return true;
       }
       const socialShare = event.target.closest("[data-social-share]");

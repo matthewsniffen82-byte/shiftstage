@@ -59,7 +59,7 @@ test("the consolidated Dancers destination exposes equal-width Working Now and N
   assert.match(homeSource, /\.dancer-directory-filters \{[\s\S]*?grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/);
   assert.match(
     homeSource,
-    /role="tab"[\s\S]*?data-dancer-directory-filter="\$\{filter\.id\}"[\s\S]*?aria-selected="\$\{active\}"[\s\S]*?aria-pressed="\$\{active\}"/,
+    /type="button"[\s\S]*?data-dancer-directory-filter="\$\{filter\.id\}"[\s\S]*?aria-pressed="\$\{active\}"/,
   );
   assert.match(
     homeSource,

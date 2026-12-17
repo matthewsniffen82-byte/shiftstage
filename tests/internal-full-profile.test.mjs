@@ -531,6 +531,18 @@ test('a stale dashboard photo cannot appear under the confirmed portrait', async
   f.bridge.closeInternalProfileFrame();
 });
 
+test('the dashboard viewer does not transfer Going to another shift of the same dancer', async () => {
+  const source = { id: id(1), slug: 'star', stageName: 'Star', city: 'Las Vegas', verified: true, shiftId: id(5) };
+  for (const savedShift of [id(4), id(5)]) {
+    const f = fixture({ generic: true, publicPayload: { ok: true, profile: source } });
+    await f.bridge.openPublicProfileMessage(f.event({ data: {
+      type: 'mydancr:public-profile-open', profileId: source.id, slug: source.slug, actions: { goingShiftIds: [savedShift] },
+    } }));
+    assert.equal(f.context.goingTonightSavedByProfile[source.shiftId], savedShift === source.shiftId);
+    f.bridge.closeInternalProfileFrame();
+  }
+});
+
 test('customer profiles use one public read, retain public actions and use MyDancr colors', async () => {
   const source = { id: id(1), slug: 'star', stageName: 'Star', city: 'Las Vegas', verified: true, venueSlug: 'spearmint-rhino',
     primaryPhotoUrl: 'https://example.invalid/photo.jpg', primaryPhotoSrcSet: '/card.jpg 320w, /large.jpg 640w',

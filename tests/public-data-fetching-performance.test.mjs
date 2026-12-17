@@ -17,7 +17,7 @@ test("dancer profiles fetch approved media once and load independent metrics in 
   assert.doesNotMatch(profileFunction, /dancer_photos\(id, storage_path/);
   assert.match(
     profileFunction,
-    /Promise\.all\(\[\s*withIdentityVerification\(client, \[row\]\),\s*getApprovedDancerPhotos\(client, row\.id\)[\s\S]*?countDancerFollowers\(client, row\.id\)[\s\S]*?countDancerNotificationSubscribers\(client, row\.id\)[\s\S]*?countDancerProfileViewsToday\(client, row\.id\)[\s\S]*?countDancerGoingSignals\(client, row\.id\)/,
+    /Promise\.all\(\[\s*withIdentityVerification\(client, \[row\]\),\s*getApprovedDancerPhotos\(client, row\.id\)[\s\S]*?countDancerFollowers\(client, row\.id\)[\s\S]*?countDancerNotificationSubscribers\(client, row\.id\)[\s\S]*?countDancerProfileViewsToday\(client, row\.id, row\.city\)[\s\S]*?countDancerGoingSignals\(client, row\.id\)/,
   );
   assert.doesNotMatch(publicSource, /async function toDancerCard\(/);
   assert.doesNotMatch(publicSource, /async function countShiftGoingSignals\(/);

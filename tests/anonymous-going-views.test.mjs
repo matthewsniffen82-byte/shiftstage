@@ -45,7 +45,7 @@ test("anonymous Going uses a private durable visitor identity and cannot duplica
 test("Going GET and POST work with or without auth and return the authoritative database count", () => {
   assert.match(goingRoute, /export async function GET\(request: Request\)/);
   assert.match(goingRoute, /export async function POST\(request: Request\)/);
-  assert.match(goingRoute, /if \(getBearerToken\(request\)\)/);
+  assert.match(goingRoute, /const accessToken = getBearerToken\(request\);\s*if \(accessToken\)/);
   assert.match(goingRoute, /An expired session can still use the public action as an anonymous visitor/);
   assert.match(goingRoute, /requirePublicShift\(admin, shiftId\)/);
   assert.match(goingRoute, /isPublicDancerProfileEligible\(dancer\)/);

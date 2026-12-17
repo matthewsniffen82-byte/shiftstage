@@ -9,7 +9,6 @@ import {
 } from "./responsive-image";
 import type { AdminApprovalDancer, DancerStatus, ReviewStatus } from "./types";
 import { deliverNotificationRows } from "./notification-delivery";
-import { transitionDancerPublication } from "./profile-publication";
 import { getActiveClubDealListsForVenues, getActiveClubDealsForVenue } from "./deals";
 import { getVenueById, getVenuePublicationState } from "./venue";
 import { getStripe } from "../stripe";
@@ -1737,10 +1736,6 @@ function toDancerPhotoUrl(client: DancrClient, storagePath: string) {
   return (
     responsivePublicImage(client, "dancer-photos", storagePath, { preview: true })?.imageUrl || ""
   );
-}
-
-function isFinalReviewStatus(status: string | null | undefined) {
-  return status === "approved" || status === "rejected";
 }
 
 function contentReviewType(targetType: ReviewSubmissionContentInput["targetType"], targetId: string) {

@@ -1,3 +1,4 @@
+import * as pages from "../src/lib/dancr/collection-pages.ts";
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
@@ -14,7 +15,7 @@ function load(path, imports = {}) {
     { exports, require: name => imports[name] || {}, console });
   return exports;
 }
-const deals = load('src/lib/dancr/deals.ts', { './deal-policy': { isLiquorRelatedClubDeal } });
+const deals = load('src/lib/dancr/deals.ts', { './collection-pages': pages, './deal-policy': { isLiquorRelatedClubDeal } });
 const { getVenuePublicationState } = load('src/lib/dancr/venue.ts');
 const venueId = 'a1000000-0000-4000-8000-000000000001';
 const ownerId = 'a1000000-0000-4000-8000-000000000002';
@@ -35,17 +36,29 @@ function dealClient(rows) {
       .sort((a, b) => { for (const [key, ascending] of orders) if (a[key] !== b[key]) return (a[key] < b[key] ? -1 : 1) * (ascending ? 1 : -1); return 0; }).slice(0, limit), error: null });
     const q = { select() { return q; }, eq(key, value) { filters.push(['eq', key, value]); return q; },
       in(key, value) { filters.push(['in', key, value]); return q; }, gt(key, value) { filters.push(['gt', key, value]); return q; },
-      order(key, options) { orders.push([key, options.ascending]); return q; }, limit(value) { limit = value; return q; },
+      range() { return q; }, order(key, options) { orders.push([key, options.ascending]); return q; }, limit(value) { limit = value; return q; },
       async maybeSingle() { const r = result(); return { ...r, data: r.data[0] || null }; },
       then(resolve, reject) { return Promise.resolve(result()).then(resolve, reject); },
     }; return q;
   } };
 }
 
+test('single and multi-club readers agree beyond twenty rows, including filtered offers', async () => {
+  const rows = Array.from({ length: 25 }, (_, index) => offer({ id: String(index), sort_order: index }));
+  rows[0].deal_description = 'Free beer';
+  const client = dealClient(rows);
+  const single = await deals.getActiveClubDealsForVenue(client, venueId);
+  const multiple = await deals.getActiveClubDealListsForVenues(client, [venueId, ownerId]);
+  assert.equal(single.length, 24);
+  assert.deepEqual(single, multiple.get(venueId));
+  assert.equal(single.at(-1).id, '24');
+  assert.equal(multiple.has(ownerId), false);
+});
+
 test('all active offer readers include a zero-payout pilot offer without consulting billing', async () => {
   for (const payout_type of ['flat', 'none']) {
     const client = dealClient([offer({ payout_type }), offer({ id: 'inactive', is_active: false }), offer({ id: 'alcohol', deal_description: 'Free beer' }), offer({ id: 'other-club', venue_id: ownerId })]);
-    assert.deepEqual((await deals.getActiveClubDealsForVenue(client, venueId)).map(d => d.id), [dealId]);
+    assert.deepEqual(Array.from(await deals.getActiveClubDealsForVenue(client, venueId), d => d.id), [dealId]);
     assert.equal((await deals.getActiveClubDealByIdForVenue(client, venueId, dealId)).id, dealId);
     assert.equal((await deals.getActiveClubDealById(client, dealId)).id, dealId);
     assert.equal((await deals.getActiveClubDealListsForVenues(client, [venueId])).get(venueId)[0].id, dealId);
@@ -88,7 +101,7 @@ test('a complete pilot club with no subscription can be sent for review while re
 });
 
 test('incomplete pages report the specific missing requirement without sending review', async () => {
-  for (const [options, missing] of [[{ offers: [] }, 'active Club Deal'], [{ changes: { logoImageUrl: null } }, 'Venue logo']]) {
+  for (const [options, missing] of [[{ offers: [] }, 'active Club Deal'], [{ changes: { logoImageUrl: null } }, 'Club logo']]) {
     const f = reviewFixture(options);
     await assert.rejects(f.send(), error => {
       const response = resolveApiError(error, 'Unable to update venue.');

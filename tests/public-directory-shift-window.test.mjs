@@ -20,7 +20,7 @@ function compile(path, dependencies = {}) {
   } }).outputText, { exports, Date: TestDate, AbortSignal, console: { log() {}, warn() {} }, require: name => dependencies[name] || {} });
   return exports;
 }
-const dependencies = Object.fromEntries(["venue-public-visibility", "profile-approval", "shift-presence", "markets", "club-media-permissions"].map(name => [
+const dependencies = Object.fromEntries(["venue-public-visibility", "profile-approval", "shift-presence", "markets", "schedule", "club-media-permissions"].map(name => [
   `./${name}`, compile(`src/lib/dancr/${name}.ts`),
 ]));
 const service = compile("src/lib/dancr/public.ts", { ...dependencies, "./responsive-image": {
