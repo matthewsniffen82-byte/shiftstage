@@ -23,10 +23,18 @@ function fixture(kind, { denied = false, limited = false } = {}) {
     '@/src/lib/dancr/media-request-rate-limit': { DancerMediaRateLimitError: RateLimitError,
       enforceDancerMediaRequestRateLimit: async (_admin, input) => { calls.push(['limit', input.userId]); if (limited) throw new RateLimitError(); } },
     '@/src/lib/dancr/image-moderation': { retryOwnDancerPhotoReview: retry },
+    '@/src/lib/dancr/dancer-media-editor': { dancerMediaEditor: async (_admin, owner) => {
+      assert.equal(owner, 'owner');
+      return { venueId: null };
+    }, assertEditorMedia: async (_admin, owner, editor, media, mediaId) => {
+      assert.equal(owner, 'owner'); assert.equal(editor.venueId, null);
+      assert.equal(media, kind); assert.equal(mediaId, id);
+    } },
     '@/src/lib/dancr/dancer': { deleteOwnDancerPhoto: async (_client, owner, mediaId, _admin, _after, rejectedOnly) => {
       calls.push(['dismiss', owner, mediaId, rejectedOnly]); return { id: mediaId };
     } },
-    '@/src/lib/dancr/tv': { queueOwnMyDancrTvReviewRetry: retry, retryMyDancrTvAutomatedModeration: async (_admin, id) => calls.push(['worker', id]),
+    '@/src/lib/dancr/video-worker-dispatch': { dispatchVideoModeration: async id => calls.push(['worker', id]) },
+    '@/src/lib/dancr/tv': { queueOwnMyDancrTvReviewRetry: retry,
       hideOwnMyDancrTvVideo: async (_admin, owner, mediaId, rejectedOnly) => { calls.push(['dismiss', owner, mediaId, rejectedOnly]); return { id: mediaId }; } },
     '@/src/lib/server-job': { VIDEO_PROCESSING_ROUTE_TIMEOUT_MS: 270000, VIDEO_PROCESSING_JOB_TIMEOUT_MS: 240000, runWithServerJob: job => job() },
   };

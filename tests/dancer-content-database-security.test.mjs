@@ -32,7 +32,7 @@ test("the public photo bucket no longer accepts direct dancer writes", () => {
 
 test("profile writes authorize dancer access and resolve the private owner before mutation", () => {
   const patchIndex = profileRoute.indexOf("export async function PATCH");
-  const authIndex = profileRoute.indexOf('createRequestSupabaseContext(request, { role: "dancer" })', patchIndex);
+  const authIndex = profileRoute.indexOf('createRequestSupabaseContext(request, { role: "dancer", allowProfileSetup: true })', patchIndex);
   const ownershipIndex = profileRoute.indexOf("loadProfileForSave(db, user.id)", authIndex);
   const privilegedIndex = profileRoute.indexOf("const db = createAdminSupabaseClient()", authIndex);
   const updateIndex = profileRoute.indexOf('.from("dancer_profiles")', privilegedIndex);

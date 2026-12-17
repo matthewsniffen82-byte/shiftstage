@@ -1,3 +1,4 @@
+import * as policy from '../src/lib/dancr/admin-workspace-policy.ts';
 import assert from'node:assert/strict';import test from'node:test';import{readFileSync}from'node:fs';import{createRequire}from'node:module';import vm from'node:vm';
 const root=new URL('../',import.meta.url);
 const require=createRequire(new URL('package.json',root)),ts=require('typescript'),{NextResponse}=require('next/server');
@@ -10,6 +11,7 @@ const adminCode=compile(readFileSync(new URL('src/lib/dancr/admin.ts',root),'utf
 const routeCode=compile(readFileSync(new URL('app/api/admin/venues/route.ts',root),'utf8'));
 function fixture({role='admin',isActive=true,error=null}={}){
   const auth=requestRoleFixture({role}),writes=[],admin={},route={};let saved;
+  if(role==='admin')auth.row.admin_workspace_role='owner';
   const client={from(table){
     if(table==='admin_actions')return{async insert(row){writes.push({table,row:structuredClone(row)});return{error:null};}};
     assert.equal(table,'venues');const q={update(row){saved=structuredClone(row);writes.push({table,row:saved});return q;},eq(key,value){assert.equal(key,'id');assert.equal(value,'venue-1');return q;},select(){return q;},async single(){return{data:error?null:{id:'venue-1',name:'Synthetic venue',...saved},error};}};return q;
@@ -18,6 +20,7 @@ function fixture({role='admin',isActive=true,error=null}={}){
     if(name==='server-only')return{};
     if(name==='../api-error-policy')return{PublicApiError};
     if(name==='./venue')return{async getVenueById(){return{id:'venue-1',isActive,city:'Miami',state:'FL',address:'123 Synthetic Street'};}};
+    if(name==='./admin-workspace-policy')return policy;
     if(name==='./markets')return markets;
     return new Proxy({},{get(_target,key){if(key==='__esModule')return false;return()=>{throw new Error('Unexpected dependency '+name+'.'+String(key));};}});
   }});

@@ -118,7 +118,7 @@ test("saved customer data includes approved responsive imagery and the next real
   assert.match(customerService, /getSavedDancerSchedules\(publicMediaClient, dancerIds\)/);
   assert.match(customerService, /getSavedDancerImages\(publicMediaClient, dancerIds\)/);
   assert.match(savedRoute, /getCustomerSavedItems\(client, user\.id, admin\)/);
-  assert.match(customerService, /\.from\("shifts"\)[\s\S]*?\.eq\("status", "posted"\)[\s\S]*?\.gt\("ends_at", new Date\(\)\.toISOString\(\)\)/);
+  assert.match(customerService, /const now = new Date\(\)\.toISOString\(\);[\s\S]*?\.from\("shifts"\)[\s\S]*?\.eq\("status", "posted"\)[\s\S]*?\.gt\("ends_at", now\)/);
   assert.match(customerService, /avatar_storage_path, dancer_photos\(storage_path, is_primary, review_status, sort_order\)/);
   assert.match(customerService, /function getSavedDancerImages[\s\S]*?\.from\("dancer_profiles"\)[\s\S]*?\.in\("id", dancerIds\)/);
   assert.match(customerService, /\.filter\(isApprovedPublicDancerRow\)[\s\S]*?getVerifiedDancerUserIds\(client, eligible\.map/);

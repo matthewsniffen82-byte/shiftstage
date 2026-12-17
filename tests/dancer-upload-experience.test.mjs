@@ -62,7 +62,10 @@ test('bulk crop choices keep adjustment and cancellation available without auto-
   const html = renderToStaticMarkup(tree);
   assert.match(html, /2 photos selected/); assert.match(html, /Keep all crops/);
   assert.match(html, /Adjust individually/); assert.equal(calls.length, 0);
-  for (const button of tree.props.children.at(-1).props.children) button.props.onClick();
+  const buttons = tree.props.children.at(-1).props.children;
+  for (const label of ['Keep all crops', 'Adjust individually', 'Cancel']) {
+    buttons.find(button => button.props.children === label).props.onClick();
+  }
   assert.deepEqual(calls, ['keep', 'adjust', 'cancel']);
 });
 
@@ -245,7 +248,14 @@ test('a photo appears in upload status only after confirming its crop', async ()
     assert.equal(f.cards.length, 1); assert.equal(f.summary.summary.total, 1); assert.equal(f.requests.length, 1);
     f.requests[0].reject(new Error('Network failed')); await f.settle();
     assert.equal(f.cards.length, 1);
-    assert.ok(f.draw().some(node => node.type === 'button' && node.props.children === 'Retry'));
+    const retry = f.gridItems[0].upload.onRetry;
+    assert.equal(typeof retry, 'function');
+    retry(); await f.settle();
+    assert.equal(f.requests.length, 2);
+    assert.equal(pending.dialogs.length, 1);
+    f.requests[1].resolve({ decision: 'pending_review', photo: { id: 'retried', sortOrder: 1 } });
+    await f.settle();
+    assert.equal(f.gridItems[0].id, 'retried');
   } finally { f.unmount(); }
 });
 

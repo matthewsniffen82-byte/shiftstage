@@ -29,6 +29,11 @@ test("public venue lists expose location and branding without contact or retired
     assert.match(source, /name, city, state, address, latitude, longitude/);
     assert.match(source, /cover_image_storage_path, logo_storage_path/);
     assert.doesNotMatch(source, /\bphone\b|\bwebsite\b|qr_code_storage_path|qr_code_label|qrCodeUrl|qrCodeLabel/);
+    if (source === discoveryRoute) {
+      assert.match(source, /const VENUE_PAGE_SIZE = 200/);
+      assert.match(source, /\.order\("id"\)\.range\(start, start \+ VENUE_PAGE_SIZE - 1\)/);
+      continue;
+    }
     assert.match(source, /const MAX_PUBLIC_VENUES = 200/);
     assert.match(source, /\.limit\((?:isAllMyDancrCities\(city\) \? MAX_PUBLIC_VENUES \* 4 : )?MAX_PUBLIC_VENUES\)/);
   }

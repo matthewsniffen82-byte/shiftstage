@@ -8,7 +8,7 @@ test('upload indicator uses an accessible moving bar without a percentage or pro
   const Component = loadMediaPreparationComponent().default;
   for (const label of ['Photo 1', 'Video 1', 'Main photo']) {
     const html = renderToStaticMarkup(Component({ label }));
-    assert.match(html, /role="status">Uploading…/);
+    assert.match(html, /role="status" data-media-status="uploading">Uploading…/);
     assert.match(html, /class="dancer-upload-progress is-indeterminate"/);
     assert.ok(html.includes(`role="progressbar" aria-label="${label}: Uploading"`));
     assert.doesNotMatch(html, /aria-valuenow|aria-valuetext|\d%|Processing|estimated/);

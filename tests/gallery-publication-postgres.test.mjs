@@ -50,6 +50,8 @@ grant all on all tables in schema public,auth,storage to service_role;
 `;
 let pg;
 before(async () => { pg = new PGlite(); await pg.exec(schema); await pg.exec(migration);
+  // Other migration replays consume the historical schema above and add these fields later.
+  await pg.exec('alter table public.image_moderation_records add column editor_venue_id uuid, add column editor_is_main boolean, add column editor_replaces_photo_id uuid');
   await pg.exec(readFileSync(new URL('../supabase/migrations/20260910092022_add_gallery_reference_history.sql',import.meta.url),'utf8')); });
 after(async () => pg?.close());
 beforeEach(async () => {
@@ -367,6 +369,8 @@ for(const mode of ['admin']) {
     if(mode==='admin') {
       const current=(await allReviews())[0];
       current.status='pending_review';
+      current.category_flags={file_checks_passed:true};
+      current.club_reviewed_at=new Date().toISOString();
       current.updated_at=(await pg.query('select to_jsonb(updated_at) as value from image_moderation_records where id=$1',[record.recordId])).rows[0].value;
       await assert.rejects(app.approveReviewRecord(client,current,reviewer,''),e=>e.code==='08006');
     }

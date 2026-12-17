@@ -11,7 +11,12 @@ const [provisioning, signupRoute, callbackRoute] = await Promise.all([
 test("signup and email confirmation share one atomic account provisioning boundary", () => {
   for (const source of [signupRoute, callbackRoute]) {
     assert.match(source, /provisionAppAccount/);
-    assert.doesNotMatch(source, /\.from\("app_users"\)|\.from\("customer_profiles"\)|\.from\("dancer_profiles"\)/);
+    // Signup may read account state before provisioning, but all writes must remain atomic.
+    const reads = [...source.matchAll(/\.from\("(?:app_users|customer_profiles|dancer_profiles)"\)[^;]*/g)];
+    for (const [query] of reads) {
+      assert.match(query, /\)\s*\.select\(/);
+      assert.doesNotMatch(query, /\.(?:update|upsert|insert|delete)\(/);
+    }
   }
   assert.match(provisioning, /import "server-only"/);
   assert.match(provisioning, /\.rpc\("provision_app_account_safely"/);

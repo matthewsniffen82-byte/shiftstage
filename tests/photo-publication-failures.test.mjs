@@ -37,7 +37,7 @@ function harness({ avatar = false, primary = false, failure = "", concurrentAvat
   const tables = {
     dancer_profiles: [{ id: "dancer", user_id: "user", slug: "test-dancer", avatar_storage_path: avatar ? oldPath : null, avatar_updated_at: "2020-01-01T00:00:00Z" }],
     dancer_photos: avatar ? [] : [{ id: "old", dancer_id: "dancer", storage_path: oldPath, is_primary: primary, sort_order: primary ? 0 : 1, review_status: "approved" }],
-    image_moderation_records: [{ id: "record", user_id: "user", image_id: null, temporary_storage_path: "temporary", upload_context: avatar ? "profile_avatar" : "profile_gallery:1", updated_at: "2020-01-01T00:00:00Z", decision: "review", status: "pending_review" }],
+    image_moderation_records: [{ id: "record", user_id: "user", image_id: null, temporary_storage_path: "temporary", upload_context: avatar ? "profile_avatar" : "profile_gallery:1", updated_at: "2020-01-01T00:00:00Z", decision: "review", status: "pending_review", category_flags: { file_checks_passed: true }, club_reviewed_at: "2019-12-31T00:00:00Z" }],
     admin_actions: [],
   };
   const events = [];
@@ -168,6 +168,7 @@ function harness({ avatar = false, primary = false, failure = "", concurrentAvat
     "../api-error-policy": requireTest("../src/lib/api-error-policy.ts"),
   });
   const admin = load(adminSource, "approveReviewRecord", {
+    "@/src/lib/api-error-policy": requireTest("../src/lib/api-error-policy.ts"),
     "@/src/lib/dancr/avatar-face": { prepareFaceCenteredAvatar: async image => image },
     "@/src/lib/dancr/avatar-publication": avatarGateway,
     "@/src/lib/dancr/photo-publication": gateway,

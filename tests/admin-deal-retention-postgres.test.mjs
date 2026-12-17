@@ -27,7 +27,7 @@ before(async () => {
   // not full historical replay, Auth integration, or an RLS fixture.
   pg = new PGlite();
   await pg.exec(`
-    create table venues (id uuid primary key);
+    create table venues (id uuid primary key, admin_deleted_at timestamptz);
     create table club_deals (id uuid primary key, venue_id uuid not null,
       is_active boolean not null, removed_at timestamptz, updated_at timestamptz,
       created_at timestamptz default now(), check (removed_at is null or not is_active));
@@ -64,7 +64,9 @@ function client() {
       const params = [];
       const bind = value => { params.push(value); return `$${params.length}`; };
       const start = update ? `update club_deals set ${Object.entries(update).map(([key, value]) => `${quote(key)}=${bind(value)}`).join(",")}` : "select * from club_deals";
-      const where = filters.map(([key, value]) => value === null ? `${quote(key)} is null` : `${quote(key)}=${bind(value)}`).join(" and ");
+      const where = filters.map(([key, value]) => key === 'venues.admin_deleted_at' && value === null
+        ? 'exists (select 1 from venues where venues.id=club_deals.venue_id and venues.admin_deleted_at is null)'
+        : value === null ? `${quote(key)} is null` : `${quote(key)}=${bind(value)}`).join(" and ");
       const result = await pg.query(`${start}${where ? ` where ${where}` : ""}${update ? " returning *" : ""}`, params);
       if (update) {
         state.changedRows += result.rows.length;

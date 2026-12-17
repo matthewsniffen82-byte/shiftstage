@@ -1,4 +1,5 @@
 "use client";
+import { confirmDashboardAction } from "../components/dashboard-dialog";
 import RefreshButton from "../components/RefreshButton";
 import { useVisibleAutoRefresh } from "../components/useVisibleAutoRefresh";
 import { mergeLiveRows } from "@/src/lib/merge-live-rows";
@@ -254,9 +255,10 @@ export default function AdminDmcaPanel({ active = true }: { active?: boolean } =
 
       <details className="dmca-agent-settings">
         <summary>Copyright agent settings</summary>
-        {agentDirty && <button type="button" disabled={isLoading || Boolean(workingId)} onClick={() => {
-          if (window.confirm("Discard unsaved copyright agent changes and restore the saved details?")) {
-            void load({ refreshAgent: true, clearStatus: false });
+        {agentDirty && <button type="button" disabled={isLoading || Boolean(workingId)} onClick={async () => {
+          const confirmed = await confirmDashboardAction("Discard unsaved copyright agent changes and restore the saved details?", "Revert changes", true);
+          if (confirmed && mountedRef.current && !actionInFlightRef.current) {
+            await load({ refreshAgent: true, clearStatus: false });
           }
         }}>Revert changes</button>}
         <form key={agentFormVersion} inert={isLoading || workingId === "agent"} onChange={() => setAgentDirty(true)} onSubmit={saveAgent}>

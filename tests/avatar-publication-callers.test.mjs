@@ -12,7 +12,7 @@ async function reserve(name='one'){
 }
 function dependencies(path=avatarPath('published')){return {uploadResponsiveImage:async()=>{await putAvatarObject(db,path);return {storagePath:path,focalX:50,focalY:50};},responsivePublicImage:(_client,_bucket,p)=>({imageUrl:p}),profilePhotoSlotFromUploadContext:()=>({isPrimary:false,sortOrder:null}),tryRetireGalleryStorageFiles:async()=>{}};}
 function input(record){return {recordId:record.id,expectedUpdatedAt:record.updated_at,profileId:avatarProfile,userId:avatarUser,image:{},tempPath:record.temporary_storage_path,uploadContext:'profile_avatar',isAvatar:true,isPrimary:false,sortOrder:0,altText:null,evaluation:{decision:'approved',reasonCodes:[],categoryScores:{},providerFlagged:false},categoryFlags:{}};}
-function publication(client,record,deps={}){if(baseline)return loadAvatarCaller(source,{...dependencies(),...deps},true).approveModeratedUpload(client,input(record));return loadAvatarCaller('src/lib/dancr/image-review.ts',{...dependencies(),validateAndPrepareDancrImage:async()=>({}),...deps}).approveReviewRecord(client,record,avatarAdmin,'Reviewed upload');}
+function publication(client,record,deps={}){if(baseline)return loadAvatarCaller(source,{...dependencies(),...deps},true).approveModeratedUpload(client,input(record));return loadAvatarCaller('src/lib/dancr/image-review.ts',{...dependencies(),validateAndPrepareDancrImage:async()=>({}),...deps}).approveReviewRecord(client,{...record,status:'pending_review',category_flags:{file_checks_passed:true},club_reviewed_at:'2026-09-01T00:00:00Z'},avatarAdmin,'Reviewed upload');}
 
 for(const state of ['approved','rejected'])test('actual admin caller preserves later '+state+' decision and avatar',async()=>{
  const record=await reserve();await db.query('update public.image_moderation_records set decision=$1,status=$1,updated_at=clock_timestamp() where id=$2',[state,record.id]);
@@ -43,7 +43,7 @@ test('publication failure before review write cannot leave profile partially swi
 test('actual admin caller cannot approve a concurrently rejected review',async()=>{
  const record=await reserve();const client=avatarDatabaseClient(db);const deps=dependencies();if(baseline)deps.setApprovedDancerAvatar=loadAvatarCaller(source,dependencies(),true).setApprovedDancerAvatar;deps.validateAndPrepareDancrImage=async()=>({});client.storage.from=()=>({download:async()=>({data:{},error:null}),remove:async paths=>{client.removed.push(paths);return {data:paths,error:null};}});
  const baseUpload=deps.uploadResponsiveImage;deps.uploadResponsiveImage=async()=>{await db.query("update public.image_moderation_records set decision='rejected',status='rejected',updated_at=clock_timestamp() where id=$1",[record.id]);return baseUpload();};
- await loadAvatarCaller('src/lib/dancr/image-review.ts',deps,baseline).approveReviewRecord(client,record,avatarAdmin,'').catch(()=>null);
+ await loadAvatarCaller('src/lib/dancr/image-review.ts',deps,baseline).approveReviewRecord(client,{...record,status:'pending_review',category_flags:{file_checks_passed:true},club_reviewed_at:'2026-09-01T00:00:00Z'},avatarAdmin,'').catch(()=>null);
  assert.equal((await readAvatarRecord(db,record.id)).decision,'rejected');assert.equal((await readAvatarProfile(db)).avatar_storage_path,avatarPath('original'));assert.equal(client.removed.length,0);
 });
 test('actual avatar deletion rejects a newer change before committing and retains private files',async()=>{

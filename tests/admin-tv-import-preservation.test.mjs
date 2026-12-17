@@ -19,7 +19,7 @@ function harness(options={}){
   queries.push(table);assert.ok(['dancer_profiles','mydancr_tv_videos','admin_actions'].includes(table));
   let mutation=null,inserted=null,counted=false,active=false,filters={};
   const q={
-   select(_columns,args){counted=Boolean(args?.head);return q;},eq(k,v){filters[k]=v;return q;},like(){return q;},in(){active=true;return q;},
+   select(_columns,args){counted=Boolean(args?.head);return q;},eq(k,v){filters[k]=v;return q;},like(){return q;},in(){active=true;return q;},or(filter){assert.equal(filter,'status.neq.rejected,reviewed_at.is.null');return q;},
    update(value){assert.equal(table,'mydancr_tv_videos');mutation=value;return q;},insert(value){assert.equal(table,'admin_actions');inserted=value;return q;},
    async maybeSingle(){assert.equal(table,'dancer_profiles');if(options.dancerFailure)return {data:null,error:{code:'08006',message:'private query details'}};return {data:options.missingDancer?null:dancer,error:null};},
    async single(){

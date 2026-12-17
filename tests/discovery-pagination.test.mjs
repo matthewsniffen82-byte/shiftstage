@@ -15,6 +15,7 @@ function compile(file, deps = {}) {
   return exports;
 }
 const service = compile('src/lib/dancr/public.ts', {
+  './schedule': await import('../src/lib/dancr/schedule.ts'),
   './profile-approval': compile('src/lib/dancr/profile-approval.ts'),
   './markets': compile('src/lib/dancr/markets.ts'),
   './shift-presence': compile('src/lib/dancr/shift-presence.ts'),

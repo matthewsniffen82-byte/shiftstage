@@ -15,9 +15,10 @@ function publicationFixture({ failed = false, decision = "approved" } = {}) {
   const stored = [];
   const context = vm.createContext({
     AbortController, Error, PUBLIC_DISCOVERY_REFRESH_KEY: "mydancrPublicDiscoveryRefreshV1",
+    confirmDashboardAction: async () => true,
     window: { confirm: () => true, sessionStorage: { setItem: (...args) => stored.push(["session", ...args]) }, localStorage: { setItem: (...args) => stored.push(["local", ...args]) } },
     mountedRef: { current: true }, publicationInFlightRef: { current: false }, publicationSequenceRef: { current: 0 }, publicationAbortRef: { current: null },
-    reviewNotes: "Please update the hours.", setIsPublishingVenue() {}, setPublicationStatus() {}, setReviewNotes() {}, setNotificationRevision() {}, onProfileChange() {}, onPublicationChange() {},
+    reviewNotes: "Please update the hours.", setIsPublishingVenue() {}, setPublicationStatus() {}, setReviewNotes() {}, setWelcomeVenueId() {}, setNotificationRevision() {}, onProfileChange() {}, onPublicationChange() {},
     requestDashboardJson: async () => { if (failed) throw new Error("Try again"); return { profile: { isActive: true }, publication: { isPublished: true } }; },
   });
   vm.runInContext(compile(marker + review), context);
@@ -62,7 +63,7 @@ test("publication events and browser Back refresh visible cards without reloadin
     PUBLIC_DISCOVERY_REFRESH_KEY: "publication", HOME_DISCOVERY_REFRESH_MS: 30000,
     internalProfileFrameId: null, selectedHomeTvVenueFilter: () => null, renderHomeTvLaunch() {}, validateStoredAuthSession() {},
     document: { visibilityState: "visible", addEventListener: (name, listener) => { listeners[name] = listener; } },
-    window: { addEventListener: (name, listener) => { listeners[name] = listener; }, setInterval: callback => intervals.push(callback) },
+    window: { requestAnimationFrame: fn => fn(), addEventListener: (name, listener) => { listeners[name] = listener; }, setInterval: callback => intervals.push(callback) },
     citySelect: { value: "All cities" }, loadLiveDiscovery: async (...args) => calls.push(args),
     refreshBrowserAccountView: () => false, // This fixture keeps the same signed-in identity.
     consumePublicDiscoveryRefreshRequest: () => { consumed++; }, syncDeviceSavedDealPasses() {}, renderCustomerQuickActions() {}, isCustomerSession: () => false,
@@ -95,7 +96,7 @@ test("a publication arriving during an older discovery request queues a fresh re
   const market = { dancers: [], venues: [] };
   const panel = { classList: { contains: () => false } };
   const context = vm.createContext({
-    URLSearchParams, console, LIVE_JSON_REQUEST_TIMEOUT_MS: 12000, PUBLIC_DISCOVERY_REQUEST_RETRIES: 1,
+    URLSearchParams, AbortController, window: {}, console, LIVE_JSON_REQUEST_TIMEOUT_MS: 12000, PUBLIC_DISCOVERY_REQUEST_RETRIES: 1,
     activeTab: "venues", selectedVenueName: null, discoveryScopeCache: new Map(), discoveryRequestHeaders: () => ({}),
     DISCOVERY_SCOPE_CACHE_TTL_MS: 20000, DISCOVERY_SCOPE_CACHE_LIMIT: 6,
     discoveryMarket: () => market, liveMarketState: { Vegas: "ready" }, liveMarketRefreshes: new Set(), liveMarketPendingRefreshes: new Set(),

@@ -18,6 +18,8 @@ function compile(file, dependencies, globals = {}) {
     exports, URL, Buffer, console: { warn() {} }, ...globals,
     require(name) {
       if (name === "server-only") return {};
+      if (name === './schedule') return require('../src/lib/dancr/schedule.ts');
+      if (name === './markets') return require('../src/lib/dancr/markets.ts');
       if (name.startsWith("node:")) return require(name);
       if (name in dependencies) return dependencies[name];
       throw new Error(`Unexpected dependency: ${name}`);
@@ -30,6 +32,7 @@ const limiter = compile("src/lib/dancr/public-request-rate-limit.ts", {
   "../api-error-policy.ts": { PublicApiError }, "../security/request-client-address": address,
 }, { process: { env: { DANCR_PUBLIC_RATE_LIMIT_SECRET: "synthetic-test-secret" } } });
 const vip = compile("src/lib/dancr/vip.ts", {
+  "./responsive-image": {},
   "../api-error-policy": { PublicApiError }, "./venue-access": {},
   "./media-delivery-url": {}, "./venue-vip-dancer-cards": {},
   "./internal-main-photo": {},

@@ -18,7 +18,8 @@ function harness({patch=async()=>({message:'The case was marked as needing more 
  const slots=[],effects=[],cleanups=[],requests=[];let cursor=0,dirty=true,tree,serverVersion=stamp,status='submitted';
  const hooks={...React,useState(initial){const index=cursor++;if(!(index in slots))slots[index]=typeof initial==='function'?initial():initial;return[slots[index],value=>{slots[index]=typeof value==='function'?value(slots[index]):value;dirty=true;}];},
   useRef(initial){const index=cursor++;return slots[index]||={current:initial};},useEffect(effect){const index=cursor++;if(!(index in slots)){slots[index]=true;effects.push(effect);}}};
- const library={};vm.runInNewContext(code,{exports:library,window:{confirm:()=>confirmRevert},Error,Date,AbortController,FormData,require(name){
+ const library={};vm.runInNewContext(code,{exports:library,Error,Date,AbortController,FormData,require(name){
+  if(name==='../components/dashboard-dialog')return{confirmDashboardAction:async()=>confirmRevert};
   if(name==='../components/RefreshButton')return refreshButtonModule;
   if(name==='../components/useVisibleAutoRefresh')return{useVisibleAutoRefresh(){}};
   if(name==='@/src/lib/merge-live-rows')return{mergeLiveRows};

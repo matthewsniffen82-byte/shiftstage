@@ -127,11 +127,11 @@ test("a poster attached to an already playing video still waits for a presented 
 });
 
 test("TV and profile feeds share the same presentation handoff without changing preload policy", () => {
-  const shell = readFileSync("outputs/index.html", "utf8");
+  const shell = readFileSync("outputs/index.html", "utf8").replaceAll("\r\n", "\n");
   const functionText = shell.match(/    function watchVideoPosterPresentation\([^]*?\n    \}/)?.[0].replace(/^    /gm, "").trim();
   const tree = ts.createSourceFile("ref.ts", source, ts.ScriptTarget.Latest, true);
   const declaration = tree.statements.find(node => ts.isFunctionDeclaration(node) && node.name.text === "watchVideoPosterPresentation");
-  const expected = ts.transpileModule(declaration.getText(tree).replace("export ", ""), { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText.trim();
+  const expected = ts.transpileModule(declaration.getText(tree).replace("export ", ""), { compilerOptions: { target: ts.ScriptTarget.ES2022, newLine: ts.NewLineKind.LineFeed } }).outputText.trim();
   assert.equal(functionText, expected);
   assert.match(shell, /poster.className = "home-tv-feed-poster"/);
   assert.match(shell, /const children = \[\s*fallback,\s*video,\s*poster,/);

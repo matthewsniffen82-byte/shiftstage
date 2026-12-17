@@ -1,3 +1,4 @@
+import * as displayTime from '../src/lib/dancr/display-time.ts';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
@@ -12,6 +13,7 @@ const exports = {};
 vm.runInNewContext(ts.transpileModule(readFileSync('app/dashboard/VenueValueAnalytics.tsx', 'utf8'), {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX },
 }).outputText, { exports, require(name) {
+    if (name.endsWith('/display-time')) return displayTime;
   if (name === 'react/jsx-runtime') return { jsx, jsxs: jsx };
   if (name === 'react') return { useState: initial => [initial, () => {}] };
   if (name === '@/src/lib/dancr/venue-analytics') return analytics;

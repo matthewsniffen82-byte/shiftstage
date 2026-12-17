@@ -3,7 +3,8 @@ import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import test from "node:test";
 import { PGlite } from "@electric-sql/pglite";
-import { DANCER_AGREEMENT_VERSION } from "../src/lib/dancr/dancer-agreement-version.ts";
+// This replay ends with the October 8 revision. The current package has a separate database test.
+const REVISION = "2026-10-08-v3";
 
 const read = file => readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
 const original = read("supabase/migrations/20260920032000_dancer_agreement_acceptance.sql");
@@ -33,27 +34,27 @@ test("the October revision preserves both earlier agreements and receipts and re
     await db.exec(revision.replace(/\r?\n/g, "\r\n"));
     assert.deepEqual((await db.query("select * from public.dancer_agreement_versions where version <> '2026-10-08-v3' order by version")).rows, oldSnapshots.map(row => ({ ...row, is_current: false })));
     assert.deepEqual((await db.query("select * from public.dancer_agreement_acceptances order by version")).rows, oldReceipts);
-    const document = JSON.parse(read("src/content/legal/dancer-agreement.json"));
+    const document = JSON.parse(read("src/content/legal/dancer-agreement-2026-10-08-v3.json"));
     const current = (await db.query("select * from public.dancer_agreement_versions where is_current")).rows;
     assert.equal(current.length, 1);
-    assert.equal(current[0].version, DANCER_AGREEMENT_VERSION);
+    assert.equal(current[0].version, REVISION);
     assert.equal(current[0].source_sha256, document.sourceSha256);
     assert.equal(current[0].document_html, document.html);
     assert.equal(current[0].content_sha256, createHash("sha256").update(document.html).digest("hex"));
     await db.exec("set role authenticated");
     const access = (await db.query("select public.dancer_agreement_access() as value")).rows[0].value;
-    assert.deepEqual(access, { required: true, accepted: false, version: DANCER_AGREEMENT_VERSION, acceptedAt: null });
+    assert.deepEqual(access, { required: true, accepted: false, version: REVISION, acceptedAt: null });
     await assert.rejects(db.query("select public.accept_dancer_agreement('2026-09-17-v4',true)"), /Accept the current/);
     await assert.rejects(db.query("select public.accept_dancer_agreement('2026-09-22-v5',true)"), /Accept the current/);
-    const accepted = (await db.query("select public.accept_dancer_agreement($1,true) as value", [DANCER_AGREEMENT_VERSION])).rows[0].value;
+    const accepted = (await db.query("select public.accept_dancer_agreement($1,true) as value", [REVISION])).rows[0].value;
     assert.equal(accepted.accepted, true);
-    assert.equal(accepted.version, DANCER_AGREEMENT_VERSION);
+    assert.equal(accepted.version, REVISION);
     await db.exec("reset role");
     assert.equal((await db.query("select count(*)::int as count from public.dancer_agreement_acceptances")).rows[0].count, 4);
     assert.deepEqual((await db.query("select * from public.dancer_agreement_acceptances where version <> '2026-10-08-v3' order by version")).rows, oldReceipts);
     await assert.rejects(db.exec(revision), /Expected the October 8/);
     await db.exec("rollback");
-    assert.equal((await db.query("select version from public.dancer_agreement_versions where is_current")).rows[0].version, DANCER_AGREEMENT_VERSION);
+    assert.equal((await db.query("select version from public.dancer_agreement_versions where is_current")).rows[0].version, REVISION);
   } finally {
     await db.close();
   }

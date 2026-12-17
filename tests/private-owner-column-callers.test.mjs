@@ -28,7 +28,7 @@ function clients({ownerError,missing=false,stopPrivate,profileFields='id',monthl
  }});return q;}};
  return {server,request,ownerCalls,privateCalls};
 }
-const library=load('src/lib/dancr/dancer.ts'),deals=load('src/lib/dancr/deals.ts',{'./commission-policy':commissionPolicy});
+const library=load( 'src/lib/dancr/dancer.ts',{'./schedule':await import('../src/lib/dancr/schedule.ts'),'./markets':await import('../src/lib/dancr/markets.ts')}),deals=load('src/lib/dancr/deals.ts',{'./commission-policy':commissionPolicy});
 const readers=['getOwnDancerDashboardAnalytics','getOwnDancerWeeklyReport','getDancerRankingEvents','getOwnDancerApprovalReviews'];
 test('monthly Club Deal activity remains accurate beyond the recent list without commission records',async()=>{
  const h=clients({monthlyCount:142});
@@ -46,18 +46,19 @@ test('monthly Club Deal count errors are surfaced instead of reporting zero',asy
  await assert.rejects(deals.getDancerDealMetrics(h.request,owner,h.server),e=>e===error);
 });
 for(const name of [...readers,'getDancerDealMetrics']){
+ const profileFields = name === 'getOwnDancerDashboardAnalytics' ? 'id, city' : 'id';
  const fn=name==='getDancerDealMetrics'?deals[name]:library[name];
  test(name+' resolves only the authenticated owner through the server and retains request-role data reads',async()=>{
-  const h=clients();await fn(h.request,owner,h.server);
-  assert.deepEqual(copy(h.ownerCalls),[{table:'dancer_profiles',methods:[['select','id'],['eq','user_id',owner]]}]);assert.ok(h.privateCalls.length>0);
+  const h=clients({profileFields});await fn(h.request,owner,h.server);
+  assert.deepEqual(copy(h.ownerCalls),[{table:'dancer_profiles',methods:[['select',profileFields],['eq','user_id',owner]]}]);assert.ok(h.privateCalls.length>0);
   if(name==='getDancerDealMetrics')assert.ok(h.privateCalls.every(c=>c.methods.filter(([m])=>m==='select').every(([,fields])=>!/(redemption_token|session_id|customer_id|audit)/.test(fields))));
   assert.ok(h.privateCalls.every(call=>call.methods.some(([m,field,value])=>(m==='eq'&&['dancer_id','qr_redemptions.dancer_id','shifts.dancer_id'].includes(field)&&value===dancer)||(m==='contains'&&field==='payload'&&value.dancerId===dancer))));
  });
  test(name+' stops on failed owner resolution without a private data query or fallback',async()=>{
-  const error={code:'08006'},h=clients({ownerError:error});await assert.rejects(fn(h.request,owner,h.server),e=>e===error);assert.equal(h.privateCalls.length,0);assert.equal(h.ownerCalls.length,1);
+  const error={code:'08006'},h=clients({profileFields,ownerError:error});await assert.rejects(fn(h.request,owner,h.server),e=>e===error);assert.equal(h.privateCalls.length,0);assert.equal(h.ownerCalls.length,1);
  });
  test(name+' does not query another profile when the owner profile is absent',async()=>{
-  const h=clients({missing:true});if(name==='getDancerDealMetrics')assert.equal(await fn(h.request,owner,h.server),null);else await assert.rejects(fn(h.request,owner,h.server),/profile not found/);assert.equal(h.privateCalls.length,0);
+  const h=clients({profileFields,missing:true});if(name==='getDancerDealMetrics')assert.equal(await fn(h.request,owner,h.server),null);else await assert.rejects(fn(h.request,owner,h.server),/profile not found/);assert.equal(h.privateCalls.length,0);
  });
 }
 for(const name of ['deleteOwnDancerPhoto','deleteOwnDancerAvatar'])test(name+' resolves the private owner before any media access',async()=>{

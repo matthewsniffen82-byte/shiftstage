@@ -40,7 +40,9 @@ test('notification switches confirm only persisted values and recover after fail
 test('VIP uses the same saved settings without guest navigation or duplicate headings',async()=>{
  const vip=fixture(true);
  assert.equal(vip.find(n=>n.type==='h2'||n.type==='a'),undefined);
- assert.ok(fixture().find(n=>n.type==='h2'&&n.props.children==='Notification preferences'));
+ // The guest accordion owns the title. Neither panel should repeat it.
+ assert.match(source('app/dashboard/DashboardClient.tsx'), /<summary>Notification preferences [^]*?<\/summary>\s*\{state\.profile \? <CustomerPreferencesPanel\b/);
+ assert.equal(fixture().find(n=>n.type==='h2'),undefined);
  vip.switch().props.onClick();
  assert.deepEqual(vip.requests,[{notificationSettings:{followAlertsEnabled:false}}]);
  vip.pending[0].resolve({profile:{userId:'user',notificationSettings:{followAlertsEnabled:false}}});

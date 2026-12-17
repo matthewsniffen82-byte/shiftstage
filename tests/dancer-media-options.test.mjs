@@ -138,7 +138,12 @@ test("moving focus within the options keeps the menu open", () => {
 test("public photo and video ordering still respects pins saved from the dashboard", () => {
   const context = vm.createContext({});
   vm.runInContext(compile(orderSource), context);
-  for (const items of [photos(), videos()]) {
+  const portraits = photos();
+  portraits[1].isPinned = true;
+  assert.equal(context.orderPinnedMedia(portraits)[0].id, p1, 'the primary portrait stays first');
+  const gallery = [...photos(), { id: 'third', kind: 'photo', sortOrder: 2, isPinned: true }];
+  assert.deepEqual(context.orderPinnedMedia(gallery).map(item => item.id).join(','), [p1, 'third', p2].join(','));
+  for (const items of [photos().map(photo => ({ ...photo, isPrimary: false })), videos()]) {
     items[1].isPinned = true;
     assert.equal(context.orderPinnedMedia(items)[0].id, items[1].id);
     items[1].isPinned = false;

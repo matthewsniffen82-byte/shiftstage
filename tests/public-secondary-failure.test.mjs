@@ -15,7 +15,8 @@ function load(path, dependencies={}, globals={}) {
 const profile={id:'dancer',slug:'synthetic',stage_name:'Synthetic',city:'Las Vegas',status:'approved',verification_status:'approved',is_public:true,disabled_at:null,social_links:[],shifts:[]};
 const service=load('src/lib/dancr/public.ts',{
   './profile-approval':{isPublicDancerProfileEligible:row=>row?.is_public===true},
-  './markets':{isAllMyDancrCities:()=>false},
+  './markets':await import('../src/lib/dancr/markets.ts'),
+  './schedule':await import('../src/lib/dancr/schedule.ts'),
   './responsive-image':{responsivePublicImage:()=>null},
   './profile-link-alias':{resolveDancerProfileAlias:async()=>null},
   './club-media-permissions':{withApprovedClubAffiliations:async(_client,cards)=>cards,restrictClubCards:async(_client,cards)=>cards},

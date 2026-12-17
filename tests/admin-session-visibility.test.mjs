@@ -54,6 +54,7 @@ function fixture(initial = original) {
     exports, window, document, AbortController, setTimeout, clearTimeout,
     readPersistedOpenApprovals: () => ({}),
     require(name) {
+      if (name.endsWith("/profile-action-feedback")) return { default: { clearNotices() {} } };
       if (name === "next/dynamic") return { default: () => () => null };
       if (name === "react") return {
         useState(initialValue) { const index = stateCursor++; if (!(index in states)) states[index] = initialValue; return [states[index], value => { states[index] = typeof value === "function" ? value(states[index]) : value; }]; },

@@ -157,6 +157,7 @@ function panelFixture({ venues = [option(published), option(draft)], tags = [], 
   };
   const jsx = (type, props) => ({ type, props });
   const panel = load('../app/admin/AdminNfcInventoryPanel.tsx', {
+    '../components/dashboard-dialog': { confirmDashboardAction: async () => true },
     react: hooks, 'react/jsx-runtime': { jsx, jsxs: jsx },
     './admin-session': { async requestAdminJson(url, init) {
       calls.push({ url, ...init });

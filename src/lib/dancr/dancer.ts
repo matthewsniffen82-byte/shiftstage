@@ -336,7 +336,7 @@ async function countDancerMediaLikes(client: DancrClient, dancerId: string) {
 }
 
 export async function getOwnDancerDashboardAnalytics(client: DancrClient, userId: string, ownerClient: DancrClient) {
-  const profile = await getOwnDancerProfile(ownerClient, userId);
+  const profile = await getOwnDancerProfile(ownerClient, userId, true);
   return getDancerDashboardAnalytics(client, profile.id, profile.city);
 }
 
@@ -424,12 +424,12 @@ export async function getOwnDancerApprovalReviews(client: DancrClient, userId: s
   }));
 }
 
-async function getOwnDancerProfile(client: DancrClient, userId: string) {
+async function getOwnDancerProfile(client: DancrClient, userId: string, includeCity = false) {
   const { data, error } = await client
     .from("dancer_profiles")
-    .select("id, city")
+    .select(includeCity ? "id, city" : "id")
     .eq("user_id", userId)
-    .maybeSingle();
+    .maybeSingle<{ id: string; city?: string }>();
 
   if (error) throw error;
   if (!data) throw new Error("Dancer profile not found.");

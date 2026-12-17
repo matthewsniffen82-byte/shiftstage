@@ -50,7 +50,7 @@ test("dancer cards keep their identity and city while hiding a deal-less venue a
     approvedDancerPhotoSources: () => [], approvedSocialLinks: () => [],
     responsivePublicImage: () => null, formatShiftLabel: () => "Scheduled",
   });
-  vm.runInContext(compile(publicSource.slice(publicSource.indexOf("function buildDancerCard("), publicSource.indexOf("async function toDancerCards(")) + publicSource.slice(publicSource.indexOf("function isShiftPubliclyVisible("), publicSource.indexOf("async function getCityTimeZone("))), ctx);
+  vm.runInContext(compile(publicSource.slice(publicSource.indexOf("function buildDancerCard("), publicSource.indexOf("async function toDancerCards(")) + publicSource.slice(publicSource.indexOf("function isShiftPubliclyVisible("), publicSource.indexOf("function formatShiftLabel("))), ctx);
   const dancer = { id: "dancer", stage_name: "Bella", slug: "bella", city: "Phoenix", shifts: [liveShift(pausedVenue), scheduledShift(pausedVenue, "upcoming")] };
   const original = JSON.stringify(dancer);
   const hidden = ctx.buildDancerCard({}, dancer).card;

@@ -155,8 +155,8 @@ test("public venue address fields form one postal destination when needed", () =
 
 test("fictional venues use the shared MyDancr destination without stale real coordinates", () => {
   const venue = {
-    slug: "talk-of-the-town",
-    name: "Echo House",
+    slug: "sapphire-las-vegas",
+    name: "Blue Ember",
     address: "123 Previous Venue Address",
     city: "Las Vegas",
     state: "NV",
@@ -169,17 +169,19 @@ test("fictional venues use the shared MyDancr destination without stale real coo
     "0000 MyDancr Ave, Las Vegas, NV 55555",
   );
   assert.deepEqual(publicVenueUberDestination(venue), {
-    name: "Echo House",
+    name: "Blue Ember",
     formattedAddress: "0000 MyDancr Ave, Las Vegas, NV 55555",
     latitude: null,
     longitude: null,
   });
+  const retired = { ...venue, slug: "talk-of-the-town" };
+  assert.equal(formatPublicVenueAddress(retired), "123 Previous Venue Address, Las Vegas, NV");
 });
 
 const [componentSource, componentStyles, dancerPageSource, eventRouteSource, liveShellSource, docsSource, sharedAesthetic] = await Promise.all([
   readFile(new URL("../app/components/UberRideButton.tsx", import.meta.url), "utf8"),
   readFile(new URL("../app/components/UberRideButton.module.css", import.meta.url), "utf8"),
-  readFile(new URL("../app/dancers/[slug]/page.tsx", import.meta.url), "utf8"),
+  readFile(new URL("../app/dancers/[slug]/PublicDancerProfile.tsx", import.meta.url), "utf8"),
   readFile(new URL("../app/api/events/route.ts", import.meta.url), "utf8"),
   readFile(new URL("../outputs/index.html", import.meta.url), "utf8"),
   readFile(new URL("../docs/uber-universal-deep-links.md", import.meta.url), "utf8"),
@@ -199,9 +201,10 @@ test("the reusable control opens the free shuttle form with a destination-aware 
 test("the reusable control hides private, unpublished, and invalid destinations", () => {
   assert.match(componentSource, /venue\.isActive === false \|\| venue\.isPublic === false/);
   assert.match(componentSource, /if \(!venue.id\) return null/);
-  assert.match(dancerPageSource, /const actionShift = activeShift \|\| null[\s\S]*?getVenueProfile\(client, actionShift\.venueSlug\)/);
-  assert.match(dancerPageSource, /profile-tonight-travel-actions[\s\S]*?<DancerDirectionsButton[\s\S]*?<UberRideButton/);
-  assert.match(dancerPageSource, /source="dancer_profile"/);
+  assert.match(dancerPageSource, /const activeShift = profile\.upcomingShifts\.find\(\(shift\) => isActiveNow\(shift\)\)/);
+  assert.match(dancerPageSource, /const admissionAction = activeShift && activeDeal \? \([\s\S]*?inert=\{preview \|\| undefined\}[\s\S]*?<ClubDealCard[\s\S]*?venueId=\{activeShift\.venueId\}[\s\S]*?ctaLabel="Free Entry"/);
+  assert.match(dancerPageSource, /dancerAttributionEligible \? "dancer_profile" : "club_page"/);
+  assert.match(dancerPageSource, /dancerId=\{dancerAttributionEligible \? profile\.id : null\}/);
 });
 
 test("clicking the reusable free ride control isolates card navigation without recording an Uber booking", () => {
@@ -212,27 +215,29 @@ test("clicking the reusable free ride control isolates card navigation without r
   assert.match(eventRouteSource, /session_id: uberAnalyticsSessionId\(source, sessionId, timestamp\)/);
 });
 
-test("eligible live-shell dancer and venue cards expose compact ride links without parent navigation", () => {
+test("live-shell cards gate admission on availability and isolate ride links from parent navigation", () => {
   assert.match(liveShellSource, /const fallback = "https:\/\/m\.uber\.com\/looking"/);
   assert.match(liveShellSource, /url\.searchParams\.set\("drop\[0\]", JSON\.stringify\(dropoff\)\)/);
   assert.match(liveShellSource, /function rideActionLabel\(source, venueName\)[\s\S]*?source === "dancer_profile" \? `Free Entry \+ Pickup at \$\{safeVenueName\}` : "Free Ride \+ Entry"/);
-  assert.match(liveShellSource, /function homeDancerGridActionsMarkup[\s\S]*?source: "tonight_feed"[\s\S]*?home-dancer-grid-uber/);
-  assert.match(liveShellSource, /function homeVenueDiscoveryFeedSlide[\s\S]*?source: "tonight_feed"[\s\S]*?home-venue-discovery-uber/);
+  assert.match(liveShellSource, /function homeDancerGridQrMarkup[\s\S]*?if \(!qr \|\| state\.key !== "available"\)[\s\S]*?is-unavailable[\s\S]*?is-available/);
+  assert.match(liveShellSource, /function homeDancerGridActionsMarkup[\s\S]*?homeDancerGridQrMarkup\(profile\)/);
+  assert.match(liveShellSource, /function homeVenueDiscoveryQrMarkup[\s\S]*?if \(venue\?\.id && venue\.activeDeal\?\.id\)[\s\S]*?is-available[\s\S]*?is-unavailable/);
+  assert.match(liveShellSource, /function homeVenueDiscoveryFeedSlide[\s\S]*?homeVenueDiscoveryQrMarkup\(venue\)/);
   assert.doesNotMatch(liveShellSource, /label: "(?:Uber|Request Uber)"|label: `Ride to \$\{venue\.name\}`/);
   assert.match(liveShellSource, /document\.addEventListener\("click", \(event\) => \{[\s\S]*?\[data-free-ride-link\][\s\S]*?event\.stopPropagation\(\)[\s\S]*?\}, true\)/);
   assert.doesNotMatch(liveShellSource, /recordUberRideLinkClick|Opens Uber|Get a Ride/);
 });
 
-test("venue and dancer profiles expose their required primary ride actions", () => {
-  assert.match(liveShellSource, /source: "venue_page"[\s\S]*?className: "venue-detail-entry-ride"/);
-  assert.match(liveShellSource, /function dancerProfileUberRideMarkup[\s\S]*?source: "dancer_profile"[\s\S]*?className: "profile-uber-ride"/);
+test("venue and dancer profiles offer entry through the club deal with touch-sized ride controls", () => {
+  assert.match(liveShellSource, /function venueCardQrMarkup\(venue\)[\s\S]*?if \(venue\.activeDeal\?\.id\)[\s\S]*?venue-card-deal-action free-entry-cta[\s\S]*?data-club-deal-cta/);
+  assert.match(liveShellSource, /function profileDealTileMarkup[\s\S]*?dancerProfileClubDealConfig\(profile\)[\s\S]*?profile-club-deal-qr-button free-entry-cta/);
   assert.match(componentStyles, /min-height: 44px/);
   assert.match(componentStyles, /\.venuePage[\s\S]*?width: 100%/);
   assert.match(componentStyles, /\.dancerProfile[\s\S]*?width: 100%[\s\S]*?height: 48px/);
 });
 
 test("Get a Ride stays neutral glass at rest and reserves violet fill for general interaction", () => {
-  assert.match(componentStyles, /\.button \{[\s\S]*?var\(--dancr-color-brand-primary-medium[\s\S]*?rgba\(17, 17, 24, 0\.82\)[\s\S]*?backdrop-filter: blur\(16px\)/);
+  assert.match(componentStyles, /\.button \{[\s\S]*?var\(--dancr-color-avatar-ring-violet[\s\S]*?rgba\(17, 17, 24, 0\.82\)[\s\S]*?backdrop-filter: blur\(16px\)/);
   assert.match(componentStyles, /\.button:focus-visible[\s\S]*?brand-primary[\s\S]*?16%/);
   assert.match(componentStyles, /@media \(hover: hover\) and \(pointer: fine\)[\s\S]*?\.button:hover[\s\S]*?brand-primary[\s\S]*?16%/);
   assert.match(componentStyles, /-webkit-tap-highlight-color: transparent/);

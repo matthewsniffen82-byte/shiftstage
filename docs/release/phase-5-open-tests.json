@@ -1,0 +1,401 @@
+[
+  {
+    "id": "F004",
+    "file": "tests/admin-dancer-management.test.mjs",
+    "line": 59,
+    "title": "the dashboard exposes a compact responsive roster and operational detail tabs",
+    "category": "Pattern assertion"
+  },
+  {
+    "id": "F032",
+    "file": "tests/admin-subscription-only.test.mjs",
+    "line": 51,
+    "title": "venue roster shows publication without a payment provider or payment claims",
+    "category": "Pattern assertion"
+  },
+  {
+    "id": "F033",
+    "file": "tests/admin-subscription-only.test.mjs",
+    "line": 59,
+    "title": "admin screens use existing club counts without any payment provider reads",
+    "category": "Pattern assertion"
+  },
+  {
+    "id": "F034",
+    "file": "tests/admin-subscription-only.test.mjs",
+    "line": 78,
+    "title": "admin navigation and operational queries do not load retired financial datasets",
+    "category": "Pattern assertion"
+  },
+  {
+    "id": "F055",
+    "file": "tests/auth-session-feedback.test.mjs",
+    "line": 82,
+    "title": "both admin dashboards provide a real session logout",
+    "category": "Pattern assertion"
+  },
+  {
+    "id": "F060",
+    "file": "tests/brand-color-system.test.mjs",
+    "line": 177,
+    "title": "the shared palette does not target the frozen navigation systems",
+    "category": "Pattern assertion"
+  },
+  {
+    "id": "F064",
+    "file": "tests/browser-dml-least-privilege.test.mjs",
+    "line": 74,
+    "title": "analytics and financial writers remain behind trusted server clients",
+    "category": "Pattern assertion"
+  },
+  {
+    "id": "F065",
+    "file": "tests/cashier-deal-redemption-boundary.test.mjs",
+    "line": 10,
+    "title": "cashier NFC delegates financial redemption orchestration to one domain boundary",
+    "category": "Pattern assertion"
+  },
+  {
+    "id": "F151",
+    "file": "tests/dancer-earnings-payout-system.test.mjs",
+    "line": 109,
+    "title": "dancer payout controls are removed while admins retain audited financial history",
+    "category": "Pattern assertion"
+  },
+  {
+    "id": "F152",
+    "file": "tests/dancer-media-identity-moderation.test.mjs",
+    "line": 127,
+    "title": "photo and video moderation count people without an avatar reference",
+    "category": "Pattern assertion"
+  },
+  {
+    "id": "F175",
+    "file": "tests/dancer-performance-rewards-hierarchy.test.mjs",
+    "line": 11,
+    "title": "dancer analytics replace the retired deal and weekly panels",
+    "category": "Pattern assertion"
+  },
+  {
+    "id": "F176",
+    "file": "tests/dancer-phone-notifications.test.mjs",
+    "line": 125,
+    "title": "dashboard overviews omit phone enrollment cards and keep email guidance",
+    "category": "Pattern assertion"
+  },
+  {
+    "id": "F185",
+    "file": "tests/dancer-stage-name-edit.test.mjs",
+    "line": 19,
+    "title": "Edit Profile groups stage name and face avatar before the gallery",
+    "category": "Pattern assertion"
+  },
+  {
+    "id": "F186",
+    "file": "tests/dancer-stage-name-edit.test.mjs",
+    "line": 51,
+    "title": "the routed dancer setup keeps the stage-name editor compact",
+    "category": "Pattern assertion"
+  },
+  {
+    "id": "F193",
+    "file": "tests/deal-redemption-actions-boundary.test.mjs",
+    "line": 13,
+    "title": "deal lifecycle writes use one dedicated mutation boundary",
+    "category": "Pattern assertion"
+  },
+  {
+    "id": "F194",
+    "file": "tests/deal-redemption-attribution-boundary.test.mjs",
+    "line": 11,
+    "title": "cashier NFC delegates all dancer redemption attribution to one domain boundary",
+    "category": "Pattern assertion"
+  },
+  {
+    "id": "F195",
+    "file": "tests/deal-redemption-attribution-boundary.test.mjs",
+    "line": 32,
+    "title": "dancer redemption requires an exact signed venue, deal, dancer, and current shift match",
+    "category": "Pattern assertion"
+  },
+  {
+    "id": "F196",
+    "file": "tests/demo-club-deals.test.mjs",
+    "line": 26,
+    "title": "managed Demo Mode deals satisfy the production publication contract",
+    "category": "Pattern assertion"
+  },
+  {
+    "id": "F201",
+    "file": "tests/free-entry-transportation.test.mjs",
+    "line": 269,
+    "title": "free entry requires only arrival while the optional guest list has its own section and form",
+    "category": "Pattern assertion"
+  },
+  {
+    "id": "F202",
+    "file": "tests/free-entry-transportation.test.mjs",
+    "line": 465,
+    "title": "one combined Waymo, Zoox and Cybercab option prepares admission without booking or notifying a ride",
+    "category": "Pattern assertion"
+  },
+  {
+    "id": "F203",
+    "file": "tests/free-entry-transportation.test.mjs",
+    "line": 619,
+    "title": "ride-only fallback never advertises or prepares unavailable admission",
+    "category": "Pattern assertion"
+  },
+  {
+    "id": "F228",
+    "file": "tests/geofence-policy.test.mjs",
+    "line": 114,
+    "title": "server-confirmed NFC presence remains visible and can be ended without shortening the cycle",
+    "category": "Pattern assertion"
+  },
+  {
+    "id": "F229",
+    "file": "tests/high-resolution-images.test.mjs",
+    "line": 242,
+    "title": "profile surfaces use responsive sources and concise plural upload guidance",
+    "category": "Pattern assertion"
+  },
+  {
+    "id": "F240",
+    "file": "tests/legal-publication.test.mjs",
+    "line": 64,
+    "title": "Privacy Policy keeps Back visible and section jumps replace the current history entry",
+    "category": "Pattern assertion"
+  },
+  {
+    "id": "F242",
+    "file": "tests/loading-empty-state-gates.test.mjs",
+    "line": 21,
+    "title": "secondary account panels do not claim data is empty while requests are loading",
+    "category": "Pattern assertion"
+  },
+  {
+    "id": "F340",
+    "file": "tests/profile-save-reset.test.mjs",
+    "line": 78,
+    "title": "fresh database photos replace stale editor photos",
+    "category": "Pattern assertion"
+  },
+  {
+    "id": "F341",
+    "file": "tests/profile-save-reset.test.mjs",
+    "line": 192,
+    "title": "gallery uploads use unique database slots and deletion targets one exact id",
+    "category": "Pattern assertion"
+  },
+  {
+    "id": "F342",
+    "file": "tests/profile-save-reset.test.mjs",
+    "line": 225,
+    "title": "routed dashboard photo deletion is immediate, authenticated, and refresh-persistent",
+    "category": "Pattern assertion"
+  },
+  {
+    "id": "F343",
+    "file": "tests/profile-save-reset.test.mjs",
+    "line": 316,
+    "title": "the live entry point and visibility query support the production schema",
+    "category": "Pattern assertion"
+  },
+  {
+    "id": "F344",
+    "file": "tests/profile-social-links-removed.test.mjs",
+    "line": 13,
+    "title": "both shared dancer onboarding and profile builders omit social controls",
+    "category": "Pattern assertion"
+  },
+  {
+    "id": "F345",
+    "file": "tests/profile-video-views.test.mjs",
+    "line": 196,
+    "title": "React gallery tracks only the selected public viewer and excludes editor and profile previews",
+    "category": "Pattern assertion"
+  },
+  {
+    "id": "F351",
+    "file": "tests/qr-commission-revenue.test.mjs",
+    "line": 64,
+    "title": "new dancer-profile commissions use the monthly 30, 40, and 50 percent scale",
+    "category": "Pattern assertion"
+  },
+  {
+    "id": "F352",
+    "file": "tests/qr-commission-revenue.test.mjs",
+    "line": 134,
+    "title": "venue cashier-tap totals use finalized revenue events across both attribution paths",
+    "category": "Pattern assertion"
+  },
+  {
+    "id": "F353",
+    "file": "tests/qr-commission-revenue.test.mjs",
+    "line": 166,
+    "title": "MyDancr publishes offers against a signed referral agreement for venue visibility",
+    "category": "Pattern assertion"
+  },
+  {
+    "id": "F354",
+    "file": "tests/qr-commission-revenue.test.mjs",
+    "line": 186,
+    "title": "venue receivables and MyDancr-funded dancer payouts settle independently",
+    "category": "Pattern assertion"
+  },
+  {
+    "id": "F355",
+    "file": "tests/qr-finance-operations.test.mjs",
+    "line": 67,
+    "title": "finance APIs enforce role authorization and expose authenticated statements",
+    "category": "Pattern assertion"
+  },
+  {
+    "id": "F356",
+    "file": "tests/qr-finance-operations.test.mjs",
+    "line": 103,
+    "title": "daily automation and every production finance dashboard are wired",
+    "category": "Pattern assertion"
+  },
+  {
+    "id": "F357",
+    "file": "tests/scroll-card-qr-placement.test.mjs",
+    "line": 8,
+    "title": "dancer cards keep their rail while venue Deals join the compact horizontal action row",
+    "category": "Pattern assertion"
+  },
+  {
+    "id": "F358",
+    "file": "tests/scroll-card-qr-placement.test.mjs",
+    "line": 17,
+    "title": "TV keeps the live Club Deal tap action inside its established card actions",
+    "category": "Pattern assertion"
+  },
+  {
+    "id": "F395",
+    "file": "tests/tv-content-database-security.test.mjs",
+    "line": 22,
+    "title": "dancer TV uploads retain the authenticated one-time signed upload flow",
+    "category": "Pattern assertion"
+  },
+  {
+    "id": "F401",
+    "file": "tests/venue-account-lifecycle.test.mjs",
+    "line": 32,
+    "title": "venue dashboard exposes clear reversible and permanent account controls",
+    "category": "Pattern assertion"
+  },
+  {
+    "id": "F408",
+    "file": "tests/venue-checkout.test.mjs",
+    "line": 122,
+    "title": "venue roster does not expose a manual working-status action",
+    "category": "Pattern assertion"
+  },
+  {
+    "id": "F409",
+    "file": "tests/venue-cover-experience.test.mjs",
+    "line": 70,
+    "title": "the admin prepares media and the venue reviews facts with an optional canonical customer preview",
+    "category": "Pattern assertion"
+  },
+  {
+    "id": "F412",
+    "file": "tests/venue-guided-media-setup.test.mjs",
+    "line": 16,
+    "title": "MyDancr prepares venue images without exposing construction panels to the venue",
+    "category": "Pattern assertion"
+  },
+  {
+    "id": "F413",
+    "file": "tests/venue-logo-branding.test.mjs",
+    "line": 175,
+    "title": "venue scroll cards use one fixed logo stage while detail pages retain contain-fit identity",
+    "category": "Pattern assertion"
+  },
+  {
+    "id": "F480",
+    "file": "tests/venue-notification-header.test.mjs",
+    "line": 10,
+    "title": "venue accounts receive the global notification bell",
+    "category": "Pattern assertion"
+  },
+  {
+    "id": "F481",
+    "file": "tests/venue-ownership-claims.test.mjs",
+    "line": 35,
+    "title": "legacy venue ownership claim records remain private and read-only for administrators",
+    "category": "Pattern assertion"
+  },
+  {
+    "id": "F482",
+    "file": "tests/venue-ownership-claims.test.mjs",
+    "line": 65,
+    "title": "approved request codes connect only their new private workspace during venue signup",
+    "category": "Pattern assertion"
+  },
+  {
+    "id": "F483",
+    "file": "tests/venue-ownership-claims.test.mjs",
+    "line": 75,
+    "title": "legacy claim-code storage remains auditable while manual issuance is retired",
+    "category": "Pattern assertion"
+  },
+  {
+    "id": "F484",
+    "file": "tests/venue-ownership-claims.test.mjs",
+    "line": 107,
+    "title": "venue access stays in request-first signup and no claim UI remains public or in the dashboard",
+    "category": "Pattern assertion"
+  },
+  {
+    "id": "F485",
+    "file": "tests/venue-popularity.test.mjs",
+    "line": 10,
+    "title": "public discovery loads real venue popularity through one batched service call",
+    "category": "Pattern assertion"
+  },
+  {
+    "id": "F491",
+    "file": "tests/venue-team-operations.test.mjs",
+    "line": 71,
+    "title": "venue dashboard live operations refresh real data and expose honest working-now verification",
+    "category": "Pattern assertion"
+  },
+  {
+    "id": "F523",
+    "file": "tests/verification-approval-persistence.test.mjs",
+    "line": 99,
+    "title": "automated media moderation and the first venue scan both gate initial publication",
+    "category": "Pattern assertion"
+  },
+  {
+    "id": "F524",
+    "file": "tests/video-moderation.test.mjs",
+    "line": 156,
+    "title": "video submission sends only automated passes to club approval",
+    "category": "Pattern assertion"
+  },
+  {
+    "id": "F525",
+    "file": "tests/video-moderation.test.mjs",
+    "line": 177,
+    "title": "dancer uploads always run AI and wait for club approval, including legacy demo configuration",
+    "category": "Pattern assertion"
+  },
+  {
+    "id": "F526",
+    "file": "tests/video-moderation.test.mjs",
+    "line": 185,
+    "title": "video moderation decisions are durable, recoverable, and visible to dancers and admins",
+    "category": "Pattern assertion"
+  },
+  {
+    "id": "F527",
+    "file": "tests/video-moderation.test.mjs",
+    "line": 207,
+    "title": "every production video-processing route bundles FFmpeg and admin failures stay private",
+    "category": "Pattern assertion"
+  }
+]

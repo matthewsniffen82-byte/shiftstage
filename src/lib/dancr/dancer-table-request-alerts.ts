@@ -5,6 +5,12 @@ import { deliverNotificationRows } from "./notification-delivery";
 import { notificationPushDelivery } from "./customer-notification-delivery";
 import type { InternalPushOptions } from "./internal-request-push";
 
+// A request has at most three channel receipts. The scheduled recovery pass
+// can drain 96 jobs, but only ever holds four leases at once. Leave time for
+// the claim, provider deadline and final receipt even in the last wave.
+const RECOVERY_WAVES = 24;
+const WAVE_BUDGET_MS = 40_000;
+
 type Delivery = {
   id: string; lease_id: string; recipient_id: string; channel: "email" | "push" | "cancellation_email";
   table_label: string; venue_name: string;
@@ -19,15 +25,36 @@ export async function deliverDancerTableRequestAlerts(client: SupabaseClient, re
   ];
   const counts = { configured: channels.length > 0, sent: 0, skipped: 0, retry: 0 };
   const budget = Math.floor(Math.min(50_000, (options.deadline ?? Infinity) - performance.now()));
-  if (!counts.configured || budget < 40_000) return counts;
+  if (!counts.configured || budget < WAVE_BUDGET_MS) return counts;
   return runWithServerJob(async () => {
-    for (let wave = 0; wave < 3 && serverJobRemainingMs() >= 40_000; wave++) {
+    const maxWaves = requestId ? 1 : RECOVERY_WAVES;
+    let previousHead: string | undefined;
+    let failedWaves = 0;
+    for (let wave = 0; wave < maxWaves && serverJobRemainingMs() >= WAVE_BUDGET_MS; wave++) {
       const { data, error } = await runWithServerJob(async () => await client.rpc("claim_dancer_table_request_alerts", {
         p_request_id: requestId || null, p_limit: 4, p_channels: channels,
       }), 5_000);
       if (error) throw error;
       const jobs: Delivery[] = data || [];
-      if (!jobs.length) break;
+      if (!jobs.length) {
+        if (requestId || wave + 1 >= maxWaves || serverJobRemainingMs() < WAVE_BUDGET_MS) break;
+        // The RPC may skip an entire batch of expired or cancelled jobs. An
+        // empty return alone does not prove the queue is drained. Probe only
+        // on recovery, and stop if a concurrent worker holds the same head.
+        const next = await runWithServerJob(async () => await client
+          .from("dancer_table_request_deliveries")
+          .select("id")
+          .in("channel", channels)
+          .in("state", ["pending", "sending"])
+          .or("and(state.eq.pending,available_at.lte.now),and(state.eq.sending,lease_until.lte.now)")
+          .order("available_at").order("id").limit(1), 5_000);
+        if (next.error) throw next.error;
+        const head = next.data?.[0]?.id;
+        if (!head || head === previousHead) break;
+        previousHead = head;
+        continue;
+      }
+      const sentBefore = counts.sent;
       const finished = await Promise.allSettled(jobs.map(async job => {
         let outcome: "sent" | "retry" = "retry";
         try {
@@ -50,6 +77,15 @@ export async function deliverDancerTableRequestAlerts(client: SupabaseClient, re
       }));
       const failure = finished.find(result => result.status === "rejected");
       if (failure?.status === "rejected") throw failure.reason;
+      // Keep the previous three-wave ceiling during a sustained delivery outage.
+      failedWaves = counts.sent === sentBefore ? failedWaves + 1 : 0;
+      if (!requestId && failedWaves >= 3) {
+        console.warn("DANCER_ALERT_DELIVERY_UNAVAILABLE", { waves: wave + 1, ...counts });
+        break;
+      }
+      if (!requestId && (wave + 1 === maxWaves || serverJobRemainingMs() < WAVE_BUDGET_MS)) {
+        console.warn("DANCER_ALERT_RECOVERY_LIMIT", { waves: wave + 1, ...counts });
+      }
     }
     return counts;
   }, budget);

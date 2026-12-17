@@ -105,10 +105,22 @@ export async function checkBrowserBoundaries() {
   // Fixed public origin, no credentials, GET/OPTIONS only, no automatic retries.
   for (const document of documents) {
     try {
+      const approvalShortcut = document.path === "/dashboard/venue/approvals";
       const response = await fetchForVerification(MYDANCR_PUBLIC_APP_URL + document.path, {
-        cache: "no-store", redirect: "error", signal: AbortSignal.timeout(15_000),
+        cache: "no-store", redirect: approvalShortcut ? "manual" : "error", signal: AbortSignal.timeout(15_000),
         headers: { accept: "text/html" },
       });
+      if (approvalShortcut) {
+        // The destination document is checked separately. Never follow a supplied redirect.
+        await response.body?.cancel();
+        const location = response.headers.get("location");
+        const expected = new URL("/dashboard/venue#venue-dancer-approvals", MYDANCR_PUBLIC_APP_URL);
+        results.push({ path: document.path, method: "GET", status: response.status,
+          ok: response.status === 307 && isPrivateDocumentPath(document.path) && !!location
+            && new URL(location, MYDANCR_PUBLIC_APP_URL).href === expected.href
+            && tokenHeaders.every(name => !response.headers.has(name)) });
+        continue;
+      }
       const inspected = inspectDocument(response, await readHtml(response), document);
       if (document.privateDocument) {
         inspected.checks.coveredPath = isPrivateDocumentPath(new URL(document.path, MYDANCR_PUBLIC_APP_URL).pathname);

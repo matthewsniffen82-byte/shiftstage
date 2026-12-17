@@ -122,7 +122,10 @@ test('camera can create the first main photo while later uploads preserve approv
 
 test('failed main upload retries the reserved slot and same idempotency key', async () => {
   const ui = fixture({ failFirst: true }); ui.select(); await ui.settle();
-  ui.nodes().find(node => node.type === 'button' && node.props.children === 'Retry').props.onClick(); await ui.settle();
+  const grid = ui.nodes().find(node => node.type === './DancerUploadGrid');
+  const failed = grid.props.items.find(item => item.upload?.onRetry);
+  assert.ok(failed, 'the failed upload must offer a retry');
+  failed.upload.onRetry(); await ui.settle();
   assert.equal(ui.posts.length, 2);
   assert.deepEqual(ui.posts.map(post => post.body.get('isPrimary')), ['true', 'true']);
   assert.equal(ui.posts[0].headers['idempotency-key'], ui.posts[1].headers['idempotency-key']);

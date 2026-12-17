@@ -1,3 +1,5 @@
+import * as policy from '../src/lib/dancr/admin-workspace-policy.ts';
+import * as markets from '../src/lib/dancr/markets.ts';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
@@ -24,7 +26,7 @@ function api(logs){return {PublicApiError,apiError(error,fallback,status){
   if(r.shouldLog)logs.push(['API_REQUEST_FAILED',safeErrorMetadata(error)]);
   return Response.json(r.body,{status:r.status});
 }};}
-const validInput={loginEmail:'manager@example.test',password:'Synthetic1!',confirmPassword:'Synthetic1!',venueName:'Synthetic Club',streetAddress:'123 Test Street',city:'Las Vegas',state:'NV',postalCode:'89101',contactName:'Test Manager',contactTitle:'Owner',contactPhone:'702-555-0123',authorizedToRepresentVenue:true};
+const validInput={loginEmail:'manager@example.test',password:'Synthetic1!',confirmPassword:'Synthetic1!',venueName:'Synthetic Club',streetAddress:'123 Test Street',city:'Las Vegas',state:'NV',postalCode:'89101',contactName:'Test Manager',contactTitle:'Owner',publicPhone:'702-555-0192',contactPhone:'702-555-0123',authorizedToRepresentVenue:true};
 function venueHarness(options={}){
   const logs=[],events=[],removed=[],writes=[];
   const client={auth:{admin:{
@@ -47,7 +49,7 @@ function venueHarness(options={}){
   },logs);
   const rate={async enforcePublicRequestRateLimit(){events.push('limit');},PublicRequestRateLimitError:class extends Error{}};
   const service=compile('src/lib/dancr/venue-signup-requests.ts',{
-    './venue-request-account':manager,'./venue-claims':{hashVenueClaimRequestIp:()=> 'synthetic-hash'},
+    './markets':markets,'./venue-request-account':manager,'./venue-claims':{hashVenueClaimRequestIp:()=> 'synthetic-hash'},
     './public-request-rate-limit':rate,'../security/safe-error-metadata':{safeErrorMetadata},
   },logs);
   const route=compile('app/api/venue/signup-requests/route.ts',{
@@ -114,7 +116,7 @@ function adminHarness(kind,stage,error,options={}){
     };
     function result(){
       calls.push({table,action,filters});
-      if(table==='app_users')return {data:{id:id(3),role:options.customer?'customer':'admin',account_state:'active'},error:null};
+      if(table==='app_users')return {data:{id:id(3),role:options.customer?'customer':'admin',admin_workspace_role:options.customer?null:'owner',account_state:'active'},error:null};
       if(table==='dancer_photos'||table==='social_links'){
         assert.deepEqual(filters,[['id',id(10)],['dancer_id',id(1)]]);
         if(action==='delete'){effects.push('delete');return {data:[{id:id(10)}],error:null};}
@@ -129,6 +131,7 @@ function adminHarness(kind,stage,error,options={}){
     }return q;
   }};
   const library=compile('src/lib/dancr/admin.ts',{
+    './admin-workspace-policy':policy,
     '../api-error-policy':{PublicApiError},'../security/safe-error-metadata':{safeErrorMetadata},
     './primary-photo':{async ensureDancerPrimaryPhoto(){effects.push('primary');return null;}},
     './gallery-storage-retirement':{async tryRetireGalleryStorageFiles(){effects.push('retire');return 'retired';}},

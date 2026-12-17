@@ -58,7 +58,7 @@ function load(file, functions, timer, client, audioStream = { destroy() {} }) {
   math.random = () => 0;
   return compile(selected.join("\n") + "\nexport { " + functions.join(", ") + " };", {
     ...timer, createMediaVisualResponse, Math: math, withTimeout: helper, withOpenAIRequestDeadline: helper, safeErrorMetadata: () => ({}),
-    DANCR_IMAGE_MODERATION_MODEL: "omni-moderation-latest",
+    DANCR_IMAGE_MODERATION_MODEL: "omni-moderation-latest", MEDIA_BRANDING_RULES: ["synthetic review"],
     VIDEO_TRANSCRIPTION_MODEL: "gpt-transcribe", VIDEO_POLICY_MODEL: "gpt-6-astra",
     VIDEO_POLICY_REASON_CODES: ["safe_adult_promotional_content"],
     DANCER_MEDIA_CONTENT_RULES, DANCER_MEDIA_POLICY_REASON_CODES, DANCER_PERSON_COUNT_RULES,
@@ -82,7 +82,8 @@ const cases = [
   ["video transcript", "video-moderation.ts", videoFunctions, 1, (f, c) => f.transcribeAudio(c, "synthetic")],
   ["video text", "video-moderation.ts", videoFunctions, 1, (f, c) => f.moderateText(c, "fixture")],
   ["combined visual review", "media-visual-review.ts", ["buildDancerVisualReviewRequest", "analyzeDancerVisualMedia"], 1, (f, c) => f.analyzeDancerVisualMedia({ targetImages: [Buffer.from("fixture")], mediaType: "video" }, c)],
-  ["image moderation", "image-moderation.ts", ["createModeration", "withRetry"], 3, (f, c) => f.createModeration(c, [])],
+  ["image branding", "image-branding.ts", ["analyzeImageBranding"], 1,
+    f => f.analyzeImageBranding({ buffer: Buffer.from("fixture"), contentType: "image/jpeg" })],
   ["media identity", "media-identity.ts", ["analyzeDancerMediaIdentity"], 1,
     f => f.analyzeDancerMediaIdentity({ targetImages: [Buffer.from("fixture")], mediaType: "photo" })],
 ];

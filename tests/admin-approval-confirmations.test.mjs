@@ -7,8 +7,8 @@ const adminSource = await readFile(new URL("../app/admin/AdminClient.tsx", impor
 test("successful review decisions produce a shared confirmation", () => {
   assert.match(adminSource, /function confirmAdminAction[\s\S]*?profileActionFeedback\.toast/);
   assert.match(adminSource, /Dancer profile rejected successfully\./);
-  assert.match(adminSource, /Picture approved and published successfully\./);
-  assert.match(adminSource, /Picture rejected successfully and removed from private review storage\./);
+  assert.match(adminSource, /const confirmation = .*savedStatus === "approved" \? "approved" : "rejected".*successfully\./);
+  assert.match(adminSource, /notificationNeedsReview \? " Notification could not be confirmed\."/);
   assert.match(adminSource, /onActionConfirmed\(confirmation\)/);
 });
 

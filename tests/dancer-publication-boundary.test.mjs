@@ -11,7 +11,7 @@ const [boundary, profileRoute, visibilityRoute, adminBackend, accountAuth, accou
   readFile(new URL("../app/api/account/route.ts", import.meta.url), "utf8"),
 ]);
 
-test("dancer submission, admin review, and visibility share one production transition boundary", () => {
+test("profile submission and visibility share the publication RPC and admin review uses the decision writer", () => {
   assert.match(boundary, /export async function transitionDancerPublication/);
   assert.match(boundary, /client\.rpc\("transition_dancer_publication_safely"/);
   assert.match(boundary, /p_actor_user_id: options\.actorUserId/);
@@ -20,7 +20,7 @@ test("dancer submission, admin review, and visibility share one production trans
 
   assert.match(profileRoute, /transitionDancerPublication/);
   assert.match(visibilityRoute, /transitionDancerPublication/);
-  assert.match(adminBackend, /transitionDancerPublication/);
+  assert.match(adminBackend, /const recorded = await recordProfileDecision\(client, input\)/);
   assert.match(accountAuth, /transition_own_account_safely/);
 });
 

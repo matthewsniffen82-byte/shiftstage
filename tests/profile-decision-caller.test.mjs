@@ -1,3 +1,4 @@
+import * as policy from "../src/lib/dancr/admin-workspace-policy.ts";
 import assert from 'node:assert/strict';
 import test,{before,beforeEach,after} from 'node:test';
 import {readFileSync} from 'node:fs';
@@ -31,7 +32,7 @@ function harness(options={}){
    let identity,notification;const q={
     select(){return q;},eq(key,value){assert.ok(['id','dancer_id'].includes(key));identity=value;return q;},
     insert(row){assert.equal(table,'notifications','No separate history writes');notification=row;notifications.push(row);return q;},
-    async maybeSingle(){assert.equal(table,'app_users');return {data:(await pg.query('select id,role,account_state from public.app_users where id=$1',[identity])).rows[0],error:null};},
+    async maybeSingle(){assert.equal(table,'app_users');return {data:(await pg.query('select id,role,account_state,case when role=$$admin$$ then $$owner$$ end as admin_workspace_role from public.app_users where id=$1',[identity])).rows[0],error:null};},
     async single(){assert.equal(table,'notifications');assert.ok(notification);if(options.notificationThrow)throw new Error('private notification details');if(options.notificationFailure)return {data:null,error:{code:'08006',message:'private notification details'}};return {data:options.notificationMissing?null:{id:id(500)},error:null};},
     then(resolve,reject){
      assert.equal(table,'approval_reviews');summaryReads.push(identity);
@@ -41,6 +42,7 @@ function harness(options={}){
   },
  };
  const library={},route={};vm.runInNewContext(libraryCode,{exports:library,Error,Date,console:{warn:(...args)=>warnings.push(args)},require(name){
+  if(name.endsWith("admin-workspace-policy"))return policy;
   if(name.endsWith('profile-decisions'))return helpers;
   if(name.endsWith('profile-review-version'))return {buildProfileReviewVersion};
   if(name.endsWith('content-review-version'))return {buildContentReviewVersion};

@@ -34,7 +34,7 @@ test("account settings require explicit confirmation before calling the authenti
   );
   assert.match(
     liveShell,
-    /function logoutAccount\([^)]*\) \{\s*void endAuthSession\(\)[\s\S]*?closeDashboard\(\)[\s\S]*?closeDancerDashboard\(\)[\s\S]*?closeVenueDashboard\(\)[\s\S]*?updateAccountHeader\(\)/,
+    /function logoutAccount\([^)]*\) \{\s*window\.MyDancrActionFeedback\?\.clearNotices\?\.\(\);\s*void endAuthSession\(\)[\s\S]*?closeDashboard\(\)[\s\S]*?closeDancerDashboard\(\)[\s\S]*?closeVenueDashboard\(\)[\s\S]*?updateAccountHeader\(\)/,
   );
   assert.doesNotMatch(liveShell, /This demo will sign out of the account/);
 });
@@ -63,7 +63,7 @@ test("successful account deletion invalidates cached public venue discovery", ()
   );
   assert.match(
     liveShell,
-    /const initialDiscoveryRequest = internalProfileFrameId \? Promise\.resolve\(\) : loadLiveDiscovery\(citySelect\.value, \{\s*force: consumePublicDiscoveryRefreshRequest\(\)\s*\}\)/,
+    /const initialDiscoveryRequest = internalProfileFrameId \? Promise\.resolve\(\) : loadLiveDiscovery\(citySelect\.value, \{\s*initial: true, force: consumePublicDiscoveryRefreshRequest\(\)\s*\}\)/,
   );
 });
 

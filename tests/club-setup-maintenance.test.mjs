@@ -73,7 +73,9 @@ test('Club keeps both previews together between the open publication card and in
   ]);
   const [publication, previews] = cards;
   assert.equal(publication.type, 'section');
-  assert.equal(previews.type, 'section');
+  assert.equal(previews.type, 'details');
+  assert.equal(previews.props.open, undefined);
+  assert.ok(nodes(previews).some(n => n.type === 'summary' && n.props.id === previews.props['aria-labelledby']));
   assert.ok(nodes(publication).some(n => n.props?.id === 'venue-club-deals'));
   assert.ok(nodes(previews).some(n => n.props?.id === 'venue-internal-preview'));
   assert.equal(nodes(previews).find(n => n.type === 'VenueWebsiteGrid').props.slug, club.slug);

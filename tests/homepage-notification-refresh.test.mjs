@@ -22,14 +22,15 @@ function fixture() {
     customerNotificationQuickBtn: element(), customerDealQuickBtn: element(),
     customerNotificationsQuickList: element(), customerNotificationQuickCount: element(),
     authenticatedRequestHeaders: () => ({ Authorization: `Bearer ${session.accessToken}` }),
-    fetchWithTimeout: async (url, options) => { requests.push({ url, options }); return respond(); },
+    AbortController, window: { setTimeout, clearTimeout },
+    fetch: async (url, options) => { requests.push({ url, options }); return respond(); },
     applyResponseSession() {}, isVisibleAfterNotificationClear: () => true,
     visibleLiveNotifications: () => context.liveNotifications,
     customerQuickNotificationItems: () => [],
     renderNotificationCenters: () => context.renderCustomerQuickNotifications(),
     showToast: message => toasts.push(message),
   });
-  for (const name of ["isCustomerSession", "isDancerSession", "isVenueSession", "notificationClearStorageKey",
+  for (const name of ["fetchWithTimeout", "fetchJsonWithTimeout", "isCustomerSession", "isDancerSession", "isVenueSession", "notificationClearStorageKey",
     "getAuthenticatedJson", "loadLiveNotifications", "closeCustomerQuickPanels", "toggleCustomerQuickPanel",
     "visibleNavigationNotifications", "renderCustomerQuickNotifications", "notificationCenterMarkup"]) {
     vm.runInContext(declaration(name), context);
@@ -45,9 +46,9 @@ for (const status of [401, 403, 503, "network"]) {
       return Response.json({ ok: false, error: "This account cannot access this feature." }, { status });
     });
     // Run the homepage's actual automatic notification request, without a user click.
-    const startup = home.match(/    if \(!internalProfileFrameId && authSession\?\.accessToken\) loadLiveNotifications\(\);/);
+    const startup = home.match(/    if \(!internalProfileFrameId && authSession\?\.accessToken\) \{\s*loadLiveNotifications\(\);/);
     assert.ok(startup);
-    await vm.runInContext(startup[0], f.context);
+    await vm.runInContext(startup[0] + "}", f.context);
     assert.deepEqual(f.requests.map(request => request.url), ["/api/notifications"]);
     assert.equal(f.context.liveNotificationsState, "error");
     assert.match(f.context.customerNotificationsQuickList.innerHTML, /Notifications .*unavailable|Notifications .*loaded/);

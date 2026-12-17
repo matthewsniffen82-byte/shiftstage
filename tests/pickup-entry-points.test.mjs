@@ -26,8 +26,8 @@ test('pickup notification links only accept canonical private request IDs and ig
 test('venue detail never offers retired pickup chat, including stale enabled flags',()=>{
   const source=readFileSync(new URL('../src/live-shell/app/11-post-verified-shift.js',import.meta.url),'utf8');
   const declaration=source.match(/function venueDetailPage\(venue\) \{[\s\S]*?\n    \}/)?.[0];assert.ok(declaration);
-  const context=vm.createContext({citySelect:{value:'Test City'},venueDetails:v=>({...v,city:'Test City'}),venueOperatingStatus:()=>({state:'unknown'}),
-    venueVisualAttrs:()=>({attrs:{className:'',style:''},source:'fixture'}),venueLogoMarkup:()=>'',venueDancers:()=>[],isFollowingVenue:()=>false,
+  const context=vm.createContext({discoveryMarket:()=>null,venueRosterState:()=>({count:0,message:'',retry:false}),citySelect:{value:'Test City'},venueDetails:v=>({...v,city:'Test City'}),venueOperatingStatus:()=>({state:'unknown'}),
+    venueVisualAttrs:()=>({attrs:{className:'',style:''},source:'fixture'}),venueInitials:()=>'TC',venueLogoMarkup:()=>'',venueDancers:()=>[],isFollowingVenue:()=>false,
     escapeOptionValue:String,escapeHtml:String,actionIconMarkup:()=>'',recordVenuePageEvent:()=>{},venueOfferMarkup:()=>'<div>Existing deal</div>',
     venueDirectionsMarkup:()=>'<button>Directions</button>',actionButtonLabel:(_,text)=>text,encodeURIComponent});
   vm.runInContext(declaration,context);

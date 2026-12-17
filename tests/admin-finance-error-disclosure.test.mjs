@@ -1,3 +1,4 @@
+import * as policy from '../src/lib/dancr/admin-workspace-policy.ts';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
@@ -25,7 +26,7 @@ const jobs=[
 function harness(job,{errors=[privateMessage],refreshFails=false,customer=false,noAuth=false}={}){
   const logs=[],calls=[],summary=Object.freeze({...job[2],errors:Object.freeze(errors)});
   const finance={metrics:{paidClubRevenueCents:1200}};
-  const client={from(table){assert.equal(table,'app_users');const q={select(){return q;},eq(){return q;},async maybeSingle(){return {data:{id,role:customer?'customer':'admin',account_state:'active'},error:null};}};return q;}};
+  const client={from(table){assert.equal(table,'app_users');const q={select(){return q;},eq(){return q;},async maybeSingle(){return {data:{id,role:customer?'customer':'admin',admin_workspace_role:customer?null:'owner',account_state:'active'},error:null};}};return q;}};
   const helper=load('src/lib/dancr/finance-admin-result.ts',{'../security/safe-error-metadata.ts':{safeErrorMetadata}},logs);
   const inputs=load('src/lib/dancr/finance-admin-input.ts',{},logs);
   const action=(name,returns)=>async(received,...args)=>{assert.equal(received,client);calls.push({name,args});return returns;};
@@ -37,7 +38,7 @@ function harness(job,{errors=[privateMessage],refreshFails=false,customer=false,
     './nats-commission-sync':{syncNatsCommissions:action('sync',summary)},
     './nats-affiliate-actions':{verifyNatsAffiliateLink:action('verify'),retryFailedNatsCommissionExport:action('retry'),reconcileNatsCommissionExport:action('reconcile')},
   },logs);
-  const admin=load('src/lib/dancr/admin.ts',{'../api-error-policy':{PublicApiError},'../security/safe-error-metadata':{safeErrorMetadata}},logs);
+  const admin=load('src/lib/dancr/admin.ts',{'./admin-workspace-policy':policy,'../api-error-policy':{PublicApiError},'../security/safe-error-metadata':{safeErrorMetadata}},logs);
   const route=load('app/api/admin/finance/route.ts',{
     'next/server':{NextResponse:{json:Response.json}},
     '@/src/lib/api':{apiError(error,fallback){const r=resolveApiError(error,fallback);return Response.json(r.body,{status:r.status});}},

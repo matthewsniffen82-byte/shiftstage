@@ -22,8 +22,8 @@ test("public venue events authorize the dancer and venue as one relationship", (
 });
 
 test("public venue events keep unexpected storage failures private", () => {
-  assert.match(route, /return apiError\(error, "Unable to record venue analytics\."\)/);
-  assert.doesNotMatch(route, /apiError\(error, "Unable to record venue analytics\.", 400\)/);
+  assert.match(route, /return apiError\(error, "Unable to record club analytics\."\)/);
+  assert.doesNotMatch(route, /apiError\(error, "Unable to record club analytics\.", 400\)/);
   assert.doesNotMatch(route, /throw new Error/);
 });
 

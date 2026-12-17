@@ -167,7 +167,7 @@ test("legacy clients without a request ID receive a generated identifier", async
   const result = await route.post({ tagId: input.tagId, requestType: "damaged", notes: "" });
   assert.equal(result.response.status, 200); assert.equal(result.body.supportRequest.id, fixtureId(101));
 });
-for (const [key, failure, status] of [["authFailure", new Error("Sign in required."), 401], ["accessFailure", new Error("Your venue team role does not allow this action."), 403], ["tagFailure", { code: "57014", message: "private tag query" }, 503]]) {
+for (const [key, failure, status] of [["authFailure", new Error("Sign in required."), 401], ["accessFailure", new Error("Your club team role does not allow this action."), 403], ["tagFailure", { code: "57014", message: "private tag query" }, 503]]) {
   test(key + " prevents request creation", async () => {
     const client = nativeClient({ [key]: failure }), route = endpoint(client, { [key]: failure });
     assert.equal((await route.post()).response.status, status); assert.equal(client.calls.length, 0);

@@ -8,6 +8,9 @@ import { isActiveNfcPresence } from "../src/lib/dancr/shift-presence.ts";
 import { isPublicVenueRow } from "../src/lib/dancr/venue-public-visibility.ts";
 import { parseMobileVideoPlayback } from "../src/lib/dancr/video-mobile-playback.ts";
 
+import * as schedule from "../src/lib/dancr/schedule.ts";
+import * as pages from "../src/lib/dancr/collection-pages.ts";
+import { profileTimeZone } from "../src/lib/dancr/markets.ts";
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 const copy = value => JSON.parse(JSON.stringify(value));
 const venue = { id: "venue", slug: "venue", name: "Published venue", city: "Vegas", is_active: true, has_active_club_deal: true };
@@ -35,6 +38,8 @@ function load(path, dependencies, extra = "", sourceOverride) {
   const source = sourceOverride || read(path) + extra;
   const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
   vm.runInNewContext(compiled, { exports, Date, Map, Set, URL, console: { log() {}, warn() {} }, require(name) {
+    if (name === "./schedule") return schedule;
+    if (name === "./collection-pages") return pages;
     assert.ok(name in dependencies, `Unexpected fixture dependency: ${name}`);
     return dependencies[name];
   } });
@@ -44,7 +49,7 @@ const publicService = load("src/lib/dancr/public.ts", {
   "./club-media-permissions": load("src/lib/dancr/club-media-permissions.ts", {"server-only": {}}),
   "./venue-public-visibility": { isPublicVenueRow },
   "./profile-link-alias": { resolveDancerProfileAlias: async () => null },
-  "./markets": { isAllMyDancrCities: city => city === "All cities" },
+  "./markets": { profileTimeZone, isAllMyDancrCities: city => city === "All cities" },
   "./profile-approval": { isPublicDancerProfileEligible },
   "./responsive-image": { responsivePublicImage: () => null },
   "./social-profile-url": { safeSocialProfileUrl: () => null, socialProfileHandle: () => "" },

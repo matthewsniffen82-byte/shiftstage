@@ -22,7 +22,7 @@ function fixture() {
   } });
   return { exports, calls };
 }
-for (const pathname of ["/admin", "/admin/operations", "/guides", "/dashboard/dancer", "/dashboard/dancer/tv", "/dashboard/customer/saved", "/dashboard/venue", "/account?venue_nfc=synthetic", "/account/reset-password",
+for (const pathname of ["/admin", "/admin/operations", "/guides", "/dashboard/dancer", "/dashboard/dancer/tv", "/dashboard/customer/saved", "/dashboard/venue", "/dashboard/venue/approvals", "/account?venue_nfc=synthetic", "/account/reset-password",
   "/dashboard/vip", "/vip", "/vip/invite/synthetic", "/vip/invite/synthetic/", "/internal", "/internal/club/synthetic", "/internal/sign/synthetic", "/internal/tap/synthetic", "/internal/tap/synthetic/", "/internal/follow-return?state=synthetic",
 ]) test(`${pathname} receives a fresh policy without permitting arbitrary inline scripts`, async () => {
   const f = fixture();

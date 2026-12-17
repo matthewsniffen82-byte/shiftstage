@@ -16,7 +16,7 @@ function load(source,names,dependencies={}) {
   const exports={};
   vm.runInNewContext(ts.transpileModule(`${source}\nexport const subject={${names}};`,{
     compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022},
-  }).outputText,{exports,require:()=>({PublicApiError,createHash,randomUUID,...dependencies,...serverJobs}),Buffer,Blob,console,setTimeout,clearTimeout});
+  }).outputText,{exports,require:()=>({dancerMediaEditor:async()=>({venueId:null}),clubPhotoInput:async(_db,_owner,_editor,input)=>input,PublicApiError,createHash,randomUUID,...dependencies,...serverJobs}),Buffer,Blob,console,setTimeout,clearTimeout});
   return exports.subject;
 }
 const {resolvePhotoPublicationIntent}=load(intentSource,'resolvePhotoPublicationIntent');

@@ -6,7 +6,7 @@ import postcss from 'postcss';
 const shared = postcss.parse(readFileSync(new URL('../public/dancr-ui-consistency.v1.css', import.meta.url), 'utf8'));
 const dashboard = postcss.parse(readFileSync(new URL('../app/dashboard/customer-night.css', import.meta.url), 'utf8'));
 const appearance = postcss.parse(readFileSync(new URL('../app/dashboard/customer-appearance.css', import.meta.url), 'utf8'));
-const menus = postcss.parse(readFileSync(new URL('../app/components/dashboard-menu.css', import.meta.url), 'utf8'));
+const menus = postcss.parse(readFileSync(new URL('../app/components/dashboard-menu.css', import.meta.url), 'utf8').replaceAll('\r\n', '\n'));
 const venue = postcss.parse(readFileSync(new URL('../app/dashboard/venue-dancer-grid.css', import.meta.url), 'utf8'));
 const summary = 'body.dancr-button-system [data-compact-menu] > summary';
 const trigger = 'html body.dancr-button-system :is(summary.dashboard-menu-trigger, button.dashboard-menu-trigger)';

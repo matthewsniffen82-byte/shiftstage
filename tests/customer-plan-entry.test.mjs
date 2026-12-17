@@ -13,7 +13,7 @@ function load(path, imports, extra = {}) {
     { exports, Date, Set, Map, require:name=>imports[name] || {}, ...extra });
   return exports;
 }
-const deals = load('../src/lib/dancr/deals.ts', { './deal-policy':{isLiquorRelatedClubDeal} });
+const deals = load('../src/lib/dancr/deals.ts', { './collection-pages':await import('../src/lib/dancr/collection-pages.ts'), './deal-policy':{isLiquorRelatedClubDeal} });
 const warnings = [];
 const { getCustomerClubEntryDeals, getCustomerPlanEntryDeals } = load('../src/lib/dancr/customer-plan-entry.ts', {
   './deals':deals, './deal-copy':{customerFacingDealTitle},
@@ -67,7 +67,7 @@ test('public offer lookup stays bounded and accepts the Free Entry title', async
   const client = fixture(ids.map(id=>offer(`deal-${id}`,id,{deal_title:'Free Entry'})));
   const result = await getCustomerPlanEntryDeals(client,ids.map(id=>plan(id)),now);
   assert.equal(Object.keys(result).length,201);
-  assert.deepEqual(client.calls.map(call=>call.methods.find(([method])=>method==='in')[2].length),[200,1]);
+  assert.deepEqual(client.calls.map(call=>call.methods.find(([method])=>method==='in')[2].length),[80,80,40,1]);
 });
 
 test('an optional offer lookup failure leaves plans available without stale entry actions', async () => {

@@ -80,7 +80,8 @@ export async function getActiveClubDealListsForVenues(
       .eq("is_active", true)
       .order("sort_order", { ascending: true })
       .order("created_at", { ascending: false })
-      .order("id", { ascending: true }).range(from, to));
+      .order("id", { ascending: true }).range(from, to),
+      row => row.id);
     for (const row of data.filter(isAllowedClubDealRow)) {
       const venueDeals = deals.get(row.venue_id) || [];
       venueDeals.push(toClubDeal(row));

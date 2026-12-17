@@ -54,7 +54,7 @@ test('guest profiles, VIP, staff, table and private previews share the portrait 
     [{ id: 'private' }, true], [{ vipProfile: true }, true],
   ]) {
     const profileModal = { dataset: {}, querySelector: () => null };
-    const context = { profileModal, findProfile: () => profile, citySelect: { value: 'Las Vegas' } };
+    const context = { profileModal, modalGallery: { parentElement: profileModal }, findProfile: () => profile, citySelect: { value: 'Las Vegas' } };
     vm.runInNewContext(opening, context);
     context.openProfileModal('dancer', { preview });
     assert.equal(profileModal.dataset.profileLayout, 'portrait-details');

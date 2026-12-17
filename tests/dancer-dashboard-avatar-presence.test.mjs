@@ -1,3 +1,4 @@
+import * as displayTime from '../src/lib/dancr/display-time.ts';
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
@@ -48,6 +49,7 @@ function fixture(shiftOverrides = {}, otherShifts = []) {
   vm.runInNewContext(code, { exports, window, document, AbortController, DOMException,
     Date: class extends Date { static now() { return now; } },
     require: name => {
+    if (name.endsWith('/display-time')) return displayTime;
       if (name === "react") return hooks;
       if (name === "react/jsx-runtime") return require(name);
       if (name === "@/src/lib/dancr/shift-presence") return presence;

@@ -84,15 +84,16 @@ function library(branding,events=[]){
   return {};
  }});return exports;
 }
-for(const [branding,expected] of [['present','rejected'],['uncertain','review'],['absent','approved']])test('venue '+branding+' branding receives '+expected,async()=>{
- assert.equal((await library({branding,brandingConfidence:.99}).evaluateVenueImage({},async()=>({flagged:false}))).decision,expected);
-});
-test('failed venue providers stay private; independent safety rejection still wins',async()=>{
- const lib=library(new Error('synthetic unavailable'));
- assert.equal((await lib.evaluateVenueImage({},async()=>({}))).decision,'review');
- assert.equal((await lib.evaluateVenueImage({},async()=>{throw new Error('unavailable');})).decision,'review');
- assert.equal((await lib.evaluateVenueImage({},async()=>({flagged:true,categories:{'violence/graphic':true}}))).decision,'rejected');
-});
+for (const branding of ["present", "uncertain", "absent", "unavailable"]) {
+  test("venue uploads require human review when branding is " + branding, async () => {
+    const events = [];
+    const lib = library(branding === "unavailable" ? Error("offline") : { branding, brandingConfidence: .99 }, events);
+    const result = await lib.evaluateVenueImage();
+    assert.equal(result.decision, "review");
+    assert.deepEqual([...result.reasonCodes], ["human_review_required"]);
+    assert.deepEqual(events, []);
+  });
+}
 test('venue queue retains a private original and expected venue image version',async()=>{
  let inserted;const buckets=[],client={storage:{from(bucket){buckets.push(bucket);return {upload:async(path)=>({data:{path},error:null})};}},from(table){assert.equal(table,'image_moderation_records');return {insert(row){inserted=row;return {select(){return {single:async()=>({data:{...row,id:'review',updated_at:stamp},error:null})};}};}};}};
  const receipt=await library().queueVenueMediaReview(client,{adminId:id(3),venue:{id:id(11),coverImageStoragePath:'old',coverImageUpdatedAt:stamp},kind:'cover',image:{buffer:Buffer.from('original'),contentType:'image/jpeg'},path:'private/source',evaluation:{decision:'review',reasonCodes:['branding_or_logo_uncertain'],categoryScores:{},providerFlagged:false}});

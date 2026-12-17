@@ -27,7 +27,7 @@ function harness(kind,options={}){
  const spec=kinds[kind],calls=[],messages=[],providerCalls=[],files=new Set([spec.bucket+'/'+oldPath,...(kind==='qr'?[]:['original/'+spec.bucket+'/'+oldPath])]);let wrote=false;
  const remove=async(bucket,paths)=>{calls.push({kind:'remove',bucket,paths});for(const path of paths)files.delete(bucket+'/'+path);return {data:paths.map(name=>({name})),error:null};};
  const client={from(table){assert.equal(table,'venues');const filters=[];let values=null;
-  const query={select(){return query;},eq(key,value){filters.push([key,'eq',value]);return query;},filter(key,op,value){filters.push([key,op,value]);return query;},update(input){values=input;return query;},single(){return execute();},maybeSingle(){return execute();}};
+  const query={select(){return query;},is(key,value){return query.filter(key,"is",value)},eq(key,value){filters.push([key,'eq',value]);return query;},filter(key,op,value){filters.push([key,op,value]);return query;},update(input){values=input;return query;},single(){return execute();},maybeSingle(){return execute();}};
   async function execute(){
    calls.push({kind:values?'update':'read',filters:structuredClone(filters)});
    if(!values&&options.readError)return {data:null,error:new Error('Synthetic read failure')};
@@ -51,9 +51,9 @@ function harness(kind,options={}){
   './image-moderation':{MODERATION_TEMP_BUCKET:tempBucket,moderateImageWithOpenAI:async()=>{providerCalls.push('moderate');return {};}},
   './storage-upload-receipt':storageReceipt,
   './moderation-policy':{evaluateDancrImageModeration:()=>({decision:options.moderation||'approved',reasonCodes:[]})},
-  './venue-media-review':{evaluateVenueImage:async(_image,safety)=>{await safety();return {decision:options.moderation||'approved',reasonCodes:[]};},queueVenueMediaReview:async()=>{calls.push({kind:'queueReview'});}},
+  './venue-media-review':{evaluateVenueImage:async()=>{return {decision:options.moderation||'approved',reasonCodes:[]};},queueVenueMediaReview:async()=>{calls.push({kind:'queueReview'});}},
   './responsive-image':{
-   uploadResponsiveImage:async(_client,bucket,directory,_image,_cache,config)=>{assert.equal(directory,venueId);assert.equal(config.archiveOriginal,true);assert.equal(config.watermark,kind==='cover');calls.push({kind:'publishUpload',bucket});files.add(bucket+'/'+newPath);files.add('original/'+bucket+'/'+newPath);return {storagePath:newPath};},
+   uploadResponsiveImage:async(_client,bucket,directory,_image,_cache,config)=>{assert.equal(directory,venueId);assert.equal(config.archiveOriginal,true);assert.equal(config.watermark??false,false);calls.push({kind:'publishUpload',bucket});files.add(bucket+'/'+newPath);files.add('original/'+bucket+'/'+newPath);return {storagePath:newPath};},
    removeResponsiveImage:(_client,bucket,path)=>remove(bucket,[path]),
    responsivePublicImage:(_client,bucket,path)=>{if(wrote&&options.mappingFailure)throw new Error('Synthetic URL mapping failure');return path?{imageUrl:'https://example.invalid/'+bucket+'/'+path}:null;},
   },

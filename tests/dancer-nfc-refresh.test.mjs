@@ -1,3 +1,4 @@
+import * as display from "../src/lib/dancr/display-time.ts";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -31,6 +32,7 @@ function fixture(respond, props = {}) {
   const mountEffects = [];
   const exports = {};
   vm.runInNewContext(script, { exports, AbortController, DOMException, Error, require: name => {
+    if(name.endsWith("/display-time")) return display;
     if (name === "react") return {
       useState(initial) {
         const index = stateIndex++;

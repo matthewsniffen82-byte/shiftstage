@@ -3,33 +3,44 @@ import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import ts from 'typescript';
+import { virtualServerJob } from './helpers/virtual-server-job.mjs';
 import * as serverJob from '../src/lib/server-job.ts';
 
 const compile = path => ts.transpileModule(readFileSync(new URL('../'+path,import.meta.url),'utf8'), {
   compilerOptions: { target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS },
 }).outputText;
-function fixture({ email=true,push=true,failPush=false,receipt=true,deadline }={}) {
-  const calls=[],deliveries=[],service={}; let claimed=false;
+function fixture({ email=true,push=true,failPush=false,receipt=true,deadline,backlog,emptyClaims=0,clock,failAll=false }={}) {
+  const calls=[],deliveries=[],warnings=[],service={}; let claimed=false;
   vm.runInNewContext(compile('src/lib/dancr/dancer-table-request-alerts.ts'), {
-    exports:service, performance, console:{warn(){}}, process:{env:email?{RESEND_API_KEY:'synthetic',EMAIL_FROM:'synthetic@example.invalid'}:{}},
+    exports:service, performance:clock?.performance??performance, console:{warn:(...args)=>warnings.push(args)}, process:{env:email?{RESEND_API_KEY:'synthetic',EMAIL_FROM:'synthetic@example.invalid'}:{}},
     require:name=>({
-      'server-only':{}, '../server-job':serverJob,
+      'server-only':{}, '../server-job':clock?.api??serverJob,
       './customer-notification-delivery':{notificationPushDelivery:()=>({pushAvailable:push})},
       './notification-delivery':{deliverNotificationRows:async(_client,rows,options)=>{
-        deliveries.push({rows,options}); if(failPush&&options.push) throw Error('push failed');
+        deliveries.push({rows,options});
+        if(clock) await clock.delay(18000);
+        if(failAll || (failPush&&options.push)) throw Error('push failed');
         return {email:Number(options.email),push:Number(options.push)};
       }},
     }[name]),
   });
-  const client={rpc:async(name,args)=>{
+  const client={from(table){
+    assert.equal(table,'dancer_table_request_deliveries');
+    const q={select(){return q;},in(){return q;},or(){return q;},order(){return q;},
+      async limit(n){assert.equal(n,1);return {data:backlog?.slice(0,n)??[]};}};
+    return q;
+  },rpc:async(name,args)=>{
     calls.push({name,args});
+    if(clock) await clock.delay(3000);
     if(name==='claim_dancer_table_request_alerts') {
+      if (emptyClaims-- > 0) return { data: [] };
+      if (backlog) return {data:backlog.splice(0,args.p_limit),error:null};
       const jobs=claimed?[]:args.p_channels.map(channel=>({id:channel+'-job',lease_id:'lease',recipient_id:'dancer-user',channel,table_label:'Table 12',venue_name:'Echo House'}));
       claimed=true; return {data:jobs,error:null};
     }
     return {data:receipt,error:null};
   }};
-  return {calls,deliveries,run:(event,requestId='request-id')=>service.deliverDancerTableRequestAlerts(client,requestId,{deadline,event})};
+  return {calls,deliveries,warnings,run:(event,requestId='request-id')=>service.deliverDancerTableRequestAlerts(client,requestId,{deadline,event})};
 }
 test('cancellation only emails the dancer and the scheduled worker can retry it',async()=>{
   const f=fixture();
@@ -72,4 +83,69 @@ test('staff failure does not block dancer delivery, and the shared worker report
   }[name])});
   await assert.rejects(service.deliverInternalRequestAlerts({}),/staff failure/);
   assert.deepEqual(calls,['staff','staff-email','dancer']);
+});
+
+function queuedAlerts(count) {
+  return Array.from({ length: count }, (_, i) => ({
+    id: "job-" + i, lease_id: "lease-" + i, recipient_id: "user-" + Math.floor(i / 2),
+    channel: i % 2 ? "push" : "email", venue_name: "Test club", table_label: "Test table",
+  }));
+}
+
+test("scheduled recovery drains a burst of 84 two-channel requests in bounded batches", async () => {
+  const backlog = queuedAlerts(168);
+  const f = fixture({ backlog });
+  assert.equal((await f.run(undefined, null)).sent, 96);
+  assert.equal(backlog.length, 72);
+  assert.equal(f.warnings[0][0], "DANCER_ALERT_RECOVERY_LIMIT");
+  assert.equal((await f.run(undefined, null)).sent, 72);
+  assert.equal((await f.run(undefined, null)).sent, 0);
+  assert.equal(f.deliveries.length, 168);
+  assert.equal(new Set(f.deliveries.map(d => d.rows[0].deliveryId)).size, 168);
+  const claims = f.calls.filter(c => c.name === "claim_dancer_table_request_alerts");
+  assert.ok(claims.every(c => c.args.p_limit === 4 && c.args.p_request_id === null));
+  const receipts = f.calls.filter(c => c.name === "finish_dancer_table_request_alert");
+  assert.equal(receipts.length, 168);
+  assert.ok(receipts.every(c => c.args.p_lease_id === c.args.p_id.replace("job", "lease")));
+});
+
+test("immediate delivery stays request-scoped and does not run the recovery loop", async () => {
+  const f = fixture({ backlog: queuedAlerts(2) });
+  await f.run();
+  const claims = f.calls.filter(c => c.name === "claim_dancer_table_request_alerts");
+  assert.equal(claims.length, 1);
+  assert.equal(claims[0].args.p_request_id, "request-id");
+});
+
+test("an expired batch does not strand live requests behind it", async () => {
+  const f = fixture({ backlog: queuedAlerts(4), emptyClaims: 1 });
+  assert.equal((await f.run(undefined, null)).sent, 4);
+  assert.equal(f.deliveries.length, 4);
+});
+
+test("a locked queue head stops recovery without spinning or dispatching", async () => {
+  const f = fixture({ backlog: queuedAlerts(4), emptyClaims: 100 });
+  assert.equal((await f.run(undefined, null)).sent, 0);
+  assert.equal(f.calls.length, 2);
+  assert.equal(f.deliveries.length, 0);
+});
+
+test("slow provider and receipt leave the next wave unclaimed", async () => {
+  const clock = virtualServerJob();
+  const backlog = queuedAlerts(16);
+  const f = fixture({ backlog, clock });
+  const result = await clock.run(() => f.run(undefined, null));
+  assert.equal(result.sent, 4);
+  assert.equal(backlog.length, 12);
+  assert.equal(f.calls.filter(call => call.name === "finish_dancer_table_request_alert").length, 4);
+  assert.equal(f.warnings.at(-1)[0], "DANCER_ALERT_RECOVERY_LIMIT");
+});
+
+test("a sustained provider outage records retries before stopping the scheduled burst", async () => {
+  const backlog = queuedAlerts(168);
+  const f = fixture({ backlog, failAll: true });
+  assert.equal((await f.run(undefined, null)).retry, 12);
+  assert.equal(backlog.length, 156);
+  assert.equal(f.warnings.at(-1)[0], "DANCER_ALERT_DELIVERY_UNAVAILABLE");
+  assert.ok(f.calls.filter(c => c.name === "finish_dancer_table_request_alert").every(c => c.args.p_outcome === "retry"));
 });

@@ -26,7 +26,7 @@ const privateDocumentPaths = new Set([
   "/guides",
   "/admin", "/admin/operations",
   "/dashboard/dancer", "/dashboard/dancer/tv",
-  "/dashboard/venue",
+  "/dashboard/venue", "/dashboard/venue/approvals",
   "/dashboard/customer", "/dashboard/customer/saved", "/dashboard/customer/offers",
   "/dashboard/vip", "/vip",
   "/internal", "/internal/follow-return",

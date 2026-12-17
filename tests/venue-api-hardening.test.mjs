@@ -24,9 +24,14 @@ async function findRouteFiles(directoryUrl, relativeDirectory = "") {
 
 const expectedRoutes = [
   "access-code/preview/route.ts",
+  "approval-login/complete/route.ts",
+  "approval-login/route.ts",
+  "campaigns/route.ts",
   "check-ins/route.ts",
   "claims/route.ts",
   "cover-image/route.ts",
+  "customers/route.ts",
+  "dancer-approvals/route.ts",
   "dancer-verifications/route.ts",
   "dashboard/route.ts",
   "deal-requests/route.ts",
@@ -35,20 +40,25 @@ const expectedRoutes = [
   "finance/route.ts",
   "finance/statement/route.ts",
   "guest-list/route.ts",
+  "internal-entry/route.ts",
   "logo-image/route.ts",
+  "media-reviews/route.ts",
   "nfc-support/route.ts",
   "nfc-tags/route.ts",
   "notification-settings/route.ts",
+  "operations/route.ts",
   "participation/route.ts",
   "profile/route.ts",
   "publication/route.ts",
   "qr-code/route.ts",
   "referral-fee/route.ts",
+  "rides/route.ts",
   "signup-requests/confirmation/route.ts",
   "signup-requests/route.ts",
   "team/invitations/route.ts",
   "team/route.ts",
   "tv/videos/route.ts",
+  "vip/route.ts",
 ];
 
 const retiredRoutes = new Set([
@@ -57,6 +67,7 @@ const retiredRoutes = new Set([
   "qr-code/route.ts",
 ]);
 const reviewedPublicRoutes = new Set([
+  "approval-login/route.ts",
   "access-code/preview/route.ts",
   "signup-requests/confirmation/route.ts",
   "signup-requests/route.ts",
@@ -77,7 +88,10 @@ test("every venue API route is included in the security inventory", () => {
 
 test("venue APIs are dynamic server routes and never reference privileged credentials", () => {
   for (const [relativePath, source] of routeSources) {
-    assert.match(source, /export const runtime = "nodejs"/, relativePath);
+    // Routes without an explicit override inherit the project Node runtime.
+    if (["internal-entry/route.ts", "operations/route.ts", "rides/route.ts"].includes(relativePath)) {
+      assert.doesNotMatch(source, /export const runtime = (?!"nodejs")/, relativePath);
+    } else assert.match(source, /export const runtime = "nodejs"/, relativePath);
     assert.match(source, /export const dynamic = "force-dynamic"/, relativePath);
     assert.doesNotMatch(source, /SUPABASE_SERVICE_ROLE_KEY|service_role|process\.env\.[A-Z_]*SECRET/, relativePath);
   }
@@ -100,6 +114,12 @@ test("retired venue APIs stay inert and cannot reach authentication or database 
 });
 
 test("the public venue entry points remain narrowly scoped and abuse resistant", () => {
+  const login = routeSources.get("approval-login/route.ts") || "";
+  assert.match(login, /await enforcePublicRequestRateLimit\([\s\S]+await redeemVenueReviewLink\(/);
+  assert.match(login, /await redeemVenueApprovalLink\(/);
+  assert.match(login, /readBoundedJsonObject\(/);
+  assert.match(login, /apiError\(/);
+
   const preview = routeSources.get("access-code/preview/route.ts") || "";
   assert.match(preview, /enforceAccountRecoveryRateLimit/);
   assert.match(preview, /eventType: "venue_access_preview"/);
@@ -133,6 +153,6 @@ test("every remaining venue API authenticates, authorizes, and sanitizes failure
 
     assert.match(source, /createRequestSupabaseContext\(request(?:, \{ role: "venue" \})?\)/, relativePath);
     assert.match(source, authorizationBoundary, relativePath);
-    assert.match(source, /apiError\(/, relativePath);
+    assert.match(source, /(?:apiError|resolveApiError)\(/, relativePath);
   }
 });

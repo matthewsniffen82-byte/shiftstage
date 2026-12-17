@@ -33,6 +33,7 @@ function loadRoute(path) {
   const code = ts.transpileModule(readFileSync(`app/api/${path}/route.ts`, "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
   vm.runInNewContext(code, { exports, Request, Response, URL, Error, console: { warn() {}, error() {} }, require(name) {
     if (name === "next/server" || name === "node:crypto") return require(name);
+    if (name === "@/src/lib/supabase/request") return { getBearerToken: request => request.headers.get("authorization") };
     if (name === "@/src/lib/security/browser-mutation") return { requireSameOriginJsonMutation };
     if (name === "@/src/lib/bounded-json-body") return { readBoundedJsonObject };
     if (name === "@/src/lib/supabase/admin") return { createAdminSupabaseClient() { calls.push("database"); throw new Error("Unexpected database work"); } };

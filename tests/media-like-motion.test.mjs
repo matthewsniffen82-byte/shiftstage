@@ -100,12 +100,14 @@ function discovery() {
   const file = readFileSync("src/live-shell/app/20-render.js", "utf8");
   const f = surface(), network = requests(), events = [], errors = [];
   const context = vm.createContext({
-    URLSearchParams, publicMediaLikeStates: new Map(), publicMediaLikeLoads: new Map(),
-    window: { MyDancrActionFeedback: feedback, location: { protocol: "https:" } },
+    AbortController, URLSearchParams, publicMediaLikeStates: new Map(), publicMediaLikeLoads: new Map(),
+    window: { setTimeout, clearTimeout, MyDancrActionFeedback: feedback, location: { protocol: "https:" } },
     fetch: network.fetch, document: { querySelectorAll: () => [f.button] },
     trackHomeTvFeedEvent: (...args) => events.push(args),
     showHomeTvFeedFeedback: (_slide, message) => errors.push(message),
   });
+  const net = readFileSync("src/live-shell/app/03-submit-password-recovery-form.js", "utf8");
+  vm.runInContext(net.slice(net.indexOf("    async function fetchWithTimeout("), net.indexOf("    async function postAuthenticatedJson(")), context);
   vm.runInContext(file.slice(file.indexOf("    function publicMediaLikeKey("), file.indexOf("    function clearHomeTvFeedEngagedTimer("))
     + file.slice(file.indexOf("    async function applaudHomeTvFeedVideo("), file.indexOf("    async function shareHomeTvFeedVideo(")), context);
   return { ...f, ...network, context, events, errors };

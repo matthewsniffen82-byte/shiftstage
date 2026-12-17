@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import test from "node:test";
 import { checkBrowserBoundaries } from "../scripts/check-browser-boundaries.mjs";
 
-for (const challengeAt of [1, 15, 16, 23]) test(`edge challenge on request ${challengeAt} stops remaining verification`, async context => {
+for (const challengeAt of [1, 15, 16, 23, 24]) test(`edge challenge on request ${challengeAt} stops remaining verification`, async context => {
   let calls = 0, cancelled = false;
   context.mock.method(globalThis, "fetch", async () => {
     calls++;
@@ -42,7 +42,7 @@ test("ordinary forbidden responses remain failures without an invented edge diag
   let calls = 0;
   context.mock.method(globalThis, "fetch", async () => { calls++; return new Response("<html></html>", { status: 403 }); });
   const result = await checkBrowserBoundaries();
-  assert.equal(calls, 23); assert.equal(result.requests, 23); assert.equal(result.ok, false);
+  assert.equal(calls, 24); assert.equal(result.requests, 24); assert.equal(result.ok, false);
   assert.equal(result.results.some(row => row.error === "EDGE_CHALLENGE"), false);
 });
 
@@ -50,7 +50,7 @@ test("ordinary transport failures remain failures without an invented edge diagn
   let calls = 0;
   context.mock.method(globalThis, "fetch", async () => { calls++; throw new Error("Synthetic network failure"); });
   const result = await checkBrowserBoundaries();
-  assert.equal(calls, 23); assert.equal(result.ok, false);
+  assert.equal(calls, 24); assert.equal(result.ok, false);
   assert.equal(result.results.some(row => row.error === "EDGE_CHALLENGE"), false);
 });
 
@@ -66,6 +66,10 @@ test("valid synthetic document and preflight responses still pass every existing
     if (target.pathname === "/account" && !target.search) return new Response(null, {
       status: 307, headers: { location: "/?auth=login&role=customer" },
     });
+    if (target.pathname === "/dashboard/venue/approvals") {
+      assert.equal(options.redirect, "manual");
+      return new Response(null, { status: 307, headers: { location: "/dashboard/venue#venue-dancer-approvals" } });
+    }
     const hashed = ["/", "/auth/callback"].includes(target.pathname);
     const nonce = hashed ? "" : String(++nonceNumber).padStart(32, "A");
     return new Response(`<html><script${nonce ? ` nonce="${nonce}"` : ""}>${source}</script></html>`, { headers: {
@@ -75,6 +79,14 @@ test("valid synthetic document and preflight responses still pass every existing
     } });
   });
   const result = await checkBrowserBoundaries();
-  assert.equal(calls, 23); assert.equal(result.requests, 23); assert.equal(result.ok, true);
-  assert.equal(result.privateDocuments, 11);
+  assert.equal(calls, 24); assert.equal(result.requests, 24); assert.equal(result.ok, true);
+  assert.equal(result.privateDocuments, 12);
+});
+
+test("the club approvals shortcut must not send the browser to another origin", async context => {
+  context.mock.method(globalThis, "fetch", async () => new Response(null, {
+    status: 307, headers: { location: "https://example.invalid/dashboard/venue#venue-dancer-approvals" },
+  }));
+  const result = await checkBrowserBoundaries();
+  assert.equal(result.results.find(row => row.path === "/dashboard/venue/approvals").ok, false);
 });

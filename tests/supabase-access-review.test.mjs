@@ -7,6 +7,8 @@ import { fileURLToPath } from "node:url";
 import test from "node:test";
 import { reviewSupabaseAccessCatalog } from "../scripts/lib/supabase-access-review.mjs";
 
+import { reviewedBuckets } from "./helpers/reviewed-buckets.mjs";
+
 const read = file => JSON.parse(readFileSync(new URL(file, import.meta.url), "utf8"));
 const publicAccess = read("./fixtures/rls-current-access.json");
 const storageAccess = read("./fixtures/storage-current-access.json").catalog;
@@ -19,7 +21,7 @@ const catalog = () => structuredClone({
   functions: publicAccess.helpers.map(helper => ({ schema_name: "public", name: helper.name, arguments: helper.arguments || "", definition_fingerprint: helper.fingerprint })),
   column_grants: publicAccess.columnGrants.map(grant => ({ table_name: grant.table, column_name: grant.column,
     grantee: grant.role, privilege_type: grant.privilege, is_grantable: false })),
-  buckets: storageAccess.buckets,
+  buckets: reviewedBuckets,
 });
 
 test("access review accepts the reviewed metadata without mutating it", () => {

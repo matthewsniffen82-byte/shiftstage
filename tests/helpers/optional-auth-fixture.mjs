@@ -1,3 +1,5 @@
+import * as presence from "../../src/lib/dancr/shift-presence.ts";
+import * as venueVisibility from "../../src/lib/dancr/venue-public-visibility.ts";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
@@ -69,7 +71,7 @@ export function optionalAuthHarness(kind, options = {}) {
           data: options.noAccount ? null : { role: options.role || "customer", account_state: options.state || "active" },
           error: options.accountError || null,
         };
-        if (table === "shifts") return { data: { id: resourceId, status: "posted", ends_at: "2099-01-01T00:00:00Z", dancer_profiles: {} }, error: null };
+        if (table === "shifts") return { data: { id: resourceId, status: "posted", checked_in_at:new Date().toISOString(),location_status:"club_confirmed",location_verification_expires_at:"2099-01-01T00:00:00Z",venues:{is_active:true,has_active_club_deal:true},ends_at: "2099-01-01T00:00:00Z", dancer_profiles: {} }, error: null };
         if (table === "going_signals") return { count: 2, error: null };
         if (table === "dancer_profiles") return { data: { id: resourceId }, error: null };
         throw new Error("Unexpected table: " + table);
@@ -95,6 +97,8 @@ export function optionalAuthHarness(kind, options = {}) {
       const result = resolveApiError(error, fallback, status);
       return Response.json(result.body, { status: result.status });
     } },
+    "@/src/lib/dancr/shift-presence": presence,
+    "@/src/lib/dancr/venue-public-visibility": venueVisibility,
     "@/src/lib/dancr/public-case-intake": { safetyIntake },
     "@/src/lib/bounded-json-body": { readBoundedJsonObject },
     "@/src/lib/security/browser-mutation": { requireSameOriginJsonMutation: () => {} },

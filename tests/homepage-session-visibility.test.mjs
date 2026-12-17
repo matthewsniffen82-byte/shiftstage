@@ -25,7 +25,7 @@ function fixture() {
     authSession: original,
     visibleAuthAccountIdentity: JSON.stringify(["admin", "account-a"]),
     localStorage: { getItem: k => stored.get(k) ?? null, setItem: (k, v) => stored.set(k, v), removeItem: k => stored.delete(k) },
-    document: { body }, window: { location: { reload: () => reloads.push(true) }, addEventListener: (name, fn) => listeners.set(name, fn) },
+    queueResumeDiscovery() {}, document: { body }, window: { location: { reload: () => reloads.push(true) }, addEventListener: (name, fn) => listeners.set(name, fn) },
     PUBLIC_DISCOVERY_REFRESH_KEY: "synthetic-discovery-key",
     loadAuthSession: () => JSON.parse(stored.get(key) || "null"),
     synchronizeAuthSession() { context.authSession = context.loadAuthSession(); },

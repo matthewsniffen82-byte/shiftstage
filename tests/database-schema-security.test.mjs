@@ -14,11 +14,11 @@ const migrations = migrationFiles
 test("every retained public application table enables row-level security", () => {
   const created = captures(
     migrations,
-    /create\s+table\s+(?:if\s+not\s+exists\s+)?(?:public\.)?([a-z_][a-z0-9_]*)/gi,
+    /create\s+table\s+(?:if\s+not\s+exists\s+)?(?:public\.)?([a-z_][a-z0-9_]*)(?![a-z0-9_.])/gi,
   );
   const protectedTables = captures(
     migrations,
-    /alter\s+table\s+(?:if\s+exists\s+)?(?:public\.)?([a-z_][a-z0-9_]*)\s+enable\s+row\s+level\s+security/gi,
+    /alter\s+table\s+(?:if\s+exists\s+)?(?:public\.)?([a-z_][a-z0-9_]*)(?![a-z0-9_.])\s+enable\s+row\s+level\s+security/gi,
   );
   // Also recognize literal foreach lists whose first statement enables RLS.
   // Pickup's domain migration uses this form; its PostgreSQL tests verify the
@@ -29,7 +29,7 @@ test("every retained public application table enables row-level security", () =>
   }
   const dropped = captures(
     migrations,
-    /drop\s+table\s+(?:if\s+exists\s+)?(?:public\.)?([a-z_][a-z0-9_]*)/gi,
+    /drop\s+table\s+(?:if\s+exists\s+)?(?:public\.)?([a-z_][a-z0-9_]*)(?![a-z0-9_.])/gi,
   );
   const missing = [...created].filter((table) => !protectedTables.has(table) && !dropped.has(table));
 
@@ -42,7 +42,7 @@ test("every security-definer function fixes its search path", () => {
     const source = readFileSync(path.join(migrationDirectory, name), "utf8");
     for (const match of source.matchAll(/security\s+definer/gi)) {
       const definitionTail = source.slice(match.index, match.index + 350);
-      if (!/set\s+search_path\s*=/i.test(definitionTail)) {
+      if (!/set\s+search_path\s*(?:=|to\b)/i.test(definitionTail)) {
         violations.push(`${name}:${lineNumber(source, match.index)}`);
       }
     }

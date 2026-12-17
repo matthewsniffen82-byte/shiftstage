@@ -3,7 +3,7 @@ import test from "node:test";
 import { readFile } from "./helpers/dashboard-test-fs-promises.mjs";
 
 const [dashboardSource, liveShellSource] = await Promise.all([
-  readFile(new URL("../app/dashboard/DashboardClient.tsx", import.meta.url), "utf8"),
+  readFile(new URL("../app/dashboard/DancerShiftManager.tsx", import.meta.url), "utf8"),
   readFile(new URL("../outputs/index.html", import.meta.url), "utf8"),
 ]);
 
@@ -15,19 +15,14 @@ function sourceBetween(source, start, end) {
   return source.slice(startIndex, endIndex);
 }
 
-test("routed dancer dashboard deletes only the selected shift without reloading the list", () => {
-  const deleteFlow = sourceBetween(
-    dashboardSource,
-    "async function cancelShift(shiftId: string)",
-    "async function checkOutShift(shiftId: string)",
-  );
-
-  assert.match(deleteFlow, /setDeletingShiftId\(shiftId\)/);
-  assert.match(deleteFlow, /setShifts\(\(current\) => current\.filter/);
-  assert.doesNotMatch(deleteFlow, /loadShifts/);
-  assert.doesNotMatch(deleteFlow, /setStatus\(""\)/);
-  assert.match(dashboardSource, /aria-busy=\{deletingShiftId === String\(shift\.id\)\}/);
-  assert.match(dashboardSource, /className="shift-panel-feedback" role="status" aria-live="polite"/);
+test("ending Working Now updates only the selected shift before reconciling with the server", () => {
+  const flow = sourceBetween(dashboardSource, "async function endWorkingNow()", "<article className=");
+  assert.match(flow, /if \(!activeShift\?\.id \|\| actionPendingRef\.current\) return;/);
+  assert.match(flow, /loadAbortRef\.current\?\.abort\(\)/);
+  assert.match(flow, /method: "DELETE"[\s\S]*?shiftId: activeShift\.id/);
+  assert.match(flow, /setShifts\(current => current\.map\(shift => shift\.id === activeShift\.id \? .*checked_out_at: .* : shift\)\)[\s\S]*?await load\(\)/);
+  assert.match(flow, /finally \{[\s\S]*actionPendingRef\.current = false/);
+  assert.match(dashboardSource, /role="status" aria-live="polite"/);
 });
 
 test("compatibility dashboard keeps the shift manager mounted while deletion is pending", () => {

@@ -306,7 +306,8 @@ async function getFollowedDancers(client: DancrClient, customerId: string) {
     .select("dancer_id, notifications_enabled, created_at, dancer_profiles(id, slug, stage_name, city, status, verification_status, venue_approved_at, disabled_at, is_public, avatar_storage_path, dancer_photos(storage_path, is_primary, review_status, sort_order))", options)
     .eq("customer_id", customerId)
     .order("created_at", { ascending: false })
-    .order("dancer_id", { ascending: true }).range(from, to));
+    .order("dancer_id", { ascending: true }).range(from, to),
+    row => row.dancer_id);
 
   return (data || []).map((row: any) => ({
     dancerId: row.dancer_id,
@@ -322,7 +323,8 @@ async function getFavoriteDancers(client: DancrClient, customerId: string) {
     .select("dancer_id, created_at, dancer_profiles(id, slug, stage_name, city, status, verification_status, venue_approved_at, disabled_at, is_public, avatar_storage_path, dancer_photos(storage_path, is_primary, review_status, sort_order))", options)
     .eq("customer_id", customerId)
     .order("created_at", { ascending: false })
-    .order("dancer_id", { ascending: true }).range(from, to));
+    .order("dancer_id", { ascending: true }).range(from, to),
+    row => row.dancer_id);
 
   return (data || []).map((row: any) => ({
     dancerId: row.dancer_id,
@@ -337,7 +339,8 @@ async function getFollowedVenues(client: DancrClient, customerId: string, public
     .select("venue_id, notifications_enabled, created_at, venues(id, slug, name, city, state, address, latitude, longitude, opens_at, closes_at, open_days, weekly_hours, timezone, is_active, cover_image_storage_path, logo_storage_path)", options)
     .eq("customer_id", customerId)
     .order("created_at", { ascending: false })
-    .order("venue_id", { ascending: true }).range(from, to));
+    .order("venue_id", { ascending: true }).range(from, to),
+    row => row.venue_id);
 
   const listedVenueIds = await getListedSavedVenueIds(publicClient, (data || []).map((row: any) => single(row.venues)?.id));
   return (data || []).map((row: any) => ({
@@ -355,7 +358,8 @@ async function getGoingShifts(client: DancrClient, customerId: string, publicCli
       "shift_id, created_at, shifts(id, starts_at, ends_at, timezone, status, dancer_profiles(id, slug, stage_name, city, status, verification_status, venue_approved_at, disabled_at, is_public, avatar_storage_path, dancer_photos(storage_path, is_primary, review_status, sort_order)), venues(id, slug, name, city, state, address, latitude, longitude, is_active, cover_image_storage_path))", options)
     .eq("customer_id", customerId)
     .order("created_at", { ascending: false })
-    .order("shift_id", { ascending: true }).range(from, to));
+    .order("shift_id", { ascending: true }).range(from, to),
+    row => row.shift_id);
 
   const listedVenueIds = await getListedSavedVenueIds(publicClient, (data || []).map((row: any) => single(single(row.shifts)?.venues)?.id));
   return (data || []).map((row: any) => {
@@ -448,7 +452,8 @@ async function getSavedDancerSchedules(client: DancrClient, dancerIds: string[])
     .eq("status", "posted")
     .gt("ends_at", now)
     .order("starts_at", { ascending: true })
-    .order("id", { ascending: true }).range(from, to));
+    .order("id", { ascending: true }).range(from, to),
+    row => row.id);
 
   for (const shift of data || []) {
     if (!isShiftPubliclyVisible(shift)) continue;

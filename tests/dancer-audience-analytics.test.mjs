@@ -12,7 +12,7 @@ function compile(file, dependencies = {}) {
   const exports = {};
   vm.runInNewContext(ts.transpileModule(readFileSync(new URL(file, import.meta.url), "utf8"), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022 },
-  }).outputText, { exports, require: name => dependencies[name] || require(name), Date, Map, Set, URL, Request, Response });
+  }).outputText, { exports, require: name => name.endsWith("/display-time") ? require("../src/lib/dancr/display-time.ts") : dependencies[name] || require(name), Date, Map, Set, URL, Request, Response });
   return exports;
 }
 const service = compile("../src/lib/dancr/dancer-audience-analytics.ts", {
@@ -23,8 +23,9 @@ const service = compile("../src/lib/dancr/dancer-audience-analytics.ts", {
   },
 });
 const { DancerAnalyticsPanel } = compile("../app/dashboard/DancerAnalyticsPanel.tsx", { "./dashboard-session": {},
+  "../components/UpdatedTime": compile("../app/components/UpdatedTime.tsx"),
   "../components/RefreshButton": compile("../app/components/RefreshButton.tsx"),
-  "./DancerRequestDialog": compile("../app/dashboard/DancerRequestDialog.tsx", {"./dashboard-session":{}}),
+  "./DancerRequestDialog": compile("../app/dashboard/DancerRequestDialog.tsx", {"./dashboard-session":{}, "../components/DashboardEmptyState": compile("../app/components/DashboardEmptyState.tsx")}),
   "./DancerResultsTrend": compile("../app/dashboard/DancerResultsTrend.tsx"),
   "./dancer-results.css": {},
 });

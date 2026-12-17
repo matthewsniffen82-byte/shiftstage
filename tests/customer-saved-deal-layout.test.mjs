@@ -35,6 +35,6 @@ test('the full-width footer keeps a stable directions target beside a flexible p
   assert.equal(controls['min-width'].value, '0');
   assert.equal(controls['white-space'].value, 'normal');
   assert.equal(controls.appearance.value, 'none');
-  assert.equal(declarations('.saved-deal-actions>.saved-deal-view').background.value, 'linear-gradient(#241733,#241733)');
+  assert.equal(declarations('.saved-deal-actions>.saved-deal-view').background.value, 'linear-gradient(var(--dancr-color-surface-card),var(--dancr-color-surface-card))');
   assert.equal(declarations('.saved-deal-actions>button svg').width.value, '20px');
 });

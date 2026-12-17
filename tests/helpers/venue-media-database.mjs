@@ -14,6 +14,8 @@ export async function createVenueMediaDatabase(){
    create table public.notifications(recipient_id uuid,notification_type text,channel text,title text,body text,payload jsonb,sent_at timestamptz);`);
   const columns=venueMediaSchema.columns.map(r=>quote(r.name)+' '+quote(r.schema)+'.'+quote(r.type)+(r.nullable==='NO'?' not null':'')+(r.default?' default '+r.default:''));
   await db.exec('create table public.venues('+columns.join(',')+');alter table public.venues enable row level security');
+  // Later soft-delete migrations add this visibility filter to venue reads.
+  await db.exec('alter table public.venues add column if not exists admin_deleted_at timestamptz');
   for(const row of venueMediaSchema.constraints)await db.exec('alter table public.venues add constraint '+quote(row.name)+' '+row.definition);
   const names=new Set(venueMediaSchema.constraints.map(r=>r.name));
   for(const row of venueMediaSchema.indexes)if(!names.has(row.name))await db.exec(row.definition);

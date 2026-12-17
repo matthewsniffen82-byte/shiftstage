@@ -7,8 +7,10 @@ import {isPublicDancerProfileEligible} from '../src/lib/dancr/profile-approval.t
 import {isPublicVenueRow} from '../src/lib/dancr/venue-public-visibility.ts';
 const source=readFileSync(new URL('../src/lib/dancr/customer.ts',import.meta.url),'utf8');
 const compiled=ts.transpileModule(source+'\nexport {getFollowedVenues,getGoingShifts,getListedSavedVenueIds};',{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
+const pages=await import('../src/lib/dancr/collection-pages.ts');
 const exports={};
 vm.runInNewContext(compiled,{exports,Date,Set,Map,console,require(name){
+  if(name==='./collection-pages')return pages;
   if(name==='./public')return {formatVenueHours:()=>null,isApprovedPublicDancerRow:isPublicDancerProfileEligible,isShiftPubliclyVisible:()=>false};
   if(name==='./venue-public-visibility')return {isPublicVenueRow};
   if(name==='./responsive-image')return {responsivePublicImage:()=>null};

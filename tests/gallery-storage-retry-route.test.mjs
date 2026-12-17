@@ -1,3 +1,4 @@
+import * as policy from '../src/lib/dancr/admin-workspace-policy.ts';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
@@ -11,7 +12,7 @@ const routeSource=readFileSync(new URL('../app/api/admin/gallery-retirements/[re
 const adminSource=ts.createSourceFile('admin.ts',readFileSync(new URL('../src/lib/dancr/admin.ts',import.meta.url),'utf8'),ts.ScriptTarget.Latest,true);
 const authSource=adminSource.statements.find(s=>ts.isFunctionDeclaration(s)&&s.name?.text==='requireAdmin').getText(adminSource);
 const compile=s=>ts.transpileModule(s,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
-const adminExports={};vm.runInNewContext(compile(authSource),{exports:adminExports,Error,console:{warn(){}}});
+const adminExports={};vm.runInNewContext(compile(authSource),{exports:adminExports,...policy,PublicApiError:runtime.apiPolicy.PublicApiError,Error,console:{warn(){}}});
 const error={code:'08006',message:'private-provider-secret-and-file-path'};
 let db,marker;
 before(async()=>{db=await createAvatarRetirementDatabase();});
@@ -31,7 +32,7 @@ function harness(options={}){
     if(table==='app_users'&&options.authReadError)return {data:null,error};
     if(table==='gallery_storage_retirements'&&options.lookupError)return {data:null,error};
     assert.equal(field,table==='app_users'?'id':'retirement_id');
-    const fields=table==='app_users'?'id,role,account_state':'retirement_id,profile_id,storage_path';
+    const fields=table==='app_users'?"id,role,account_state,case when role='admin' then 'owner' end as admin_workspace_role":'retirement_id,profile_id,storage_path';
     const data=(await db.query('select '+fields+' from '+table+' where '+field+'=$1',[value])).rows[0]??null;
     return {data:table==='gallery_storage_retirements'&&options.lookupReceipt?options.lookupReceipt(data):data,error:null};
    }};return q;
