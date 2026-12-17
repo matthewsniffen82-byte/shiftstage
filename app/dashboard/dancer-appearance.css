@@ -131,18 +131,31 @@
     outline: 1px dashed var(--dash-edge);
     outline-offset: -1px;
   }
-  :is(.dancer-setup-photo-status, .dancer-media-status-badge)[data-status="approved"] { --review-ink: var(--dash-live); }
-  :is(.dancer-setup-photo-status, .dancer-media-status-badge)[data-status="pending"] { --review-ink: var(--dash-waiting); }
-  :is(.dancer-setup-photo-status, .dancer-media-status-badge)[data-status="draft"] { --review-ink: var(--dash-info); }
-  :is(.dancer-setup-photo-status, .dancer-media-status-badge):is([data-status="rejected"], [data-status="needs_changes"]) { --review-ink: var(--dash-error); }
-  .dancer-setup-photo-status[data-status], .dancer-media-status-badge[data-text] .dancer-media-status-face {
-    color: var(--review-ink, var(--dash-copy)) !important;
+  /* The status belongs on the label so its expanded details and controls keep their own colors. */
+  [data-media-status="draft"] { --review-ink: var(--dash-info); }
+  [data-media-status="approved"] { --review-ink: var(--dash-live); }
+  [data-media-status="pending"], [data-media-status="delayed"] { --review-ink: var(--dash-waiting); }
+  [data-media-status="needs_changes"], [data-media-status="rejected"], [data-media-status="failed"] { --review-ink: var(--dash-error); }
+  [data-media-status] {
+    color: var(--review-ink, #c4c4ce) !important;
+    -webkit-text-fill-color: currentColor !important;
     font-variant-numeric: tabular-nums;
     text-shadow: none !important;
   }
-  .dancer-media-status-badge[data-text] .dancer-media-status-face {
+  .dancer-media-status-face, .dancer-media-club-label, .dancer-main-photo-state,
+  .dancer-media-rejected-indicator, .tv-video-status, .dancer-media-slot-progress > [data-media-status] {
     background: rgb(11 11 11 / 90%) !important;
+    border-color: transparent !important;
+  }
+  .dancer-media-status-badge[data-text] .dancer-media-status-face,
+  .dancer-media-slot-progress > [data-media-status] {
     border-radius: 8px !important;
+  }
+  .dancer-media-slot-progress > [data-media-status] {
+    justify-self: center;
+    max-width: calc(100% - 8px);
+    box-sizing: border-box;
+    padding: 2px 4px;
   }
   .dancer-upload-progress > span {
     background: var(--dash-violet) !important;

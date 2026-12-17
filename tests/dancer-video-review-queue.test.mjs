@@ -25,10 +25,10 @@ function loadUi(file) {
 const feedback=loadUi('DancerUploadFeedback'),pendingGrid=loadUi('DancerPendingMediaGrid').default;
 
 // Run real component handlers with in-memory API/storage fixtures. No browser or remote uploads.
-function harness(initial = [], { maxVideos = 50, upload = async options => options.onProgress(100), crop, onboarding = false, uploadOnly = onboarding } = {}) {
+function harness(initial = [], { maxVideos = 50, upload = async options => options.onProgress(100), crop, embedded = true, onboarding = false, uploadOnly = onboarding } = {}) {
   let rows = [...initial], cursor = 0, effects = [], dirty = true, tree, readError = false, uploadError = false, metadataError = false, deleteError = false;
   const slots = [], calls = [], intervals = new Set(), revoked = [];
-  const props = { embedded: true, onboarding, uploadOnly };
+  const props = { embedded, onboarding, uploadOnly };
   const depsChanged = (a, b) => !a || b.some((dep, i) => !Object.is(dep, a[i]));
   const hooks = {
     useState(initial) { const i = cursor++; if (!(i in slots)) slots[i] = { value: typeof initial === 'function' ? initial() : initial };
@@ -47,6 +47,8 @@ function harness(initial = [], { maxVideos = 50, upload = async options => optio
       if (name === 'react') return hooks;
       if (name === 'react/jsx-runtime') return { jsx: (type, props) => ({ type, props }), jsxs: (type, props) => ({ type, props }) };
       if (name === '@/src/lib/dancr/media-review-label') return mediaReview;
+      if (name === '@/src/lib/dancr/navigation') return { homeDiscoveryHref: tab => '/?tab=' + tab };
+      if (name === '@/src/lib/dancr/safe-return-path') return { dancerDashboardProfileHref: () => '/profile' };
       if (name === '@/src/lib/dancr/video-processing-state') return processingState;
       if (name === '@/src/lib/dancr/video-upload-timing') return { createVideoUploadTiming };
       if (name === './media-upload-cancellation') return { createMediaUploadCancellation };
@@ -96,6 +98,7 @@ function harness(initial = [], { maxVideos = 50, upload = async options => optio
     get sourceRules() { return nodes().find(node => node.type === './DancerMediaUploadRules').props; },
     get reviewActions() { return this.reviews.flatMap(card => nodes(card).filter(node => node.type === 'button' || node.type === './DancerMediaRetryButton')); },
     get messages() { return nodes().filter(node => node.props?.role === 'status').map(node => node.props.children); },
+    get mediaStatuses() { return nodes().filter(node => node.props?.['data-media-status']).map(node => node.props['data-media-status']); },
     get uploadMessages() { return nodes().filter(node => node.props?.className === 'tv-studio-status').map(node => node.props.children); },
     get uploadHint() { return Array.from(nodes().find(node => node.props?.className === 'tv-upload-requirements').props.children).join(''); },
     get progress() { return nodes().filter(node => node.props?.role === 'progressbar'); },
@@ -268,11 +271,18 @@ test('saved video checks offer removal while only approvals enter the standalone
   assert.deepEqual(ui.statuses, ['Not approved']);
 });
 
+test('standalone TV Studio marks published videos with the approved media color', async () => {
+  const ui = harness([video('live', 'approved')], { embedded: false });
+  await ui.settle();
+  assert.deepEqual(ui.mediaStatuses, ['approved']);
+});
+
 test('video upload and checks stay compact with Cancel and no repeated uploading message', async () => {
   let finishUpload;
   const ui = harness([], { upload: options => new Promise(resolve => { options.onProgress(40); finishUpload = resolve; }) });
   await ui.settle(); ui.permissions(); ui.select(); await ui.settle();
   assert.deepEqual(ui.statuses, ['Uploading · 40%']);
+  assert.deepEqual(ui.mediaStatuses, ['uploading']);
   assert.equal(ui.progress[0].props['aria-valuenow'], 40);
   assert.equal(ui.progress[0].props.children.props.style.width, '40%');
   assert.deepEqual(ui.reviewActions.map(node => node.props.children), ['Cancel']);
@@ -309,7 +319,7 @@ test('Cancel uploads stops the active video, skips queued videos and keeps earli
   transfers[1].onProgress(95); ui.rerender();
   assert.deepEqual(ui.statuses, ['Awaiting final approval', ...Array(6).fill('Upload canceled')], 'late progress cannot revive a canceled upload');
   assert.equal(ui.calls.filter(call => call[1] === 'PATCH').length, 1);
-  ui.click('Retry'); await ui.settle();
+  ui.click('Try again'); await ui.settle();
   assert.equal(transfers.length, 7); assert.equal(transfers[6].signal.aborted, false);
   const prepared = ui.calls.filter(call => call[0] === 'prepare').map(call => call[1].uploadId);
   assert.equal(prepared[6], prepared[1], 'retry keeps its existing upload identity');
@@ -333,7 +343,7 @@ test('bulk videos use five workers and a stalled file does not block queued file
   assert.ok(ui.statuses.includes('Uploading · 20%'),'other transfers progressed while the first was still active');
   transfers.forEach(transfer=>transfer.resolve());await ui.settle();
   assert.equal(ui.calls.filter(call=>call[1]==='PATCH').length,6);
-  assert.equal(ui.reviewActions.find(node=>node.props.children==='Retry').props.disabled,false);
+  assert.equal(ui.reviewActions.find(node=>node.props.children==='Try again').props.disabled,false);
   assert.equal(ui.library.length,0,'upload concurrency does not bypass checks or club approval');
 });
 
@@ -395,6 +405,7 @@ test('a failed automatic video check offers retry instead of claiming it is awai
     moderationReasonCodes: ['video_moderation_timeout'], reviewNotes: 'Automated safety review was unavailable. Human review is required.' }]);
   await ui.settle();
   assert.deepEqual(ui.statuses, ['Review delayed']);
+  assert.deepEqual(ui.mediaStatuses, ['delayed']);
   assert.match(ui.notes[0], /Processing paused.*Retry/);
   assert.doesNotMatch(ui.notes[0], /human review|manual review/i);
   assert.ok(ui.reviewActions.some(node => node.type === './DancerMediaRetryButton' && node.props.moderationStatus === 'moderation_error'));
@@ -413,10 +424,11 @@ test('failed replacement remains retryable and never puts an unapproved video in
   const ui = harness([video('waiting', 'error')], { maxVideos: 1 }); await ui.settle();
   ui.click('Replace'); ui.permissions(); ui.setUploadError(true); ui.select(); await ui.settle();
   assert.deepEqual(ui.statuses, ['Upload failed']); assert.equal(ui.library.length, 0);
+  assert.deepEqual(ui.mediaStatuses, ['failed']);
   assert.deepEqual(ui.notes, ['Upload interrupted. Check your connection, then tap Retry.'], 'show only the actionable failure');
   assert.equal(ui.calls.filter(call => call[1] === 'DELETE').length, 1);
   ui.rerender(); assert.deepEqual(ui.statuses, ['Upload failed']); ui.rerender();
-  ui.setUploadError(false); ui.click('Retry'); await ui.settle();
+  ui.setUploadError(false); ui.click('Try again'); await ui.settle();
   assert.deepEqual(ui.statuses, ['Awaiting final approval']);
   assert.equal(ui.calls.filter(call => call[1] === 'DELETE').length, 1);
 });
@@ -441,7 +453,7 @@ test('canceling the crop leaves saved videos untouched without reserving or uplo
 test('retry keeps the confirmed crop without reopening the editor', async () => {
   const ui = harness(); await ui.settle(); ui.permissions(); ui.setUploadError(true); ui.select(); await ui.settle();
   const edit = ui.calls.find(call => call[0] === 'prepare')[1].edit;
-  ui.setUploadError(false); ui.click('Retry'); await ui.settle();
+  ui.setUploadError(false); ui.click('Try again'); await ui.settle();
   assert.equal(ui.calls.filter(call => call[0] === 'metadata').length, 1);
   assert.deepEqual(ui.calls.filter(call => call[0] === 'prepare').at(-1)[1].edit, edit);
 });

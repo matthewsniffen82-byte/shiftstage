@@ -148,13 +148,14 @@ export function DancerMainPhotoPanel({ inline = false, onboarding = false, profi
   const needsAttention = !busy && (Boolean(clubRejection) || retry || reviewDelayed);
   const libraryState = displayed && (hasSubmissionState || onboarding) ? mediaLibraryStatus(displayed, clubMedia, "photo") : null;
   const photoState = libraryState ?? displayed?.status ?? "required";
-  const setupLabel = onboarding && libraryState
-    ? reviewDelayed && !clubRejection ? "Review delayed" : onboardingSubmissionLabel(libraryState, clubMedia)
-    : null;
+  const setupLabel = onboarding && libraryState ? onboardingSubmissionLabel(libraryState, clubMedia) : null;
   const photoLabel = unavailable ? clubMedia?.loading ? "Loading club media…" : clubMedia?.error ? "Club media unavailable. Try again shortly." : "Choose a club to manage your main photo"
     : showProgress ? "Uploading…" : !displayed ? "Required"
+    : reviewDelayed && !clubRejection ? "Review delayed"
     : inline && photoState === "draft" ? "Ready for review"
     : setupLabel ?? (hasSubmissionState ? mediaLibraryStatusLabel(displayed, clubMedia, "photo") : mediaReviewLabel(displayed.status, displayed.moderationStatus));
+  const displayState = busy || showProgress ? "uploading" : unavailable ? "unknown" : clubRejection ? "rejected"
+    : reviewDelayed ? "delayed" : setupLabel === "Checking…" ? "checking" : photoState;
   const directActions = onboarding || inline;
   const previewLabel = onboarding || clubScoped ? `Main photo · ${photoLabel}` : pending ? "Main photo awaiting review" : "Current main profile photo";
   const pendingLabel = onboarding ? previewLabel : "Main photo awaiting final approval";
@@ -176,7 +177,10 @@ export function DancerMainPhotoPanel({ inline = false, onboarding = false, profi
       <p>Shown on your dancer card and profile. Your avatar is created automatically.</p>
       {showProgress ? <DancerMediaPreparationProgress key={busy && selection.current ? selection.current.uploadKey : displayed?.id}
         label="Main photo" showLabel={false} className="dancer-upload-overall" /> : null}
-      <strong className="dancer-main-photo-state" role="status" aria-live="polite" data-needs-attention={needsAttention || undefined} data-state={busy ? "pending" : clubRejection ? "rejected" : photoState}>{showProgress ? "Uploading…" : busy ? ["Removing photo…", "Canceling…"].includes(status) ? status : "Uploading…" : clubRejection || photoLabel}</strong>
+      <strong className="dancer-main-photo-state" role="status" aria-live="polite" data-needs-attention={needsAttention || undefined}
+        data-state={busy ? "pending" : clubRejection ? "rejected" : photoState} data-media-status={displayState}>
+        {showProgress ? "Uploading…" : busy ? ["Removing photo…", "Canceling…"].includes(status) ? status : "Uploading…" : clubRejection || photoLabel}
+      </strong>
       {clubRejection ? <small className="dancer-media-rejection-help">Choose a different main photo for this club. Your avatar updates automatically.</small> : null}
       <DancerUploadsSavedNotice saved={Boolean(!onboarding && !showProgress && !clubScoped && photoState !== "draft" && !clubRejection && pendingPhoto && !reviewDelayed && !busy && !cropping && !retry)} />
       {!onboarding && photoState === "draft" && !showProgress ? <p className="dancer-main-photo-batch-hint">Saved. Submit with your other media.</p> : null}

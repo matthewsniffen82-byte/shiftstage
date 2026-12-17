@@ -81,6 +81,7 @@ function fixture(profile = {}, result, { confirm = true, removeFails = false, cl
     get progress() { return nodes().find(node => node.type === 'PreparationProgress'); },
     get reviewRetry() { return nodes().find(node => node.type === 'MediaRetry'); },
     get badge() { return nodes().find(node => node.props?.className === 'dancer-main-photo-state').props.children; },
+    get badgeStatus() { return nodes().find(node => node.props?.className === 'dancer-main-photo-state').props['data-media-status']; },
     get draftHint() { return nodes().find(node => node.props?.className === 'dancer-main-photo-batch-hint')?.props.children; },
     update(next) { profile = next; render(); },
     cancel() { nodes().find(node=>node.type==='button'&&node.props.children==='Cancel').props.onClick();render(); },
@@ -354,14 +355,18 @@ test('setup main photo follows the current batch without a conflicting saved hin
  const selectedClubMedia={error:'',statuses:[],filterToClub:false};
  const ui=fixture({pending_photo_reviews:[pending]},undefined,{selectedClubMedia,onboarding:true});
  assert.equal(ui.badge,'Checking…');
+ assert.equal(ui.badgeStatus,'checking');
  selectedClubMedia.submissionDrafts=[{id:pending.id,kind:'photo'}];ui.update({pending_photo_reviews:[pending]});
  assert.equal(ui.badge,'Ready for review');assert.equal(ui.draftHint,undefined);
+ assert.equal(ui.badgeStatus,'draft');
  selectedClubMedia.submissionDrafts=[];ui.update({pending_photo_reviews:[pending]});
  assert.equal(ui.badge,'Awaiting approval');
+ assert.equal(ui.badgeStatus,'pending');
  assert.equal(ui.target.props.disabled,true);
  assert.deepEqual(ui.actions.map(button=>button.props.children),['Remove photo']);
  ui.update({pending_photo_reviews:[{...pending,status:'moderation_error'}]});
  assert.equal(ui.badge,'Review delayed');
+ assert.equal(ui.badgeStatus,'delayed');
  assert.ok(ui.reviewRetry);
  assert.equal(ui.button.props.children,'Replace photo');
 });

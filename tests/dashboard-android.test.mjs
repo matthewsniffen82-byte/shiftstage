@@ -151,8 +151,10 @@ test("dimmed crop dialogs protect instructions and trim controls without filteri
 });
 
 test("dimmed dancer uploads restore review labels, photo previews and progress independently", () => {
-  const review = dancerRule('.dancer-media-status-badge[data-text][data-status="draft"]');
+  const review = dancerRule("[data-media-status]");
   assert.equal(important(review, "filter"), "brightness(1.42)");
+  assert.ok(review.selector.includes("html[data-android-dimmed] .tv-studio-page [data-media-status]"));
+  assert.doesNotMatch(review.selector, /thumbnail|profile-upload-preview|dancer-media-status-badge/);
   assert.ok(review.selector.includes(".dancer-profile-agreement-check > input:checked:enabled"));
   assert.equal(important(dancerRule(".dancer-photo-batch-previews"), "filter"), "brightness(1.42)");
   const fill = dancerRule(".dancer-upload-progress > span");

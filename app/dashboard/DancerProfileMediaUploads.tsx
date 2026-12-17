@@ -132,8 +132,13 @@ export default function DancerProfileMediaUploads({
   const statusBadge = (item: UploadItem, kind: "photo" | "video") => {
     const unavailable = clubMedia?.selectedClub && (clubMedia.loading || clubError);
     const state = unavailable ? "unknown" : mediaLibraryStatus(item, clubMedia, kind);
-    const setupLabel = inlineMedia && state !== "unknown" ? setupStatus(item, kind, state) : null;
+    const setupLabel = state !== "unknown" && (inlineMedia || state === "needs_changes") ? setupStatus(item, kind, state) : null;
     const label = unavailable ? clubError || "Checking club approval…" : setupLabel ?? mediaLibraryStatusLabel(item, clubMedia, kind);
+    // A delayed check stays in the attention filter without looking like a rejection.
+    const displayState = setupLabel === "Review delayed" ? "delayed" : setupLabel === "Checking…" ? "checking" : state;
+    if (!slotEditor) return <div className="dancer-media-status-overlay">
+      <small className="dancer-media-club-label" data-media-status={displayState}>{label}</small>
+    </div>;
     const showText = dashboardLibrary || state === "draft" || Boolean(setupLabel);
     const shortLabel = setupLabel && state === "pending" && (dashboardLibrary || clubMedia?.submissionDrafts) ? "Pending" : null;
     const badgeText = shortLabel ? <>
@@ -144,7 +149,7 @@ export default function DancerProfileMediaUploads({
     const reason = rejection(item, kind) || (state === "needs_changes" ? item.upload?.error || (needsAttention(item, kind) ? profileUploadStatus(item.status, item.moderationStatus, kind) : "") : "");
     return <details className="dancer-media-status-badge" data-status={state} data-text={showText || undefined} name="dancer-media-status">
       <summary aria-label={`${label}${club ? ` · ${club}` : ""}`} title={`${label}${club ? ` · ${club}` : ""}`}>
-        <span className="dancer-media-status-face" aria-hidden="true">{showText ? badgeText : state === "unknown" ? "?" : <svg viewBox="0 0 24 24">
+        <span data-media-status={displayState} className="dancer-media-status-face" aria-hidden="true">{showText ? badgeText : state === "unknown" ? "?" : <svg viewBox="0 0 24 24">
           {state === "approved" ? <path d="m5 12 4 4L19 6" /> : state === "pending" ? <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></> : <><path d="m12 3 10 18H2L12 3Z" /><path d="M12 9v5m0 3v.1" /></>}
         </svg>}</span>
       </summary>
@@ -156,7 +161,7 @@ export default function DancerProfileMediaUploads({
   };
   const rejectionIndicator = (item: UploadItem, kind: "photo" | "video") => {
     const message = rejection(item, kind);
-    return message ? slotEditor ? statusBadge(item, kind) : <span className="dancer-media-rejected-indicator" role="status" title={message} aria-label={message}>{message}</span> : null;
+    return message ? slotEditor ? statusBadge(item, kind) : <span className="dancer-media-rejected-indicator" data-media-status="rejected" role="status" title={message} aria-label={message}>{message}</span> : null;
   };
   const [deletingPhotoId, setDeletingPhotoId] = useState("");
   const [deletedPhotoIds, setDeletedPhotoIds] = useState<Set<string>>(() => new Set());
@@ -422,7 +427,7 @@ export default function DancerProfileMediaUploads({
                       )}
                       {item.isPrimary ? <span className="dancer-main-photo-badge">Main photo</span> : null}
                       {rejectionIndicator(item, isPhoto ? "photo" : "video") || (item.upload.error ? <div className="dancer-media-slot-progress" title={item.upload.error}>
-                        <span role="status">{item.upload.label}</span>
+                        <span role="status" data-media-status="failed">{item.upload.label}</span>
                         {item.upload.onRetry ? <button className="dancer-media-upload-retry" type="button" disabled={disabled || item.upload.removing} onClick={item.upload.onRetry}>Retry upload</button> : null}
                       </div> : <DancerMediaPreparationProgress label={`${label} ${index + 1}`} />)}
                       {!inlineMedia && (item.upload.error || rejection(item, isPhoto ? "photo" : "video")) ? mediaOptions(label, index, <>
@@ -447,9 +452,7 @@ export default function DancerProfileMediaUploads({
                     <div className="profile-upload-preview">
                       {slotEditor && isMediaProcessing(item) && !needsAttention(item, isPhoto ? "photo" : "video") ? <DancerMediaPreparationProgress
                         label={`${label} ${index + 1}`}
-                      /> : slotEditor ? statusBadge(item, isPhoto ? "photo" : "video") : clubMedia?.selectedClub ? <div className="dancer-media-status-overlay">
-                        <small className="dancer-media-club-label">{mediaLibraryStatusLabel(item, clubMedia, isPhoto ? "photo" : "video")}</small>
-                      </div> : null}
+                      /> : slotEditor || clubMedia?.selectedClub ? statusBadge(item, isPhoto ? "photo" : "video") : null}
                       {isPhoto && item.isPrimary ? <span className="dancer-main-photo-badge">Main photo</span> : null}
                       {previewButton(item, index)}
                       {(dashboardLibrary || (!inlineMedia && isPhoto)) && item.isPinned ? <svg className="dancer-photo-pin-indicator" role="img" aria-label={isPhoto ? "Pinned photo" : "Pinned video"} viewBox="0 0 24 24"><path d="m16 3 5 5-4 1-3 5-4-4 5-3 1-4Z" /><path d="m9 9 6 6M12 12l-7 7" /></svg> : null}

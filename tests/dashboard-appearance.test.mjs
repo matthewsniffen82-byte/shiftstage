@@ -144,6 +144,32 @@ test("dashboard properties resolve and transitions respect reduced motion", () =
   assert.match(tokens.toString(), /prefers-reduced-motion: reduce[\s\S]*--dash-speed: 0s/);
 });
 
+test("media pills use one review palette on the dancer dashboard and in standalone TV Studio", () => {
+  const sheet = css("dashboard/dancer-appearance.css");
+  const colors = new Map();
+  tokens.walkDecls(/^--dash-/, decl => {
+    if (decl.parent.selector.includes(".tv-studio-page [data-media-status]")) colors.set(`var(${decl.prop})`, decl.value);
+  });
+  const ink = {};
+  sheet.walkDecls("--review-ink", decl => {
+    for (const [, state] of decl.parent.selector.matchAll(/\[data-media-status="(\w+)"\]/g)) ink[state] = colors.get(decl.value);
+  });
+  assert.deepEqual(ink, {
+    draft: "#82b4ff", approved: "#32d583", pending: "#f5b942", delayed: "#f5b942",
+    needs_changes: "#ff737d", rejected: "#ff737d", failed: "#ff737d",
+  });
+  const paint = new Map();
+  sheet.walkRules(/^\[data-media-status\]$|^\.dancer-media-status-face,/, rule => {
+    rule.walkDecls(decl => { if (decl.important) paint.set(decl.prop, decl); });
+  });
+  assert.equal(paint.get("color").value, "var(--review-ink, #c4c4ce)");
+  const background = paint.get("background");
+  assert.equal(background.value, "rgb(11 11 11 / 90%)");
+  for (const part of [".dancer-main-photo-state", ".dancer-media-club-label", ".tv-video-status", ".dancer-media-slot-progress"]) {
+    assert.ok(background.parent.selector.includes(part), part);
+  }
+});
+
 test("dashboard polish leaves media sizing, crops, and roster grid density to the existing components", () => {
   eachDashboardLayer(layer => layer.walkRules(rule => {
     if (!/(\bimg\b|\bvideo\b|portrait|thumbnail|venue-dancer-grid|media-library-strip|upload-grid|pending-media-preview)/.test(rule.selector)) return;

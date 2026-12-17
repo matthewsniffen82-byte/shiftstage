@@ -7,7 +7,7 @@
 @layer dancr-dashboard {
   /* Help is portaled outside the shell. Only its refresh control needs these tokens. */
   :where(.dashboard-shell, .admin-shell, .vip-dashboard-shell, .ir-staff, .pickup-inbox, dialog.dashboard-decision,
-         [data-dashboard-messages] .mydancr-refresh-button) {
+         [data-dashboard-messages] .mydancr-refresh-button, .tv-studio-page [data-media-status]) {
     --dash-card: #14141b;
     --dash-raised: #1c1c22;
     --dash-field: #24242c;

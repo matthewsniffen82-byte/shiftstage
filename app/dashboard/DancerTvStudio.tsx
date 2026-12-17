@@ -857,7 +857,10 @@ export default function DancerTvStudio({ embedded = false, uploadOnly = false, o
             disabled={Boolean(video && removingId === video.id) || cancelingIds.has(item?.id || video!.id)} /></div>
           <div className="dancer-upload-review-copy">
             <strong>Video {index + 1}</strong>
-            <small role="status" aria-live="polite">{uploadStatus === "Uploading" && uploadProgress !== undefined ? `${uploadStatus} · ${uploadProgress}%` : uploadStatus}</small>
+            <small role="status" aria-live="polite" data-media-status={processing ? "uploading" : uploadStatus === "Upload failed" ? "failed"
+              : stalled || uploadStatus === "Review delayed" ? "delayed" : reviewStatus}>
+              {processing && uploadProgress !== undefined ? `${uploadStatus} · ${uploadProgress}%` : uploadStatus}
+            </small>
             {processing ? <DancerUploadProgress label={`Video ${index + 1}: Uploading`} progress={uploadProgress} /> : null}
             {item?.error || note ? <p>{item?.error || note}</p> : null}
             {processing || stalled ? <button type="button" disabled={cancelingIds.has(item?.id || video!.id)}
@@ -902,7 +905,7 @@ export default function DancerTvStudio({ embedded = false, uploadOnly = false, o
                 />
               ) : <div className="tv-video-unavailable">Video unavailable</div>}
               <div>
-                <span className={`tv-video-status status-${video.status}`}>{statusLabel(video.status)}</span>
+                <span className="tv-video-status" data-media-status={video.status}>{statusLabel(video.status)}</span>
                 <DancerMediaRetryButton id={video.id} kind="video" status={video.status} disabled={videoActionBusy}
                   onRetried={() => { void loadWorkspace({ silent: true }); }} />
                 {video.status === "approved" ? (
@@ -1007,11 +1010,7 @@ function DancerTvStudioStyles() {
       .tv-managed-video > div { width: 100%; max-width: 100%; min-width: 0; display: grid; align-content: start; gap: 8px; box-sizing: border-box; }
       .tv-managed-video small { max-width: 100%; color: #a99ebc; overflow-wrap: anywhere; }
       .tv-managed-video p { max-width: 100%; margin: 0; padding: 9px; border: 1px solid rgba(255,91,116,.22); border-radius: 8px; color: #ffc2cc; background: rgba(255,91,116,.06); box-sizing: border-box; overflow-wrap: anywhere; }
-      .tv-video-status { width: fit-content; padding: 5px 8px; border: 1px solid rgba(255,255,255,.14); border-radius: 999px; color: #d8d0e8; font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
-      .tv-video-status.status-approved { color: var(--dancr-color-success); border-color: var(--dancr-color-success-medium); background: var(--dancr-color-success-soft); }
-      .tv-video-status.status-moderating { color: #94e5ff; border-color: rgba(34,199,255,.34); background: rgba(34,199,255,.08); }
-      .tv-video-status.status-submitted { color: #ffe19d; border-color: rgba(255,200,90,.3); background: rgba(255,200,90,.07); }
-      .tv-video-status.status-rejected { color: #ffb5c1; border-color: rgba(255,91,116,.3); background: rgba(255,91,116,.07); }
+      .tv-video-status { width: fit-content; padding: 5px 8px; border: 1px solid transparent; border-radius: 999px; font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
       .tv-moderation-summary { color: #bcd4ff !important; }
       .tv-managed-video dl { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 0; }
       .tv-managed-video dl div { display: grid; gap: 3px; padding: 8px; border-radius: 7px; background: rgba(255,255,255,.04); }

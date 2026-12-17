@@ -487,8 +487,9 @@
     html[data-android-dimmed] #dancer-dashboard :is(
       .dancer-profile-agreement-check > input:checked:enabled,
       .dancer-media-slot-remove:enabled > svg,
-      .dancer-media-status-badge[data-text][data-status="draft"] .dancer-media-status-face
-    ) {
+      [data-media-status]
+    ),
+    html[data-android-dimmed] .tv-studio-page [data-media-status] {
       filter: brightness(1.42) !important;
     }
     html[data-android-dimmed] #dancer-dashboard .dancer-photo-batch-choice {

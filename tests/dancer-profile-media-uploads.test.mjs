@@ -951,8 +951,9 @@ test('signup badges visibly distinguish drafts from submitted photos and videos'
   for (const kind of ['photo', 'video']) {
     const props = { compact:true, expanded:true, slotEditor:true, mediaType:kind+'s', setupMinimum:kind==='photo'?3:1,
       [kind+'s']:[{id:'media',status:kind==='photo'?'pending':'submitted',imageUrl:'/media.jpg'}] };
-    for (const [submissionDrafts,label,short] of [[undefined,'Checking…'], [[{kind,id:'media'}],'Ready for review'], [[], 'Awaiting approval','Pending']]) {
+    for (const [submissionDrafts,label,displayState,short] of [[undefined,'Checking…','checking'], [[{kind,id:'media'}],'Ready for review','draft'], [[], 'Awaiting approval','pending','Pending']]) {
       const html = render({...props,clubMedia:{statuses:[],error:'',submissionDrafts}});
+      assert.ok(html.includes(`data-media-status="${displayState}"`));
       assert.ok(html.includes(`<summary aria-label="${label}"`));
       assert.ok(html.includes(`<strong>${label}</strong>`), 'tapping the badge reveals the full status');
       if (short) {
@@ -966,6 +967,7 @@ test('signup badges visibly distinguish drafts from submitted photos and videos'
     }
     const approved = render({...props, [kind+'s']:[{id:'media',status:'approved',imageUrl:'/media.jpg'}]});
     assert.match(approved,/data-status="approved".*<svg.*<path d="m5 12 4 4L19 6"/);
+    assert.match(approved,/data-media-status="approved"/);
     assert.doesNotMatch(approved,/dancer-media-status-short/);
   }
 });
@@ -978,11 +980,15 @@ test('signup distinguishes retryable checks from rejections and review-ready dra
     for (const code of ["error","moderation_error","moderation_retry"]) {
       const delayed = card(kind === "photo" ? "pending" : "submitted",code);
       assert.match(delayed, /<summary aria-label="Review delayed"/);
+      assert.match(delayed, /data-status="needs_changes"/);
+      assert.match(delayed, /data-media-status="delayed" class="dancer-media-status-face"/);
       assert.match(delayed, /class="dancer-media-status-face" aria-hidden="true">Review delayed</);
       assert.ok(delayed.includes(`aria-label="Retry ${kind} review"`));
       assert.doesNotMatch(delayed, /Needs changes|Not approved|Ready for review|<small[^>]*>Review delayed/);
     }
     const rejected = card("rejected","moderation_error");
+    assert.match(rejected, /data-media-status="needs_changes"/);
+    assert.match(card("moderating","moderating"), /data-media-status="uploading"/);
     assert.match(rejected, /Not approved/);
     assert.doesNotMatch(rejected, /Review delayed|Ready for review|Retry (photo|video) review/);
     assert.doesNotMatch(card("moderating","moderating"), /Ready for review/);
