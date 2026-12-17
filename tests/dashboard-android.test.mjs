@@ -147,6 +147,27 @@ test("dimmed dancer uploads restore review labels, photo previews and progress i
   assert.doesNotMatch(fill.toString(), /width:|animation:|transform:/);
 });
 
+test("dimmed dashboard confirmations restore the message, field and separate Cancel and submit colors", () => {
+  let panel, copy, submit;
+  sheet.walkRules(rule => {
+    if (!rule.selector.includes("dialog.dashboard-decision")) return;
+    if (rule.selector === "html[data-android-dimmed] dialog.dashboard-decision") panel = rule;
+    if (rule.selector.includes('dialog.dashboard-decision button[type="submit"]:enabled')) submit = rule;
+    if (important(rule, "--dancr-color-text-body")) copy = rule;
+  });
+  const part = selector => panel.nodes.find(node => node.selector === selector);
+  assert.equal(important(panel, "background-image"), "var(--android-card)");
+  assert.equal(important(copy, "--dancr-color-text-body"), "rgb(255 255 255 / 91%)");
+  assert.equal(important(part("& :is(p, label)"), "color"), "var(--dash-copy)");
+  assert.equal(important(part("& input"), "background-image"), "var(--android-field)");
+  assert.equal(important(part('& button[type="button"]'), "background-image"), "var(--android-button)");
+  const face = submit.nodes.find(node => node.selector === "&::before");
+  assert.equal(important(face, "background"), "var(--android-brand)");
+  assert.equal(important(face, "filter"), "brightness(2)");
+  assert.equal(important(face, "z-index"), "-1");
+  assert.doesNotMatch(panel.toString(), /::backdrop|filter:|opacity:|outline:/);
+});
+
 test("dimmed dancer setup keeps Account settings on one surface with distinct actions", () => {
   const selector = "html[data-android-dimmed] #dancer-dashboard details#dancer-account";
   const rules = [];
