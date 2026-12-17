@@ -281,11 +281,13 @@ export function NfcTapClient({ token }: { token: string }) {
             {dancerNeedsSignIn ? <><strong>Choose where you appear</strong><p>Sign in to choose your visibility.</p></> : null}
             {!dancerNeedsSignIn ? <fieldset className="nfc-visibility" disabled={isSubmitting}>
               <legend>Who can see you while you’re working?</legend>
-              {VISIBILITY_OPTIONS.map(({ value }) => <label key={value}>
-                <input type="radio" name="visibility" value={value} required autoComplete="off"
-                  checked={visibility === value} onChange={() => { setVisibility(value); tapSessionRef.current = ""; }} />
-                <span><strong>{TAP_VISIBILITY[value].label}</strong><small>{TAP_VISIBILITY[value].description}</small></span>
-              </label>)}
+              <div className="nfc-visibility-options">
+                {VISIBILITY_OPTIONS.map(({ value }) => <label key={value}>
+                  <input type="radio" name="visibility" value={value} required autoComplete="off"
+                    checked={visibility === value} onChange={() => { setVisibility(value); tapSessionRef.current = ""; }} />
+                  <span><strong>{TAP_VISIBILITY[value].label}</strong><small>{TAP_VISIBILITY[value].description}</small></span>
+                </label>)}
+              </div>
             </fieldset> : null}
             <p className="nfc-checkin-note">{tapCopy.note}</p>
           </div>

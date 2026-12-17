@@ -376,6 +376,13 @@ test("club check-in uses full-width visibility rows separated by dividers", () =
     }
   });
   const value = (selector, prop) => rules.get(selector).nodes.find(node => node.prop === prop)?.value;
+  const outer = rules.get("html body.dancr-button-system .nfc-page .nfc-card:has(.nfc-visibility)");
+  assert.equal(important(outer, "background"), "transparent");
+  assert.equal(important(outer, "border"), "0");
+  assert.equal(value("& > .nfc-card", "padding"), "0");
+  assert.equal(value("& > .nfc-card", "gap"), "24px");
+  assert.equal(value("& .nfc-action-copy", "gap"), "var(--dancr-form-gap)");
+  assert.equal(value(".nfc-visibility-options", "background"), "var(--dancr-color-surface-card)");
   assert.equal(value(".nfc-visibility", "display"), "block");
   assert.equal(value(".nfc-visibility label", "display"), "flex");
   assert.ok(parseFloat(value(".nfc-visibility label", "min-height")) >= 44);
@@ -397,6 +404,9 @@ test("check-in keeps disabled, selected and active controls visually distinct on
   const part = selector => page.nodes.find(rule => rule.selectors?.includes(selector));
   assert.equal(important(part("& .nfc-symbol"), "background-image"), "var(--android-control)");
   assert.equal(important(part("& .nfc-symbol svg"), "filter"), 'url("#auth-brand-violet")');
+  const surface = page.nodes.find(rule => rule.selector?.includes(".nfc-visibility-options"));
+  assert.equal(important(surface, "background-image"), "var(--android-dialog)");
+  assert.ok(surface.selector.includes(".nfc-card:not(:has(.nfc-visibility))"));
   const card = part("& .nfc-card:has(.nfc-visibility)");
   assert.equal(card.nodes.find(node => node.prop === "--dancr-color-text-muted").value, "rgb(255 255 255 / 76%)");
   assert.equal(card.nodes.find(node => node.prop === "--dancr-color-border").value, "rgb(255 255 255 / 18%)");

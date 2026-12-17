@@ -89,14 +89,15 @@ for (const [approval, button, note] of [
   const [visible, help] = h.html.split('<details');
   assert.ok(visible.includes(`disabled="">${button}</button>`));
   assert.ok(visible.includes(note));
-  assert.match(visible, /<legend>Who can see you while you’re working\?<\/legend>/);
+  const options = visible.match(/<legend>Who can see you while you’re working\?<\/legend><div class="nfc-visibility-options">([\s\S]*?)<\/div><\/fieldset>/);
+  assert.ok(options, 'The question sits above one group of visibility choices');
   for (const [value, label, description] of [
     ['internal', 'Club roster only', 'Guests at this club and its invited VIPs.'],
     ['external', 'Public MyDancr only', 'Anyone browsing MyDancr. You won’t appear on the club roster.'],
     ['both', 'Both', 'Appear on the club roster and public MyDancr.'],
   ]) {
-    assert.match(visible, new RegExp(`value="${value}"[^>]*><span><strong>${label}</strong>`));
-    assert.ok(visible.includes(`<strong>${label}</strong><small>${description}</small>`));
+    assert.match(options[1], new RegExp(`value="${value}"[^>]*><span><strong>${label}</strong>`));
+    assert.ok(options[1].includes(`<strong>${label}</strong><small>${description}</small>`));
   }
   assert.match(help, /^ class="nfc-help"><summary>How check-in works<\/summary><dl class="dancer-check-in-answers">/);
   assert.equal((help.match(/<dt>/g) || []).length, 4);
