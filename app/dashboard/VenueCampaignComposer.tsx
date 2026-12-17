@@ -56,7 +56,7 @@ export default function VenueCampaignComposer({ active, refreshKey }: { active: 
     <p className="venue-campaign-note">{state && !error ? <><strong>{recipients} eligible {recipients === 1 ? "customer" : "customers"}</strong> · In-app Alerts for followers and subscribers.</> : error ? "Audience unavailable. Open to retry." : "Checking eligible audience…"} Contact filters don’t select recipients.</p>
     <button type="button" className="venue-campaign-toggle" aria-expanded={open} aria-controls="venue-campaign-composer" disabled={busy} onClick={() => setOpen(value => !value)}>{open ? "Close club updates" : "Send club update"}</button>
     {open && <div id="venue-campaign-composer" className="venue-campaign-content">
-      <header className="venue-section-heading"><h3>Send club update</h3><RefreshButton label="Refresh updates" type="button" busy={loading} disabled={busy || loading} onClick={() => void load()} /></header>
+      <header className="venue-section-heading"><h3>Send club update</h3>{!state && error && <RefreshButton label="Refresh updates" type="button" busy={loading} disabled={busy || loading} onClick={() => void load()} />}</header>
       <p>Share news, events or offers in Alerts with MyDancr customers who follow {state?.venueName || "this club"} or subscribe to its updates.</p>
       <p>Customers control push and email. MyDancr combines offers from all clubs into one daily email summary for customers who allow offer emails. Up to 3 offers per club each day.</p>
       {error && <p role="alert">{error}</p>}{notice && <p role="status">{notice}</p>}

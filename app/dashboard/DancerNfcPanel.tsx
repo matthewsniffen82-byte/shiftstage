@@ -261,7 +261,7 @@ export default function DancerNfcPanel({
       <article className="info-panel dancer-club-access" id="dancer-venue-verification">
         <header>
           <h3>Club access</h3>
-          <RefreshButton label="Refresh check-in access" busy={pendingId === "refresh"} className="dancer-nfc-refresh" type="button" disabled={Boolean(pendingId)} onClick={refresh} />
+          {(!venueCount || pendingCount > 0 || !authorized || pendingId === "refresh") && <RefreshButton label="Refresh check-in access" busy={pendingId === "refresh"} className="dancer-nfc-refresh" type="button" disabled={Boolean(pendingId)} onClick={refresh} />}
         </header>
         {status && <p className="dancer-nfc-status" role="status">{status}</p>}
         {!venueCount && !requests.length && <p>{checkIn.description}</p>}

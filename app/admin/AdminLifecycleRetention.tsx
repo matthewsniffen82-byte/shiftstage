@@ -1,5 +1,4 @@
 "use client";
-import RefreshButton from "../components/RefreshButton";
 import { useEffect, useState } from "react";
 import { requestAdminJson } from "./admin-session";
 
@@ -10,11 +9,11 @@ type Data = {
   runs: { id: string; source: string; started_at: string; status: string; removed: number; reason: string | null; error_code: string | null }[];
 };
 
-export default function AdminLifecycleRetention() {
+export default function AdminLifecycleRetention({ refreshKey, onBusyChange }: { refreshKey: number; onBusyChange: (busy: boolean) => void }) {
   const [refreshing, setRefreshing] = useState(false);
   const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState("");
-  const [refresh, setRefresh] = useState(0);
+  useEffect(() => { onBusyChange(refreshing); }, [onBusyChange, refreshing]);
   useEffect(() => {
     let current = true;
     setRefreshing(true);
@@ -22,11 +21,10 @@ export default function AdminLifecycleRetention() {
       .catch(() => { if (current) setError("Unable to load scheduled deletion. Refresh to retry."); })
       .finally(() => { if (current) setRefreshing(false); });
     return () => { current = false; };
-  }, [refresh]);
+  }, [refreshKey]);
   return <section className="admin-compliance-card">
     <h3>Scheduled deletion and recovery</h3>
     <p>Hourly cleanup uses original event, closure and removal dates. Active preservation holds pause this worker. Missing historical dates require review.</p>
-    <RefreshButton label="Refresh deletion status" busy={refreshing} onClick={() => setRefresh(value => value + 1)} />
     {error && <p role="alert">{error}</p>}
     {data && <>
       <p>Last recovery export: {data.preview.latestExport ? new Date(data.preview.latestExport.created_at).toLocaleString() : "Not confirmed"}.</p>

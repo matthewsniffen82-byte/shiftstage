@@ -164,8 +164,8 @@ test('admin guest operations refresh the selected query and reject a concurrent 
 
 test('compliance queue updates other cases while retaining a draft and its original revision', async () => {
   const draft = { id: 'draft', workflow_revision: 1 }, other = { id: 'other', workflow_revision: 1 }; let data = { cases: [draft, other] };
-  const f = poll('app/admin/AdminCompliance.tsx', { visible: true, busy: false, kind: 'staffing', page: 0, casePage: 0, caseStatus: 'open', refresh: 0, selected: 'draft', data,
-    caseDraft: { current: true }, readVersion: { current: 1 }, requestAdminJson: async () => ({ cases: [{ id: 'draft', workflow_revision: 2 }, { id: 'other', workflow_revision: 2 }, { id: 'new' }] }), setData: apply => { data = apply(data); } });
+  const f = poll('app/admin/AdminCompliance.tsx', { visible: true, busy: false, kind: 'staffing', page: 0, casePage: 0, caseStatus: 'open', refresh: 0, selected: 'draft', data, retry: 0,
+    setStale(value) { assert.equal(value, false); }, caseDraft: { current: true }, readVersion: { current: 1 }, requestAdminJson: async () => ({ cases: [{ id: 'draft', workflow_revision: 2 }, { id: 'other', workflow_revision: 2 }, { id: 'new' }] }), setData: apply => { data = apply(data); } });
   await f.run(); assert.equal(data.cases[0], draft); assert.equal(data.cases[1].workflow_revision, 2); assert.equal(data.cases[2].id, 'new');
   f.context.caseDraft.current = false; await f.run(); assert.equal(data.cases[0].workflow_revision, 2);
 });
@@ -173,7 +173,7 @@ test('compliance queue updates other cases while retaining a draft and its origi
 test('DMCA auto refresh preserves unsaved notes, contact settings and action receipts', async () => {
   let cases = [{ id: 'draft', updatedAt: 'original' }]; const pending = deferred();
   const f = poll('app/admin/AdminDmcaPanel.tsx', { active: true, actionInFlightRef: { current: false }, loadAbortRef: { current: null }, loadSequenceRef: { current: 0 }, actionSequenceRef: { current: 0 },
-    reviewCaseIdRef: { current: '' }, draftNotesRef: { current: { draft: 'Keep notes' } }, requestAdminJson: () => pending.promise, setCases: apply => { cases = apply(cases); } });
+    reviewCaseIdRef: { current: '' }, setCaseReadFailed(value) { assert.equal(value, false); }, draftNotesRef: { current: { draft: 'Keep notes' } }, requestAdminJson: () => pending.promise, setCases: apply => { cases = apply(cases); } });
   assert.equal(f.options.intervalMs, 60_000);
   const refresh = f.run(); pending.resolve({ cases: [{ id: 'draft', updatedAt: 'new' }, { id: 'arrival' }] }); await refresh;
   assert.equal(cases[0].updatedAt, 'original'); assert.equal(cases[1].id, 'arrival');

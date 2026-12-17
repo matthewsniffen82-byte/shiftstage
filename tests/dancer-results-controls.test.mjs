@@ -140,13 +140,16 @@ for (const compact of [true, false]) {
       ui.tick(); ui.focus(); ui.tick(); ui.render();
       assert.equal(ui.calls.length, 1);
       assert.equal(ui.html(), before);
+      assert.doesNotMatch(before, /Refresh results/);
       ui.calls[0].reject(new Error('offline')); await ui.settle();
-      assert.equal(ui.html(), before);
+      if (compact) assert.equal(ui.html(), before);
+      else assert.match(ui.html(), /Couldn’t refresh. Showing your last results/);
       ui.tick();
       const next = checkedIn();
       next.performance.current.tableRequests = 47;
       next.performance.clubs[0].current.tableRequests = 47;
       ui.calls[1].resolve({analytics:next}); await ui.settle();
+      assert.doesNotMatch(ui.html(), /Couldn’t refresh|Refresh results/);
       assert.match(ui.html(), />47</);
       ui.visibility('hidden'); ui.tick(); ui.focus();
       assert.equal(ui.timers.size, 0);

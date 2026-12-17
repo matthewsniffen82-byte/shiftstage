@@ -6,6 +6,7 @@ import { createRequire } from "node:module";
 import ts from "typescript";
 import { VENUE_SHARING_CONSENT_VERSION } from "../src/lib/dancr/venue-customers.ts";
 import { CLUB_PRIVACY_CHANGED_EVENT } from "../src/lib/dancr/customer-club-privacy.ts";
+import * as display from "../src/lib/dancr/display-time.ts";
 import { refreshButtonModule } from './helpers/refresh-button.mjs';
 const require=createRequire(import.meta.url);
 const flush=()=>new Promise(resolve=>setImmediate(resolve));
@@ -19,6 +20,7 @@ function fixture(component, request, props) {
   const states=[],refs=[],effects=[],exports={};let si=0,ri=0,ei=0,pending=[];
   const listeners=new Map();
   const imports={
+    "@/src/lib/dancr/display-time":display,
     "next/dynamic":{default:()=>()=>null},
     "../components/RefreshButton":refreshButtonModule,
     react:{useState(initial){const i=si++;if(!(i in states))states[i]=initial;return [states[i],value=>{states[i]=typeof value==="function"?value(states[i]):value;}];},
@@ -63,8 +65,10 @@ test("a venue authorization failure clears already displayed private contacts",a
   let fail=false;
   const f=fixture("VenueCustomersPanel",async()=>{if(fail)throw Object.assign(new Error("Access removed"),{status:403});return {entries:[{id:"person",name:"Private Person",email:"person@example.test",is_follower:true,joined_at:"2026-10-01"}],hasMore:false};},{refreshKey:"owner",active:true});
   f.render();await flush();assert.ok(find(f.render(),n=>n.type==="strong"&&n.props.children==="Private Person"));
-  fail=true;find(f.render(),n=>n.type===refreshButtonModule.default).props.onClick();await flush();
-  const tree=f.render();assert.equal(find(tree,n=>n.type==="strong"&&n.props.children==="Private Person"),undefined);assert.ok(find(tree,n=>n.props.role==="alert"));f.close();
+  assert.equal(find(f.render(), n=>n.type===refreshButtonModule.default),undefined);
+  const next={refreshKey:"owner:updated",active:true};
+  fail=true;f.render(next);await flush();
+  const tree=f.render(next);assert.ok(find(tree,n=>n.type===refreshButtonModule.default));assert.equal(find(tree,n=>n.type==="strong"&&n.props.children==="Private Person"),undefined);assert.ok(find(tree,n=>n.props.role==="alert"));f.close();
 });
 
 test("open sharing controls refresh when account privacy revokes the grant",async()=>{

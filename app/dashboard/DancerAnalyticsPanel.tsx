@@ -137,7 +137,7 @@ export function DancerAnalyticsPanel({ initialAnalytics, compact = false, presen
           setRequestWindow(null);
         }
         if (!hasReport) setError("Unable to load results. Try again.");
-        else if (event === "manual") setRefreshFailed(true);
+        else setRefreshFailed(true);
       } finally {
         if (inFlight === controller) {
           inFlight = null;
@@ -238,7 +238,7 @@ export function DancerAnalyticsPanel({ initialAnalytics, compact = false, presen
     <header className="dancer-results-update">
       <h2>Results</h2>
       {current && updatedAt && <UpdatedTime value={updatedAt} />}
-      <RefreshButton label="Refresh results" busy={loading || refreshing} onClick={() => refreshNow.current?.()} />
+      {current && (!checkedIn || refreshFailed) && <RefreshButton label="Refresh results" busy={loading || refreshing} onClick={() => refreshNow.current?.()} />}
     </header>
     {current && refreshFailed && <p role="status">Couldn’t refresh. Showing your last results.</p>}
     {periodKnown && <div className="dancer-analytics-toolbar">

@@ -27,6 +27,8 @@ export default function AdminPilotAnalytics({
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
   const [reportDate, setReportDate] = useState(initialRange.endDate);
+  const editedReport = useRef("");
+  const reportKey = JSON.stringify([venueId, reportDate]);
   const [doorCount, setDoorCount] = useState("");
   const [pilotCost, setPilotCost] = useState("0.00");
   const [notes, setNotes] = useState("");
@@ -99,11 +101,14 @@ export default function AdminPilotAnalytics({
   }, [loadAnalytics]);
 
   useEffect(() => {
+    // Reload metrics without replacing the current club and date's unsaved totals.
+    if (editedReport.current === reportKey) return;
+    editedReport.current = "";
     const report = analytics?.daily.find((day) => day.serviceDate === reportDate);
     setDoorCount(report?.totalDoorCount == null ? "" : String(report.totalDoorCount));
     setPilotCost(report?.pilotCostCents == null ? "0.00" : (report.pilotCostCents / 100).toFixed(2));
     setNotes(report?.notes || "");
-  }, [analytics, reportDate]);
+  }, [analytics, reportDate, reportKey]);
 
   async function saveNightReport(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -139,6 +144,7 @@ export default function AdminPilotAnalytics({
         fallbackMessage: "Unable to save nightly pilot totals.",
       });
       if (!mountedRef.current || controller.signal.aborted || requestId !== actionSequenceRef.current) return;
+      editedReport.current = "";
       await loadAnalytics({ clearError: false });
       if (!mountedRef.current || controller.signal.aborted || requestId !== actionSequenceRef.current) return;
       onActionConfirmed(`Pilot totals saved for ${formatServiceDate(savedReportDate)}.`);
@@ -333,9 +339,9 @@ export default function AdminPilotAnalytics({
               <header><span className="eyebrow">Club-provided total</span><h3>Record a service night</h3><p>Enter the club&apos;s full door count. MyDancr matches only verified tap arrivals from the same service night.</p></header>
               <div className="pilot-form-grid">
                 <label><span>Service date</span><input type="date" value={reportDate} disabled={isSaving} onChange={(event) => setReportDate(event.target.value)} min={startDate} max={endDate} required /></label>
-                <label><span>Total people through door</span><input type="number" inputMode="numeric" min="0" max="1000000" step="1" value={doorCount} disabled={isSaving} onChange={(event) => setDoorCount(event.target.value)} placeholder="Enter club total" required /></label>
-                <label><span>Pilot cost for this night</span><span className="pilot-money-input"><i>$</i><input type="number" inputMode="decimal" min="0" max="1000000" step="0.01" value={pilotCost} disabled={isSaving} onChange={(event) => setPilotCost(event.target.value)} required /></span></label>
-                <label className="wide"><span>Internal note (optional)</span><textarea maxLength={500} value={notes} disabled={isSaving} onChange={(event) => setNotes(event.target.value)} placeholder="Event, promotion, weather, or operational context" /></label>
+                <label><span>Total people through door</span><input type="number" inputMode="numeric" min="0" max="1000000" step="1" value={doorCount} disabled={isSaving} onChange={(event) => { editedReport.current = reportKey; setDoorCount(event.target.value); }} placeholder="Enter club total" required /></label>
+                <label><span>Pilot cost for this night</span><span className="pilot-money-input"><i>$</i><input type="number" inputMode="decimal" min="0" max="1000000" step="0.01" value={pilotCost} disabled={isSaving} onChange={(event) => { editedReport.current = reportKey; setPilotCost(event.target.value); }} required /></span></label>
+                <label className="wide"><span>Internal note (optional)</span><textarea maxLength={500} value={notes} disabled={isSaving} onChange={(event) => { editedReport.current = reportKey; setNotes(event.target.value); }} placeholder="Event, promotion, weather, or operational context" /></label>
               </div>
               <button type="submit" disabled={isSaving}>{isSaving ? "Saving…" : "Save nightly totals"}</button>
             </form>

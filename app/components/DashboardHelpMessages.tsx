@@ -116,7 +116,7 @@ export default function DashboardHelpMessages({ role, accountId, initialThreadId
       {selected ? <button data-step-back="" type="button" disabled={busy} onClick={() => { setSelected(""); setConfirmation(""); setSendError(""); }}>
         Conversations
       </button> : <h3>MyDancr team</h3>}
-      {supportRole && <RefreshButton label="Refresh messages" busy={loading} disabled={busy} onClick={() => void refresh()} />}
+      {supportRole && loadError && <RefreshButton label="Refresh messages" busy={loading} disabled={busy} onClick={() => void refresh()} />}
     </div>
     {loadError && <p role="alert" className={styles.error}>{loadError}</p>}
     {selected && conversation && <div className={styles.threadHeading}>

@@ -141,7 +141,7 @@ test("selecting several photos crops each before uploading the batch", async () 
   assert.equal(ui.posts.length, 2);
   assert.equal(ui.reads.length, 1);
   assert.deepEqual(await Promise.all(ui.posts.map(post => post.body.get("file").text())), ["first", "second"]);
-  assert.equal(ui.buttons.filter(button => button.props.children === "Retry").length, 0);
+  assert.equal(ui.buttons.filter(button => button.props.children === "Try again").length, 0);
 });
 
 test("batch crops open one at a time, upload confirmed bytes, and skip without blocking the next photo", async () => {
@@ -188,7 +188,7 @@ test("a failed cropped upload retries its confirmed bytes instead of cropping th
     if(++attempts===1)throw new Error('Connection lost.');
     return {decision:'moderating',moderationRecordId:'retried'};
   }});
-  ui.select();await ui.settle();ui.buttons.find(button=>button.props.children==='Retry').props.onClick();await ui.settle();
+  ui.select();await ui.settle();ui.buttons.find(button=>button.props.children==='Try again').props.onClick();await ui.settle();
   assert.equal(ui.crops.length,1);
   assert.deepEqual(await Promise.all(ui.posts.map(post=>post.body.get('file').text())),['chosen-crop','chosen-crop']);
   assert.equal(ui.posts[0].headers['idempotency-key'],ui.posts[1].headers['idempotency-key']);
@@ -270,7 +270,7 @@ test("Cancel uploads stops photo transfers and queued files, preserves an active
   await ui.settle();
   assert.deepEqual(ui.statuses, [...Array(4).fill('Upload canceled'), 'Awaiting final approval']);
   assert.equal(ui.progress.length, 0);
-  const retry = ui.buttons.find(button => button.props.children === 'Retry');
+  const retry = ui.buttons.find(button => button.props.children === 'Try again');
   assert.equal(retry.props.disabled, false); retry.props.onClick(); await ui.settle();
   assert.equal(ui.posts.length, 6);
   assert.equal(ui.posts[5].signal.aborted, false);
@@ -330,7 +330,7 @@ test("failed uploads reuse the confirmed crop without reopening the editor or ch
     return { decision: "approved", photo: approved() };
   } });
   ui.select(); await ui.settle();
-  ui.buttons.find(button => button.props.children === "Retry").props.onClick();
+  ui.buttons.find(button => button.props.children === "Try again").props.onClick();
   await ui.settle();
   assert.equal(ui.crops.length, 1);
   assert.equal(ui.posts.length, 2);
@@ -357,7 +357,7 @@ test("fresh approval replaces a locally checking photo even when the review and 
   assert.equal(ui.cards[0].props.className, "photo-saved-preview is-approved");
   assert.deepEqual(ui.notes, []);
   assert.equal(ui.posts.length, 1);
-  assert.equal(ui.buttons.some(button => button.props.children === "Retry"), false);
+  assert.equal(ui.buttons.some(button => button.props.children === "Try again"), false);
 });
 
 test("the Add photo box clears approved uploads while keeping them in the gallery", async () => {
@@ -456,8 +456,8 @@ test("a refresh failure preserves completed outcomes and retries only the failed
   ui.select(["first", "second", "third"].map(name => new File([name], `${name}.jpg`, { type: "image/jpeg" })));
   await ui.settle();
   assert.deepEqual(ui.statuses, ["Approved", "Not approved", "Upload failed"]);
-  assert.deepEqual(ui.buttons.filter(button => button.props.className !== "photo-source-action").map(button => button.props["aria-label"] || button.props.children), ["Refresh photo library", "Retry", "Remove"]);
-  ui.buttons.find(button => button.props.children === "Retry").props.onClick(); await ui.settle();
+  assert.deepEqual(ui.buttons.filter(button => button.props.className !== "photo-source-action").map(button => button.props["aria-label"] || button.props.children), ["Refresh photo library", "Try again", "Remove"]);
+  ui.buttons.find(button => button.props.children === "Try again").props.onClick(); await ui.settle();
   assert.deepEqual(ui.statuses, ["Approved", "Not approved", "Approved"]);
   assert.equal(ui.posts[2].headers["idempotency-key"], ui.posts[3].headers["idempotency-key"]);
   refreshAvailable = true;
@@ -486,7 +486,7 @@ test("the Add photo box retains failed upload feedback and retry", async () => {
   const ui = photoHarness({ uploadOnly: true, post: async () => { throw new Error("Connection lost."); } });
   ui.select(); await ui.settle();
   assert.deepEqual(ui.statuses, ["Upload failed"]);
-  assert.ok(ui.buttons.some(button => button.props.children === "Retry"));
+  assert.ok(ui.buttons.some(button => button.props.children === "Try again"));
 });
 
 test("saved pending and rejected photos stay separate after reopening", () => {
@@ -555,7 +555,7 @@ test("delayed review replacement failure stays in the upload area and retries th
   await ui.settle();
   assert.deepEqual(ui.statuses, ['Upload failed']);
   assert.deepEqual(ui.posts.map(post => post.method), ['DELETE', 'POST']);
-  ui.buttons.find(button => button.props.children === 'Retry').props.onClick(); await ui.settle();
+  ui.buttons.find(button => button.props.children === 'Try again').props.onClick(); await ui.settle();
   assert.deepEqual(ui.posts.map(post => post.method), ['DELETE', 'POST', 'POST']);
   assert.equal(await ui.posts[2].body.get('file').text(), 'replacement');
   assert.equal(ui.cards.length, 0);
@@ -656,7 +656,7 @@ test("an accepted upload is never offered for retry after its profile refresh fa
   const ui = photoHarness({ post: async () => ({ decision: "approved", photo: approved() }), read: async () => { throw new Error("Unable to refresh uploaded photos."); } });
   ui.select(); await ui.settle();
   assert.deepEqual(ui.statuses, ["Approved"]);
-  assert.equal(ui.buttons.some(button => button.props.children === "Retry"), false);
+  assert.equal(ui.buttons.some(button => button.props.children === "Try again"), false);
   assert.equal(ui.posts.length, 1);
 });
 
@@ -664,7 +664,7 @@ test("a failed upload remains available for a deliberate retry", async () => {
   const ui = photoHarness({ post: async () => { throw new Error("Connection lost."); } });
   ui.select(); await ui.settle();
   assert.deepEqual(ui.statuses, ["Upload failed"]);
-  assert.ok(ui.buttons.find(button => button.props.children === "Retry"));
+  assert.ok(ui.buttons.find(button => button.props.children === "Try again"));
   assert.equal(ui.reads.length, 0);
 });
 
@@ -805,7 +805,7 @@ test("a failed cancellation keeps the accepted photo receipt without offering an
   finish({decision:"moderating",moderationRecordId:"accepted"});await ui.settle();
   assert.equal(ui.gridItems[0].id, "accepted");
   assert.ok(ui.buttons.some(button=>button.props.children==="Remove"));
-  assert.equal(ui.buttons.some(button=>button.props.children==="Retry"),false);
+  assert.equal(ui.buttons.some(button=>button.props.children==="Try again"),false);
   assert.ok(ui.notes.includes("Unable to cancel photo. Try again."));
   assert.equal(ui.posts.filter(post=>post.method==="POST").length,1);
 });

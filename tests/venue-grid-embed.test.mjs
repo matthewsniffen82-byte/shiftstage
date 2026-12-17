@@ -370,15 +370,18 @@ test("failed refresh keeps the loaded grid, while a confirmed empty roster remov
   await f.window.MydancrVenueEmbed.mount(f.document);
   const markup = f.node("results").innerHTML;
   const count = f.node("venue-count").textContent;
+  assert.equal(f.node("venue-refresh").hidden, true);
   f.respond(() => ({ ok: false, error: "Please refresh." }));
   await f.node("venue-refresh").listeners.click();
   assert.equal(f.node("results").innerHTML, markup);
   assert.equal(f.node("venue-count").textContent, count);
   assert.equal(f.node("venue-more").hidden, false);
   assert.equal(f.node("venue-status").textContent, "Please refresh.");
+  assert.equal(f.node("venue-refresh").hidden, false);
   f.respond(() => ({ ok: true, venue, dancers: [], nextCursor: null }));
   await f.node("venue-refresh").listeners.click();
   assert.match(f.node("venue-status").textContent, /No participating dancers/);
+  assert.equal(f.node("venue-refresh").hidden, true);
   assert.equal(f.node("venue-count").textContent, "0");
   assert.equal(f.node("venue-count").hidden, false);
   f.respond(() => ({ ok: true, venue: { ...venue, slug: "other-club" }, dancers: [dancer] }));

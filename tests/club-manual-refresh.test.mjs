@@ -93,14 +93,14 @@ test('Refresh bypasses cached data, disables the roster control, and prevents du
   finish(true);
   await pending;
   assert.ok(buttons.every(button => !button.disabled && button.innerHTML === '<svg></svg>'));
-  assert.deepEqual(notices, ['Clubs refreshed']);
+  assert.deepEqual(notices, ['Lineup refreshed']);
 });
 
 test('failed refreshes offer a retry and never announce success', async () => {
   for (const load of [async () => false, async () => undefined, async () => { throw new Error('offline'); }]) {
     const { context, notices, buttons } = fixture(load);
     await context.refreshDiscoveryManually();
-    assert.deepEqual(notices, ['Couldn’t refresh clubs. Try again.']);
+    assert.deepEqual(notices, ['Couldn’t refresh lineup. Try again.']);
     assert.ok(buttons.every(button => !button.disabled));
     assert.equal(context.discoveryRefreshPending, false);
   }
@@ -132,7 +132,7 @@ test('a click during the initial club load does not start a competing request', 
   assert.deepEqual(notices, ['Loading clubs…']);
 });
 
-test('club pages render the Refresh control beside the working roster', () => {
+test('club pages only offer a lineup refresh when the working roster needs a retry', () => {
   const venueSource = readFileSync(new URL('../src/live-shell/app/11-post-verified-shift.js', import.meta.url), 'utf8');
   const { context } = fixture();
   Object.assign(context, {
@@ -148,7 +148,10 @@ test('club pages render the Refresh control beside the working roster', () => {
   });
   vm.runInContext(extract(venueSource, 'venueDetailPage'), context);
   const markup = context.venueDetailPage({ id: 'rhino', name: 'Spearmint Rhino', slug: 'talk-of-the-town' });
-  assert.match(markup, /venue-roster-heading[\s\S]*?Working Now · 0[\s\S]*?<button[^>]*data-discovery-refresh[^>]*aria-label="Refresh clubs"[^>]*><svg/);
+  assert.match(markup, /Working Now · 0/);
+  assert.doesNotMatch(markup, /data-discovery-refresh/);
+  context.venueRosterState = () => ({ count: 0, retry: true });
+  assert.match(context.venueDetailPage({ name: 'Club' }), /data-discovery-refresh[^>]*aria-label="Refresh lineup"/);
   context.discoveryRefreshPending = true;
   assert.match(context.venueDetailPage({ name: 'Club' }), /data-discovery-refresh[^>]*aria-busy="true" disabled><svg/);
 });

@@ -59,7 +59,7 @@ export default function AdminInboxArchive({ supportOnly = false }: { supportOnly
       {!supportOnly && <label>Show <select value={kind} onChange={event => { setKind(event.target.value); setPage(0); setItems([]); setTotal(null); }}>
         <option value="">All messages &amp; requests</option>{INBOX_KINDS.map(value => <option key={value} value={value}>{INBOX_LABELS[value]}</option>)}
       </select></label>}
-      <RefreshButton label="Refresh archive" busy={loading} onClick={() => setRevision(value => value + 1)} />
+      {error && <RefreshButton label="Retry archive" busy={loading} onClick={() => setRevision(value => value + 1)}>Try again</RefreshButton>}
       {error && <p role="alert">{error}</p>}
       <p role="status">{total === null ? loading ? "Loading archive…" : "Archive unavailable." : `${total} archived item${total === 1 ? "" : "s"}`}</p>
       <AdminInboxActions action="restore" items={items.map(item => ({ kind: item.kind, id: item.id, version: item.archived_at, title: item.summary.title || INBOX_LABELS[item.kind] }))} onComplete={restored => {

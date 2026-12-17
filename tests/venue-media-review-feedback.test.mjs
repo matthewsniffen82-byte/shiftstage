@@ -77,6 +77,23 @@ function fixture(role='venue',{fail=false,total=2,decided=false,active=true,venu
   unmount(){slots.forEach(x=>x?.cleanup?.());}};
  render();return f;
 }
+test('one admin refresh checks the batch and file queues without writing decisions', async () => {
+ const f=fixture('admin');
+ try {
+  let fileReads=0;
+  f.update({onRefreshFiles:()=>{fileReads++;}});
+  await f.settle();
+  assert.equal(f.button('Refresh media batches'),undefined);
+  const before=f.reads.length;
+  await f.click('Refresh media reviews');
+  assert.equal(fileReads,1);
+  assert.equal(f.reads.length,before+1);
+  assert.equal(f.writes.length,0);
+  f.update({filesBusy:true});
+  assert.equal(f.button('Refresh media reviews').props.disabled,true);
+ } finally { f.unmount(); }
+});
+
 test('normal login counts unopened media updates and agrees with an email-opened review tab',async()=>{
  const normal=fixture('venue',{active:false,total:13,venueId:'club'}),email=fixture('venue',{total:13,venueId:'club'});
  await normal.settle();await email.settle();

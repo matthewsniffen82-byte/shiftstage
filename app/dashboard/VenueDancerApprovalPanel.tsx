@@ -117,7 +117,7 @@ export default function VenueDancerApprovalPanel({ venueId, active, refreshKey, 
 
   return <section id="venue-dancer-approvals" className={selected ? "club-join-requests" : "club-join-requests media-batch-review"} tabIndex={-1} aria-labelledby={selected ? "venue-join-media-title" : "club-join-title"} aria-busy={loading || Boolean(busy)}>
     {!selected && <header className="media-batch-toolbar"><h2 id="club-join-title" ref={heading} tabIndex={-1}>Approvals</h2>
-      <RefreshButton label="Refresh approvals" busy={loading} type="button" disabled={loading || Boolean(busy)} onClick={() => { setError(""); setRefresh(value => value + 1); }} /></header>}
+      {!loadError && <RefreshButton label="Refresh approvals" busy={loading} type="button" disabled={loading || Boolean(busy)} onClick={() => { setError(""); setRefresh(value => value + 1); }} />}</header>}
     {message && !selected ? <p role="status">{message}</p> : null}
     {loadError ? <p className="dashboard-error" role="alert">{loadError} <button className="dashboard-retry" type="button" disabled={loading || Boolean(busy)} onClick={() => setRefresh(value => value + 1)}>Try again</button></p> : null}
     {error ? <p role="alert">{error}</p> : null}

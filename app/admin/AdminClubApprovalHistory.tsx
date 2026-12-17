@@ -72,7 +72,7 @@ export default function AdminClubApprovalHistory({ onActionConfirmed }: { onActi
         <option value="all">All decisions</option><option value="approved">Approved</option><option value="rejected">Rejected</option>
       </select></label>
       <button type="submit" disabled={Boolean(sending)}>Search</button>
-      <RefreshButton label="Refresh approval history" busy={loading} disabled={Boolean(sending)} onClick={() => setRevision(value => value + 1)} />
+      {error && <RefreshButton label="Retry approval history" busy={loading} disabled={Boolean(sending)} onClick={() => setRevision(value => value + 1)} />}
     </form>
     {notice && <p role="status" aria-live="polite">{notice}</p>}
     {error ? <p role="alert">{error}</p> : loading ? <p className="dashboard-loading" role="status">Loading approval history…</p> : <>

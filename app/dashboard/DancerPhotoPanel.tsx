@@ -651,6 +651,8 @@ export function DancerPhotoPanel({
   const awaitingReviews = reviews.filter(({ item, result }) => !item?.error && result
     && photoStatusLabel(result.status, result.moderationStatus) === "Awaiting final approval");
   const activeReviews = reviews.filter(review => !awaitingReviews.includes(review));
+  // The upload already checks the library once. One retry covers all missing approvals.
+  const libraryRetry = activeReviews.find(({ result }) => result?.status === "approved" && !libraryIds.has(result.id));
   const approvedPhotos = photos.filter(photo => photo.status === "approved");
   const needsMainPhoto = automaticMain && !photos.some(photo => photo.isPrimary && photo.status !== "rejected");
   const uploadLabel = needsMainPhoto ? "Main photo & avatar" : uploadOnly && !automaticMain ? "More photos" : "Add photos";
@@ -803,7 +805,7 @@ export function DancerPhotoPanel({
                   {item?.error ? <em>{item.error}</em> : null}
                   {processing ? <button type="button" disabled={cancelingIds.has(item?.id || result!.id)}
                     onClick={() => void cancelPhotoUpload(item, result)}>{cancelingIds.has(item?.id || result!.id) ? "Canceling…" : "Cancel"}</button> : null}
-                  {processing ? null : result?.status === "approved" ? <span className="photo-queue-actions"><em>Approved. Updating your library.</em><RefreshButton label="Refresh photo library" busy={retrying} type="button" disabled={photoActionBusy} onClick={() => void refreshPhotoLibrary()} /></span> : <span className="photo-queue-actions">
+                  {processing ? null : result?.status === "approved" ? <span className="photo-queue-actions"><em>Approved. Updating your library.</em>{!isUploading && review === libraryRetry && <RefreshButton label="Refresh photo library" busy={retrying} type="button" disabled={photoActionBusy} onClick={() => void refreshPhotoLibrary()} />}</span> : <span className="photo-queue-actions">
                     {item?.error && !result && !awaitingClubApproval ? <button className="photo-retry-button" disabled={photoActionBusy} onClick={() => void uploadPhotoBatch([{ ...item, stage: "queued", progress: 0, error: undefined }])} type="button">Try again</button> : null}
                     {!awaitingClubApproval ? <label className="media-review-replace">Replace<input type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" disabled={photoActionBusy} aria-label={`Replace photo ${selectionNumber}`} onChange={event => {
                       const file = event.target.files?.[0]; event.target.value = "";

@@ -61,6 +61,9 @@ export default function AdminDmcaPanel({ active = true }: { active?: boolean } =
   const [status, setStatus] = useState("");
   const [notesById, setNotesById] = useState<Record<string, string>>({});
   const [workingId, setWorkingId] = useState("");
+  const [agentDirty, setAgentDirty] = useState(false);
+  const [caseReadFailed, setCaseReadFailed] = useState(false);
+  const [reviewAgain, setReviewAgain] = useState(false);
   const [agentFormVersion, setAgentFormVersion] = useState(0);
   const [caseLookup, setCaseLookup] = useState("");
   const mountedRef = useRef(false);
@@ -76,10 +79,12 @@ export default function AdminDmcaPanel({ active = true }: { active?: boolean } =
     if (actionInFlightRef.current || loadAbortRef.current) return;
     const readVersion = loadSequenceRef.current, actionVersion = actionSequenceRef.current;
     const path = reviewCaseIdRef.current ? `/api/admin/dmca?caseId=${encodeURIComponent(reviewCaseIdRef.current)}` : "/api/admin/dmca";
-    const data = await requestAdminJson(path, { signal: AbortSignal.any([signal, AbortSignal.timeout(15000)]), cache: "no-store" });
+    const data = await requestAdminJson(path, { signal: AbortSignal.any([signal, AbortSignal.timeout(15000)]), cache: "no-store" })
+      .catch(() => null);
     if (!isCurrent() || readVersion !== loadSequenceRef.current || actionVersion !== actionSequenceRef.current || actionInFlightRef.current) return;
     // Leave notes, lookup, saved-contact form, and action receipts untouched.
-    if (!Array.isArray(data.cases)) throw new Error("Cases are unavailable.");
+    if (!Array.isArray(data?.cases)) { setCaseReadFailed(true); return; }
+    setCaseReadFailed(false);
     setCases(current => mergeLiveRows(current, data.cases, new Set(Object.keys(draftNotesRef.current).filter(id => draftNotesRef.current[id]))));
   } });
 
@@ -112,14 +117,18 @@ export default function AdminDmcaPanel({ active = true }: { active?: boolean } =
         fallbackMessage: "Unable to load copyright operations.",
       });
       if (!mountedRef.current || controller.signal.aborted || requestId !== loadSequenceRef.current) return;
-      setCases(data.cases || []);
+      if (!Array.isArray(data.cases)) throw new Error("Cases are unavailable.");
+      setCaseReadFailed(false);
+      setCases(data.cases);
       if (refreshAgent) {
         setAgent(data.agent || {});
+        setAgentDirty(false);
         setAgentFormVersion((current) => current + 1);
       }
       if (clearStatus) setStatus("");
     } catch (error) {
       if (!mountedRef.current || controller.signal.aborted || requestId !== loadSequenceRef.current) return;
+      setCaseReadFailed(true);
       setStatus(error instanceof Error ? error.message : "Unable to load copyright operations.");
     } finally {
       if (loadAbortRef.current === controller) loadAbortRef.current = null;
@@ -144,6 +153,7 @@ export default function AdminDmcaPanel({ active = true }: { active?: boolean } =
     reviewCaseIdRef.current = dmcaCase.id;
     setCaseLookup(dmcaCase.id);
     setWorkingId(dmcaCase.id);
+    setReviewAgain(false);
     setStatus("");
     try {
       const data = await requestAdminJson("/api/admin/dmca", {
@@ -162,6 +172,7 @@ export default function AdminDmcaPanel({ active = true }: { active?: boolean } =
       await load({ refreshAgent: false, clearStatus: false });
     } catch (error) {
       if (!mountedRef.current || controller.signal.aborted || requestId !== actionSequenceRef.current) return;
+      setReviewAgain(true);
       setStatus(error instanceof Error ? error.message : "Unable to update copyright case.");
       await load({ refreshAgent: false, clearStatus: false });
     } finally {
@@ -211,6 +222,7 @@ export default function AdminDmcaPanel({ active = true }: { active?: boolean } =
       });
       if (!mountedRef.current || controller.signal.aborted || requestId !== actionSequenceRef.current) return;
       setAgent(data.agent);
+      setAgentDirty(false);
       setAgentFormVersion((current) => current + 1);
       setStatus(data.message || "Copyright agent details saved.");
     } catch (error) {
@@ -227,7 +239,11 @@ export default function AdminDmcaPanel({ active = true }: { active?: boolean } =
     <div className="dmca-admin">
       <div className="dmca-admin-summary">
         <strong>{cases.length} cases shown</strong>
-        <RefreshButton label="Refresh cases" busy={isLoading} type="button" disabled={isLoading || Boolean(workingId)} onClick={() => void load({ refreshAgent: false, clearStatus: false })} />
+        {(caseReadFailed || reviewAgain || (!isLoading && !agentFormVersion)) &&
+          <RefreshButton label="Refresh cases" busy={isLoading} disabled={Boolean(workingId)} onClick={() => {
+            setReviewAgain(false);
+            void load({ refreshAgent: !agentFormVersion && !agentDirty, clearStatus: !reviewAgain });
+          }}>Refresh cases</RefreshButton>}
       </div>
       {!agent.registeredWithCopyrightOffice ? (
         <p className="dmca-agent-warning">
@@ -238,8 +254,12 @@ export default function AdminDmcaPanel({ active = true }: { active?: boolean } =
 
       <details className="dmca-agent-settings">
         <summary>Copyright agent settings</summary>
-        <RefreshButton label="Reload saved contact details" busy={isLoading} type="button" disabled={isLoading || Boolean(workingId)} onClick={() => void load({ refreshAgent: true, clearStatus: false })}>Reload saved contact details</RefreshButton>
-        <form key={agentFormVersion} onSubmit={saveAgent}>
+        {agentDirty && <button type="button" disabled={isLoading || Boolean(workingId)} onClick={() => {
+          if (window.confirm("Discard unsaved copyright agent changes and restore the saved details?")) {
+            void load({ refreshAgent: true, clearStatus: false });
+          }
+        }}>Revert changes</button>}
+        <form key={agentFormVersion} inert={isLoading || workingId === "agent"} onChange={() => setAgentDirty(true)} onSubmit={saveAgent}>
           <label>Agent legal name<input name="legalName" defaultValue={agent.legalName || ""} required /></label>
           <label>Organization<input name="organization" defaultValue={agent.organization || ""} /></label>
           <label>Email<input name="email" type="email" defaultValue={agent.email || ""} required /></label>

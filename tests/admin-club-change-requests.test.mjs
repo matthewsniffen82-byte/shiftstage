@@ -69,6 +69,23 @@ test('failed or unconfirmed reads never claim that there are no change requests'
 
 const nodes = node => node && typeof node === 'object' ? [node, ...[node.props?.children].flat(Infinity).flatMap(nodes)] : [];
 const settle = () => new Promise(resolve => setImmediate(resolve));
+test('the shared requests control reloads club changes once without a second queue button', async () => {
+  const f = component();
+  try {
+    await f.complete(0);
+    assert.ok(!f.all().some(node => node.type === 'RefreshButton'));
+    const loading = [];
+    f.props.onLoadingChange = value => loading.push(value);
+    f.props.refreshKey = 1;
+    f.render(); f.render();
+    assert.equal(f.pending.length, 2);
+    assert.equal(loading.at(-1), true);
+    await f.complete(1);
+    assert.equal(loading.at(-1), false);
+    assert.equal(f.pending.length, 2);
+  } finally { f.close(); }
+});
+
 function component() {
   const slots = [], effects = [], pending = [], counts = [], opened = [], listeners = new Map();
   let cursor = 0, tree, interval;

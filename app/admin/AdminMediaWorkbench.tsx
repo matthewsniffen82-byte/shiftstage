@@ -116,13 +116,14 @@ export default function AdminMediaWorkbench({ venueId = "", userId, active = tru
   }
 
   if (!active) return null;
+  const showBatches = stage === "staff" && kind === "all";
   const onlyBatches = stage === "staff" && kind === "all" && !selected && batchCount > 0 && dancers?.total === 0;
   const readyCount = dancers && (stage === "staff" && (hours !== "0" || kind !== "all") ? dancers.total : dancers.counts.staff) + (kind === "all" ? batchCount : 0);
   return <>
-    {stage === "staff" && kind === "all" && <MediaBatchReview role="admin" active={active} venueId={venueId} waitingHours={hours} onSubmitted={onSaved} onCountChange={setBatchCount} />}
+    {showBatches && <MediaBatchReview role="admin" onRefreshFiles={() => void load()} filesBusy={loading || locked} active={active} venueId={venueId} waitingHours={hours} onSubmitted={onSaved} onCountChange={setBatchCount} />}
     <section className="admin-media-workbench admin-media-grid-workbench" aria-label="Media approvals" aria-busy={loading || Boolean(busy)}>
     <header><h2 ref={heading} tabIndex={-1}>{selected ? `${selected.stageName} · Media approvals` : "Media approvals"}</h2>
-      <RefreshButton label="Refresh media reviews" busy={loading} disabled={locked} onClick={() => void load()} /></header>
+      {!showBatches && <RefreshButton label="Refresh media reviews" busy={loading} disabled={locked} onClick={() => void load()} />}</header>
     <div className="admin-media-stages">{[["staff", "Ready for MyDancr"], ["history", "Decision history"]].map(([value, label]) =>
       <button type="button" key={value} disabled={locked} aria-pressed={stage === value} onClick={() => changeFilter(() => setStage(value))}>{label}{value === "staff" && readyCount != null ? ` · ${readyCount}` : ""}</button>)}</div>
     <div className="admin-media-filters"><label className="admin-media-search">Find dancer or club<input type="search" value={search} disabled={locked} onChange={event => changeFilter(() => setSearch(event.target.value))} /></label>

@@ -1,5 +1,4 @@
 "use client";
-import RefreshButton from "../components/RefreshButton";
 import { useEffect, useState } from "react";
 import { requestAdminJson } from "./admin-session";
 
@@ -9,7 +8,7 @@ type Data = { configured: boolean; mailbox: string | null; cases: Case[]; previe
 type Message = { messageId: string; folderId: string; subject: string; receivedAt: string; hasAttachment: boolean };
 const date = (value: string) => new Date(value).toLocaleString();
 
-export default function AdminMailboxRetention() {
+export default function AdminMailboxRetention({ refreshKey, onBusyChange }: { refreshKey: number; onBusyChange: (busy: boolean) => void }) {
   const [refreshing, setRefreshing] = useState(false);
   const [data, setData] = useState<Data | null>(null);
   const [refresh, setRefresh] = useState(0), [busy, setBusy] = useState(false);
@@ -19,6 +18,7 @@ export default function AdminMailboxRetention() {
   const [messages, setMessages] = useState<Message[]>([]), [selected, setSelected] = useState<string[]>([]);
   const [context, setContext] = useState<{ closedAt: string; maximumDueAt: string } | null>(null);
   const [confirmed, setConfirmed] = useState(false), [earlier, setEarlier] = useState(""), [reason, setReason] = useState("");
+  useEffect(() => { onBusyChange(refreshing || busy); }, [onBusyChange, refreshing, busy]);
   useEffect(() => {
     let current = true;
     setRefreshing(true); setError("");
@@ -27,7 +27,7 @@ export default function AdminMailboxRetention() {
       .catch(() => { if (current) setError("Unable to load mailbox retention."); })
       .finally(() => { if (current) setRefreshing(false); });
     return () => { current = false; };
-  }, [refresh]);
+  }, [refresh, refreshKey]);
   const chosen = data?.cases.find(c => `${c.source}:${c.id}` === caseKey);
   async function act(action: string, extra: Record<string, unknown> = {}) {
     setBusy(true); setError(""); setNotice("");
@@ -46,7 +46,6 @@ export default function AdminMailboxRetention() {
     {!data ? <p>Loading mailbox controls…</p> : <>
       <p>Mailbox: {data.mailbox || "Dedicated Zoho connection required"}. Automatic deletion: {data.configured ? data.preview.enabled ? "Enabled" : "Paused" : "Not connected"}.</p>
       <button type="button" disabled={busy || !data.configured} onClick={() => void act(data.preview.enabled ? "pause" : "enable")}>{data.preview.enabled ? "Pause mailbox deletion" : "Enable mailbox deletion"}</button>{" "}
-      <RefreshButton label="Refresh mailbox status" busy={refreshing} disabled={busy} onClick={() => setRefresh(n => n + 1)} />
       <p>At the due date, reviewed messages and their attachments move to Trash, then the next successful worker pass removes those same messages from Trash. Both stages have receipts. Provider recovery expiry is separate. “Absent” means the message was not found in the case search; it does not certify provider erasure. Restored messages are checked again during the recorded recovery window.</p>
       <details><summary>Link a closed case’s emails</summary>
         <fieldset disabled={busy || !data.configured}>

@@ -473,10 +473,12 @@
         document.body.dataset.accent = venue.embedAccent || legacyAccent;
         applyTheme(document);
         render(venue);
+        refresh.hidden = true;
         status.textContent = dancers.length ? "" : "No participating dancers are working here right now. Check back soon.";
       } catch (error) {
         if (requestId !== generation) return;
         if (profileDialog.isOpen()) return;
+        refresh.hidden = false;
         status.textContent = error.message || "Unable to load working dancers. Please refresh.";
         // Preserve short outages, but never retain an unconfirmed roster forever.
         if ([401, 403, 404, 410].includes(error.status) || rosterExpired()) clearRoster();

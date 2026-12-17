@@ -1,6 +1,5 @@
 "use client";
 
-import RefreshButton from "../components/RefreshButton";
 import { useEffect, useState } from "react";
 import { requestAdminJson } from "./admin-session";
 import { ADMIN_DATA_CHANGED } from "./admin-data-events";
@@ -18,7 +17,9 @@ export type ClubChangeRequest = {
   updated_at: string;
 };
 
-export default function AdminClubChangeRequests({ visible, onOpen, onCountChange }: {
+export default function AdminClubChangeRequests({ visible, onOpen, onCountChange, refreshKey, onLoadingChange }: {
+  refreshKey?: number;
+  onLoadingChange?: (loading: boolean) => void;
   visible: boolean;
   onOpen: (request: ClubChangeRequest) => void;
   onCountChange: (count: number | null) => void;
@@ -28,6 +29,7 @@ export default function AdminClubChangeRequests({ visible, onOpen, onCountChange
   const [page, setPage] = useState(0), [revision, setRevision] = useState(0);
   const [hasMore, setHasMore] = useState(false), [loading, setLoading] = useState(true), [error, setError] = useState("");
 
+  useEffect(() => { onLoadingChange?.(loading); }, [onLoadingChange, loading]);
   useEffect(() => {
     const controller = new AbortController();
     let pending = false;
@@ -57,12 +59,11 @@ export default function AdminClubChangeRequests({ visible, onOpen, onCountChange
     document.addEventListener("visibilitychange", load);
     window.addEventListener(ADMIN_DATA_CHANGED, load);
     return () => { controller.abort(); window.clearInterval(timer); document.removeEventListener("visibilitychange", load); window.removeEventListener(ADMIN_DATA_CHANGED, load); };
-  }, [page, revision, onCountChange]);
+  }, [page, revision, onCountChange, refreshKey]);
 
   if (!visible) return null;
   return <section id="admin-club-page-changes" tabIndex={-1} className={styles.queue} aria-label="Club page change requests" aria-busy={loading}>
-    <header><h2>Club page change requests {total !== null && <span>{total}</span>}</h2>
-      <RefreshButton label="Refresh club change requests" busy={loading} onClick={() => setRevision(value => value + 1)} /></header>
+    <header><h2>Club page change requests {total !== null && <span>{total}</span>}</h2></header>
     {error && <p role="alert">{error} {total !== null ? "Showing the last confirmed requests." : ""}</p>}
     {total === null && loading ? <p role="status">Checking club requests…</p> : total === 0 && !error ? <p>No club page changes are waiting for review.</p> : null}
     <AdminInboxActions items={requests.map(request => ({ kind: "page_change", id: request.id, version: request.page_reviewed_at || request.updated_at, title: request.name }))} onComplete={archived => {

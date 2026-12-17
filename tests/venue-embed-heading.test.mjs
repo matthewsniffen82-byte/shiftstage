@@ -66,5 +66,5 @@ test('the embedded club identity includes the credit without a table badge or we
   assert.match(header, /<img id="venue-logo"[^>]*width="56" height="56">\s*<div class="venue-embed-identity">\s*<h1 id="venue-name" class="venue-embed-name"><\/h1>/);
   assert.match(header, /class="venue-embed-location"><p id="venue-city" class="venue-embed-city" hidden><\/p><\/div>\s*<a class="venue-embed-credit" href="https:\/\/www\.mydancr\.com" target="_blank" rel="noopener noreferrer">Powered by mydancr\.com<\/a>/);
   assert.doesNotMatch(header, /ir-table-label|Welcome to the club/);
-  assert.match(route, /class="venue-embed-working">\s*<h2 aria-live="polite">Working Now <span id="venue-count" hidden><\/span><\/h2>\s*<button id="venue-refresh" class="mydancr-refresh-button" type="button" aria-label="Refresh working dancers" title="Refresh working dancers">/);
+  assert.match(route, /class="venue-embed-working">\s*<h2 aria-live="polite">Working Now <span id="venue-count" hidden><\/span><\/h2>\s*<button id="venue-refresh" class="mydancr-refresh-button" type="button" aria-label="Refresh working dancers" title="Refresh working dancers" hidden>/);
 });

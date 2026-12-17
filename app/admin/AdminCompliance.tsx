@@ -22,6 +22,20 @@ type Save = (body: Record<string, unknown>) => Promise<void>;
 const showDate = (value: string) => value ? new Date(value).toLocaleString() : "Not set";
 const errorText = (error: unknown) => error instanceof Error ? error.message : "The operation could not be confirmed.";
 
+function RetentionPanels() {
+  const [revision, setRevision] = useState(0);
+  const [diagnosticsBusy, setDiagnosticsBusy] = useState(false);
+  const [deletionBusy, setDeletionBusy] = useState(false);
+  const [mailboxBusy, setMailboxBusy] = useState(false);
+  return <>
+    <RefreshButton label="Refresh retention status" busy={diagnosticsBusy || deletionBusy || mailboxBusy}
+      onClick={() => setRevision(value => value + 1)}>Refresh retention status</RefreshButton>
+    <AdminDiagnosticRetention refreshKey={revision} onBusyChange={setDiagnosticsBusy} />
+    <AdminLifecycleRetention refreshKey={revision} onBusyChange={setDeletionBusy} />
+    <AdminMailboxRetention refreshKey={revision} onBusyChange={setMailboxBusy} />
+  </>;
+}
+
 export default function AdminCompliance({ visible }: { visible: boolean }) {
   return visible ? <StaffMfaBoundary><ComplianceWorkspace visible={visible} /></StaffMfaBoundary> : null;
 }
@@ -38,6 +52,8 @@ function ComplianceWorkspace({ visible }: { visible: boolean }) {
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [refresh, setRefresh] = useState(0);
+  const [stale, setStale] = useState(false);
+  const [retry, setRetry] = useState(0);
   const readVersion = useRef(0);
   const caseDraft = useRef(false);
   useEffect(() => { caseDraft.current = false; }, [selected, refresh]);
@@ -45,7 +61,7 @@ function ComplianceWorkspace({ visible }: { visible: boolean }) {
     if (!visible) return;
     readVersion.current += 1;
     const controller = new AbortController();
-    setError(""); setData(null);
+    setError(""); setData(null); setStale(false); setRetry(0);
     requestAdminJson(`/api/admin/compliance?kind=${kind}&page=${page}&casePage=${casePage}&status=${caseStatus}`, { cache: "no-store", signal: controller.signal })
       .then(value => { if (!controller.signal.aborted) setData(value as Data); })
       .catch(e => { if (!controller.signal.aborted) setError(errorText(e)); });
@@ -53,13 +69,16 @@ function ComplianceWorkspace({ visible }: { visible: boolean }) {
   }, [visible, kind, page, casePage, caseStatus, refresh]);
   useVisibleAutoRefresh({
     active: visible && !busy,
-    scopeKey: `${kind}:${page}:${casePage}:${caseStatus}:${refresh}:${selected || ""}`,
+    scopeKey: `${kind}:${page}:${casePage}:${caseStatus}:${refresh}:${selected || ""}:${retry}`,
+    refreshOnMount: retry > 0,
     refresh: async (signal, isCurrent) => {
       if (!data) return;
       const version = readVersion.current;
-      const value = await requestAdminJson(`/api/admin/compliance?kind=${kind}&page=${page}&casePage=${casePage}&status=${caseStatus}`, { signal: AbortSignal.any([signal, AbortSignal.timeout(15000)]), cache: "no-store" });
+      const value = await requestAdminJson(`/api/admin/compliance?kind=${kind}&page=${page}&casePage=${casePage}&status=${caseStatus}`, { signal: AbortSignal.any([signal, AbortSignal.timeout(15000)]), cache: "no-store" })
+        .catch(() => null);
       if (!isCurrent() || version !== readVersion.current) return;
-      if (!Array.isArray(value.cases)) throw new Error("Cases are unavailable.");
+      if (!Array.isArray(value?.cases)) { setStale(true); return; }
+      setStale(false);
       // Keep unsaved editor values and their original revision while updating the queue.
       setData(current => current ? { ...value, cases: mergeLiveRows(current.cases, value.cases as Case[], new Set(caseDraft.current && selected ? [selected] : [])) } as Data : current);
     },
@@ -86,7 +105,9 @@ function ComplianceWorkspace({ visible }: { visible: boolean }) {
       <li>Record the actual action, notices, evidence reference, retention trigger and follow-up before closure. Use a linked follow-up for an appeal.</li>
       <li>Complete a harmless tabletop exercise with the owner and record training completion in the coverage register. Reading this checklist does not mark training complete.</li>
     </ol></details>
-    <RefreshButton label="Refresh records" busy={!data && !error} disabled={busy} onClick={() => { setEntry(null); setRefresh(v => v + 1); }} />
+    {data && stale && <p role="status">Showing the last loaded records. <button type="button" disabled={busy}
+      onClick={() => { setStale(false); setRetry(value => value + 1); }}>Try again</button></p>}
+    {!data && error && <RefreshButton label="Retry loading records" disabled={busy} onClick={() => setRefresh(v => v + 1)}>Try again</RefreshButton>}
     {error && <p role="alert" className={styles.error}>{error}</p>}
     {message && <p role="status">{message}</p>}
     {!data && !error && <p className="dashboard-loading" role="status">Loading private operations…</p>}
@@ -103,7 +124,7 @@ function ComplianceWorkspace({ visible }: { visible: boolean }) {
       {chosen && <div onChangeCapture={() => { caseDraft.current = true; readVersion.current += 1; }}><CaseEditor key={`${chosen.id}:${chosen.workflow_revision}:${refresh}`} record={chosen} reviewers={data.reviewers} busy={busy} save={save} /></div>}
       <details><summary>Record an email or other external request</summary><p>Use the actual first receipt time. Re-entering a request must never restart its clock. For intimate-image requests, transcribe the requester’s statements accurately; do not certify on their behalf.</p><ExternalCase busy={busy} save={save} /></details>
 
-      {data.canManageRecords ? <><AdminDiagnosticRetention /><AdminLifecycleRetention /><AdminMailboxRetention /><h3>Operational registers</h3>
+      {data.canManageRecords ? <><RetentionPanels /><h3>Operational registers</h3>
       <p>Drafts show outstanding evidence. A verified record is a reviewer’s attestation backed by the referenced evidence. Saving a record does not run a deletion, sign a contract, change a vendor setting or enforce an embed domain.</p>
       <label>Register <select disabled={busy} value={kind} onChange={e => { setKind(e.target.value as RecordKind); setPage(0); setEntry(null); }}>{Object.entries(RECORD_FIELDS).map(([key, value]) => <option key={key} value={key}>{value.label}</option>)}</select></label>
       <button type="button" disabled={busy} onClick={() => setEntry({ kind, title: "", status: "draft", fields: {}, revision: 0 })}>Add record</button>

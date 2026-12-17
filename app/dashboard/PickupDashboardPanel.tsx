@@ -7,10 +7,10 @@ import type { PhonePickupRequest } from "@/src/lib/dancr/pickup-domain";
 import { requestPickupJson } from "../pickups/pickup-session";
 import { VenueDashboardIcon } from "./VenueDashboardIdentity";
 import { requestDashboardJson } from "./dashboard-session";
-import { RIDE_STATUSES, notifyVenueOperationsChanged, type RideStatus } from "@/src/lib/dancr/venue-operations";
+import { RIDE_STATUSES, VENUE_OPERATIONS_CHANGED, notifyVenueOperationsChanged, type RideStatus } from "@/src/lib/dancr/venue-operations";
 
-export default function PickupDashboardPanel({ shortcut, refreshKey, venueId, active = true, timezone }: {
-  shortcut?: { id: string; history?: boolean } | null; refreshKey?: string | null; venueId?: string; active?: boolean; timezone?: string;
+export default function PickupDashboardPanel({ shortcut, venueId, active = true, timezone }: {
+  shortcut?: { id: string; history?: boolean } | null; venueId?: string; active?: boolean; timezone?: string;
 }) {
   const [requests, setRequests] = useState<PhonePickupRequest[]>([]);
   const [error, setError] = useState(""), [loaded, setLoaded] = useState(false);
@@ -89,15 +89,21 @@ export default function PickupDashboardPanel({ shortcut, refreshKey, venueId, ac
     const refresh = () => {
       if (document.visibilityState === "visible" && !pending.current && !actionController.current && !olderPages.current) void load();
     };
+    // Dispatch has its own 30s timer. The dashboard's manual action also checks older pages.
+    const checkQueue = () => {
+      if (document.visibilityState === "visible" && !pending.current && !actionController.current) void load();
+    };
+    window.addEventListener(VENUE_OPERATIONS_CHANGED, checkQueue);
     const timer = window.setInterval(refresh, 30000);
     window.addEventListener("focus", refresh); window.addEventListener("online", refresh);
     document.addEventListener("visibilitychange", refresh);
     return () => {
       controller.current?.abort(); pending.current = false; window.clearInterval(timer);
+      window.removeEventListener(VENUE_OPERATIONS_CHANGED, checkQueue);
       window.removeEventListener("focus", refresh); window.removeEventListener("online", refresh);
       document.removeEventListener("visibilitychange", refresh);
     };
-  }, [active, venueId, refreshKey, load]);
+  }, [active, venueId, load]);
   return <div className="venue-pickup-preview">
     <header className="venue-section-heading"><h2 className="venue-icon-heading"><VenueDashboardIcon section="pickups" />Ride requests</h2>
       <RefreshButton label="Refresh ride requests" busy={busy} className="venue-utility" type="button" disabled={busy || Boolean(saving) || !venueId} onClick={() => void load()} /></header>

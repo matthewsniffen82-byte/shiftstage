@@ -67,7 +67,7 @@ test("compact notifications keep full switch targets and wrap the inbox toolbar"
 });
 
 test("connected-club controls and support fields stay usable in the compact layout", () => {
-  assert.match(read("app/dashboard/DancerNfcPanel.tsx"), /<header>\s*<h3>Club access<\/h3>\s*<RefreshButton label="Refresh check-in access"/);
+  assert.match(read("app/dashboard/DancerNfcPanel.tsx"), /<header>\s*<h3>Club access<\/h3>\s*\{\(!venueCount \|\| pendingCount > 0[^\n]*<RefreshButton label="Refresh check-in access"/);
   assert.equal(values(" .dancer-nfc-roster section > span")["min-width"], "0");
   const textarea = values(" .support-panel textarea");
   assert.equal(textarea["min-height"], "88px");

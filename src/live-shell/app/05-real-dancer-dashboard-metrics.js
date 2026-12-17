@@ -824,6 +824,10 @@
         }
         if (keepCurrentResults) {
           liveMarketState[city] = "ready";
+          if (!more && requestedScope.venue && previous?.scopeKey === requestedScope.key) {
+            // Keep the visible lineup until a successful read replaces this page.
+            market.pagination = { ...previous, refreshFailed: true };
+          }
           console.warn("Live discovery refresh failed; keeping the current public results", error);
           if (market.directoryFilterPending) {
             delete market.directoryFilterPending;

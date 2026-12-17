@@ -116,7 +116,13 @@ for (const config of [
     await ui.settle(); ui.button(config.more).props.onClick(); await ui.settle();
     assert.equal(cards().length, rows.length);
     const keys = cards().map(card => card.key);
-    mode = "slow"; ui.render({ refreshKey: "timer-1" });
+    const refresh = refreshKey => config.component === "PickupDashboardPanel" ? ui.refreshOperations() : ui.render({ refreshKey });
+    if (config.component === "PickupDashboardPanel") {
+      const calls = ui.calls.length;
+      ui.render({ refreshKey: "background" });
+      assert.equal(ui.calls.length, calls, "The 45s dashboard tick must not duplicate the dispatch timer");
+    }
+    mode = "slow"; refresh("timer-1");
     assert.equal(cards().length, rows.length); assert.doesNotMatch(ui.html(), /Loading ride requests/);
     await ui.settle();
     assert.equal(typeof finish, "function"); assert.deepEqual(cards().map(card => card.key), keys);
@@ -124,13 +130,13 @@ for (const config of [
     finish(); await ui.settle();
     assert.deepEqual(cards().map(card => card.key), keys); assert.match(ui.html(), /updated/);
 
-    mode = "offline"; ui.render({ refreshKey: "timer-2" }); await ui.settle();
+    mode = "offline"; refresh("timer-2"); await ui.settle();
     assert.equal(cards().length, rows.length); assert.match(ui.html(), /Connection interrupted/);
-    mode = "empty"; ui.render({ refreshKey: "timer-3" }); await ui.settle();
+    mode = "empty"; refresh("timer-3"); await ui.settle();
     assert.equal(cards().length, 0);
-    mode = "initial"; ui.render({ refreshKey: "timer-4" }); await ui.settle();
+    mode = "initial"; refresh("timer-4"); await ui.settle();
     assert.equal(cards().length, config.pageSize);
-    mode = "revoked"; ui.render({ refreshKey: "timer-5" }); await ui.settle();
+    mode = "revoked"; refresh("timer-5"); await ui.settle();
     assert.equal(cards().length, 0); assert.match(ui.html(), /Access removed/);
     ui.close();
   });

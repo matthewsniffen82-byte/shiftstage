@@ -50635,6 +50635,10 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         }
         if (keepCurrentResults) {
           liveMarketState[city] = "ready";
+          if (!more && requestedScope.venue && previous?.scopeKey === requestedScope.key) {
+            // Keep the visible lineup until a successful read replaces this page.
+            market.pagination = { ...previous, refreshFailed: true };
+          }
           console.warn("Live discovery refresh failed; keeping the current public results", error);
           if (market.directoryFilterPending) {
             delete market.directoryFilterPending;
@@ -56153,9 +56157,11 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         ? page.statusCounts.now : null;
       return {
         count: complete ? profiles.length : total,
-        message: complete ? "" : matching && page.nextCursor && !page.error && !pending
+        retry: Boolean(matching && page.refreshFailed) || (!matching && !pending),
+        message: matching && page.refreshFailed ? "Couldn’t update this lineup. Showing the last known roster."
+          : complete ? "" : matching && page.nextCursor && !page.error && !pending
           ? profiles.length ? "" : "More dancers are available below."
-          : pending ? "Loading dancers…" : "Dancers could not load. Tap Refresh to try again."
+          : pending ? "Loading dancers…" : matching && page.error ? "Some dancers could not load." : "Dancers could not load. Tap Refresh to try again."
       };
     }
 
@@ -56193,7 +56199,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
           <section class="venue-activity-section is-working${tonight.length || roster.count > 0 ? "" : " is-empty"}" aria-labelledby="venue-working-now">
             <div class="venue-roster-heading">
               <h3 class="section-title" id="venue-working-now"><span>Working Now${roster.count === null ? "" : ` · ${roster.count}`}</span></h3>
-              ${discoveryRefreshButtonMarkup()}
+              ${roster.retry ? discoveryRefreshButtonMarkup() : ""}
             </div>
             <p class="roster-participation-note">Additional dancers may be working at each club.</p>
             ${roster.message || !tonight.length
@@ -72804,7 +72810,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       focusHomeResults();
     }
     function discoveryRefreshButtonMarkup() {
-      return `<button class="mydancr-refresh-button" type="button" data-discovery-refresh aria-label="Refresh clubs" title="Refresh clubs" aria-busy="${discoveryRefreshPending}"${discoveryRefreshPending ? " disabled" : ""}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 12a9 9 0 1 1-9-9c2.5 0 4.9 1 6.7 2.8L21 8"></path><path d="M21 3v5h-5"></path></svg></button>`;
+      return `<button class="mydancr-refresh-button" type="button" data-discovery-refresh aria-label="Refresh lineup" title="Refresh lineup" aria-busy="${discoveryRefreshPending}"${discoveryRefreshPending ? " disabled" : ""}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 12a9 9 0 1 1-9-9c2.5 0 4.9 1 6.7 2.8L21 8"></path><path d="M21 3v5h-5"></path></svg></button>`;
     }
 
     function syncDiscoveryRefreshButtons() {
@@ -72826,7 +72832,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       syncDiscoveryRefreshButtons();
       let refreshed = false;
       try {
-        refreshed = await refreshVisibleHomeDiscovery({ bypassCache: true });
+        refreshed = await loadLiveDiscovery(city, { force: true, cacheBust: true, background: true });
       } catch {
         refreshed = false;
       } finally {
@@ -72834,7 +72840,7 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         syncDiscoveryRefreshButtons();
       }
       if (citySelect.value === city && activeTab === "venues" && selectedVenueName === venue) {
-        showToast(refreshed ? "Clubs refreshed" : "Couldn’t refresh clubs. Try again.", { tone: refreshed ? "success" : "error" });
+        showToast(refreshed ? "Lineup refreshed" : "Couldn’t refresh lineup. Try again.", { tone: refreshed ? "success" : "error" });
       }
     }
 

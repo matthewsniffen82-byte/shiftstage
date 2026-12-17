@@ -95,7 +95,7 @@ export default function VenueGuestListPanel({ shortcut, refreshKey, active = tru
       <h2 className="venue-icon-heading" id="venue-guest-list-heading"><VenueDashboardIcon section="guests" />Guest list
         <span className="venue-guest-count" aria-label={counts ? `${counts[status]} guests in this view` : "Guest count loading"}>{counts ? counts[status].toLocaleString() : "—"}</span>
       </h2>
-      <RefreshButton label="Refresh guest list" busy={busy} className="venue-guest-refresh" type="button" disabled={busy} onClick={() => void load()} />
+      {!error && <RefreshButton label="Refresh guest list" busy={busy} className="venue-guest-refresh" type="button" disabled={busy} onClick={() => void load()} />}
     </header>
     <div className="venue-guest-toolbar">
       <div className="venue-guest-date-controls">

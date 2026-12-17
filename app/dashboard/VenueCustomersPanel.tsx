@@ -62,7 +62,7 @@ export default function VenueCustomersPanel({ refreshKey, active, timezone }: { 
   }, [source, active, search]); // eslint-disable-line react-hooks/exhaustive-deps
   return <div className="venue-contacts">
     <header className="venue-section-heading"><h2 id="venue-customers-heading">Contacts</h2>
-      <RefreshButton label="Refresh customers" busy={busy} className="venue-utility" type="button" disabled={busy} onClick={() => void load()} /></header>
+      {error && <RefreshButton label="Refresh customers" busy={busy} className="venue-utility" type="button" disabled={busy} onClick={() => void load()} />}</header>
     <p>Use Email marketing or Text marketing to find customers who opted in to that channel for this club. Contact sharing and guest-list registration alone do not give marketing permission.</p>
     <form className="venue-search-form" role="search" onSubmit={event => { event.preventDefault(); setSearch(input.trim()); }}><label>Find a contact<input type="search" maxLength={100} value={input} onChange={event => setInput(event.target.value)} placeholder="Search names" /></label><button type="submit">Search</button>{(input || search) && <button type="button" onClick={() => { setInput(""); setSearch(""); }}>Clear</button>}</form>
     <div className="venue-analytics-period" role="group" aria-label="Contact source">

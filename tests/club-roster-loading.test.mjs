@@ -39,6 +39,7 @@ test('initial loading and failed club rosters never claim zero dancers or show t
   assert.doesNotMatch(render(), /Working Now · 0|No dancers checked in/);
   context.loading = false;
   assert.match(render(), /Dancers could not load\. Tap Refresh/);
+  assert.match(render(), /<button>Refresh<\/button>/);
   assert.doesNotMatch(render(), /Working Now · 0|No dancers checked in/);
 });
 
@@ -53,8 +54,18 @@ test('partial pages show the full scoped total and cannot present an empty roste
   assert.doesNotMatch(render(), /No dancers checked in right now|Dancers could not load/);
   assert.match(render(), /More dancers are available below/);
   market.pagination.error = true;
-  assert.match(render(), /Dancers could not load/);
+  assert.match(render(), /Some dancers could not load/);
   assert.doesNotMatch(render(), /No dancers checked in right now/);
+});
+
+test('a failed background check keeps the last lineup and adds a retry until recovery', () => {
+  const { context, market, render } = fixture();
+  context.loading = false;
+  market.pagination = { scopeKey, refreshFailed: true, nextCursor: null };
+  assert.match(render(), /Showing the last known roster/);
+  assert.match(render(), /<button>Refresh<\/button>/);
+  market.pagination = { scopeKey, nextCursor: null };
+  assert.doesNotMatch(render(), /Refresh|last known roster/);
 });
 
 test('only a successfully completed matching club request can confirm an empty roster', () => {

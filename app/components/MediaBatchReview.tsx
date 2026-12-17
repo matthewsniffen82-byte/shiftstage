@@ -18,6 +18,7 @@ type Item = { key: string; kind: string; label: string; previewUrl: string; post
 type Batch = { id: string; revision: string; state: string; total: number; unreviewed: number; items: Item[]; avatarUrl?: string; profileApprovedByClub: boolean };
 export type ReviewProgress = (pending: number | null, batchRevisions?: Record<string, string>) => void;
 type Props = { role: "venue" | "admin"; active?: boolean; dancerId?: string; venueId?: string; waitingHours?: string; refreshKey?: string | null;
+  onRefreshFiles?: () => void; filesBusy?: boolean;
   profileReview?: boolean; locked?: boolean; onCountChange?: (count: number) => void; onPendingChange?: ReviewProgress;
   onBusyChange?: (busy: boolean) => void; onSubmitted?: (message: string) => void };
 export default function MediaBatchReview(props: Props) {
@@ -194,7 +195,9 @@ export default function MediaBatchReview(props: Props) {
       <h2 ref={selectionHeading} tabIndex={-1}>{selectedSummary?.stage_name}</h2>
       <p>{selectedSummary?.venue_name}</p>
     </div>}
-    <div className="media-batch-toolbar"><h3 ref={listHeading} tabIndex={-1}>{title}</h3><RefreshButton label="Refresh media batches" busy={loading} disabled={busy} onClick={() => void load()} /></div>
+    <div className="media-batch-toolbar"><h3 ref={listHeading} tabIndex={-1}>{title}</h3><RefreshButton
+      label={props.onRefreshFiles ? "Refresh media reviews" : "Refresh media batches"}
+      busy={loading || props.filesBusy} disabled={busy} onClick={() => { void load(); props.onRefreshFiles?.(); }} /></div>
     {role === "admin" && batch?.profileApprovedByClub && <p><strong>Profile approved by club</strong></p>}
     {batch && <p>{profileReview ? "Approve or reject each item before approving the dancer." : <>Approve or reject each item, then tap <strong>{submitLabel}</strong>.</>}</p>}
     {message && <p role="status">{message}</p>}{error && <p role="alert">{error}</p>}

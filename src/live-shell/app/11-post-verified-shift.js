@@ -328,9 +328,11 @@
         ? page.statusCounts.now : null;
       return {
         count: complete ? profiles.length : total,
-        message: complete ? "" : matching && page.nextCursor && !page.error && !pending
+        retry: Boolean(matching && page.refreshFailed) || (!matching && !pending),
+        message: matching && page.refreshFailed ? "Couldn’t update this lineup. Showing the last known roster."
+          : complete ? "" : matching && page.nextCursor && !page.error && !pending
           ? profiles.length ? "" : "More dancers are available below."
-          : pending ? "Loading dancers…" : "Dancers could not load. Tap Refresh to try again."
+          : pending ? "Loading dancers…" : matching && page.error ? "Some dancers could not load." : "Dancers could not load. Tap Refresh to try again."
       };
     }
 
@@ -368,7 +370,7 @@
           <section class="venue-activity-section is-working${tonight.length || roster.count > 0 ? "" : " is-empty"}" aria-labelledby="venue-working-now">
             <div class="venue-roster-heading">
               <h3 class="section-title" id="venue-working-now"><span>Working Now${roster.count === null ? "" : ` · ${roster.count}`}</span></h3>
-              ${discoveryRefreshButtonMarkup()}
+              ${roster.retry ? discoveryRefreshButtonMarkup() : ""}
             </div>
             <p class="roster-participation-note">Additional dancers may be working at each club.</p>
             ${roster.message || !tonight.length

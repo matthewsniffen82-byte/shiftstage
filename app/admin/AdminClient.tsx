@@ -242,6 +242,9 @@ function AdminClientContent() {
   const authBusy = isSigningIn || isResettingPassword;
   const [reviewSection, setReviewSection] = useState("media");
   const [clubSection, setClubSection] = useState("directory");
+  const [requestsRevision, setRequestsRevision] = useState(0);
+  const [dealsLoading, setDealsLoading] = useState(false);
+  const [changesLoading, setChangesLoading] = useState(false);
   const [toolSection, setToolSection] = useState("support");
   useDashboardHelpArea(adminHelpContext(access?.role || "owner", workspace, reviewSection, clubSection, toolSection), Boolean(access));
 
@@ -1102,10 +1105,10 @@ function AdminClientContent() {
               </button>
             ); })}
           </nav>
-          {countRefreshError ? <p className="dashboard-error" role="alert">{countRefreshError} <button type="button" onClick={() => window.dispatchEvent(new Event(ADMIN_DATA_CHANGED))} className="dashboard-retry" aria-label="Try again to load counts">Try again</button></p> : null}
+          {countRefreshError ? <p className="dashboard-error" role="alert">{countRefreshError} <button type="button" disabled={refreshingCounts} onClick={() => window.dispatchEvent(new Event(ADMIN_DATA_CHANGED))} className="dashboard-retry" aria-label="Try again to load counts">Try again</button></p> : null}
           {loadedWorkspaces.home || workspace === "home" ? (
             <section hidden={workspace !== "home"} className="admin-retained-workspace">
-              <AdminAttentionInbox operations={state.operations || null} refreshing={refreshingCounts} stalledFiles={stalledFiles} onOpenWorkspace={openWorkspace} onRefresh={() => window.dispatchEvent(new Event(ADMIN_DATA_CHANGED))}>
+              <AdminAttentionInbox operations={state.operations || null} stalledFiles={stalledFiles} onOpenWorkspace={openWorkspace}>
                 <AdminUrgentWork onStalled={setStalledFiles} onOpen={openWorkspace} />
               </AdminAttentionInbox>
               <AdminHomeSummary operations={state.operations || undefined} onOpen={openWorkspace} />
@@ -1200,9 +1203,10 @@ function AdminClientContent() {
               <AdminSectionNav id="admin-clubs" label="Club management" items={ADMIN_CLUB_SECTIONS} selected={clubSection} onSelect={setClubSection} />
               </>}
               <section id="admin-clubs-requests-panel" role="tabpanel" aria-labelledby="admin-clubs-requests-tab" hidden={clubSection !== "requests"}>
-                <AdminClubDealRequests key={`deals:${access.userId}`} visible={workspace === "clubs" && clubSection === "requests"} onOpen={openClubDealRequest} onCountChange={setClubDealRequestCount} />
+                <RefreshButton label="Refresh requests" busy={dealsLoading || changesLoading} onClick={() => setRequestsRevision(value => value + 1)}>Refresh requests</RefreshButton>
+                <AdminClubDealRequests refreshKey={requestsRevision} onLoadingChange={setDealsLoading} key={`deals:${access.userId}`} visible={workspace === "clubs" && clubSection === "requests"} onOpen={openClubDealRequest} onCountChange={setClubDealRequestCount} />
                 {dealOpenError && (workspace === "clubs" && clubSection === "requests") ? <p role="alert">{dealOpenError}</p> : null}
-                <AdminClubChangeRequests key={access.userId} visible={workspace === "clubs" && clubSection === "requests"} onOpen={openClubChangeRequest} onCountChange={setClubPageChangeCount} />
+                <AdminClubChangeRequests refreshKey={requestsRevision} onLoadingChange={setChangesLoading} key={access.userId} visible={workspace === "clubs" && clubSection === "requests"} onOpen={openClubChangeRequest} onCountChange={setClubPageChangeCount} />
 
                 {loadedWorkspaces.clubs && clubRequestPanel}
               </section>
@@ -1758,10 +1762,10 @@ function AdminClubDealManager({
   );
 }
 
-function AdminAttentionInbox({ operations, onOpenWorkspace, onRefresh, refreshing, stalledFiles = 0, children }: {
+function AdminAttentionInbox({ operations, onOpenWorkspace, stalledFiles = 0, children }: {
   children?: React.ReactNode;
   stalledFiles?: number | null;
-  refreshing?: boolean; operations: AdminOperationsCenter | null; onOpenWorkspace: (workspace: AdminWorkspace, panel?: string) => void; onRefresh: () => void }) {
+  operations: AdminOperationsCenter | null; onOpenWorkspace: (workspace: AdminWorkspace, panel?: string) => void }) {
   const [showAllQueues, setShowAllQueues] = useState(false);
   const allItems = adminAttentionItems(operations);
   const primary = ["urgent", "reports", "support", "clubRequests", "clubPageChanges", "dealRequests", "venues"];
@@ -1773,7 +1777,6 @@ function AdminAttentionInbox({ operations, onOpenWorkspace, onRefresh, refreshin
     <header className="operations-status-line"><div><h2>Needs attention</h2><p>All clubs</p></div>
       <div className="admin-attention-controls">
         {overdueUnknown || operations?.attention.overdue ? <span className="health-pill warning">{overdueUnknown ? "Overdue status unavailable" : `${operations?.attention.overdue} overdue`}</span> : null}
-        <RefreshButton label="Refresh counts" busy={refreshing} onClick={onRefresh} />
         <button type="button" aria-pressed={showAllQueues} onClick={() => setShowAllQueues(value => !value)}>{showAllQueues ? "Only pending" : "Show all queues"}</button></div></header>
     <div className="admin-attention-list">{items.map(item => <button key={item.key} data-urgent={item.key === "urgent" && Boolean(item.value) || undefined} type="button" onClick={() => onOpenWorkspace(item.workspace, item.panel)}>
       <span>{item.label}{item.key === "support" && Boolean(operations?.followUp?.unread) && <small className="admin-unread"> · {operations?.followUp.unread} unread</small>}</span><strong>{adminCountLabel(item.value)}</strong><small>{item.value == null ? "Unavailable" : "Open →"}</small>

@@ -228,7 +228,8 @@ test('staff preview offers the customer request and cancel flow without writes o
   await app.advance(1500);
   assert.equal(requestButton(app, dancer.id).props.children, 'Cancel request');
   assert.match(textContent(cardNotice(app, dancer.id)), /Preview request.*No club staff/);
-  refreshButton(app).props.onClick(); await flush();
+  assert.equal(refreshButton(app), undefined, "Preview never checks a live request");
+  await app.advance(refreshInterval);
   assert.equal(requestButton(app, dancer.id).props.children, 'Cancel request', 'refresh preserves only the local preview request');
   find(app.render(), node => node.props?.className === 'ir-profile-link').props.onClick(); await flush();
   const dialog = () => find(app.render(), node => node.type?.name === 'ClubProfileDialog').props;
@@ -797,7 +798,7 @@ test("a guest hard reload shows loading progress until the real venue and table 
   assert.equal(credit.props.target, "_blank");
   assert.equal(credit.props.rel, "noopener noreferrer");
   assert.ok(grid(app));
-  assert.ok(refreshButton(app));
+  assert.equal(refreshButton(app), undefined);
 });
 
 test("a guest link without a table label shows only the club identity and credit", async t => {
@@ -1026,12 +1027,12 @@ test("a manual timeout retains saved requests, stops spinning and can be retried
   assert.equal(calls, 4); assert.equal(refreshMessage(app), "Roster updated.");
 });
 
-test("manual refresh can bring available dancers onto an empty floor", async t => {
+test("an empty floor refreshes automatically without a permanent button", async t => {
   let calls = 0;
   const app = harness(async () => response(++calls === 1 ? { ...roster, dancers: [] } : { ...roster, kind: "table" }));
   t.after(() => app.unmount()); await app.mount();
-  assert.ok(refreshButton(app)); assert.equal(grid(app), undefined);
-  refreshButton(app).props.onClick(); await flush();
+  assert.equal(refreshButton(app), undefined); assert.equal(grid(app), undefined);
+  await app.advance(refreshInterval);
   assert.ok(grid(app)); assert.equal(textContent(requestButton(app, dancer.id)), "Request");
 });
 
@@ -1043,19 +1044,19 @@ test("a refresh already running cannot undo a request sent during it", async t =
     return response({ ...roster, kind: "table", dancers: [{ ...dancer, requestStatus: sent ? "pending" : null, requestId: sent ? "new-request" : null }] });
   });
   t.after(() => app.unmount()); await app.mount();
-  refreshButton(app).props.onClick(); requestButton(app, dancer.id).props.onClick(); await flush();
+  app.focus(); requestButton(app, dancer.id).props.onClick(); await flush();
   stale.resolve(response({ ...roster, kind: "table" })); await flush(); await app.advance(1500);
   assert.equal(requestButton(app, dancer.id).props.children, "Cancel request");
   assert.equal(refreshButton(app).props.disabled, false);
 });
 
-test("unmount aborts a manual refresh and removes return-to-page listeners", async () => {
+test("unmount aborts an on-return refresh and removes return-to-page listeners", async () => {
   let calls = 0, signal;
   const app = harness(async (_url, options) => {
     signal = options.signal;
     return ++calls === 1 ? response(roster) : new Promise(() => {});
   });
-  await app.mount(); refreshButton(app).props.onClick(); app.unmount(); await flush();
+  await app.mount(); app.focus(); app.unmount(); await flush();
   assert.equal(signal.aborted, true);
   assert.equal(app.timers.size, 0);
   assert.equal(app.listeners.size, 0);
@@ -1292,7 +1293,7 @@ test('profile fetch errors are card-local and access loss clears all card feedba
   assert.match(textContent(cardNotice(app, dancer.id)), /Profile temporarily unavailable/);
   assert.equal(find(app.render(), node => node.props?.className === 'ir-notice'), undefined);
   revoked = true;
-  refreshButton(app).props.onClick(); await flush();
+  app.focus(); await flush();
   assert.equal(grid(app), undefined);
   assert.match(alertMessage(app), /no longer available/);
   revoked = false;
@@ -1454,11 +1455,13 @@ for (const failure of ["offline", 429, 503]) {
     assert.equal(calls, 2);
     assert.ok(grid(app));
     assert.equal(alert(app), undefined);
-    assert.equal(find(app.render(), node => node.props?.role === "status"), undefined);
+    assert.equal(refreshButton(app).props["aria-label"], "Retry roster");
+    assert.match(refreshMessage(app), /Showing the last roster/);
     await app.advance(refreshInterval - 1);
     assert.equal(calls, 2);
     await app.advance(1);
     assert.equal(calls, 3);
+    assert.equal(refreshButton(app), undefined);
     assert.equal(grid(app), undefined);
     assert.ok(find(app.render(), node => node.props?.className === "ir-empty"));
     assert.equal(alert(app), undefined);

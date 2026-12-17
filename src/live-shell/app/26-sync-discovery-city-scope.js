@@ -779,7 +779,7 @@
       focusHomeResults();
     }
     function discoveryRefreshButtonMarkup() {
-      return `<button class="mydancr-refresh-button" type="button" data-discovery-refresh aria-label="Refresh clubs" title="Refresh clubs" aria-busy="${discoveryRefreshPending}"${discoveryRefreshPending ? " disabled" : ""}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 12a9 9 0 1 1-9-9c2.5 0 4.9 1 6.7 2.8L21 8"></path><path d="M21 3v5h-5"></path></svg></button>`;
+      return `<button class="mydancr-refresh-button" type="button" data-discovery-refresh aria-label="Refresh lineup" title="Refresh lineup" aria-busy="${discoveryRefreshPending}"${discoveryRefreshPending ? " disabled" : ""}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 12a9 9 0 1 1-9-9c2.5 0 4.9 1 6.7 2.8L21 8"></path><path d="M21 3v5h-5"></path></svg></button>`;
     }
 
     function syncDiscoveryRefreshButtons() {
@@ -801,7 +801,7 @@
       syncDiscoveryRefreshButtons();
       let refreshed = false;
       try {
-        refreshed = await refreshVisibleHomeDiscovery({ bypassCache: true });
+        refreshed = await loadLiveDiscovery(city, { force: true, cacheBust: true, background: true });
       } catch {
         refreshed = false;
       } finally {
@@ -809,7 +809,7 @@
         syncDiscoveryRefreshButtons();
       }
       if (citySelect.value === city && activeTab === "venues" && selectedVenueName === venue) {
-        showToast(refreshed ? "Clubs refreshed" : "Couldn’t refresh clubs. Try again.", { tone: refreshed ? "success" : "error" });
+        showToast(refreshed ? "Lineup refreshed" : "Couldn’t refresh lineup. Try again.", { tone: refreshed ? "success" : "error" });
       }
     }
 

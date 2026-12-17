@@ -468,7 +468,7 @@ test('prior conversations and team replies load and stay in the panel', async ()
   assert.match(f.text(), /Original question/); assert.match(f.text(), /Here is the answer from the team/);
   assert.match(f.text(), /MyDancr team/); assert.equal(f.posts().length, 0);
   previous.messages.at(-1).readAt = '2026-10-25T12:01:00Z';
-  f.button('Conversations').props.onClick(); f.refresh(); await flush();
+  f.button('Conversations').props.onClick(); f.window.dispatchEvent(new Event('focus')); await flush();
   assert.doesNotMatch(plainText(find(f.render(), node => node.type === 'button' && node.key === 'old')), /New message/);
   f.unmount();
 });
@@ -479,7 +479,7 @@ test('VIP notifications select only an existing thread and do not reopen it afte
     f.render(); await flush();
     if (initialThreadId === 'second') {
       f.button('Conversations').props.onClick();
-      f.refresh(); await flush();
+      f.window.dispatchEvent(new Event('focus')); await flush();
     }
     assert.ok(find(f.render(), node => node.type === 'button' && node.key === 'first'));
     assert.ok(find(f.render(), node => node.type === 'button' && node.key === 'second'));
@@ -537,7 +537,9 @@ test('switching conversations preserves reply drafts and uncertain-send retry ke
 test('refresh failures preserve history and draft; Refresh messages can recover', async () => {
   const f = fixture('customer', { messages: true });
   f.respond(async () => ({ threads: [thread('old')] })); f.render(); await flush(); f.draft('Unsent question');
-  f.respond(async () => { throw new Error('Offline'); }); f.refresh(); await flush();
+  assert.equal(find(f.render(), node => node.type === refreshButtonModule.default), null);
+  f.respond(async () => { throw new Error('Offline'); });
+  f.window.dispatchEvent(new Event('focus')); await flush();
   assert.match(f.text(), /Offline/); assert.match(f.text(), /Existing conversation/);
   assert.equal(find(f.render(), node => node.type === 'textarea').props.value, 'Unsent question');
   f.respond(async () => ({ threads: [thread('old')] })); f.refresh(); await flush();

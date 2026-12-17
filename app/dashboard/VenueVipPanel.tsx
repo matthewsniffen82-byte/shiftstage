@@ -133,7 +133,7 @@ export default function VenueVipPanel({ shortcut, refreshKey, active = true }: {
   const counts = { members: memberTotal, invitations: state?.invitations.length };
   return <div className="venue-vip">
     <div className="vip-row venue-vip-header"><h2 id="venue-vip-heading">VIP access</h2><div className="vip-actions">
-      <RefreshButton label="Refresh VIP access" busy={loading} type="button" className="venue-vip-refresh" disabled={busy || loading} onClick={() => { setError(""); void load(page, memberSearch, memberPage, pendingOnly); }} />
+      {!manage && !error && <RefreshButton label="Refresh VIP access" busy={loading} type="button" className="venue-vip-refresh" disabled={busy || loading} onClick={() => { setError(""); void load(page, memberSearch, memberPage, pendingOnly); }} />}
       <button ref={inviteButton} type="button" className="vip-primary" aria-expanded={section === "invitations" && inviteOpen} aria-controls="venue-vip-invite-form" disabled={busy} onClick={openInvitation}>Invite guest</button>
     </div></div>
     <button type="button" className="secondary" data-step-back={manage ? "" : undefined} aria-expanded={manage} aria-controls="venue-vip-management" onClick={() => setSection(manage ? "requests" : "members")}>{manage ? "Back to VIP requests" : "Manage VIP access"}</button>
@@ -143,7 +143,7 @@ export default function VenueVipPanel({ shortcut, refreshKey, active = true }: {
       </button>)}
     </div></div>
     {status && <p className="vip-feedback" role="status">{status}</p>}{error && <p className="vip-feedback vip-error dashboard-error" role="alert">{error}
-      {!state && <button className="dashboard-retry" type="button" disabled={loading || busy} onClick={() => { setError(""); void load(page, memberSearch, memberPage, pendingOnly); }}>Try again</button>}
+      <button className="dashboard-retry" type="button" disabled={loading || busy} onClick={() => { setError(""); void load(page, memberSearch, memberPage, pendingOnly); }}>Try again</button>
     </p>}
     {!state && !error && <p role="status" className={loading ? "dashboard-loading" : undefined}>{loading ? "Loading VIP access…" : "Refresh to load VIP access."}</p>}
     <section className="venue-vip-tab-panel venue-vip-requests" id="venue-vip-panel-requests" aria-label="VIP requests" hidden={manage} tabIndex={0}>

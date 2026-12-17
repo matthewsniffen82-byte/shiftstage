@@ -1,5 +1,4 @@
 "use client";
-import RefreshButton from "../components/RefreshButton";
 import { useEffect, useState } from "react";
 import { requestAdminJson } from "./admin-session";
 
@@ -11,7 +10,7 @@ const labels: Record<string, string> = { account_recovery_events: "Account-recov
 const blockers: Record<string, string> = { paused: "Paused by an owner", policy_review_required: "The adopted policy changed or is unavailable. Review the worker before restarting.", hold_scope_review_required: "Review and map the diagnostic scope of every active hold before cleanup resumes." };
 const date = (s: string) => new Date(s).toLocaleString();
 
-export default function AdminDiagnosticRetention() {
+export default function AdminDiagnosticRetention({ refreshKey, onBusyChange }: { refreshKey: number; onBusyChange: (busy: boolean) => void }) {
   const [refreshing, setRefreshing] = useState(false);
   const [data, setData] = useState<Data | null>(null);
   const [refresh, setRefresh] = useState(0);
@@ -23,6 +22,7 @@ export default function AdminDiagnosticRetention() {
   const [namespace, setNamespace] = useState("");
   const [keyType, setKeyType] = useState("ip");
   const [note, setNote] = useState("");
+  useEffect(() => { onBusyChange(refreshing || busy); }, [onBusyChange, refreshing, busy]);
   useEffect(() => {
     const controller = new AbortController();
     setRefreshing(true);
@@ -32,7 +32,7 @@ export default function AdminDiagnosticRetention() {
       .catch(e => { if (!controller.signal.aborted) setError(e instanceof Error ? e.message : "Unable to load cleanup."); })
       .finally(() => { if (!controller.signal.aborted) setRefreshing(false); });
     return () => controller.abort();
-  }, [refresh]);
+  }, [refresh, refreshKey]);
   const hold = data?.preview.holds.find(h => h.id === holdId);
   async function save(action: string, values: Record<string, unknown>) {
     setBusy(true); setError("");
@@ -46,7 +46,6 @@ export default function AdminDiagnosticRetention() {
     <h3>Diagnostic cleanup</h3>
     <p>Runs hourly. Account-recovery diagnostics expire after 90 days. Request-limit counters are removed when their active window expires because their purpose has ended. Each run handles up to 500 records per source; remaining records and failures are retried hourly.</p>
     <p>This phase covers these two sources only. Email delivery records, cases, business activity, media, vendor copies and backups require separate handling.</p>
-    <RefreshButton label="Refresh cleanup preview" busy={refreshing} disabled={busy} onClick={() => setRefresh(v => v + 1)} />
     {error && <p role="alert">{error}</p>}
     {!data && !error && <p className="dashboard-loading" role="status">Loading cleanup preview…</p>}
     {data && <>

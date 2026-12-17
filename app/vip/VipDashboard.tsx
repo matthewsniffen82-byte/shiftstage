@@ -504,7 +504,7 @@ export default function VipDashboard({ account, onSignOut, signingOut, accountEr
           {venues.length > 1 ? <label className="vip-venue-select"><span className="vip-sr-only">Choose your VIP club</span><select value={venue?.id || ""} disabled={disabled || loading} onChange={event => switchClub(event.target.value)}>{venues.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label> : <p className="dashboard-identity-subtitle">{venue?.name || (loading ? "Loading your access…" : "Private invitations")}</p>}
           {venues.length > 0 && <span className="vip-venue-count">{venues.length} private {venues.length === 1 ? "club" : "clubs"}</span>}
         </div>
-        <RefreshButton label="Refresh VIP dashboard" busy={loading} className="vip-refresh" disabled={disabled} onClick={refresh} />
+        {!error && <RefreshButton label="Refresh VIP dashboard" busy={loading} className="vip-refresh" disabled={disabled} onClick={refresh} />}
       </div>
     </header>
     <EmailNotificationGuidance accountId={String(account.id || "")} accountRole="vip" />

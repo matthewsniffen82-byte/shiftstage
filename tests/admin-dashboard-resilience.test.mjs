@@ -45,7 +45,8 @@ test("admin dashboard refresh stays beside the title even when the overview is u
   assert.match(identity, /<h1>Admin dashboard<\/h1>[\s\S]*?<RefreshButton label="Refresh admin dashboard" busy=\{overviewRefreshing\}[^\n]*void loadAdmin\(\)/);
   assert.equal(adminSource.match(/label="Refresh admin dashboard"/g)?.length, 1);
   assert.doesNotMatch(adminSource, /label="Refresh overview"/);
-  assert.match(adminSource, /label="Refresh counts"/);
+  assert.doesNotMatch(adminSource, /label="Refresh counts"/);
+  assert.match(adminSource, /countRefreshError \?[\s\S]*?aria-label="Try again to load counts"/);
 });
 
 test("stored sessions must belong to an admin before admin APIs receive their token", () => {
@@ -107,7 +108,7 @@ test("copyright administration cancels stale loads and serializes mutations", ()
   assert.match(dmcaPanel, /if \(!mountedRef\.current \|\| actionInFlightRef\.current \|\| loadAbortRef\.current\) return;/);
   assert.match(dmcaPanel, /requestId !== actionSequenceRef\.current/);
   assert.match(dmcaPanel, /disabled=\{actionBusy\}/);
-  assert.match(dmcaPanel, /<form key=\{agentFormVersion\} onSubmit=\{saveAgent\}>/);
+  assert.match(dmcaPanel, /<form key=\{agentFormVersion\} inert=\{isLoading \|\| workingId === "agent"\} onChange=\{.*?setAgentDirty\(true\)\} onSubmit=\{saveAgent\}>/);
   assert.match(dmcaPanel, /load\(\{ refreshAgent: false, clearStatus: false \}\)/);
 });
 

@@ -76,7 +76,7 @@ export default function VenueGuestsPanel({ shortcut, venueId, role, refreshKey, 
       aria-label={visibleTabs.length === 1 ? "Guest list" : undefined} aria-labelledby={visibleTabs.length > 1 ? id + "-tab" : undefined} hidden={selectedTab !== id} tabIndex={-1}>
       {(active && selectedTab === id || opened.includes(id)) && <>
         {id === "venue-guest-list" && <VenueGuestListPanel shortcut={shortcut?.id === id ? shortcut : null} refreshKey={refreshKey} active={active && selectedTab === id} timezone={timezone} />}
-        {id === "venue-pickups" && <PickupDashboardPanel shortcut={shortcut?.id === id ? shortcut : null} venueId={venueId} refreshKey={refreshKey} active={active && selectedTab === id} timezone={timezone} />}
+        {id === "venue-pickups" && <PickupDashboardPanel shortcut={shortcut?.id === id ? shortcut : null} venueId={venueId} active={active && selectedTab === id} timezone={timezone} />}
         {id === "venue-vip" && <VenueVipPanel shortcut={shortcut?.id === id ? shortcut : null} refreshKey={refreshKey} active={active && selectedTab === id} />}
       </>}
     </section>)}

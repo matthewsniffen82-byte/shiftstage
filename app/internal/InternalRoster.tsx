@@ -305,7 +305,7 @@ export function InternalRoster({ token, operationsOnly = false, sampleTableReque
       if (!current()) return;
       lastSuccess.current.requests = Date.now();
       if (!requestsOnly) lastSuccess.current.roster = lastSuccess.current.requests;
-      if (!token) setStale(requestsOnly && Date.now() - lastSuccess.current.roster > ROSTER_REFRESH_INTERVAL_MS * 2 ? "Roster" : "");
+      setStale(requestsOnly && Date.now() - lastSuccess.current.roster > ROSTER_REFRESH_INTERVAL_MS * 2 ? "Roster" : "");
       if (requestsOnly) { setSnapshot(current => current ? { ...current, requests: data.requests } : current); return; }
       hasSnapshot.current = true;
       if (data.preview) {
@@ -344,6 +344,8 @@ export function InternalRoster({ token, operationsOnly = false, sampleTableReque
         const roster = age - lastSuccess.current.roster > ROSTER_REFRESH_INTERVAL_MS * 2;
         const requests = age - lastSuccess.current.requests > 30_000;
         setStale(roster && requests ? "Roster and requests" : roster ? "Roster" : requests ? "Requests" : "");
+      } else {
+        setStale("Roster");
       }
       return false;
     }
@@ -375,7 +377,7 @@ export function InternalRoster({ token, operationsOnly = false, sampleTableReque
       inFlight = false;
       setRefreshing(false);
       if (manualFeedback && hasSnapshot.current) setRefreshMessage(updated === true ? "Roster updated." : updated === false ? "Couldn’t refresh. Your last roster is still shown. Try again." : "");
-      else if (updated === true) setRefreshMessage("");
+      else if (updated !== undefined) setRefreshMessage("");
       manualFeedback = false;
       if (!requestsOnly) nextFullRefresh = Date.now() + ROSTER_REFRESH_INTERVAL_MS;
       timer = setTimeout(() => void poll(signal), token ? ROSTER_REFRESH_INTERVAL_MS : 10000);
@@ -685,11 +687,13 @@ export function InternalRoster({ token, operationsOnly = false, sampleTableReque
         <div className="ir-section-title">
           {staff ? <><h2>On the floor</h2><div className="ir-roster-controls"><span className="ir-live">● {snapshot.dancers.length} checked in</span></div></> : <>
             <h2>Working Now <span className="ir-live" aria-label={`${snapshot.dancers.length} available`}>{snapshot.dancers.length}</span></h2>
-            <RefreshButton label="Refresh dancers and requests" busy={refreshing} type="button" className="ir-roster-refresh" disabled={refreshing} onClick={() => refreshNow.current(true)} />
+            {(stale || (!snapshot.preview && (tableRequests.length > 0 || (receiptStatus && !inactiveReceipt)))) &&
+              <RefreshButton label={stale ? "Retry roster" : "Check request status"} busy={refreshing} className="ir-roster-refresh" onClick={() => refreshNow.current(true)} />}
           </>}
         </div>
         {snapshot.preview ? <p role="status" className="ir-roster-scope-note">Customer preview · Try requests here without notifying club staff.</p> : null}
         {!staff ? <p className="ir-roster-scope-note">Additional dancers may be working at each club.</p> : null}
+        {!staff && stale && !refreshMessage && <p className="ir-refresh-message" data-error="true" role="status">Couldn’t update. Showing the last roster.</p>}
         {!staff && refreshMessage ? <p className="ir-refresh-message" data-error={refreshMessage !== "Roster updated." || undefined} role="status">{refreshMessage}</p> : null}
         {dancers.length ? <div className="ir-grid ir-directory-grid">{dancers.map((dancer, index) => <article className={`ir-dancer${snapshot.kind === "table" ? " ir-dancer-requestable" : ""}`} key={dancer.id} data-request-state={!staff ? dancer.requestStatus || undefined : undefined} data-has-notice={!!dancerNotices[dancer.id] || undefined}>
           <button type="button" className="ir-profile-link" aria-label={`View ${dancer.stageName}’s full profile`} aria-describedby={dancerNotices[dancer.id] ? `ir-dancer-notice-${dancer.id}` : undefined} aria-busy={openingProfileId === dancer.id}
