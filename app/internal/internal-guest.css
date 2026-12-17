@@ -50,7 +50,7 @@ body .ir-guest .ir-section-title .ir-live { box-sizing: border-box; display: inl
 
 /* Visible progress while the real venue/table details load. */
 body .ir-guest .ir-loading-status { display: flex; align-items: center; justify-content: center; gap: 10px; box-sizing: border-box; min-height: min(45svh, 320px); padding: 32px 16px; color: #d4d4dc; font-size: 14px; line-height: 1.5; }
-body .ir-guest .ir-loading-spinner { flex: 0 0 20px; width: 20px; height: 20px; box-sizing: border-box; border: 2px solid #ffffff29; border-top-color: var(--dancr-color-brand-primary); border-radius: 50%; animation: ir-roster-refresh-spin .8s linear infinite; }
+body .ir-guest .ir-loading-spinner { flex: none; box-sizing: border-box; width: var(--dancr-spinner-content); height: var(--dancr-spinner-content); border: 2px solid var(--dancr-color-border); border-top-color: var(--dancr-color-brand-primary); border-radius: 50%; animation: var(--dancr-spinner-motion); }
 
 /* Lighter captions keep Request prominent without competing with the photo. */
 body .ir-shell.ir-guest .ir-directory-grid .ir-dancer-copy strong {
@@ -115,9 +115,8 @@ body.dancr-button-system .ir-shell.ir-guest button:disabled { opacity: .5 !impor
 
 body .ir-guest .ir-refresh-message { margin: 0; color: #b8b5c2; font-size: 12px; }
 body .ir-guest .ir-refresh-message:not([data-error]) { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
-@keyframes ir-roster-refresh-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) {
-  body .ir-guest .ir-loading-spinner { animation: none; opacity: .55; }
+  body .ir-guest .ir-loading-spinner { animation: none; }
 }
 
 /* A slimmer 32px face below the portrait keeps the full 44px touch target. */

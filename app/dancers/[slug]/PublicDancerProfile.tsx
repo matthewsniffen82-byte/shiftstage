@@ -604,7 +604,6 @@ function PublicProfileStyles() {
       .profile-media-play { position: absolute; z-index: 2; top: 50%; left: 50%; width: 34px; aspect-ratio: 1; box-sizing: border-box; border: 1px solid rgba(255,255,255,.38); border-radius: 50%; background: rgba(5,5,9,.62); box-shadow: 0 6px 18px rgba(0,0,0,.38); transform: translate(-50%, -50%); pointer-events: none; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
       .profile-media-play::after { content: ""; position: absolute; top: 50%; left: 54%; border-top: 6px solid transparent; border-bottom: 6px solid transparent; border-left: 9px solid #fff; transform: translate(-50%, -50%); }
       .profile-media-grid-sentinel { position: relative; grid-column: 1 / -1; height: 28px; pointer-events: none; }
-      .profile-media-grid-sentinel::after { position: absolute; top: 5px; left: 50%; width: 14px; height: 14px; content: ""; border: 2px solid rgba(126,234,255,.18); border-top-color: #7eeaff; border-radius: 50%; animation: profile-media-loading 700ms linear infinite; transform: translateX(-50%); }
       .profile-media-grid-status { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
       .profile-media-empty { grid-column: 1 / -1; min-height: 108px; display: grid; place-items: center; color: #8f849c; text-align: center; }
       .profile-media-viewer { position: fixed; z-index: 1600; inset: 0; width: 100vw; height: 100vh; height: 100dvh; display: grid; grid-template-rows: minmax(0, 1fr) auto; overflow: hidden; color: #fff; background: rgba(0,0,0,.98); overscroll-behavior: none; touch-action: none; }
@@ -655,7 +654,6 @@ function PublicProfileStyles() {
       .profile-media-viewer .profile-media-viewer-share-status { position: absolute; right: 56px; bottom: 4px; width: max-content; max-width: 180px; text-shadow: 0 1px 5px #000; }
       .profile-media-viewer-preload { position: absolute; width: 1px; height: 1px; overflow: hidden; opacity: 0; pointer-events: none; }
       .profile-media-viewer-preload img, .profile-media-viewer-preload video { width: 1px; height: 1px; }
-      @keyframes profile-media-loading { to { transform: translateX(-50%) rotate(360deg); } }
       @keyframes profile-media-playback-feedback { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.82); } 18%, 70% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 100% { opacity: 0; transform: translate(-50%, -50%) scale(.94); } }
       .profile-schedule-section { display: grid; gap: 14px; padding: 18px; border: 1px solid rgba(139,92,246,.27); border-radius: 18px; background: rgba(10,10,16,.84); }
       .profile-tonight-card { position: relative; isolation: isolate; margin-top: 8px; overflow: hidden; border: 1px solid transparent; border-radius: 15px; background: linear-gradient(145deg, rgba(13,11,21,.94), rgba(6,7,11,.98)); box-shadow: 0 12px 32px rgba(0,0,0,.26); }

@@ -3435,7 +3435,7 @@ html body.dancr-button-system > .app main.stack > section.stack > .content-head.
   }
   body.dancr-button-system .mydancr-refresh-button:disabled { opacity: .6 !important; cursor: default; }
   body.dancr-button-system .mydancr-refresh-button[aria-busy="true"] { cursor: wait; }
-  body.dancr-button-system .mydancr-refresh-button[aria-busy="true"] > svg { animation: mydancr-refresh-spin .9s linear infinite !important; }
+  body.dancr-button-system .mydancr-refresh-button[aria-busy="true"] > svg { animation: var(--dancr-spinner-motion) !important; }
   @media (hover: hover) {
     body.dancr-button-system .mydancr-refresh-button.has-label:enabled:hover::before { background: #3f3f46 !important; border-color: #a1a1aa !important; }
   }
@@ -3444,7 +3444,6 @@ html body.dancr-button-system > .app main.stack > section.stack > .content-head.
     body.dancr-button-system .mydancr-refresh-button[aria-busy="true"] > svg { animation: none !important; }
   }
 }
-@keyframes mydancr-refresh-spin { to { transform: rotate(360deg); } }
 /* Discovery and guest quick-follow overlays do not participate in grid sizing.
  * The visible circle is compact while its touch target remains 44px. */
 @layer dancr-follow-controls.grid-follow {
@@ -3732,19 +3731,24 @@ html body.dancr-button-system #results.venue-profile-overlay .venue-detail .venu
   ) {
     --dancr-circle-background: rgba(0, 0, 0, .52);
   }
+  html body.dancr-button-system :is(#profileShareChoiceOverlay .profile-qr-action, .profile-share-dialog-actions > button).primary[aria-busy="true"] {
+    --dancr-spinner-ink: #fff !important;
+    --dancr-spinner-track: rgba(255, 255, 255, .32) !important;
+  }
   /* The progress ring occupies the action icon's existing space. */
   html body.dancr-button-system :is(.profile-actions-compact, .club-secondary-actions, .profile-share-dialog-actions) button[aria-busy="true"] {
     cursor: progress !important;
   }
   html body.dancr-button-system :is(.profile-share-trigger, .profile-share-action, .venue-detail-share, .profile-share-dialog-actions button, [data-copy-profile-choice])[aria-busy="true"] svg {
     box-sizing: border-box;
-    border: 2px solid currentColor !important;
-    border-inline-end-color: transparent !important;
+    width: var(--dancr-spinner-compact) !important;
+    height: var(--dancr-spinner-compact) !important;
+    border: 2px solid var(--dancr-spinner-track, var(--dancr-color-border)) !important;
+    border-top-color: var(--dancr-spinner-ink, var(--dancr-color-brand-primary)) !important;
     border-radius: 50%;
-    animation: dancr-action-pending .8s linear infinite;
+    animation: var(--dancr-spinner-motion);
   }
   html body.dancr-button-system :is(.profile-share-trigger, .profile-share-action, .venue-detail-share, .profile-share-dialog-actions button, [data-copy-profile-choice])[aria-busy="true"] svg > * { visibility: hidden; }
-  @keyframes dancr-action-pending { to { rotate: 1turn; } }
   @media (prefers-reduced-motion: reduce) {
     html body.dancr-button-system :is(.profile-share-trigger, .profile-share-action, .venue-detail-share, .profile-share-dialog-actions button, [data-copy-profile-choice])[aria-busy="true"] svg { animation: none; }
   }
@@ -4585,4 +4589,23 @@ body.dancr-button-system :is(
       }
     }
   }
+}
+
+/* Pagination markers have no visual state. Render only an active request. */
+html body.dancr-button-system .profile-media-grid-loading,
+html body.dancr-button-system #profileBackdrop .gallery:is(
+  [data-media-tab="photo"][data-photo-loading],
+  [data-media-tab="video"][data-video-loading]
+)::after {
+  content: "";
+  grid-column: 1 / -1;
+  justify-self: center;
+  margin-block: 4px;
+  box-sizing: border-box;
+  width: var(--dancr-spinner-content);
+  height: var(--dancr-spinner-content);
+  border: 2px solid var(--dancr-color-border) !important;
+  border-top-color: var(--dancr-color-brand-primary) !important;
+  border-radius: 50%;
+  animation: var(--dancr-spinner-motion);
 }

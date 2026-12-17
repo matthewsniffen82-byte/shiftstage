@@ -786,6 +786,8 @@ body.dancr-button-system :is(
           .danger-button, .delete-button, .vip-delete-button, .reject
         )) {
           --action-fill: var(--dancr-color-brand-primary);
+          --dancr-spinner-track: rgba(255, 255, 255, .32);
+          --dancr-spinner-ink: #fff;
           --action-edge: var(--action-fill);
           --action-height: 48px;
           --action-size: 15px;
@@ -850,6 +852,8 @@ body.dancr-button-system :is(
         &:is(:disabled, [aria-disabled="true"]) {
           --action-fill: var(--dancr-color-surface-card);
           --action-ink: var(--dancr-color-text-disabled);
+          --dancr-spinner-track: var(--dancr-color-border);
+          --dancr-spinner-ink: var(--dancr-color-brand-primary);
           --action-edge: var(--dancr-color-border);
           opacity: 1 !important;
           filter: none !important;
@@ -881,13 +885,14 @@ body.dancr-button-system :is(
               position: absolute !important;
               inset: 0 !important;
               margin: auto !important;
-              width: 16px !important;
-              height: 16px !important;
-              border: 2px solid var(--dancr-color-text-primary) !important;
-              border-right-color: transparent !important;
+              box-sizing: border-box !important;
+              width: var(--dancr-spinner-compact) !important;
+              height: var(--dancr-spinner-compact) !important;
+              border: 2px solid var(--dancr-spinner-track, var(--dancr-color-border)) !important;
+              border-top-color: var(--dancr-spinner-ink, var(--dancr-color-brand-primary)) !important;
               border-radius: 50% !important;
               background: none !important;
-              animation: dancr-action-spin .8s linear infinite !important;
+              animation: var(--dancr-spinner-motion) !important;
             }
           }
         }
@@ -938,4 +943,3 @@ body.dancr-button-system :is(
     }
   }
 }
-@keyframes dancr-action-spin { to { rotate: 1turn; } }

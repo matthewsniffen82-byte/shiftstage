@@ -1049,7 +1049,8 @@ html body.dancr-button-system :is(
          spinner white and the reduced-motion label readable in that state. */
       &[aria-busy="true"] {
         --action-ink: #fff !important;
-        &::after { filter: contrast(0) brightness(2) !important; }
+        --dancr-spinner-ink: #fff !important;
+        --dancr-spinner-track: rgba(255, 255, 255, .32) !important;
       }
       &::before {
         content: "" !important;

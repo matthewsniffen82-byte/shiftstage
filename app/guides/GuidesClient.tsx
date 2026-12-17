@@ -11,7 +11,9 @@ type Catalog = { accountId: string; role: string; venueName: string | null; docu
 
 export default function GuidesClient() {
   const [catalog, setCatalog] = useState<Catalog | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loadState, setLoadState] = useState<"loading" | "retrying" | "idle">("loading");
+  const loading = loadState !== "idle";
+  const retrying = loadState === "retrying";
   const [error, setError] = useState("");
   const [busy, setBusy] = useState("");
   const [notice, setNotice] = useState("");
@@ -19,14 +21,14 @@ export default function GuidesClient() {
   const downloadRequest = useRef<AbortController | null>(null);
   const accountId = useRef<unknown>(null);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (retry = false) => {
     loadRequest.current?.abort();
     downloadRequest.current?.abort();
     const controller = new AbortController();
     loadRequest.current = controller;
     const expectedId = readSession()?.account?.id;
     accountId.current = expectedId;
-    setCatalog(null); setError(""); setNotice(""); setBusy(""); setLoading(true);
+    setCatalog(null); setError(""); setNotice(""); setBusy(""); setLoadState(retry ? "retrying" : "loading");
     try {
       if (!currentDashboardAuthHeaders()) return;
       const data = await requestDashboardJson("/api/guides", {
@@ -37,7 +39,7 @@ export default function GuidesClient() {
     } catch (cause) {
       if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : "Unable to load guides.");
     } finally {
-      if (!controller.signal.aborted) setLoading(false);
+      if (!controller.signal.aborted) setLoadState("idle");
     }
   }, []);
 
@@ -102,10 +104,13 @@ export default function GuidesClient() {
     <nav className="guides-topline" aria-label="Page navigation"><Link className="dancr-home-back" href={back}><span aria-hidden="true">‹</span> Back to MyDancr</Link><span>TEAM TRAINING</span></nav>
     <header className="guides-heading"><p className="guides-kicker">MYDANCR OPERATIONS</p><h1>Operations manual &amp; role guides</h1><p>Learn each task with illustrated instructions and app examples. Download your role guide and keep a checklist handy during your shift.</p></header>
     <section className="guides-access" aria-label="Download access" aria-busy={loading}>
-      {loading ? <p role="status">Checking your guide access…</p> : catalog ? <><p>{catalog.venueName ? `Guides for ${catalog.venueName}` : "Your guide access is ready."}</p></> : <><p>Sign in to download the guides for your role, then return here.</p><div className="guides-signin"><Link href="/account?role=dancer&mode=login&return_to=%2Fguides">Dancer sign in</Link><Link href="/?venueAccess=1&venueMode=login&return_to=%2Fguides">Club sign in</Link><Link href="/admin">Platform admin</Link><button type="button" onClick={() => void load()}>Check access again</button></div></>}
-      {!loading && (error || (catalog && !catalog.documents.length)) &&
-          <RefreshButton label="Check guide access again" onClick={() => void load()} disabled={Boolean(busy)}>Check access again</RefreshButton>}
-        {error ? <p className="guides-error" role="alert">{error}</p> : null}
+      {loading ? <p role="status">Checking your guide access…</p> : catalog ? <><p>{catalog.venueName ? `Guides for ${catalog.venueName}` : "Your guide access is ready."}</p></> : <><p>Sign in to download the guides for your role, then return here.</p><div className="guides-signin"><Link href="/account?role=dancer&mode=login&return_to=%2Fguides">Dancer sign in</Link><Link href="/?venueAccess=1&venueMode=login&return_to=%2Fguides">Club sign in</Link><Link href="/admin">Platform admin</Link></div></>}
+      {(retrying || (!loading && !catalog?.documents.length)) && (
+        <RefreshButton label="Check guide access again" onClick={() => void load(true)} busy={retrying} disabled={Boolean(busy)}>
+          Check access again
+        </RefreshButton>
+      )}
+      {error ? <p className="guides-error" role="alert">{error}</p> : null}
       {catalog && !catalog.documents.length ? <p>Your account has no guide downloads. Club owners and managers can provide staff training; contact your club owner if your access is incorrect.</p> : null}
     </section>
     <div className="guides-grid">

@@ -40,14 +40,14 @@
           text-align: center;
         }
         .home-discovery-loading-spinner {
+          flex: none;
           box-sizing: border-box;
-          flex: 0 0 20px;
-          width: 20px;
-          height: 20px;
-          border: 2px solid #ffffff29;
-          border-top-color: #c4b5fd;
+          width: var(--dancr-spinner-content);
+          height: var(--dancr-spinner-content);
+          border: 2px solid var(--dancr-color-border);
+          border-top-color: var(--dancr-color-brand-primary);
           border-radius: 50%;
-          animation: homeDiscoveryLoadingSpin .8s linear infinite;
+          animation: var(--dancr-spinner-motion);
         }
         .home-discovery-loading.is-venues .home-discovery-loading-card {
           min-height: 390px;
@@ -84,9 +84,6 @@
         .home-discovery-loading.is-venues .home-discovery-loading-copy span:last-child { width: min(38%, 210px); }
         @keyframes homeDiscoveryLoadingSweep {
           to { transform: translateX(100%); }
-        }
-        @keyframes homeDiscoveryLoadingSpin {
-          to { transform: rotate(360deg); }
         }
         @media (prefers-reduced-motion: reduce) {
           .home-discovery-loading-card::after,

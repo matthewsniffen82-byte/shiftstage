@@ -111,7 +111,7 @@ test("busy refresh arrows share one speed and respect reduced motion on guest gr
     });
   });
   assert.deepEqual(animations, [
-    ["default", "mydancr-refresh-spin .9s linear infinite"],
+    ["default", "var(--dancr-spinner-motion)"],
     ["(prefers-reduced-motion: reduce)", "none"],
   ]);
   for (const sheet of [css("internal/internal-guest.css"), css("../public/venue-grid-embed.css")]) {
@@ -145,7 +145,11 @@ test("loading messages have no placeholder bars and the dancer opening spinner i
       assert.match(rule.toString(), /@starting-style\s*\{\s*opacity: 0/);
     }
   });
-  assert.deepEqual(layout, { position: "fixed", inset: "0", margin: "auto", transition: "opacity 120ms ease 200ms" });
+  assert.deepEqual(layout, {
+    position: "fixed", inset: "0", margin: "auto",
+    width: "var(--dancr-spinner-page)", height: "var(--dancr-spinner-page)",
+    transition: "opacity 120ms ease 200ms",
+  });
 });
 
 test("dashboard properties resolve and transitions respect reduced motion", () => {

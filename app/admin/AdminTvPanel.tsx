@@ -293,7 +293,7 @@ export default function AdminTvPanel({ selectedVideo, onReviewed, onActionConfir
                   </div>
                   {workingId === video.id ? (
                     <div className="admin-tv-result is-working" role="status" aria-live="polite">
-                      <span className="admin-tv-result-icon" aria-hidden="true">↻</span>
+                      <span className="admin-tv-result-icon" aria-hidden="true" />
                       <div>
                         <strong>
                           {workingDecision === "approved"
@@ -402,11 +402,10 @@ function AdminTvPanelStyles() {
       .admin-tv-result.is-success { border-color: var(--dancr-color-success-medium); background: var(--dancr-color-success-soft); }
       .admin-tv-result.is-success .admin-tv-result-icon { color: var(--dancr-color-background); background: var(--dancr-color-success); }
       .admin-tv-result.is-working { border-color: rgba(34,199,255,.3); background: rgba(34,199,255,.07); }
-      .admin-tv-result.is-working .admin-tv-result-icon { color: #a9efff; animation: admin-tv-spin .9s linear infinite; }
+      .admin-tv-result.is-working .admin-tv-result-icon { background: transparent; box-sizing: border-box; width: var(--dancr-spinner-content); height: var(--dancr-spinner-content); border: 2px solid var(--dancr-color-border); border-top-color: var(--dancr-color-brand-primary); border-radius: 50%; animation: var(--dancr-spinner-motion); }
       .admin-tv-result.is-error, .admin-tv-result.is-rejected { border-color: rgba(255,91,116,.38); background: rgba(255,91,116,.08); }
       .admin-tv-result.is-error .admin-tv-result-icon, .admin-tv-result.is-rejected .admin-tv-result-icon { background: #bc3048; }
       .admin-tv-empty { padding: 18px; border: 1px dashed rgba(255,255,255,.14); border-radius: 8px; color: var(--dancr-color-text-muted); text-align: center; }
-      @keyframes admin-tv-spin { to { transform: rotate(360deg); } }
       @media (max-width: 680px) {
         .admin-tv-head { align-items: stretch; flex-direction: column; }
         .admin-tv-video { grid-template-columns: 104px minmax(0, 1fr); padding: 7px; }

@@ -474,13 +474,14 @@
 
     function appendNextProfileMediaBatch(tab = modalGallery.dataset.mediaTab, options = {}) {
       let appended = false;
+      let request;
       if (tab === "video") {
         const items = Array.isArray(modalGallery.profileTvVideos) ? modalGallery.profileTvVideos : [];
         const start = Number(modalGallery.profileVisibleVideoCount || 0);
         const end = Math.min(items.length, start + PROFILE_MEDIA_PAGE_SIZE);
         if (end > start) {
           modalGallery.profileVisibleVideoCount = end;
-          void modalGallery.loadRemainingPosters?.();
+          request = modalGallery.loadRemainingPosters?.();
           appended = true;
         }
       } else {
@@ -489,9 +490,23 @@
         const end = Math.min(items.length, start + PROFILE_MEDIA_PAGE_SIZE);
         if (end > start) {
           modalGallery.profileVisiblePhotoCount = end;
-          void modalGallery.loadPhotoPage?.(end);
+          request = modalGallery.loadPhotoPage?.(end);
           appended = true;
         }
+      }
+      // The observer stays in place between batches. Only asynchronous work
+      // should display a ring, including for the last page after it disappears.
+      if (request?.then) {
+        const batches = modalGallery.profileBatchLoads ??= { photo: 0, video: 0 };
+        const key = tab + "Loading";
+        batches[tab]++;
+        modalGallery.dataset[key] = "true";
+        const finish = () => {
+          if (modalGallery.profileBatchLoads === batches && --batches[tab] === 0) {
+            delete modalGallery.dataset[key];
+          }
+        };
+        request.then(finish, finish);
       }
       if (appended) {
         renderProfileMediaLibrary();
@@ -559,6 +574,11 @@
       // Scope retained previews to this profile and its public/private context.
       const scope = JSON.stringify([profile.id || profile.slug || profile.name, Boolean(options.preview), Boolean(profile.internalRoster), profile.status]);
       const retainVideos = modalGallery.profileMediaScope === scope;
+      if (!retainVideos) {
+        modalGallery.profileBatchLoads = null;
+        delete modalGallery.dataset.photoLoading;
+        delete modalGallery.dataset.videoLoading;
+      }
       modalGallery.profileMediaScope = scope;
       modalGallery.profileTvLoadRequest = null;
       modalGallery.profilePhotoItems = profilePhotoGalleryItems(profile, baseIndex, options);

@@ -592,17 +592,15 @@
       position: absolute;
       top: 16px;
       right: 16px;
-      width: 15px;
-      height: 15px;
-      border: 2px solid rgba(53, 216, 255, .26);
-      border-top-color: #35D8FF;
-      border-radius: 999px;
-      animation: club-deal-spinner .72s linear infinite;
+      box-sizing: border-box;
+      width: var(--dancr-spinner-compact);
+      height: var(--dancr-spinner-compact);
+      border: 2px solid var(--dancr-color-border);
+      border-top-color: var(--dancr-color-brand-primary);
+      border-radius: 50%;
+      animation: var(--dancr-spinner-motion);
     }
 
-    @keyframes club-deal-spinner {
-      to { transform: rotate(360deg); }
-    }
 
     .dancr-button-system .club-deal-hub-offer span {
       color: #35D8FF;
@@ -650,7 +648,7 @@
       }
 
       .dancr-button-system .club-deal-hub-offer.is-loading::after {
-        animation-duration: 1.4s;
+        animation: none;
       }
     }
 

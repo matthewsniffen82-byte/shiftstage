@@ -350,22 +350,6 @@
         #profileBackdrop .gallery .profile-media-lazy-sentinel[hidden] {
           display: none !important;
         }
-        #profileBackdrop .gallery .profile-media-lazy-sentinel::after {
-          position: absolute;
-          top: 50%;
-          left: 50%;
-          width: 14px;
-          height: 14px;
-          content: "";
-          border: 2px solid rgba(126,234,255,.18);
-          border-top-color: #7eeaff;
-          border-radius: 50%;
-          animation: profile-media-lazy-spin 700ms linear infinite;
-          transform: translate(-50%, -50%);
-        }
-        @keyframes profile-media-lazy-spin {
-          to { transform: translate(-50%, -50%) rotate(360deg); }
-        }
         #profileBackdrop .gallery .thumb:hover {
           border-color: rgba(126,234,255,.42) !important;
         }

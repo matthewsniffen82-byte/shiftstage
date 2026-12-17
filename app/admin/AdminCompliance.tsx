@@ -52,6 +52,7 @@ function ComplianceWorkspace({ visible }: { visible: boolean }) {
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [refresh, setRefresh] = useState(0);
+  const [retrying, setRetrying] = useState(false);
   const [stale, setStale] = useState(false);
   const [retry, setRetry] = useState(0);
   const readVersion = useRef(0);
@@ -64,7 +65,8 @@ function ComplianceWorkspace({ visible }: { visible: boolean }) {
     setError(""); setData(null); setStale(false); setRetry(0);
     requestAdminJson(`/api/admin/compliance?kind=${kind}&page=${page}&casePage=${casePage}&status=${caseStatus}`, { cache: "no-store", signal: controller.signal })
       .then(value => { if (!controller.signal.aborted) setData(value as Data); })
-      .catch(e => { if (!controller.signal.aborted) setError(errorText(e)); });
+      .catch(e => { if (!controller.signal.aborted) setError(errorText(e)); })
+      .finally(() => { if (!controller.signal.aborted) setRetrying(false); });
     return () => controller.abort();
   }, [visible, kind, page, casePage, caseStatus, refresh]);
   useVisibleAutoRefresh({
@@ -107,7 +109,10 @@ function ComplianceWorkspace({ visible }: { visible: boolean }) {
     </ol></details>
     {data && stale && <p role="status">Showing the last loaded records. <button type="button" disabled={busy}
       onClick={() => { setStale(false); setRetry(value => value + 1); }}>Try again</button></p>}
-    {!data && error && <RefreshButton label="Retry loading records" disabled={busy} onClick={() => setRefresh(v => v + 1)}>Try again</RefreshButton>}
+    {!data && (error || retrying) && (
+      <RefreshButton label="Retry loading records" busy={retrying} disabled={busy}
+        onClick={() => { setRetrying(true); setRefresh(v => v + 1); }}>Try again</RefreshButton>
+    )}
     {error && <p role="alert" className={styles.error}>{error}</p>}
     {message && <p role="status">{message}</p>}
     {!data && !error && <p className="dashboard-loading" role="status">Loading private operations…</p>}

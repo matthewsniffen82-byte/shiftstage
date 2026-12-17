@@ -1147,6 +1147,9 @@ export function DancerPhotoCarousel({
             Showing {visibleItemCount} of {activeItems.length} {activeTab === "photo" ? "photos" : "videos"}
           </span>
         ) : null}
+        {!activeItems.length && videosLoading ? (
+          <span className="profile-media-grid-loading" role="status" aria-label="Loading profile videos" />
+        ) : null}
         {!activeItems.length && !videosLoading && !videosUnavailable ? (
           <p className="profile-media-empty">
             No approved {activeTab === "photo" ? "photos" : "videos"} yet.

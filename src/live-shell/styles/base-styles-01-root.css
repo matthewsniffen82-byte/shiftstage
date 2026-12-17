@@ -81,17 +81,23 @@
       /* Center the whole ring without coupling its position to its rotation. */
       inset: 0;
       margin: auto;
-      width: 26px;
-      height: 26px;
       visibility: visible;
-      border: 2px solid rgba(167,139,250,.24);
-      border-top-color: #8b5cf6;
+      box-sizing: border-box;
+      width: var(--dancr-spinner-page);
+      height: var(--dancr-spinner-page);
+      border: 2px solid var(--dancr-color-border);
+      border-top-color: var(--dancr-color-brand-primary);
       border-radius: 50%;
-      animation: venue-preview-bootstrap-spin .8s linear infinite;
+      animation: var(--dancr-spinner-motion);
     }
 
-    @keyframes venue-preview-bootstrap-spin {
-      to { transform: rotate(360deg); }
+    @media (prefers-reduced-motion: no-preference) {
+      html.dancer-profile-bootstrap body::after,
+      html.venue-profile-bootstrap body::after,
+      html.venue-preview-bootstrap body::after {
+        transition: opacity 120ms ease 200ms;
+        @starting-style { opacity: 0; }
+      }
     }
 
     @media (prefers-reduced-motion: reduce) {

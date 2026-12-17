@@ -93,7 +93,7 @@ test("disabled, loading and pressed states keep the same tap target and respect 
   assert.match(busy.selector, /aria-busy="true".*:not\(\.mydancr-refresh-button\)/);
   const spinner = properties(busy.nodes.find(node => node.selector === "&::after"));
   assert.equal(spinner.position, "absolute");
-  assert.equal(spinner.width, "16px");
+  assert.equal(spinner.width, "var(--dancr-spinner-compact)");
   assert.equal(spinner.height, spinner.width);
   assert.equal(properties(actions.nodes.find(node => node.selector?.includes(".dancer-nfc-refresh.has-label:not"))).width, "144px");
 });

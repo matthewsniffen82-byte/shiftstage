@@ -1087,13 +1087,12 @@
     -webkit-text-fill-color: var(--dancr-color-text-primary) !important;
   }
   /* Loading rings share the primary violet, including legacy pseudo-elements.
-     Keep the track neutral and leave animation and reduced-motion behavior local. */
+     Use the same neutral track on legacy and routed surfaces. */
   html body.dancr-button-system :where(
     .home-discovery-loading-spinner, .venue-dashboard-loading-spinner,
     .ir-loading-spinner, .profile-club-deal-loading
   ),
   html body.dancr-button-system :where(
-    .profile-media-grid-sentinel, .profile-media-lazy-sentinel,
     .club-deal-hub-offer.is-loading
   )::after,
   html body.dancr-button-system:where(

@@ -45,6 +45,8 @@
     position: fixed;
     inset: 0;
     margin: auto;
+    width: var(--dancr-spinner-page) !important;
+    height: var(--dancr-spinner-page) !important;
   }
   @media (prefers-reduced-motion: no-preference) {
     .dashboard-shell-dancer[aria-busy="true"] > .venue-dashboard-loading-spinner {

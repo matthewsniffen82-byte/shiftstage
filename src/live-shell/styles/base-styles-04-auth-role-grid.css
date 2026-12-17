@@ -792,14 +792,14 @@
     #passwordRecoveryCard[data-state="sending"] #passwordRecoverySubmit { opacity: 1 !important; cursor: wait; }
     #passwordRecoveryCard[data-state="sending"] #passwordRecoverySubmit::before {
       content: "";
-      width: 15px;
-      height: 15px;
-      border: 2px solid rgba(255, 255, 255, .35);
-      border-top-color: #fff;
+      box-sizing: border-box;
+      width: var(--dancr-spinner-compact);
+      height: var(--dancr-spinner-compact);
+      border: 2px solid var(--dancr-color-border);
+      border-top-color: var(--dancr-color-brand-primary);
       border-radius: 50%;
-      animation: password-recovery-spin 800ms linear infinite;
+      animation: var(--dancr-spinner-motion);
     }
-    @keyframes password-recovery-spin { to { transform: rotate(360deg); } }
     @media (prefers-reduced-motion: reduce) {
       #passwordRecoveryCard[data-state="sending"] #passwordRecoverySubmit::before { animation: none; }
     }

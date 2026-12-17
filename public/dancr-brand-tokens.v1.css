@@ -42,6 +42,10 @@
 
   --dancr-color-brand-core: #f5f3ff;
   --dancr-color-brand-primary: #6d28ff;
+  --dancr-spinner-page: 26px;
+  --dancr-spinner-content: 20px;
+  --dancr-spinner-compact: 16px;
+  --dancr-spinner-motion: mydancr-spin .8s linear infinite;
   --dancr-color-brand-primary-deep: #6d28ff;
   --dancr-color-brand-glow: #6d28ff;
   --dancr-color-brand-core-soft: rgba(245, 243, 255, 0.18);
@@ -180,4 +184,10 @@
   --dancr-focus-ring:
     0 0 0 2px var(--dancr-color-background),
     0 0 0 4px var(--dancr-color-beam-violet-medium);
+}
+
+/* Individual rotation leaves centering transforms and button layout intact. */
+@keyframes mydancr-spin { to { rotate: 1turn; } }
+@media (prefers-reduced-motion: reduce) {
+  :root { --dancr-spinner-motion: none; }
 }

@@ -317,17 +317,23 @@
       /* Center the whole ring without coupling its position to its rotation. */
       inset: 0;
       margin: auto;
-      width: 26px;
-      height: 26px;
       visibility: visible;
-      border: 2px solid rgba(167,139,250,.24);
-      border-top-color: #8b5cf6;
+      box-sizing: border-box;
+      width: var(--dancr-spinner-page);
+      height: var(--dancr-spinner-page);
+      border: 2px solid var(--dancr-color-border);
+      border-top-color: var(--dancr-color-brand-primary);
       border-radius: 50%;
-      animation: venue-preview-bootstrap-spin .8s linear infinite;
+      animation: var(--dancr-spinner-motion);
     }
 
-    @keyframes venue-preview-bootstrap-spin {
-      to { transform: rotate(360deg); }
+    @media (prefers-reduced-motion: no-preference) {
+      html.dancer-profile-bootstrap body::after,
+      html.venue-profile-bootstrap body::after,
+      html.venue-preview-bootstrap body::after {
+        transition: opacity 120ms ease 200ms;
+        @starting-style { opacity: 0; }
+      }
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -4609,14 +4615,14 @@
     #passwordRecoveryCard[data-state="sending"] #passwordRecoverySubmit { opacity: 1 !important; cursor: wait; }
     #passwordRecoveryCard[data-state="sending"] #passwordRecoverySubmit::before {
       content: "";
-      width: 15px;
-      height: 15px;
-      border: 2px solid rgba(255, 255, 255, .35);
-      border-top-color: #fff;
+      box-sizing: border-box;
+      width: var(--dancr-spinner-compact);
+      height: var(--dancr-spinner-compact);
+      border: 2px solid var(--dancr-color-border);
+      border-top-color: var(--dancr-color-brand-primary);
       border-radius: 50%;
-      animation: password-recovery-spin 800ms linear infinite;
+      animation: var(--dancr-spinner-motion);
     }
-    @keyframes password-recovery-spin { to { transform: rotate(360deg); } }
     @media (prefers-reduced-motion: reduce) {
       #passwordRecoveryCard[data-state="sending"] #passwordRecoverySubmit::before { animation: none; }
     }
@@ -27025,17 +27031,15 @@
       position: absolute;
       top: 16px;
       right: 16px;
-      width: 15px;
-      height: 15px;
-      border: 2px solid rgba(53, 216, 255, .26);
-      border-top-color: #35D8FF;
-      border-radius: 999px;
-      animation: club-deal-spinner .72s linear infinite;
+      box-sizing: border-box;
+      width: var(--dancr-spinner-compact);
+      height: var(--dancr-spinner-compact);
+      border: 2px solid var(--dancr-color-border);
+      border-top-color: var(--dancr-color-brand-primary);
+      border-radius: 50%;
+      animation: var(--dancr-spinner-motion);
     }
 
-    @keyframes club-deal-spinner {
-      to { transform: rotate(360deg); }
-    }
 
     .dancr-button-system .club-deal-hub-offer span {
       color: #35D8FF;
@@ -27083,7 +27087,7 @@
       }
 
       .dancr-button-system .club-deal-hub-offer.is-loading::after {
-        animation-duration: 1.4s;
+        animation: none;
       }
     }
 
@@ -35070,14 +35074,14 @@
           text-align: center;
         }
         .home-discovery-loading-spinner {
+          flex: none;
           box-sizing: border-box;
-          flex: 0 0 20px;
-          width: 20px;
-          height: 20px;
-          border: 2px solid #ffffff29;
-          border-top-color: #c4b5fd;
+          width: var(--dancr-spinner-content);
+          height: var(--dancr-spinner-content);
+          border: 2px solid var(--dancr-color-border);
+          border-top-color: var(--dancr-color-brand-primary);
           border-radius: 50%;
-          animation: homeDiscoveryLoadingSpin .8s linear infinite;
+          animation: var(--dancr-spinner-motion);
         }
         .home-discovery-loading.is-venues .home-discovery-loading-card {
           min-height: 390px;
@@ -35114,9 +35118,6 @@
         .home-discovery-loading.is-venues .home-discovery-loading-copy span:last-child { width: min(38%, 210px); }
         @keyframes homeDiscoveryLoadingSweep {
           to { transform: translateX(100%); }
-        }
-        @keyframes homeDiscoveryLoadingSpin {
-          to { transform: rotate(360deg); }
         }
         @media (prefers-reduced-motion: reduce) {
           .home-discovery-loading-card::after,
@@ -37807,22 +37808,6 @@
         #profileBackdrop .gallery .profile-media-lazy-sentinel[hidden] {
           display: none !important;
         }
-        #profileBackdrop .gallery .profile-media-lazy-sentinel::after {
-          position: absolute;
-          top: 50%;
-          left: 50%;
-          width: 14px;
-          height: 14px;
-          content: "";
-          border: 2px solid rgba(126,234,255,.18);
-          border-top-color: #7eeaff;
-          border-radius: 50%;
-          animation: profile-media-lazy-spin 700ms linear infinite;
-          transform: translate(-50%, -50%);
-        }
-        @keyframes profile-media-lazy-spin {
-          to { transform: translate(-50%, -50%) rotate(360deg); }
-        }
         #profileBackdrop .gallery .thumb:hover {
           border-color: rgba(126,234,255,.42) !important;
         }
@@ -38884,17 +38869,16 @@
         }
 
         #profileBackdrop .profile-club-deal-loading {
-          width: 24px;
-          height: 24px;
-          border: 3px solid rgba(5, 5, 5, .18);
-          border-top-color: #10804a;
+          flex: none;
+          box-sizing: border-box;
+          width: var(--dancr-spinner-compact);
+          height: var(--dancr-spinner-compact);
+          border: 2px solid var(--dancr-color-border);
+          border-top-color: var(--dancr-color-brand-primary);
           border-radius: 50%;
-          animation: dancrQrLoading .8s linear infinite;
+          animation: var(--dancr-spinner-motion);
         }
 
-        @keyframes dancrQrLoading {
-          to { transform: rotate(360deg); }
-        }
 
         @media (max-width: 720px) {
           #profileBackdrop .profile-club-deal-tile {
@@ -39676,14 +39660,6 @@
           align-self: auto !important;
         }
 
-        #profileBackdrop .gallery .profile-media-lazy-sentinel::after {
-          top: 5px !important;
-          transform: translateX(-50%) !important;
-        }
-
-        @keyframes profile-media-lazy-spin {
-          to { transform: translateX(-50%) rotate(360deg); }
-        }
 
         /* Current Shift is a single destination row, not a second dashboard
            card. The whole club destination remains tappable. */
@@ -57377,13 +57353,14 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
 
     function appendNextProfileMediaBatch(tab = modalGallery.dataset.mediaTab, options = {}) {
       let appended = false;
+      let request;
       if (tab === "video") {
         const items = Array.isArray(modalGallery.profileTvVideos) ? modalGallery.profileTvVideos : [];
         const start = Number(modalGallery.profileVisibleVideoCount || 0);
         const end = Math.min(items.length, start + PROFILE_MEDIA_PAGE_SIZE);
         if (end > start) {
           modalGallery.profileVisibleVideoCount = end;
-          void modalGallery.loadRemainingPosters?.();
+          request = modalGallery.loadRemainingPosters?.();
           appended = true;
         }
       } else {
@@ -57392,9 +57369,23 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         const end = Math.min(items.length, start + PROFILE_MEDIA_PAGE_SIZE);
         if (end > start) {
           modalGallery.profileVisiblePhotoCount = end;
-          void modalGallery.loadPhotoPage?.(end);
+          request = modalGallery.loadPhotoPage?.(end);
           appended = true;
         }
+      }
+      // The observer stays in place between batches. Only asynchronous work
+      // should display a ring, including for the last page after it disappears.
+      if (request?.then) {
+        const batches = modalGallery.profileBatchLoads ??= { photo: 0, video: 0 };
+        const key = tab + "Loading";
+        batches[tab]++;
+        modalGallery.dataset[key] = "true";
+        const finish = () => {
+          if (modalGallery.profileBatchLoads === batches && --batches[tab] === 0) {
+            delete modalGallery.dataset[key];
+          }
+        };
+        request.then(finish, finish);
       }
       if (appended) {
         renderProfileMediaLibrary();
@@ -57462,6 +57453,11 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       // Scope retained previews to this profile and its public/private context.
       const scope = JSON.stringify([profile.id || profile.slug || profile.name, Boolean(options.preview), Boolean(profile.internalRoster), profile.status]);
       const retainVideos = modalGallery.profileMediaScope === scope;
+      if (!retainVideos) {
+        modalGallery.profileBatchLoads = null;
+        delete modalGallery.dataset.photoLoading;
+        delete modalGallery.dataset.videoLoading;
+      }
       modalGallery.profileMediaScope = scope;
       modalGallery.profileTvLoadRequest = null;
       modalGallery.profilePhotoItems = profilePhotoGalleryItems(profile, baseIndex, options);

@@ -234,17 +234,16 @@
         }
 
         #profileBackdrop .profile-club-deal-loading {
-          width: 24px;
-          height: 24px;
-          border: 3px solid rgba(5, 5, 5, .18);
-          border-top-color: #10804a;
+          flex: none;
+          box-sizing: border-box;
+          width: var(--dancr-spinner-compact);
+          height: var(--dancr-spinner-compact);
+          border: 2px solid var(--dancr-color-border);
+          border-top-color: var(--dancr-color-brand-primary);
           border-radius: 50%;
-          animation: dancrQrLoading .8s linear infinite;
+          animation: var(--dancr-spinner-motion);
         }
 
-        @keyframes dancrQrLoading {
-          to { transform: rotate(360deg); }
-        }
 
         @media (max-width: 720px) {
           #profileBackdrop .profile-club-deal-tile {
@@ -1026,14 +1025,6 @@
           align-self: auto !important;
         }
 
-        #profileBackdrop .gallery .profile-media-lazy-sentinel::after {
-          top: 5px !important;
-          transform: translateX(-50%) !important;
-        }
-
-        @keyframes profile-media-lazy-spin {
-          to { transform: translateX(-50%) rotate(360deg); }
-        }
 
         /* Current Shift is a single destination row, not a second dashboard
            card. The whole club destination remains tappable. */
