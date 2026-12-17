@@ -147,8 +147,6 @@ export default function DancerMediaBatchSubmission({
       : overview && overviewSubmitted ? "Submitted for approval" : justSubmitted ? "✓ Submitted"
       : buttonState === "pending" ? waitingForClub ? "Submitted · Awaiting club tap" : "Awaiting approval" : readyLabel}
   </button>;
-  const progress = showProgress ? <span className="dancer-upload-progress is-indeterminate" role="progressbar"
-    aria-label={uploading ? "Media uploading" : "Media processing"} aria-valuemin={0} aria-valuemax={100}><span /></span> : null;
   const submissionError = error ? <p role="alert">{error} <button type="button" disabled={disabled || busy} onClick={() => void load()}>Retry status</button></p> : null;
   if (setupOnly) {
     const message = uploading ? "Uploading your media…" : disabled ? "Finishing your update…"
@@ -158,12 +156,13 @@ export default function DancerMediaBatchSubmission({
     if (!submissionError && !message) return null;
     return <section className="dancer-media-submit-bar" aria-label="Profile uploads">
       {submissionError || <p role="status">{message}</p>}
-      {progress}
     </section>;
   }
   // The club summary already covers an up-to-date library. Keep live feedback
   // and wait for the current batch before exposing a new action on Profile.
   if (dashboardLibrary && !(submissionError || busy || uploading || processing || message || waiting || waitingForClub || count || failedUploads)) return null;
+  const progress = showProgress ? <span className="dancer-upload-progress is-indeterminate" role="progressbar"
+    aria-label={uploading ? "Media uploading" : "Media processing"} aria-valuemin={0} aria-valuemax={100}><span /></span> : null;
   const showAction = !dashboardLibrary || (submissionStatus?.key === refreshKey && Boolean(count)
     && !processing && !disabled && !submissionBlocked && !busy && !justSubmitted);
   return <><section className="dancer-media-submit-bar" aria-label="Submit media updates">

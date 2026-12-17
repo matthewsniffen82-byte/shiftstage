@@ -117,7 +117,9 @@ test('empty setup avoids repeat instructions and still shows transfer status and
  const ui=mount({setupOnly:true,submissionHint:null,hasPendingMedia:false});
  await ui.complete(0,{onboardingMedia:{ready:false,submitted:false}});
  assert.equal(ui.text(),'');
- ui.update({uploading:true});assert.match(ui.text(),/Uploading/);
+ ui.update({uploading:true});
+ assert.deepEqual(ui.statusLines(),['Uploading your media…']);
+ assert.equal(ui.progress(),undefined);
  ui.update({uploading:false,failedUploads:1});assert.match(ui.text(),/retry or remove/);
  ui.update({failedUploads:0,refreshKey:'retry'});await ui.fail(1);assert.match(ui.text(),/Retry status/);
  ui.close();
@@ -145,7 +147,8 @@ test('combined setup reports readiness, processing and errors without a second s
  await ui.complete(0,{onboardingMedia,draftCount:4,processingCount:1});
  ui.render();
  assert.equal(states.at(-1).value.processing,true);
- assert.match(ui.text(),/processing/);
+ assert.deepEqual(ui.statusLines(),['Your uploads are still processing…']);
+ assert.equal(ui.progress(),undefined);
  ui.tick();
  await ui.complete(1,{onboardingMedia,draftCount:4,processingCount:0});
  ui.render();

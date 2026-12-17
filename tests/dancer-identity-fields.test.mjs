@@ -110,6 +110,7 @@ function editor({ field, profile = { id: "fixture", stage_name: "Placeholder", c
     restorePage() { listeners.get("pageshow")({ persisted: true }); render(); },
     updateProfile(next) { profile = next; dirty = true; render(); },
     get fields() { return nodes().filter(node => ["input", "select"].includes(node.type)); },
+    get hints() { return nodes().filter(node => node.props?.className === "dancer-setup-identity-hint").map(node => node.props.children); },
     get saveState() { return nodes().find(node => node.props?.role === "status")?.props["data-save-state"]; },
     get message() { return [nodes().find(node => node.props?.role === "status")?.props.children].flat(Infinity).filter(value => typeof value === "string").join(""); },
     get timerCount() { return timers.size; },
@@ -296,6 +297,17 @@ test("blocked browser storage does not interrupt identity saves", async () => {
   assert.equal(ui.requests.length, 1);
   assert.equal(ui.profile.stage_name, "Kay Rose");
   assert.equal(ui.message, "Saved");
+});
+
+test("setup keeps missing name and city guidance with the identity fields", async () => {
+  const ui = editor({ autosave: true, profile: { id: "fixture", stage_name: "", city: "" } });
+  await ui.ready();
+  assert.deepEqual(ui.hints, ["Enter a stage name with at least 2 characters.", "Choose your city."]);
+  ui.change("input", "Nova");
+  assert.deepEqual(ui.hints, ["Choose your city."]);
+  ui.change("select", "Las Vegas");
+  assert.deepEqual(ui.hints, []);
+  ui.unmount();
 });
 
 test("autosave waits for valid name and city and combines rapid changes", async () => {
