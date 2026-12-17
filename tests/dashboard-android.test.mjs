@@ -95,6 +95,25 @@ test("dimmed dancer setup corrects guidance and empty slots without filtering up
   setup.walkDecls("filter", decl => assert.fail("Unexpected setup filter on " + decl.parent.selector));
 });
 
+test("dimmed first check-in restores the card, phone outline and help without filtering the panel", () => {
+  const panel = dancerRule("#dancer-venue-verification[data-first-tap]");
+  assert.ok(panel.selector.startsWith("html[data-android-dimmed]"));
+  const part = selector => panel.nodes.find(node => node.selector === selector);
+  assert.equal(important(panel, "background-image"), "var(--android-card)");
+  const notice = part("& .dancer-nfc-next-step");
+  assert.equal(important(notice, "background-image"), "var(--android-surface)");
+  assert.equal(important(notice, "position"), "relative");
+  const stripe = part("& .dancer-nfc-next-step::before");
+  assert.equal(stripe.nodes.find(node => node.prop === "width").value, "3px");
+  assert.equal(stripe.nodes.find(node => node.prop === "pointer-events").value, "none");
+  const artwork = part("& .dancer-nfc-next-step::before, & svg.dancer-nfc-next-step-icon");
+  assert.equal(important(artwork, "filter"), 'url("#auth-brand-violet")');
+  panel.walkDecls("filter", decl => assert.equal(decl.parent, artwork));
+  assert.equal(important(part("& .dancer-nfc-phone > rect"), "fill"), "none");
+  assert.equal(important(part("& :is(.dancer-nfc-next-step, .dancer-nfc-details) > p"), "color"), "var(--dash-copy)");
+  assert.equal(important(part("& .dancer-nfc-details"), "border-top-color"), "rgb(255 255 255 / 18%)");
+});
+
 test("dimmed age verification restores the consent text and keeps primary, secondary and disabled actions distinct", () => {
   const rules = [];
   sheet.walkRules(rule => rules.push(rule));

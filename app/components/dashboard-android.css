@@ -26,7 +26,7 @@
        live counts or refresh controls alongside the heading. */
     html[data-android-dimmed] :is(.dashboard-shell, .admin-shell, .vip-dashboard-shell)
       :is(.venue-icon-heading, .venue-dashboard-section-icon, .dancer-dashboard-section-icon,
-        .admin-panel-icon, .dancer-nfc-next-step-icon, .nfc-symbol,
+        .admin-panel-icon, .nfc-symbol,
         .account-controls-heading, .customer-surface-heading) > svg {
       filter: url("#auth-brand-violet") !important;
     }
@@ -485,6 +485,39 @@
       & .dancer-age-consent > input:checked:enabled {
         filter: brightness(1.42) !important;
       }
+    }
+    /* The first check-in illustration is the SVG itself. Keep its phone
+       hollow so the violet filter only paints the animated strokes. */
+    html[data-android-dimmed] #dancer-dashboard #dancer-venue-verification[data-first-tap] {
+      background-image: var(--android-card) !important;
+      border-color: var(--dash-divider) !important;
+      & .dancer-nfc-next-step {
+        position: relative !important;
+        background-image: var(--android-surface) !important;
+        border-left-color: transparent !important;
+      }
+      & .dancer-nfc-next-step::before {
+        content: "";
+        position: absolute;
+        inset-block: 0;
+        left: -3px;
+        width: 3px;
+        pointer-events: none;
+        background: var(--android-brand);
+      }
+      & .dancer-nfc-next-step::before, & svg.dancer-nfc-next-step-icon {
+        filter: url("#auth-brand-violet") !important;
+      }
+      & .dancer-nfc-phone > rect { fill: none !important; }
+      & :is(.dancer-nfc-next-step h3, .dancer-nfc-details > summary, strong) {
+        color: var(--dash-main) !important;
+        -webkit-text-fill-color: currentColor !important;
+      }
+      & :is(.dancer-nfc-next-step, .dancer-nfc-details) > p {
+        color: var(--dash-copy) !important;
+        -webkit-text-fill-color: currentColor !important;
+      }
+      & .dancer-nfc-details { border-top-color: rgb(255 255 255 / 18%) !important; }
     }
     /* Keep setup guidance readable without brightening photo previews. */
     html[data-android-dimmed] #dancer-dashboard [data-guided-signup] {

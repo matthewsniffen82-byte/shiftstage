@@ -6,6 +6,7 @@ import vm from "node:vm";
 import ts from "typescript";
 import postcss from "postcss";
 import { dancerCheckInState } from "../src/lib/dancr/dancer-check-in-state.ts";
+import { formatEventTime } from "../src/lib/dancr/display-time.ts";
 
 const require = createRequire(import.meta.url);
 const source = readFileSync(new URL("../app/dashboard/DancerNfcPanel.tsx", import.meta.url), "utf8");
@@ -44,6 +45,7 @@ function fixture(respond, props = {}) {
     if (name === "../components/RefreshButton" || name === "../components/NfcIcon" || name === "../components/DancerCheckInHelp") return { default: () => null };
     if (name === "@/src/lib/dancr/visibility-mode") return { VISIBILITY_OPTIONS: [] };
     if (name === "@/src/lib/dancr/dancer-check-in-state") return { dancerCheckInState };
+    if (name === "@/src/lib/dancr/display-time") return { formatEventTime };
     if (name === "./dashboard-session") return { requestDancerVenueVerificationJson: async options => {
       requests.push(options);
       return respond();
@@ -71,6 +73,8 @@ function fixture(respond, props = {}) {
 
 test("first check-in shows the phone and two waves without a status action or redundant message", () => {
   const f = fixture(() => assert.fail("No refresh before the first tap"), { initialNfcState: null });
+  assert.equal(f.tree().props.id, "dancer-venue-verification");
+  assert.equal(f.tree().props["data-first-tap"], true);
   const icon = f.tapIcon();
   assert.equal(icon.type, "svg");
   assert.equal(icon.props["aria-hidden"], "true");
