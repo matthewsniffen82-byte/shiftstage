@@ -10,16 +10,26 @@
       let state = null;
       let attemptedCity = "";
 
+      // Preparing TV from the dancer tab is speculative. Active playback
+      // keeps its own buffer policy, including on slower connections.
+      function canPreload() {
+        const network = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+        return canWarmAdjacentVideo() && !/^3g$/i.test(network?.effectiveType || "")
+          && network?.type !== "cellular" && !(network?.downlink > 0 && network.downlink < 2);
+      }
+
       function eligible(city) {
         if (activeTab !== "dancers" || citySelect.value !== city ||
             document.readyState !== "complete" || document.visibilityState === "hidden" ||
             userLocationOutsideMarkets || document.body.classList.contains("overlay-open") ||
-            !canWarmAdjacentVideo() || homeTvFeedStatus === "ready") return false;
-        const cards = [...results.querySelectorAll(".home-dancer-grid-card")];
-        return cards.length > 0 && cards.every((card) => {
+            !canPreload() || homeTvFeedStatus === "ready") return false;
+        const cards = results.querySelectorAll(".home-dancer-grid-card");
+        for (const card of cards) {
+          if (!card.hasAttribute("data-row-loading")) continue;
           const rect = card.getBoundingClientRect();
-          return rect.bottom <= 0 || rect.top >= window.innerHeight || !card.hasAttribute("data-row-loading");
-        });
+          if (rect.bottom > 0 && rect.top < window.innerHeight) return false;
+        }
+        return cards.length > 0;
       }
 
       function clear() {
@@ -98,7 +108,7 @@
           if (idle) window.cancelIdleCallback?.(idle);
           idle = 0;
         }
-        if (state && (state.city !== city || !canWarmAdjacentVideo() ||
+        if (state && (state.city !== city || (!state.claimed && !canPreload()) ||
             !["dancers", "tv"].includes(activeTab) || (state.claimed && activeTab !== "tv"))) clear();
       }
 
@@ -106,7 +116,7 @@
         const entry = state;
         if (!entry) return null;
         if (entry.claimed || entry.city !== city || venueId || videoId || options.refresh ||
-            entry.expiresAt <= Date.now() || !canWarmAdjacentVideo() || signal?.aborted) {
+            entry.expiresAt <= Date.now() || !canPreload() || signal?.aborted) {
           clear();
           return null;
         }

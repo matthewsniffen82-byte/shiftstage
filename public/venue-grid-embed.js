@@ -21,13 +21,13 @@
     const srcset = list => list.map(source => `${escape(source.url)} ${source.width}w`).join(", ");
     const mobile = sources.filter(source => source.width <= 320);
     const photoMarkup = photo
-      ? `<picture class="photo-thumbnail">${mobile.length ? `<source media="(max-width: 520px)" sizes="calc((100vw - 20px) / 3)" srcset="${srcset(mobile)}">` : ""}<img class="home-dancer-grid-photo has-custom-photo" src="${escape(photo)}"${sources.length ? ` srcset="${srcset(sources)}"` : ""} sizes="(max-width: 720px) calc((100vw - 20px) / 3), (max-width: 1280px) calc((100vw - 64px) / 3), 390px" width="360" height="640" loading="${index < 12 ? "eager" : "lazy"}" fetchpriority="${index < 3 ? "high" : "auto"}" decoding="async" draggable="false" alt="" aria-hidden="true" data-image-state="loading"></picture>`
+      ? `<picture class="photo-thumbnail">${mobile.length ? `<source media="(max-width: 520px)" sizes="calc((100vw - 20px) / 3)" srcset="${srcset(mobile)}">` : ""}<img class="home-dancer-grid-photo has-custom-photo" src="${escape(photo)}"${sources.length ? ` srcset="${srcset(sources)}"` : ""} sizes="(max-width: 720px) calc((100vw - 20px) / 3), (max-width: 1280px) calc((100vw - 64px) / 3), 390px" width="360" height="640" loading="${index < 6 ? "eager" : "lazy"}" fetchpriority="${index < 3 ? "high" : "auto"}" decoding="async" draggable="false" alt="" aria-hidden="true" data-image-state="loading"></picture>`
       : `<div class="home-dancer-grid-photo" aria-hidden="true">${escape(String(dancer.stageName).trim().charAt(0))}</div>`;
     return grid.render({ id: dancer.id, name: dancer.stageName, reference: dancer.id,
       identityVerified: dancer.identityVerified === true,
       href: profileHref || `/dancers/${encodeURIComponent(dancer.slug)}`, newTab: !profileHref, compact: true,
       groupClass: "is-now", scheduleLabel: "Working Now",
-      photoMarkup: index < 12 ? photoMarkup : photoMarkup.replace(/(\s)(src|srcset)=/g, "$1data-grid-$2="),
+      photoMarkup: index < 6 ? photoMarkup : photoMarkup.replace(/(\s)(src|srcset)=/g, "$1data-grid-$2="),
       venueMarkup: `<span class="home-dancer-grid-venue"><span class="venue-dot" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 21s6-5.3 6-11a6 6 0 0 0-12 0c0 5.7 6 11 6 11Z"></path><circle cx="12" cy="10" r="2.2"></circle></svg></span><span>${escape(venue.name)}</span></span>`,
     });
   }
@@ -351,7 +351,7 @@
         nearGrid.unobserve(target);
         activatePhoto(target);
       }
-    }, { rootMargin: "1200px 0px" });
+    }, { rootMargin: "480px 0px" });
     let visit = "", nextCursor = null, busy = false, loadedPages = 1, dancers = [], lastMarkup = "", generation = 0;
     const profileDialog = mountProfileDialog(document, () => { if (rosterExpired()) void load(); },
       id => dancers.find(dancer => dancer.id === id));

@@ -24,13 +24,18 @@ test("TV constructors move intact into a side-effect-free classic script", () =>
 
 test("a new ungated caller fails generation instead of publishing a broken initial shell", () => {
   assert.throws(() => splitLiveShellScript(source + "\ncreateHomeTvFeedCopy({});"), /outside its boundary/);
+  assert.throws(() => splitLiveShellScript(source + "\nadminFullProfileMarkup({});"), /outside its boundary/);
+  assert.throws(() => splitLiveShellScript(source + "\nremoveLocalDancerPhoto({});"), /outside its boundary/);
 });
 
 test("async actions preserve arguments, receiver and return values after lazy loading, and recover after failure", async () => {
   const file = ts.createSourceFile('main.js', split.main, ts.ScriptTarget.Latest, true, ts.ScriptKind.JS);
   for (const [feature,names] of Object.entries(LIVE_SHELL_ASYNC_FEATURES)) {
     const declarations = ts.createSourceFile('feature.js',split.features[feature],99,true,1).statements;
-    assert.equal(declarations.length,names.length);assert.ok(declarations.every(ts.isFunctionDeclaration));
+    const helpers = LIVE_SHELL_FEATURE_FUNCTIONS[feature] || [];
+    assert.deepEqual(declarations.map(node => node.name.text).sort(), [...names,...helpers].sort());
+    assert.ok(declarations.every(ts.isFunctionDeclaration));
+    for (const helper of helpers) assert.ok(!split.main.includes(`function ${helper}(`));
     let attempts=0;const notices=[];
     const name=names[0],node=file.statements.find(n=>ts.isFunctionDeclaration(n)&&n.name.text===name);
     const context=vm.createContext({showToast:m=>notices.push(m),loadLiveShellFeature:async key=>{

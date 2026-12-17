@@ -551,7 +551,7 @@
     window.addEventListener("load", () => homeTvLandingPreload.schedule(), { once: true });
     const homeTvLandingConnection = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
     homeTvLandingConnection?.addEventListener?.("change", () => {
-      if (!canWarmAdjacentVideo()) homeTvLandingPreload.clear();
+      homeTvLandingPreload.sync(citySelect.value);
     });
     let homeTvFeedObserver = null;
     let homeTvFeedActiveVideoId = "";

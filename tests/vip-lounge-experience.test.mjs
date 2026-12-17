@@ -226,8 +226,8 @@ test('VIP requests share the Home opening rows across multiple visits', () => {
   assert.equal(images.length, 15);
   images.forEach((tag, index) => {
     assert.equal(/fetchPriority="high"/i.test(tag), index < 3);
-    assert.equal(/ src="/.test(tag), index < 12);
-    assert.equal(/ data-grid-src="/.test(tag), index >= 12);
+    assert.equal(/ src="/.test(tag), index < 6);
+    assert.equal(/ data-grid-src="/.test(tag), index >= 6);
   });
 });
 

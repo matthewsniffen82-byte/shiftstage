@@ -446,7 +446,8 @@ test("venue table sections reserve their place before the roster while the first
     assert.equal(section.props['aria-busy'], undefined);
     assert.match(textContent(find(section, node => node.type === 'h2')), /1$/);
   }
-  assert.ok(find(loaded, node => node.props?.['data-request-id'] === 'request-1'));
+  const card = find(loaded, node => node.props?.['data-request-id'] === 'request-1');
+  assert.ok(find(card, node => node.props?.['aria-label'] === `Manage Table 7 request for ${dancer.stageName}`));
   assert.doesNotMatch(textContent(loaded), /Loading table/);
 });
 
@@ -588,7 +589,7 @@ test('off-screen private roster photos defer the authenticated fetch and timeout
   assert.equal(app.render().props.pendingRef.current, element);
   assert.equal(calls.length, 0); assert.equal(app.timers.size, 0);
   await app.advance(30000); assert.equal(calls.length, 0);
-  notify([{ isIntersecting: true }]);
+  notify([{ target: element, isIntersecting: true }]);
   assert.equal(calls.length, 1); assert.equal(calls[0].options.headers.authorization, 'Bearer staff-token');
   assert.match(calls[0].url, /width=320/); assert.equal(app.timers.size, 1);
   app.unmount(); assert.equal(calls[0].options.signal.aborted, true);
@@ -596,13 +597,14 @@ test('off-screen private roster photos defer the authenticated fetch and timeout
 
 test('deferred roster photos cannot start under an account that has signed out', async t => {
   let notify, calls = 0;
+  const element = {};
   class Observer { constructor(callback) { notify = callback; } observe() {} disconnect() {} }
   const app = harness(() => { calls++; return new Promise(() => {}); }, {
-    component: 'ProtectedMedia', mediaElement: {}, Observer, session: { accessToken: 'old' },
+    component: 'ProtectedMedia', mediaElement: element, Observer, session: { accessToken: 'old' },
     props: { token: undefined, id: 'photo-1', kind: 'photo', grid: true, lazy: true },
   });
   t.after(() => app.unmount()); await app.mount(); app.setSession(null);
-  notify([{ isIntersecting: true }]); assert.equal(calls, 0);
+  notify([{ target: element, isIntersecting: true }]); assert.equal(calls, 0);
 });
 
 test("private table photos distinguish downloading, HTTP failure and a stalled connection", async t => {

@@ -49,11 +49,12 @@ test('discovery uses one club permission read for both representations and still
  const permissions=compile('src/lib/dancr/club-media-permissions.ts',{'server-only':{}});let reads=0;
  const client={rpc:async(name,args)=>{reads++;assert.equal(name,'club_public_media');assert.deepEqual(Array.from(args.p_dancer_ids),['visible','hidden']);return{data:[{dancerId:'visible',photoId:'photo',isMain:true}]};}};
  const rows=['visible','hidden'].map(id=>({id,venueId:'club',galleryPhotoIds:['photo'],galleryPhotoUrls:['url'],shiftId:'shift',locationStatus:'club_confirmed',locationVerificationExpiresAt:new Date(Date.now()+60000).toISOString()}));
- const service=selectedFunctions('src/lib/dancr/public.ts',['getLiveDancerDiscovery'],{
+ const service=selectedFunctions('src/lib/dancr/public.ts',['getLiveDancerDiscovery','getVerifiedDancerUserIds'],{
   getApprovedDancerRowsByCity:async()=>({rows,nextAfterId:null}),withApprovedClubAffiliations:async(_c,rows)=>rows,
   buildDancerCard:(_client,row)=>({card:row}),restrictClubCards:permissions.restrictClubCards,hydrateDancerCardMetrics:async(_c,rows)=>rows,
  });
  const result=await service.getLiveDancerDiscovery(client,'Vegas');assert.equal(reads,1);
+ assert.equal(result.dancers[0].identityVerified,false);
  assert.deepEqual(Array.from(result.dancers,r=>r.id),['visible']);assert.deepEqual(Array.from(result.tonightDancers,r=>r.id),['visible']);
  assert.ok(!JSON.stringify(result).includes('discoveryGroup'));
 });

@@ -73,9 +73,31 @@ export function restrictClubCard<T extends DancerCard>(card: T, media: ClubMedia
 }
 
 export async function restrictClubCards<T extends DancerCard>(client: SupabaseClient, cards: T[], venueId?: string): Promise<T[]> {
-  const venues = [...new Set(cards.map(card => venueId || card.venueId).filter((id): id is string => Boolean(id)))];
-  const permissions = new Map(await Promise.all(venues.map(async id => [id,
-    await clubMediaPermissions(client, id, cards.filter(card => (venueId || card.venueId) === id).map(card => card.id))] as const)));
+  const groups = new Map<string, string[]>();
+  for (const card of cards) {
+    const id = venueId || card.venueId;
+    if (!id) continue;
+    const ids = groups.get(id);
+    if (ids) ids.push(card.id);
+    else groups.set(id, [card.id]);
+  }
+  // A citywide page can span dozens of clubs. Keep per-club checks separate
+  // without sending an unbounded wave or repeatedly scanning the entire page.
+  const permissions = new Map<string, Map<string, ClubMedia>>();
+  const entries = groups.entries();
+  let failed = false;
+  async function worker() {
+    for (const [id, ids] of entries) {
+      if (failed) return;
+      try {
+        permissions.set(id, await clubMediaPermissions(client, id, ids));
+      } catch (error) {
+        failed = true;
+        throw error;
+      }
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(4, groups.size) }, worker));
   return cards.flatMap(card => {
     const id = venueId || card.venueId;
     if (!id) return [card];

@@ -32,6 +32,20 @@ function loadTs(path, dependencies, globals = {}) {
 const venue = { id: "venue-one", slug: "echo-house", name: "Echo House", city: "Las Vegas" };
 const dancer = { id: "one", slug: "ty", stageName: "Ty", venueId: venue.id, primaryPhotoUrl: "https://images.example/photo.jpg", primaryPhotoSrcSet: null };
 class RateLimit extends Error { retryAfterSeconds = 60; }
+test("the embed header uses a compact club logo and retains the original for legacy assets", async () => {
+  const original = "https://images.example/club-480.webp";
+  const small = "https://images.example/club-320.webp";
+  for (const [url, sources, expected] of [
+    [original, `${original} 480w, ${small} 320w`, small],
+    [original, null, original],
+    [original, "invalid", original],
+    [null, `${small} 320w`, null],
+  ]) {
+    const f = apiFixture({ venue: { ...venue, logoImageUrl: url, logoImageSrcSet: sources } });
+    assert.equal((await (await f.get()).json()).venue.logoImageUrl, expected);
+  }
+});
+
 function apiFixture(options = {}) {
   const calls = [];
   const location = options.venue || venue;
@@ -224,7 +238,7 @@ test("embed cards use the shared homepage renderer, escape content and open full
   assert.doesNotMatch(noPhoto, /<img/);
   const first = window.MydancrVenueEmbed.cardMarkup(dancer, venue, 0);
   const secondRow = window.MydancrVenueEmbed.cardMarkup(dancer, venue, 3);
-  const later = window.MydancrVenueEmbed.cardMarkup(dancer, venue, 12);
+  const later = window.MydancrVenueEmbed.cardMarkup(dancer, venue, 6);
   assert.match(first, /loading="eager" fetchpriority="high"/);
   assert.match(secondRow, /loading="eager" fetchpriority="auto"/);
   assert.match(later, /loading="lazy" fetchpriority="auto"/);

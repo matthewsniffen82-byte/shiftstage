@@ -1,6 +1,6 @@
 // Match homeDancerGridCard and stableGridVisibility in the discovery shell.
 export function dancerGridLoading(index: number) {
-  return { priority: index < 3, lazy: index >= 12 };
+  return { priority: index < 3, lazy: index >= 6 };
 }
 
 // Native lazy loading alone can start requests many screens below the grid.
@@ -47,6 +47,14 @@ export function revealGridPhoto(image: HTMLImageElement | null) {
   };
 }
 
+// A long roster needs one observer, not one per offscreen portrait. Drop the
+// entire pool when the final element loads or its component unmounts.
+type MediaPool = {
+  observer: IntersectionObserver;
+  pending: Map<Element, Set<() => void>>;
+};
+const pools = new WeakMap<typeof IntersectionObserver, MediaPool>();
+
 // Delay the authenticated fetch itself, rather than only the eventual blob img.
 export function deferMediaLoad(
   element: Element | null,
@@ -57,13 +65,34 @@ export function deferMediaLoad(
     load();
     return () => {};
   }
-  let started = false;
-  const observer = new Observer(entries => {
-    if (started || !entries.some(entry => entry.isIntersecting)) return;
-    started = true;
-    observer.disconnect();
-    load();
-  }, { rootMargin: "1200px 0px" });
-  observer.observe(element);
-  return () => { started = true; observer.disconnect(); };
+  let pool = pools.get(Observer);
+  if (!pool) {
+    const pending: MediaPool["pending"] = new Map();
+    const observer = new Observer(entries => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        pending.get(entry.target)?.forEach(start => start());
+      }
+    }, { rootMargin: "480px 0px" });
+    pool = { observer, pending };
+    pools.set(Observer, pool);
+  }
+  const { observer, pending } = pool;
+  const callbacks = pending.get(element) || new Set<() => void>();
+  const cancel = () => {
+    if (!callbacks.delete(start) || callbacks.size) return;
+    pending.delete(element);
+    if (pending.size) observer.unobserve(element);
+    else {
+      observer.disconnect();
+      pools.delete(Observer);
+    }
+  };
+  const start = () => { cancel(); load(); };
+  callbacks.add(start);
+  if (!pending.has(element)) {
+    pending.set(element, callbacks);
+    observer.observe(element);
+  }
+  return cancel;
 }

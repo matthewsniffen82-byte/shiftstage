@@ -4,10 +4,35 @@ import test from "node:test";
 import { inlineLiveShellStyles, extractLiveShellStyles, externalizeLiveShellStyles, extractLiveShellOverrideStyles } from "../src/lib/dancr/live-shell-styles.mjs";
 import { createRootContentSecurityPolicy } from "../src/lib/security/root-content-security-policy.mjs";
 import postcss from "postcss";
+import { bundleHomeStyles, homeStyleGroups } from "../src/lib/dancr/live-shell-styles.mjs";
+import { liveShellRoute } from "./helpers/live-shell-route.mjs";
 import { compactLiveShellStyles } from "../src/lib/dancr/compact-live-shell-styles.mjs";
 import { staticAssetCacheHeaders, versionedStaticAssetUrl } from "../src/lib/dancr/static-asset-cache.mjs";
 
 const html = (await readFile(new URL("../outputs/index.html", import.meta.url), "utf8")).replace(/\r\n?/g, "\n");
+
+test("home bundles preserve every sheet in order without moving deferred styles", async () => {
+  const { route } = liveShellRoute();
+  for (const query of ["", "?profile=test"]) {
+    const response = await route.GET(new Request("https://fixture.invalid/" + query));
+    const page = await response.text();
+    const links = [...page.matchAll(/<link\b[^>]*>/g)].filter(m => m[0].includes('rel="stylesheet"'));
+    assert.equal(links.length, 12);
+    for (const [bundle, names] of Object.entries(homeStyleGroups)) {
+      assert.equal(links.filter(m => m[0].includes(versionedStaticAssetUrl(bundle))).length, 1);
+      const sheets = await Promise.all(names.map(async name => {
+        const css = await readFile(new URL("../public/" + name + ".css", import.meta.url), "utf8");
+        return compactLiveShellStyles(css.replace(/\r\n?/g, "\n"));
+      }));
+      assert.equal(await readFile(new URL("../public" + bundle, import.meta.url), "utf8"), sheets.join("\n"));
+    }
+    assert.ok(page.indexOf("home-group-media.css") < page.indexOf("profile-photo-crop.css"));
+    assert.ok(page.indexOf("home-group-actions.css") < page.indexOf("dancer-profile-layout.css"));
+    assert.ok(page.indexOf("dancer-profile-details.css") < page.indexOf("home-group-clubs.css"));
+  }
+  const barrier = '<link href="/dancer-main-photo.css" rel="stylesheet"><style>.x{}</style><link href="/profile-actions-compact.css" rel="stylesheet">';
+  assert.equal(bundleHomeStyles(barrier), barrier);
+});
 
 test("inline CSS preserves the exact cascade position without another request", () => {
   const css = extractLiveShellStyles(html);
@@ -28,7 +53,7 @@ test("stylesheet URL keeps the document base for relative asset references", () 
 });
 
 test("production uses versioned stylesheets at their original cascade positions", async () => {
-  const source = await readFile(new URL("../app/route.ts", import.meta.url), "utf8");
+  const source = await readFile(new URL("../scripts/generate-live-shell-version.mjs", import.meta.url), "utf8");
   assert.match(source, /externalizeLiveShellStyles\(withExternalAppScript\)/);
   const result = externalizeLiveShellStyles(html);
   assert.ok(result.indexOf('/outputs/live-shell.css') < result.indexOf('/dancr-brand-tokens.v1.css'));

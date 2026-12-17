@@ -20,6 +20,23 @@ test('a fresh grid uses the inserted representation and concurrent requests shar
  assert.equal(f.data.discovery_sessions.length,2);
 });
 
+test('TV returns the inserted snapshot, rereading only the winner on conflict', async () => {
+  const f = fixture();
+  const context = await f.service.discoveryContext(f.admin,f.request());
+  const from = f.admin.from.bind(f.admin);
+  let calls = 0;
+  f.admin.from = table => { if (table === 'discovery_sessions') calls++; return from(table); };
+  const scope = { surface:'tv', city:'Vegas' };
+  const first = await f.service.discoverySnapshot(f.admin,context,scope);
+  assert.equal(calls, 2);
+  assert.equal(first.snapshot.id, f.data.discovery_sessions[0].id);
+  const race = { ...context, visitId:randomUUID() };
+  const [a,b] = await Promise.all([1,2].map(() => f.service.discoverySnapshot(f.admin,race,scope)));
+  assert.equal(a.snapshot.id,b.snapshot.id);
+  assert.deepEqual(a.snapshot.ordered_ids,b.snapshot.ordered_ids);
+  assert.equal(f.data.discovery_sessions.length,2);
+});
+
 test('Star is pinned for guest and account grids without changing scores or TV order', async () => {
  const starId='70e50bad-b7be-45ad-bc7a-64f1cba6b5e2';
  const star=row(3,{id:starId,dancerId:starId,performanceScore:0});

@@ -16,13 +16,16 @@ const headers = { "Cache-Control": "private, no-store" };
 
 // Only a single small variant is needed for the opening row. The scoped
 // profile supplies the full sources when it takes over from the grid.
-function thumbnail(url: string, srcSet?: string | null) {
-  const sources = venueEmbedMediaSrcSet(srcSet, url)?.split(",") || [];
-  const variants = sources.flatMap((source: string) => {
+function thumbnailSource(srcSet?: string | null) {
+  const variants = (srcSet || "").split(",").flatMap((source) => {
     const match = source.trim().match(/^(\S+)\s+(\d+)w$/);
     return match ? [{ url: match[1], width: Number(match[2]) }] : [];
   }).sort((a, b) => a.width - b.width);
-  return variants.find(source => source.width >= 320)?.url || variants.at(-1)?.url || venueEmbedMediaUrl(url);
+  return variants.find(source => source.width >= 320)?.url || variants.at(-1)?.url;
+}
+
+function thumbnail(url: string, srcSet?: string | null) {
+  return thumbnailSource(venueEmbedMediaSrcSet(srcSet, url)) || venueEmbedMediaUrl(url);
 }
 
 export async function GET(request: Request, context: { params: Promise<{ slug: string }> }) {
@@ -62,7 +65,8 @@ export async function GET(request: Request, context: { params: Promise<{ slug: s
     });
     return NextResponse.json({ ok: true, venue: {
       id: venue.id, slug: venue.slug, name: venue.name, city: venue.city,
-      logoImageUrl: venue.logoImageUrl || null,
+      // The embed header displays the public club logo at 56 CSS pixels.
+      logoImageUrl: venue.logoImageUrl ? thumbnailSource(venue.logoImageSrcSet) || venue.logoImageUrl : null,
       hasActiveDeal: !!activeDeal,
       embedAccent: configured ? embedAccent || "#6d28ff" : null,
     }, dancers, nextCursor: page.nextCursor }, { headers });

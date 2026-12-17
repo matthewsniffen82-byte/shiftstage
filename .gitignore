@@ -23,6 +23,8 @@ Thumbs.db
 /public/outputs/dancr-aesthetic.css
 /public/outputs/live-shell-overrides.css
 /outputs/live-shell-app.js
+/outputs/live-shell-document.html
+/public/outputs/home-group-*.css
 /outputs/live-shell-tv.js
 /outputs/live-shell-editing.js
 /outputs/live-shell-account.js

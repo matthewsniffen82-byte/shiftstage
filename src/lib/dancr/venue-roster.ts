@@ -38,6 +38,32 @@ export function findAffiliatedDancerCheckIn(
   }) || null;
 }
 
+// Match in input order in both directions. A slug is a valid fallback only
+// when one side lacks an id, including older check-ins before an exact match.
+function indexRoster<T>(rows: T[], identity: (row: T) => { id: unknown; slug: unknown }) {
+  const byId = new Map<unknown, number>();
+  const bySlug = new Map<unknown, number>();
+  const noIdBySlug = new Map<unknown, number>();
+  rows.forEach((row, i) => {
+    const { id, slug } = identity(row);
+    if (id && !byId.has(id)) byId.set(id, i);
+    if (slug && !bySlug.has(slug)) bySlug.set(slug, i);
+    if (!id && slug && !noIdBySlug.has(slug)) noIdBySlug.set(slug, i);
+  });
+  return ({ id, slug }: { id: unknown; slug: unknown }): T | null => {
+    const index = Math.min(byId.get(id) ?? Infinity, (id ? noIdBySlug : bySlug).get(slug) ?? Infinity);
+    return index === Infinity ? null : rows[index];
+  };
+}
+
+function affiliationIdentity(row: VenueDancerAffiliation) {
+  return { id: row.dancerId || row.dancer?.id, slug: row.dancer?.slug };
+}
+
+function checkInIdentity(row: Record<string, unknown>) {
+  return { id: row.dancerId, slug: row.dancerSlug };
+}
+
 export function filterVenueAffiliations(
   affiliations: VenueDancerAffiliation[],
   workingNow: Array<Record<string, unknown>>,
@@ -45,9 +71,10 @@ export function filterVenueAffiliations(
   workingOnly: boolean,
 ) {
   const terms = search.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
+  const match = workingOnly ? indexRoster(workingNow, checkInIdentity) : null;
   return affiliations.filter((affiliation) => {
     if (affiliation.status !== "active") return false;
-    if (workingOnly && !isAffiliatedDancerWorkingNow(affiliation, workingNow)) return false;
+    if (match && !match(affiliationIdentity(affiliation))) return false;
     const stageName = (affiliation.dancer?.stageName || "").toLocaleLowerCase();
     return terms.every((term) => stageName.includes(term));
   });
@@ -87,11 +114,12 @@ export function getVenueRosterEntries(
   workingOnly: boolean,
 ): VenueRosterEntry[] {
   if (!workingOnly) {
+    const checkInFor = indexRoster(workingNow, checkInIdentity);
     return filterVenueAffiliations(affiliations, workingNow, search, false).map((affiliation) => ({
       id: affiliation.id,
       affiliation,
       dancer: affiliation.dancer,
-      checkIn: findAffiliatedDancerCheckIn(affiliation, workingNow),
+      checkIn: checkInFor(affiliationIdentity(affiliation)),
     }));
   }
 
@@ -99,9 +127,10 @@ export function getVenueRosterEntries(
   // can be present without an affiliation; never drop them from Working Now
   // or manufacture access-management permissions for them.
   const activeAffiliations = affiliations.filter((affiliation) => affiliation.status === "active");
+  const affiliationFor = indexRoster(activeAffiliations, affiliationIdentity);
   const terms = search.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
   return workingNow.map((checkIn, index): VenueRosterEntry => {
-    const affiliation = activeAffiliations.find((item) => isAffiliatedDancerWorkingNow(item, [checkIn])) || null;
+    const affiliation = affiliationFor(checkInIdentity(checkIn));
     return {
       id: `check-in:${checkIn.shiftId || index}`,
       affiliation,

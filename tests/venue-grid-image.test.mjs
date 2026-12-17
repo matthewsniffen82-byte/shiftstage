@@ -33,18 +33,18 @@ function fixture(props = {}) {
 }
 const image = tree => tree.props.children[0];
 
-test('venue grids prioritize three portraits and withhold both sources after the twelfth', () => {
+test('venue grids prioritize three portraits and withhold both sources after the sixth', () => {
   const app = fixture();
   const src = '/portrait.jpg', srcSet = '/large.jpg 2x';
-  for (const gridIndex of [0, 2, 3, 11, 12, 19]) {
+  for (const gridIndex of [0, 2, 3, 5, 6, 11, 12, 19]) {
     const child = app.wrapper({ gridIndex, src, srcSet });
     const { props } = image(app.render(child.props));
     assert.equal(props.fetchPriority, gridIndex < 3 ? 'high' : 'auto');
-    assert.equal(props.loading, gridIndex < 12 ? 'eager' : 'lazy');
-    assert.equal(props.src, gridIndex < 12 ? src : undefined);
-    assert.equal(props.srcSet, gridIndex < 12 ? srcSet : undefined);
-    assert.equal(props['data-grid-src'], gridIndex >= 12 ? src : undefined);
-    assert.equal(props['data-grid-srcset'], gridIndex >= 12 ? srcSet : undefined);
+    assert.equal(props.loading, gridIndex < 6 ? 'eager' : 'lazy');
+    assert.equal(props.src, gridIndex < 6 ? src : undefined);
+    assert.equal(props.srcSet, gridIndex < 6 ? srcSet : undefined);
+    assert.equal(props['data-grid-src'], gridIndex >= 6 ? src : undefined);
+    assert.equal(props['data-grid-srcset'], gridIndex >= 6 ? srcSet : undefined);
   }
 });
 

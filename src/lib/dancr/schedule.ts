@@ -81,13 +81,29 @@ export function isValidScheduleDate(shiftDate: string, timeZone: string, now = n
   }
 }
 
-function getLocalDateParts(date: Date, timeZone: string) {
-  const parts = new Intl.DateTimeFormat("en-US", {
+// Only locale rules are reusable. Every calculation still evaluates the
+// requested instant, including both sides of a possible offset transition.
+const zoneFormatters = new Map<string, Intl.DateTimeFormat>();
+function zoneFormatter(timeZone: string) {
+  const cached = zoneFormatters.get(timeZone);
+  if (cached) return cached;
+  const formatter = new Intl.DateTimeFormat("en-US", {
     timeZone,
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
-  }).formatToParts(date);
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hourCycle: "h23",
+  });
+  if (zoneFormatters.size >= 64) zoneFormatters.delete(zoneFormatters.keys().next().value!);
+  zoneFormatters.set(timeZone, formatter);
+  return formatter;
+}
+
+function getLocalDateParts(date: Date, timeZone: string) {
+  const parts = zoneFormatter(timeZone).formatToParts(date);
 
   return {
     year: Number(parts.find((part) => part.type === "year")?.value),
@@ -138,16 +154,7 @@ function zonedDateTimeToUtc(
 }
 
 function getTimeZoneOffsetMs(date: Date, timeZone: string) {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-    hourCycle: "h23",
-  }).formatToParts(date);
+  const parts = zoneFormatter(timeZone).formatToParts(date);
 
   const value = (type: string) => Number(parts.find((part) => part.type === type)?.value);
   const localAsUtc = Date.UTC(

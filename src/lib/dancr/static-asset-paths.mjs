@@ -1,8 +1,9 @@
-import { directorySheets } from "./live-shell-styles.mjs";
+import { directorySheets, homeStyleGroups } from "./live-shell-styles.mjs";
 
 // Only public assets belong here. Never include API or user media URLs.
 export const staticAssetPaths = [
   ...Object.values(directorySheets),
+  ...Object.keys(homeStyleGroups),
   "/outputs/home-helpers.js",
   "/dancr-typography.v1.css",
   "/dashboard-base.css",

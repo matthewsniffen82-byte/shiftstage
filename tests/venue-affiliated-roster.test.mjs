@@ -18,6 +18,31 @@ const affiliations = [
 const workingNow = [{ dancerId: "two", dancerSlug: "ivy" }];
 const ids = results => Array.from(results, row => row.id);
 
+test("indexed roster joins preserve first-match order, missing ids and conflicting slugs in both directions", () => {
+  const people = [
+    { id: "removed", dancerId: "1", status: "revoked", dancer: { slug: "same" } },
+    { id: "a", status: "active", dancer: { id: "2", slug: "same" } },
+    { id: "b", status: "active", dancer: { slug: "same" } },
+    { id: "c", status: "active", dancerId: "1", dancer: { slug: "same" } },
+    { id: "empty", status: "active" },
+  ];
+  const shifts = [{ dancerId: "3", dancerSlug: "same" }, { dancerSlug: "same" }, { dancerId: "1" }, {}];
+  for (const rows of [people, [...people].reverse(), people.filter(row => row.id !== "b")]) {
+    const active = rows.filter(row => row.status === "active");
+    for (const present of [shifts, [...shifts].reverse(), shifts.filter(row => row.dancerId)]) {
+      const joined = roster.getVenueRosterEntries(rows, present, "", false);
+      assert.equal(joined.length, active.length);
+      joined.forEach((row, i) => assert.equal(row.checkIn, roster.findAffiliatedDancerCheckIn(active[i], present)));
+      const live = roster.getVenueRosterEntries(rows, present, "", true);
+      assert.equal(live.length, present.length);
+      live.forEach((row, i) => assert.equal(row.affiliation,
+        active.find(a => roster.isAffiliatedDancerWorkingNow(a, [present[i]])) || null));
+      assert.deepEqual(ids(roster.filterVenueAffiliations(rows, present, "", true)),
+        ids(active.filter(a => roster.isAffiliatedDancerWorkingNow(a, present))));
+    }
+  }
+});
+
 test("affiliated roster searches active dancers by stage name only regardless of case or spacing", () => {
   assert.deepEqual(ids(roster.filterVenueAffiliations(affiliations, workingNow, "  ROSE  bella ", false)), ["a"]);
   assert.deepEqual(ids(roster.filterVenueAffiliations(affiliations, workingNow, "IVY", false)), ["b"]);

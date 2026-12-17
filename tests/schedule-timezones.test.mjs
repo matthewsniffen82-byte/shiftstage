@@ -8,6 +8,26 @@ const ts = require('typescript');
 const { PGlite } = require('@electric-sql/pglite');
 const source = readFileSync(new URL('../src/lib/dancr/schedule.ts', import.meta.url), 'utf8');
 const api = {};
+test('timezone formatters are reused without caching dates or growing without bound', () => {
+  let built = 0;
+  const local = {};
+  vm.runInNewContext(ts.transpileModule(source, {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  }).outputText, { exports: local, Intl: { DateTimeFormat: class extends Intl.DateTimeFormat {
+    constructor(...args) { super(...args); built++; }
+  } }, Date });
+  for (const month of [1, 3, 8, 11]) {
+    const now = new Date(Date.UTC(2026, month, 10, 12));
+    const zone = 'America/Los_Angeles';
+    assert.equal(local.getTonightWindow(zone, now).startsAt, api.getTonightWindow(zone, now).startsAt);
+  }
+  assert.ok(built <= 2);
+  for (const zone of Intl.supportedValuesOf('timeZone').slice(0, 70)) local.localDateInTimeZone(zone);
+  const prior=built;
+  local.localDateInTimeZone('America/Los_Angeles');
+  assert.equal(built, prior+1);
+  assert.throws(() => local.getTonightWindow('Invalid/Zone'), RangeError);
+});
 vm.runInNewContext(ts.transpileModule(source, {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
 }).outputText, { exports: api, Intl, Date });

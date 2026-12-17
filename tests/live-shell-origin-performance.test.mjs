@@ -1,12 +1,23 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { liveShellRoute } from "./helpers/live-shell-route.mjs";
+import { readFileSync } from "node:fs";
+import { externalizeLiveShellAppScript } from "../src/lib/dancr/live-shell-script.mjs";
+import { externalizeLiveShellStyles } from "../src/lib/dancr/live-shell-styles.mjs";
+import { LIVE_SHELL_SCRIPT_SHA256 } from "../src/generated/live-shell-script-version.mjs";
+
+test("the production document is the exact externalized source for this release", () => {
+  const source = readFileSync("outputs/index.html", "utf8").replace(/\r\n?/g, "\n");
+  const doc = readFileSync("outputs/live-shell-document.html", "utf8");
+  assert.equal(doc, externalizeLiveShellStyles(externalizeLiveShellAppScript(source, "/live-shell.js?v=" + LIVE_SHELL_SCRIPT_SHA256)));
+  assert.ok(Buffer.byteLength(doc) < 200_000);
+});
 
 test("concurrent origin requests share one production artifact render with independent response bodies", async () => {
   const f = liveShellRoute();
   const responses = await Promise.all([f.route.GET(), f.route.GET(), f.route.GET()]);
   const bodies = await Promise.all(responses.map(response => response.text()));
-  assert.deepEqual(f.reads, ['outputs/index.html'], 'one shell read; styles are independent static assets');
+  assert.deepEqual(f.reads, ['outputs/live-shell-document.html'], 'only the prebuilt document is read');
   assert.ok(bodies[0].length > 100000);
   assert.equal(bodies[0], bodies[1]); assert.equal(bodies[0], bodies[2]);
   const fresh = await liveShellRoute().route.GET();

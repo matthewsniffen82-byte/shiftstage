@@ -2,6 +2,27 @@ import { versionedStaticAssetUrl } from "./static-asset-cache.mjs";
 
 const STYLE_PATTERN = /<style\b[^>]*>([\s\S]*?)<\/style\s*>/gi;
 
+// Only contiguous, unconditional links may share a bundle. Never move a
+// stylesheet across a directory replacement, a deferred sheet or an inline rule.
+export const homeStyleGroups = {
+  "/outputs/home-group-brand.css": ["dancr-brand-tokens.v1", "dancr-palette.v1", "dancr-button-system.v1"],
+  "/outputs/home-group-forms.css": ["venue-brand-themes", "dancr-feedback.v1", "dancr-account-forms.v1"],
+  "/outputs/home-group-media.css": ["dancr-auth.v1", "dancr-checkboxes.v1", "profile-media-owner-controls", "profile-media-card-feed"],
+  "/outputs/home-group-actions.css": ["dancer-main-photo", "profile-actions-compact"],
+  "/outputs/home-group-clubs.css": ["club-logos", "club-brand-cards", "mobile-social-strip", "third-party-social-link-warning", "profile-video-scroll-controls"],
+};
+
+export function bundleHomeStyles(html) {
+  for (const [bundle, names] of Object.entries(homeStyleGroups)) {
+    const links = names.map(name => {
+      const href = 'href="/' + name.replaceAll(".", "\\.") + '\\.css(?:\\?[^"]*)?"';
+      return '<link (?:' + href + ' rel="stylesheet"|rel="stylesheet" ' + href + ')>';
+    });
+    html = html.replace(new RegExp(links.join("\\s*")), `<link rel="stylesheet" href="${bundle}">`);
+  }
+  return html;
+}
+
 export const directorySheets = {
   "/outputs/live-shell.css": "/outputs/directory-base.css",
   "/outputs/dancr-aesthetic.css": "/outputs/directory-theme.css",

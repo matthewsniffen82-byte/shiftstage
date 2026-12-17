@@ -6,10 +6,10 @@ import ts from 'typescript';
 import { getTonightWindow } from '../src/lib/dancr/schedule.ts';
 
 const source = readFileSync(new URL('../src/lib/dancr/venue.ts', import.meta.url), 'utf8');
-const module = ts.createSourceFile('venue.ts', source, ts.ScriptTarget.Latest);
+const venueSource = ts.createSourceFile('venue.ts', source, ts.ScriptTarget.Latest);
 const functions = ['getVenueDashboard', 'loadVenueDashboard', 'readVenueAnalyticsPeriod', 'venueAnalyticsRange'];
-const service = module.statements.filter(node => ts.isFunctionDeclaration(node) && functions.includes(node.name?.text))
-  .map(node => node.getText(module)).join('\n');
+const service = venueSource.statements.filter(node => ts.isFunctionDeclaration(node) && functions.includes(node.name?.text))
+  .map(node => node.getText(venueSource)).join('\n');
 // Exercise the service orchestration with in-memory database doubles, never an application journey.
 function fixture({ denied = false, rpcError = null, photoError = null, primaryError = null, count = 203 } = {}) {
   const calls = [], filters = [], dancers = Array.from({ length: count }, (_, i) => ({ id: `dancer-${i}`, name: `Dancer ${i}` }));
@@ -38,7 +38,11 @@ function fixture({ denied = false, rpcError = null, photoError = null, primaryEr
     requireVenueAccess: async (_client, user, permission) => { calls.push(['authorize', user, permission]); if (denied) throw new Error('Forbidden'); },
     requireVenueForAccount: async () => { calls.push(['profile']); return { id: 'own-venue', timezone: 'America/Los_Angeles' }; },
     getTonightWindow, attachWeeklyDancerScores: async () => {},
-    countByVenue: async () => 0, countByVenueBetween: async () => 0, countVenueEvents: async () => 0,
+    countByVenue: async () => 0, countByVenueBetween: async () => 0,
+    countVenueEvents: async (_, id, type, start, end) => {
+      calls.push(['views', id, type, start.toISOString(), end.toISOString()]);
+      return calls.length;
+    },
     countVenueNfcTaps: async () => 0, countUpcomingShifts: async () => 0, countVenueGoingSignals: async () => 0,
     getWorkingDancers: async () => [], getVenueDealsForAccount: async () => ({ deals: [] }),
     responsivePublicImage: (_client, bucket, path) => { assert.equal(bucket, 'dancer-photos'); return !path || /^https?:/.test(path) ? null : { imageUrl: `/approved-photo?path=${encodeURIComponent(path)}`, imageSrcSet: `/approved-photo?path=${encodeURIComponent(path)} 480w` }; },
@@ -46,6 +50,19 @@ function fixture({ denied = false, rpcError = null, photoError = null, primaryEr
   });
   return { run: (period = '7d') => exports.getVenueDashboard(client, 'owner', period), readPeriod: exports.readVenueAnalyticsPeriod, calls, filters };
 }
+
+test('Tonight and All time avoid redundant view counts without reusing data between requests', async () => {
+  for (const period of ['tonight','all','7d','30d']) {
+    const f = fixture({ count: 0 });
+    const first = await f.run(period);
+    const views = f.calls.filter(([key]) => key === 'views');
+    assert.equal(views.length, ['tonight','all'].includes(period) ? 2 : 3);
+    assert.equal(new Set(views.map(v => JSON.stringify(v))).size, views.length);
+    if (period === 'tonight') assert.equal(first.analytics.pageViews, first.analytics.pageViewsToday);
+    const second = await f.run(period);
+    assert.notEqual(second.analytics.pageViews, first.analytics.pageViews);
+  }
+});
 
 test('performance is read only after venue authorization and uses venue-local tonight boundaries', async () => {
   const f = fixture(); const r = await f.run();

@@ -6,11 +6,18 @@ import postcss from "postcss";
 const secondary = /#(?:profileBackdrop|profileModal|profilePhotoViewer|profileTvViewer|customerDashboard|venueDashboard|adminDashboard|dancerDashboard|authPage|dancerSignupPage)\b|#approved[A-Z]|\.(?:profile-(?:modal|portrait|photo-viewer|tv-viewer|media-|split-layout)|approved-|dancer-dashboard|admin-(?:shell|dashboard|approval)|dashboard-(?:shell|grid|head)|home-venue-discovery-|venue-profile-overlay|venue-card-grid)/;
 export function directoryStyleSubset(css) {
   const root = postcss.parse(css);
+  // Preserve licenses and comments inside selectors/values. Standalone
+  // author notes need only travel with the full stylesheet.
+  root.walkComments(comment => {
+    if (!/^!|@license|copyright/i.test(comment.text)) comment.remove();
+  });
   root.walkRules(rule => {
     if (rule.selectors.every(selector => {
       // Never take TV player or its media rules out of the initial cascade.
       if (/home-tv|video|tv-viewer|profileTvViewer/i.test(selector)) return false;
-      return secondary.test(selector.split(":", 1)[0].split("[", 1)[0]);
+      const prefix = selector.split(":", 1)[0].split("[", 1)[0];
+      return secondary.test(prefix) ||
+        /(?:#(?:setupChecklist|setupChecklistWrap|customer-dashboard|profileShareChoiceOverlay)|\.(?:internal-profile-embed|public-profile-shell|venue-detail|venue-dancer-grid))(?![\w-])/.test(prefix);
     })) rule.remove();
   });
   root.walkAtRules(rule => { if (!rule.nodes?.length && /^(media|supports|container)$/i.test(rule.name)) rule.remove(); });

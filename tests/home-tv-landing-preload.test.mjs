@@ -93,10 +93,13 @@ test("landing preload waits for visible photos, document load and idle, then loa
   assert.equal(f.renders.length, 0);
 });
 
-test("Data Saver, very slow connections, hidden pages and overlays never start background requests", () => {
+test("Data Saver, cellular, slow connections, hidden pages and overlays never start background requests", () => {
   for (const configure of [
     f => { f.context.navigator.connection.saveData = true; },
     f => { f.context.navigator.connection.effectiveType = "2g"; },
+    f => { f.context.navigator.connection.effectiveType = "3G"; },
+    f => { f.context.navigator.connection.type = "cellular"; },
+    f => { f.context.navigator.connection.downlink = 1.5; },
     f => { f.context.document.visibilityState = "hidden"; },
     f => { f.context.document.body.classList.contains = () => true; },
     f => { f.context.activeTab = "tv"; },
@@ -140,6 +143,17 @@ test("expired, refreshed or differently scoped TV loads discard warmup and reque
     const prepared = f.api.takePayload(city, venue, video, options, new AbortController().signal);
     assert.equal(prepared, null); assert.ok(f.videos.every(v => !v.hasAttribute("src")));
   }
+});
+
+test("ready portraits do not force layout for TV speculation, and network downgrade releases unused players", async () => {
+  const f = fixture();
+  f.card.getBoundingClientRect = () => assert.fail("no forced layout for a ready portrait");
+  f.start(); f.requests[0].resolve(); await settle();
+  assert.equal(f.videos.length, 2);
+  f.context.navigator.connection.type = "cellular";
+  f.api.sync("Vegas");
+  assert.ok(f.videos.every(v => !v.hasAttribute("src")));
+  assert.equal(f.api.takePayload("Vegas","","",{}),null);
 });
 
 test("changing city, leaving the grid or aborting an adopted request cancels obsolete work", async () => {

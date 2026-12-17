@@ -3,14 +3,14 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 
 import { LIVE_SHELL_SHA256 } from "../src/generated/live-shell-version";
-import { LIVE_SHELL_SCRIPT_SHA256 } from "../src/generated/live-shell-script-version.mjs";
+import { LIVE_SHELL_SCRIPT_SHA256, LIVE_SHELL_DOCUMENT_SHA256 } from "../src/generated/live-shell-script-version.mjs";
 import {
   createActiveEditProfileScript,
   createRootContentSecurityPolicy,
 } from "../src/lib/security/root-content-security-policy.mjs";
 import { externalizeLiveShellAppScript, bundleHomeHelpers } from "../src/lib/dancr/live-shell-script.mjs";
 import { versionStaticAssetReferences, versionedStaticAssetUrl } from "../src/lib/dancr/static-asset-cache.mjs";
-import { externalizeLiveShellStyles, directoryStyles } from "../src/lib/dancr/live-shell-styles.mjs";
+import { bundleHomeStyles, directoryStyles } from "../src/lib/dancr/live-shell-styles.mjs";
 import { createLiveShellRecoveryScript } from "../src/lib/dancr/live-shell-recovery.mjs";
 
 export const runtime = "nodejs";
@@ -38,19 +38,16 @@ export async function GET(request: Request) {
 }
 
 async function renderLiveShell() {
-  const htmlPath = path.join(process.cwd(), "outputs", "index.html");
+  const production = process.env.NODE_ENV === "production";
+  const htmlPath = path.join(process.cwd(), "outputs", production ? "live-shell-document.html" : "index.html");
   const html = await readFile(htmlPath, "utf8");
   const normalizedHtml = html.replace(/\r\n?/g, "\n");
-  const liveShellSha256 = createHash("sha256").update(normalizedHtml).digest("hex");
-  const scriptVersion = process.env.NODE_ENV === "production" ? LIVE_SHELL_SCRIPT_SHA256 : liveShellSha256;
-  const withExternalAppScript = externalizeLiveShellAppScript(
-    normalizedHtml,
-    `/live-shell.js?v=${scriptVersion}`,
-  );
-  // Development keeps live CSS edits visible without rebuilding the artifact.
-  const withCompactStyles = process.env.NODE_ENV === "production"
-    ? externalizeLiveShellStyles(withExternalAppScript)
-    : withExternalAppScript;
+  const documentHash = createHash("sha256").update(normalizedHtml).digest("hex");
+  if (production && documentHash !== LIVE_SHELL_DOCUMENT_SHA256) throw new Error("Homepage build artifact mismatch.");
+  const liveShellSha256 = production ? LIVE_SHELL_SHA256 : documentHash;
+  const scriptVersion = production ? LIVE_SHELL_SCRIPT_SHA256 : liveShellSha256;
+  const withCompactStyles = production ? normalizedHtml
+    : externalizeLiveShellAppScript(normalizedHtml, `/live-shell.js?v=${scriptVersion}`);
   const activeEditProfileMarker = `<script>${createActiveEditProfileScript(liveShellSha256)}</script>`;
   const withBase = withCompactStyles.replace("<head>", `<head><base href="/outputs/">${activeEditProfileMarker}`);
   const withLiveProfileAssets = withBase.replace(
@@ -62,7 +59,7 @@ async function renderLiveShell() {
   const withPerformance = process.env.NODE_ENV === 'production' && /^[a-f0-9]{40}$/.test(release)
     ? withPushInvitations.replace('</head>', `<script defer src="/mydancr-performance.js" data-release="${release}"></script></head>`)
     : withPushInvitations;
-  const withVersionedAssets = versionStaticAssetReferences(process.env.NODE_ENV === 'production' ? bundleHomeHelpers(withPerformance) : withPerformance);
+  const withVersionedAssets = versionStaticAssetReferences(production ? bundleHomeStyles(bundleHomeHelpers(withPerformance)) : withPerformance);
   const opening = process.env.NODE_ENV === "production" ? directoryStyles(withVersionedAssets) : withVersionedAssets;
   const shellRelease = createHash("sha256").update(opening).digest("hex");
   const recoveryHead = `<head><script>${createLiveShellRecoveryScript(shellRelease)}</script>`;

@@ -527,8 +527,10 @@ async function loadVenueDashboard(
   await requireVenueAccess(client, userId, "view_dashboard");
   const profile = await requireVenueForAccount(client, userId);
   const now = new Date();
-  const range = venueAnalyticsRange(profile.timezone, period, now);
   const tonight = getTonightWindow(profile.timezone, now, "reportEnd");
+  const range = venueAnalyticsRange(tonight.startsAt, period, now);
+  // Same authorized club and exclusive bounds within this request only.
+  const currentViews = countVenueEvents(client, profile.id, "page_view", range.start, range.end);
 
   const [
     totalFollowers,
@@ -546,13 +548,13 @@ async function loadVenueDashboard(
   ] = await Promise.all([
     countByVenue(client, "venue_follows", profile.id),
     countByVenueBetween(client, "venue_follows", profile.id, "created_at", range.start, range.end),
-    countVenueEvents(client, profile.id, "page_view", range.start, range.end),
-    countVenueEvents(client, profile.id, "page_view", new Date(tonight.startsAt), now),
+    currentViews,
+    period === "tonight" ? currentViews : countVenueEvents(client, profile.id, "page_view", new Date(tonight.startsAt), now),
     countVenueNfcTaps(client, profile.id, "dressing_room", range.start, range.end),
     countVenueNfcTaps(client, profile.id, "cashier", range.start, range.end),
     countUpcomingShifts(client, profile.id, now),
     countVenueGoingSignals(client, profile.id, range.start, range.end),
-    countVenueEvents(client, profile.id, "page_view", range.previousStart, range.start),
+    period === "all" ? 0 : countVenueEvents(client, profile.id, "page_view", range.previousStart, range.start),
     analyticsOnly ? countWorkingDancers(client, profile.id, now) : getWorkingDancers(client, profile.id, now),
     analyticsOnly ? Promise.resolve(null) : getVenueDealsForAccount(client, userId),
     client.rpc("get_venue_performance_analytics", {
@@ -901,11 +903,11 @@ async function getWorkingDancers(client: DancrClient, venueId: string, now: Date
   });
 }
 
-function venueAnalyticsRange(timeZone: string, period: VenueAnalyticsPeriod, now: Date) {
+function venueAnalyticsRange(tonightStart: string, period: VenueAnalyticsPeriod, now: Date) {
   let start: Date;
   let label: string;
   if (period === "tonight") {
-    start = new Date(getTonightWindow(timeZone, now, "reportEnd").startsAt);
+    start = new Date(tonightStart);
     label = "Tonight";
   } else if (period === "all") {
     // The epoch selects all history in the service-only reporting RPCs.

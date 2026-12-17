@@ -15,6 +15,23 @@ const card={id:'dancer',venueId:'club-a',primaryPhotoUrl:'main.jpg',primaryPhoto
 const media=ids=>({photoIds:new Set(ids),videoIds:new Set(),avatarPaths:new Set()});
 const normalize=value=>JSON.parse(JSON.stringify(value));
 
+test('multi-city permissions stay bounded, isolated and ordered with repeated dancer IDs', async () => {
+ const cards=Array.from({length:24},(_,i)=>({...card,venueId:'club-'+(i%12)}));
+ let active=0, peak=0, calls=0;
+ const client={rpc:async (name,{p_venue_id,p_dancer_ids})=>{
+   assert.equal(name,'club_public_media');
+   assert.deepEqual(Array.from(p_dancer_ids),['dancer']);
+   peak=Math.max(peak,++active); calls++;
+   await new Promise(resolve=>setImmediate(resolve)); active--;
+   return {data:p_venue_id==='club-2'?[]:[{dancerId:'dancer',photoId:p_venue_id==='club-1'?'safe':'main'}]};
+ }};
+ const result=await restrictClubCards(client,cards);
+ assert.equal(calls,12);assert.ok(peak<=4);
+ assert.deepEqual(normalize(result.map(r=>r.venueId)),cards.filter(c=>c.venueId!=='club-2').map(c=>c.venueId));
+ assert.equal(result[1].primaryPhotoUrl,'safe.jpg');
+ assert.equal(result[0].primaryPhotoUrl,'main.jpg');
+});
+
 test('a club main and club pins carry the same source, likes and order into the gallery', () => {
   const input = { ...card, galleryPhotoSortOrders: [10, 1, 5] };
   const scoped = restrictClubCard(input, { ...media(card.galleryPhotoIds), mainPhotoId: 'safe',
@@ -82,6 +99,19 @@ test('the same dancer has different cards at two clubs while an unassociated per
   assert.equal(calls.length,2);
   const profile=await restrictClubProfile(client,{...card,photos:[{id:'main'},{id:'safe'},{id:'declined'}]},'club-b');
   assert.deepEqual(normalize(profile.photos),[{id:'safe'}]);
+});
+
+test('a failed club check stops queued reads even as in-flight checks complete', async () => {
+  let calls = 0;
+  const client = { rpc: async () => {
+    if (++calls === 1) return { error: new Error('offline') };
+    await new Promise(resolve => setImmediate(resolve));
+    return { data: [] };
+  }};
+  const page = Array.from({ length: 12 }, (_, i) => ({ ...card, venueId: 'club-' + i }));
+  await assert.rejects(restrictClubCards(client, page), /offline/);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(calls, 4);
 });
 
 test('permission lookup fails closed and ignores unrelated dancer rows',async()=>{

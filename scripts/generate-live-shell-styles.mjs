@@ -1,7 +1,7 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { extractLiveShellStyles, extractLiveShellOverrideStyles } from "../src/lib/dancr/live-shell-styles.mjs";
 import { compactLiveShellStyles, directoryStyleSubset } from "../src/lib/dancr/compact-live-shell-styles.mjs";
-import { directorySheets } from "../src/lib/dancr/live-shell-styles.mjs";
+import { directorySheets, homeStyleGroups } from "../src/lib/dancr/live-shell-styles.mjs";
 import { savedVenueCardStyles } from "../src/lib/dancr/saved-venue-card-styles.mjs";
 
 const html = (await readFile(new URL("../outputs/index.html", import.meta.url), "utf8")).replace(/\r\n?/g, "\n");
@@ -17,6 +17,19 @@ if (await readFile(overrideTarget, 'utf8').catch(() => '') !== overrides) await 
 const theme = compactLiveShellStyles(await readFile(new URL('../public/dancr-aesthetic.v1.css', import.meta.url), 'utf8'));
 const themeTarget = new URL('../public/outputs/dancr-aesthetic.css', import.meta.url);
 if (await readFile(themeTarget, 'utf8').catch(() => '') !== theme) await writeFile(themeTarget, theme);
+
+for (const [destination, names] of Object.entries(homeStyleGroups)) {
+  const sheets = await Promise.all(names.map(async name => {
+    const source = await readFile(new URL(`../public/${name}.css`, import.meta.url), "utf8");
+    // The bundle lives in /outputs. A relative URL or sheet-level directive
+    // must be reviewed before moving its source into a different file.
+    if (/@(?:charset|import|namespace)\b|url\(\s*(?!["']?(?:data:|#|\/|https?:))/i.test(source)) {
+      throw new Error("Cannot safely bundle stylesheet " + name);
+    }
+    return compactLiveShellStyles(source.replace(/\r\n?/g, "\n"));
+  }));
+  await writeFile(new URL("../public" + destination, import.meta.url), sheets.join("\n"));
+}
 
 for (const [source, destination] of Object.entries(directorySheets)) {
   const original = await readFile(new URL("../public" + source, import.meta.url), "utf8");

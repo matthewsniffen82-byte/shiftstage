@@ -24,6 +24,13 @@ import TableRequestConsent from "./TableRequestConsent";
 
 type Dancer = { id: string; stageName: string; workingUntil: string; avatarRevision: string; mainPhotoId: string | null; mainPhotoRevision: string; avatarPhotoFocalX?: number; avatarPhotoFocalY?: number; requestStatus?: "pending" | "acknowledged" | null; requestId?: string | null };
 type ClubLink = { id: string; label: string };
+
+function firstById<T extends { id: string }>(rows?: T[]) {
+  const index = new Map<string, T>();
+  for (const row of rows || []) if (!index.has(row.id)) index.set(row.id, row);
+  return index;
+}
+
 type ClubRequest = { id: string; link_id: string; dancer_id: string; dancerName?: string; status: "pending" | "acknowledged"; created_at: string; attendance?: "arrived" | "no_show" | null; attendance_recorded_at?: string | null };
 type TableRequestCard = ClubRequest & { sample?: true; tableLabel?: string };
 type Snapshot = { accessExpiresAt?: number; serverNow?: number; preview?: boolean; venueName: string; venueCity?: string; venueSlug?: string; venueLogoUrl?: string | null; internalAccent?: string | null; dancers: Dancer[]; kind?: "table"; label?: string; role?: string; links?: ClubLink[]; requests?: ClubRequest[]; receipt?: { status: string } | null };
@@ -551,7 +558,13 @@ export function InternalRoster({ token, operationsOnly = false, sampleTableReque
   }
 
   const staff = !token;
-  const dancers = (snapshot?.dancers || []).slice().sort((a, b) => Number(b.id === STAR_PROFILE_ID) - Number(a.id === STAR_PROFILE_ID));
+  const dancers = useMemo(() => (snapshot?.dancers || []).slice().sort((a, b) =>
+    Number(b.id === STAR_PROFILE_ID) - Number(a.id === STAR_PROFILE_ID)), [snapshot?.dancers]);
+  const dancerById = useMemo(() => firstById(staff ? snapshot?.dancers : undefined), [staff, snapshot?.dancers]);
+  const linkById = useMemo(() => firstById(snapshot?.links), [snapshot?.links]);
+  const liveRequests = useMemo(() => (snapshot?.requests || []).slice().sort((a, b) =>
+    Number(b.status === "pending") - Number(a.status === "pending") || Date.parse(b.created_at) - Date.parse(a.created_at)),
+    [snapshot?.requests]);
   // Samples use authorized roster identities, but never enter the live request queue.
   const sampleRequests: TableRequestCard[] = staff && operationsOnly && sampleTableRequests
     ? [...new Map(dancers.map(dancer => [dancer.id, dancer])).values()]
@@ -563,12 +576,9 @@ export function InternalRoster({ token, operationsOnly = false, sampleTableReque
         attendance: index >= 8 ? "arrived" : null,
         created_at: new Date(sampleTime.current - (index + 1) * 60_000).toISOString(),
       })).filter(item => !clearedSamples.includes(item.id)) : [];
-  const requestCards: TableRequestCard[] = [
-    ...(snapshot?.requests || []).slice().sort((a, b) => Number(b.status === "pending") - Number(a.status === "pending") || Date.parse(b.created_at) - Date.parse(a.created_at)),
-    ...sampleRequests,
-  ];
+  const requestCards: TableRequestCard[] = sampleRequests.length ? [...liveRequests, ...sampleRequests] : liveRequests;
   const outcomeRequest = requestCards.find(item => item.id === outcomeId);
-  const requestTable = (item: TableRequestCard) => item.tableLabel || snapshot?.links?.find(link => link.id === item.link_id)?.label || "Table";
+  const requestTable = (item: TableRequestCard) => item.tableLabel || linkById.get(item.link_id)?.label || "Table";
   // Table snapshots already carry each dancer's active request, including after reload.
   // A receipt alone has no dancer identity; never assign it to an unrelated card.
   const tableRequests = staff ? [] : dancers.filter(dancer => dancer.requestStatus);
@@ -619,7 +629,7 @@ export function InternalRoster({ token, operationsOnly = false, sampleTableReque
       </defs>
     </svg>}
     {staff && outcomeRequest && <TableRequestOutcomeDialog
-      dancerName={outcomeRequest.dancerName || snapshot?.dancers.find(dancer => dancer.id === outcomeRequest.dancer_id)?.stageName || "Dancer"}
+      dancerName={outcomeRequest.dancerName || dancerById.get(outcomeRequest.dancer_id)?.stageName || "Dancer"}
       tableLabel={requestTable(outcomeRequest)} sample={outcomeRequest.sample} busy={busy} error={notice}
       onClose={() => setOutcomeId("")} onResolve={status => {
         if (outcomeRequest.sample) {
@@ -718,7 +728,7 @@ export function InternalRoster({ token, operationsOnly = false, sampleTableReque
         {snapshot ? <>
         {sampleRequests.length ? <p className="venue-table-sample-count">{sampleRequests.length} sample requests</p> : null}
         {requestCards.length ? <div className="venue-dancer-grid ir-request-grid" aria-label="Table request cards">{requestCards.map((item, index) => {
-          const dancer = snapshot.dancers.find(row => row.id === item.dancer_id);
+          const dancer = dancerById.get(item.dancer_id);
           const dancerName = item.dancerName || dancer?.stageName || "Dancer";
           const tableLabel = requestTable(item);
           const requestState = item.status === "pending" ? "pending" : item.attendance === "arrived" ? "arrived" : "acknowledged";
