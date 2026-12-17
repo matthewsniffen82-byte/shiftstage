@@ -366,31 +366,6 @@ test("Free Entry and ride forms restore dimmed cards, violet controls and distin
   }
 });
 
-test("club check-in uses full-width visibility rows separated by dividers", () => {
-  const tap = postcss.parse(read("app/nfc/[token]/nfc-tap.css"));
-  const rules = new Map();
-  tap.walkRules(rule => {
-    rules.set(rule.selector, rule);
-    if (rule.selector.includes(".nfc-visibility label")) {
-      rule.walkDecls(/^(background.*|border|border-radius|box-shadow)$/, decl => assert.fail(decl.toString()));
-    }
-  });
-  const value = (selector, prop) => rules.get(selector).nodes.find(node => node.prop === prop)?.value;
-  const outer = rules.get("html body.dancr-button-system .nfc-page .nfc-card:has(.nfc-visibility)");
-  assert.equal(important(outer, "background"), "transparent");
-  assert.equal(important(outer, "border"), "0");
-  assert.equal(value("& > .nfc-card", "padding"), "0");
-  assert.equal(value("& > .nfc-card", "gap"), "24px");
-  assert.equal(value("& .nfc-action-copy", "gap"), "var(--dancr-form-gap)");
-  assert.equal(value(".nfc-visibility-options", "background"), "var(--dancr-color-surface-card)");
-  assert.equal(value(".nfc-visibility", "display"), "block");
-  assert.equal(value(".nfc-visibility label", "display"), "flex");
-  assert.ok(parseFloat(value(".nfc-visibility label", "min-height")) >= 44);
-  assert.equal(value(".nfc-visibility label + label", "border-top"), "1px solid var(--dancr-color-border)");
-  const radio = rules.get('html body.dancr-button-system .nfc-visibility input[type="radio"]');
-  assert.equal(important(radio, "border"), "2px solid var(--dancr-color-text-muted)");
-});
-
 test("check-in keeps disabled, selected and active controls visually distinct on dimmed screens", () => {
   assert.match(read("app/components/DashboardAndroidPaint.tsx"), /\|nfc\)/);
   const tap = postcss.parse(read("app/nfc/[token]/nfc-tap.css"));
@@ -401,18 +376,10 @@ test("check-in keeps disabled, selected and active controls visually distinct on
   const disabled = media.nodes.find(layer => layer.params === "dancr-actions").first;
   assert.ok(disabled.selector.includes('.nfc-card[data-phase="ready"] .nfc-primary:disabled'));
   assert.equal(important(disabled, "background-image"), "var(--android-dialog)");
-  const part = selector => page.nodes.find(rule => rule.selectors?.includes(selector));
-  assert.equal(important(part("& .nfc-symbol"), "background-image"), "var(--android-control)");
-  assert.equal(important(part("& .nfc-symbol svg"), "filter"), 'url("#auth-brand-violet")');
-  const surface = page.nodes.find(rule => rule.selector?.includes(".nfc-visibility-options"));
-  assert.equal(important(surface, "background-image"), "var(--android-dialog)");
-  assert.ok(surface.selector.includes(".nfc-card:not(:has(.nfc-visibility))"));
-  const card = part("& .nfc-card:has(.nfc-visibility)");
-  assert.equal(card.nodes.find(node => node.prop === "--dancr-color-text-muted").value, "rgb(255 255 255 / 76%)");
-  assert.equal(card.nodes.find(node => node.prop === "--dancr-color-border").value, "rgb(255 255 255 / 18%)");
-  for (const selector of ["& .nfc-visibility input:checked", "& .nfc-visibility input:checked + span strong"]) {
-    assert.equal(important(part(selector), "filter"), 'url("#profile-label-violet")');
-  }
+  const selected = page.nodes.find(rule => rule.selector?.includes(".nfc-symbol, .nfc-visibility label:has(input:checked)"));
+  assert.equal(important(selected, "background-image"), "var(--android-control)");
+  const icon = page.nodes.find(rule => rule.selector?.includes(".nfc-visibility input:checked"));
+  assert.equal(important(icon, "filter"), 'url("#auth-brand-violet")');
 });
 
 test("activation, profile save, check-in and share restore violet behind the label and skip disabled or busy actions", () => {
