@@ -77,7 +77,7 @@ export async function drainSiteDelivery(client: SupabaseClient, deadline = Date.
     const { data, error } = await client.rpc("claim_site_delivery_jobs", { p_limit: 6 });
     if (error) throw error;
     if (!data?.length) break;
-    await Promise.all(data.map(async (job: Job) => {
+    const receipts = await Promise.allSettled(data.map(async (job: Job) => {
       let failed = false;
       try { await processJob(client, job); }
       catch { failed = true; }
@@ -85,13 +85,17 @@ export async function drainSiteDelivery(client: SupabaseClient, deadline = Date.
       const patch = retry
         ? { lease: null, ready_at: new Date(Date.now() + 60_000 * 2 ** (job.attempts - 1)).toISOString() }
         : { lease: null, payload: {}, finished_at: new Date().toISOString(), failed };
-      const saved = await client.from("site_delivery_jobs").update(patch)
+      const saved = await client.from("site_delivery_jobs").update(patch, { count: "exact" })
         .eq("job_key", job.job_key).eq("lease", job.lease);
       if (saved.error) throw saved.error;
+      // A reclaimed lease matches zero rows even on a successful HTTP response.
+      if (saved.count !== 1) throw new Error("Site delivery lease could not be confirmed.");
       if (retry) counts.retries++;
       else if (failed) counts.failed++;
       else counts.finished++;
     }));
+    const failure = receipts.find(result => result.status === "rejected");
+    if (failure) throw failure.reason;
   }
   return counts;
 }

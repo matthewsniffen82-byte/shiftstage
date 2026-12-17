@@ -1,5 +1,5 @@
 import { getPublicEnv } from "../../src/lib/env";
-import { DASHBOARD_SESSION_KEY, readSession, type DashboardJsonRequestOptions } from "./dashboard-session";
+import type { DashboardJsonRequestOptions } from "./dashboard-session";
 
 type RequestJson = (path: string, options: DashboardJsonRequestOptions) => Promise<any>;
 
@@ -25,9 +25,18 @@ function transferPhoto(url: string, file: File, signal: AbortSignal, progress?: 
   return new Promise<number>((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     let settled = false;
+    let idleTimer: ReturnType<typeof setTimeout> | undefined;
+    const watchProgress = () => {
+      clearTimeout(idleTimer);
+      idleTimer = setTimeout(() => {
+        finish(new Error("Photo upload interrupted. Tap Retry to try again."));
+        xhr.abort();
+      }, 60_000);
+    };
     const finish = (error?: Error) => {
       if (settled) return;
       settled = true;
+      clearTimeout(idleTimer);
       signal.removeEventListener("abort", abort);
       xhr.upload.onprogress = xhr.upload.onload = null;
       xhr.onload = xhr.onerror = xhr.onabort = null;
@@ -38,33 +47,37 @@ function transferPhoto(url: string, file: File, signal: AbortSignal, progress?: 
     xhr.open("PUT", url);
     xhr.setRequestHeader("content-type", photoUploadMime(file));
     xhr.upload.onprogress = event => {
+      watchProgress();
       if (event.lengthComputable && event.total) progress?.(Math.min(99, Math.floor(event.loaded / event.total * 100)));
     };
     xhr.onload = () => finish();
     xhr.onerror = () => finish(new Error("Photo upload interrupted. Tap Retry to try again."));
     xhr.onabort = () => finish(new DOMException("Photo upload canceled.", "AbortError"));
     signal.addEventListener("abort", abort, { once: true });
+    watchProgress();
     try { xhr.send(file); } catch (error) { finish(error instanceof Error ? error : new Error("Unable to upload photo.")); }
   });
 }
 
 /** Shared by gallery, main photo, and saved-photo crops. */
-export async function directPhotoUpload(options: DashboardJsonRequestOptions, request: RequestJson) {
+export async function directPhotoUpload(options: DashboardJsonRequestOptions, request: RequestJson,
+  scope: { owner: string; venueId: string | null; sessionKey: string; isCurrent: () => boolean }) {
   const body = options.body;
   if (!(body instanceof FormData)) throw new Error("Photo file is required.");
   const file = body.get("file");
   if (!(file instanceof File)) throw new Error("Photo file is required.");
-  const owner = readSession()?.account?.id;
-  if (!owner) throw new Error("Sign in required.");
+  const { owner, venueId } = scope;
+  const headers: Record<string, string> = { "content-type": "application/json" };
+  if (venueId) headers["x-dancer-media-venue"] = venueId;
   const controller = new AbortController();
   const abort = () => controller.abort();
   const assertOwner = () => {
-    if (options.signal?.aborted || controller.signal.aborted || readSession()?.account?.id !== owner || readSession()?.account?.role !== "dancer") {
+    if (options.signal?.aborted || controller.signal.aborted || !scope.isCurrent()) {
       abort(); throw new DOMException("Photo upload canceled. Sign in again.", "AbortError");
     }
   };
   const changed = (event: StorageEvent) => {
-    if (event.key === null || event.key === DASHBOARD_SESSION_KEY) { try { assertOwner(); } catch { abort(); } }
+    if (event.key === null || event.key === scope.sessionKey) { try { assertOwner(); } catch { abort(); } }
   };
   options.signal?.addEventListener("abort", abort, { once: true });
   window.addEventListener("storage", changed);
@@ -77,8 +90,9 @@ export async function directPhotoUpload(options: DashboardJsonRequestOptions, re
       replaceExisting: body.get("replaceExisting") === "true", replacementPhotoId: body.get("replacementPhotoId") || null,
     });
     const reserve = async () => {
-      const data = await request("/api/dancer/photos/uploads", { method: "POST", headers: { "content-type": "application/json" }, body: reservationBody,
-        expectedRole: "dancer", signal: controller.signal, fallbackMessage: "Unable to prepare your photo upload." });
+      const data = await request("/api/dancer/photos/uploads", { method: "POST", headers, body: reservationBody,
+        expectedRole: "dancer", signal: controller.signal, timeoutMs: options.timeoutMs ?? 30_000,
+        fallbackMessage: "Unable to prepare your photo upload." });
       assertOwner();
       if (!data.upload?.id || typeof data.upload.uploadComplete !== "boolean") throw new Error("Unable to confirm your photo upload.");
       return data.upload;
@@ -96,7 +110,7 @@ export async function directPhotoUpload(options: DashboardJsonRequestOptions, re
     options.onUploadProgress?.(100);
     assertOwner();
     const result = await request("/api/dancer/photos", { ...options, method: "POST", onUploadProgress: undefined,
-      signal: controller.signal, headers: { "content-type": "application/json" }, body: JSON.stringify({ uploadId: upload.id }) });
+      signal: controller.signal, timeoutMs: options.timeoutMs ?? 120_000, headers, body: JSON.stringify({ uploadId: upload.id }) });
     assertOwner();
     return result;
   } finally {

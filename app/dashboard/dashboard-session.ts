@@ -420,7 +420,18 @@ export function requestDancerPhotosJson(options: DashboardJsonRequestOptions = {
     fallbackMessage: options.fallbackMessage || "Unable to update dancer photos.",
   } satisfies DashboardJsonRequestOptions;
   if (options.method === "POST" && options.body instanceof FormData) {
-    return import("./direct-photo-upload").then(({ directPhotoUpload }) => directPhotoUpload(requestOptions, requestDashboardJson));
+    // Capture the queue item's scope before loading the transfer code. A later
+    // editor selection must never retarget a reservation or its finalization.
+    const owner = readSession()?.account?.id;
+    if (!owner) return Promise.reject(new DashboardDataRequestError("Sign in required.", 401));
+    const venueId = options.headers?.["x-dancer-media-venue"] || readDancerMediaEditorVenue();
+    return import("./direct-photo-upload").then(({ directPhotoUpload }) => directPhotoUpload(requestOptions, requestDashboardJson, {
+      owner, venueId, sessionKey: DASHBOARD_SESSION_KEY,
+      isCurrent() {
+        const account = readSession()?.account;
+        return account?.id === owner && account.role === "dancer" && (Boolean(venueId) || !readDancerMediaEditorVenue());
+      },
+    }));
   }
   return requestDashboardJson("/api/dancer/photos", requestOptions);
 }

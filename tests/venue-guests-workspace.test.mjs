@@ -8,6 +8,7 @@ import postcss from "postcss";
 import ts from "typescript";
 import { RIDE_STATUSES, VENUE_OPERATIONS_CHANGED } from "../src/lib/dancr/venue-operations.ts";
 import { renderToStaticMarkup } from "react-dom/server";
+import { startVisibleAutoRefresh } from "../src/lib/visible-auto-refresh.ts";
 
 const require = createRequire(import.meta.url);
 class DashboardDataRequestError extends Error { constructor(message,status) { super(message); this.status=status; } }
@@ -58,6 +59,7 @@ function fixture(component, props, request = async () => ({}), hash = "") {
     "next/dynamic": { default: loader => loader.toString().match(/\.\/(\w+)/)[1] },
     "next/link": { default: "a" }, "./venue-guests.css": {}, "./venue-customers.css": {}, "./venue-guest-list.css": {},
     "@/src/lib/dancr/venue-operations": { RIDE_STATUSES, VENUE_OPERATIONS_CHANGED, notifyVenueOperationsChanged() {} },
+    "@/src/lib/visible-auto-refresh": { startVisibleAutoRefresh: options => startVisibleAutoRefresh({ ...options, page: document, host: window }) },
     "./VenueDashboardIdentity": { VenueDashboardIcon: () => null },
     "./DashboardShared": { DashboardSection: "DashboardSection" },
     "./dashboard-session": { requestDashboardJson: send, DashboardDataRequestError }, "../pickups/pickup-session": { requestPickupJson: send },
@@ -158,7 +160,7 @@ test("contacts clear only when their source changes, ignoring a late response fr
 });
 
 test("live operation counts survive refresh and temporary failures, then update or clear on confirmed access loss", async () => {
-  let response = { operations: { tablePending: 4, ridesOpen: 3 } }, finish;
+  let response = { venueId: "venue-a", operations: { tablePending: 4, ridesOpen: 3 } }, finish;
   const ui = fixture("useVenueOperations", guestProps, async () => {
     if (response instanceof Error) throw response;
     if (response === null) return new Promise(resolve => { finish = resolve; });
@@ -167,11 +169,11 @@ test("live operation counts survive refresh and temporary failures, then update 
   await ui.settle(); assert.equal(ui.value().operations.tablePending, 4);
   response = null; ui.refreshOperations();
   assert.equal(ui.value().operations.tablePending, 4);
-  finish({ operations: { tablePending: 2, ridesOpen: 0 } }); await ui.settle();
+  finish({ venueId: "venue-a", operations: { tablePending: 2, ridesOpen: 0 } }); await ui.settle();
   assert.equal(ui.value().operations.tablePending, 2); assert.equal(ui.value().operations.ridesOpen, 0);
   response = new Error("Offline"); ui.tick(); await ui.settle();
   assert.equal(ui.value().operations.tablePending, 2); assert.match(ui.value().error, /could not update/);
-  response = { operations: { tablePending: 0 } }; ui.tick(); await ui.settle();
+  response = { venueId: "venue-a", operations: { tablePending: 0 } }; ui.tick(); await ui.settle();
   assert.equal(ui.value().operations.tablePending, 0); assert.equal(ui.value().error, "");
   response = new DashboardDataRequestError("Access removed", 403); ui.tick(); await ui.settle();
   assert.equal(ui.value().operations, null); ui.close();
@@ -180,12 +182,38 @@ test("live operation counts survive refresh and temporary failures, then update 
 test("live operation counts never carry across venues or accept stale responses", async () => {
   let finish;
   const ui = fixture("useVenueOperations", guestProps, () => new Promise(resolve => { finish = resolve; }));
-  finish({ operations: { tablePending: 7 } }); await ui.settle();
+  finish({ venueId: "venue-a", operations: { tablePending: 7 } }); await ui.settle();
   ui.tick(); const late = finish;
   ui.render({ venueId: "venue-b" }); assert.equal(ui.value().operations, null);
-  late({ operations: { tablePending: 99 } }); await ui.settle(); assert.equal(ui.value().operations, null);
-  finish({ operations: { tablePending: 1 } }); await ui.settle(); assert.equal(ui.value().operations.tablePending, 1);
+  late({ venueId: "venue-a", operations: { tablePending: 99 } }); await ui.settle(); assert.equal(ui.value().operations, null);
+  finish({ venueId: "venue-b", operations: { tablePending: 1 } }); await ui.settle(); assert.equal(ui.value().operations.tablePending, 1);
   ui.render({ venueId: undefined }); assert.equal(ui.value().operations, null); ui.close();
+});
+
+test("a membership change cannot label another club's counts as the displayed club", async () => {
+  let venueId = "venue-a";
+  const ui = fixture("useVenueOperations", guestProps, async () => ({ venueId, operations: { tablePending: 4 } }));
+  await ui.settle(); assert.equal(ui.value().operations.tablePending, 4);
+  for (venueId of ["venue-b", undefined]) {
+    ui.tick(); await ui.settle();
+    assert.equal(ui.value().operations, null);
+    assert.match(ui.value().error, /refresh/i);
+  }
+  ui.close();
+});
+
+test("operations changes during a read discard the old snapshot and coalesce a fresh read", async () => {
+  const pending = [];
+  const ui = fixture("useVenueOperations", guestProps, () => new Promise(resolve => pending.push(resolve)));
+  ui.refreshOperations(); ui.refreshOperations(); ui.tick();
+  assert.equal(pending.length, 1);
+  pending[0]({ venueId: "venue-a", operations: { tablePending: 9 } });
+  await ui.settle();
+  assert.equal(ui.value().operations, null);
+  assert.equal(pending.length, 2);
+  pending[1]({ venueId: "venue-a", operations: { tablePending: 1 } });
+  await ui.settle(); assert.equal(ui.value().operations.tablePending, 1);
+  ui.close();
 });
 
 test("Club contacts load on expansion, retain drafts and stop background work when hidden", () => {

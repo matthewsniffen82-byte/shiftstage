@@ -24,6 +24,6 @@ export async function GET(request: Request) {
     if (contacts.error) throw contacts.error;
     const operations = canManage ? { ...data, contactsShared: contacts.data }
       : { ...data, vipPending: null, ridesOpen: null, teamReady: null, contactsShared: null };
-    return NextResponse.json({ ok: true, operations, session }, { headers: { "cache-control": "private, no-store" } });
+    return NextResponse.json({ ok: true, venueId: access.venueId, operations, session }, { headers: { "cache-control": "private, no-store" } });
   } catch (error) { return apiError(error, "Unable to load tonight’s queues."); }
 }

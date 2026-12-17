@@ -42,13 +42,16 @@ test('large rosters use bounded batches and recover after a photo batch fails',a
  assert.doesNotMatch(JSON.stringify(f.warnings),/private storage details/);
 });
 
-test('working-now payloads carry full club photos independently of avatar crops',async()=>{
+function workingDancersModule() {
  const source=readFileSync('src/lib/dancr/venue.ts','utf8');
  const functionSource=source.slice(source.indexOf('async function getWorkingDancers('),source.indexOf('\nfunction venueAnalyticsRange('));
- const compiled=ts.transpileModule(functionSource+'\nexports.load = getWorkingDancers;',{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
+ return ts.transpileModule(functionSource+'\nexports.load = getWorkingDancers;',{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
+}
+test('working-now payloads carry full club photos independently of avatar crops',async()=>{
+ const compiled=workingDancersModule();
  const scopes=[],calls=[],exports={};
  const rows=[{id:'active',live:true,dancer_profiles:{id:'kelly',avatar_storage_path:'avatar-crop'}},{id:'expired',live:false,dancer_profiles:{id:'former'}}];
- const query={select(){return this},eq(column,value){scopes.push([column,value]);return this},not(){return this},is(){return this},gt(){return this},order(){return Promise.resolve({data:rows})}};
+ const query={select(){return this},eq(column,value){scopes.push([column,value]);return this},not(){return this},is(){return this},gt(){return this},order(){return this},limit(){return this},then(resolve){resolve({data:rows,count:rows.length})}};
  const client={from:table=>{assert.equal(table,'shifts');return query}};
  vm.runInNewContext(compiled,{exports,isActiveNfcPresence:row=>row.live,
    responsivePublicImage:()=>({imageUrl:'/avatar-crop.jpg',imageSrcSet:'/avatar-320.jpg 320w'}),
@@ -58,4 +61,49 @@ test('working-now payloads carry full club photos independently of avatar crops'
  assert.ok(scopes.some(([column,value])=>column==='venue_id'&&value==='authorized-club'));
  assert.deepEqual(calls,[{venueId:'authorized-club',ids:['kelly']}]);
  assert.equal(result.length,1);assert.equal(result[0].mainPhotoUrl,'/full-main.jpg');assert.equal(result[0].avatarUrl,'/avatar-crop.jpg');
+});
+
+test('club roster reads past a server row cap, tolerates checkouts and refuses partial results', async () => {
+  const rows = Array.from({ length: 405 }, (_, index) => ({
+    id: String(index).padStart(4, '0'), checked_in_at: new Date(1_000 * index).toISOString(),
+    dancer_profiles: { id: 'dancer-' + index },
+  }));
+  const exports = {}, photos = [];
+  vm.runInNewContext(workingDancersModule(), {
+    exports, isActiveNfcPresence: () => true, responsivePublicImage: () => null,
+    venueRosterMainPhotos: async (_, venue, ids) => { photos.push([venue, ids.length]); return new Map(); },
+  });
+  for (const mode of ['success', 'error', 'repeat']) {
+    let reads = 0;
+    const client = { from(table) {
+      assert.equal(table, 'shifts');
+      let venue, after = '', size = Infinity, order, exact;
+      return {
+        select(_, options) { exact = options?.count; return this; },
+        eq(field, value) { if (field === 'venue_id') venue = value; return this; },
+        not() { return this; }, is() { return this; },
+        gt(key, value) { if (key === 'id') after = value; return this; },
+        order(key) { order = key; return this; },
+        limit(value) { size = value; return this; },
+        then(resolve) {
+          assert.equal(venue, 'club-a');
+          assert.ok(++reads <= 5, 'cursor must advance');
+          if (reads === 2 && mode === 'error') return resolve({ error: new Error('second page offline') });
+          // A checkout on page one must not move the next unread dancer past the cursor.
+          const rest = rows.filter(row => (mode === 'repeat' || row.id > after) && (mode === 'repeat' || reads === 1 || row.id !== '0000'));
+          assert.equal(order, 'id');
+          resolve({ data: rest.slice(0, Math.min(100, size)), count: exact === 'exact' ? rest.length : null });
+        },
+      };
+    } };
+    const result = exports.load(client, 'club-a', new Date());
+    if (mode === 'error') await assert.rejects(result, /second page offline/);
+    else if (mode === 'repeat') await assert.rejects(result, /roster/i);
+    else {
+      const active = await result;
+      assert.equal(reads, 5);
+      assert.deepEqual(Array.from(active, row => row.shiftId), rows.map(row => row.id).reverse());
+    }
+    assert.deepEqual(photos, [['club-a', 405]]);
+  }
 });

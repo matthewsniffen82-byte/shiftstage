@@ -60,10 +60,35 @@ for (const [zone, day, start, hours] of unique) {
   });
 }
 
+for (const [zone, day, prior] of [
+  ['America/Los_Angeles', '2026-12-16', '2026-12-15'],
+  ['America/Los_Angeles', '2026-11-02', '2026-11-01'],
+  ['America/Havana', '2026-03-08', '2026-03-07'],
+  ['America/Havana', '2026-11-01', '2026-10-31'],
+  ['Asia/Kathmandu', '2027-01-01', '2026-12-31'],
+  ['Pacific/Apia', '2011-12-31', '2011-12-29'],
+]) test(`Tonight covers the full minute before rollover in ${zone} on ${day}`, () => {
+  const current = getScheduleDateWindow(day, zone);
+  const previous = getScheduleDateWindow(prior, zone);
+  const boundary = Date.parse(current.startsAt);
+  for (const ms of [-60000, -1, 0, 1]) {
+    const now = new Date(boundary + ms);
+    const actual = getTonightWindow(zone, now);
+    const expected = ms < 0 ? previous : current;
+    assert.equal(actual.startsAt, expected.startsAt);
+    assert.equal(actual.endsAt, expected.endsAt);
+    assert.equal(actual.activeAfter, now.toISOString());
+    const report = getTonightWindow(zone, now, 'reportEnd');
+    assert.equal(report.startsAt, ms <= 0 ? previous.startsAt : current.startsAt);
+    assert.ok(Date.parse(report.startsAt) < now.getTime());
+  }
+});
+
 test('a repeated midnight selects its first occurrence and covers both clock passes', () => {
   const w = getScheduleDateWindow('2026-11-01', 'America/Havana');
   assert.equal(w.startsAt, '2026-11-01T04:01:00.000Z');
   assert.equal(w.endsAt, '2026-11-02T05:01:00.000Z');
+  assert.equal(getTonightWindow('America/Havana', new Date('2026-11-01T05:00:00Z')).startsAt, w.startsAt);
   for (const utc of ['2026-11-01T04:01:00Z', '2026-11-01T05:01:00Z'])
     assert.equal(localDateInTimeZone('America/Havana', new Date(utc)), '2026-11-01');
 });

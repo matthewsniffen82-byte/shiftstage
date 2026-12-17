@@ -57,7 +57,7 @@ export async function getAdminGuestOperations(admin: SupabaseClient, search: URL
   const venue = venueResult.data;
   const now = new Date(), timestamp = now.toISOString();
   if (section === "results") {
-    const tonight = getTonightWindow(venue.timezone, now);
+    const tonight = getTonightWindow(venue.timezone, now, "reportEnd");
     const periodStart = period === "tonight" ? tonight.startsAt : new Date(now.getTime() - (period === "7d" ? 7 : 30) * 86400000).toISOString();
     const [report, followers] = await Promise.all([
       admin.rpc("get_venue_performance_analytics", { p_venue_id: venueId, p_since: periodStart, p_until: timestamp, p_tonight_since: tonight.startsAt, p_tonight_until: tonight.endsAt }),

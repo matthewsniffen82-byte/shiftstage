@@ -11,8 +11,13 @@ function fixture({ proof = tap, visible = true, reply = () => Response.json({ ok
   const document = new EventTarget();
   document.visibilityState = visible ? 'visible' : 'hidden';
   const requests = [], navigation = [], history = [], state = [];
+  const network = loadNfcModule('src/lib/browser-json.ts', {}, {
+    AbortController, DOMException, setTimeout, clearTimeout,
+    fetch: async (url, options) => { requests.push({ url, options }); return reply(); },
+  });
   let index, mount;
   const { default: Entry } = loadNfcModule('app/internal/InternalTapEntry.tsx', {
+    '@/src/lib/browser-json': network,
     react: {
       useState(initial) {
         const slot = index++;
@@ -21,12 +26,11 @@ function fixture({ proof = tap, visible = true, reply = () => Response.json({ ok
       useEffect(callback) { mount = callback; },
     },
   }, {
-    document, queueMicrotask, AbortSignal,
+    document, queueMicrotask, AbortController,
     window: {
       location: { pathname: '/internal/tap/' + proof.id, replace: href => navigation.push(href) },
       history: { replaceState: (_state, _title, url) => history.push(url) },
     },
-    fetch: async (url, options) => { requests.push({ url, options }); return reply(); },
   });
   function render() { index = 0; return renderToStaticMarkup(Entry(proof)); }
   render();
@@ -91,7 +95,31 @@ test('leaving the entry before a verification response arrives prevents a stale 
   const cleanup = f.mount();
   await settle();
   cleanup();
+  assert.equal(f.requests[0].options.signal.aborted, true);
   finish(Response.json({ ok: true, href: grid }));
   await settle();
   assert.deepEqual(f.navigation, []);
+});
+
+test('a stalled tap body times out without replay or a late redirect', async () => {
+  let expire, signal, finish, cleared = false, calls = 0;
+  const network = loadNfcModule('src/lib/browser-json.ts', {}, {
+    AbortController, DOMException,
+    setTimeout(fn, ms) { expire = fn; assert.equal(ms, 15_000); return 1; },
+    clearTimeout(id) { assert.equal(id, 1); cleared = true; },
+    fetch: async (_, options) => {
+      calls++; signal = options.signal;
+      return { json: () => new Promise(resolve => { finish = resolve; }) };
+    },
+  });
+  const controller = new AbortController();
+  const pending = network.fetchBrowserJson('/tap', { method: 'POST', signal: controller.signal }, 15_000);
+  await settle();
+  expire();
+  await assert.rejects(pending, /timed out/);
+  assert.ok(signal.aborted && cleared);
+  finish({ ok: true, href: grid });
+  controller.abort();
+  await assert.rejects(network.fetchBrowserJson('/tap', { signal: controller.signal }, 15_000), { name: 'AbortError' });
+  assert.equal(calls, 1);
 });

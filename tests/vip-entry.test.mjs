@@ -30,6 +30,14 @@ function entryFixture({ shortcut = false, token = '', session = null, request = 
   const sessions = { DASHBOARD_SESSION_KEY: 'session', readSession: () => currentSession,
     requestDashboardJson: (url, options) => { calls.push({ url, options }); return request(url, options); }, revokeDashboardSession: async () => { currentSession = null; } };
   const Component = compileVip(shortcut ? 'app/dashboard/CustomerVipShortcut.tsx' : 'app/vip/VipClient.tsx', {
+    '@/src/lib/browser-json': compileVip('src/lib/browser-json.ts', {}, {
+      DOMException, setTimeout: window.setTimeout, clearTimeout: window.clearTimeout,
+      fetch: async (url, options) => {
+        calls.push({ url, options });
+        const result = url === '/api/auth' ? auth : url === '/api/vip/confirmation' ? confirmation : { invitation: { venueName: 'Velvet Room', maskedEmail: 'g•••@example.test', expiresAt: invitationExpiresAt } };
+        return { ok: result.ok !== false, json: async () => ({ ok: true, ...result }) };
+      },
+    }),
     '@/src/lib/dancr/vip-entry': vipEntry,
     '@/app/components/AccountTermsNotice': { __esModule: true, default: 'account-terms-notice' },
     '../components/DashboardCloseButton': { DashboardCloseButton: 'dashboard-close-button' },
@@ -44,16 +52,21 @@ function entryFixture({ shortcut = false, token = '', session = null, request = 
         if (currentSession?.account?.id !== accountId) return false;
         currentSession = { ...currentSession, vipNavigation: { accountId, venueId } }; return true;
       } },
-  }, { window, document, URL, AbortSignal,
-    fetch: async (url, options) => { calls.push({ url, options }); const result = url === '/api/auth' ? auth : url === '/api/vip/confirmation' ? confirmation : { invitation: { venueName: 'Velvet Room', maskedEmail: 'g•••@example.test', expiresAt: invitationExpiresAt } }; return { ok: result.ok !== false, json: async () => ({ ok: true, ...result }) }; },
-  }).default;
+  }, { window, document, URL }).default;
   function render() {
     dirty = true;
     for (let i = 0; dirty && i < 25; i++) { dirty = false; cursor = 0; effects = []; tree = Component(shortcut ? { accountId: guest.id } : { token }); effects.forEach(run => run()); }
     assert.equal(dirty, false); return tree;
   }
   function nodes(node = tree) { return node && typeof node === 'object' ? [node, ...[node.props?.children].flat(Infinity).filter(Boolean).flatMap(nodes)] : []; }
-  async function settle() { for (let i = 0; i < 8; i++) { await Promise.resolve(); render(); } }
+  async function settle() {
+    // Drain the request and body promises in both VM contexts before rendering each effect.
+    for (let i = 0; i < 8; i++) {
+      await new Promise(resolve => setImmediate(resolve));
+      if (!dirty) break;
+      render();
+    }
+  }
   render();
   return { calls, navigations, render, nodes, settle, stored: () => currentSession, html: () => renderToStaticMarkup(tree),
     event: (name, data = {}) => listeners.get(name)?.(data), session: value => { currentSession = value; },
@@ -61,6 +74,16 @@ function entryFixture({ shortcut = false, token = '', session = null, request = 
     close: () => slots.forEach(slot => slot?.cleanup?.()),
   };
 }
+
+test('invitation timeout releases the pending screen and ignores late success', async () => {
+  const ui = entryFixture({ token: 'private-invitation' });
+  ui.tick(); await ui.settle();
+  assert.equal(ui.calls.length, 1);
+  assert.ok(ui.calls[0].options.signal.aborted);
+  assert.match(ui.html(), /timed out/);
+  assert.doesNotMatch(ui.html(), /Checking your private invitation|Velvet Room/);
+  ui.close();
+});
 
 test('VIP entry uses its own sign-in; account creation is available only from an invitation', async () => {
   const entry = entryFixture(); await entry.settle();

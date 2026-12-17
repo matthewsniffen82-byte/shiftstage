@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { fetchBrowserJson } from "@/src/lib/browser-json";
 
 export default function InternalTapEntry({ id, encrypted, mac }: { id: string; encrypted: string; mac: string }) {
   const [tested, setTested] = useState(false);
@@ -11,12 +12,13 @@ export default function InternalTapEntry({ id, encrypted, mac }: { id: string; e
     if (!valid) return;
     let disposed = false;
     let submitted = false;
+    const controller = new AbortController();
 
     async function verifyVisibleTap() {
       if (disposed || submitted || document.visibilityState !== "visible") return;
       submitted = true;
       try {
-        const response = await fetch(`/api/internal-tap/${encodeURIComponent(id)}`, {
+        const { response, data } = await fetchBrowserJson(`/api/internal-tap/${encodeURIComponent(id)}`, {
           method: "POST",
           credentials: "same-origin",
           mode: "same-origin",
@@ -24,9 +26,8 @@ export default function InternalTapEntry({ id, encrypted, mac }: { id: string; e
           cache: "no-store",
           headers: { "content-type": "application/json" },
           body: JSON.stringify({ e: encrypted, c: mac }),
-          signal: AbortSignal.timeout(15000),
-        });
-        const data = await response.json();
+          signal: controller.signal,
+        }, 15_000);
         if (disposed) return;
         if (!response.ok || data.ok !== true) {
           setError(typeof data.error === "string" && data.error ? data.error : "Tap the table sticker again to open the grid.");
@@ -51,6 +52,7 @@ export default function InternalTapEntry({ id, encrypted, mac }: { id: string; e
     queueMicrotask(verifyVisibleTap);
     return () => {
       disposed = true;
+      controller.abort();
       document.removeEventListener("visibilitychange", verifyVisibleTap);
     };
   }, [id, encrypted, mac, valid]);

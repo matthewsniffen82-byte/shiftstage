@@ -5,6 +5,7 @@ import Link from "next/link";
 import { DashboardCloseButton } from "../components/DashboardCloseButton";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { PasswordField } from "@/app/components/PasswordField";
+import { fetchBrowserJson } from "@/src/lib/browser-json";
 import { BROWSER_AUTH_SESSION_KEY, captureBrowserAuthSessionGuard, persistBrowserAuthSession, rememberVipDashboard } from "@/src/lib/dancr/browser-session";
 import { readSession, requestDashboardJson, revokeDashboardSession, type StoredDashboardSession } from "@/app/dashboard/dashboard-session";
 import type { VipInvitation } from "@/src/lib/dancr/vip-types";
@@ -49,8 +50,11 @@ export default function VipClient({ token = "", initialVenueId = "" }: { token?:
     if (!token) return;
     const controller = new AbortController();
     setMode("choose");
-    fetch("/api/vip/invitation", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ token }), signal: controller.signal, cache: "no-store" })
-      .then(async response => { const data = await response.json(); if (!response.ok || !data.ok) throw new Error(data.error || "Unable to open invitation."); if (!controller.signal.aborted) setInvitation(data.invitation); })
+    fetchBrowserJson("/api/vip/invitation", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ token }), signal: controller.signal, cache: "no-store" }, 25_000)
+      .then(({ response, data }) => {
+        if (!response.ok || !data?.ok || !data.invitation) throw new Error(data?.error || "Unable to open invitation.");
+        if (!controller.signal.aborted) setInvitation(data.invitation);
+      })
       .catch(failure => { if (!controller.signal.aborted) setInviteError(failure.message); });
     return () => controller.abort();
   }, [token]);
@@ -104,9 +108,8 @@ export default function VipClient({ token = "", initialVenueId = "" }: { token?:
       if (mode === "signup" && !signupTermsAccepted) throw new Error("Please read and accept the User Terms.");
       const unchanged = captureBrowserAuthSessionGuard();
       const invitationEmail = token && mode === "signup" ? invitationEmailRequest() : null;
-      const response = await fetch(invitationEmail ? "/api/vip/confirmation" : "/api/auth", { method: "POST", headers: { "content-type": "application/json" }, signal: AbortSignal.timeout(25000),
-        body: JSON.stringify(invitationEmail || { mode, role: "customer", loginArea: "vip", email, password, emailRedirectTo: emailRedirect(mode === "reset_password") }) });
-      const data = await response.json();
+      const { response, data } = await fetchBrowserJson(invitationEmail ? "/api/vip/confirmation" : "/api/auth", { method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify(invitationEmail || { mode, role: "customer", loginArea: "vip", email, password, emailRedirectTo: emailRedirect(mode === "reset_password") }) }, 25_000);
       if (!mounted.current) return;
       if (!unchanged()) throw new Error("Your sign-in changed in another window. Refresh to continue.");
       if (!response.ok || !data.ok) throw new Error(data.error || "Unable to sign in.");
@@ -125,11 +128,10 @@ export default function VipClient({ token = "", initialVenueId = "" }: { token?:
     void run(async () => {
       const unchanged = captureBrowserAuthSessionGuard();
       const invitationEmail = token && emailStep === "signup" ? invitationEmailRequest() : null;
-      const response = await fetch(invitationEmail ? "/api/vip/confirmation" : "/api/auth", {
-        method: "POST", headers: { "content-type": "application/json" }, signal: AbortSignal.timeout(25000),
+      const { response, data } = await fetchBrowserJson(invitationEmail ? "/api/vip/confirmation" : "/api/auth", {
+        method: "POST", headers: { "content-type": "application/json" },
         body: JSON.stringify(invitationEmail || { mode: "reset_password", role: "customer", email, emailRedirectTo: emailRedirect(true) }),
-      });
-      const data = await response.json();
+      }, 25_000);
       if (!mounted.current || !unchanged()) return;
       if (!response.ok || !data.ok) {
         if (response.status === 429) setResendSeconds(Math.min(600, Math.max(60, Number(response.headers.get("retry-after")) || 60)));

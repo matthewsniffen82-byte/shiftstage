@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type CSSProperties } from "react";
+import { fetchBrowserJson } from "@/src/lib/browser-json";
 import { DEFAULT_GUEST_ACCENT, guestAccentText, normalizeGuestAccent } from "@/src/lib/dancr/venue-guest-theme";
 import { guestAccentMatrix, mountGuestDisplay } from "@/src/lib/dancr/venue-guest-display";
 import PublicDancerProfile, { type PublicDancerProfileProps } from "@/app/dancers/[slug]/PublicDancerProfile";
@@ -39,13 +40,12 @@ export default function EmbeddedDancerProfile({ venueSlug, returnHref, accent, m
       if (document.hidden || busy) return;
       busy = true;
       try {
-        const response = await fetch(`/api/public/venue-grid/${encodeURIComponent(venueSlug)}/dancers/${encodeURIComponent(props.profile.slug)}?presence=1&media=1`, {
+        const { response, data } = await fetchBrowserJson(`/api/public/venue-grid/${encodeURIComponent(venueSlug)}/dancers/${encodeURIComponent(props.profile.slug)}?presence=1&media=1`, {
           credentials: "omit", cache: "no-store",
-          signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]),
-        });
-        const data = response.ok ? await response.json() : null;
+          signal: controller.signal,
+        }, 15_000);
         if (disposed) return;
-        if (!data?.ok || typeof data.mediaRevision !== "string" || data.media?.profile?.id !== props.profile.id
+        if (!response.ok || !data?.ok || typeof data.mediaRevision !== "string" || data.media?.profile?.id !== props.profile.id
           || !Array.isArray(data.media.profile.photos) || !Array.isArray(data.media.tvVideos)) {
           unavailable();
           return;

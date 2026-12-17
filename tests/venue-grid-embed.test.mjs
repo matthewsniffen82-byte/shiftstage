@@ -573,6 +573,10 @@ function embeddedProfileFixture(host = {}, portrait = null) {
   const jsx = (type, props) => ({ type, props });
   let effect;
   const component = loadTs("app/embed/venues/[slug]/dancers/[dancerSlug]/EmbeddedDancerProfile.tsx", {
+    "@/src/lib/browser-json": loadTs("src/lib/browser-json.ts", {}, {
+      AbortController, DOMException, setTimeout, clearTimeout,
+      fetch: async (url, options) => { requests.push({ url, options }); return responder(); },
+    }),
     "react": {
       useState: initial => { if (current === undefined) current = initial; return [current, value => {
         const next = typeof value === "function" ? value(current) : value;
@@ -584,9 +588,8 @@ function embeddedProfileFixture(host = {}, portrait = null) {
     "@/src/lib/dancr/venue-guest-theme": guestTheme,
     "@/src/lib/dancr/venue-guest-display": guestDisplay,
     "@/app/dancers/[slug]/PublicDancerProfile": { default: "public-profile" },
-  }, { document, AbortController, AbortSignal,
+  }, { document, AbortController,
     window: { clearTimeout, ...host, setInterval: (fn, delay) => { timers.push({ fn, delay }); return 1; }, clearInterval: () => { timers.length = 0; } },
-    fetch: async (url, options) => { requests.push({ url, options }); return responder(); },
   }).default;
   let props = { venueSlug: venue.slug, returnHref: "/embed/venues/echo-house", accent: "#c99842", mediaRevision: revision, profile: publicProfile, tvVideos: [] };
   const render = (next = {}) => {

@@ -7,9 +7,25 @@ export type TonightWindow = {
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
-export function getTonightWindow(timeZone = "America/Los_Angeles", now = new Date()): TonightWindow {
+export function getTonightWindow(
+  timeZone = "America/Los_Angeles",
+  now = new Date(),
+  reference: "current" | "reportEnd" = "current",
+): TonightWindow {
   const local = getLocalDateParts(now, timeZone);
   const startsAt = zonedDateTimeToUtc(local.year, local.month, local.day, 0, 1, timeZone);
+  // Midnight precedes the 00:01 rollover. Reports end exclusively, so at
+  // exactly 00:01 they still describe the just-completed window.
+  if (now < startsAt || (reference === "reportEnd" && now.getTime() === startsAt.getTime())) {
+    // Use the actual date before local midnight, including skipped calendar dates.
+    const prior = getLocalDateParts(new Date(startsAt.getTime() - 60_001), timeZone);
+    return {
+      startsAt: zonedDateTimeToUtc(prior.year, prior.month, prior.day, 0, 1, timeZone).toISOString(),
+      endsAt: startsAt.toISOString(),
+      activeAfter: now.toISOString(),
+      timeZone,
+    };
+  }
   const tomorrow = addDays(local.year, local.month, local.day, 1);
   const endsAt = zonedDateTimeToUtc(tomorrow.year, tomorrow.month, tomorrow.day, 0, 1, timeZone);
 

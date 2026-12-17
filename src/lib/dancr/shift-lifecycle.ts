@@ -110,7 +110,7 @@ export async function endDancerShift(
   const endedAt = reason === "automatic" && shift.location_verification_expires_at
     ? new Date(Math.min(Date.now(), new Date(shift.location_verification_expires_at).getTime())).toISOString()
     : new Date().toISOString();
-  const { data, error } = await (client as any)
+  const update = (client as any)
     .from("shifts")
     .update({
       checked_out_at: endedAt,
@@ -125,9 +125,16 @@ export async function endDancerShift(
     })
     .eq("id", shift.id)
     .eq("dancer_id", dancerId)
-    .is("checked_out_at", null)
-    .select(shiftStateSelect())
-    .maybeSingle();
+    .is("checked_out_at", null);
+  // A worker can wait behind other checkouts. Only close the exact expired
+  // check-in it selected, even if the same shift ID still exists.
+  const guarded = reason === "automatic"
+    ? update.eq("status", "posted")
+      .neq("shift_source", "demo_locked")
+      .eq("checked_in_at", shift.checked_in_at)
+      .eq("location_verification_expires_at", shift.location_verification_expires_at)
+    : update;
+  const { data, error } = await guarded.select(shiftStateSelect()).maybeSingle();
 
   if (error) throw error;
   return data;

@@ -52,6 +52,28 @@ test('reading Working Now does not wait for cleanup and a failed shift read stil
  readError={code:'08000'};assert.equal((await route.GET(new Request('https://example.test/api/dancer/shifts'))).status,500);
 });
 
+test('a stale expiry worker cannot close a changed, cancelled or protected shift', async () => {
+  for (const change of [
+    { location_verification_expires_at: '2099-01-01T07:00:00Z' },
+    { checked_in_at: '2026-01-01T01:30:00Z' },
+    { status: 'cancelled' },
+    { shift_source: 'demo_locked' },
+    { checked_out_at: '2026-01-01T06:00:00Z' },
+  ]) {
+    const current = { ...expired, ...change };
+    let matches = true;
+    const query = {
+      update() { return this; }, select() { return this; },
+      eq(key, value) { matches &&= current[key] === value; return this; },
+      neq(key, value) { matches &&= current[key] !== value; return this; },
+      is(key, value) { return this.eq(key, value); },
+      async maybeSingle() { return { data: matches ? current : null }; },
+    };
+    const ended = await lifecycle.endDancerShift({ from: () => query }, 'mine', expired, 'automatic');
+    assert.equal(ended, null, Object.keys(change)[0]);
+  }
+});
+
 test('manual checkout saves the end even when statistics are unavailable',async()=>{
  let saved;
  const client={from(table){assert.equal(table,'shifts','checkout can run while all metrics are offline');const q={

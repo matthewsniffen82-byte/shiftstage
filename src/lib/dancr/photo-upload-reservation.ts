@@ -42,6 +42,7 @@ export async function reservePhotoUpload(admin: SupabaseClient, userId: string, 
     } else { reservation = inserted.data; created = true; }
   }
   if (!reservation || !UUID.test(reservation.id) || reservation.storage_path !== `${userId}/${reservation.id}` || reservation.user_id !== userId || reservation.file_size_bytes !== bytes || reservation.mime_type !== mime
+    || (reservation.intent?.editorVenueId ?? null) !== (body.editorVenueId ?? null)
     || Object.entries(intent).some(([field, value]) => reservation.intent?.[field] !== value)) throw invalid();
   if (!Number.isFinite(Date.parse(reservation.expires_at)) || Date.parse(reservation.expires_at) <= Date.now()) throw expired();
   // Every signed token lasts two hours. Extend retention before issuing one;
@@ -67,11 +68,14 @@ export async function reservePhotoUpload(admin: SupabaseClient, userId: string, 
   return { id: reservation.id, uploadComplete: false, signedUrl: signed.data.signedUrl };
 }
 
-export async function readReservedPhotoUpload(admin: SupabaseClient, userId: string, id: unknown) {
+export async function readReservedPhotoUpload(admin: SupabaseClient, userId: string, id: unknown, editorVenueId: string | null) {
   if (typeof id !== "string" || !UUID.test(id)) throw invalid();
   const { data, error } = await admin.from("photo_upload_reservations").select("*").eq("id", id).eq("user_id", userId).maybeSingle();
   if (error) throw error;
   if (!data || data.user_id !== userId || data.storage_path !== `${userId}/${id}`) throw invalid();
+  if ((data.intent?.editorVenueId ?? null) !== editorVenueId) {
+    throw new PublicApiError("CONFLICT", "The photo upload context changed. Return to the original editor and try again.", 409);
+  }
   if (!Number.isFinite(Date.parse(data.expires_at)) || Date.parse(data.expires_at) <= Date.now()) throw expired();
   const file = await timeMediaStage("photo", "private_download", async () => {
     const downloaded = await admin.storage.from(PHOTO_UPLOAD_BUCKET).download(data.storage_path);

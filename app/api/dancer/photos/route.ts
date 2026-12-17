@@ -33,7 +33,7 @@ export async function POST(request: Request) {
     });
     if (request.headers.get("content-type")?.split(";", 1)[0] === "application/json") {
       const body = await readBoundedJsonObject(request, { maxBytes: 2048, invalidMessage: "Invalid photo upload.", tooLargeMessage: "Invalid photo upload." });
-      const input = await readReservedPhotoUpload(admin, user.id, body.uploadId);
+      const input = await readReservedPhotoUpload(admin, user.id, body.uploadId, editor.venueId);
       const result = await moderateAndStoreDancerPhoto(client, admin, { ...await clubPhotoInput(admin, user.id, editor, input), deferModeration: true, ipAddress: request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "" });
       scheduleDancerPhotoReview(admin, result, after);
       return NextResponse.json({ ok: result.decision !== "rejected", ...result, session }, { status: result.decision === "rejected" ? 422 : 200, headers: { "Cache-Control": "no-store" } });

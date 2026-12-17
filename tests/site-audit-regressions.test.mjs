@@ -103,13 +103,44 @@ test("a rejected guest email retries with the same key, clears the address on su
   });
   const db={
     async rpc(){return {data:calls.length<2?[{...job,attempts:calls.length+1,lease:uuid(calls.length+1)}]:[]}},
-    from(){return {update(patch){patches.push(patch);return this},eq(k,v){assert.equal(v,k==="lease"?uuid(calls.length):job.job_key);return this}}},
+    from(){return {update(patch,options){assert.equal(options.count,"exact");this.count=1;patches.push(patch);return this},eq(k,v){assert.equal(v,k==="lease"?uuid(calls.length):job.job_key);return this}}},
   };
   assert.deepEqual({...await run(db)},{finished:1,retries:1,failed:0});
   assert.deepEqual(calls,[job.job_key,job.job_key]);
   assert.ok(Date.parse(patches[0].ready_at)>Date.now());
   assert.equal(JSON.stringify(patches[1].payload),"{}");
   assert.equal(patches[1].failed,false);
+});
+
+test("a lost delivery lease fails the batch only after sibling receipts settle", async () => {
+  const { drainSiteDelivery: run } = functions("site-delivery", ["drainSiteDelivery", "processJob"], {
+    async deliverGuestReceipt() {},
+  });
+  const jobs = ["old", "current"].map((job_key, i) => ({
+    job_key, kind: "receipt", attempts: 1, lease: uuid(i), payload: { kind: "guest_list", venueId: "club" },
+  }));
+  const sibling = Promise.withResolvers();
+  let claimed = false, done = false;
+  const db = {
+    async rpc() { if (claimed) return { data: [] }; claimed = true; return { data: jobs }; },
+    from() {
+      let key;
+      return {
+        update() { return this; },
+        eq(column, value) {
+          if (column === "job_key") { key = value; return this; }
+          assert.equal(column, "lease");
+          return key === "old" ? { count: 0, error: null } : sibling.promise;
+        },
+      };
+    },
+  };
+  const pending = run(db).finally(() => { done = true; });
+  const failed = assert.rejects(pending, /lease/);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(done, false);
+  sibling.resolve({ count: 1, error: null });
+  await failed;
 });
 
 test("a tap acknowledgement queues each event without starting providers",async()=>{
@@ -134,7 +165,7 @@ test("two channels are independent, and a withdrawn follow prevents a delayed de
   const jobs=["email","push"].map((kind,i)=>({kind,job_key:kind+"/n",payload:{id:"n"},attempts:1,lease:uuid(i)}));
   let following=true, claimed=false;
   const db={async rpc(){if(claimed)return {data:[]};claimed=true;return {data:jobs}},
-    from(name){return {select(){return this},eq(){return this},update(){return this},async maybeSingle(){
+    from(name){return {select(){return this},eq(){return this},update(_,options){assert.equal(options.count,"exact");this.count=1;return this},async maybeSingle(){
       if(name==="notifications")return {data:{id:"n",recipient_id:"guest",payload:{shiftId:"s",kind:"followed_dancer_working_now",dancerId:"d"}}};
       assert.equal(name,"follows");return {data:following?{}:null};
     }}}};

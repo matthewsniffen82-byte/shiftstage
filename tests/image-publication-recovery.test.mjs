@@ -28,7 +28,9 @@ function scenario({ failTable, failOperation, failAfterCommit = true, diagnostic
   const rows = {
     dancer_profiles: [{ id: 'profile', user_id: 'owner', avatar_storage_path: 'old', avatar_updated_at: '2020-01-01T00:00:00Z' }],
     dancer_photos: existingPhoto ? [{ id: 'old-photo', dancer_id: 'profile', storage_path: 'old', is_primary: primary, sort_order: primary ? 0 : 1 }] : [],
-    image_moderation_records: [{ id: 'review', user_id: 'owner', updated_at: '2020-01-01T00:00:00Z', status: 'pending_review', decision: 'review', temporary_storage_path: 'temp', upload_context: avatar ? 'profile_avatar' : 'profile_gallery:1' }],
+    image_moderation_records: [{ id: 'review', user_id: 'owner', updated_at: '2020-01-01T00:00:00Z', status: 'pending_review', decision: 'review',
+      category_flags: { file_checks_passed: true }, club_reviewed_at: '2020-01-01T00:00:00Z',
+      temporary_storage_path: 'temp', upload_context: avatar ? 'profile_avatar' : 'profile_gallery:1' }],
   };
   const mutations = [];
   let failed = false;
@@ -121,6 +123,15 @@ function scenario({ failTable, failOperation, failAfterCommit = true, diagnostic
     adminPublish: () => admin.approveReviewRecord(client, rows.image_moderation_records[0], 'admin', ''),
   };
 }
+
+test('publication requires both completed preparation and club review', async () => {
+  for (const missing of [{ category_flags: {} }, { club_reviewed_at: null }]) {
+    const s = scenario({});
+    Object.assign(s.rows.image_moderation_records[0], missing);
+    await assert.rejects(s.adminPublish(), error => error instanceof PublicApiError && error.status === 409);
+    assert.deepEqual(s.mutations, []);
+  }
+});
 
 test('diagnostic read failure after confirmed approval does not undo or fail the upload', async () => {
   const s = scenario({ diagnosticFailure: true });

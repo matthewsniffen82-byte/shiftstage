@@ -60,11 +60,7 @@ export async function getOwnDancerAudienceAnalytics(
     timeZone = active.data?.timezone || timeZone;
   }
   if (period === "tonight") {
-    start = getTonightWindow(timeZone, now).startsAt;
-    // Keep the preceding window until the shared 00:01 rollover has elapsed.
-    if (Date.parse(start) >= now.getTime()) {
-      start = getTonightWindow(timeZone, new Date(Date.parse(start) - 2 * 60 * 1000)).startsAt;
-    }
+    start = getTonightWindow(timeZone, now, "reportEnd").startsAt;
   }
   const previousStart = new Date(now.getTime() - duration * 2).toISOString();
   const canCompare = period !== "shift" && period !== "tonight" && period !== "all" && new Date(profile.created_at).getTime() <= Date.parse(previousStart);

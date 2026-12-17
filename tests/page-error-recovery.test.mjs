@@ -24,7 +24,7 @@ function compile(file, dependencies = {}) {
 const styles = { __esModule: true, default: { page: "page", card: "card", brand: "brand" } };
 const shared = compile("app/components/PageError.tsx", { "./PageError.module.css": styles });
 const components = ["app/error.tsx", "app/global-error.tsx"].map(file => ({
-  file, component: compile(file, { "./components/PageError": shared }).default,
+  file, component: compile(file, { "./components/PageError": shared, "../public/dancr-typography.v1.css": {} }).default,
 }));
 function resolve(element) {
   if (element == null || typeof element !== "object") return element;

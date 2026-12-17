@@ -29,6 +29,7 @@ test('live operations use the authorized club and suppress manager-only queues f
     const f=fixture('operations',{role}),response=await f.run(),body=await response.json();
     assert.equal(response.status,200);assert.match(response.headers.get('cache-control'),/private, no-store/);
     assert.equal(body.ok,true);
+    assert.equal(body.venueId,'authorized-venue');
     assert.equal(f.calls.find(c=>c[0]==='rpc')[2].p_venue,'authorized-venue');
     assert.equal(body.operations.tablePending,2);assert.equal(body.operations.vipPending,role==='staff'?null:3);
     assert.equal(body.operations.ridesOpen,role==='staff'?null:5);

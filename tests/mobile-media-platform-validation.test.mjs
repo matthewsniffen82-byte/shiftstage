@@ -34,12 +34,12 @@ function liveShellDeviceClasses(userAgent, platform = "") {
   const rootClasses = new Set();
   const bodyClasses = new Set();
   const classList = (classes) => ({ add: (...names) => names.forEach((name) => classes.add(name)) });
-  const document = {
+  const document = Object.assign(new EventTarget(), {
     body: { classList: classList(bodyClasses) },
     documentElement: { classList: classList(rootClasses) },
-    readyState: "complete",
+    readyState: "loading",
     getElementById: () => null,
-  };
+  });
   const window = { location: { search: "" } };
   vm.runInNewContext(`${bootstrap}\n})();`, {
     document,
@@ -50,8 +50,19 @@ function liveShellDeviceClasses(userAgent, platform = "") {
     URLSearchParams,
     window,
   });
+  document.readyState = "interactive";
+  document.dispatchEvent(new Event("DOMContentLoaded"));
   return { bodyClasses, rootClasses };
 }
+
+test("desktop browsers keep the default rendering path", () => {
+  const desktop = liveShellDeviceClasses("Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/139 Safari/537.36", "Windows");
+  for (const classes of [desktop.rootClasses, desktop.bodyClasses]) {
+    for (const name of ["is-android", "android-rendering", "is-samsung-browser", "samsung-rendering"]) {
+      assert.equal(classes.has(name), false);
+    }
+  }
+});
 
 test("Android, Samsung, and iPhone select only their intended mobile paint paths", () => {
   const android = liveShellDeviceClasses(

@@ -528,7 +528,7 @@ async function loadVenueDashboard(
   const profile = await requireVenueForAccount(client, userId);
   const now = new Date();
   const range = venueAnalyticsRange(profile.timezone, period, now);
-  const tonight = getTonightWindow(profile.timezone, now);
+  const tonight = getTonightWindow(profile.timezone, now, "reportEnd");
 
   const [
     totalFollowers,
@@ -838,24 +838,48 @@ async function countWorkingDancers(client: DancrClient, venueId: string, now: Da
 }
 
 async function getWorkingDancers(client: DancrClient, venueId: string, now: Date): Promise<VenueDashboardDancer[]> {
-  const { data, error } = await client
-    .from("shifts")
-    .select("id, status, shift_date, shift_source, starts_at, ends_at, location_status, checked_in_at, checked_out_at, last_location_verified_at, location_verification_expires_at, dancer_profiles(id, slug, stage_name, avatar_storage_path)")
-    .eq("venue_id", venueId)
-    .eq("status", "posted")
-    .not("checked_in_at", "is", null)
-    .is("checked_out_at", null)
-    .eq("location_status", "club_confirmed")
-    .gt("location_verification_expires_at", now.toISOString())
-    .order("checked_in_at", { ascending: false });
-  if (error) throw error;
-
-  const active = (data || []).filter((row: any) => isActiveNfcPresence(row, now.getTime()));
-  const mainPhotos = await venueRosterMainPhotos(client, venueId, active.map((row: any) => {
+  // Walk immutable IDs so a checkout in an earlier page cannot shift the next
+  // page's offset. PostgREST can return fewer rows than the requested limit.
+  const pageSize = 200;
+  const page = (after: string) => {
+    const query = client
+      .from("shifts")
+      .select("id, status, shift_date, shift_source, starts_at, ends_at, location_status, checked_in_at, checked_out_at, last_location_verified_at, location_verification_expires_at, dancer_profiles(id, slug, stage_name, avatar_storage_path)", { count: "exact" })
+      .eq("venue_id", venueId)
+      .eq("status", "posted")
+      .not("checked_in_at", "is", null)
+      .is("checked_out_at", null)
+      .eq("location_status", "club_confirmed")
+      .gt("location_verification_expires_at", now.toISOString())
+      .order("id").limit(pageSize);
+    return after ? query.gt("id", after) : query;
+  };
+  type Profile = { id: string; slug: string; stage_name: string; avatar_storage_path: string | null };
+  type WorkingShift = {
+    id: string; status: string; shift_date: string | null; shift_source: VenueDashboardDancer["shiftSource"];
+    starts_at: string; ends_at: string; location_status: string; checked_in_at: string; checked_out_at: null;
+    last_location_verified_at: string | null; location_verification_expires_at: string;
+    dancer_profiles: Profile | Profile[] | null;
+  };
+  const active: WorkingShift[] = [];
+  let cursor = "";
+  for (;;) {
+    const { data, error, count } = await page(cursor);
+    if (error) throw error;
+    if (!data || (!data.length && count)) throw new Error("Incomplete club roster.");
+    for (const row of data as WorkingShift[]) {
+      if (!row.id || row.id <= cursor) throw new Error("Club roster cursor did not advance.");
+      cursor = row.id;
+      if (isActiveNfcPresence(row, now.getTime())) active.push(row);
+    }
+    if (count == null ? data.length < pageSize : data.length >= count) break;
+  }
+  active.sort((a, b) => Date.parse(b.checked_in_at) - Date.parse(a.checked_in_at));
+  const mainPhotos = await venueRosterMainPhotos(client, venueId, active.map(row => {
     const dancer = Array.isArray(row.dancer_profiles) ? row.dancer_profiles[0] : row.dancer_profiles;
     return dancer?.id || "";
   }));
-  return active.map((row: any) => {
+  return active.map(row => {
     const dancer = Array.isArray(row.dancer_profiles) ? row.dancer_profiles[0] : row.dancer_profiles;
     const avatar = responsivePublicImage(client, "dancer-photos", dancer?.avatar_storage_path, { preview: true });
     return {
@@ -870,7 +894,7 @@ async function getWorkingDancers(client: DancrClient, venueId: string, now: Date
       checkedInAt: row.checked_in_at,
       lastLocationVerifiedAt: row.last_location_verified_at || null,
       locationStatus: row.location_status,
-      mainPhotoUrl: mainPhotos.get(dancer?.id) || null,
+      mainPhotoUrl: dancer ? mainPhotos.get(dancer.id) || null : null,
       avatarUrl: avatar?.imageUrl || null,
       avatarSrcSet: avatar?.imageSrcSet || null,
     };
@@ -881,7 +905,7 @@ function venueAnalyticsRange(timeZone: string, period: VenueAnalyticsPeriod, now
   let start: Date;
   let label: string;
   if (period === "tonight") {
-    start = new Date(getTonightWindow(timeZone, now).startsAt);
+    start = new Date(getTonightWindow(timeZone, now, "reportEnd").startsAt);
     label = "Tonight";
   } else if (period === "all") {
     // The epoch selects all history in the service-only reporting RPCs.

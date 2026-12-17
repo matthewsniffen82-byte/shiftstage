@@ -3,14 +3,18 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import test from 'node:test';
 import ts from 'typescript';
+import { getTonightWindow } from '../src/lib/dancr/schedule.ts';
 
 const source = readFileSync(new URL('../src/lib/dancr/venue.ts', import.meta.url), 'utf8');
+const module = ts.createSourceFile('venue.ts', source, ts.ScriptTarget.Latest);
+const functions = ['getVenueDashboard', 'loadVenueDashboard', 'readVenueAnalyticsPeriod', 'venueAnalyticsRange'];
+const service = module.statements.filter(node => ts.isFunctionDeclaration(node) && functions.includes(node.name?.text))
+  .map(node => node.getText(module)).join('\n');
 // Exercise the service orchestration with in-memory database doubles, never an application journey.
 function fixture({ denied = false, rpcError = null, photoError = null, primaryError = null, count = 203 } = {}) {
   const calls = [], filters = [], dancers = Array.from({ length: count }, (_, i) => ({ id: `dancer-${i}`, name: `Dancer ${i}` }));
   const report = { current: { claims: 1, admissions: 1, cohortRedemptions: 1, directions: 2 }, previous: { admissions: 0, directions: 1 }, performance: { dancers } };
-  const code = ts.transpileModule(source.slice(source.indexOf('export async function getVenueDashboard('), source.indexOf('const VENUE_OWNER_COLUMNS'))
-    + source.slice(source.indexOf('function venueAnalyticsRange('), source.indexOf('function percentChange(')), {
+  const code = ts.transpileModule(service, {
     compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS },
   }).outputText;
   const exports = {};
@@ -33,7 +37,7 @@ function fixture({ denied = false, rpcError = null, photoError = null, primaryEr
   vm.runInNewContext(code, { exports, Date: class extends Date { constructor(value = '2026-10-08T07:00:00.000Z') { super(value); } },
     requireVenueAccess: async (_client, user, permission) => { calls.push(['authorize', user, permission]); if (denied) throw new Error('Forbidden'); },
     requireVenueForAccount: async () => { calls.push(['profile']); return { id: 'own-venue', timezone: 'America/Los_Angeles' }; },
-    getTonightWindow: () => ({ startsAt: '2026-10-07T19:00Z', endsAt: '2026-10-08T19:00Z' }),
+    getTonightWindow, attachWeeklyDancerScores: async () => {},
     countByVenue: async () => 0, countByVenueBetween: async () => 0, countVenueEvents: async () => 0,
     countVenueNfcTaps: async () => 0, countUpcomingShifts: async () => 0, countVenueGoingSignals: async () => 0,
     getWorkingDancers: async () => [], getVenueDealsForAccount: async () => ({ deals: [] }),
@@ -48,7 +52,9 @@ test('performance is read only after venue authorization and uses venue-local to
   assert.equal(f.calls[0][0], 'authorize'); assert.equal(f.calls[0][2], 'view_dashboard');
   const rpc = f.calls.find(c => c[0] === 'rpc');
   assert.equal(rpc[1], 'get_venue_performance_analytics'); assert.equal(rpc[2].p_venue_id, 'own-venue');
-  assert.equal(rpc[2].p_since, '2026-10-01T07:00:00.000Z'); assert.equal(rpc[2].p_tonight_since, '2026-10-07T19:00Z');
+  assert.equal(rpc[2].p_since, '2026-10-01T07:00:00.000Z');
+  assert.equal(rpc[2].p_tonight_since, '2026-10-07T07:01:00.000Z');
+  assert.equal(rpc[2].p_tonight_until, '2026-10-08T07:01:00.000Z');
   assert.equal(f.calls.filter(c => c[0] === 'rpc').length, 1);
   assert.equal(Object.hasOwn(r.analytics.valueReport, 'hairColor'), false);
   assert.deepEqual(f.calls.filter(c => c[0] === 'photos').map(c => c[1].length), [200, 3]);
@@ -64,7 +70,7 @@ test('performance is read only after venue authorization and uses venue-local to
 
 test('Tonight, 7 days, 30 days and All time use identical boundaries across every reporting section', async () => {
   for (const [period, since, label] of [
-    ['tonight', '2026-10-07T19:00:00.000Z', 'Tonight'],
+    ['tonight', '2026-10-07T07:01:00.000Z', 'Tonight'],
     ['7d', '2026-10-01T07:00:00.000Z', 'Last 7 days'],
     ['30d', '2026-09-08T07:00:00.000Z', 'Last 30 days'],
     ['all', '1970-01-01T00:00:00.000Z', 'All time'],

@@ -47,6 +47,39 @@ test('slow reads never overlap, hidden/abandoned reads are aborted, and errors r
   env.pulse(); cleanup(); assert.equal(signal.aborted, true); second.resolve(); await tick();
 });
 
+test('return while cancellation settles schedules a single fresh read without overlap', async () => {
+  const env = environment(), first = deferred(), calls = [];
+  const stop = startVisibleAutoRefresh({ ...env, refreshOnMount: true, refresh: async signal => {
+    calls.push(signal);
+    if (calls.length === 1) await first.promise;
+  } });
+  env.page.visibilityState = 'hidden'; env.page.fire('visibilitychange');
+  assert.equal(calls[0].aborted, true);
+  env.page.visibilityState = 'visible'; env.page.fire('visibilitychange');
+  env.host.fire('pageshow'); env.host.fire('focus'); env.host.fire('online');
+  assert.equal(calls.length, 1);
+  first.reject(new Error('aborted')); await tick();
+  assert.equal(calls.length, 2);
+  assert.equal(calls[1].aborted, false);
+  stop();
+});
+
+test('a stopped or hidden poll never replays a pending invalidation', async () => {
+  for (const action of ['stop', 'hide']) {
+    const env = environment(), wait = deferred(), calls = [];
+    const stop = startVisibleAutoRefresh({ ...env, refreshOnMount: true, invalidateOn: 'changed',
+      refresh: signal => { calls.push(signal); return wait.promise; } });
+    env.host.fire('changed');
+    assert.equal(calls[0].aborted, true);
+    if (action === 'stop') stop();
+    else { env.page.visibilityState = 'hidden'; env.page.fire('visibilitychange'); }
+    wait.resolve(); await tick();
+    assert.equal(calls.length, 1);
+    stop();
+    assert.equal(env.host.listeners.get('changed').size, 0);
+  }
+});
+
 test('hook uses the latest callback, invalidates changed scopes/accounts, and cleans up inactive panels', async () => {
   const env = environment(), slots = []; let cursor = 0, effects = [], account = { id: 'one', role: 'admin' };
   const hooks = { useRef(current) { const index = cursor++; return slots[index] ||= { current }; },
