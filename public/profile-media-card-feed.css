@@ -25,9 +25,20 @@
   --dancr-scroll-card-height: clamp(560px, calc(100svh - 80px), 920px);
 }
 
-/* At 18px the 24-unit bell needs a 1.8px line to match the prompt's weight. */
+/* Use the label's color directly on the bell, including wrapped TV icons. */
 :is(.profile-working-alert, .home-tv-feed-working-alert):not(:has(> [data-shift-alert-following="true"])) svg {
   stroke-width: 2.4 !important;
+  & > path {
+    stroke: var(--dancr-profile-shift-prompt-color) !important;
+    stroke-opacity: 1 !important;
+
+    /* Restore white after browser dimming while preserving the label's alpha. */
+    @media screen and (forced-colors: none) {
+      &:where(html[data-android-dimmed] *, html.is-samsung-browser *, .venue-embed-profile-page[data-guest-dimmed] *) {
+        filter: contrast(0) brightness(2) !important;
+      }
+    }
+  }
 }
 
 /* Fullscreen removes the outer frame. Keep the same space from the screen edges. */

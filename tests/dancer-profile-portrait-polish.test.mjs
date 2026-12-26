@@ -210,6 +210,13 @@ test("the follow prompt and bell share the TV bell color until the dancer is fol
   const promptBell = feed.nodes.find(node => node.selector === ':is(.profile-working-alert, .home-tv-feed-working-alert):not(:has(> [data-shift-alert-following="true"])) svg');
   assert.equal(value(promptBell, "stroke-width"), "2.4");
   assert.ok(promptBell.nodes.find(node => node.prop === "stroke-width").important);
+  const paths = promptBell.nodes.find(node => node.selector === "& > path");
+  assert.equal(value(paths, "stroke"), `var(${token})`);
+  assert.equal(value(paths, "stroke-opacity"), "1");
+  const screens = paths.nodes.find(node => node.name === "media" && node.params === "screen and (forced-colors: none)");
+  const dimmed = screens.nodes.find(node => node.selector?.includes("html.is-samsung-browser"));
+  assert.match(dimmed.selector, /data-android-dimmed/);
+  assert.equal(value(dimmed, "filter"), "contrast(0) brightness(2)");
   const portrait = findRule(/^& \.profile-working-alert$/);
   const tvCopy = feed.nodes.find(node => node.selector?.endsWith(".home-tv-feed-copy:has(.home-tv-feed-inactive-profile)"));
   const tv = tvCopy.nodes.find(node => node.selector === "& .home-tv-feed-working-alert");
