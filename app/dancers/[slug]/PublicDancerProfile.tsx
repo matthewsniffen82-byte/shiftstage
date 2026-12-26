@@ -180,7 +180,7 @@ export default function PublicDancerProfile({ profile, tvVideos, pendingVideos, 
   ) : (
     <div className="profile-shift-card profile-schedule-empty is-empty has-working-alert" aria-label="Schedule status">
       <span className="profile-empty-state">{profileAvatar}Not working now</span>
-      <DancerWorkingAlertHint stageName={profile.stageName} preview={preview} />
+      <DancerWorkingAlertHint stageName={profile.stageName} preview={preview || embedded} />
     </div>
   );
 

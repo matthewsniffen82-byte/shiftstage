@@ -700,6 +700,35 @@
       void updateWorkingAlert(hint, tvWorkingAlert, following);
     }
 
+    function showWorkingAlertPrompt(hint, name) {
+      const label = "Follow for shift alerts";
+      const { profileWorkingAlert, dancerId } = hint.dataset;
+      // TV builds the copy before attaching it to the slide. Resolve its own
+      // follow control on activation, including for repeated copies of a video.
+      const followControl = () => profileWorkingAlert
+        ? profileModal.querySelector("#followBtn")
+        : hint.closest(".home-tv-feed-slide")?.querySelector(".home-tv-feed-follow-action");
+      if (profileWorkingAlert ? followControl()?.dataset.profile !== profileWorkingAlert : !dancerId) {
+        hint.textContent = label;
+        return;
+      }
+      // Focus and account refreshes must not replace a focused prompt.
+      if (hint.firstElementChild?.classList.contains("shift-alert-follow")) return;
+      const prompt = document.createElement("button");
+      prompt.type = "button";
+      prompt.className = "shift-alert-follow";
+      prompt.textContent = label;
+      prompt.setAttribute("aria-label", `${label} from ${name}`);
+      prompt.addEventListener("click", event => {
+        event.stopPropagation();
+        const follow = followControl();
+        if (follow?.dataset.profile !== (profileWorkingAlert || dancerId) ||
+            follow.disabled || follow.getAttribute("aria-pressed") !== "false") return;
+        follow.click();
+      });
+      hint.replaceChildren(prompt);
+    }
+
     // Delivery is account-wide. Repeated videos and the open profile can share one check.
     let workingAlertDelivery = null;
     async function updateWorkingAlert(hint, name, following) {
@@ -708,7 +737,7 @@
       hint.dataset.shiftAlertFollowing = String(Boolean(userId));
       if (!userId) {
         hint.workingAlertRequest = null;
-        hint.textContent = "Follow for shift alerts";
+        showWorkingAlertPrompt(hint, name);
         return;
       }
       const request = {};

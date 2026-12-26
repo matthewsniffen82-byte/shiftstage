@@ -105,16 +105,59 @@ test('Enable notifications on home and standalone profiles keeps VIP context and
 const workingAlerts = home.slice(home.indexOf('    async function refreshOpenProfileWorkingAlert('),
   home.indexOf('    window.addEventListener("mydancr:push-changed"', home.indexOf('    async function refreshOpenProfileWorkingAlert(')));
 
+function alertElement(type) {
+  return { type, setAttribute(key, value) { this[key] = value; }, addEventListener(key, handler) { this[key] = handler; },
+    classList: { contains: name => type === 'button' && name === 'shift-alert-follow' } };
+}
+
+function alertHint(dataset) {
+  return { dataset, isConnected: true, replaceChildren(child) {
+    this.firstElementChild = child;
+    this.textContent = child.textContent;
+    this.link = child.type === 'a' ? child : null;
+  } };
+}
+
+test('profile shift prompts reuse the sign-in gate and stay inert without a matching follow control', async () => {
+  const { context } = shell(null);
+  const hint = alertHint({ profileWorkingAlert: 'sample' });
+  let prompts = 0, saves = 0;
+  const follow = { dataset: { profile: 'sample' }, id: 'followBtn', getAttribute: () => 'false',
+    click() { if (context.requireCustomerAccountForProfileAction(this)) saves++; } };
+  Object.assign(context, {
+    activeTab: 'dancers', findProfile: () => ({ city: 'Las Vegas', name: 'Sample' }),
+    profileModal: { querySelector: selector => selector === '#followBtn' ? follow : hint },
+    document: { createElement: alertElement }, isFollowingProfile: () => false,
+    synchronizeAuthSession() {}, openAccountRequiredPrompt() { prompts++; },
+  });
+  vm.runInContext(home.match(/    function requireCustomerAccountForProfileAction\([^]*?\n    }/)[0] + workingAlerts, context);
+  await context.refreshOpenProfileWorkingAlert();
+  const prompt = hint.firstElementChild;
+  assert.equal(prompt.type, 'button');
+  await context.refreshOpenProfileWorkingAlert();
+  assert.equal(hint.firstElementChild, prompt);
+  prompt.click({ stopPropagation() {} });
+  assert.equal(prompts, 1);
+  assert.equal(saves, 0);
+  follow.dataset.profile = 'someone-else';
+  prompt.click({ stopPropagation() {} });
+  assert.equal(prompts, 1);
+  const restricted = alertHint({ profileWorkingAlert: 'internal' });
+  context.profileModal.querySelector = selector => selector === '#followBtn' ? null : restricted;
+  await context.refreshOpenProfileWorkingAlert();
+  assert.equal(restricted.firstElementChild, undefined);
+});
+
 test('a followed dancer who is not working links to VIP notification preferences on profiles and TV', async () => {
   const current = { ...session(), vipNavigation: { accountId: guest.id, venueId } };
   const { context } = shell(current);
-  const hint = { dataset: { profileWorkingAlert: 'sample' }, replaceChildren(link) { this.link = link; } };
-  const tv = { ...hint, dataset: { tvWorkingAlert: 'Sample', dancerId: 'outside-directory' } };
+  const hint = alertHint({ profileWorkingAlert: 'sample' });
+  const tv = alertHint({ tvWorkingAlert: 'Sample', dancerId: 'outside-directory' });
   Object.assign(context, {
     activeTab: 'tv', results: { dataset: { tvFeed: 'following' }, querySelectorAll: () => [tv] },
-    profileModal: { querySelector: () => hint }, findProfile: () => ({ city: 'Las Vegas', name: 'Sample' }),
+    profileModal: { querySelector: selector => selector === '#followBtn' ? { dataset: { profile: 'sample' } } : hint }, findProfile: () => ({ city: 'Las Vegas', name: 'Sample' }),
     synchronizeAuthSession: () => current, isCustomerSession: () => true, isFollowingProfile: () => true,
-    document: { createElement: type => ({ type }), querySelector: () => null },
+    document: { createElement: alertElement, querySelector: () => null },
   });
   vm.runInContext(workingAlerts, context);
   await context.refreshOpenProfileWorkingAlert();
@@ -130,6 +173,8 @@ test('a followed dancer who is not working links to VIP notification preferences
   await context.refreshOpenProfileWorkingAlert();
   assert.equal(hint.textContent, 'Follow for shift alerts');
   assert.equal(hint.textContent, tv.textContent);
+  assert.equal(hint.firstElementChild.type, 'button');
+  assert.equal(tv.firstElementChild.type, 'button');
   assert.equal(hint.dataset.shiftAlertFollowing, 'false');
   assert.equal(tv.dataset.shiftAlertFollowing, 'false');
 });
@@ -137,10 +182,7 @@ test('a followed dancer who is not working links to VIP notification preferences
 test('TV shares a delivery check across cards and ignores a late response after unfollow', async () => {
   const current = session();
   const { context } = shell(current);
-  const cards = ['first', 'second'].map(dancerId => ({
-    dataset: { tvWorkingAlert: 'Sample', dancerId }, isConnected: true,
-    replaceChildren(link) { this.link = link; },
-  }));
+  const cards = ['first', 'second'].map(dancerId => alertHint({ tvWorkingAlert: 'Sample', dancerId }));
   let checks = 0;
   let finish;
   const delivery = new Promise(resolve => { finish = resolve; });
@@ -148,7 +190,7 @@ test('TV shares a delivery check across cards and ignores a late response after 
     activeTab: 'tv', results: { dataset: {}, querySelectorAll: () => cards },
     profileModal: null, followedDancerIds: new Set(['first', 'second']),
     synchronizeAuthSession: () => current, isCustomerSession: () => true,
-    document: { createElement: type => ({ type }), querySelector: () => ({ dataset: { deviceModule: 'device' } }) },
+    document: { createElement: alertElement, querySelector: () => ({ dataset: { deviceModule: 'device' } }) },
     getAuthenticatedJson: async () => { checks++; return { profile: {} }; },
     loadDevice: async () => ({ customerWorkingNowAlertsEnabled: () => delivery }),
   });

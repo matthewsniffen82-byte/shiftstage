@@ -41,6 +41,30 @@
   }
 }
 
+/* Keep the label's typography and stretch its native button over the bell.
+ * The larger touch target doesn't move the status or the video progress bar. */
+html body.dancr-button-system :is(.profile-working-alert, .home-tv-feed-working-alert):has(.shift-alert-follow) {
+  position: relative;
+
+  & button.shift-alert-follow {
+    all: unset !important;
+    pointer-events: auto !important;
+    cursor: pointer !important;
+    touch-action: manipulation !important;
+  }
+  & button.shift-alert-follow::after {
+    content: "";
+    position: absolute;
+    inset: 50% 0 auto;
+    translate: 0 -50%;
+    height: max(100%, var(--dancr-target, 44px));
+  }
+  & button.shift-alert-follow:focus-visible::after {
+    outline: 2px solid var(--venue-brand-light, #c4b5fd);
+    outline-offset: 2px;
+  }
+}
+
 /* Fullscreen removes the outer frame. Keep the same space from the screen edges. */
 .profile-media-card-feed:is(.is-media-fullscreen, :fullscreen, :-webkit-full-screen),
 #results.home-tv-feed:is(.is-fullscreen-feed, :fullscreen, :-webkit-full-screen) {

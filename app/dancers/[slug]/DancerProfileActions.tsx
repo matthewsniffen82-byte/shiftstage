@@ -36,6 +36,7 @@ type AccountAction = "follow";
 type MediaFollowState = { following: boolean; disabled: boolean; busy?: boolean; status: string };
 
 type DancerFollowState = {
+  profileFollowButton: RefObject<HTMLButtonElement | null>;
   mediaFollowAction: RefObject<((button: HTMLButtonElement) => void) | null>;
   mediaFollowState: MediaFollowState;
   setMediaFollowState: (state: MediaFollowState) => void;
@@ -64,6 +65,7 @@ export function DancerFollowStateProvider({
   metricsUnavailable?: boolean;
 }>) {
   const [followedBy, setFollowedBy] = useState("");
+  const profileFollowButton = useRef<HTMLButtonElement>(null);
   const mediaFollowAction = useRef<((button: HTMLButtonElement) => void) | null>(null);
   const [mediaFollowState, setMediaFollowState] = useState<MediaFollowState>({ following: false, disabled: true, status: "" });
   const [followerCount, setFollowerCount] = useState<number | null>(metricsUnavailable ? null : Math.max(0, initialFollowerCount));
@@ -82,6 +84,7 @@ export function DancerFollowStateProvider({
   }, []);
   const value = useMemo(
     () => ({
+      profileFollowButton,
       mediaFollowAction,
       mediaFollowState,
       setMediaFollowState,
@@ -143,7 +146,7 @@ export function DancerGoingCount() {
 }
 
 export function DancerWorkingAlertHint({ stageName, preview = false }: { stageName: string; preview?: boolean }) {
-  const { followedBy } = useDancerFollowState();
+  const { followedBy, profileFollowButton, mediaFollowState } = useDancerFollowState();
   const [state, setState] = useState({ following: false, enabled: false, href: "" });
   useEffect(() => {
     if (preview) return;
@@ -182,16 +185,29 @@ export function DancerWorkingAlertHint({ stageName, preview = false }: { stageNa
       window.removeEventListener("storage", refresh);
     };
   }, [followedBy, preview]);
+  const prompt = "Follow for shift alerts";
   return (
     <span className="profile-empty-copy profile-working-alert" aria-live="polite">
       <svg aria-hidden="true" viewBox="0 0 24 24">
         <path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 7h18s-3 0-3-7Z" />
         <path d="M10 20a2 2 0 0 0 4 0" />
       </svg>
-      <span data-shift-alert-following={state.following}>{!state.following
-        ? "Follow for shift alerts"
-        : state.enabled ? `You’ll be notified when ${stageName} is working.`
-          : <Link href={state.href}>Enable notifications</Link>}
+      <span data-shift-alert-following={state.following}>
+        {state.following ? (
+          state.enabled ? `You’ll be notified when ${stageName} is working.` : <Link href={state.href}>Enable notifications</Link>
+        ) : preview ? prompt : (
+          <button
+            type="button"
+            className="shift-alert-follow"
+            aria-label={`${prompt} from ${stageName}`}
+            aria-busy={mediaFollowState.busy || undefined}
+            disabled={mediaFollowState.disabled || mediaFollowState.following}
+            onClick={() => {
+              const follow = profileFollowButton.current;
+              if (follow?.getAttribute("aria-pressed") === "false") follow.click();
+            }}
+          >{prompt}</button>
+        )}
       </span>
     </span>
   );
@@ -409,6 +425,7 @@ export function DancerProfileActions({
   vipRequest?: boolean;
 }) {
   const {
+    profileFollowButton,
     mediaFollowAction,
     setMediaFollowState,
     setFollowedBy,
@@ -727,6 +744,7 @@ export function DancerProfileActions({
     <>
       {showSocialActions ? <div className={`live-actions profile-actions-compact${hasLiveActions ? " has-live-shift" : hasScheduledActions ? " has-upcoming-shift" : " is-no-live-shift"}`} aria-label="Guest actions" aria-busy={followSaving || goingSaving}>
         <button
+          ref={profileFollowButton}
           data-follow-control="text"
           aria-pressed={saved.following}
           aria-busy={followSaving || undefined}

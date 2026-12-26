@@ -72,14 +72,36 @@ test('off-shift portraits keep the avatar beside the status and activity below t
 });
 
 test('direct profile links render the TV bell and shift prompt together before any account refresh', () => {
-  const react = { createContext: () => ({}), useContext: () => ({}), useState: value => [value], useEffect() {} };
+  const react = { createContext: () => ({}), useContext: () => ({ mediaFollowState: { disabled: true } }), useState: value => [value], useEffect() {} };
   const { DancerWorkingAlertHint } = load('app/dancers/[slug]/DancerProfileActions.tsx', { react });
   const alert = DancerWorkingAlertHint({ stageName: profile.stageName });
   assert.equal(alert.props.className, 'profile-empty-copy profile-working-alert');
   const [bell, message] = alert.props.children;
   assert.equal(bell.type, 'svg');
   assert.equal(message.props['data-shift-alert-following'], false);
-  assert.equal(message.props.children, 'Follow for shift alerts');
+  assert.equal(message.props.children.type, 'button');
+  assert.equal(message.props.children.props.disabled, true);
+  assert.equal(message.props.children.props.children, 'Follow for shift alerts');
+});
+
+test('the direct shift prompt uses the current profile follow button and cannot toggle a saved follow off', () => {
+  let clicks = 0;
+  const follow = { getAttribute: () => String(clicks > 0), click() { clicks++; } };
+  const context = { profileFollowButton: { current: follow }, mediaFollowState: { disabled: false, following: false } };
+  const react = { createContext: () => ({}), useContext: () => context, useState: value => [value], useEffect() {} };
+  const { DancerWorkingAlertHint } = load('app/dancers/[slug]/DancerProfileActions.tsx', { react });
+  const prompt = (preview = false) => walk(DancerWorkingAlertHint({ stageName: 'Kay', preview })).find(node => node.type === 'button');
+  const button = prompt();
+  assert.equal(button.props['aria-label'], 'Follow for shift alerts from Kay');
+  assert.equal(button.props.disabled, false);
+  button.props.onClick();
+  button.props.onClick();
+  assert.equal(clicks, 1);
+  context.mediaFollowState = { busy: true, disabled: true, following: true };
+  assert.equal(prompt().props.disabled, true);
+  assert.equal(prompt(true), undefined);
+  const embed = walk(PublicProfile({ profile, tvVideos: [], embedded: true }));
+  assert.equal(embed.find(n => n.type === 'DancerWorkingAlertHint').props.preview, true);
 });
 
 test('working profiles place the single cropped avatar inside the live label and keep the club destination', () => {

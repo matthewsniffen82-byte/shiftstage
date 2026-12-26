@@ -69,6 +69,7 @@ function renderTvCard(dancer, live = false) {
       removeAttribute(name) { this[name] = ''; }, remove() { this.removed = true; },
       append(...children) { this.children.push(...children); },
       appendChild(child) { this.children.push(child); },
+      replaceChildren(child) { this.children = [child]; this.textContent = child.textContent; },
     };
     for (const property of ['src', 'srcset', 'sizes', 'width', 'height']) {
       Object.defineProperty(element, property, { get: () => element[property + 'Value'], set(value) { element[property + 'Value'] = value; element.writes.push(property); } });
@@ -127,6 +128,25 @@ test('off-shift TV puts one linked avatar beside the status, then the short shif
   assert.match(alert.innerHTML, /data-action-icon="bell"/);
   assert.equal(alert.children[0].dataset.dancerId, 'demo-id');
   assert.equal(alert.children[0].textContent, 'Follow for shift alerts');
+  const hint = alert.children[0], prompt = hint.children[0];
+  assert.equal(prompt.tagName, 'button');
+  assert.equal(prompt.type, 'button');
+  assert.equal(prompt.className, 'shift-alert-follow');
+  let taps = 0, stopped = 0;
+  const follow = { dataset: { profile: 'demo-id' }, getAttribute: () => String(taps > 0), click() { taps++; } };
+  hint.closest = selector => {
+    assert.equal(selector, '.home-tv-feed-slide');
+    return { querySelector: target => target === '.home-tv-feed-follow-action' ? follow : null };
+  };
+  const tap = () => prompt.handlers.click({ stopPropagation() { stopped++; } });
+  follow.disabled = true;
+  tap();
+  assert.equal(taps, 0);
+  follow.disabled = false;
+  tap();
+  tap();
+  assert.equal(taps, 1);
+  assert.equal(stopped, 3);
   assert.equal(find('club-row'), undefined);
   assert.equal(find('live-profile'), undefined);
 });

@@ -229,6 +229,20 @@ test("the follow prompt and bell share the TV bell color until the dancer is fol
   }
 });
 
+test("the shift follow button stretches across the bell on TV and profiles without changing the label", () => {
+  const feed = postcss.parse(read("public/profile-media-card-feed.css"));
+  const row = feed.nodes.find(rule => rule.selector?.includes(":is(.profile-working-alert, .home-tv-feed-working-alert):has(.shift-alert-follow)"));
+  assert.equal(value(row, "position"), "relative");
+  const button = row.nodes.find(rule => rule.selector === "& button.shift-alert-follow");
+  assert.equal(value(button, "all"), "unset");
+  assert.equal(value(button, "pointer-events"), "auto");
+  const target = row.nodes.find(rule => rule.selector === "& button.shift-alert-follow::after");
+  assert.equal(value(target, "position"), "absolute");
+  assert.equal(value(target, "inset"), "50% 0 auto");
+  assert.equal(value(target, "height"), "max(100%, var(--dancr-target, 44px))");
+  assert.match(value(row.nodes.find(rule => rule.selector?.includes(":focus-visible")), "outline"), /solid/);
+});
+
 test("the live avatar sits 8px outside the centered Working Now pill and replaces the dot", () => {
   const pill = findRule(/^&:has\(> :is\(\.profile-modal-avatar, \.profile-titlebar-avatar\)\)$/);
   const avatar = pill.nodes.find(rule => rule.selector?.startsWith("& > :is("));
