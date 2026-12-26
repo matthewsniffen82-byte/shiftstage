@@ -25,6 +25,11 @@
   --dancr-scroll-card-height: clamp(560px, calc(100svh - 80px), 920px);
 }
 
+/* At 18px the 24-unit bell needs a 1.8px line to match the prompt's weight. */
+:is(.profile-working-alert, .home-tv-feed-working-alert):not(:has(> [data-shift-alert-following="true"])) svg {
+  stroke-width: 2.4 !important;
+}
+
 /* Fullscreen removes the outer frame. Keep the same space from the screen edges. */
 .profile-media-card-feed:is(.is-media-fullscreen, :fullscreen, :-webkit-full-screen),
 #results.home-tv-feed:is(.is-fullscreen-feed, :fullscreen, :-webkit-full-screen) {

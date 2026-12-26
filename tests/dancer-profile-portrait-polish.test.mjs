@@ -207,6 +207,9 @@ test("the follow prompt and bell share the TV bell color until the dancer is fol
   const feed = postcss.parse(read("public/profile-media-card-feed.css"));
   const token = "--dancr-profile-shift-prompt-color";
   assert.equal(value(feed.nodes.find(node => node.selector === ":root"), token), "rgb(255 255 255 / 70%)");
+  const promptBell = feed.nodes.find(node => node.selector === ':is(.profile-working-alert, .home-tv-feed-working-alert):not(:has(> [data-shift-alert-following="true"])) svg');
+  assert.equal(value(promptBell, "stroke-width"), "2.4");
+  assert.ok(promptBell.nodes.find(node => node.prop === "stroke-width").important);
   const portrait = findRule(/^& \.profile-working-alert$/);
   const tvCopy = feed.nodes.find(node => node.selector?.endsWith(".home-tv-feed-copy:has(.home-tv-feed-inactive-profile)"));
   const tv = tvCopy.nodes.find(node => node.selector === "& .home-tv-feed-working-alert");
