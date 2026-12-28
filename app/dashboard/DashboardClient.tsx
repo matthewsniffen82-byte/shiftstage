@@ -621,7 +621,8 @@ export default function DashboardClient({
             </div>
             {dashboardSubtitle ? <p className="dashboard-identity-subtitle">{dashboardSubtitle}</p> : null}
           </div>
-          {state.account?.id && !isLoading && !state.error && !state.signInRequired && !dancerAccountPaused && !venueAccountPaused && (
+          {state.account?.id && !isLoading && !state.error && !state.signInRequired
+            && !dancerAccountPaused && !venueAccountPaused && (role !== "dancer" || !dancerOnboarding) && (
             <RefreshButton label={`Refresh ${dashboardEyebrow.toLowerCase()} dashboard`} busy={isRefreshing} onClick={refreshDashboard} />
           )}
         </div>

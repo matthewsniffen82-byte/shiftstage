@@ -55,17 +55,32 @@ const account = compile('export function Account({state}) { const role = "dancer
   DancerAgreementLink: ({ children }) => React.createElement('a', null, children),
 });
 
-test("Guest, Dancer and Club headers keep one circular refresh beside the title below Help", () => {
+test("dancer setup keeps Help & Messages available without the circular refresh button", () => {
+  for (const state of [
+    { profile: { status: "draft" } },
+    { profile: { status: "pending_review", verification_status: "pending" } },
+    { profile: { status: "approved", verification_status: "approved" }, agreement: { required: true, accepted: false } },
+  ]) {
+    const html = renderHeader({ account: { id: "active", role: "dancer" }, ...state }, false);
+    assert.match(html, /Help &amp; Messages/);
+    assert.doesNotMatch(html, /mydancr-refresh-button/);
+  }
+});
+
+test("Guest, approved Dancer and Club headers keep one circular refresh beside the title below Help", () => {
   for (const [role, label] of [["customer", "guest"], ["dancer", "dancer"], ["venue", "club"]]) {
-    const account = { id: "active", role };
-    const html = renderHeader({ account }, false, role);
+    const state = {
+      account: { id: "active", role },
+      profile: role === "dancer" ? { status: "approved", verification_status: "approved" } : undefined,
+    };
+    const html = renderHeader(state, false, role);
     const [back, identity] = html.split('class="dashboard-identity-row"');
     assert.match(back, /Help &amp; Messages/);
     assert.doesNotMatch(back, /mydancr-refresh-button/);
     assert.equal(html.match(/mydancr-refresh-button/g)?.length, 1);
     assert.ok(identity.includes("<h1>") && identity.indexOf("</h1>") < identity.indexOf(`aria-label="Refresh ${label} dashboard"`));
-    assert.doesNotMatch(renderHeader({ account }, true, role), /mydancr-refresh-button/);
-    assert.doesNotMatch(renderHeader({ account, error: "Sign in", signInRequired: true }, false, role), /mydancr-refresh-button/);
+    assert.doesNotMatch(renderHeader(state, true, role), /mydancr-refresh-button/);
+    assert.doesNotMatch(renderHeader({ ...state, error: "Sign in", signInRequired: true }, false, role), /mydancr-refresh-button/);
   }
 });
 
