@@ -34,6 +34,7 @@ function render(effectiveStatus, verification, profileOverrides = {}, submitted 
     DancerProfileAgreementReview: ({ children }) => React.createElement('div', null, 'PROFILE_AGREEMENT_REVIEW', children),
   });
   const draw = () => renderToStaticMarkup(exports.DancerOnboardingCommand({
+    accountContent: React.createElement('details', null, React.createElement('summary', null, 'Account settings')),
     effectiveStatus, profile: { id: 'synthetic', stageName: 'Synthetic dancer', city: 'Las Vegas', avatarPhotoUrl: '/synthetic', onboarding_video_count: 1, dancer_photos: [1,2,3].map(id=>({id,review_status:'approved',is_primary:id===1})), ...profileOverrides },
     profileMediaContent: ({onMediaSubmissionChange}) => {
       onMediaSubmissionChange(submitted, submitted === true);
@@ -76,6 +77,14 @@ test('a stale verified result cannot bypass an incomplete profile, required phot
     assert.match(html, /Build your profile/);
     assert.doesNotMatch(html, /FIRST_TAP_TOOLS|data-profile-submitted/);
   }
+});
+
+test('account settings stay out of the profile check and return when it resolves', () => {
+  const checking = render('pending_review', null, {}, null);
+  assert.match(checking, /Checking your profile…/);
+  assert.doesNotMatch(checking, /Account settings/);
+  assert.match(render('pending_review', null, {}, false), /Build your profile[\s\S]*Account settings/);
+  assert.match(render('pending_review', { status: 'verified' }), /FIRST_TAP_TOOLS[\s\S]*Account settings/);
 });
 
 test('on return, only a confirmed media receipt can open verification', () => {

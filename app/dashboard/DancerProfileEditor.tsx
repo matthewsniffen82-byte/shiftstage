@@ -436,6 +436,7 @@ export function DancerProfilePreview({
 
 
 export function DancerOnboardingCommand({
+  accountContent,
   agreementReviewRequired = false,
   effectiveStatus,
   onProfileChange,
@@ -443,6 +444,7 @@ export function DancerOnboardingCommand({
   profileMediaContent,
   venueVerificationContent,
 }: {
+  accountContent?: ReactNode;
   agreementReviewRequired?: boolean;
   effectiveStatus: string;
   onProfileChange?: (profile: Record<string, unknown>, agreement?: LoadState["agreement"]) => void;
@@ -642,7 +644,7 @@ export function DancerOnboardingCommand({
       submitLabel={renewingAgreement ? "Save agreement" : "Save & continue"} />
     <p className="dancer-onboarding-announcement" id="dancer-onboarding-agreement-status" role="status" aria-live="polite">{status}</p>
   </div>;
-  return (
+  return <>
     <section className="dancer-onboarding-command" aria-labelledby="dancer-onboarding-heading" data-guided-signup="">
       <div className="dancer-onboarding-command-head">
         {!renewingAgreement && !checking && !showClub && <span className="eyebrow">Step {currentStep} of 3</span>}
@@ -677,7 +679,8 @@ export function DancerOnboardingCommand({
         </>}
       </DashboardHelpArea>
     </section>
-  );
+    {!checking && accountContent}
+  </>;
 }
 
 

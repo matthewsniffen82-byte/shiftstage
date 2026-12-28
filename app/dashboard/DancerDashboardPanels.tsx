@@ -254,12 +254,12 @@ export function DancerPanel({
   } : null;
   return <DashboardProfileViewer owner={publicPreview}>
     <DancerActivationConfirmation affiliations={affiliations} isLive={isPublic && !isIncognito} nfc={nfc} profile={profile} />
-    {!isApproved || agreementReviewRequired ? <>
+    {!isApproved || agreementReviewRequired ? (
       <DancerOnboardingCommand key={String(profile?.id)} agreementReviewRequired={agreementReviewRequired} effectiveStatus={effectiveStatus} onProfileChange={onProfileChange} profile={profile}
+        accountContent={accountContent}
         profileMediaContent={controls => <DancerProfileWorkspace {...workspaceProps} onboarding {...controls} />}
         venueVerificationContent={<DancerNfcPanel onboarding initialAffiliations={affiliations} initialNfcState={nfc || null} onAuthorizationChange={refreshDancerProfile} />} />
-      {accountContent}
-    </> : <DancerDashboardWorkspace unreadCount={unreadCount} requestCount={verified && requests?.id === profile?.id ? requests?.count : 0}
+    ) : <DancerDashboardWorkspace unreadCount={unreadCount} requestCount={verified && requests?.id === profile?.id ? requests?.count : 0}
       profileCount={mediaTasks.length} onDestinationChange={setDestination} busy={editorBusy} onResultsOpen={refreshResults}
       overview={<>
         <DancerAgeVerificationGate onVerificationChange={reportIdentityVerification}>
