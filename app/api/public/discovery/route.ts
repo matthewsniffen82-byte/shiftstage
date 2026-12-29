@@ -59,9 +59,16 @@ export async function GET(request: Request) {
       namespace: "public_club_directory", request, subject: requestClientAddress(request),
       windowSeconds: 60, ipLimit: 90, subjectLimit: 90,
     });
+    const pageDeals: Awaited<ReturnType<typeof getActiveClubDealListsForVenues>> = new Map();
+    async function loadPageDeals(ids: string[]) {
+      const deals = await getActiveClubDealListsForVenues(client, ids);
+      // Remember empty results too. These reads are local to this request.
+      for (const id of ids) pageDeals.set(id, deals.get(id) || []);
+    }
     const discoveryPromise = part === "venues" || part === "clubs"
       ? Promise.resolve({ dancers: [] as DancerCard[], tonightDancers: [] as DancerCard[], nextCursor: null, statusCounts: undefined, cookie: null })
-      : getRankedDirectoryPage(client, request, { city, cursor, filter, venueId });
+      : getRankedDirectoryPage(client, request, { city, cursor, filter, venueId,
+          loadOpeningVenues: part === "dancers" ? loadPageDeals : undefined });
     const venueDataPromise = part === "dancers"
       ? Promise.resolve({ venueRows: [], activeDeals: new Map() as Awaited<ReturnType<typeof getActiveClubDealListsForVenues>>,
           venuePopularityById: new Map() as Awaited<ReturnType<typeof getPublicVenuePopularity>>, lineups: null })
@@ -113,11 +120,16 @@ export async function GET(request: Request) {
     ]);
     const discovery = venueData.lineups ? { ...directory, ...venueData.lineups } : directory;
     const { venueRows, venuePopularityById } = venueData;
-    // A grid page needs only its own deals/attribution. City-wide club imagery
-    // and popularity are delivered independently and cannot block the portraits.
-    const activeDeals = part === "dancers"
-      ? await getActiveClubDealListsForVenues(client, [...new Set([...discovery.dancers, ...discovery.tonightDancers].flatMap(dancer => dancer.venueId ? [dancer.venueId] : []))])
-      : venueData.activeDeals;
+    // The verified card always wins if a dancer changed clubs or a withdrawn
+    // profile was backfilled. Never sign or publish from a ranking hint.
+    if (part === "dancers") {
+      const missing = new Set<string>();
+      for (const { venueId } of [...discovery.dancers, ...discovery.tonightDancers]) {
+        if (venueId && !pageDeals.has(venueId)) missing.add(venueId);
+      }
+      if (missing.size) await loadPageDeals([...missing]);
+    }
+    const activeDeals = part === "dancers" ? pageDeals : venueData.activeDeals;
     const rankedDancers = discovery.dancers;
     const rankedTonight = discovery.tonightDancers;
 

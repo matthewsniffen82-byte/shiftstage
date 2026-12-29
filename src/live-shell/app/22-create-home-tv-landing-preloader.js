@@ -53,6 +53,9 @@
         idle = 0;
         if (state || attemptedCity === city || !eligible(city)) return;
         attemptedCity = city;
+        // Speculative profile styles and TV data share the visible-photo,
+        // connection and idle checks. Explicit navigation still starts immediately.
+        prefetchProfileNavigationFromElement(results.querySelector(".home-dancer-grid-card"));
         const entry = { city, controller: new AbortController(), videos: new Map(),
           expiresAt: Date.now() + ttl, expiryTimer: 0, claimed: false, promise: null };
         state = entry;

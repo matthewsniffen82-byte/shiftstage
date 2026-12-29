@@ -8,7 +8,7 @@ import ts from 'typescript';
 const code = ts.transpileModule(readFileSync('app/api/public/discovery/route.ts', 'utf8'), {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
 }).outputText;
-function fixture({ venueRows, part, extras, profiles, venueFailure = false, rankingGate, venueGate } = {}) {
+function fixture({ venueRows, part, extras, profiles, venueFailure = false, rankingGate, venueGate, openingVenues } = {}) {
   const calls = { ranked: 0, lineups: 0, rateLimits: 0, venues: 0, popularity: 0, deals: [] };
   const profile = { id: 'dancer', venueId: 'club', shiftId: 'shift', ...extras };
   const deal = { id: 'entry', venueId: 'club' };
@@ -32,7 +32,12 @@ function fixture({ venueRows, part, extras, profiles, venueFailure = false, rank
       assert.deepEqual([...(await ids)], ['club']);
       return { dancers: [profile], tonightDancers: [profile], statusCounts: { now: 31, not_now: 10, nowByVenue: { club: 31 } } };
     } },
-    '@/src/lib/dancr/public-directory': { getRankedDirectoryPage: async () => { calls.ranked++; await rankingGate; return ranked; } },
+    '@/src/lib/dancr/public-directory': { getRankedDirectoryPage: async (_db, _request, options) => {
+      calls.ranked++;
+      if (openingVenues) await options.loadOpeningVenues(openingVenues);
+      await rankingGate;
+      return ranked;
+    } },
     '@/src/lib/dancr/discovery-pagination': { parseDiscoveryCursor: () => '', directoryFilter: () => 'now', directoryVenue: () => undefined },
     '@/src/lib/dancr/markets': { findAvailableMyDancrCity: () => 'Las Vegas', isAllMyDancrCities: () => false },
     '@/src/lib/dancr/deals': { getActiveClubDealListsForVenues: async (_client, ids) => { calls.deals.push([...ids]); return new Map([['club', [deal]]]); } },
@@ -118,6 +123,21 @@ test('dancer batches skip city-wide club queries while retaining current ranking
   assert.equal(result.body.venues, undefined);
   assert.equal(result.headers['cache-control'], 'private, no-store');
   assert.equal(result.headers['set-cookie'], 'visitor=ranked');
+});
+
+test('opening deals run once per club and only the final verified club can supply attribution', async () => {
+  const { calls, run } = fixture({ part: 'dancers', openingVenues: ['club', 'empty'], profiles: [
+    { id: 'moved', venueId: 'new-club', shiftId: 'new-shift' },
+    { id: 'same', venueId: 'club', shiftId: 'shift' },
+    { id: 'other', venueId: 'empty', shiftId: 'shift2' },
+  ] });
+  const result = await run();
+  assert.deepEqual(calls.deals, [['club', 'empty'], ['new-club']]);
+  const [moved, same, empty] = result.body.dancers;
+  assert.equal(moved.activeDeal, null);
+  assert.equal(moved.dealAttributionToken, null);
+  assert.equal(same.dealAttributionToken, 'signed:same:entry');
+  assert.equal(empty.activeDeal, null);
 });
 
 test('independent club metadata does not rerank dancers or replace their visitor cookie', async () => {

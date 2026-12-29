@@ -7,7 +7,14 @@ import { getLiveDancerDiscovery } from "./public";
 import type { DancerCard } from "./types";
 
 type DirectoryCard = DancerCard & { discovery: DiscoveryPlacement };
-type DirectoryOptions = { city: string; cursor?: string; filter?: "all" | "now" | "not_now"; venueId?: string; venueEmbed?: boolean };
+type DirectoryOptions = {
+  city: string;
+  cursor?: string;
+  filter?: "all" | "now" | "not_now";
+  venueId?: string;
+  venueEmbed?: boolean;
+  loadOpeningVenues?: (ids: string[]) => Promise<void>;
+};
 
 export async function getRankedDirectoryPage(admin: SupabaseClient, request: Request, options: DirectoryOptions) {
   const cookieSession = request.headers.get("cookie")?.match(/(?:^|;\s*)md_directory_placement=([^;]+)/)?.[1];
@@ -27,7 +34,18 @@ export async function getRankedDirectoryPage(admin: SupabaseClient, request: Req
   // changing the saved score order or skipping another eligible dancer.
   while (dancers.length < pageSize && next < snapshot.ordered_ids.length) {
     const ids = snapshot.ordered_ids.slice(next, next + pageSize - dancers.length);
-    const page = await getLiveDancerDiscovery(admin, options.city, null, ids);
+    // Only the opening Working Now page has fresh ranked venue hints. Public
+    // deals can load alongside the live check-in and media permission checks.
+    let venueWork: Promise<void> | undefined;
+    if (next === 0 && options.filter === "now" && directoryCandidates && options.loadOpeningVenues) {
+      const selected = new Set(ids);
+      const venues = new Set<string>();
+      for (const row of directoryCandidates) {
+        if (row.venueId && selected.has(row.id)) venues.add(row.venueId);
+      }
+      if (venues.size) venueWork = options.loadOpeningVenues([...venues]);
+    }
+    const [page] = await Promise.all([getLiveDancerDiscovery(admin, options.city, null, ids), venueWork]);
     const byId = new Map(page.dancers.map(row => [row.id, row]));
     const tonightById = new Map(page.tonightDancers.map(row => [row.id, row]));
     for (const id of ids) {

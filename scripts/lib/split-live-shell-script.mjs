@@ -3,19 +3,30 @@ import ts from "typescript";
 // Explicit boundaries keep the classic shell's global bindings and synchronous
 // handlers intact. These constructors are first called after loadHomeTvFeed.
 export const LIVE_SHELL_FEATURE_FUNCTIONS = Object.freeze({
-  // Synchronous helpers called only inside the existing async bundles.
+  // Helpers called only inside the existing async bundles.
   // No new network boundary or first-use delay for these actions.
   account: [
     "applyLiveApprovalQueue", "applyLiveAdminVenues", "mapLiveAdminVenue", "adminFullProfileMarkup",
     "adminFullProfileValue", "adminReportedProfileContextMarkup", "venueDashboardPreviewHours",
     "venueDashboardPreviewTime", "addLocalDancerReviewNotification", "approvalStatusLabel",
     "rejectedTargetTitle", "setupStepForRejectedTarget", "savePasswordResetResume",
+    "formatVenueHours", "startDancerVenueVerificationLifecycle", "keepAdminApprovalCardOpen",
+    "findAdminReviewReason", "dancerVenueAffiliationIsApproved", "completeDancerVenueVerification",
   ],
   editing: [
     "setApprovedProfileSaveFeedback", "selectedPhotoReplacement", "isReplacingApprovedPhotoTarget",
     "confirmedApprovedDancerPhoto", "photoUrlFromTarget", "removeLocalDancerPhoto",
     "setupPhotoModerationResultMessage", "nextSetupPhotoUploadTarget", "deletedPhotosStillInServerProfile",
     "photoDeletedPayloadFromProfile", "clearDeletedDancerPhotos", "rememberDeletedDancerPhoto",
+    "openApprovedScheduleEditor", "logPhotoReplacementDebug", "releaseEditProfileMobileFocus",
+    "dancerPhotoIdentityKeys", "dancerPhotoDisplayUrl", "setApprovedToolDropdown", "dancerPhotoDebugShape",
+  ],
+  profile: [
+    "displayDashboardProfile", "openVipProfileCard", "presentProfile", "prepareSessionProfileVideos",
+    "syncInternalProfileDetails", "loadInternalProfilePublicMetrics", "syncInternalProfilePublicMetrics",
+    "internalProfileMediaUrl", "guestProfileMediaUrl", "vipCardMetrics", "decodeProfileThumbnail",
+    "notifyProfileShown", "thumbnailPaint", "profilePhotoShareUrl", "profileFollowSnapshot",
+    "applyConfirmedProfileFollow", "confirmedFollowerCount", "confirmedNotificationCount", "applyProfileFollowState",
   ],
   tv: [
     "createHomeTvFeedCopy", "createHomeTvFeedVideo", "createHomeTvFeedActions",
@@ -27,6 +38,7 @@ export const LIVE_SHELL_FEATURE_FUNCTIONS = Object.freeze({
     "createHomeTvFeedFullViewCloseButton", "showHomeTvFeedFeedback",
     "showHomeTvFeedPlaybackFeedback", "createHomeTvFeedMediaFallback",
     "homeTvFeedSchedule", "createHomeTvFeedActionButton", "createHomeTvFeedSlide",
+    "trackDiscoveryVideo", "discoveryPlayedSeconds", "fallbackHomeTvFeedVideo", "openTvProfileFromLink",
   ],
 });
 

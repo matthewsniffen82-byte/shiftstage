@@ -537,9 +537,6 @@
       renderStableMediaMarkup(results, pagedMarkup);
       revealDancerGridRows(results);
       animateResults?.();
-      window.requestAnimationFrame(() => {
-        prefetchProfileNavigationFromElement(results.querySelector(".home-dancer-grid-card"));
-      });
     }
 
     function homeDiscoveryFeedSlide(profile, index, total, tab) {

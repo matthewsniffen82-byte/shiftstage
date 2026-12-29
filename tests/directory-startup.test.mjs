@@ -98,9 +98,14 @@ test("a late gallery cannot overwrite a new profile at a different club", async 
 
 test("mixed lists, negations, media rules and visibility guards survive extraction", () => {
   const subset = directoryStyleSubset(".page-panel{display:none}#adminDashboard .row{color:red}" +
+    ".home-discovery-feed-photo,.venue-card-logo{margin:3px}.grid:not(.venue-card){padding:1px}" +
+    ".home-discovery-feed,.home-dancer-grid{gap:2px}.venue-card video{height:99%}" +
     ".card:not(#adminDashboard){color:blue}.card,#profileModal{margin:0}" +
     "@media(max-width:600px){#profileBackdrop video{width:100%}.home-tv-feed{width:90%}}");
-  assert.doesNotMatch(subset, /color:red/);
+  assert.doesNotMatch(subset, /color:red|margin:3px/);
+  assert.match(subset, /padding:1px/);
+  assert.match(subset, /gap:2px/);
+  assert.match(subset, /height:99%/);
   assert.match(subset, /display:none/);
   assert.match(subset, /color:blue/);
   assert.match(subset, /margin:0/);

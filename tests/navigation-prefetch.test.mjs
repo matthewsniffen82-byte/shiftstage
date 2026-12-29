@@ -29,7 +29,9 @@ test("visible and intent-signaled dancer cards prepare the same profile payload 
   )?.[0] || "";
 
   assert.match(liveShell, /scheduleHomeDiscoveryFeedQrPrompt\(activeSlide\);\s*prefetchProfileNavigationFromElement\(activeSlide\)/);
-  assert.match(liveShell, /requestAnimationFrame\(\(\) => \{\s*prefetchProfileNavigationFromElement\(results\.querySelector\("\.home-dancer-grid-card"\)\)/);
+  const grid = liveShell.match(/function renderHomeDancerGrid\([\s\S]*?\n    }/)?.[0];
+  assert.ok(grid);
+  assert.doesNotMatch(grid, /prefetchProfileNavigationFromElement/);
   assert.match(liveShell, /results\.addEventListener\("pointerover", handleProfileNavigationIntent, \{ passive: true \}\)/);
   assert.match(liveShell, /results\.addEventListener\("focusin", handleProfileNavigationIntent\)/);
   assert.match(liveShell, /results\.addEventListener\("touchstart", handleProfileNavigationIntent, \{ passive: true \}\)/);

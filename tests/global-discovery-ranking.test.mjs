@@ -19,6 +19,36 @@ function directoryFixture(candidates) {
   return { ...f, hidden, cardReads, directory };
 }
 
+test('a single eligible card skips ranking but still goes through live validation', async () => {
+  const active = row(1, { availableUntil: new Date(Date.now() + 60000).toISOString(), venueId: id(800) });
+  const f = directoryFixture([active, row(2)]);
+  const page = await f.directory.getRankedDirectoryPage(f.admin, f.request(), { city: 'Vegas', filter: 'now' });
+  assert.deepEqual(f.scoreReads, []);
+  assert.deepEqual(f.cardReads, [[active.id]]);
+  assert.equal(page.dancers[0].id, active.id);
+});
+
+test('opening venue work overlaps live card reads and stays within the first ranked page', async () => {
+  const candidates = Array.from({ length: 25 }, (_, index) => row(index + 1, {
+    performanceScore: index, venueId: id(index ? 801 : 802), availableUntil: new Date(Date.now() + 60000).toISOString(),
+  }));
+  const f = directoryFixture(candidates);
+  const started = [];
+  let release;
+  const gate = new Promise(resolve => { release = resolve; });
+  const options = { city: 'Vegas', filter: 'now', loadOpeningVenues: ids => { started.push([...ids]); return gate; } };
+  const loading = f.directory.getRankedDirectoryPage(f.admin, f.request(), options);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(started, [[id(801)]]);
+  assert.equal(f.scoreReads[0].length, candidates.length);
+  assert.equal(f.cardReads.length, 1);
+  release();
+  const first = await loading;
+  const second = await f.directory.getRankedDirectoryPage(f.admin, f.request(), { ...options, cursor: pagination.parseDiscoveryCursor(first.nextCursor, options.city) });
+  assert.equal(second.dancers[0].venueId, id(802));
+  assert.equal(started.length, 1);
+});
+
 test('a withdrawn card leaves the Working now count even when eligibility changes during hydration', async () => {
   const candidate=row(1,{availableUntil:new Date(Date.now()+3600000).toISOString(),venueId:id(8000)});
   const f=directoryFixture([candidate]);

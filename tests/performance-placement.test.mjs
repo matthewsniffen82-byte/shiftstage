@@ -21,7 +21,7 @@ function fixture(reports, affiliations=[]) {
   };return q;},
  };
  const service=compile('src/lib/dancr/performance-placement.ts',{'server-only':{},'./venue-dancer-scores':scoring,
-  './performance-score-cache':{readPerformanceScoreCache:async()=>null,storePerformanceScoreCache:async()=>{}}});
+  './performance-score-cache':{readPerformanceScoreCache:async()=>new Map(),storePerformanceScoreCache:async()=>{}}});
  return {admin,service,calls,fail(value){fail=value;}};
 }
 test('placement uses a rolling 7-day window and the shared formula over the full venue cohort',async()=>{

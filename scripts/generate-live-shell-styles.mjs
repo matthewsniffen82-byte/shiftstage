@@ -26,7 +26,7 @@ for (const [destination, names] of Object.entries(homeStyleGroups)) {
     if (/@(?:charset|import|namespace)\b|url\(\s*(?!["']?(?:data:|#|\/|https?:))/i.test(source)) {
       throw new Error("Cannot safely bundle stylesheet " + name);
     }
-    return compactLiveShellStyles(source.replace(/\r\n?/g, "\n"));
+    return compactLiveShellStyles(source.replace(/\r\n?/g, "\n"), { omitAuthorNotes: true });
   }));
   await writeFile(new URL("../public" + destination, import.meta.url), sheets.join("\n"));
 }

@@ -51,7 +51,9 @@ function fixture() {
     document: { readyState: "complete", visibilityState: "visible", body: { classList: { contains: () => false } },
       createElement(tag) { assert.equal(tag, "video"); const video = new Video(); videos.push(video); return video; },
     },
-    results: { querySelectorAll: () => [card] },
+    results: { querySelectorAll: () => [card], querySelector: selector => selector === ".home-dancer-grid-card" ? card : null },
+    profilePreloads: [],
+    prefetchProfileNavigationFromElement: target => context.profilePreloads.push(target),
     renderHomeTvFeed: city => renders.push(city),
     loadLiveShellFeature: async feature => { features.push(feature); },
     fetchJson: (url, options) => new Promise((resolve, reject) => {
@@ -82,8 +84,10 @@ test("landing preload waits for visible photos, document load and idle, then loa
   f.card.loading = true; f.api.schedule(); assert.equal(f.timers.size, 0);
   f.card.loading = false; f.context.document.readyState = "loading";
   f.api.schedule(); assert.equal(f.timers.size, 0);
+  assert.equal(f.context.profilePreloads.length, 0);
   f.context.document.readyState = "complete"; f.start();
   f.api.schedule(); assert.equal(f.requests.length, 1);
+  assert.deepEqual(f.context.profilePreloads, [f.card]);
   f.requests[0].resolve(); await settle();
   assert.equal(f.videos.length, 2);
   assert.deepEqual(f.videos.map(v => v.preload), ["auto", "metadata"]);
@@ -106,6 +110,7 @@ test("Data Saver, cellular, slow connections, hidden pages and overlays never st
   ]) {
     const f = fixture(); configure(f); f.api.schedule();
     assert.equal(f.timers.size, 0); assert.equal(f.requests.length, 0);
+    assert.equal(f.context.profilePreloads.length, 0);
   }
 });
 

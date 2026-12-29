@@ -22,7 +22,7 @@ test("home bundles preserve every sheet in order without moving deferred styles"
       assert.equal(links.filter(m => m[0].includes(versionedStaticAssetUrl(bundle))).length, 1);
       const sheets = await Promise.all(names.map(async name => {
         const css = await readFile(new URL("../public/" + name + ".css", import.meta.url), "utf8");
-        return compactLiveShellStyles(css.replace(/\r\n?/g, "\n"));
+        return compactLiveShellStyles(css.replace(/\r\n?/g, "\n"), { omitAuthorNotes: true });
       }));
       assert.equal(await readFile(new URL("../public" + bundle, import.meta.url), "utf8"), sheets.join("\n"));
     }
@@ -32,6 +32,12 @@ test("home bundles preserve every sheet in order without moving deferred styles"
   }
   const barrier = '<link href="/dancer-main-photo.css" rel="stylesheet"><style>.x{}</style><link href="/profile-actions-compact.css" rel="stylesheet">';
   assert.equal(bundleHomeStyles(barrier), barrier);
+});
+
+test("opening bundles omit standalone notes but retain credits and CSS semantics", () => {
+  const css = "/*! keep *//* @license MIT *//* Copyright 2026 *//* layout note */.grid{color:var(--fg);content:\"/* literal */\"}";
+  assert.match(compactLiveShellStyles(css), /layout note/);
+  assert.equal(compactLiveShellStyles(css, { omitAuthorNotes: true }), css.replace("/* layout note */", ""));
 });
 
 test("inline CSS preserves the exact cascade position without another request", () => {

@@ -64647,9 +64647,6 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
       renderStableMediaMarkup(results, pagedMarkup);
       revealDancerGridRows(results);
       animateResults?.();
-      window.requestAnimationFrame(() => {
-        prefetchProfileNavigationFromElement(results.querySelector(".home-dancer-grid-card"));
-      });
     }
 
     function homeDiscoveryFeedSlide(profile, index, total, tab) {
@@ -67509,6 +67506,9 @@ html.internal-profile-embed #profileModal .vip-profile-queue-action:focus-visibl
         idle = 0;
         if (state || attemptedCity === city || !eligible(city)) return;
         attemptedCity = city;
+        // Speculative profile styles and TV data share the visible-photo,
+        // connection and idle checks. Explicit navigation still starts immediately.
+        prefetchProfileNavigationFromElement(results.querySelector(".home-dancer-grid-card"));
         const entry = { city, controller: new AbortController(), videos: new Map(),
           expiresAt: Date.now() + ttl, expiryTimer: 0, claimed: false, promise: null };
         state = entry;

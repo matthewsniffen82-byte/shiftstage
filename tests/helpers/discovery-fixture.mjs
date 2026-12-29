@@ -26,6 +26,7 @@ export const row=(n,extra={})=>({id:id(n),dancerId:id(n),city:'Vegas',venueId:nu
  buckets:Array.from({length:3},()=>({impressions:0,actions:0,engaged:0,completed:0})),...extra});
 export function fixture(candidates=[row(1),row(2)]) {
  const data={discovery_sessions:[],discovery_events:[],follows:[],venue_follows:[],dancer_profiles:[],mydancr_tv_videos:[]},calls=[];
+ const scoreReads=[];
  let blocked=false;
  const admin={auth:{getUser:async token=>({data:{user:token==='valid'?{id:id(99)}:null},error:token==='valid'?null:new Error('expired')})},
   rpc:async(name,args)=>{calls.push([name,args]);
@@ -64,10 +65,13 @@ export function fixture(candidates=[row(1),row(2)]) {
  const service=compile('src/lib/dancr/discovery-service.ts',{'server-only':{},'node:crypto':{createHash,createHmac},
   '../server-env':{getServerEnv:()=> 'synthetic-test-secret'},'../supabase/request':{getBearerToken:req=>req.headers.get('authorization')?.replace('Bearer ','')||null},
   '../api-error-policy':{PublicApiError},'./performance-placement':{PLACEMENT_VERSION:`performance-${DANCER_SCORE_VERSION}-${DANCER_PLACEMENT_PERIOD}`,
-   getPerformancePlacementScores:async(_admin,rows)=>rows.map(row=>candidates.find(c=>c.dancerId===row.dancerId)?.performanceScore ?? null),
+   getPerformancePlacementScores:async(_admin,rows)=>{
+    scoreReads.push(rows.map(row=>row.dancerId));
+    return rows.map(row=>candidates.find(c=>c.dancerId===row.dancerId)?.performanceScore ?? null);
+   },
    orderByPerformance:async(_admin,rows)=>[...rows].sort((a,b)=>(candidates.find(c=>c.dancerId===b.id)?.performanceScore ?? -1)-(candidates.find(c=>c.dancerId===a.id)?.performanceScore ?? -1)||a.id.localeCompare(b.id))},
   './directory-candidates':compile('src/lib/dancr/directory-candidates.ts',{'./markets':{isAllMyDancrCities:city=>city==='All cities'}}),
   './discovery-ranking':ranking,'./markets':{isAllMyDancrCities:city=>city==='All cities'},'./public-request-rate-limit':limiter});
  const request=(viewer=id(50),visit=id(51),token='')=>new Request('https://example.test',{headers:{'x-discovery-session':viewer,'x-discovery-visit':visit,...(token?{authorization:'Bearer '+token}:{})}});
- return {admin,data,calls,service,limiter,request,block:()=>{blocked=true;}};
+ return {admin,data,calls,scoreReads,service,limiter,request,block:()=>{blocked=true;}};
 }

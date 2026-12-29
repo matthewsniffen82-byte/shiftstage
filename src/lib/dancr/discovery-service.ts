@@ -133,6 +133,9 @@ async function rankedDiscoveryIds(admin: SupabaseClient, scope: Scope, directory
   }
   const eligible = candidates.filter(row => scope.filter !== "tonight" || Date.parse(row.availableUntil || "") > now
     || (Date.parse(row.nextShiftEndsAt || "") > now && Date.parse(row.nextShiftAt || "") <= now + 86400000));
+  // The grid needs only an order. A single eligible card has no competitors,
+  // so a cold club report cannot affect its placement.
+  if (scope.directory && eligible.length <= 1) return eligible.map(row => row.id);
   const scores = await getPerformancePlacementScores(admin, eligible, now);
   const ranked = rankDiscovery(eligible.map((row, index) => ({ ...row, performanceScore: scores[index] })),
     { surface: scope.surface, selectedId: scope.selectedVideoId, workingNow });

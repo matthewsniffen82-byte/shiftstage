@@ -13,14 +13,30 @@ const DAY = 86_400_000;
 // requests share one report per club; a new visit sees updates within a minute.
 const scoreCache = new Map<string, { expires: number; scores: Promise<Map<string, DancerPlacementScorecard>> }>();
 
-function venueScores(admin: SupabaseClient, venueId: string, now: number, refreshAhead = false) {
-  const key = `${PLACEMENT_VERSION}:${venueId}`;
-  const cached = scoreCache.get(key);
-  if (cached && cached.expires > now + (refreshAhead ? 30_000 : 0)) return cached.scores;
+async function loadVenueScores(admin: SupabaseClient, venueIds: string[], now: number, refreshAhead = false) {
+  const threshold = now + (refreshAhead ? 30_000 : 0);
+  const pending = new Map<string, Promise<Map<string, DancerPlacementScorecard>>>();
+  const missing = venueIds.filter(id => {
+    const cached = scoreCache.get(PLACEMENT_VERSION + ":" + id);
+    if (!cached || cached.expires <= threshold) return true;
+    pending.set(id, cached.scores);
+    return false;
+  });
+  if (missing.length) {
+    const batch = readPerformanceScoreCache(admin, missing, PLACEMENT_VERSION, now);
+    // Reserve each promise before yielding so overlapping grids share the work.
+    for (const id of missing) pending.set(id, venueScores(admin, id, now, threshold, batch));
+  }
+  return Promise.all(venueIds.map(id => pending.get(id)!));
+}
+
+function venueScores(admin: SupabaseClient, venueId: string, now: number, threshold: number,
+  batch: ReturnType<typeof readPerformanceScoreCache>) {
+  const key = PLACEMENT_VERSION + ":" + venueId;
   const periodStart = new Date(now - DANCER_PLACEMENT_DAYS * DAY).toISOString();
   const scores = Promise.resolve().then(async () => {
-    const persisted = await readPerformanceScoreCache(admin, venueId, PLACEMENT_VERSION, now);
-    if (persisted && (!refreshAhead || persisted.computedAt + 30_000 > now)) {
+    const persisted = (await batch).get(venueId);
+    if (persisted && persisted.computedAt + 60_000 > threshold) {
       entry.expires = persisted.computedAt + 60_000;
       return persisted.scores;
     }
@@ -71,7 +87,7 @@ export async function warmDirectoryScores(admin: SupabaseClient, now = Date.now(
   if (due.error) throw due.error;
   const venues = due.data || [];
   for (let start = 0; start < venues.length; start += 2) {
-    await Promise.all(venues.slice(start, start + 2).map(row => venueScores(admin, row.venue_id, now, true)));
+    await loadVenueScores(admin, venues.slice(start, start + 2).map(row => row.venue_id), now, true);
   }
   return venues.length;
 }
@@ -96,7 +112,9 @@ export async function getPerformancePlacementScorecards(admin: SupabaseClient, i
   const reports = new Map<string, Map<string, DancerPlacementScorecard>>();
   // Bound database concurrency even for all-city grids.
   for (let start = 0; start < clubIds.length; start += 4) {
-    await Promise.all(clubIds.slice(start, start + 4).map(async id => reports.set(id, await venueScores(admin, id, now))));
+    const ids = clubIds.slice(start, start + 4);
+    const batch = await loadVenueScores(admin, ids, now);
+    ids.forEach((id, index) => reports.set(id, batch[index]));
   }
   return identities.map((row, index) => {
     const venue = venues[index];
